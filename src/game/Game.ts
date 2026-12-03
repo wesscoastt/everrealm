@@ -71,7 +71,7 @@ import { Input } from '../systems/Input';
 import { Particles } from '../systems/Particles';
 import { CreatureModel, mountModel, type CreatureKind, type MountLook } from '../entities/creatures';
 import { riderLift, riderPose, spareSeats, type SeatPose } from '../entities/seats';
-import { maleByDefault, mountKey, mountOf, parseMountKey, sexesOf } from '../data/mountLooks';
+import { cartKey, maleByDefault, mountKey, mountOf, parseMountKey, sexesOf } from '../data/mountLooks';
 import { MountChooser } from '../ui/MountChooser';
 import { TouchControls } from '../ui/TouchControls';
 import { Crowd, CrowdZone, townsLook } from './Crowd';
@@ -886,7 +886,7 @@ export class Game implements GameApi {
   private horseTheft!: HorseTheft;
   private stolen: { look: MountLook; key: string } | null = null;
   /** What's under you: a stolen horse's look, or your own mount's. */
-  private get mountLook(): MountLook | undefined { return this.stolen?.look ?? ITEMS[this.flag('mount') as string]?.mount; }
+  private get mountLook(): MountLook | undefined { const id = this.flag('mount') as string; return this.stolen?.look ?? (id ? mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount : undefined); }
   /** Riding with someone in your group, behind their saddle or in their wagon: their id on the realm, or null. */
   private pillion: number | null = null;
   /** How a passenger sits: astride behind a saddle, or on a wagon's bench. */
@@ -1806,7 +1806,7 @@ export class Game implements GameApi {
         // On the Post: the cart, with its spare benches for whoever climbs up
         if (this.post.active) return { ...this.post.where, mount: POST_CART_KEY };
         const id = this.flag('mount') as string;
-        return this.horse && !this.stolen && spareSeats(ITEMS[id]?.mount) > 0 ? { x: this.horse.root.position.x, y: this.horse.root.position.y, z: this.horse.root.position.z, yaw: this.horse.root.rotation.y, mount: id } : null;
+        return this.horse && !this.stolen && spareSeats(this.mountLook) > 0 ? { x: this.horse.root.position.x, y: this.horse.root.position.y, z: this.horse.root.position.z, yaw: this.horse.root.rotation.y, mount: id } : null;
       },
       system: (t) => this.hud.system(t),
       qStatus: (d, n) => this.dungeons.onQueue(d, n),
@@ -6160,6 +6160,10 @@ export class Game implements GameApi {
     } else if (def.mount) {
       this.hud.toggle('inv');
       this.toggleMount(st.id);
+    } else if (def.cart) {
+      this.hitchCart(st.id);
+    } else if (def.rims) {
+      this.fitRims(i, st.id);
     } else if (def.dye) {
       // A dye joins the wardrobe for good: the item is used up
       this.inv.removeAt(i, 1);
@@ -7296,6 +7300,12 @@ export class Game implements GameApi {
         const st = this.horseState(pk.id), nm = st.name ?? 'your horse', top = new THREE.Vector3(at.x, at.y + 1.8, at.z);
         consider({ kind: 'act', label: `See to ${nm}`, sub: st.downAt ? 'Down and hurt: a tonic, or rest' : `Bond ${bondLevel(st.bond)}, ${coreWord(st.health, 'health')}, ${coatWord(st.dirt)} · G to ride`, pos: top, act: () => this.talkToHorse() }, d - 0.3);
       }
+      // ...and the cart behind her, if she's in the shafts of one: its bed, from the tail
+      const cart = this.hitched();
+      if (cart) {
+        const yaw = pk.model.root.rotation.y, bx = at.x - Math.sin(yaw) * 1.3, bz = at.z - Math.cos(yaw) * 1.3, db = Math.hypot(bx - p.x, bz - p.z);
+        if (db < 3.4) consider({ kind: 'act', label: `Open the ${ITEMS[cart].name.toLowerCase()}'s bed`, pos: new THREE.Vector3(bx, at.y + 1.2, bz), act: () => this.openWagonBed() }, db);
+      }
     }
     if (this.parked && !this.horse && !this.isSteed(this.parked.id)) {
       const pk = this.parked, at = pk.model.root.position, yaw = pk.model.root.rotation.y;
@@ -8333,7 +8343,63 @@ export class Game implements GameApi {
   /** Your mount's key as others see it: its halter and the coat and cloth you chose. */
   private mountKeyOf(id: string): string {
     const v = String(this.flag('look:' + id) ?? '');
-    return v ? mountKey(id, Number(v[0]) || 0, Number(v[1]) || 0, v[2] === 'm' ? true : v[2] === 'f' ? false : maleByDefault(id)) : id;
+    const key = v ? mountKey(id, Number(v[0]) || 0, Number(v[1]) || 0, v[2] === 'm' ? true : v[2] === 'f' ? false : maleByDefault(id)) : id;
+    // ...and a cart hitched behind her, on its rims (data/content/carts.ts)
+    return this.isSteed(id) ? key + cartKey(this.hitched(), this.flag('cartRims') as string | null) : key;
+  }
+  /** The cart you have hitched, if it's still in your pack. */
+  private hitched(): string | undefined {
+    const c = this.flag('cart') as string | undefined;
+    return c && ITEMS[c]?.cart && this.count(c) > 0 ? c : undefined;
+  }
+  /** Hitch a cart behind your mount, or unhitch it (using it again). */
+  private hitchCart(id: string): void {
+    if (this.inCombat()) { this.hud.system('Not while you\'re fighting.'); return; }
+    const on = this.hitched() === id;
+    this.setFlag('cart', on ? null : id);
+    this.sfx('chop', 0.5);
+    this.hud.system(on ? `You unhitch the ${ITEMS[id].name.toLowerCase()}. Use it again to hitch it back up.` : `You hitch the ${ITEMS[id].name.toLowerCase()} behind your mount. Your group can ride in the back (E beside it), and its bed holds goods: get down, and load it from beside it.`);
+    this.refreshSteed();
+  }
+  /** Fit a set of Poll Boll's rims: yours for good, on every cart you hitch. */
+  private fitRims(i: number, id: string): void {
+    const style = ITEMS[id].rims!;
+    this.inv.removeAt(i, 1);
+    this.setFlag('rimsOwn:' + style, true);
+    this.setFlag('cartRims', style);
+    this.sfx('quest');
+    this.hud.system(`${ITEMS[id].name} on your cart, for good. Poll Boll will change them over for nothing whenever you like.`);
+    this.refreshSteed();
+  }
+  /** What your horse was last drawn as, so a change of cart or rims draws her again. */
+  private steedBuilt = '';
+  private steedCheck = 0;
+  /** Draw your horse again if her cart or its rims have changed: under you, or where she stands. */
+  private refreshSteed(): void {
+    const mid = this.flag('mount') as string;
+    if (!mid || !this.isSteed(mid) || this.stolen) return;
+    const want = this.mountKeyOf(mid);
+    if (want === this.steedBuilt) return;
+    this.steedBuilt = want;
+    if (this.horse) {
+      // in the saddle: get down, draw her again, and straight back up
+      this.dismount(true);
+      this.redrawParked(mid);
+      this.toggleMount(mid);
+      return;
+    }
+    this.redrawParked(mid);
+  }
+  private redrawParked(mid: string): void {
+    const pk = this.parked;
+    if (pk && pk.id === mid) {
+      const m = this.steedModel(mid);
+      m.root.position.copy(pk.model.root.position);
+      m.root.rotation.y = pk.model.root.rotation.y;
+      this.scene.remove(pk.model.root);
+      this.scene.add(m.root);
+      pk.model = m;
+    }
   }
 
   private halters(): string[] {
@@ -8385,7 +8451,8 @@ export class Game implements GameApi {
       this.scene.add(horse.root);
     }
     this.horse = horse;
-    P.seat = riderLift(m);
+    P.seat = riderLift(mountOf(this.mountKeyOf(id)) ?? m);
+    this.steedBuilt = this.mountKeyOf(id);
     this.setFlag('mount', id);
     this.particles.dust(P.position, 14);
     this.sfx('whistle', 0.6);
@@ -8871,10 +8938,13 @@ export class Game implements GameApi {
   private openWagonBed(): void {
     const pk = this.parked;
     if (!pk) return;
-    const def = ITEMS[pk.id], at = pk.model.root.position, yaw = pk.model.root.rotation.y, key = `wagon:${pk.id}`;
+    const cart = this.isSteed(pk.id) ? this.hitched() : undefined;
+    if (this.isSteed(pk.id) && !cart) return;
+    const bedId = cart ?? pk.id, def = ITEMS[bedId], at = pk.model.root.position, yaw = pk.model.root.rotation.y, key = `wagon:${bedId}`;
+    const kinds = cart ? ITEMS[cart].cart!.bed : def.mount!.wagon!.bed;
     this.hud.closeAll();
     void this.bank.show(def.name, at.x - Math.sin(yaw) * 1.3, at.z - Math.cos(yaw) * 1.3, {
-      title: `${def.name}: the bed`, kinds: def.mount!.wagon!.bed, note: 'What you load stays with this wagon, wherever you leave it.',
+      title: `${def.name}: the bed`, kinds, note: cart ? 'What you load stays with this cart, wherever you leave it.' : 'What you load stays with this wagon, wherever you leave it.',
       load: () => ({ ...((this.flag(key) as Record<string, number> | undefined) ?? {}) }),
       save: (items) => this.setFlag(key, items),
     });
@@ -9941,6 +10011,7 @@ export class Game implements GameApi {
       pm.update(dt, 0);
     }
     this.updateComing(dt);
+    if ((this.steedCheck -= dt) <= 0) { this.steedCheck = 0.5; this.refreshSteed(); }
     // The lots round you, as the book has them; a host's door open while you visit them
     if (!this.home.visiting) this.visitLot = null;
     this.syncLots();

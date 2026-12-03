@@ -50,6 +50,10 @@ export interface ItemDef {
   ilvl?: number;
   /** A halter: the horse it calls (every horse runs at the same pace; only the look differs). */
   mount?: import('../entities/creatures').MountLook;
+  /** A cart to hitch behind your mount (data/content/carts.ts). */
+  cart?: import('./content/carts').CartDef;
+  /** A set of rims for your cart's wheels (data/content/carts.ts). */
+  rims?: import('../entities/voxmounts').RimStyle;
   /** A festival dye: using it adds the colour to every swatch in the wardrobe for good. */
   dye?: { color: string; name: string };
   /** A festival bag (data/seasons.ts): using it opens it. */
@@ -390,8 +394,8 @@ for (const d of JEWEL_ITEMS) ITEMS[d.id] = d;
 import { CAPE_ITEMS } from './capes';
 for (const d of CAPE_ITEMS) ITEMS[d.id] = d;
 // Stolen goods (src/data/thievery.ts).
-import { STOLEN_GOODS } from './thievery';
-for (const d of STOLEN_GOODS) ITEMS[d.id] = d;
+import { STOLEN_GOODS, TREASURES } from './thievery';
+for (const d of [...STOLEN_GOODS, ...TREASURES]) ITEMS[d.id] = d;
 
 // Fine and prize produce, from a garden kept well (src/data/quality.ts).
 import { CROPS } from './farming';

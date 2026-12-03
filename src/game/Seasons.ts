@@ -133,8 +133,8 @@ export class Seasons {
   private bossDone(fest: string): boolean { return this.host.flag('sboss:' + fest) === realmDay(); }
 
   private runBoss(P: THREE.Vector3, dt: number): void {
-    if (landAt(P.x) !== 'counties') return; // (the festival creatures come out on the Counties' greens)
     const S = this.season, f = this.host.fest();
+    if (S && landAt(P.x) !== landAt(S.boss.x)) return; // (the festival creatures come out in the boss's own land: the Counties' greens, or Viking City for the Regatta)
     const F = this.fight;
     if (F) {
       F.t += dt;

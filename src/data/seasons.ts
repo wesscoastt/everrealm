@@ -13,7 +13,7 @@ import type { ItemDef } from './items';
 //   - the decorations on the doors near every Post.
 // Everything is for fun or for looks: tokens, food, dyes and hats, never power.
 
-export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn';
+export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn' | 'horned';
 /** What a round's spot looks like: a griddle, a painted egg, a stack for a watch-fire, a sheaf, a candle at a door, a loose goose, a wreath on a door. */
 export type SpotKind = 'griddle' | 'egg' | 'firestack' | 'sheaf' | 'candle' | 'goose' | 'wreath';
 export type DecorKind = 'garland' | 'birch' | 'dolly' | 'turnip' | 'wreath';
@@ -88,6 +88,18 @@ export const SEASONS: Record<FestivalId, SeasonDef> = {
     hat: { style: 'antlers', item: 'hat_antlers' },
     decor: 'birch',
   },
+  sundown: {
+    id: 'sundown',
+    round: {
+      kind: 'firestack', where: 'ground', perTown: 5, label: 'Light the shore beacon', name: 'Shore beacons', desc: 'For the Regatta every town lights beacons to bring the crews home, whether or not there\'s a sea in sight. Light each one once a day.',
+      food: 'strand_shrimp',
+      lines: ['It catches with a whump. Somebody down the street cheers, for a crew they have never seen.', 'Driftwood and tar. It goes up green at the edges, from the salt.', 'A child asks which boat it\'s for. You say the one that wins.'],
+    },
+    boss: { type: 'helmsman', adds: ['oarsman', 'oarsman', 'oarsman', 'oarsman'], x: 10200, z: 1318, from: 18, to: 23, where: 'the Strand, Viking City', call: 'A longship nobody entered has come in out of the sunset onto the Strand. The Drowned Helmsman wants his race.' },
+    bag: 'bag_sundown',
+    hat: { style: 'horned', item: 'hat_horned' },
+    decor: null,
+  },
   harvest: {
     id: 'harvest',
     round: {
@@ -148,6 +160,7 @@ export const SEASON_ITEMS: ItemDef[] = [
   bag('shrove', 'Shrovetide bag', '#f2d75a', '#c8401e', 'A paper bag of pancake tokens and something sticky.'),
   bag('lambing', 'Lambing basket', '#f4efe2', '#9ad06a', 'A little rush basket with a ribbon on the handle.'),
   bag('midsummer', 'Watch-night bundle', '#e8a020', '#6ab0e8', 'Tied in a cloth that smells of woodsmoke.'),
+  bag('sundown', 'Regatta bag', '#ff5fa8', '#3fe0d0', 'A sailcloth bag with a betting slip still in it. Your boat lost.'),
   bag('harvest', 'Harvest sack', '#d8a040', '#a0522d', 'A sack with the farm\'s mark on it and the top tied with straw.'),
   bag('lantern', 'Wake bag', '#5b3a8a', '#e8701a', 'Black cloth, tied with a candle\'s worth of orange thread.'),
   bag('goose', 'Goose Fair bundle', '#f4f0e4', '#a0522d', 'Brown paper and string, and a goose feather pushed through the knot.'),
@@ -155,6 +168,7 @@ export const SEASON_ITEMS: ItemDef[] = [
   hat('fool', 'Shrove fool\'s cap', '#c8401e', '#f2d75a', 'Two points, two bells, red and yellow. Whoever wears it is let off one thing they did before Lent.'),
   hat('garland', 'Lambing garland', '#f0a0b8', '#9ad06a', 'Primroses, cowslips and a ribbon, plaited to fit, and somehow still fresh.'),
   hat('antlers', 'Horn-dance antlers', '#7a5a3a', '#e8a020', 'A pair of old antlers on a band, from the dance the watch do round the last fire at dawn.'),
+  hat('horned', 'Regatta helm', '#c8ccd0', '#ff5fa8', 'A steel cap with a pair of horns and a flamingo-pink band. Nobody who rowed a longship ever wore horns. Viking City does not care.'),
   hat('sheaf', 'Harvest crown', '#e0c060', '#a0522d', 'Ears of wheat plaited into a crown for whoever carried the last sheaf in.'),
   hat('turnip', 'Turnip lantern', '#e8dcc0', '#e8701a', 'A turnip, carved and lit. You can see out of it. It can see out of it too.'),
   hat('feathered', 'Goose Fair hat', '#2a2420', '#f4f0e4', 'Tall, black, a buckle on the band, and a goose quill stuck through it by someone who won it off you.'),

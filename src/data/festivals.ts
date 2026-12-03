@@ -1,14 +1,14 @@
 import type { ItemDef } from './items';
 import type { WritKind } from './calendar';
 
-// The festival year: seven fairs on the real calendar, the same days for everyone (as in ESO's and
+// The festival year: eight fairs on the real calendar, the same days for everyone (as in ESO's and
 // GW2's annual events). While one is on, every town with a Charter Post sets up a festival stall
 // with bunting and its own centrepiece; creatures drop the festival's token; there's a festival
 // writ each day; and the stall trades tokens for things you can't get any other way: a horse, two
 // dyes for the wardrobe, and a festival dish. Everything is cosmetic or for comfort, never power,
 // and each festival comes back every year with the same goods.
 
-export type FestivalId = 'shrove' | 'lambing' | 'midsummer' | 'harvest' | 'lantern' | 'goose' | 'frostfair';
+export type FestivalId = 'shrove' | 'lambing' | 'midsummer' | 'sundown' | 'harvest' | 'lantern' | 'goose' | 'frostfair';
 
 export interface FestivalDef {
   id: FestivalId;
@@ -58,6 +58,16 @@ export const FESTIVALS: FestivalDef[] = [
     writ: { name: 'Keep the Watch', desc: 'Walk the roads between the fires: travel 1,500 blocks.', kind: 'travel', need: 1500 },
     stall: [
       { item: 'strawberry_tart', price: 3 }, { item: 'dye_solstice', price: 15 }, { item: 'dye_skyblue', price: 15 }, { item: 'halter_midsummer', price: 40 },
+    ],
+  },
+  {
+    id: 'sundown', name: 'The Sundown Regatta', from: [7, 20], to: [8, 12],
+    blurb: 'Viking City races longships round the isles at sundown, every night for three weeks, and the whole realm bets on it. The Strand hangs out its lights, every town lights a beacon on the shore for luck, and the stalls take regatta pennants, cut from last year\'s sails.',
+    token: 'regatta_pennant', tokenPlural: 'regatta pennants',
+    colors: ['#ff5fa8', '#3fe0d0', '#f6e08a', '#f4f0e4'], centre: 'lanterns',
+    writ: { name: 'Row the Course', desc: 'Go the distance, as the crews do: travel 1,500 blocks.', kind: 'travel', need: 1500 },
+    stall: [
+      { item: 'strand_shrimp', price: 3 }, { item: 'dye_flamingo', price: 15 }, { item: 'dye_seafoam', price: 15 }, { item: 'halter_sundown', price: 40 },
     ],
   },
   {
@@ -157,6 +167,7 @@ export const FESTIVAL_ITEMS: ItemDef[] = [
   token('wake_candle', 'Wake candle', '#e8e0c8', '#e8701a', 'A stub of tallow candle, lit once for someone and kept.'),
   token('pancake_token', 'Pancake token', '#d8d0c0', '#c8401e', 'Stamped tin with a frying pan on one side and a bell on the other. Given out at the end of the pancake race.'),
   token('goose_quill', 'Goose quill', '#f4f0e4', '#a0522d', 'A long white flight feather, trimmed for writing. The Goose Fair pays in them.'),
+  token('regatta_pennant', 'Regatta pennant', '#ff5fa8', '#3fe0d0', 'A triangle of old sailcloth, pink on one side and green on the other. Viking City cuts them from the sails of last year\'s losers.'),
   token('frost_penny', 'Frost penny', '#cfe8f4', '#9ab0c8', 'Struck on the ice at the Frostfair and good there and nowhere else.'),
   food('simnel_cake', 'Simnel cake', '#e8c070', 'Fruit cake with eleven marzipan balls on top, one for each honest apostle.'),
   food('strawberry_tart', 'Strawberry tart', '#d84050', 'The first strawberries, in pastry that crumbles if you look at it.'),
@@ -164,6 +175,7 @@ export const FESTIVAL_ITEMS: ItemDef[] = [
   food('soul_cake', 'Soul cake', '#d8b070', 'Spiced and marked with a cross. You\'re supposed to say a name when you eat one.'),
   food('pancake', 'Pancake', '#e8c070', 'Thin, lemon and sugar, rolled. Eaten standing up, which is the point.'),
   food('roast_goose', 'Roast goose', '#c8803a', 'A leg of goose off the fair\'s spit, with a slice of apple stuck to it.'),
+  food('strand_shrimp', 'Strand shrimp', '#f09070', 'Fried shrimp in a paper boat, with lime and too much salt. Sold off the back of a longship that never goes anywhere.'),
   food('roast_chestnuts', 'Roast chestnuts', '#7a4a2a', 'Hot from the brazier on the ice, in a twist of paper.'),
   // The Lantern Wake's treats: a meal's good and a drink's (see items.ts buff)
   { id: 'parkin', name: 'Parkin', kind: 'food', rarity: 'uncommon', stack: true, value: 4, icon: { shape: 'bread', a: '#7a4a22' }, heal: 50, buff: { slot: 'food', regen: 0.15, mins: 30 }, desc: 'Oat and treacle cake, sticky and dark. Better the third day than the first.', stats: 'Restores 50 health; stamina back 15% faster for 30 minutes.' },
@@ -192,6 +204,8 @@ export const FESTIVAL_ITEMS: ItemDef[] = [
   dye('dye_barley', 'Barley dye', '#d8c070', 'Ripe barley, just before the reapers.'),
   dye('dye_wakeviolet', 'Wake violet dye', '#5b3a8a', 'Deep violet, for sitting up with the dead.'),
   dye('dye_lanternorange', 'Turnip-lantern dye', '#e8701a', 'Orange as a candle seen through a carved turnip.'),
+  dye('dye_flamingo', 'Flamingo dye', '#ff5fa8', 'The pink of the Strand\'s neon after dark, which is brighter than anything that pink has a right to be.'),
+  dye('dye_seafoam', 'Seafoam dye', '#3fe0d0', 'The green of the shallows off the Strand at noon.'),
   dye('dye_hollyred', 'Holly red dye', '#b0202a', 'Berry red, bright against snow.'),
   dye('dye_rime', 'Rime dye', '#cfe8f4', 'The pale blue of frost on a gate in the morning.'),
   horse('halter_shrove', 'Pancake piebald', '#f0e8d8', '#3a2a1e', '#f2d75a', 'Black and white in patches, like a pancake the first time you toss it. Ran the race once and won.'),
@@ -200,5 +214,6 @@ export const FESTIVAL_ITEMS: ItemDef[] = [
   horse('halter_midsummer', 'Watch-fire bay', '#8a4a1e', '#2a1408', '#e8a020', 'A bay who stayed up all night at the fires and has been bright-eyed ever since.', true),
   horse('halter_harvest', 'Last-sheaf chestnut', '#a0522d', '#e8d8a0', '#d8a040', 'Pulled the last cart of the harvest home and was garlanded for it. Still wears the garland.'),
   horse('halter_lantern', 'Wake-night black', '#1a1418', '#2a2024', '#5b3a8a', 'Black as the long night, with a candle-glow in her eyes nobody can explain.', true),
+  horse('halter_sundown', 'Strand white', '#f4f2ee', '#f8f6f2', '#ff5fa8', 'A white charger in a flamingo-pink saddlecloth that glows after dark. Bought on the Strand by somebody who could not afford it.', true),
   horse('halter_frost', 'Frostfair white', '#f0f4f8', '#cfe8f4', '#b0202a', 'Shod for the ice with studded shoes. Breath like smoke and a temper like a kettle.', true),
 ];

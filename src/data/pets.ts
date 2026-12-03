@@ -9,13 +9,15 @@ export interface PetDef {
   id: string;
   name: string;
   /** The creature it's drawn as (entities/creatures.ts), and its colours. */
-  kind: 'chicken' | 'cat' | 'dog' | 'duck' | 'rabbit' | 'pig';
+  kind: 'chicken' | 'cat' | 'dog' | 'duck' | 'rabbit' | 'pig' | 'lizard';
   pal: Palette;
   /** How big, against the farmyard one. */
   scale: number;
 }
 
 export const PETS: Record<string, PetDef> = {
+  // Viking City's: from Ylva Gren's souvenir stall on the Strand (data/content/vikingCity.ts)
+  strand_iguana: { id: 'strand_iguana', name: 'Strand iguana', kind: 'lizard', pal: { a: '#6aa85a', b: '#e8d8a0', c: '#ff5fa8' }, scale: 0.4 },
   // Verandah's strays, from the Adoption Center (data/content/verandahMarket.ts)
   stray_tabby: { id: 'stray_tabby', name: 'Harbour tabby', kind: 'cat', pal: { a: '#8a7a6a', b: '#4a3a2e', c: '#e8dcc0' }, scale: 1.05 },
   stray_ginger: { id: 'stray_ginger', name: 'Ginger tom', kind: 'cat', pal: { a: '#d8803a', b: '#a8582a', c: '#f4e4c8' }, scale: 1.1 },

@@ -3,6 +3,8 @@ import * as P from '../world/props';
 import type { BreakSpot, Site } from '../world/sites';
 import type { Particles } from '../systems/Particles';
 import type { Sfx } from '../systems/Audio';
+import { containerLoot } from '../data/thievery';
+import { landAt } from '../world/land';
 
 // Pots, barrels and crates in the dungeons and delves that burst when you hit them (the dungeon pass, after the
 // dark-crawler kit's breakables): a swing that would land on a creature lands on them too, they go to pieces
@@ -146,11 +148,13 @@ export class Breakables {
     const items: string[] = [];
     let marks = 0;
     if (r < 0.42) marks = 1 + Math.floor(r * 7);
+    // ...and about a third of them something by what they are (data/thievery.ts): a pot is a crock from the larder
     const r2 = hash(s.z, s.x, 7 + Math.floor(this.clock / REGROW));
-    if (r2 < 0.07) items.push('potion_mend');
-    else if (r2 < 0.12) items.push('bread');
-    else if (r2 < 0.16) items.push(s.kind === 'pot' ? 'wild_garlic' : 'torch');
-    else if (r2 < 0.19) items.push(['copper_ore', 'tin_ore', 'iron_ore'][Math.floor(r2 * 1000) % 3]);
+    if (r2 < 0.34) {
+      let k = 0;
+      const rnd = () => hash(s.x + k, s.z - k++, 11 + Math.floor(this.clock / REGROW));
+      for (const [id, n] of containerLoot(s.kind === 'pot' ? 'crocks' : s.kind, 0, landAt(s.x), rnd)) for (let i = 0; i < n; i++) items.push(id);
+    }
     if (marks || items.length) this.host.loot(marks, items, at.clone());
   }
 

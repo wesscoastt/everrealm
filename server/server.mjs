@@ -90,6 +90,8 @@ const SESSION_DAYS = 60;
 const MAX_CHARS = 6;
 /** Mounts with room for more than the rider, and how many in all (src/data/content/stables.ts and wagons.ts, seats). */
 const SEATS = new Map([['halter_cob', 2], ['halter_dray', 2], ['wagon_cart', 3], ['wagon_covered', 5], ['wagon_caravan', 5]]);
+// Poll Boll's carts, hitched behind a mount (data/content/carts.ts)
+const CART_SEATS = new Map([['cart_open', 3], ['cart_candy', 3], ['cart_tilt', 5], ['cart_rootbeer', 5]]);
 const DEV_ACCOUNTS = new Set((process.env.DEV_ACCOUNTS ?? 'wesscoastt').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 // The world's edges (src/world/VoxelWorld.ts): the Counties' square, and Morrow's east of it along x
 const WORLD = [-3584, 4096], WORLD_X = [-3584, 11776]; // (world/VoxelWorld.ts WMIN, WMAX and WMAX_X: the west grew for Verandah, 2026-11-05)
@@ -806,13 +808,14 @@ wss.on('connection', (ws, req) => {
         // The horse being ridden, by its halter's id (only its look is shared)
         // The light they carry, lit: 1 a torch in the hand, 2 a lantern at the belt (everyone sees it come out and go away)
         me.light = msg.light === 1 || msg.light === 2 ? msg.light : 0;
-        me.mount = typeof msg.mount === 'string' && /^(halter|mount|wagon|boat)_[a-z][a-z_]{1,39}(\.\d\d)?$/.test(msg.mount) ? msg.mount : null;
+        // (a cart hitched behind, data/content/carts.ts: "+cart_candy~r84" on the end)
+        me.mount = typeof msg.mount === 'string' && /^(halter|mount|wagon|boat)_[a-z][a-z_]{1,39}(\.\d\d)?(\+cart_[a-z_]{1,30}(~[a-z0-9]{2,8})?)?$/.test(msg.mount) ? msg.mount : null;
         // Mare or stallion, for the mount's look (owner 2026-11-27): sent on its own so the mount's key stays as it was
         me.msex = msg.msex === 'm' || msg.msex === 'f' ? msg.msex : 0;
         // Their own horse, not ridden: standing where they left it, or coming at a run to their whistle (owner 2026-11-27:
         // "cant see others mounts following them", "their own horse"); only its look and where it is
         const st = msg.steed, sx = st && num(st.x, WORLD_X[0], WORLD_X[1]), sz = st && num(st.z, WORLD[0], WORLD[1]), sy = st && num(st.y, -10, 200), syaw = st && num(st.yaw, -100, 100);
-        me.steed = st && typeof st.k === 'string' && /^(halter|mount)_[a-z][a-z_]{1,39}(\.\d\d)?$/.test(st.k) && sx !== null && sz !== null && sy !== null && syaw !== null && Math.hypot(sx - me.x, sz - me.z) < 400
+        me.steed = st && typeof st.k === 'string' && /^(halter|mount)_[a-z][a-z_]{1,39}(\.\d\d)?(\+cart_[a-z_]{1,30}(~[a-z0-9]{2,8})?)?$/.test(st.k) && sx !== null && sz !== null && sy !== null && syaw !== null && Math.hypot(sx - me.x, sz - me.z) < 400
           ? [st.k, st.s === 'm' || st.s === 'f' ? st.s : 0, sx, sy, sz, syaw, st.run ? 1 : 0] : 0;
         // What they've summoned (a Gravecaller's raised dead, a Pathfinder's hound): up to four, near them, as
         // [kind, x, y, z, yaw, act] (owner 2026-12-03: "cant see other peoples summoned things like skeletons")
@@ -825,8 +828,8 @@ wss.on('connection', (ws, req) => {
         const rider = Number.isInteger(msg.pillion) && msg.pillion ? players.get(msg.pillion) : null;
         const group = rider && social.groupIds(me);
         // (every riding mount takes one behind the saddle; the wagons and the big carts their benches)
-        const mk = String(rider?.mount ?? '').split('.')[0];
-        const seats = rider ? SEATS.get(mk) ?? (/^(halter|mount)_/.test(mk) ? 2 : 1) : 1;
+        const [mk0, hitch] = String(rider?.mount ?? '').split('+'), mk = mk0.split('.')[0], cart = hitch?.split('~')[0];
+        const seats = rider ? (cart ? CART_SEATS.get(cart) ?? 3 : SEATS.get(mk) ?? (/^(halter|mount)_/.test(mk) ? 2 : 1)) : 1;
         me.pillion = rider && rider !== me && seats > 1 && group?.members.includes(rider.id) && Math.hypot(rider.x - me.x, rider.z - me.z) < 8
           && [...players.values()].filter((p) => p !== me && p.pillion === rider.id).length < seats - 1 ? rider.id : 0;
         me.dirty = true;

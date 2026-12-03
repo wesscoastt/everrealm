@@ -31,6 +31,11 @@ interface Story {
   bossObjective: string;
   lines: { intro: string[]; ask: string; task: string; boss: string; back: string[]; done: string };
   notes: { task: string; boss: string; back: string };
+  /** For a fair kept somewhere other than Hollin Ford: the land, where the person stands, and the region. */
+  land?: 'morrow';
+  post?: [number, number];
+  face?: [number, number];
+  region?: string;
 }
 
 const STORIES: Story[] = [
@@ -90,6 +95,26 @@ const STORIES: Story[] = [
       done: 'If the Hob asks after me, I\'m not in.',
     },
     notes: { task: 'Kezia Lusk wants fern seed, which falls only on Midsummer night, from three ferns round the vale.', boss: 'Something laughed in the hedge. The Hob has the seed, and takes it to the Hollow Oak after ten at night.', back: 'The fern seed is back. Kezia will want it.' },
+  },
+  {
+    fest: 'sundown', quest: 'festSundown', name: 'The Twelfth Boat', boss: 'helmsman', bossWhere: 'the Strand, Viking City, at sundown', hat: 'hat_horned', token: 'regatta_pennant',
+    land: 'morrow', post: [10200.5, 1302.5], face: [10210, 1302], region: 'vikings',
+    npc: { id: 'fest_toke', name: 'Toke Askeland', title: 'Steward of the Regatta', look: { skin: '#d8a882', hair: '#c8b080', hairStyle: 3, facial: 3, tunic: '#f4f0e8', trim: '#ff5fa8', trousers: '#f4f0e8', boots: '#c8b090', hat: 'cap', hatColor: '#3fe0d0', build: 1.1, age: 0.55 }, barks: ['Eleven crews. Eleven.', 'Bets close at sundown.'] },
+    tasks: [
+      { at: [10196.5, 1316.5], label: 'Look at the turning mark', text: 'The torch on the mark is out and wet through. Footprints come up out of the sea to it and go back down, bare and very wide.' },
+      { at: [10205.5, 1296.5], label: 'Look at the turning mark', text: 'Somebody has cut a notch in the post for each night of the Regatta. There are more notches than nights, and the old ones are green.' },
+      { at: [10192.5, 1236.5], label: 'Look at the turning mark', text: 'Tied to the mark is a betting slip, soaked through and years old, on a boat called the Gull\'s Daughter. Somebody has written across it: LOST.' },
+    ],
+    taskObjective: 'Look at the Regatta\'s turning marks', bossObjective: 'Bring down the Drowned Helmsman on the Strand (sundown, realm time)',
+    lines: {
+      intro: ['Toke Askeland. Steward of the Regatta, which means I hold the money and everybody hates me for three weeks.', 'Every night eleven crews row out, round the Holm and back. Every night I count twelve boats coming home.', 'The twelfth has no name on her and no lights. She never wins. She just won\'t stop.'],
+      ask: 'The turning marks are on the beach, two here on the Strand and one by the Prow. Somebody has been at them. Will you look?',
+      task: 'Three marks. Two along the Strand and one on the Prow beach. Tell me what\'s been at them, and don\'t tell the bookmakers.',
+      boss: 'The Gull\'s Daughter. She went down in the first Regatta, a hundred years ago, with her helmsman still at the oar. Nobody ever told him he lost. He comes up on the Strand at sundown. Tell him.',
+      back: ['The twelfth boat went down off the Holm last night with every light on the Strand on her. Nobody cheered. It didn\'t seem right to.', 'The crews give the winner a helm with horns, because the visitors expect horns. He finished the course in the end. You take it.'],
+      done: 'Eleven boats tonight. I counted twice.',
+    },
+    notes: { task: 'Toke Askeland, steward of the Sundown Regatta, counts twelve boats home every night and only eleven crews went out. Somebody has been at the turning marks.', boss: 'The twelfth boat is the Gull\'s Daughter, lost in the first Regatta. Her helmsman comes up onto the Strand at sundown to race again.', back: 'The Drowned Helmsman is down. Toke Askeland will want to hear.' },
   },
   {
     fest: 'harvest', quest: 'festHarvest', name: 'The Last Sheaf', boss: 'cornwolf', bossWhere: 'the fields by Cotter\'s End, in the afternoon', hat: 'hat_sheaf', token: 'corn_dolly',
@@ -203,7 +228,7 @@ function tree(s: Story): DialogueTree {
 function quest(s: Story): QuestDef {
   const Q = s.quest;
   return {
-    id: Q, name: s.name, region: 'greenwake', depth: 'quest',
+    id: Q, name: s.name, region: s.region ?? 'greenwake', depth: 'quest',
     notes: (_g, st) => (st === 'task' ? s.notes.task : st === 'boss' ? s.notes.boss : s.notes.back) + (st !== 'done' && !on(s.fest)() ? gone(s.fest) : ''),
     objectives: (g, st) => {
       if (st === 'task') return s.tasks.map((t, i) => ({ text: `${s.taskObjective} (${i + 1}/3)`, done: !!g.flag(taskFlag(s, i)), marker: `${Q}:${i}` }));
@@ -219,15 +244,15 @@ function quest(s: Story): QuestDef {
 
 function things(s: Story): WorldThing[] {
   return s.tasks.map((t, i) => ({
-    id: `${s.quest}:${i}`, x: t.at[0], z: t.at[1], label: t.label, radius: 2.4,
+    land: s.land, id: `${s.quest}:${i}`, x: t.at[0], z: t.at[1], label: t.label, radius: 2.4,
     when: (g: GameApi) => at(g, s.quest) === 'task' && !g.flag(taskFlag(s, i)),
     use: (g: GameApi) => { g.setFlag(taskFlag(s, i), true); g.toast(t.text); },
   }));
 }
 
 const npcs: NpcDef[] = STORIES.map((s) => ({
-  id: s.npc.id, name: s.npc.name, title: s.npc.title, look: s.npc.look as Appearance, barks: s.npc.barks,
-  schedule: [{ from: 0, to: 24, at: POST, face: FACE, anim: 'idle' }],
+  land: s.land, id: s.npc.id, name: s.npc.name, title: s.npc.title, look: s.npc.look as Appearance, barks: s.npc.barks,
+  schedule: [{ from: 0, to: 24, at: s.post ?? POST, face: s.face ?? FACE, anim: 'idle' }],
   when: on(s.fest),
 }));
 

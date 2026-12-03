@@ -316,6 +316,18 @@ export class Clues {
       }
       case 'glint':
         break;
+      case 'horn': {
+        // A drinking horn lying on its side (Viking City's twelve, data/content/vikingCity.ts): pale horn in five
+        // tapering lengths curling up to the tip, a brass rim at the mouth and a pink ribbon tied round the middle
+        const h = new THREE.Group(); h.rotation.y = ang; g.add(h);
+        for (let i = 0; i < 5; i++) {
+          const t = i / 4, r = 0.075 - t * 0.05, m = new THREE.Mesh(rod, mat(i === 2 ? '#ff5fa8' : t > 0.7 ? '#5a4a3a' : '#e8dcc0'));
+          m.position.set(-0.22 + t * 0.4, 0.08 + t * t * 0.18, 0); m.scale.set(r, 0.11, r); m.rotation.z = -Math.PI / 2 + t * 0.9; h.add(m);
+        }
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.18, 5, 12), mat('#d8a830'));
+        rim.position.set(-0.27, 0.08, 0); rim.scale.setScalar(0.08); rim.rotation.y = Math.PI / 2; h.add(rim);
+        break;
+      }
     }
     const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     glint.position.set(0, look === 'glint' ? 1.0 : 0.45, 0);

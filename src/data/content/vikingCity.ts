@@ -4,6 +4,7 @@ import type { NpcDef } from '../npcs';
 import type { ItemDef } from '../items';
 import { at, deed, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
+import type { ShopDef } from '../shops';
 
 // SHIVER ME TIMBERS, Viking City's story (docs/VIKING_CITY.md; the owner's brief, docs/briefs/viking-city.md).
 //
@@ -60,6 +61,17 @@ const ballastWhy = (g: GameApi) => {
 };
 
 const ITEMS: ItemDef[] = [
+  // Ylva Gren's souvenirs (the Strand stall)
+  { id: 'pet_strand_iguana', name: 'A Strand iguana', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'bag', a: '#6aa85a', b: '#ff5fa8' }, pet: 'strand_iguana',
+    desc: 'Green, a yard long counting the tail, and wearing a pink ribbon it did not ask for. It came over in a crate of oranges, like Orm Dahl\'s, and like Orm Dahl\'s it bites.', stats: 'Use it to add it to your wardrobe for good: it follows you about (pick it under Pet with Change look). Looks only.' },
+  { id: 'costume_strandwhites', name: 'Strand whites', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'chest', a: '#f4f2ee', b: '#ff8fc0' }, costume: 'strandwhites',
+    desc: 'A white linen coat and trousers over a pink shirt open at the neck. Everyone on the Strand who matters wears them, and so does everyone who wants you to think they do.', stats: 'Use it to add it to your wardrobe for good, and wear it at once if you like (/costume changes or takes it off later). It goes over your clothes and armour; looks only.' },
+  { id: 'costume_longshipshirt', name: 'Longship shirt', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'chest', a: '#3fe0d0', b: '#f6e08a' }, costume: 'longshipshirt',
+    desc: 'A short-sleeved shirt in sea-green with longships printed all over it, wide trousers and a straw hat. Nobody born in Viking City has ever worn one. Ylva sells forty a week.', stats: 'Use it to add it to your wardrobe for good, and wear it at once if you like (/costume changes or takes it off later). It goes over your clothes and armour; looks only.' },
+  { id: 'costume_jarl', name: 'Jarl of the Strand', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'chest', a: '#ff4fb0', b: '#ffc040' }, costume: 'jarl',
+    desc: 'A long flamingo coat with gold at the edges, over white. Cut the way Ketil Sund has his cut, which Ketil Sund does not know about.', stats: 'Use it to add it to your wardrobe for good, and wear it at once if you like (/costume changes or takes it off later). It goes over your clothes and armour; looks only.' },
+  { id: 'halter_seafoam', name: 'Seafoam palomino', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'shoe', a: '#e8c070', b: '#3fe0d0' }, mount: { coat: '#e8c070', mane: '#f8f4ee', cloth: '#3fe0d0', glow: false },
+    desc: 'A gold palomino with a white mane, in a sea-green saddlecloth. Walks the Strand as if she owns a hall on it.', stats: 'A horse. Use it, or press G, to ride. Every horse keeps the same pace.' },
   { id: 'shiver_vial', name: 'A blue glass vial', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bottle', a: '#5ac8ff', b: '#e8f4ff' },
     desc: 'A little blue glass vial, stoppered with wax, the length of your finger. The stuff inside is clear and moves slowly, like syrup. It\'s cold to hold, colder than the day.' },
 ];
@@ -112,6 +124,16 @@ const NPCS: NpcDef[] = [
   { land: 'morrow', id: 'vs_gudrun', name: 'Gudrun Vass', title: 'Of Vass & Daughters, boatbuilders', look: LOOK.gudrun,
     schedule: [{ from: 0, to: 24, at: [YARD.x, YARD.z], face: [YARD.x + 3, YARD.z + 2], anim: 'idle' }],
     barks: ['Mind the slip.', 'If you\'re not buying a boat, you\'re in the way.'] },
+  { land: 'morrow', id: 'vs_ylva', name: 'Ylva Gren', title: 'Souvenirs, the Strand', look: { frame: 'f', skin: '#e2b894', hair: '#f0d890', hairStyle: 2, eyes: '#3a7a9a', tunic: '#f6e08a', trim: '#ff5fa8', shirt: '#3fe0d0', trousers: '#f4f0e8', boots: '#c8a878', hat: 'wide', hatColor: '#e8d8a0', lashes: true, earring: '#ffc040', build: 1.0, age: 0.4 },
+    schedule: [{ from: 0, to: 24, at: [10186.5, 1288.5], face: [10192, 1288.5], anim: 'idle' }],
+    barks: ['Souvenirs! Things to take home and explain!', 'Helmets with horns. Everyone asks.', 'Iguanas, fresh in with the oranges.'] },
+  // Ebba Platt, out of the Third Daughter (content/kingsbarrow.ts): if the Held still walk behind Northgate's wall,
+  // she said she'd go "somewhere warm, with no barrows in it". This is where she went.
+  { land: 'morrow', id: 'vs_ebba', name: 'Ebba Platt', title: 'On the Strand, for the warm',
+    look: { skin: '#e0a880', hair: '#8a6a44', hairStyle: 4, eyes: '#4a5a6a', tunic: '#f6e08a', trim: '#ff8fc0', trousers: '#f4f0e8', boots: '#c8a878', hat: 'wide', hatColor: '#e8d8a0', lashes: true, build: 1.1, age: 0.4 },
+    schedule: [{ from: 0, to: 24, at: [10196.5, 1276.5], face: [10206, 1276.5], anim: 'idle' }],
+    barks: ['Warm. Finally.', 'No barrows. Not one.'],
+    when: (g) => g.flag('tdEnd') === 'hold' },
   { land: 'morrow', id: 'vs_dolors', name: 'Dolors Mir', title: 'The cook on Cold Key', look: LOOK.dolors,
     schedule: [{ from: 0, to: 24, at: [COOKHOUSE.x, COOKHOUSE.z], face: [COOKHOUSE.x, COOKHOUSE.z + 3], anim: 'cook' , y: 24, indoors: true }],
     barks: ['Shut the door. The fog gets in the pans.'],
@@ -507,6 +529,22 @@ const quests: Record<string, QuestDef> = {
 
 // ------------------------------------------------------------------ things in the world
 
+/** The twelve horns: where each lies [x, z, floor if it's on a deck, and where, for the toast]. */
+const HORNS: [number, number, number | null, string][] = [
+  [9703.5, 1199.5, null, 'under the quay steps'],
+  [9846.5, 1189.5, null, 'behind the coachmaster\'s water butt'],
+  [10184.5, 1291.5, null, 'under Ylva\'s awning, which she swears she never noticed'],
+  [10208.5, 1320.5, null, 'half buried in the sand where the Regatta boats come in'],
+  [10052.5, 1190.5, null, 'wedged under the north bridge\'s rail'],
+  [10179.5, 1452.5, 19, 'under a bench inside the Strand Watch, which is bold'],
+  [10000.5, 1673.5, 19, 'at the end of the Holm\'s jetty'],
+  [9690.5, 1700.5, 19, 'on the stilt house\'s deck in the Mangroves'],
+  [9850.5, 1458.5, null, 'by a lamp on the coast road'],
+  [9755.5, 1407.5, null, 'among the shavings in the Vass yard'],
+  [BOATHOUSE.x + 4, BOATHOUSE.z, null, 'tucked behind the Golden Prow\'s boathouse'],
+  [10188.5, 1236.5, null, 'on the Prow beach by the launch'],
+];
+
 const THINGS: NonNullable<RegionContent['things']> = [
   { land: 'morrow', id: 'vsClueStore', x: STORE.x, z: STORE.z, label: 'Look through the crates', radius: 2.4, y: 19,
     when: (g) => at(g, PROW) === 'ask' && !g.flag('vsClueStore'),
@@ -535,11 +573,37 @@ const THINGS: NonNullable<RegionContent['things']> = [
   { land: 'morrow', id: 'vsLaunchBack', x: HOLMJETTY.x, z: HOLMJETTY.z - 2, label: 'Take the launch back to the Strand', radius: 2.4,
     when: (g) => done(g, CRATE),
     use: (g) => g.ride(LAUNCH.x, LAUNCH.y, LAUNCH.z, 'Back across the bay, the Strand\'s lights getting bigger.') },
+  // The twelve horns (an easter egg): the founders drank from twelve horns the night the longships came in, and the
+  // isles have hidden them ever since for visitors to find. Find all twelve and Eirik the skald plays you the song.
+  ...HORNS.map(([x, z, y, where], i) => ({
+    land: 'morrow' as const, id: 'vsHorn' + i, x, z, ...(y ? { y } : {}), label: 'Pick up the drinking horn', radius: 2, look: 'horn' as const,
+    when: (g: GameApi) => !g.flag('vsHorn:' + i),
+    use: (g: GameApi) => {
+      g.setFlag('vsHorn:' + i, true);
+      const n = HORNS.filter((_, k) => g.flag('vsHorn:' + k)).length;
+      if (n < HORNS.length) { g.toast(`A founder\'s drinking horn, ${where}, with a pink ribbon round it. ${n} of ${HORNS.length}.`); g.addMarks(40); return; }
+      g.give('inst_horn');
+      g.addMarks(600);
+      g.toast('The twelfth horn. Somewhere on the Strand, Eirik Lund starts playing the founders\' song, the long version, and won\'t stop until morning. He leaves a horn of his own in your pack, a playing one.');
+    },
+  })),
 ];
 
 export const VIKING_CITY_CONTENT: RegionContent = {
   id: 'vikingCity', quests, npcs: NPCS, items: ITEMS,
-  dialogue: { vs_lasse: lasse, vs_sigrun: sigrun, vs_ketil: ketil, vs_ketilH: ketilH, vs_bersi: bersi, vs_eirik: eirik, vs_arne: arne, vs_aud: aud, vs_gudrun: gudrun, vs_dolors: dolors,
+  dialogue: {
+    vs_ebba: { start: () => 'b1', nodes: {
+      b1: { text: 'Ebba Platt. Don\'t. I know what you\'re going to say, and I don\'t want to hear about barrows.', next: 'b2' },
+      b2: { text: 'They\'re still walking up there, past the wall. Northgate holds them and Harrowgate sells the black. And I\'m here, where it\'s warm, and the worst thing that comes up out of the ground is sand in your boots.', next: 'b3' },
+      b3: { text: 'A man on the promenade offered me a blue vial last night. I told him I\'d seen what comes of digging things up and selling them. He didn\'t understand, and I didn\'t explain. Sit, if you like. Nobody here knows what a barrow is.' },
+    } },
+    vs_ylva: { start: () => 'y1', nodes: {
+      y1: { text: 'Ylva Gren. Souvenirs. Shirts with longships on, the white coats the Strand wears, iguanas, a horse if you\'ve the marks. No vials, before you ask. People ask.',
+        options: [{ text: 'Show me.', effect: (g) => g.openShop('vs_ylva') }, { text: 'Why horns? Nobody rowing a longship wore horns.', next: 'y2' }, { text: 'Goodbye.' }] },
+      y2: { text: 'No. But the people getting off the Sundowner think they did, and they\'ve come a long way to be right about something. I sell them the horns. They go home happy. Who\'s hurt?',
+        options: [{ text: 'Show me what you have.', effect: (g) => g.openShop('vs_ylva') }, { text: 'Goodbye.' }] },
+    } },
+    vs_lasse: lasse, vs_sigrun: sigrun, vs_ketil: ketil, vs_ketilH: ketilH, vs_bersi: bersi, vs_eirik: eirik, vs_arne: arne, vs_aud: aud, vs_gudrun: gudrun, vs_dolors: dolors,
     vs_orm: { start: () => 'om1', nodes: { om1: { text: (g) => (at(g, HOLM) === 'done'
       ? 'The captain\'s been smiling. Not much. Round the eyes. Sweetness has noticed and doesn\'t like it.'
       : 'Orm Dahl. This is Sweetness. She\'s a lizard. She was in a crate of oranges off a Brethren hull, and the oranges were evidence, and she wasn\'t, so now she\'s mine. Don\'t put your finger near her.') } } } },
@@ -549,4 +613,13 @@ export const VIKING_CITY_CONTENT: RegionContent = {
     { land: 'morrow', tag: 'vsBridge', type: 'strandheavy', at: [[10030, 1190], [10045, 1189], [10060, 1191], [10075, 1190]], when: (g) => at(g, NIGHT) === 'bridge' },
   ],
   things: THINGS,
+  // Ylva's stall: a pink awning and her crates on the sand
+  pieces: [
+    { id: 'vsYlvaTent', kind: 'tent', x: 10183.5, z: 1288.5, ry: Math.PI / 2, tint: '#ff8fc0', when: () => true },
+    { id: 'vsYlvaCrates', kind: 'barrels', x: 10186.5, z: 1285.5, when: () => true },
+  ],
+  shops: {
+    vs_ylva: { id: 'vs_ylva', name: 'Ylva Gren\'s souvenirs', owner: 'vs_ylva', buyRate: () => 0.5, footer: () => 'Ylva pays half of an item\'s worth',
+      stock: [{ item: 'costume_longshipshirt', price: 900 }, { item: 'costume_strandwhites', price: 2400 }, { item: 'costume_jarl', price: 4800 }, { item: 'pet_strand_iguana', price: 1800 }, { item: 'halter_seafoam', price: 9000 }] } satisfies ShopDef,
+  },
 };

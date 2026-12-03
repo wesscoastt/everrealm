@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ITEMS } from '../data/items';
 import { jurisdictionAt } from '../data/justice';
-import { CONTAINERS, MARKS_BY_TIER, POCKET, POCKET_ODDS, SEEN, STOLEN_IDS, THEFT_MIN, TOWN_TABLE, WILD_TABLE } from '../data/thievery';
+import { CONTAINERS, MARKS_BY_TIER, MARKS_LAND_MULT, POCKET, POCKET_ODDS, SEEN, STOLEN_IDS, THEFT_MIN, TOWN_TABLE, containerLoot } from '../data/thievery';
+import { landAt } from '../world/land';
 
 // Looting and stealing (data/thievery.ts says what and how much; owner 2026-11-17: "add looting and stealing like elder
 // scrolls/elder scrolls online"). The world's barrels, crates, chests, dressers and desks (every site's props) can be
@@ -101,13 +102,16 @@ export class Thievery {
     this.markEmptied(c.key);
     const got: string[] = [];
     let worth = 0;
-    const [lo, hi] = MARKS_BY_TIER[def.tier], marks = Math.floor(lo + Math.random() * (hi - lo + 1));
+    const land = landAt(c.x);
+    const [lo, hi] = MARKS_BY_TIER[def.tier], marks = Math.floor((lo + Math.random() * (hi - lo + 1)) * MARKS_LAND_MULT[land]);
     if (marks > 0) { this.host.addMarks(marks); worth += marks; got.push(`${marks} marks`); }
-    const rolls = def.tier === 2 ? 2 : Math.random() < 0.7 ? 1 : 0;
-    for (let i = 0; i < rolls; i++) {
-      const id = pickFrom((town ? TOWN_TABLE : WILD_TABLE)[def.tier]);
-      if (!ITEMS[id] || !this.host.give(id, 1)) continue;
-      worth += ITEMS[id].value; got.push(ITEMS[id].name.toLowerCase());
+    // What it holds by what it is (data/thievery.ts containerLoot); in a town, a pantry's goods are the household's,
+    // and the dressers, desks and chests hold their silver as well
+    const finds: [string, number][] = town && def.tier > 0 ? [[pickFrom(TOWN_TABLE[def.tier]), 1], ...containerLoot(c.kind, 0, land).slice(0, 1)] : containerLoot(c.kind, def.tier, land);
+    if (town && def.tier === 0 && Math.random() < 0.25) finds.push([pickFrom(TOWN_TABLE[0]), 1]);
+    for (const [id, n] of finds) {
+      if (!ITEMS[id] || !this.host.give(id, n)) continue;
+      worth += ITEMS[id].value * n; got.push(n > 1 ? `${n} × ${ITEMS[id].name.toLowerCase()}` : ITEMS[id].name.toLowerCase());
     }
     this.host.sfx(got.length ? 'pickup' : 'click');
     if (!town) { this.host.system(got.length ? `In the ${def.name}: ${got.join(', ')}.` : `The ${def.name} is empty. Somebody was here first.`); this.host.bump('looted'); return; }

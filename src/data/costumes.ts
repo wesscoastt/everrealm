@@ -21,6 +21,19 @@ export interface CostumeDef {
 }
 
 export const COSTUMES: Record<string, CostumeDef> = {
+  // Viking City's, from Ylva Gren's souvenir stall on the Strand (data/content/vikingCity.ts)
+  strandwhites: {
+    id: 'strandwhites', name: 'Strand whites',
+    look: { top: 1, tunic: '#f4f2ee', trim: '#e8e4dc', shirt: '#ff8fc0', openNeck: true, trousers: '#f4f2ee', hose: '#f4f2ee', legs: 0, boots: '#e8e0d4', shoes: 2, cape: null, capeDesign: null, hat: 'none', gloves: null, belt: '#e8e0d4', apron: false },
+  },
+  longshipshirt: {
+    id: 'longshipshirt', name: 'Longship shirt',
+    look: { top: 3, tunic: '#3fe0d0', trim: '#ff5fa8', shirt: '#f6e08a', shortSleeves: true, trousers: '#e8d8b0', hose: '#e8d8b0', legs: 3, boots: '#c8a878', shoes: 2, cape: null, capeDesign: null, hat: 'wide', hatColor: '#e8d8a0', gloves: null, belt: '#8a6a4a', apron: false },
+  },
+  jarl: {
+    id: 'jarl', name: 'Jarl of the Strand',
+    look: { top: 7, tunic: '#ff4fb0', trim: '#ffc040', shirt: '#f8f4ee', openNeck: true, trousers: '#f8f4ee', hose: '#f8f4ee', legs: 0, boots: '#f8f4ee', shoes: 2, cape: '#f8f4ee', capeDesign: null, hat: 'none', gloves: null, belt: '#ffc040', earring: '#ffc040', apron: false },
+  },
   lanternman: {
     id: 'lanternman', name: 'The Lantern Man',
     look: { top: 7, tunic: '#1e1a22', trim: '#e8701a', shirt: '#2a2430', trousers: '#22201c', hose: '#1a1816', legs: 0, boots: '#141210', shoes: 1, cape: '#141018', capeDesign: null, hat: 'wide', hatColor: '#1a1418', gloves: '#2a2018', belt: '#3a2a1e', apron: false },

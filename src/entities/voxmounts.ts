@@ -12,7 +12,14 @@ type V3 = [number, number, number];
 export interface VoxMountHost { body: THREE.Group; legs: THREE.Object3D[]; segs: THREE.Object3D[] }
 export interface VoxMountPal { a?: string; b?: string; c?: string; glow?: boolean; breed?: string; pillion?: boolean; /** In the shafts of a wagon: a harness, not a saddle. */ harness?: boolean; /** A stallion: a thicker, crested neck and a fuller mane. */ male?: boolean }
 /** A wagon behind the animal: an open cart or a wagon with a canvas tilt; paint for the boards and wheels. */
-export interface WagonLook { kind: 'cart' | 'covered' | 'cage'; paint?: string; canvas?: string }
+/**
+ * Swangas, Poll Boll's rims (data/content/carts.ts), after Houston's slabs: chrome wire wheels whose spokes run out from
+ * the rim to a hub that pokes past the tyre, on vogue tyres (a white band with a gold pinstripe). 83s poke out a little
+ * with a two-bar knock-off; 84s twice as far with a three-bar spinner; gold 84s have the hub, the spinner and every
+ * other spoke in gold; blades are two long flat chrome blades turning on the end of the poke.
+ */
+export type RimStyle = 'r83' | 'r84' | 'r84gold' | 'blades';
+export interface WagonLook { kind: 'cart' | 'covered' | 'cage'; paint?: string; canvas?: string; rims?: RimStyle }
 
 const S = 1 / 16;
 const geoms = new Map<string, THREE.BufferGeometry | null>();
@@ -44,11 +51,11 @@ const feathers = (hex: string): Paint => (x, y, z, n) => {
 class Kit {
   private n = 0;
   constructor(private key: string) {}
-  part(host: THREE.Object3D, at: V3, build: (v: Vox) => void, mat?: THREE.Material): THREE.Group {
+  part(host: THREE.Object3D, at: V3, build: (v: Vox) => void, mat?: THREE.Material, res = S): THREE.Group {
     const g = new THREE.Group();
     g.position.set(...at);
     const id = this.key + '#' + this.n++;
-    if (!geoms.has(id)) { const v = new Vox(S); build(v); geoms.set(id, v.size ? v.mesh().geometry : null); }
+    if (!geoms.has(id)) { const v = new Vox(res, res !== S); build(v); geoms.set(id, v.size ? v.mesh().geometry : null); }
     const geo = geoms.get(id);
     if (geo) {
       const m = new THREE.Mesh(geo, mat ?? VOX_MAT);
@@ -578,7 +585,7 @@ export function buildVoxWagon(root: THREE.Object3D, body: THREE.Object3D, breed:
   const lead = wagonLead(breed), covered = W.kind === 'covered', cage = W.kind === 'cage';
   const paint = W.paint ?? '#7a2a24', canvas = W.canvas ?? '#e8dcc0';
   const wood = '#8a5a32', dark = '#4a3020', iron = '#3a3a3c', leather = '#4a2a16';
-  const k = new Kit(['wagon', W.kind, paint, canvas, lead].join('|'));
+  const k = new Kit(['wagon', W.kind, paint, canvas, lead, W.rims ?? ''].join('|'));
   const front = new THREE.Group();
   front.position.z = lead;
   root.remove(body);
@@ -650,6 +657,10 @@ export function buildVoxWagon(root: THREE.Object3D, body: THREE.Object3D, breed:
 
   // The wheels: an iron tyre on a painted felloe, eight spokes, an iron hub
   const wheels: THREE.Object3D[] = [];
+  if (W.rims) {
+    for (const [x, z] of [[0.86, 0.05], [-0.86, 0.05], [0.86, -1.95], [-0.86, -1.95]] as const) wheels.push(k.part(root, [x, WHEEL_R, z], (v) => swanga(v, x > 0 ? 1 : -1, W.rims!), undefined, 1 / 40));
+    return wheels;
+  }
   for (const [x, z] of [[0.86, 0.05], [-0.86, 0.05], [0.86, -1.95], [-0.86, -1.95]] as const) wheels.push(k.part(root, [x, WHEEL_R, z], (v) => {
     v.fill([-0.1, -WHEEL_R - 0.02, -WHEEL_R - 0.02], [0.1, WHEEL_R + 0.02, WHEEL_R + 0.02], (px, y, zz) => {
       const r = Math.hypot(y, zz);
@@ -663,6 +674,66 @@ export function buildVoxWagon(root: THREE.Object3D, body: THREE.Object3D, breed:
     });
   }));
   return wheels;
+}
+
+/**
+ * One swanga wheel, built finer than the rest of the wagon (a cube is 2.5 cm) so the spokes read. The axle runs along
+ * x; sd is the side it's on (+1 right, -1 left), so the poke always comes out of the wagon's side. In wheel-space: u is
+ * how far out from the middle of the tyre, r how far from the axle.
+ */
+function swanga(v: Vox, sd: number, style: RimStyle): void {
+  const R = WHEEL_R, Rr = 0.3, rh = 0.055;
+  const L = style === 'r83' ? 0.24 : style === 'blades' ? 0.3 : 0.36;
+  const gold = style === 'r84gold';
+  const chrome: Paint = (_x, y, z, n) => shade('#dfe3ea', 0.72 + n * 0.3 + (y > 0 ? 0.1 : 0) + (z > 0 ? 0.04 : 0));
+  const golden: Paint = (_x, y, _z, n) => shade('#e8b830', 0.78 + n * 0.25 + (y > 0 ? 0.08 : 0));
+  const rubber: Paint = (_x, _y, _z, n) => shade('#1c1c1e', 0.9 + n * 0.15);
+  const lo: V3 = [-0.12, -R - 0.02, -R - 0.02], hi: V3 = [0.12, R + 0.02, R + 0.02];
+  const out: V3 = [sd > 0 ? -0.08 : -L - 0.06, -R - 0.02, -R - 0.02], outHi: V3 = [sd > 0 ? L + 0.06 : 0.08, R + 0.02, R + 0.02];
+  const U = (x: number) => x * sd;
+  // The tyre, tall in the sidewall
+  v.fill(lo, hi, (x, y, z) => { const r = Math.hypot(y, z), u = Math.abs(x); return r <= R && r >= Rr && (u <= 0.09 || (u <= 0.11 && r <= R - 0.04 && r >= Rr + 0.02)); }, rubber);
+  // The vogue: a white band on the outer sidewall with a gold pinstripe down the middle of it
+  v.fill(lo, hi, (x, y, z) => { const r = Math.hypot(y, z), u = U(x); return u >= 0.085 && u <= 0.115 && r >= Rr + 0.07 && r <= Rr + 0.125; },
+    (_x, y, z, n) => { const r = Math.hypot(y, z); return r >= Rr + 0.09 && r <= Rr + 0.105 ? shade('#e0b038', 0.9 + n * 0.15) : shade('#f4f2ec', 0.92 + n * 0.08); });
+  // The rim: a deep chrome barrel, its lip rolled over the tyre on the outside
+  v.fill(lo, hi, (x, y, z) => { const r = Math.hypot(y, z), u = U(x); return (r >= Rr - 0.035 && r <= Rr + 0.005 && Math.abs(u) <= 0.1) || (u >= 0.075 && u <= 0.11 && r >= Rr - 0.05 && r <= Rr + 0.035); }, chrome);
+  // A dark backing disc, so the gaps between the spokes read as depth
+  v.fill(lo, hi, (x, y, z) => { const u = U(x); return u >= -0.07 && u <= -0.045 && Math.hypot(y, z) < Rr - 0.03; }, (_x, _y, _z, n) => shade('#141416', 0.9 + n * 0.1));
+  // The spokes, laced in two planes: from the rim at the face out to the hub at the end of the poke
+  const u0 = -0.03, u1 = L - 0.03, step = (Math.PI * 2) / 18;
+  const spoke = (twist: number, half: number) => (x: number, y: number, z: number) => {
+    const u = U(x);
+    if (u < u0 || u > u1) return false;
+    const t = (u - u0) / (u1 - u0), rs = (Rr - 0.04) * (1 - t) + (rh + 0.02) * t, r = Math.hypot(y, z);
+    if (Math.abs(r - rs) > 0.022) return false;
+    const base = Math.atan2(y, z) - twist * (1 - t) - half * step, m = ((base % step) + step) % step;
+    return Math.min(m, step - m) * Math.max(r, 0.05) < 0.017;
+  };
+  v.fill(out, outHi, spoke(0.42, 0), chrome);
+  v.fill(out, outHi, spoke(-0.42, 0.5), gold ? golden : chrome);
+  // The hub: a chrome barrel out to the end of the poke, a flange where the spokes meet it
+  const hubP = gold ? golden : chrome;
+  v.fill(out, outHi, (x, y, z) => { const u = U(x), r = Math.hypot(y, z); return (u >= -0.05 && u <= L && r <= rh) || (u >= u1 - 0.02 && u <= u1 + 0.02 && r <= rh + 0.04); }, hubP);
+  if (style === 'blades') {
+    // Two long flat blades across the end of the poke, inside the tyre so they never touch the road
+    v.fill(out, outHi, (x, y, z) => {
+      const u = U(x);
+      if (u < L - 0.015 || u > L + 0.015) return false;
+      const along = Math.abs(y), w = 0.07 - along * 0.11;
+      return along <= R - 0.1 && Math.abs(z) <= Math.max(0.015, w);
+    }, chrome);
+    return;
+  }
+  // The knock-off at the end: two bars on 83s, a three-bar spinner on 84s
+  const bars = style === 'r83' ? 2 : 3, bstep = (Math.PI * 2) / bars;
+  v.fill(out, outHi, (x, y, z) => {
+    const u = U(x), r = Math.hypot(y, z);
+    if (u < L - 0.01 || u > L + 0.035) return false;
+    if (r <= rh + 0.01) return true;
+    const a = ((Math.atan2(y, z) + Math.PI / 2) % bstep + bstep) % bstep, d = Math.min(a, bstep - a) * r;
+    return r <= 0.19 && d <= 0.022 - r * 0.04;
+  }, hubP);
 }
 
 export { WHEEL_R };

@@ -80,15 +80,18 @@ const tmpSteed = new THREE.Vector3();
 /** A mount's key without its m or f (the realm's own form of it), and the m or f. */
 function splitSex(key: string | null): [string | null, string | 0] {
   if (!key) return [null, 0];
-  const m = /^(.*\.\d\d)([mf])$/.exec(key);
-  return m ? [m[1], m[2]] : [key, 0];
+  // (a hitched cart rides on the end, "+cart_candy~r84": the m or f goes before it)
+  const at = key.indexOf('+'), head = at < 0 ? key : key.slice(0, at), tail = at < 0 ? '' : key.slice(at);
+  const m = /^(.*\.\d\d)([mf])$/.exec(head);
+  return m ? [m[1] + tail, m[2]] : [key, 0];
 }
 /** And back: the realm's key with its m or f put on again. */
 function withSex(key: string | 0 | undefined, s: string | 0 | undefined): string | null {
   if (!key || typeof key !== 'string') return null;
   if (s !== 'm' && s !== 'f') return key;
-  const [id, v] = key.split('.');
-  return `${id}.${v?.[0] ?? '0'}${v?.[1] ?? '0'}${s}`;
+  const at = key.indexOf('+'), head = at < 0 ? key : key.slice(0, at), tail = at < 0 ? '' : key.slice(at);
+  const [id, v] = head.split('.');
+  return `${id}.${v?.[0] ?? '0'}${v?.[1] ?? '0'}${s}${tail}`;
 }
 
 /** A companion as everyone else is told of it. */

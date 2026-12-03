@@ -232,6 +232,7 @@ function useThings(s: State): Step[] {
     try { if (wt.when && !wt.when(m)) continue; } catch (e) { err('when:' + wt.id, `${wt.id}: when() throws: ${(e as Error).message}`); continue; }
     if (wt.id.startsWith('post:')) continue; // travel
     if (wt.id.startsWith('chest_jp-')) continue; // the jumping puzzles' chests (no quest needs them, and each opening is a new state)
+    if (wt.id.startsWith('vsHorn')) continue; // Viking City's twelve drinking horns: the same (twelve optional flags would be 4,096 states)
     if (wt.id.startsWith('board:')) { out.push(...converse(s, wt.id).map((x) => ({ ...x, label: `read ${wt.id} > ${x.label}` }))); continue; }
     if (wt.read) {
       const r = READABLES[wt.read];

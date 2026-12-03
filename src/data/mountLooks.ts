@@ -1,4 +1,5 @@
 import type { Breed, MountLook } from '../entities/creatures';
+import type { RimStyle } from '../entities/voxmounts';
 import { ITEMS } from './items';
 import { POST_CART, POST_CART_KEY } from './postStations';
 
@@ -92,7 +93,7 @@ export function mountKey(id: string, coat = 0, cloth = 0, male = maleByDefault(i
   return coat || cloth || sex ? `${id}.${Math.min(9, coat)}${Math.min(9, cloth)}${sex}` : id;
 }
 export function parseMountKey(key: string): { id: string; coat: number; cloth: number; male: boolean } {
-  const [id, v] = key.split('.');
+  const [id, v] = key.split('+')[0].split('.');
   return { id, coat: v ? Number(v[0]) || 0 : 0, cloth: v ? Number(v[1]) || 0 : 0, male: v?.[2] === 'm' ? true : v?.[2] === 'f' ? false : maleByDefault(id) };
 }
 
@@ -114,6 +115,19 @@ export function mountLook(id: string, coat = 0, cloth = 0, male = maleByDefault(
 export function mountOf(key: string | null | undefined): MountLook | null {
   if (!key) return null;
   if (key === POST_CART_KEY) return POST_CART;
-  const { id, coat, cloth, male } = parseMountKey(key);
-  return mountLook(id, coat, cloth, male);
+  // A cart hitched behind ("halter_bay.25+cart_candy~r84"): the mount in the shafts, the cart's seats and bed, its rims
+  const [mk, hitch] = key.split('+');
+  const { id, coat, cloth, male } = parseMountKey(mk);
+  const look = mountLook(id, coat, cloth, male);
+  if (!look || !hitch || look.wagon) return look;
+  return withCart(look, ...(hitch.split('~') as [string, string?]));
 }
+
+/** A mount with a cart hitched behind it (data/content/carts.ts), on the rims you chose. */
+export function withCart(look: MountLook, cartId: string, rims?: string): MountLook {
+  const c = ITEMS[cartId]?.cart;
+  if (!c) return look;
+  return { ...look, seats: c.seats, wagon: { ...c.wagon, bed: c.bed, ...(rims ? { rims: rims as RimStyle } : {}) } };
+}
+/** The key's tail for a hitched cart and its rims. */
+export const cartKey = (cartId: string | undefined, rims: string | null | undefined): string => (cartId && ITEMS[cartId]?.cart ? `+${cartId}${rims ? '~' + rims : ''}` : '');
