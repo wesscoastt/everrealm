@@ -1,8 +1,9 @@
 import type { DialogueTree, GameApi } from '../../game/api';
-import { at, hook, type Marks } from './kit';
+import { at, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 import type { QuestDef } from '../quests';
 import { COMPANIONS } from '../companions';
+import { blockDone, blockFought, blockOpen } from './campScenes';
 
 // THE CHARTER'S DEBT, the chapters between the first six (docs/STORY_PLAN.md, Act I): the people who
 // travel with you, met where the story finds them.
@@ -32,7 +33,11 @@ const YARD = { x: 708.5, z: 576.5 };
 const FIRE = { x: 688.5, z: 646.5 };
 
 const wennaJoined = (g: GameApi) => !!g.flag('comp:wenna:joined');
+/** The wagon's escort, come up the road when you've read the docket (II). */
+const hired = (g: GameApi) => Math.min(2, killed(g, 'witHired'));
 const ottJoined = (g: GameApi) => !!g.flag('comp:ottilie:joined');
+/** The cut breathes out two more jellies while you're reading it (VIII; liftScenes.ts). */
+const cutClear = (g: GameApi) => killed(g, 'forty') >= 2;
 const charter = (g: GameApi) => g.flag('charterEnd') as 'refuse' | 'joan' | 'paid' | undefined;
 const R = (g: GameApi, id: string) => Number(g.flag(`comp:${id}:rapport`) ?? 0);
 
@@ -57,7 +62,7 @@ function ottilieWithYou(g: GameApi): void {
 // ================================================================ II. A WITNESS
 
 const wennaRoad: DialogueTree = {
-  start: (g) => (at(g, WIT) === 'look' ? (g.flag('witnessLooked') ? 'w_back' : 'w_wait') : 'w1'),
+  start: (g) => (at(g, WIT) === 'hired' ? 'w_fight' : at(g, WIT) === 'look' ? (g.flag('witnessLooked') ? 'w_back' : 'w_wait') : 'w1'),
   nodes: {
     w1: { speaker: 'narrator', text: 'A woman in an old Toll Rider\'s coat, the blue gone grey at the shoulders, has the wagon horse by the bridle and isn\'t letting go.', next: 'w2' },
     w2: { text: 'You. Are you a Rider?', options: [{ text: 'No.', next: 'w3' }, { text: 'Do I look like one?', next: 'w3b' }] },
@@ -70,6 +75,7 @@ const wennaRoad: DialogueTree = {
     w6b: { text: 'Because the Light Fund\'s oil goes to Fleet Light, at Gullmouth. If it\'s going somewhere else, the lamp on the headland is short. I\'ve seen what a short lamp costs. Will you look or won\'t you?', options: [{ text: 'I\'ll look.', next: 'w7', effect: (g) => g.setStage(WIT, 'look') }] },
     w7: { text: 'In the back, under the tarp. Read the heads of the barrels. And whatever paper he\'s got tucked in there.' },
     w_wait: { text: 'In the back, under the tarp. I\'m not letting go of this horse until you have.' },
+    w_fight: { text: 'Talk later! Them first!' },
     w_back: {
       text: 'Well?',
       options: [
@@ -138,9 +144,9 @@ const ottNodes = {
 };
 const readings = (g: GameApi) => ['ottL1', 'ottL2', 'ottL3'].filter((k) => g.flag(k)).length;
 const LINE = [
-  { id: 'ottL1', x: KIRK.x + 2.5, z: KIRK.z - 3.5, said: 'Ottilie reads the brass scale. "A quarter. A quarter of an inch, here by the star." She writes it down.' },
-  { id: 'ottL2', x: KIRK.x + 8.5, z: KIRK.z + 2.5, said: 'Ottilie reads the scale twice. "Half an inch. Halfway to the stakes, half an inch." She doesn\'t like that, and writes it down anyway.' },
-  { id: 'ottL3', x: KIRK.x + 15.5, z: KIRK.z - 1.5, said: 'Ottilie reads the scale three times and then sits back on her heels. "An inch and a quarter. By the stakes. An inch and a quarter."' },
+  { id: 'ottL1', x: KIRK.x + 2.5, z: KIRK.z - 3.5, said: 'You stand the staff on the chalk cross by the star, brass foot down, and hold it as near upright as you can. Back along the line, Ottilie puts her eye to the level.' },
+  { id: 'ottL2', x: KIRK.x + 8.5, z: KIRK.z + 2.5, said: 'You stand the staff on the halfway cross and hold it still. Ottilie reads it, frowns, and reads it again.' },
+  { id: 'ottL3', x: KIRK.x + 15.5, z: KIRK.z - 1.5, said: 'You stand the staff on the last cross, a stride from Harrowgate\'s stakes. Ottilie reads it three times before she writes anything down.' },
 ];
 
 // Joan, with Ottilie's book, before the cut (story.ts has her meeting; this is the beat in the middle)
@@ -341,18 +347,20 @@ const QUESTS: Record<string, QuestDef> = {
     id: WIT, name: 'A Witness', story: { chapter: 2, title: 'A Witness' }, next: ['storyMossgate', 'wynn'],
     notes: (g, s) => {
       if (s === 'road') return 'On the Turnpike south of the Waystation, a Harrowgate wagon bound for the Works has been stopped on the verge by a woman in an old Toll Rider\'s coat.';
+      if (s === 'hired') return 'Two men in Toll Riders\' coats, with no Riders\' badges, rode up the Turnpike to see the wagon through. They didn\'t want anyone reading its docket.';
       if (s === 'look') return g.flag('witnessLooked') ? 'The barrels in the wagon carry the Light Fund\'s brand, with H&D chalked over it. The docket says the Toll Office sold them as surplus, for A. Pryce, released by L. Pike. Wenna Hale is waiting.' : 'Wenna Hale, once of the Toll Riders, wants somebody who isn\'t a Rider and isn\'t Harrowgate to look in the back of the wagon.';
       return g.flag('witnessEnd') === 'back' ? 'The Light Fund\'s oil went back to the Toll Office on Wenna\'s say. Wenna Hale travels with me.' : 'I kept the Toll Office\'s docket: Light Fund oil sold to Pryce as surplus, released by Lowen Pike. Wenna Hale travels with me.';
     },
     objectives: (g, s) => {
       if (s === 'road') return [{ text: 'See what\'s happening at the wagon on the Turnpike', marker: 'wenna_road' }];
+      if (s === 'hired') return [{ text: `Drive off the wagon's escort (${hired(g)}/2)`, marker: `at:${CART.x},${CART.z}` }];
       if (s === 'look') return g.flag('witnessLooked') ? [{ text: 'Tell Wenna Hale what you found', marker: 'wenna_road' }] : [{ text: 'Look in the back of the wagon', marker: 'witnessBarrels' }];
       return [];
     },
     marks: (g, s): Marks => (s === 'road' || (s === 'look' && g.flag('witnessLooked')) ? { wenna_road: '?' } : {}),
     // Wenna can't be at your side and holding the horse both: if she's with you already, she walks on ahead
-    advance: (g, s) => { if ((s === 'road' || s === 'look') && g.compActive() === 'wenna') g.compDismiss(); return null; },
-    walk: { from: { quests: { storyNotice: 'done', [WIT]: 'road' } }, cast: ['nat_hendy'] },
+    advance: (g, s) => { if ((s === 'road' || s === 'look' || s === 'hired') && g.compActive() === 'wenna') g.compDismiss(); return s === 'hired' && hired(g) >= 2 ? 'look' : null; },
+    walk: { from: { quests: { storyNotice: 'done', [WIT]: 'road' } }, cast: ['nat_hendy'], kill: { hired: [['hd_hireling', 2]] } },
   },
 
   [OTT]: {
@@ -387,7 +395,7 @@ const QUESTS: Record<string, QuestDef> = {
     objectives: (g, s) => {
       if (s === 'ottilie') return [{ text: 'Talk to Ottilie on the raised floor', marker: 'comp_ottilie' }];
       if (s === 'read') {
-        const o = [{ text: 'Hold the staff on the lip of the raised floor', done: !!g.flag('fortyLip'), marker: 'fortyLip' }, { text: 'Hold the staff at the bottom of the cut', done: !!g.flag('fortyCut'), marker: 'fortyCut' }];
+        const o = [{ text: 'Hold the staff on the lip of the raised floor', done: !!g.flag('fortyLip'), marker: 'fortyLip' }, g.flag('fortyCut') || cutClear(g) ? { text: 'Hold the staff at the bottom of the cut', done: !!g.flag('fortyCut'), marker: 'fortyCut' } : { text: `Clear the jellies out of the cut (${Math.min(2, killed(g, 'forty'))}/2)`, marker: `at:${KIRK.x + 11},${KIRK.z}` }];
         return g.flag('fortyLip') && g.flag('fortyCut') ? [{ text: 'Hear Ottilie\'s sums', marker: 'comp_ottilie' }] : o;
       }
       if (s === 'joan') return [{ text: 'Go with Ottilie to Joan Harrowgate', marker: 'joan' }];
@@ -416,12 +424,20 @@ const QUESTS: Record<string, QuestDef> = {
   [CAMP]: {
     id: CAMP, name: 'First Camp', story: { chapter: 11, title: 'First Camp' }, next: ['storyStride', 'letter'],
     notes: (g, s) => {
-      if (s === 'road') return 'Sela Orme is walking home to the Kirk. Wenna knows a place on the Turnpike past the Waystation pond, in the meadow by the bridge, where the carters stop for the night.';
+      if (s === 'road') {
+        if (blockOpen(g)) return 'Sela Orme took the carrier\'s cart home after the sitting. Three of Harrowgate\'s men have stopped it on the Turnpike above the meadow past the Waystation pond, where the carters stop for the night.';
+        if (g.flag('campBlock') === 'fight') return 'Harrowgate\'s men wouldn\'t step away from Sela\'s cart.';
+        return 'Sela\'s carrier went on without her. She\'ll walk the rest with us, to the meadow past the Waystation pond, and go up the hill in the morning.';
+      }
       if (s === 'camp') return 'A fire in the meadow past the Waystation pond, the night after the sitting.';
       return 'A night by the fire past the Waystation pond. In the morning the road goes on.';
     },
     objectives: (g, s) => {
-      if (s === 'road') return [{ text: 'Make camp in the meadow past the Waystation pond', marker: 'campFire' }];
+      if (s === 'road') {
+        if (blockOpen(g)) return [{ text: 'Catch up with Sela\'s cart on the Turnpike', marker: 'n11_lead' }];
+        if (g.flag('campBlock') === 'fight') return [{ text: `Drive Harrowgate's men off the road (${Math.min(3, killed(g, 'campRiders'))}/3)`, marker: 'at:694.5,628.5' }];
+        return [{ text: 'Make camp in the meadow past the Waystation pond', marker: 'campFire' }];
+      }
       if (s === 'camp') {
         const o: { text: string; marker?: string; done?: boolean }[] = [];
         if (wennaJoined(g)) o.push({ text: 'Sit with Wenna', done: !!g.flag('campW'), marker: 'camp_wenna' });
@@ -434,16 +450,18 @@ const QUESTS: Record<string, QuestDef> = {
     },
     marks: (g, s): Marks => (s === 'camp' ? { ...(wennaJoined(g) && !g.flag('campW') ? { camp_wenna: '?' as const } : {}), ...(ottJoined(g) && !g.flag('campO') ? { camp_ottilie: '?' as const } : {}), ...(!g.flag('campS') ? { camp_sela: '?' as const } : {}) } : {}),
     advance: (g, s) => {
-      if (s !== 'road' || !g.compNear(FIRE.x, FIRE.z, 14)) return null;
+      if (s === 'road' && blockFought(g)) g.setFlag('campBlock', 'fought');
+      if (s !== 'road' || !blockDone(g) || !g.compNear(FIRE.x, FIRE.z, 14)) return null;
       // They sit down at the fire with you: whoever was at your side takes a place by it
       if (g.compActive()) g.compDismiss();
       return 'camp';
     },
-    walk: { from: { quests: { storySitting: 'done', [CAMP]: 'road' }, flags: { charterEnd: 'joan', 'comp:wenna:joined': 1, 'comp:ottilie:joined': 1 } }, auto: { road: 'camp' } },
+    walk: { from: { quests: { storySitting: 'done', [CAMP]: 'road' }, flags: { charterEnd: 'joan', 'comp:wenna:joined': 1, 'comp:ottilie:joined': 1 } }, cast: ['n11_lead'], auto: { road: 'camp' } },
   },
 };
 
 const look = (id: 'wenna' | 'ottilie') => COMPANIONS[id].look;
+const onRoad = (g: GameApi) => at(g, WIT) === 'road' || at(g, WIT) === 'look' || at(g, WIT) === 'hired';
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
 
 export const ACT_ONE: RegionContent = {
@@ -454,12 +472,28 @@ export const ACT_ONE: RegionContent = {
     { id: 'riders_page', name: 'A page of the Riders\' duty book', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#e8dcc0', b: '#2a3a6a' }, desc: '"Escort, H and D wagons, the Turnpike. Two riders. Four marks a day. Paid, A.P." Every week since Lady Day, in Captain Prowse\'s hand.' },
   ],
   npcs: [
-    { id: 'wenna_road', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [734.2, 746.2], face: [733.6, 742.6], anim: 'idle' }], barks: [], when: (g) => at(g, WIT) === 'road' || at(g, WIT) === 'look' },
-    { id: 'nat_hendy', name: 'Nat Hendy', title: 'Carrier', look: { skin: '#c8906a', hair: '#5a4a3a', hairStyle: 0, beard: true, eyes: '#4a3a2a', tunic: '#6a5a3a', trim: '#7a2a24', trousers: '#3a3430', boots: '#2a1e14', hat: 'wide', hatColor: '#3a3024', build: 1.15, age: 0.5 }, schedule: [{ from: 0, to: 24, at: [729.4, 738.4], face: [732.6, 741.0], anim: 'idle' }], barks: ['Due at the Works by dark.', 'Horse doesn\'t care.'], when: (g) => at(g, WIT) === 'road' || at(g, WIT) === 'look' },
+    { id: 'wenna_road', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [734.2, 746.2], face: [733.6, 742.6], anim: 'idle' }], barks: [], when: onRoad },
+    { id: 'nat_hendy', name: 'Nat Hendy', title: 'Carrier', look: { skin: '#c8906a', hair: '#5a4a3a', hairStyle: 0, beard: true, eyes: '#4a3a2a', tunic: '#6a5a3a', trim: '#7a2a24', trousers: '#3a3430', boots: '#2a1e14', hat: 'wide', hatColor: '#3a3024', build: 1.15, age: 0.5 }, schedule: [{ from: 0, to: 24, at: [729.4, 738.4], face: [732.6, 741.0], anim: 'idle' }], barks: ['Due at the Works by dark.', 'Horse doesn\'t care.'], when: onRoad },
     { id: 'prowse', name: 'Elis Prowse', title: 'Captain of the Toll Riders', look: { skin: '#d8b090', hair: '#8a8a84', hairStyle: 1, eyes: '#4a5a6a', tunic: '#2a3a6a', trim: '#e0c070', shirt: '#f0e8d8', trousers: '#2a2a30', boots: '#1e1a16', cape: '#1e2a4a', build: 0.96, age: 0.7 }, schedule: [{ from: 0, to: 24, at: [YARD.x - 3, YARD.z + 2], face: [YARD.x + 2, YARD.z], anim: 'idle' }], barks: ['Four short.', 'Water them and mount up.'], when: (g) => !!at(g, RID) && at(g, RID) !== 'done' },
     { id: 'camp_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [FIRE.x - 2.2, FIRE.z + 1.2], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && wennaJoined(g) },
     { id: 'camp_ottilie', name: 'Ottilie Fenn', title: 'Surveyor\'s apprentice', look: look('ottilie'), schedule: [{ from: 0, to: 24, at: [FIRE.x + 2.1, FIRE.z + 1.4], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && ottJoined(g) },
     { id: 'camp_sela', name: 'Sela Orme', title: 'Keeper of the Glass Kirk', look: { skin: '#e0c0a0', hair: '#c8c4bc', hairStyle: 2, eyes: '#5a6a7a', tunic: '#5a5a6a', trim: '#c8c0a8', trousers: '#4a4a52', boots: '#3a3028', cape: '#6a6a74', lashes: true, frame: 'f', build: 0.9, age: 0.8 }, schedule: [{ from: 0, to: 24, at: [FIRE.x + 0.2, FIRE.z - 2.3], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: inCamp },
+  ],
+  spawns: [
+    // Up the Turnpike from the south, the way the wagon came
+    { tag: 'witHired', type: 'hd_hireling', at: [[CART.x + 3, CART.z + 13], [CART.x - 2, CART.z + 15]], when: (g) => at(g, WIT) === 'hired' },
+  ],
+  scenes: [
+    {
+      id: 'n2Hired', at: [CART.x, CART.z], r: 24, when: (g) => at(g, WIT) === 'hired',
+      beats: [
+        { who: 'nat_hendy', face: [CART.x, CART.z + 14], anim: 'idle', say: 'That\'ll be the escort. They ride behind and catch up at the bridge. I told you to put the paper back.' },
+        { who: 'wenna_road', face: [CART.x, CART.z + 14], anim: 'talk', say: 'Riders\' coats and no Riders\' badges. Nobody hires an escort for surplus. Stand with me.' },
+        { who: 'wenna_road', to: [CART.x + 1.5, CART.z + 4], face: [CART.x, CART.z + 14], anim: 'attack', wait: 1, until: (g) => hired(g) >= 2 || at(g, WIT) !== 'hired' },
+        { who: 'wenna_road', anim: 'idle', say: 'Hired coats. Somebody\'s paying men to dress up as the Charter and ride with Harrowgate\'s wagons. I\'d like to know who.' },
+        { who: 'wenna_road', to: [734.2, 746.2], face: [CART.x, CART.z], anim: 'idle', say: 'Well? You read it. Tell me.' },
+      ],
+    },
   ],
   dialogue: { wenna_road: wennaRoad, nat_hendy: natHendy, prowse, camp_wenna: campWenna, camp_ottilie: campOtt, camp_sela: campSela },
   quests: QUESTS,
@@ -467,7 +501,8 @@ export const ACT_ONE: RegionContent = {
     witnessBarrels: {
       title: 'The back of the wagon',
       body: 'Six barrels under a tarp. Each has the Light Fund\'s brand burnt into its head: a lighthouse, and FLEET. Over every brand, in fresh chalk, somebody has written H&D.\n\nTucked under the rope is a docket:\n\nReceived of the Toll Office, Ansbury, six barrels lamp oil, Light Fund surplus, at eleven marks the barrel. For Harrowgate & Daughters, A. Pryce.\nReleased, L. Pike.',
-      effect: (g) => g.setFlag('witnessLooked', 1),
+      // The escort comes up the road while you're reading (owner 2026-12-03: the opening chapters needed more happening in them)
+      effect: (g) => { g.setFlag('witnessLooked', 1); if (at(g, WIT) === 'look') g.setStage(WIT, 'hired'); },
     },
     ridersBook: {
       title: 'The Riders\' duty book',
@@ -488,11 +523,11 @@ export const ACT_ONE: RegionContent = {
     { id: 'ridersBook', x: 719.5, z: 569.6, label: 'Read the Riders\' duty book', radius: 2.2, read: 'ridersBook', when: (g) => at(g, RID) === 'book' },
     ...LINE.map((l, i) => ({ id: l.id, x: l.x, z: l.z, label: 'Hold the line on the chalk cross', radius: 1.8, read: l.id, when: (g: GameApi) => at(g, OTT) === 'line' && !g.flag(l.id) && readings(g) === i })),
     { id: 'fortyLip', x: KIRK.x + 13.5, z: KIRK.z + 2.5, label: 'Hold the staff on the lip of the raised floor', radius: 2, read: 'fortyLip', when: (g) => at(g, FORTY) === 'read' && !g.flag('fortyLip') },
-    { id: 'fortyCut', x: KIRK.x + 11.5, z: KIRK.z, label: 'Hold the staff at the bottom of the cut', radius: 2.4, read: 'fortyCut', when: (g) => at(g, FORTY) === 'read' && !g.flag('fortyCut') },
+    { id: 'fortyCut', x: KIRK.x + 11.5, z: KIRK.z, label: 'Hold the staff at the bottom of the cut', radius: 2.4, read: 'fortyCut', when: (g) => at(g, FORTY) === 'read' && !g.flag('fortyCut') && cutClear(g) },
     { id: 'campFire', x: FIRE.x, z: FIRE.z, label: 'Sleep by the fire', radius: 2.6, read: 'campSleep', when: (g) => inCamp(g) && (!wennaJoined(g) || !!g.flag('campW')) && (!ottJoined(g) || !!g.flag('campO')) && !!g.flag('campS') },
   ],
   pieces: [
-    { id: 'witnessWagon', kind: 'wagon', x: CART.x, z: CART.z, ry: CART.ry, when: (g) => at(g, WIT) === 'road' || at(g, WIT) === 'look' },
+    { id: 'witnessWagon', kind: 'wagon', x: CART.x, z: CART.z, ry: CART.ry, when: onRoad },
     { id: 'ridersBarrel', kind: 'barrels', x: 720.3, z: 569.2, ry: 0.4, when: (g) => at(g, RID) === 'post' || at(g, RID) === 'book' },
     { id: 'campFire', kind: 'campfire', x: FIRE.x, z: FIRE.z, when: (g) => at(g, CAMP) === 'road' || inCamp(g) },
     { id: 'campRollW', kind: 'bedroll', x: FIRE.x - 3.4, z: FIRE.z + 0.4, ry: 1.3, tint: '#2e3a4a', when: (g) => (at(g, CAMP) === 'road' || inCamp(g)) && wennaJoined(g) },

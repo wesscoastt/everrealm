@@ -66,6 +66,7 @@ import { signsInit } from './signs.mjs';
 import { anglingInit } from './angling.mjs';
 import { storeInit } from './store.mjs';
 import { homesInit } from './homes.mjs';
+import { pitchesInit } from './pitches.mjs';
 import { plotsInit } from './plots.mjs';
 import { gardensInit } from './gardens.mjs';
 import { navalInit } from './naval.mjs';
@@ -624,7 +625,7 @@ async function api(req, res) {
       return reply(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
-      if (rec) { fs.rmSync(path.join(CHAR_DIR, key + '.json'), { force: true }); mirror(path.join(CHAR_DIR, key + '.json'), null); homes.forget(key); }
+      if (rec) { fs.rmSync(path.join(CHAR_DIR, key + '.json'), { force: true }); mirror(path.join(CHAR_DIR, key + '.json'), null); homes.forget(key); pitches.forget(key); }
       acc.chars = acc.chars.filter((k) => k !== key);
       storeAccount(acc);
       return reply(res, 200, { ok: true });
@@ -651,7 +652,7 @@ function releaseChar(key, rec, by, forUser) {
   writeJson(PLACES_FILE, places);
   fs.mkdirSync(path.join(DATA, 'released'), { recursive: true });
   writeJson(path.join(DATA, 'released', key + '-' + Date.now() + '.json'), rec);
-  fs.rmSync(path.join(CHAR_DIR, key + '.json'), { force: true }); mirror(path.join(CHAR_DIR, key + '.json'), null); homes.forget(key);
+  fs.rmSync(path.join(CHAR_DIR, key + '.json'), { force: true }); mirror(path.join(CHAR_DIR, key + '.json'), null); homes.forget(key); pitches.forget(key);
   if (rec.owner) { const owner = loadAccount(rec.owner); if (owner) { owner.chars = owner.chars.filter((k) => k !== key); storeAccount(owner); } }
   travellersCache.at = 0;
   log(`${by} released ${rec.name} (player ${rec.pid ?? 'without an id'}, ${Math.round((rec.save?.playTime ?? 0) / 60)} min)${forUser ? `, the name held for ${forUser}` : ''}; it keeps its place on the board`);
@@ -687,7 +688,9 @@ const guilds = guildsInit({ players, send, broadcast, readJson, writeJson, dataD
 let exchange = null;
 const homes = homesInit({ players, send, readJson, writeJson, dataDir: DATA, log, onVacate: (key, id) => exchange?.closeStall(key, id) });
 const naval = navalInit({ players, send });
-exchange = exchangeInit({ players, send, readJson, writeJson, dataDir: DATA, log, homeOf: (key) => homes.mineOf(key) });
+// (the market pitches sell through the Exchange the same way: server/pitches.mjs)
+const pitches = pitchesInit({ players, send, readJson, writeJson, dataDir: DATA, log, onVacate: (key, id) => exchange?.closeStall(key, id) });
+exchange = exchangeInit({ players, send, readJson, writeJson, dataDir: DATA, log, homeOf: (key) => homes.mineOf(key), holds: (key, shop) => homes.mineAll(key).includes(shop) || pitches.holds(key, shop) });
 const mail = mailInit({ players, send, readJson, writeJson, dataDir: DATA, keyFor, nameOf: (key) => loadChar(key)?.name ?? null, log });
 const finder = finderInit({ players, send, log, social });
 const uniques = uniquesInit({ players, send, readJson, writeJson, dataDir: DATA, log });
@@ -781,6 +784,7 @@ wss.on('connection', (ws, req) => {
       exchange.join(me);
       mail.join(me);
       homes.join(me);
+      pitches.join(me);
       signs.join(me);
       angling.join(me);
       finder.join(me);
@@ -790,7 +794,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
+    if (arena.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD[0], WORLD[1]), yaw = num(msg.yaw, -100, 100);

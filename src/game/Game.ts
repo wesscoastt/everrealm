@@ -98,13 +98,16 @@ import { Doll } from '../ui/Doll';
 import { Dailies } from './Dailies';
 import { Waymarks, waymarks, waymarkFare } from './Waymarks';
 import { FEATS, FeatApi, featPoints } from '../data/feats';
+import { TRADE_ASK, TRADE_MASTERS } from '../data/content/tradeMasters';
+import { PITCHES, PITCH_BY_ID, PITCH_RENT, PITCH_WEEKS } from '../data/pitches';
 import { TRADES, TRADE_BY_ID, jobDay, jobNeed, jobPay, tradeRank, type JobBoard, type TradeId } from '../data/jobs';
 import { Hud, MapMarker, PlateInfo, QuestEntry, ShopView , EventPanel } from '../ui/Hud';
 import { SHOPS, shopBuyPrice, shopPrice } from '../data/shops';
 import { STABLES } from '../data/stables';
 import { PACKET_COURSE, POSTS, postBoxOf, postFare, postHours, postKnown } from '../data/travel';
 import { type LfgNotice, Online, type HallView, type HomeHeld, AnglBoard } from '../net/Online';
-import { BOARDS, SET_PIECES } from '../data/content';
+import { BOARDS, SCENES, SET_PIECES } from '../data/content';
+import { Scenes } from './Scenes';
 
 /** Chapter numbers for the main story's quests, I to XXX. */
 const ROMAN = ['', ...Array.from({ length: 199 }, (_, i) => { let n = i + 1, s = ''; for (const [v, r] of [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as const) while (n >= v) { s += r; n -= v; } return s; })];
@@ -742,6 +745,12 @@ export class Game implements GameApi {
    * built on them. Null offline, where only your own home counts and no other is shown.
    */
   private homesBook: Map<string, HomeHeld> | null = null;
+  /** The market pitches let (server/pitches.mjs), and which is yours; a rent waiting on the book's answer. */
+  private pitchBook: Map<string, { owner: string; until: number }> | null = null;
+  private myPitch: string | null = null;
+  private pitchAsk: { id: string; weeks: number; cost: number } | null = null;
+  /** The pitch whose clerk you're talking to. */
+  private pitchAt: string | null = null;
   /** Bumped whenever the book changes, so the lots round you are looked at again. */
   private homesVer = 0;
   /** A home asked of the book, what to do once it's granted, and what to do if it isn't. */
@@ -758,6 +767,7 @@ export class Game implements GameApi {
   breakables!: Breakables;
   /** Story set pieces: things that stand in the world only while a chapter needs them. */
   private setPieces!: SetPieces;
+  scenes!: Scenes;
   /** Vents, bogs and loose cliffs (game/Hazards.ts). */
   private hazards!: Hazards;
   /** The horses for sale in the stables' paddocks (game/Stables.ts). */
@@ -1006,7 +1016,7 @@ export class Game implements GameApi {
   private questSpawned = new Map<string, Enemy[]>();
   /** Ground height under each regional world thing, found once its chunk has loaded. */
   private thingY = new Map<string, number>();
-  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string } | null = null;
+  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string; /** The node it opened on. */ first?: string } | null = null;
   private casting: { t: number; dur: number } | null = null;
   private candidate: Candidate | null = null;
   private outline: THREE.LineSegments;
@@ -1686,6 +1696,17 @@ export class Game implements GameApi {
       now: () => this.elapsed,
     });
     this.setPieces = new SetPieces(this.scene, this.world.voxels, this.world.props, SET_PIECES);
+    this.scenes = new Scenes({
+      api: this,
+      npc: (id) => this.npcs.find((n) => n.id === id && n.placed !== false),
+      comp: () => this.companions?.beside ?? null,
+      you: () => this.player.position,
+      yourName: () => this.save.name,
+      float: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'),
+      chat: (from, text) => this.hud.chat(from, text, 'local'),
+      loaded: (x, z) => this.world.voxels.isLoaded(x, z),
+      busy: () => !!this.dialogue,
+    }, SCENES);
     this.tower = new Tower({
       scene: this.scene, voxels: this.world.voxels, player: () => this.player.position, dead: () => this.dead,
       partySize: () => (this.social.inGroup ? this.social.group!.members.length : 1),
@@ -1890,6 +1911,13 @@ export class Game implements GameApi {
         // (not while the page is about to reload onto the server's newer copy of this character)
         if (!this.restoring) this.reconcileHome(mine, lapsed, mineAll ?? (mine ? [mine] : []));
       },
+      pitches: (list, mine) => { this.pitchBook = new Map(Object.entries(list)); this.myPitch = mine; },
+      pitch: (id, pt) => {
+        if (!this.pitchBook) return;
+        if (pt) this.pitchBook.set(id, pt); else this.pitchBook.delete(id);
+        if (!pt && this.myPitch === id) { this.myPitch = null; this.hud.system('Your pitch in the Charter Market has been let go. Whatever was on it is coming back to your pack.'); }
+      },
+      pitchRented: (id, ok, why, owner, until) => this.pitchRented(id, ok, why, owner, until),
       home: (id: string, h: HomeHeld | null) => {
         if (!this.homesBook) return;
         if (h) this.homesBook.set(id, h); else this.homesBook.delete(id);
@@ -3456,13 +3484,69 @@ export class Game implements GameApi {
     this.hud.system('You take the stall down. Whatever was on it is coming back to your pack.');
     this.persist();
   }
+  // ---------------------------------------------------------------- Market pitches (data/pitches.ts, server/pitches.mjs)
+
+  pitchView() {
+    const pt = this.pitchAt ? PITCH_BY_ID.get(this.pitchAt) : undefined;
+    if (!pt) return null;
+    const h = this.pitchBook?.get(pt.id) ?? null, mine = this.myPitch === pt.id;
+    const days = h ? Math.max(0, Math.ceil((h.until - Date.now()) / 864e5)) : 0;
+    const other = this.myPitch && !mine ? PITCH_BY_ID.get(this.myPitch)?.name ?? null : null;
+    return { id: pt.id, name: pt.name, holder: h?.owner ?? null, mine, other, days, rent: PITCH_RENT, ahead: Math.max(0, PITCH_WEEKS - Math.ceil(days / 7)), online: !!this.online.online && !!this.pitchBook };
+  }
+  /** Take the pitch, or pay on it: the marks go once the book has said yes. */
+  pitchRent(weeks: number): void {
+    const v = this.pitchView();
+    if (!v || !v.online) { this.hud.system('The market book is kept in the realm. Play online to take a pitch.'); return; }
+    const cost = PITCH_RENT * weeks;
+    if (this.marks < cost) { this.hud.system(`${weeks === 1 ? 'A week' : `${weeks} weeks`} on a pitch is ${cost} marks, and you have ${this.marks}.`); this.sfx('fail'); return; }
+    this.pitchAsk = { id: v.id, weeks, cost };
+    this.online.pitchRent(v.id, weeks);
+  }
+  private pitchRented(id: string, ok: boolean, why: string, owner: string, until: number): void {
+    const ask = this.pitchAsk;
+    this.pitchAsk = null;
+    if (!ask || ask.id !== id) return;
+    if (!ok) {
+      this.hud.system(why === 'taken' ? `${owner} has just taken that pitch.` : why === 'one' ? 'You already hold a pitch in the market. One to a trader.' : why === 'ahead' ? `The clerk won't take more than ${PITCH_WEEKS} weeks ahead.` : 'The clerk can\'t let you that pitch.');
+      this.sfx('fail');
+      return;
+    }
+    const had = this.myPitch === id;
+    this.addMarks(-ask.cost);
+    this.myPitch = id;
+    this.pitchBook?.set(id, { owner: this.save.name, until });
+    this.sfx('coin');
+    const left = Math.ceil((until - Date.now()) / 864e5);
+    this.hud.system(had ? `Paid on: your pitch is yours for ${left} more days.` : `The pitch is yours for ${left} days. Set out what you'd sell and at what price: anyone passing can buy, and the takings come to you.`);
+    this.persist();
+    if (!had) this.openStall(id, this.save.name, true);
+  }
+  pitchGive(): void {
+    const v = this.pitchView();
+    if (!v?.mine) return;
+    this.online.pitchGive(v.id);
+    this.myPitch = null;
+    this.pitchBook?.delete(v.id);
+    this.hud.system('You give up the pitch. Whatever was on it is coming back to your pack.');
+  }
+  pitchStock(): void {
+    const v = this.pitchView();
+    if (v?.mine) this.openStall(v.id, this.save.name, true);
+  }
+  private pitchClerk(id: string): void {
+    this.pitchAt = id;
+    this.playScene('pitch_let', { name: 'Huw Penhallow', title: 'Clerk of the Charter Market', look: { skin: '#d8a882', hair: '#8a847c', hairStyle: 1, facial: 1, eyes: '#4a3a2a', tunic: '#3a3a52', trim: '#c8b070', trousers: '#2a2a32', boots: '#1e1a16', hat: 'cap', hatColor: '#3a3a52', age: 0.7 } as Appearance });
+  }
+
   /** Where the stall whose page is open stands (null: a broker's book). */
   private stallOpenAt: { x: number; z: number } | null = null;
   private openStall(id: string, owner: string, mine: boolean): void {
     if (!this.online.online) { this.hud.system('A stall sells through the realm\'s Exchange book. Play online to trade at one.'); return; }
     this.hud.closeAll();
     const lt = LOT_BY_ID.get(id);
-    this.stallOpenAt = lt ? stallAt(lt) : { x: this.player.position.x, z: this.player.position.z };
+    const mp = PITCH_BY_ID.get(id);
+    this.stallOpenAt = lt ? stallAt(lt) : mp ? { x: mp.x, z: mp.z } : { x: this.player.position.x, z: this.player.position.z };
     this.exchange.open({ id, owner, mine });
     this.hud.show('exchange');
     if (mine) this.showPackBeside();
@@ -6755,7 +6839,9 @@ export class Game implements GameApi {
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
     this.player.faceTowards(npc.pos.x, npc.pos.z);
-    this.enterNode(tree.start(this));
+    const first = tree.start(this);
+    this.dialogue.first = first;
+    this.enterNode(first);
   }
 
   /** Out of the dungeon or the Endless Tower you're in, ESO's way (owner 2026-11-13: "add a way to leave dungeons like ESO"); false when you're in neither. */
@@ -6798,6 +6884,13 @@ export class Game implements GameApi {
       tone: o.quiet || (o.moral && this.moral().done.has(o.moral.id)) ? undefined : tone(o.moral?.a) ?? undefined,
     }));
     if (!opts.length) opts.push(node.next ? { text: 'Continue', next: node.next, effect: undefined, leave: false } : { text: 'Leave', next: undefined, effect: undefined, leave: true });
+    // A master of a trade takes on hands (data/content/tradeMasters.ts): asked when they first turn to you, unless they're mid-speech
+    const d = this.dialogue, trade = d ? TRADE_MASTERS[d.npc.id] : undefined;
+    if (d && trade && d.node === d.first && d.tree.nodes[TRADE_ASK] && !(node.options?.length === 0 && node.next) && !(!node.options && node.next) && !this.isStoryScene(d.npc.id)) {
+      const t = TRADE_BY_ID[trade as TradeId];
+      const text = this.trade() === trade ? `About my work as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}.` : `I'm looking for work. Would you take me on as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}?`;
+      opts.splice(Math.max(0, opts.length - 1), 0, { text, next: TRADE_ASK, effect: undefined, leave: false });
+    }
     return opts;
   }
 
@@ -7411,6 +7504,15 @@ export class Game implements GameApi {
       else if (!this.homesBook?.get(v.id)) consider({ kind: 'act', label: `Buy ${v.name}`, sub: `For sale, ${v.price.toLocaleString()} marks`, pos: new THREE.Vector3(g.x, v.base + 1.4, g.z), act: () => this.buyVilla(v.id!) }, d);
       else consider({ kind: 'act', label: name, sub: `${this.homesBook.get(v.id)!.owner}'s house`, pos: new THREE.Vector3(g.x, v.base + 1.4, g.z), act: () => this.hud.system(`${name}: ${this.homesBook!.get(v.id!)!.owner}'s house. Knock at the door if you'd like to be let in.`) }, d + 0.5);
     }
+    // The market pitches: an empty one to take, yours to mind, anyone else's to browse
+    for (const pt of PITCHES) {
+      const d = Math.hypot(pt.x - p.x, pt.z - p.z);
+      if (d > 3) continue;
+      const h = this.pitchBook?.get(pt.id), at = new THREE.Vector3(pt.x, p.y + 1.4, pt.z);
+      if (this.myPitch === pt.id) consider({ kind: 'act', label: 'Mind your stall', sub: h ? `paid for ${Math.max(0, Math.ceil((h.until - Date.now()) / 864e5))} more days` : undefined, pos: at, act: () => this.pitchClerk(pt.id) }, d);
+      else if (h) consider({ kind: 'act', label: `Browse ${h.owner}'s stall`, pos: at, act: () => this.openStall(pt.id, h.owner, false) }, d);
+      else consider({ kind: 'act', label: 'An empty pitch', sub: `to let, ${PITCH_RENT} marks a week`, pos: at, act: () => this.pitchClerk(pt.id) }, d + 0.3);
+    }
     // Stalls at the lots' gates: put one up at yours and mind it; browse anyone else's
     {
       const pl = readPlot(this.flag('plot')), mineLot = pl ? LOT_BY_ID.get(pl.lot) : undefined;
@@ -7567,7 +7669,8 @@ export class Game implements GameApi {
   /** Chapter V: walking up to the cut while Harrowgate's crew is stripping it sets the ground moving. */
   private updateLift(dt: number): void {
     const P = this.player.position;
-    if (!this.lift && this.stage('storyLift') === 'cut' && !this.flag('templeLifted') && Math.hypot(P.x - LIFT.x, P.z - LIFT.z) < 16) {
+    // (once the crew at the cut have had their scene: content/liftScenes.ts)
+    if (!this.lift && this.stage('storyLift') === 'cut' && !this.flag('templeLifted') && !!this.flag('scene:n7Cut') && Math.hypot(P.x - LIFT.x, P.z - LIFT.z) < 16) {
       this.lift = { t: 0, steps: 0 };
       this.hud.system('The paving under your feet cracks along the line of the cut.');
       this.audio.play('hitHeavy', 1);
@@ -9750,6 +9853,7 @@ export class Game implements GameApi {
     this.breakables.update(dt);
     this.tower?.update(dt);
     this.setPieces.update(dt, this, this.player.position);
+    if (!this.dead && !this.inInstance()) this.scenes.update(dt);
     this.shared.update(dt);
     // Out of a cleared dungeon with a click, not a walk back to the ladder
     const cleared = !!this.dungeons.run?.done;

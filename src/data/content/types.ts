@@ -57,6 +57,36 @@ export interface SetPiece {
   when: (g: GameApi) => boolean;
 }
 
+/** One beat of a staged scene (game/Scenes.ts): who, where they go, what they do and say there. */
+export interface SceneBeat {
+  /** An NPC's id, 'comp' for whoever travels with you, or 'you'. */
+  who: string;
+  /** Walk here first. */
+  to?: [number, number];
+  /** Turn to a point, to 'you', or to another NPC by id. */
+  face?: [number, number] | string;
+  anim?: import('../../entities/humanoid').AnimState;
+  say?: string | ((g: GameApi) => string);
+  /** How long the beat holds after the line (otherwise from the line's length). */
+  wait?: number;
+  effect?: (g: GameApi) => void;
+  /** Hold here until this is true (a fight won, a thing picked up). */
+  until?: (g: GameApi) => boolean;
+}
+
+/** A staged scene: played in the world, once a character, when `when` holds and you're within `r` of `at`. */
+export interface SceneDef {
+  id: string;
+  land?: import('../../world/land').LandId;
+  at: [number, number];
+  r?: number;
+  when: (g: GameApi) => boolean;
+  beats: SceneBeat[];
+  /** Leave the actors where the last beat put them, rather than sending them back to their day. */
+  stay?: boolean;
+  done?: (g: GameApi) => void;
+}
+
 export interface RegionContent {
   id: string;
   items?: ItemDef[];
@@ -70,6 +100,8 @@ export interface RegionContent {
   boards?: Board[];
   /** Story set pieces. */
   pieces?: SetPiece[];
+  /** Staged scenes (game/Scenes.ts). */
+  scenes?: SceneDef[];
   /** Additions to existing people's conversations (new options, new opening lines). */
   hooks?: (D: Record<string, DialogueTree>) => void;
 }

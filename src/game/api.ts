@@ -14,6 +14,10 @@ export interface GameApi {
   moral?(): Moral;
   /** How many quests you've seen through to the end. */
   questsDone(): number;
+  /** The trade you follow (data/jobs.ts), today's jobs on its board, and taking one up. Optional: test harnesses go without. */
+  trade?(): string | null;
+  tradeView?(): { current: string | null; trades: { id: string; name: string; rank: string; rankIdx: number; done: number; next: number | null }[]; jobs: { text: string; have: number; need: number; done: boolean }[]; pay: number };
+  takeTrade?(id: string): void;
   count(item: string): number;
   has(item: string, n?: number): boolean;
   give(item: string, n?: number): boolean;
@@ -76,6 +80,11 @@ export interface GameApi {
   /** Selling the house you bought (data/content/homeSale.ts): its name, what it fetches sold back, its price, the furniture out, and whether the realm is there. */
   homeSellView?(): { name: string; back: number; price: number; pieces: number; online: boolean } | null;
   homeSellBack?(): void;
+  /** The market pitch you're standing at (data/pitches.ts): who holds it, whether it's yours, the days paid, the rent. */
+  pitchView?(): { id: string; name: string; holder: string | null; mine: boolean; other: string | null; days: number; rent: number; ahead: number; online: boolean } | null;
+  pitchRent?(weeks: number): void;
+  pitchGive?(): void;
+  pitchStock?(): void;
   homeSellToPlayer?(furnished: boolean): void;
   /** The Hollin Ford Show (data/farmingFive.ts): each class, your best entry for it, whether you've entered today, your best place this season. */
   showView?(): { id: import('../data/farmingFive').ShowClass; name: string; says: string; best: { item: string; name: string } | null; today: boolean; place: number }[];

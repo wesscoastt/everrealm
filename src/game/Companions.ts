@@ -61,6 +61,8 @@ const STEEDS: Record<CompanionId, { coat: string; mane: string; cloth: string; b
 export class Companions {
   /** The one with you now. */
   private ally: Ally | null = null;
+  /** Where whoever travels with you is standing, and their short name (a staged scene gives them lines: game/Scenes.ts). */
+  get beside(): { pos: THREE.Vector3; name: string } | null { return this.ally && this.id ? { pos: this.ally.pos, name: compShort(this.id) } : null; }
   private id: CompanionId | null = null;
   private steed: CreatureModel | null = null;
   private hitIn = 0;

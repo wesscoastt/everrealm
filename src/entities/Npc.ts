@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NpcDef, ScheduleSlot } from '../data/npcs';
 import { VoxelWorld } from '../world/VoxelWorld';
-import { Humanoid } from './humanoid';
+import { Humanoid, type AnimState } from './humanoid';
 import { B } from '../world/blocks';
 
 const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves]);
@@ -20,6 +20,11 @@ export class Npc {
   placed = false;
   /** Extra animation override while something special is happening (casting the bell). */
   override: { anim: 'hammer' | 'bellows' | 'idle'; held?: 'hammer' | 'tongs' | 'none' } | null = null;
+  /** A staged scene's direction (game/Scenes.ts): where to stand, which way to face and what to do there; null to go back to the day. */
+  stage: { at: [number, number]; face?: [number, number]; anim?: AnimState } | null = null;
+  private staged: Npc['stage'] = null;
+  /** At the mark a scene gave them. */
+  get arrived(): boolean { return !!this.stage && this.route.length === 0 && Math.hypot(this.stage.at[0] - this.pos.x, this.stage.at[1] - this.pos.z) < 0.4; }
 
   constructor(readonly def: NpcDef, private world: VoxelWorld) {
     this.model = new Humanoid(def.look);
@@ -76,7 +81,11 @@ export class Npc {
   update(dt: number, hour: number, player: THREE.Vector3): void {
     const s = this.slotFor(hour);
     const far = this.pos.distanceTo(player) > 70;
-    if (s !== this.slot) {
+    // In a scene: to the mark it gives, and back to the day's place after
+    const st = this.stage;
+    if (st && st.at !== this.staged?.at) this.route = [st.at];
+    if (st !== this.staged) { if (!st && this.staged) this.slot = null; this.staged = st; }
+    if (!st && s !== this.slot) {
       this.slot = s;
       this.route = [...(s.path ?? []), s.at];
       if (far) { this.route = []; this.pos.set(s.at[0], s.y ?? this.groundAt(s.at[0], s.at[1]), s.at[1]); }
@@ -99,7 +108,7 @@ export class Npc {
         this.yaw = a;
         speed = 2.1;
       }
-    } else if (this.def.wander && !this.talking) {
+    } else if (this.def.wander && !this.talking && !st) {
       this.wanderT -= dt;
       if (this.wanderT <= 0) {
         this.wanderT = 3 + Math.random() * 5;
@@ -124,7 +133,7 @@ export class Npc {
     const g = this.world.groundBelow(this.pos.x, this.pos.y + 1.2, this.pos.z);
     this.pos.y += (g - this.pos.y) * Math.min(1, dt * 10);
 
-    const atPost = this.route.length === 0 && !this.def.wander;
+    const atPost = this.route.length === 0 && (!this.def.wander || !!st);
     if (this.talking) {
       this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
       this.model.setState('talk');
@@ -133,8 +142,9 @@ export class Npc {
       this.model.setState('walk');
       this.model.setHeld('none');
     } else if (atPost) {
-      this.yaw = Math.atan2(s.face[0] - this.pos.x, s.face[1] - this.pos.z);
-      let anim = this.override?.anim ?? s.anim;
+      const face = st ? st.face : s.face;
+      if (face) this.yaw = Math.atan2(face[0] - this.pos.x, face[1] - this.pos.z);
+      let anim = st ? st.anim ?? 'idle' : this.override?.anim ?? s.anim;
       // Seated: on the nearest real seat within reach (a bench, a chair, a stool), facing its way and at its
       // height; with none there, down on the ground, never sitting on air (owner 2026-11-04: NPCs floated over
       // seats and sat inside furniture)
@@ -145,7 +155,7 @@ export class Npc {
         else anim = 'sit';
       }
       this.model.setState(anim);
-      this.model.setHeld(this.override?.held ?? s.held ?? 'none');
+      this.model.setHeld(st ? 'none' : this.override?.held ?? s.held ?? 'none');
     } else this.model.setState('idle');
 
     this.model.update(dt, speed);

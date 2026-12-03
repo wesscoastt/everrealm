@@ -138,6 +138,13 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 4p. **Quest clues you can see, as in The Witcher 3** (owner 2026-11-06: "things in the world you find for quests need to actually be in the world, say you find footprints or something, you need to see it"). Today a quest's search spot (data/places_regional.ts WorldThing, in content files' things) is an empty place with a prompt. Give WorldThing a look (tracks leading off in a line, blood, a dropped satchel, a letter, a broken cart, scorch marks, a grave, bones, a snapped arrow, spilled grain...), draw it in the world while the quest needs it (and gone, or changed, once it's found), with a faint glint so the eye finds it; then every quest's search spots given their look, all of them, checked in game. After 4o.
 
 
+4q. **The early main story, staged** (owner 2026-12-03: "very boring in the beginning chapters, and seems like it goes fast"; GW2/ESO standard): docs/STORY_ACT_ONE_REBUILD.md. All eleven chapters written; going out with its headless check.
+
+4r. **Trade masters and market stalls** (owner 2026-12-03, "yes do both"): the masters of each trade offer it in conversation; a pitch in the town markets to rent, stock and sell from while you're away, for players with no lot.
+
+4s. **Viking City** (owner 2026-12-03, four messages: docs/briefs/viking-city.md): a neon-80s parody island of Norse build off Morrow, with islands round it; Shiver Me Timbers and an in-depth story on it; the Outlaw Fortnight moved there; easter eggs, mounts, pets, outfits; an event of its own.
+4t. **Carts behind your mount** (owner 2026-12-03, docs/briefs/carts.md, "players need to be able to get carts they can pull on their mount, it can hold players or ietms. and you buy it from a guy named poll boll, and you can buy swangas (the houston car rims) for your cart rims."): a cart hitched behind any mount, seats for other players or a bed for goods; sold by Poll Boll; swanga rims for its wheels.
+
 ## B. Owed from earlier, still open
 
 7. **Ships**: walkable decks on moored ships everywhere, ship interiors (owner 2026-10-23).

@@ -81,8 +81,11 @@ seen from half as far). Wenna's reaction depends on which.
 Joan speaks; Sela speaks; then you. Your answers come from what you found (the docket, Pryce's page, Ottilie's
 book, the duty book): each piece of evidence you hold opens a line. Wenna and Ottilie interject.
 
-**XI. First Camp.** Walk Sela Orme home down the Turnpike (an escort); Harrowgate's riders stop you on the way
-(a fight, or talk them down with what you said at the sitting). Then the camp.
+**XI. First Camp.** Sela takes the carrier's cart home after the sitting (the sitting's close already says so);
+three of Harrowgate's men have stopped it on the Turnpike above the camp meadow. Talk them down with what the
+sitting heard (Joan's terms, Hilda's promise, the duty book, or the refusal), or fight them. Then Sela walks the
+rest with you to the fire. (Built this way rather than as a walking escort: the quest walker and a group can both
+play it, and nobody has to walk at an old woman's pace for two miles.)
 
 ## Pace
 

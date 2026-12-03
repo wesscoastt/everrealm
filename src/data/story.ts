@@ -13,6 +13,8 @@ import type { DialogueTree, DNode, DOption, GameApi } from '../game/api';
 // Ending flag: charterEnd = 'refuse' | 'joan' | 'paid'.
 // Voice notes and canon: docs/NARRATIVE_STYLE.md, docs/LORE.md.
 
+import { archesRead } from './content/wrongWayScenes';
+
 const s = (g: GameApi, q: string) => g.stage(q);
 const end = (g: GameApi) => g.flag('charterEnd') as 'refuse' | 'joan' | 'paid' | undefined;
 
@@ -147,8 +149,9 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
       },
       m5: { text: 'My sister Joan says the same, more or less. Joan is an engineer, so she says "more or less" about everything.', next: 'm6' },
       m6: {
-        text: 'Go to Ketley, by all means. Bring the sitting something better than a feeling.',
-        effect: (g) => { g.addMarks(10); g.setStage('storyNotice', 'done'); },
+        text: 'Go to Ketley, by all means. Bring the sitting something better than a feeling. And speak to Joan before you go. She\'s been waiting all morning for someone who isn\'t me.',
+        // (Joan on the steps closes the chapter: content/noticeScenes.ts)
+        effect: (g) => g.setStage('storyNotice', 'joan'),
       },
       sitting: { text: 'Not now. The Speaker is sitting.' },
       after: {
@@ -169,7 +172,7 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
     start: (g) => {
       const m = s(g, 'storyMossgate');
       if (m === 'wynn') return 'meet';
-      if (m === 'arch') return g.flag('archRead') ? 'moor' : 'w_arch';
+      if (m === 'arch') return archesRead(g) >= 3 ? 'moor' : 'w_arch';
       if (m === 'oak') return 'w_oak';
       if (m === 'slate') return 'slate';
       if (m === 'done') return 'after';
@@ -184,11 +187,11 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
       w2: { text: 'Look at them. Every lintel has a groove worn across it on the north side, slanting up, as if a rope sawed there for years.', next: 'w3' },
       w3: { text: 'Gates don\'t have rope grooves. Moorings do.', options: [{ text: 'Mooring what? There\'s no water here.', next: 'w4' }] },
       w4: {
-        text: 'No. Go and look at the near arch, and then tell me I\'m wrong. I\'d love to be wrong. I\'ve been right on my own for eleven years.',
+        text: 'No. Go and look. The near arch, then the two at the ends of the row. Then come back and tell me I\'m wrong. I\'d love to be wrong. I\'ve been right on my own for eleven years.',
         effect: (g) => g.setStage('storyMossgate', 'arch'),
       },
-      w_arch: { text: 'The near arch. Look at the top of it, then the pillars.' },
-      moor: { text: 'A field, tied down. You saw it.', options: [{ text: 'Tied down against what?', next: 'moor2' }] },
+      w_arch: { text: (g) => `The near arch, and the two at the ends. Look at the tops, then the pillars. ${archesRead(g)} of three.` },
+      moor: { text: 'A field, tied down. The ropes pulled tight. And forty-one, counted over and over, until somebody stopped counting. You saw it.', options: [{ text: 'Tied down against what?', next: 'moor2' }] },
       moor2: { text: 'Against going up.', next: 'moor3' },
       moor3: { speaker: 'narrator', text: 'He lets it sit, the way people do with a thing they\'ve said to themselves many times and out loud very few.', next: 'moor4' },
       moor4: {
@@ -320,8 +323,10 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
 
   // ---------------------------------------------------------------- Rhosyn Tarrant, Speaker of the Charter
   rhosyn: {
-    start: (g) => (s(g, 'storySitting') === 'sitting' ? 'open' : 'after'),
+    // (the sitting opens as a scene on the steps, content/sittingScenes.ts; if you saw it, she doesn't say it twice)
+    start: (g) => (s(g, 'storySitting') === 'sitting' ? (g.flag('scene:n10Open') ? 'up' : 'open') : 'after'),
     nodes: {
+      up: { text: 'You speak against. Before you do, the Clerk will read the debt, so nobody can say afterwards they didn\'t know what it was. Clerk?', next: 'o3' },
       open: { text: 'The Charter sits. The question before it is the tender for the crystal under the Glass Kirk.', next: 'o2' },
       o2: { text: 'Harrowgate & Daughters will clear the Charter\'s paving debt, forty thousand marks, in return for the right to cut it. Clerk?', next: 'o3' },
       o3: { speaker: 'narrator', text: 'Lowen Pike reads the debt aloud. It takes a long time, because he reads every guild that sold it on, and the date, and the price.', next: 'ev' },
@@ -331,19 +336,41 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
           { text: 'Show the rubbing from under Gallows Knap.', next: 'r1', cond: (g) => g.has('crown_rubbing') && !g.flag('shownRubbing') },
           { text: 'Show Joan Harrowgate\'s survey.', next: 's1', cond: (g) => g.has('joan_survey') && !g.flag('shownSurvey') },
           { text: 'Show the page from Mr Pryce\'s book.', next: 'q1', cond: (g) => g.has('pryce_page') && !g.flag('shownPage') },
+          { text: 'Show the Toll Office docket from the Harrowgate wagon.', next: 'd1', cond: (g) => g.has('oil_docket') && !g.flag('shownDocket') },
+          { text: 'Show Ottilie Fenn\'s level book.', next: 'l1', cond: (g) => g.has('ottilie_levels') && !g.flag('shownLevels') },
+          { text: 'Show the page from the Riders\' duty book.', next: 'p1', cond: (g) => g.has('riders_page') && !g.flag('shownDuty') },
           { text: 'I\'ve said what I came to say.', next: 'decide', cond: (g) => !!g.flag('shownRubbing') },
         ],
       },
       r1: { speaker: 'narrator', text: 'You hold it up. The room goes quiet in the way rooms do when everyone in them is counting.', effect: (g) => g.setFlag('shownRubbing'), next: 'r2' },
-      r2: { speaker: 'narrator', text: 'Joan Harrowgate stands. "A span of lift for every three feet of cap. On the Kirk floor this week: two feet in four seconds."', next: 'r3' },
-      r3: { speaker: 'narrator', text: 'Hilda Harrowgate doesn\'t stand. "Then we take ten feet and leave twenty. My sister\'s own figure."', next: 'r4' },
-      r4: { speaker: 'narrator', text: 'Joan: "I said ten would probably hold."', next: 'r5' },
+      r2: { as: 'joanSitting', text: 'A span of lift for every three feet of cap. That\'s the rule. On the Kirk floor this week: two feet, in four seconds.', next: 'r3' },
+      r3: { as: 'maren', text: 'Then we take ten feet and leave twenty. My sister\'s own figure.', next: 'r4' },
+      r4: { as: 'joanSitting', text: 'I said ten would probably hold.', next: 'r5' },
       r5: { text: 'Probably. I have built a whole career on probably. I didn\'t build it on a hill.', next: 'ev' },
       s1: { speaker: 'narrator', text: 'Lowen reads the last line aloud. "Tender is for thirty. M.H." Nobody looks at Hilda, very carefully.', effect: (g) => g.setFlag('shownSurvey'), next: 's2' },
       s2: { text: 'So the company knew its own engineer\'s figure, and tendered against it.', next: 'ev' },
       q1: { speaker: 'narrator', text: 'Lowen reads it twice. "The Charter\'s paving debt, bought from the guilds at three marks in ten. Forty thousand marks of debt, for twelve thousand."', effect: (g) => g.setFlag('shownPage'), next: 'q2' },
       q2: { text: 'So the Charter owes forty thousand marks to a company that paid twelve for the privilege.', next: 'q3' },
-      q3: { speaker: 'narrator', text: 'Hilda Harrowgate: "We bought what people wanted to sell. Ask Mr Pryce why they sold."', next: 'ev' },
+      q3: { as: 'maren', text: 'We bought what people wanted to sell. Ask Mr Pryce why they sold.', next: 'ev' },
+      // The docket from the wagon on the Turnpike (II), with Wenna, who stopped it
+      d1: { speaker: 'narrator', text: 'Lowen Pike reads the docket aloud in the voice he read the debt in. At the bottom he reads "Released, L. Pike", stops, and then goes on to the end.', effect: (g) => g.setFlag('shownDocket', 1), next: 'd2' },
+      d2: { text: 'The Light Fund\'s oil, sold out of this Charter\'s own Toll Office to the tenderer at eleven marks the barrel, while the light at Fleet went short. Clerk, you\'ll stay behind after.', next: 'd3' },
+      d3: { as: 'wenna', text: 'I stopped that wagon on the Turnpike. Two men in Riders\' coats came up the road to see it through. They weren\'t Riders. They were paid to look like us.', next: 'ev' },
+      // Ottilie's three readings (VI), and her forty feet (VIII) if she kept it until now
+      l1: { speaker: 'narrator', text: 'You hand up Ottilie\'s book. The Speaker turns its pages slowly, and the whole room watches her do it.', effect: (g) => g.setFlag('shownLevels', 1), next: 'l2' },
+      l2: { as: 'ottilie', text: 'A quarter of an inch by the star. An inch and a quarter by their stakes. It was lifting where they bored, before anybody cut anything.', next: 'l3' },
+      l3: { as: 'maren', text: 'A girl with a brass level.', next: 'l4' },
+      l4: { text: 'A girl with a brass level who had the number before your company did. Go on, Miss Fenn.', next: 'l5' },
+      l5: {
+        as: 'ottilie',
+        text: (g) => (g.flag('fortyTold') === 'kept' ? 'Forty feet. I measured the lift after. If I had to sign anything, I\'d want forty feet of cap left on, and a year of watching. Ten is a rule from somewhere else.' : 'That\'s all. That\'s what the floor said. I only wrote it down.'),
+        next: 'l6',
+      },
+      l6: { speaker: 'narrator', text: (g) => (g.flag('fortyTold') === 'kept' ? 'Joan Harrowgate turns round and looks at Ottilie for a long moment. She doesn\'t look angry. She looks like someone doing sums.' : 'Ottilie sits down very fast and puts her hands under her knees.'), next: 'ev' },
+      // The page from the Riders' duty book (IX), with Wenna
+      p1: { speaker: 'narrator', text: 'Lowen reads the line from Captain Prowse\'s book: "Escort, H and D wagons, the Turnpike. Two riders. Four marks a day. Paid, A.P." It\'s there every week since Lady Day.', effect: (g) => g.setFlag('shownDuty', 1), next: 'p2' },
+      p2: { text: 'The Charter\'s own Riders, paid by the tenderer\'s clerk to ride with the tenderer\'s wagons. I should like Captain Prowse to explain that to me. Not today.', next: 'p3' },
+      p3: { as: 'wenna', text: 'He\'ll explain it. I\'ll stand next to him while he does.', next: 'ev' },
       decide: {
         text: 'You\'ve carried this further than anyone in this room. The Charter will hear your advice before it votes.',
         options: [

@@ -34,7 +34,7 @@ const PER_BUYER = 10;
 const WANT_LAPSE_MS = 7 * 24 * 3600_000;
 
 export function exchangeInit(ctx) {
-  const { players, send, readJson, writeJson, dataDir, log, homeOf } = ctx;
+  const { players, send, readJson, writeJson, dataDir, log, homeOf, holds } = ctx;
   const FILE = path.join(dataDir, 'exchange.json');
   /** list: the stacks for sale; owed: character key -> what's waiting for them (takings, stacks back) */
   const book = { next: 1, list: [], owed: {}, wants: [], ...(readJson(FILE) ?? {}) };
@@ -99,7 +99,8 @@ export function exchangeInit(ctx) {
           const shop = typeof msg.shop === 'string' && SHOP.test(msg.shop) ? msg.shop : null;
           const refuse = (why) => send(p.ws, { t: 'exRefused', item: msg.item, n: msg.n, why });
           if (!item || n === null || price === null) { refuse('The broker can\'t make sense of that.'); return true; }
-          if (shop && homeOf?.(p.key) !== shop) { refuse('That stall isn\'t yours.'); return true; }
+          // (a stall at any lot of theirs, or a market pitch they hold: server/pitches.mjs)
+          if (shop && !(holds ? holds(p.key, shop) : homeOf?.(p.key) === shop)) { refuse('That stall isn\'t yours.'); return true; }
           if (shop && book.list.filter((l) => l.shop === shop).length >= PER_STALL) { refuse(`Your stall holds ${PER_STALL} stacks. Take something off it first.`); return true; }
           if (!shop && book.list.filter((l) => l.seller === p.key && !l.shop).length >= PER_SELLER) { refuse(`You already have ${PER_SELLER} stacks in the book. Wait for some to sell, or take some back.`); return true; }
           if (book.list.length >= BOOK_MAX) { refuse('The book is full today. Try again later.'); return true; }

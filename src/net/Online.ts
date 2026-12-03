@@ -265,6 +265,10 @@ export interface OnlineHooks {
   shipKill?(name: string): void;
   /** The realm's book of homes (server/homes.mjs): all of it on coming in, then each change, and the answer to a claim. */
   homes?(list: Record<string, HomeHeld>, mine: string | null, lapsed: string | null, mineAll?: string[]): void;
+  /** The market pitches (server/pitches.mjs): every one let, and yours; one changed; your answer to taking one. */
+  pitches?(list: Record<string, { owner: string; until: number }>, mine: string | null): void;
+  pitch?(id: string, p: { owner: string; until: number } | null): void;
+  pitchRented?(id: string, ok: boolean, why: string, owner: string, until: number): void;
   home?(id: string, home: HomeHeld | null): void;
   homeClaimed?(id: string, ok: boolean, why: string, owner: string): void;
   /** Homes sold between players: an offer to you, the answer to yours, your purchase, your sale. */
@@ -475,6 +479,9 @@ export class Online {
       case 'shKill': this.hooks.shipKill?.(String(m.name)); break;
       case 'homes': this.hooks.homes?.((m.list ?? {}) as Record<string, HomeHeld>, typeof m.mine === 'string' ? m.mine : null, typeof m.lapsed === 'string' ? m.lapsed : null, Array.isArray(m.mineAll) ? (m.mineAll as unknown[]).filter((x): x is string => typeof x === 'string') : undefined); break;
       case 'home': if (typeof m.id === 'string') this.hooks.home?.(m.id, (m.home ?? null) as HomeHeld | null); break;
+      case 'pitches': this.hooks.pitches?.((m.list ?? {}) as Record<string, { owner: string; until: number }>, typeof m.mine === 'string' ? m.mine : null); break;
+      case 'pitch': if (typeof m.id === 'string') this.hooks.pitch?.(m.id, (m.pitch ?? null) as { owner: string; until: number } | null); break;
+      case 'pRented': if (typeof m.id === 'string') this.hooks.pitchRented?.(m.id, !!m.ok, String(m.why ?? ''), String(m.owner ?? ''), Number(m.until ?? 0)); break;
       case 'hClaimed': if (typeof m.id === 'string') this.hooks.homeClaimed?.(m.id, !!m.ok, String(m.why ?? ''), String(m.owner ?? '')); break;
       case 'hOffered': if (typeof m.id === 'string') this.hooks.homeOffered?.(m.id, String(m.from ?? ''), Math.max(0, Number(m.price) || 0), Math.max(0, Number(m.furnished) || 0)); break;
       case 'hOfferAns': this.hooks.homeOfferAns?.(!!m.ok, String(m.why ?? ''), String(m.to ?? '')); break;
@@ -925,6 +932,9 @@ export class Online {
   homeSpec(id: string, spec: unknown): void { this.emit({ t: 'hSpec', id, spec }); }
   homeBlocks(id: string, blocks: unknown): void { this.emit({ t: 'hBlocks', id, blocks }); }
   homeStall(id: string, open: boolean): void { this.emit({ t: 'hStall', id, open }); }
+  /** Take a market pitch, or pay more weeks on yours; give it up. */
+  pitchRent(id: string, weeks: number): void { this.emit({ t: 'pRent', id, weeks }); }
+  pitchGive(id: string): void { this.emit({ t: 'pGive', id }); }
   tradeAnswer(name: string, accept: boolean): void { this.emit({ t: 'tAnswer', name, accept }); }
   tradeOffer(items: { id: string; n: number }[], marks: number): void { this.emit({ t: 'tOffer', items, marks }); }
   tradeLock(on: boolean): void { this.emit({ t: 'tLock', on }); }

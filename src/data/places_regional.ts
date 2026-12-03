@@ -101,11 +101,11 @@ export const WORLD_THINGS: WorldThing[] = [
   {
     // y: the floor inside the trunk (measuring from above would find the canopy)
     id: 'oakHollow', x: OAK.x + 0.5, z: OAK.z + 0.5, y: OAK.floor, label: 'Search the roots inside the Oak', radius: 2.2,
-    when: (g) => g.stage('storyMossgate') === 'oak' && Number(g.flag('kills:oak') ?? 0) >= 2 && !g.has('mossgate_slate'),
+    when: (g) => g.stage('storyMossgate') === 'oak' && Number(g.flag('kills:oak') ?? 0) >= 2 && Number(g.flag('kills:oakDam') ?? 0) >= 1 && !g.has('mossgate_slate'),
     use: (g) => { if (g.give('mossgate_slate')) { g.toast('Under the letters and the leaf mould, wedged between two roots: a slate, scratched with pictures.'); g.setStage('storyMossgate', 'slate'); } },
   },
   { id: 'surveyNotes', x: CROWN.x + 31.5, z: CROWN.z + 18.5, y: CROWN.hallFloor, label: 'Read the survey notes', radius: 2.4, read: 'surveyNotes' },
-  { id: 'crownTally', x: CROWN.x + 31.5, z: CROWN.z + 59, y: CROWN.cutFloor, label: 'Look at the tally wall', radius: 3.4, read: 'crownTally', when: (g) => !!g.stage('storyCrown') },
+  { id: 'crownTally', x: CROWN.x + 31.5, z: CROWN.z + 59, y: CROWN.cutFloor, label: 'Look at the tally wall', radius: 3.4, read: 'crownTally', when: (g) => !!g.stage('storyCrown') && (g.stage('storyCrown') !== 'tally' || (!!g.flag('crownEnnis') && !!g.flag('crownPol'))) }, // (in the chapter, Ennis and Pol first: content/crownScenes.ts)
   // Marker only: where Harrowgate's crew cut the Kirk floor (nothing to press E on).
   { id: 'templeCut', x: TEMPLE.x + 11, z: TEMPLE.z, label: '', radius: 0, when: () => false },
   { id: 'ilseGlass', x: STARWATCH.x + 3.5, z: STARWATCH.z + 9.5, label: 'Look through the glass', radius: 2.4, read: 'ilseGlass', when: (g) => !!g.stage('storyStar') && g.stage('storyStride') !== 'glass' },
@@ -164,7 +164,8 @@ export const QUEST_SPAWNS: QuestSpawn[] = [
     at: [[TEMPLE.x + 6, TEMPLE.z - 6], [TEMPLE.x + 16, TEMPLE.z + 6], [TEMPLE.x + 15, TEMPLE.z - 7]],
     when: (g) => g.stage('storyLift') === 'fight',
   },
-  { tag: 'oldglass', type: 'oldglass', at: [[TEMPLE.x + 11, TEMPLE.z]], when: (g) => g.stage('storyLift') === 'fight' },
+  // (last, after the second wave: content/liftScenes.ts)
+  { tag: 'oldglass', type: 'oldglass', at: [[TEMPLE.x + 11, TEMPLE.z]], when: (g) => g.stage('storyLift') === 'fight' && Number(g.flag('kills:lift2') ?? 0) >= 3 },
 ];
 
 // Side content: things to examine, quest creatures, and notice boards (src/data/content).
