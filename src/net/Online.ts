@@ -16,6 +16,13 @@ import { POST_CART, POST_CART_KEY, POST_RIDER_SEAT } from '../data/postStations'
 import { CARTER } from '../game/PostRide';
 import { ITEMS } from '../data/items';
 import { currentAccount } from './Account';
+import { THRALL } from '../game/ClassKit';
+import { BASE as ALLY_BASE } from '../entities/Ally';
+
+/** Someone's summons as the realm sends them: [kind, x, y, z, yaw, act]. */
+type SumRow = [string, number, number, number, number, number];
+/** One of someone's summons, drawn here: the raised dead (a figure) or the hound (a creature). */
+interface SumSeen { k: string; fig: Humanoid | null; beast: CreatureModel | null; from: THREE.Vector3; to: THREE.Vector3; yaw: number; act: number; t: number; speed: number }
 import type { Performance } from '../game/Bard';
 import type { PartId, Voice } from '../data/tunes';
 
@@ -50,6 +57,8 @@ interface Remote {
   horseOf: string | null;
   /** Their own horse not ridden: where it stands or runs to them, its key (with mare or stallion), and its model. */
   steed?: { key: string; at: THREE.Vector3; yaw: number; run: boolean; model: CreatureModel | null; of: string | null } | null;
+  /** What they've summoned (a Gravecaller's raised dead, a Pathfinder's hound), where it is. */
+  sum?: SumSeen[];
   /** Rowing (mount 'boat_row'): the boat under them, and where she was last frame (to carry anyone standing in her). */
   boat?: THREE.Object3D | null;
   boatPrev?: { x: number; y: number; z: number; yaw: number } | null;
@@ -414,7 +423,7 @@ export class Online {
       case 'look': { const r = this.remotes.get(m.id as number); if (r) this.replaceModel(r, m.look as Appearance); break; }
       case 'comp': { const r = this.remotes.get(m.id as number); if (r) this.setRemoteComp(r, (m.comp as CompPub | null) ?? null); break; }
       case 'snap':
-        for (const [id, x, y, z, yaw, anim, held, mount0, pillion, light, msex, steed] of m.p as [number, number, number, number, number, AnimState, HeldItem, string | 0 | undefined, number | undefined, number | undefined, string | 0 | undefined, SteedRow | 0 | undefined][]) {
+        for (const [id, x, y, z, yaw, anim, held, mount0, pillion, light, msex, steed, sum] of m.p as [number, number, number, number, number, AnimState, HeldItem, string | 0 | undefined, number | undefined, number | undefined, string | 0 | undefined, SteedRow | 0 | undefined, SumRow[] | 0 | undefined][]) {
           const mount = withSex(mount0, msex);
           const r = this.remotes.get(id);
           if (!r) continue;
@@ -428,6 +437,7 @@ export class Online {
           r.pillion = typeof pillion === 'number' ? pillion : 0;
           r.light = light === 1 || light === 2 ? light : 0;
           this.setSteed(r, steed);
+          this.setSummons(r, Array.isArray(sum) ? sum : []);
         }
         break;
       case 'chat': this.hooks.chat(String(m.from), String(m.text), typeof m.id === 'number' ? m.id : undefined, (['emote', 'local', 'trade', 'group', 'guild', 'whisper', 'whisperTo'] as const).find((k) => k === m.kind) ?? 'say'); break;
@@ -567,6 +577,42 @@ export class Online {
     }
   }
 
+  /** Someone's summons as the realm last sent them: raised up out of the ground, moved on, or gone. */
+  private setSummons(r: Remote, rows: SumRow[]): void {
+    const was = r.sum ?? [];
+    // a different set (one fell, a new one came): take the old away and raise the new where they stand
+    if (was.length !== rows.length || was.some((s, i) => s.k !== rows[i][0])) {
+      for (const s of was) { if (s.fig) this.hooks.scene.remove(s.fig.root); if (s.beast) this.hooks.scene.remove(s.beast.root); }
+      r.sum = rows.filter(([k]) => k === 'thrall' || k === 'hound').map(([k, x, y, z, yaw]) => {
+        let fig: Humanoid | null = null, beast: CreatureModel | null = null;
+        if (k === 'thrall') { fig = new Humanoid({ ...ALLY_BASE, ...THRALL.look }); fig.setHeld(THRALL.held); fig.root.position.set(x, y, z); this.hooks.scene.add(fig.root); }
+        else { beast = new CreatureModel('dog', { a: '#7a5a3a', b: '#4a3422' }); beast.root.position.set(x, y, z); this.hooks.scene.add(beast.root); }
+        return { k, fig, beast, from: new THREE.Vector3(x, y, z), to: new THREE.Vector3(x, y, z), yaw, act: 0, t: 1, speed: 0 };
+      });
+      if (!r.sum.length) r.sum = undefined;
+      if (r.sum) return;
+    }
+    for (let i = 0; i < (r.sum?.length ?? 0); i++) {
+      const s = r.sum![i], [, x, y, z, yaw, a] = rows[i];
+      s.from.copy((s.fig ?? s.beast)!.root.position);
+      s.to.set(x, y, z); s.t = 0; s.speed = s.from.distanceTo(s.to) / 0.1; s.yaw = yaw;
+      if (a === 2 && s.act !== 2) s.act = 2; else if (a !== 2) s.act = 0;
+    }
+  }
+
+  /** Move everyone's summons toward where they were last seen, walking or striking as they go. */
+  private updateSummons(dt: number): void {
+    for (const r of this.remotes.values()) for (const s of r.sum ?? []) {
+      s.t = Math.min(1, s.t + dt / 0.1);
+      const root = (s.fig ?? s.beast)!.root, p = root.position;
+      if (p.distanceTo(s.to) > 30) p.copy(s.to); else p.lerpVectors(s.from, s.to, s.t);
+      let dy = s.yaw - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); root.rotation.y += dy * Math.min(1, dt * 12);
+      const moving = s.t < 1 ? s.speed : 0;
+      if (s.fig) { s.fig.setState(s.act === 2 ? 'attack' : moving > 0.4 ? 'run' : 'idle'); s.fig.update(dt, moving, false); }
+      else if (s.beast) { s.beast.setAnim(s.act === 2 ? 'attack' : moving > 4 ? 'run' : moving > 0.4 ? 'walk' : 'idle'); s.beast.update(dt, moving); }
+    }
+  }
+
   /** Someone's companion came out, changed, or went home. */
   private setRemoteComp(r: Remote, c: CompPub | null): void {
     if (r.comp) { this.hooks.scene.remove(r.comp.model.root); if (r.comp.steed) this.hooks.scene.remove(r.comp.steed.root); }
@@ -614,6 +660,7 @@ export class Online {
     if (r.float) this.hooks.scene.remove(r.float);
     if (r.pet) this.hooks.scene.remove(r.pet.model.root);
     if (r.comp) { this.hooks.scene.remove(r.comp.model.root); if (r.comp.steed) this.hooks.scene.remove(r.comp.steed.root); }
+    this.setSummons(r, []);
     this.remotes.delete(id);
   }
 
@@ -650,7 +697,7 @@ export class Online {
   }
   private myPillion: number | null = null;
 
-  update(dt: number, me: { x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem | string; mount?: string | null; pillion?: number | null; light?: number; steed?: { key: string; x: number; y: number; z: number; yaw: number; run: boolean } | null }): void {
+  update(dt: number, me: { x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem | string; mount?: string | null; pillion?: number | null; light?: number; steed?: { key: string; x: number; y: number; z: number; yaw: number; run: boolean } | null; sum?: SumRow[] }): void {
     this.myPillion = me.pillion ?? null;
     if (this.status !== 'online' || !this.ws) return;
     this.sendT -= dt * 1000;
@@ -659,9 +706,10 @@ export class Online {
       // (the mount's key as the realm has always taken it, mare or stallion beside it; and the horse left standing)
       const [mount, msex] = splitSex(me.mount ?? null), [sk, ss] = splitSex(me.steed?.key ?? null);
       const steed = me.steed && sk ? { k: sk, s: ss, x: +me.steed.x.toFixed(2), y: +me.steed.y.toFixed(2), z: +me.steed.z.toFixed(2), yaw: +me.steed.yaw.toFixed(2), run: me.steed.run } : null;
-      this.ws.send(JSON.stringify({ t: 'state', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), anim: me.anim, held: me.held, mount, msex, pillion: me.pillion ?? 0, light: me.light ?? 0, steed }));
+      this.ws.send(JSON.stringify({ t: 'state', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), anim: me.anim, held: me.held, mount, msex, pillion: me.pillion ?? 0, light: me.light ?? 0, steed, sum: (me.sum ?? []).slice(0, 4).map(([k, x, y, z, yaw, a]) => [k, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +yaw.toFixed(2), a]) }));
     }
     this.updateSteeds(dt);
+    this.updateSummons(dt);
     for (const r of this.remotes.values()) {
       r.t = Math.min(1, r.t + dt / 0.1);
       r.model.root.position.lerpVectors(r.from, r.to, r.t);

@@ -61,7 +61,8 @@ export const HELP: [string, [string, string][]][] = [
   ]],
   ['Loot', [
     ['What is the beam of light?', 'A good drop: a rare, epic or legendary weapon or piece of armour.'],
-    ['How is loot shared in a group?', 'A good drop goes to a roll for thirty seconds: Need, Greed or Pass. Need beats Greed, then the higher roll wins. You can only Need what you can wear. If nobody wants it, the one it dropped for keeps it. Dungeon chests are your own.'],
+    ['How is loot shared in a group?', 'It isn\'t shared: it\'s yours. Everyone near a kill gets their own drops, so nobody rolls and nobody takes anything from anyone. Dungeon chests are your own too.'],
+    ['Can others see my summons?', 'Yes. Your raised dead and your hound show up for everyone near you, and they see them follow you and attack what you attack.'],
     ['What does bound mean?', 'Epic, legendary and named things are bound when you pick them up, and rare ones when you wear them. Something bound to you can’t be traded, mailed or sold on the Exchange.'],
   ]],
   ['Stealing and the law', [

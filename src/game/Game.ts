@@ -2161,12 +2161,14 @@ export class Game implements GameApi {
   private bind(item: string): void { if (this.isBound(item)) return; const b = this.flag('bound'); this.setFlag('bound', [...(Array.isArray(b) ? b : []), item].slice(-400)); }
   /** Refused, with a word, if it's bound. */
   private boundNo(item: string): boolean { if (!this.isBound(item)) return false; this.hud.system(`${ITEMS[item]?.name ?? item} is bound to you: it can't be traded, mailed or sold on the Exchange.`); this.sfx('fail'); return true; }
-  /** A drop from a kill: a good piece sends up a beam where it fell, and with your group near it goes to a roll. */
+  /** A drop from a kill: a good piece sends up a beam where it fell. It's yours: everyone in a group gets their own. */
   private dropLoot(item: string, at: THREE.Vector3): void {
     const d = ITEMS[item];
     if (goodDrop(d)) this.lootBeam(at, d!.rarity);
     if (d?.weapon || d?.armor || d?.jewel || (d && offhandObject(item))) this.lootFly(item, at, goodDrop(d) ? d.rarity : null);
-    if (goodDrop(d) && this.online.online && this.social.inGroup && this.lootRolls.start(item)) return;
+    // Personal loot, as Guild Wars 2 and ESO do it (owner 2026-12-03: "we dont need the need pass greed"): everyone near a
+    // kill gets their own drops, so there's nothing to roll for. (LootRolls.ts still answers a roll another player's older
+    // client opens.)
     this.give(item, 1);
   }
   private beams: { m: THREE.Mesh; t: number }[] = [];
@@ -10333,6 +10335,7 @@ export class Game implements GameApi {
       P.velocity.set(0, 0, 0);
       P.yaw = s.yaw;
       P.fallStartY = s.y;
+      P.hold(dt);
       fall = 0;
     } else if (this.pillion !== null && seat) {
       P.seat = seat.lift;
@@ -10341,6 +10344,7 @@ export class Game implements GameApi {
       P.velocity.set(0, 0, 0);
       P.yaw = seat.yaw;
       P.fallStartY = seat.y;
+      P.hold(dt);
       fall = 0;
     } else if (this.dash) {
       // A leap arcs; a shadowstep is near enough instant
@@ -10493,7 +10497,7 @@ export class Game implements GameApi {
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
     if (this.post.active) { const w = this.post.where; this.online.update(dt, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, anim: 'seated', held: 'none', mount: POST_CART_KEY, pillion: null }); }
-    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown() });
+    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
     this.sendComp();
     this.music.update();
     this.chests.update();

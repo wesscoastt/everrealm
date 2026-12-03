@@ -429,12 +429,15 @@ export class FirstPerson {
     // down, and up again when it's wanted), as ESO shows only the weapon hand.
     const reaching = A === 'gather' || A === 'open' || A === 'petting' || A === 'water' || A === 'cook' || A === 'read';
     const sheathe = !!s.sheathed && !s.swing && !(mv && mt < mv.dur);
-    if (sheathe) {
+    // While the left hand reaches for something (petting, picking, opening), the right drops out of the view (owner
+    // 2026-12-03: "when interacting the right hand doesnt need to be there when the left reaches down")
+    const stepAside = reaching && !s.swing && !(mv && mt < mv.dur) && !s.blocking;
+    if (sheathe || stepAside) {
       // down past the hip, the blade turned back along the leg, out of the view; up again into READY when it's drawn
-      R = [0.78, -1.15, -0.5, 0.15, -0.35, 0.92]; kR = 7;
+      R = [0.78, -1.15, -0.5, 0.15, -0.35, 0.92]; kR = stepAside ? 10 : 7;
     }
     this.ease(this.right, R, kR, dt);
-    this.right.root.visible = this.right.fore.visible = !sheathe || this.right.pose[1] > -0.85;
+    this.right.root.visible = this.right.fore.visible = !(sheathe || stepAside) || this.right.pose[1] > -0.85;
     const offWork = !sheathe && (twoGrip || !!this.left.held || !this.right.held || reaching || (!!mv && !!mv.L && mt < mv.dur && (!!mv.open || !!mv.glow || !!mv.ward || !!mv.kick)) || (s.blocking && !this.twoH));
     if (!offWork) { L = [...LIDLE] as Pose; L[1] = -0.95; kL = 14; }
     this.ease(this.left, L, kL, dt);

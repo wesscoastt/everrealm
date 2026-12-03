@@ -3,7 +3,7 @@ import type { Appearance } from '../../entities/humanoid';
 import type { NpcDef } from '../npcs';
 import type { QuestDef } from '../quests';
 import type { WorldThing } from '../places_regional';
-import type { RegionContent } from './types';
+import type { RegionContent, SetPiece } from './types';
 import { at, killed, type Marks } from './kit';
 import { FESTIVALS, festivalAt, type FestivalId } from '../festivals';
 
@@ -237,6 +237,11 @@ export const SEASON_CONTENT: RegionContent = {
   dialogue: Object.fromEntries(STORIES.map((s) => [s.npc.id, tree(s)])),
   quests: Object.fromEntries(STORIES.map((s) => [s.quest, quest(s)])),
   things: STORIES.flatMap(things),
+  // the loose geese stand where they're caught, so you can see them (owner 2026-12-03: "no visible goose")
+  pieces: STORIES.filter((s) => s.fest === 'goose').flatMap((s) => s.tasks.map((t, i): SetPiece => ({
+    id: `${s.quest}:goose${i}`, kind: 'goose', x: t.at[0], z: t.at[1], ry: i * 2.1,
+    when: (g: GameApi) => at(g, s.quest) === 'task' && !g.flag(taskFlag(s, i)),
+  }))),
 };
 
 /** Which festival stories are done, for the feats (data/feats.ts). */

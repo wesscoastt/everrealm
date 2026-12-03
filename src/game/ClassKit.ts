@@ -79,7 +79,7 @@ interface Zone { at: THREE.Vector3; r: number; left: number; tick: number; dmg: 
 interface Cut { e: Enemy; t: number; dmg: number }
 
 /** The body a Gravecaller raises: grave-dirt and old bone, an old blade still in its hand. */
-const THRALL: Henchman = {
+export const THRALL: Henchman = {
   id: 'thrall', name: 'The Fallen', title: '', role: 'damage', held: 'sword',
   // Bare bone in the rags of what they were buried in
   look: { skin: '#e2dbc4', hair: '#e2dbc4', hairStyle: 3, eyes: '#a8f070', tunic: '#3a3a30', trim: '#5a5a48', trousers: '#d8d0b8', boots: '#c8c0a8', build: 0.8, age: 0.95, bones: true },
@@ -1418,6 +1418,16 @@ export class ClassKit {
     this.hound = null;
   }
 
+  /**
+   * What you have summoned, for everyone else to see (owner 2026-12-03: "cant see other peoples summoned things like
+   * skeletons with their skills"): each raised one and the hound, as [kind, x, y, z, yaw, act]; act 2 is a blow landing.
+   */
+  summonsPub(): [string, number, number, number, number, number][] {
+    const rows: [string, number, number, number, number, number][] = [];
+    for (const th of this.thralls) if (!th.body.down) rows.push(['thrall', th.body.pos.x, th.body.pos.y, th.body.pos.z, th.body.yaw, th.body.act === 'attack' ? 2 : 0]);
+    if (this.hound && !this.hound.down) rows.push(['hound', this.hound.pos.x, this.hound.pos.y, this.hound.pos.z, this.hound.yaw, this.hound.bite > 0.9 ? 2 : 0]);
+    return rows;
+  }
   /** The raised lie down again. */
   private dismissThralls(): void {
     for (const t of this.thralls) { this.host.particles.dust(t.body.pos.clone().setY(t.body.pos.y + 0.5), 14); this.host.scene.remove(t.body.model.root); }

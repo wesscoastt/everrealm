@@ -72,6 +72,26 @@ export class Player {
 
   get facing(): number { return this.visualYaw; }
 
+  /**
+   * Held in place (a seat, a pillion): no walking or falling, but the body still goes where you've been put and
+   * turns the way you face. (Owner 2026-12-03, "sitting is still bugged": the seated hold set the position and
+   * nothing moved the model, so it stayed standing where you'd been, or up on whatever roof a teleport left it.)
+   */
+  hold(dt: number): void {
+    const p = this.position;
+    this.velocity.set(0, 0, 0);
+    this.stepOffset = 0;
+    this.speed = 0;
+    let dy = this.yaw - this.visualYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    this.visualYaw += dy * Math.min(1, dt * 14);
+    this.swimLift = 0;
+    this.seatLift += (this.seat - this.seatLift) * Math.min(1, dt * 12);
+    this.model.root.position.set(p.x, p.y + this.seatLift, p.z);
+    this.model.root.rotation.y = this.visualYaw;
+  }
+
   teleport(x: number, y: number, z: number): void {
     this.position.set(x, y, z);
     this.velocity.set(0, 0, 0);

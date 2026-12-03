@@ -40,7 +40,7 @@ export interface FestivalView {
   extra?: { title: string; text: string }[];
 }
 
-interface Stall { post: string; x: number; y: number; z: number; ry: number; group: THREE.Group; keeper: Humanoid }
+interface Stall { post: string; x: number; y: number; z: number; ry: number; group: THREE.Group; keeper: Humanoid; lights: THREE.Vector3[] }
 
 const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves].filter((x) => x !== undefined));
 const PAVED = new Set<number>([B.Path, B.Cobble, B.StoneBrick, B.MossyCobble, B.Planks, B.DarkPlanks, B.Farmland, B.Hay, B.Gravel]);
@@ -56,6 +56,7 @@ export class Festivals {
   private checkAt = 0;
   private clock = 0;
   private fires: THREE.Vector3[] = [];
+  private groundAt = 0;
 
   constructor(private host: FestivalHost) {}
 
@@ -153,6 +154,21 @@ export class Festivals {
       const spot = this.findRoom(post.x, post.z);
       if (spot) this.build(f, post.id, spot.x, spot.y, spot.z, Math.atan2(post.x - spot.x, post.z - spot.z));
     }
+    // Kept on the ground: a stall set up while the land under it was still being built (a yard levelled, a pond dug)
+    // was left standing on air (owner 2026-12-03: "event person and stall float in waystation area")
+    if ((this.groundAt -= dt) <= 0) {
+      this.groundAt = 2;
+      for (const s of this.stalls.values()) {
+        if (Math.hypot(s.x - P.x, s.z - P.z) > 90 || !this.host.voxels.isLoaded(s.x, s.z)) continue;
+        const now = this.ground(s.x, s.z);
+        if (now === null || now === s.y) continue;
+        const d = now - s.y;
+        s.y = now;
+        s.group.position.y += d;
+        s.keeper.root.position.y += d;
+        for (const v of s.lights) v.y += d;
+      }
+    }
     // Watch-fires and wake candles flicker when you're near
     for (const p of this.fires) if (Math.hypot(p.x - P.x, p.z - P.z) < 40 && Math.random() < dt * (f.centre === 'bonfire' ? 14 : 3)) this.host.particles.fire(p);
   }
@@ -218,6 +234,7 @@ export class Festivals {
       o.position.set(px, py, pz); o.rotation.set(rx, 0, rz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o;
     };
     const wood = mat('#7a5232'), dark = mat('#4a3020'), cloth = f.colors.map((c) => mat(c));
+    const firesFrom = this.fires.length;
 
     // The stall: a counter under a striped awning, the festival's goods on the board, at the back of the patch facing the post
     const sz = -2.2;
@@ -336,10 +353,11 @@ export class Festivals {
     keeper.root.rotation.y = ry;
     keeper.setState('idle');
     this.host.scene.add(keeper.root);
-    this.stalls.set(post, { post, x, y, z, ry, group: g, keeper });
     // Lit after dark: over the counter, and at the centrepiece
     const world = (lx: number, ly: number, lz: number) => new THREE.Vector3(lx, ly, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(g.position);
-    this.host.lamps.push(world(0, 2.2, sz + 0.6), world(0, f.centre === 'firtree' || f.centre === 'maypole' ? 3.5 : 1.6, cz));
+    const lamps = [world(0, 2.2, sz + 0.6), world(0, f.centre === 'firtree' || f.centre === 'maypole' ? 3.5 : 1.6, cz)];
+    this.host.lamps.push(...lamps);
+    this.stalls.set(post, { post, x, y, z, ry, group: g, keeper, lights: [...lamps, ...this.fires.slice(firesFrom)] });
   }
 }
 

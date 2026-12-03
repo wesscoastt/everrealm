@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as P from '../world/props';
-import { mountModel } from '../entities/creatures';
+import { CreatureModel, mountModel } from '../entities/creatures';
 import type { GameApi } from './api';
 import type { SetPiece } from '../data/content/types';
 import type { VoxelWorld } from '../world/VoxelWorld';
@@ -13,13 +13,19 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 const NEAR = 170;
 
 export class SetPieces {
-  private live = new Map<string, { o: THREE.Object3D; fire?: THREE.Mesh }>();
+  private live = new Map<string, { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel }>();
   private t = 0;
+  private clock = 0;
 
   constructor(private scene: THREE.Scene, private voxels: VoxelWorld, private M: P.PropMaterials, private pieces: SetPiece[]) {}
 
   update(dt: number, g: GameApi, at: THREE.Vector3): void {
-    for (const l of this.live.values()) if (l.fire) l.fire.rotation.y += dt * 0.6;
+    this.clock += dt;
+    for (const l of this.live.values()) {
+      if (l.fire) l.fire.rotation.y += dt * 0.6;
+      // a loose goose grazes and turns about where she stands
+      if (l.goose) { l.goose.update(dt, 0.4); l.o.rotation.y += Math.sin(this.clock * 0.7 + l.o.position.x) * dt * 0.5; }
+    }
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.5;
@@ -40,7 +46,7 @@ export class SetPieces {
     }
   }
 
-  private build(p: SetPiece): { o: THREE.Object3D; fire?: THREE.Mesh } {
+  private build(p: SetPiece): { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel } {
     const M = this.M;
     switch (p.kind) {
       case 'wagon': {
@@ -69,6 +75,13 @@ export class SetPieces {
         g.add(new THREE.Mesh(P.box(0.8, 0.12, 1.5), P.flat(p.tint ?? '#7a3a2e')).translateY(0.1).translateZ(0.2));
         g.add(new THREE.Mesh(P.box(0.6, 0.3, 0.35), P.flat('#6a5a3e')).translateY(0.18).translateZ(-0.8));
         return { o: g };
+      }
+      case 'goose': {
+        // a goose loose from the fair flock, white with an orange bill, as the Goose Fair's own (game/Seasons.ts)
+        const c = new CreatureModel('duck', { a: p.tint ?? '#f2f0ea', b: '#e89030' });
+        c.root.scale.setScalar(1.25);
+        const g = new THREE.Group(); g.add(c.root);
+        return { o: g, goose: c };
       }
       case 'tent':
         return { o: P.tent(M, p.tint ?? '#c8b890') };

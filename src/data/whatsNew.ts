@@ -8,6 +8,12 @@ export const UPDATES: Update[] = [
   {
     v: 17, date: '20 November', title: 'Kestle',
     items: [
+      ['Loot is yours.', 'No more need, greed or pass. Everyone in a group gets their own drops from every kill they were near, so nobody rolls and nobody loses anything to anyone.'],
+      ['Summons you can see.', 'Other players\' raised dead and hounds now show up for everyone near them, following their caller and going for whatever they go for.'],
+      ['Festival stalls on the ground.', 'A festival stall and its stallholder could be left standing on air if they were set up before the ground under them had finished loading, as at the Waystation. They now settle onto the ground.'],
+      ['Sitting fixed.','Sitting on a bench, chair or stool now puts you on it. Before, your body stayed standing where you\'d been.'],
+      ['Jack\'s Wives.', 'In the Goose Fair story, Old Hissing Jack\'s three wives can now be seen: three white geese where they\'ve wandered off to, until you catch them.'],
+      ['First person: the right hand steps aside.', 'When you reach down to pet a dog, open something, gather or cook, your right hand drops out of the way and leaves it to the left.'],
       ['Wade\'s Map.', 'Every caravan that crosses the Glass Flats carries a copy of Ivo Wade\'s map, and has for forty years. He is going blind, and a drover has told him the cairns on the north road aren\'t where he drew them. Walk the road for him and read the cairns against his map, drive the salt-reavers off the third, and find out what moved. Then help him decide whose name goes on the new one.'],
       ['The Winter Rounds.', 'Ebba Brack ages the Held\'s best ewe\'s-milk cheese in a cave under the crag above her croft, and every winter the Northgate garrison buys it at her mother\'s price. This year a Callis factor has offered three times that, and two nights ago the fell trolls got into the cave. Drive them out, count what\'s left, and help her choose who gets it.'],
       ['The Feast Pot.', 'Every year on the night the boats are blessed, Montse Grau cooks the suquet all Cala Roja eats, in her mother\'s copper pot. This year she asks you to fetch what goes in it: samphire off the cliff path, the fish Toni Rius kept back, and saffron from the walled garden the jackals have got into. When the pot is on, she tells you why she asked, and hands you the spoon.'],

@@ -44,7 +44,7 @@ export interface Board {
 /** Something that stands in the world only while a chapter needs it (game/SetPieces.ts builds it). */
 export interface SetPiece {
   id: string;
-  kind: 'wagon' | 'barrels' | 'campfire' | 'bedroll' | 'tent' | 'rope';
+  kind: 'wagon' | 'barrels' | 'campfire' | 'bedroll' | 'tent' | 'rope' | 'goose';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

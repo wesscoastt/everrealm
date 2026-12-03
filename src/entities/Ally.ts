@@ -9,7 +9,7 @@ import type { Henchman } from '../data/dungeons';
 // walking and the health are here; what they choose to do (follow, hold, mend, hit) is in
 // game/Dungeons.ts. They walk the way creatures do: a block up at a time, never into water.
 
-const BASE: Appearance = { skin: '#d8a882', hair: '#3a2418', hairStyle: 0, eyes: '#3a2a1a', tunic: '#5a4a3a', trim: '#8a6a3a', trousers: '#3a3430', boots: '#2a1e14' };
+export const BASE: Appearance = { skin: '#d8a882', hair: '#3a2418', hairStyle: 0, eyes: '#3a2a1a', tunic: '#5a4a3a', trim: '#8a6a3a', trousers: '#3a3430', boots: '#2a1e14' };
 
 /**
  * Health and blows by role, for a henchman of level L: the tank lasts, the damage dealers hit. Shares

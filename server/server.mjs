@@ -810,6 +810,13 @@ wss.on('connection', (ws, req) => {
         const st = msg.steed, sx = st && num(st.x, WORLD_X[0], WORLD_X[1]), sz = st && num(st.z, WORLD[0], WORLD[1]), sy = st && num(st.y, -10, 200), syaw = st && num(st.yaw, -100, 100);
         me.steed = st && typeof st.k === 'string' && /^(halter|mount)_[a-z][a-z_]{1,39}(\.\d\d)?$/.test(st.k) && sx !== null && sz !== null && sy !== null && syaw !== null && Math.hypot(sx - me.x, sz - me.z) < 400
           ? [st.k, st.s === 'm' || st.s === 'f' ? st.s : 0, sx, sy, sz, syaw, st.run ? 1 : 0] : 0;
+        // What they've summoned (a Gravecaller's raised dead, a Pathfinder's hound): up to four, near them, as
+        // [kind, x, y, z, yaw, act] (owner 2026-12-03: "cant see other peoples summoned things like skeletons")
+        me.sum = Array.isArray(msg.sum) ? msg.sum.slice(0, 4).filter((r) => Array.isArray(r) && (r[0] === 'thrall' || r[0] === 'hound')).map((r) => {
+          const x = num(r[1], WORLD_X[0], WORLD_X[1]), y = num(r[2], -10, 200), z = num(r[3], WORLD[0], WORLD[1]), yaw = num(r[4], -100, 100);
+          return x === null || y === null || z === null || yaw === null || Math.hypot(x - me.x, z - me.z) > 60 ? null : [r[0], x, y, z, yaw, r[5] === 2 ? 2 : 0];
+        }).filter(Boolean) : [];
+        if (!me.sum.length) me.sum = 0;
         // Riding with someone in your group, close by, on a mount with a seat still free
         const rider = Number.isInteger(msg.pillion) && msg.pillion ? players.get(msg.pillion) : null;
         const group = rider && social.groupIds(me);
@@ -1080,7 +1087,7 @@ setInterval(() => {
   if (!moved.length) return;
   for (const p of moved) p.dirty = false;
   for (const to of players.values()) {
-    const rows = moved.filter((p) => p !== to && p.land === to.land).map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), p.anim, p.held, p.mount ?? 0, p.pillion ?? 0, p.light ?? 0, p.msex ?? 0, p.steed ?? 0]);
+    const rows = moved.filter((p) => p !== to && p.land === to.land).map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), p.anim, p.held, p.mount ?? 0, p.pillion ?? 0, p.light ?? 0, p.msex ?? 0, p.steed ?? 0, p.sum ?? 0]);
     if (rows.length) send(to.ws, { t: 'snap', p: rows });
   }
 }, TICK_MS);
