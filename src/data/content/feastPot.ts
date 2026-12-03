@@ -28,9 +28,9 @@ const Q = 'cbPot';
 const T = TOWNS.cala;
 const P = (dx: number, dz: number) => ({ x: T.x + 0.5 + dx, z: T.z + 0.5 + dz });
 const MONTSE = P(-9, 9);
-const SAMPHIRE = P(22, -14);
+const SAMPHIRE = P(39, 37); // the ledge south-east of town where it drops to the sea
 const FISH = P(6, 6);
-const GARDEN = P(-30, -22);
+const GARDEN = P(-60, -2); // up on the west terraces, clear of the terrace events (data/activities.ts)
 const jackals = (g: GameApi) => Math.min(3, killed(g, 'cbPotJackal'));
 const got = (g: GameApi) => (g.flag('fpSamphire') ? 1 : 0) + (g.flag('fpFish') ? 1 : 0);
 
@@ -123,6 +123,6 @@ export const FEAST_POT_CONTENT: RegionContent = {
   things: [
     thing('fpSamphire', SAMPHIRE, 'Pick rock samphire', 'gather', 'Samphire grows in the cracks of the cliff path where the spray reaches, fat green fingers that snap clean and taste of the sea. You fill your hands with it.'),
     thing('fpFish', FISH, 'Take the fish Toni kept back', 'gather', 'Under Toni Rius\'s counter, in a basket of wet weed with a slate on it that says GRAU, a red scorpionfish as long as your forearm, spines and all. "Mind the spines," Toni says, without looking round. "Tell her it\'s the best of the week. It is."'),
-    thing('fpSaffron', P(-31, -21), 'Pick the saffron', 'garden', 'Behind the garden wall, where the jackals have dug, the crocuses are still standing in their rows, purple, with three red threads in each. You pick them the way you\'ve seen it done, with a thumbnail, into a twist of cloth.', (g) => jackals(g) >= 3),
+    thing('fpSaffron', P(-61, -1), 'Pick the saffron', 'garden', 'Behind the garden wall, where the jackals have dug, the crocuses are still standing in their rows, purple, with three red threads in each. You pick them the way you\'ve seen it done, with a thumbnail, into a twist of cloth.', (g) => jackals(g) >= 3),
   ],
 };

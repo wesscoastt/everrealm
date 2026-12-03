@@ -29,8 +29,8 @@ import { TOWNS } from '../../world/morrow';
 const Q = 'gfMap';
 const T = TOWNS.tenwells;
 const P = (dx: number, dz: number) => ({ x: T.x + 0.5 + dx, z: T.z + 0.5 + dz });
-const IVO = P(-10, -13);
-const CAMP = P(10, -160);
+const IVO = { x: 7414.5, z: -190.5 }; // in the shade of the fort's west wall
+const CAMP = P(40, -160);
 const reavers = (g: GameApi) => Math.min(3, killed(g, 'wmReaver'));
 const read = (g: GameApi) => (g.flag('wmCairn1') ? 1 : 0) + (g.flag('wmCairn2') ? 1 : 0);
 
@@ -125,8 +125,8 @@ export const WADE_MAP_CONTENT: RegionContent = {
     { id: 'wmBed', kind: 'bedroll', x: CAMP.x - 2, z: CAMP.z + 4, ry: 0.8, tint: '#6a4a3a', when: (g) => at(g, Q) === 'camp' || at(g, Q) === 'ivo' },
   ],
   things: [
-    thing('wmCairn1', P(-40, -60), 'Read the first cairn', 'cairns', 'A cairn of flat brown stones, chest high. On the map it stands on the road. Here the road runs thirty paces west of it. Low down, scratched in one stone, a W and a date forty years old. His own mark. He built this one.'),
-    thing('wmCairn2', P(-20, -110), 'Read the second cairn', 'cairns', 'The second cairn, the same: his W in the stone, and thirty paces east of the road, not on it. Two cairns, both moved the same way, the same distance. Cairns don\'t walk.'),
-    thing('wmCairn3', P(8, -164), 'Read the third cairn', 'camp', 'The third cairn has his mark, and it is thirty paces east of the road too. But between it and the road, where the map draws the road, the glass is grey and cloudy and rings hollow under your boot. You drop a stone on it. It goes through, and you don\'t hear it land. The cairns haven\'t moved. The pan has.', (g) => reavers(g) >= 3),
+    thing('wmCairn1', P(-10, -60), 'Read the first cairn', 'cairns', 'A cairn of flat brown stones, chest high. On the map it stands on the road. Here the road runs thirty paces west of it. Low down, scratched in one stone, a W and a date forty years old. His own mark. He built this one.'),
+    thing('wmCairn2', P(10, -110), 'Read the second cairn', 'cairns', 'The second cairn, the same: his W in the stone, and thirty paces east of the road, not on it. Two cairns, both moved the same way, the same distance. Cairns don\'t walk.'),
+    thing('wmCairn3', P(38, -164), 'Read the third cairn', 'camp', 'The third cairn has his mark, and it is thirty paces east of the road too. But between it and the road, where the map draws the road, the glass is grey and cloudy and rings hollow under your boot. You drop a stone on it. It goes through, and you don\'t hear it land. The cairns haven\'t moved. The pan has.', (g) => reavers(g) >= 3),
   ],
 };

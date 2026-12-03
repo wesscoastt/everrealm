@@ -35,7 +35,7 @@ const FINDS: [string, { x: number; z: number }, string, string][] = [
 const found = (g: GameApi) => FINDS.filter(([id]) => g.flag(id)).length;
 
 const nodes: Record<string, DNode> = {
-  wr1: { speaker: 'narrator', text: 'A broad woman in a sheepskin coat, at the door of a croft with half its roof under a weighted tarpaulin. She has a crook in one hand and a cleaver in the other, and is looking up at the crag above the croft as if she means to use them both.', next: 'wr2' },
+  wr1: { speaker: 'narrator', text: 'A broad woman in a sheepskin coat, standing in the snow below the crag beside a fire she has plainly kept going for more than one night, a bedroll trodden flat beside it. She has a crook in one hand and a cleaver in the other, and is looking up at the crag as if she means to use them both.', next: 'wr2' },
   wr2: { text: 'Ebba Brack. If you\'ve come for cheese, you\'re two nights late. The trolls came first. They\'re still in my cave, up under the crag. I can hear them eating.', next: 'wr3' },
   wr3: { text: 'That cave has aged Brack cheese for a hundred years. The garrison at Northgate takes every round I make, every winter, at the price my mother set. And this year I\'ve a letter from Callis offering three times it. I hadn\'t made up my mind. Now the trolls might make it up for me.', next: 'wr4' },
   wr4: {
@@ -110,6 +110,9 @@ export const WINTER_ROUNDS_CONTENT: RegionContent = {
     { land: 'morrow', tag: 'wrTroll', type: 'felltroll', at: [[CAVE.x - 5, CAVE.z + 6], [CAVE.x + 6, CAVE.z + 4], [CAVE.x, CAVE.z + 9]], when: (g) => at(g, Q) === 'cave' },
   ],
   pieces: [
+    // Ebba's watch below the crag: two nights by a fire, waiting for the trolls to come out
+    { id: 'wrWatchFire', kind: 'campfire', x: EBBA.x + 2.5, z: EBBA.z - 1.5, when: (g) => at(g, Q) !== 'done' },
+    { id: 'wrWatchBed', kind: 'bedroll', x: EBBA.x - 2, z: EBBA.z - 2.5, ry: 0.4, tint: '#8a7a5a', when: (g) => at(g, Q) !== 'done' },
     { id: 'wrCasks', kind: 'barrels', x: CAVE.x - 3, z: CAVE.z + 3, ry: 0.6, when: () => true },
     { id: 'wrCrates', kind: 'barrels', x: CAVE.x + 3.5, z: CAVE.z + 2, ry: -0.4, when: () => true },
   ],
