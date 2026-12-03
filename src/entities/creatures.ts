@@ -26,7 +26,7 @@ export const SWIM_KINDS: ReadonlySet<CreatureKind> = new Set(['shark', 'eel', 'r
 /** (young: the store's pets, a kitten not a cat; entities/voxcreatures.ts sculpts them at their own size) */
 export type Breed = 'pied' | 'shire' | 'elk' | 'ram' | 'kelpie' | 'pack' | 'young'
   /** Mounts that aren't horses at all (beastMount): the same seat, a different animal under it. */
-  | 'cat' | 'sabre' | 'drake' | 'turtle' | 'slabback' | 'strider' | 'griffin' | 'wyrm';
+  | 'cat' | 'sabre' | 'drake' | 'turtle' | 'slabback' | 'strider' | 'griffin' | 'wyrm' | 'flamingo';
 export interface Palette { a?: string; b?: string; c?: string; glow?: boolean; breed?: Breed; /** A second seat behind the saddle (a two-seat mount). */ pillion?: boolean; /** A mount that's male: a stallion's crested neck. */ male?: boolean; /** A wagon behind, the animal in its shafts. */ wagon?: WagonLook }
 /** What a halter calls (data/items.ts mount): enough to build the model. */
 export interface MountLook { coat: string; mane: string; cloth: string; glow?: boolean; /** A stallion (or stag, ram, bull): heavier in the neck. */ male?: boolean; breed?: Breed; seats?: number; wagon?: WagonLook & { bed: number } }
@@ -1187,7 +1187,7 @@ export class CreatureModel {
     });
     if (this.anim === 'walk' || this.anim === 'run') this.body.position.y = Math.abs(Math.cos(this.phase)) * (this.kind === 'rabbit' ? 0.18 : this.kind === 'horse' && this.anim === 'run' ? 0.1 : 0.04);
     // A gallop rocks the horse fore and aft, front legs paired against the hind
-    if (this.kind === 'horse' && this.anim === 'run') {
+    if (this.kind === 'horse' && this.anim === 'run' && this.pal.breed !== 'flamingo') {
       this.body.rotation.x = Math.sin(this.phase) * 0.07;
       this.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(this.phase + (i < 2 ? 0 : 2.2) + (i % 2) * 0.35) * 0.75; });
     }

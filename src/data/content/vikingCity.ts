@@ -72,6 +72,10 @@ const ITEMS: ItemDef[] = [
     desc: 'A long flamingo coat with gold at the edges, over white. Cut the way Ketil Sund has his cut, which Ketil Sund does not know about.', stats: 'Use it to add it to your wardrobe for good, and wear it at once if you like (/costume changes or takes it off later). It goes over your clothes and armour; looks only.' },
   { id: 'halter_seafoam', name: 'Seafoam palomino', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'shoe', a: '#e8c070', b: '#3fe0d0' }, mount: { coat: '#e8c070', mane: '#f8f4ee', cloth: '#3fe0d0', glow: false },
     desc: 'A gold palomino with a white mane, in a sea-green saddlecloth. Walks the Strand as if she owns a hall on it.', stats: 'A horse. Use it, or press G, to ride. Every horse keeps the same pace.' },
+  { id: 'mount_flamingo_strand', name: 'Strand flamingo', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'shoe', a: '#f58fb0', b: '#1a1a1e' }, mount: { coat: '#f58fb0', mane: '#e0507a', cloth: '#3fe0d0', glow: false, breed: 'flamingo' },
+    desc: 'A flamingo the size of a horse, bred on the salt pans behind the Mangroves and broken to the saddle by people with more patience than sense. Stands on one leg when you get down.', stats: 'A mount. Use it, or press G, to ride. Every mount keeps the same pace.' },
+  { id: 'mount_flamingo_sundown', name: 'Sundown flamingo', kind: 'collectible', rarity: 'legendary', stack: false, value: 0, icon: { shape: 'shoe', a: '#ffa070', b: '#ffd27a' }, mount: { coat: '#ffa070', mane: '#ff6a5a', cloth: '#f6e08a', glow: true, breed: 'flamingo' },
+    desc: 'Orange as the sky over the Strand when the Regatta comes in, with eyes that hold the light after dark. The stewards give them only for pennants.', stats: 'A mount. Use it, or press G, to ride. Every mount keeps the same pace.' },
   { id: 'shiver_vial', name: 'A blue glass vial', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bottle', a: '#5ac8ff', b: '#e8f4ff' },
     desc: 'A little blue glass vial, stoppered with wax, the length of your finger. The stuff inside is clear and moves slowly, like syrup. It\'s cold to hold, colder than the day.' },
 ];
@@ -620,6 +624,6 @@ export const VIKING_CITY_CONTENT: RegionContent = {
   ],
   shops: {
     vs_ylva: { id: 'vs_ylva', name: 'Ylva Gren\'s souvenirs', owner: 'vs_ylva', buyRate: () => 0.5, footer: () => 'Ylva pays half of an item\'s worth',
-      stock: [{ item: 'costume_longshipshirt', price: 900 }, { item: 'costume_strandwhites', price: 2400 }, { item: 'costume_jarl', price: 4800 }, { item: 'pet_strand_iguana', price: 1800 }, { item: 'halter_seafoam', price: 9000 }] } satisfies ShopDef,
+      stock: [{ item: 'costume_longshipshirt', price: 900 }, { item: 'costume_strandwhites', price: 2400 }, { item: 'costume_jarl', price: 4800 }, { item: 'pet_strand_iguana', price: 1800 }, { item: 'halter_seafoam', price: 9000 }, { item: 'mount_flamingo_strand', price: 15000 }] } satisfies ShopDef,
   },
 };

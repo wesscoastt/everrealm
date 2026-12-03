@@ -67,7 +67,7 @@ export const FESTIVALS: FestivalDef[] = [
     colors: ['#ff5fa8', '#3fe0d0', '#f6e08a', '#f4f0e4'], centre: 'lanterns',
     writ: { name: 'Row the Course', desc: 'Go the distance, as the crews do: travel 1,500 blocks.', kind: 'travel', need: 1500 },
     stall: [
-      { item: 'strand_shrimp', price: 3 }, { item: 'dye_flamingo', price: 15 }, { item: 'dye_seafoam', price: 15 }, { item: 'halter_sundown', price: 40 },
+      { item: 'strand_shrimp', price: 3 }, { item: 'dye_flamingo', price: 15 }, { item: 'dye_seafoam', price: 15 }, { item: 'halter_sundown', price: 40 }, { item: 'mount_flamingo_sundown', price: 60 },
     ],
   },
   {

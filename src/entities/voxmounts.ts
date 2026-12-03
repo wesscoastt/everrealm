@@ -506,6 +506,40 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
       v.box([-0.12, -1.14, -0.1], [0.12, -1.06, 0.2], flat(b));
     });
     tail = new THREE.Group(); B.add(tail);
+  } else if (breed === 'flamingo') {
+    // ---- A Strand flamingo (Viking City): a pink bird the size of a horse, on two long legs that bend
+    // backwards, its neck in an S, a pale beak bent down with a black tip, black flight feathers folded
+    // along its sides. Two legs, not four: the gaits swing them in turn.
+    const pink = a, deep = b, black = '#1a1a1e', legc = shade(a, 0.82);
+    const inBody = (x: number, y: number, z: number) => (x / 0.44) ** 2 + ((y - 1.5) / 0.4) ** 2 + ((z + 0.05) / 0.66) ** 2 <= 1.1;
+    const wing: Paint = (x, y, z, n) => (z < -0.42 ? shade(black, 0.9 + n * 0.2) : feathers(deep)(x, y, z, n));
+    k.part(B, [0, 0, 0], (v) => {
+      v.ellipsoid([0, 1.5, -0.05], [0.4, 0.36, 0.62], feathers(pink));
+      for (const sd of [1, -1]) v.ellipsoid([sd * 0.3, 1.56, -0.2], [0.13, 0.25, 0.54], wing);
+      // the neck, in an S
+      v.capsule([0, 1.6, 0.42], [0, 2.02, 0.7], 0.16, 0.1, feathers(pink));
+      v.capsule([0, 2.02, 0.7], [0, 2.4, 0.56], 0.1, 0.085, feathers(pink));
+      v.capsule([0, 2.4, 0.56], [0, 2.74, 0.74], 0.085, 0.08, feathers(pink));
+      saddle(v, 1.86, -0.1, c, inBody, 0.42, P);
+    });
+    head = k.part(B, [0, 2.84, 0.8], (v) => {
+      v.ellipsoid([0, 0, 0], [0.12, 0.12, 0.15], feathers(pink));
+      v.capsule([0, 0.02, 0.1], [0, -0.01, 0.32], 0.075, 0.055, flat('#f2ddd2')); // the beak, pale
+      v.capsule([0, -0.01, 0.32], [0, -0.14, 0.38], 0.055, 0.032, flat(black)); // bent down, black at the tip
+      bridle(v, [0.07, -0.05, 0.16], [0.11, 0.02, -0.02]);
+    });
+    bit = [0.07, -0.05, 0.16]; girth = 0.42;
+    eyes(head, 0.1, 0.04, 0.03, glow ? '#ffd27a' : '#f0d040', glow, 0.05);
+    for (const sd of [1, -1]) leg([sd * 0.14, 1.22, -0.04], (v) => {
+      v.ellipsoid([0, 0, 0], [0.11, 0.12, 0.13], feathers(pink));
+      v.capsule([0, -0.04, 0], [0, -0.58, -0.1], 0.05, 0.045, flat(legc));
+      v.ellipsoid([0, -0.6, -0.1], [0.065, 0.065, 0.065], flat(shade(legc, 0.9))); // the joint that bends back
+      v.capsule([0, -0.6, -0.1], [0, -1.16, 0.02], 0.045, 0.04, flat(legc));
+      for (const t of [-1, 0, 1]) v.capsule([t * 0.03, -1.19, 0.02], [t * 0.09, -1.2, 0.2], 0.035, 0.03, flat(shade(legc, 0.92))); // webbed toes
+    });
+    tail = k.part(B, [0, 1.58, -0.62], (v) => {
+      v.cone([0, 0, 0], [0, -0.04, -0.34], 0.16, (x, y, z, n) => (z < -0.2 ? shade(black, 0.9 + n * 0.2) : feathers(pink)(x, y, z, n)));
+    });
   } else if (breed === 'griffin') {
     // ---- A tower griffin of Callis: a lion behind, an eagle before, plumage in rows, wings raised
     const plume = b;

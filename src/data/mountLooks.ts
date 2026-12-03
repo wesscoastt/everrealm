@@ -77,7 +77,7 @@ export function sexesOf(id: string): [string, string] | null {
   if (!m || m.breed === 'strider') return null;
   if (m.breed === 'elk') return ['Hind', 'Stag'];
   if (m.breed === 'ram') return ['Ewe', 'Ram'];
-  if (m.breed === 'drake' || m.breed === 'wyrm' || m.breed === 'griffin' || m.breed === 'cat' || m.breed === 'sabre' || m.breed === 'turtle' || m.breed === 'slabback') return ['Female', 'Male'];
+  if (m.breed === 'drake' || m.breed === 'wyrm' || m.breed === 'griffin' || m.breed === 'cat' || m.breed === 'sabre' || m.breed === 'turtle' || m.breed === 'slabback' || m.breed === 'flamingo') return ['Female', 'Male'];
   return ['Mare', 'Stallion'];
 }
 export function maleByDefault(id: string): boolean {
