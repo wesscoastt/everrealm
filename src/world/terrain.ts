@@ -53,6 +53,8 @@ export const REGION_INFO: Record<RegionId, RegionInfo> = {
   glassflats: { id: 'glassflats', name: 'The Glass Flats', levels: '70–80', tint: [1.18, 1.04, 0.8], leafTint: [1.1, 1.0, 0.8], water: 'lake' },
   greywaste: { id: 'greywaste', name: 'The Greywaste', levels: '78–90', tint: [0.76, 0.8, 0.76], leafTint: [0.7, 0.72, 0.7], water: 'river' },
   held: { id: 'held', name: 'The Held Country', levels: '88–100', tint: [0.92, 0.96, 1.04], leafTint: [0.86, 0.92, 0.96], water: 'highland' },
+  // Viking City and its isles, east over the water from Callis (docs/VIKING_CITY.md)
+  vikings: { id: 'vikings', name: 'Viking City', levels: '60–70', tint: [1.02, 1.08, 0.86], leafTint: [0.92, 1.1, 0.84], water: 'sea' },
 };
 
 // Seeds of each region; several per region shape them into irregular territories.
@@ -478,7 +480,7 @@ function regionHeight(id: RegionId, x: number, z: number): number {
       const across = Math.max(0, 1 - Math.abs(r - SICKLE_R) / sickleHalf(north));
       return SEA + 5 + Math.pow(across, 1.4) * (14 + north * 44) + (n1 - 0.5) * 10 + (n2 - 0.5) * 4;
     }
-    case 'keys': case 'glades': case 'amberwold': case 'bright': case 'sunder': case 'glassflats': case 'greywaste': case 'held':
+    case 'keys': case 'glades': case 'amberwold': case 'bright': case 'sunder': case 'glassflats': case 'greywaste': case 'held': case 'vikings':
       return morrowHeight(x, z); // (Morrow's own: never reached in the Counties)
     case 'tolmen': {
       // High moor: broad granite ground, boggy hollows, and tors standing out of the heather

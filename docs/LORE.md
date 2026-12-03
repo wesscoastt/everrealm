@@ -897,6 +897,28 @@ Act IV is nine chapters (XXVII to XXXV), with three added (`src/data/content/act
 - **XXXII, Ursel** (`storyUrsel`). Northgate's Gatekeeper is **Ursel Hale**, sister of Wenna's father **Elwyn Hale**; she came over on a salt boat forty years ago and never wrote. Elwyn has been dead ten years, Bryn has the farm, and Owen died on the Kirk road last winter (Owen's Crook). Flag `urselStay`: `night` (Wenna stays the night at the gate) or `north`. Without Wenna, the chapter passes.
 - **XXXV, Fourth Camp** (`storyCamp4`). On the open ground on top of Gallows Knap, south of the ruin, the first page of Pryce's book is in another hand: "The Third Daughter, her papers and her passage to Callis, to buy crystal of the Assembly out of the Charter's reach. Sold to Harrowgate & Daughters for the Charter's debt. For the Charter, R. Tarrant." The Speaker signed it (flag `bookPage`). Joan has offered Ottilie a proper apprenticeship at the smelter in the spring (flag `ottSpring`: `joan` or `stay`).
 
+### Viking City [in game]
+
+East over the water from Callis: the isles where the old kingdom's sea-raiders settled when the kingdom fell and
+there was nothing to row home to. Three hundred years on they still build longhalls with dragons on the gables,
+still race longships, and still call the man at the top the jarl; they paint it all mint and flamingo pink and light
+it in neon. A free port: no Assembly, no Brethren, no Charter. Harbour Isle holds the old town, the quay, the
+counting-house on the Thing-stead and Gudrun Vass's boatyards; the Strand, across the bay by two bridges, is a long
+barrier island of beach and hall-hotels. Round them: Sund's Holm, Cold Key in its fog, Gull Rock's light, the Wreck
+Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/VIKING_CITY.md.
+
+- **Shiver** ("shiver me timbers", the Brethren sailors' name): glim scraped off the white of Callis's towers by the
+  Assembly's glim-wardens, cut into rum. It goes down cold, then you're awake and fearless for two days; the glim
+  goes on living in you, you can't get warm, your nails go clear, and the cold gets into the heart. **Ballast** is the
+  street's answer, barrow-black in milk; what's wrong with it follows the Third Daughter's ending (`tdEnd`).
+- **Shiver Me Timbers** (`vsCrate`, `vsProw`, `vsAud`, `vsCook`, `vsNight`, `vsHolm`; data/content/vikingCity.ts).
+  Lasse Brekke dies on the quay; **Ketil Sund**, Jarl of the Strand, wants his skimmer found (his brother **Arne**;
+  `vsArne`); **Aud Ravn**'s rowers die of bad ballast off **Gudrun Vass**'s boats; **Dolors Mir**, once a
+  glim-warden of the Morning Tower, cooks on Cold Key (`vsDolors`); race night on the north bridge; and Ketil alone
+  on the Holm (`shiverEnd`: watch, jarl, or cure if Dolors makes her settling draught). **Captain Sigrun Tolle** and
+  **Orm Dahl** (and Sweetness, a lizard) are the Strand Watch; **Bersi Kolb** keeps the Prow's bar; **Eirik Lund**
+  is the Strand's skald.
+
 ## The main story, Act V: The Held [in game]
 
 `src/data/content/actFive.ts`. Starts from Wat Aske at Cold Harbour once Act IV is done.

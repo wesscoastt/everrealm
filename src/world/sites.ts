@@ -8,7 +8,7 @@ import { HOLLIN_SHRINE, SHRINE_SOLID, type ShrineTheme } from './shrineData';
 import { hash2 } from './noise';
 import { landAt, landOf } from './land';
 import { COCKY, COCKY_BACK, HENWIFE, LANES } from '../data/cockyRoad';
-import { WH_DOOR, WH_HALLS, MORROW_OX, KINGSBARROW, CALLIS, CALLIS_PACKET, CALLIS_QUAY_X, CALLIS_RIVER_Z, CALLIS_SPOTS, CALLIS_TOWERS, BIGHT, BIGHT_BOAT, COLD_HARBOUR, COLD_SHED, COLD_TALLY, FELL_BARROWS, HOLLOW_FELL, REED_DECK, SLAB_MARKS, SLABS, TOWNS, WOLD_TREES, KB_CAMP, KB_FLOOR, KB_HALLS, KB_KING, KB_PORTAL, NG_ARCHIVE, NG_CATHEDRAL, NG_GATE, NG_WALL, NORTHGATE_TOWN, hullDoorX, SALT_COCKPIT, SALT_FLOOR, SALT_HULLS, SALT_LANDING, SALT_PIERS, SALTPENNY } from './morrow';
+import { WH_DOOR, WH_HALLS, MORROW_OX, KINGSBARROW, CALLIS, CALLIS_PACKET, CALLIS_QUAY_X, CALLIS_RIVER_Z, CALLIS_SPOTS, CALLIS_TOWERS, BIGHT, BIGHT_BOAT, COLD_HARBOUR, COLD_SHED, COLD_TALLY, FELL_BARROWS, HOLLOW_FELL, REED_DECK, SLAB_MARKS, SLABS, TOWNS, WOLD_TREES, KB_CAMP, KB_FLOOR, KB_HALLS, KB_KING, KB_PORTAL, NG_ARCHIVE, NG_CATHEDRAL, NG_GATE, NG_WALL, NORTHGATE_TOWN, hullDoorX, SALT_COCKPIT, SALT_FLOOR, SALT_HULLS, SALT_LANDING, SALT_PIERS, SALTPENNY, VIKING, VK_SPOTS, morrowLandDist } from './morrow';
 import { caveKit, type CaveTheme } from './caves';
 import { type LightZone, mixHex, zoneFromLamp, type ZoneLook } from './zones';
 import { DOOR_PAINTS, MORROW_PAINTS, type DoorKind } from './doorKinds';
@@ -112,7 +112,10 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   /** A reek-fire's hearth on Inkholm (lit by the game when its fire's been relit). */
   | 'reekhearth'
   /** A guild hall's roll of honour on the wall (len wide; text: the names, a line each). */
-  | 'roll';
+  | 'roll'
+  /** Viking City's (world/props.ts): a neon sign on a wall (text, color, len wide, h high, tint 1 joined-up letters), a palm (h high),
+   *  a carved dragon's head on a gable post (color its paint), a sun-lounger (color its stripe). */
+  | 'neon' | 'palm' | 'dragonHead' | 'sunLounger';
 
 export interface PropDesc {
   t: PropType;
@@ -724,6 +727,10 @@ function aimLamps(O: Overrides, sites: Site[]): void {
 let streetHook: ((x0: number, z0: number, x1: number, z1: number, kind: string) => void) | null = null;
 export function setStreetHook(fn: typeof streetHook): void { streetHook = fn; }
 
+/** Viking City washes and dragon paints (buildVikingCity and the Strand). */
+const VK_WASH = [B.MintPlaster, B.FlamingoPlaster, B.LilacPlaster, B.PeachPlaster, B.Plaster, B.BluePlaster, B.MintPlaster, B.PeachPlaster, B.LilacPlaster, B.RosePlaster];
+const VK_DRAGON = ['#2a6a5a', '#7a2a3a', '#2a3a6a', '#d8a040', '#5a2a6a'];
+
 export function plan(): Plan {
   if (cached) return cached;
   const g = planSteps();
@@ -1145,7 +1152,7 @@ function* planBody(): Generator<string, Plan> {
       greenwake: ['stones'], crownroad: ['shrine', 'ruintower', 'stones', 'farm'], brambledeep: ['mossruin', 'stones', 'camp', 'shrine'],
       verandah: ['ruintower', 'camp', 'stones'], saltwind: ['ruintower', 'camp', 'stones'], redstone: ['mine', 'camp', 'mesaruin', 'mine'], starfall: ['crystals', 'stones', 'ruintower', 'crystals'],
       gannet: ['shrine', 'ruintower', 'camp'], wrath: ['mossruin', 'camp', 'shrine'], tolmen: ['stones', 'ruintower', 'crystals'], inkholm: ['mossruin', 'stones'], kell: ['mine', 'stones'], sickle: ['stones', 'ruintower'],
-      keys: ['camp', 'ruintower'], glades: ['mossruin', 'camp'], amberwold: ['mossruin', 'shrine', 'camp'], bright: ['ruintower', 'farm', 'shrine'],
+      vikings: ['camp'], keys: ['camp', 'ruintower'], glades: ['mossruin', 'camp'], amberwold: ['mossruin', 'shrine', 'camp'], bright: ['ruintower', 'farm', 'shrine'],
       sunder: ['crystals', 'ruintower', 'stones'], glassflats: ['mesaruin', 'camp'], greywaste: ['mossruin', 'stones'], held: ['stones', 'ruintower'],
     };
     const list = kinds[reg];
@@ -1159,6 +1166,7 @@ function* planBody(): Generator<string, Plan> {
   const OX = morrow ? MORROW_OX : 0;
   const outerKinds: Partial<Record<RegionId, string[]>> = morrow
     // Morrow's scatter: what each region has standing about in it
+    // (no wild camps on Viking City's isles: the whole of them is town)
     ? { keys: ['camp', 'ruintower', 'camp'], glades: ['mossruin', 'camp', 'shrine'], amberwold: ['mossruin', 'shrine', 'camp', 'stones'], bright: ['ruintower', 'farm', 'shrine', 'farm'],
       sunder: ['crystals', 'ruintower', 'stones', 'mine'], glassflats: ['mesaruin', 'camp', 'crystals'], greywaste: ['mossruin', 'stones', 'camp'], held: ['stones', 'ruintower', 'stones'] }
     : { gannet: ['shrine', 'ruintower', 'camp', 'stones'], wrath: ['mossruin', 'camp', 'shrine', 'farm'], tolmen: ['stones', 'ruintower', 'camp', 'mine'] };
@@ -1339,6 +1347,16 @@ function* planBody(): Generator<string, Plan> {
       { id: 'liftwick', name: 'Liftwick', x: TOWNS.liftwick.x, z: TOWNS.liftwick.z, r0: 34, r1: 48, h: 45, build: (s, b) => buildLiftwick(s, b) },
       { id: 'tenwells', name: 'Tenwells', x: TOWNS.tenwells.x, z: TOWNS.tenwells.z, r0: 40, r1: 56, h: 24, build: (s, b) => buildTenwells(s, b) },
       { id: 'fellside', name: 'Fellside', x: TOWNS.fellside.x, z: TOWNS.fellside.z, r0: 28, r1: 42, h: 25, build: (s, b) => buildFellside(s, b) },
+      // Viking City and its isles (docs/VIKING_CITY.md): the old town on Harbour Isle, the Strand, the bridges, Sund's Holm
+      { id: 'vikingcity', name: 'Viking City', x: VIKING.harbour.x, z: VIKING.harbour.z, r0: 110, r1: 125, h: VIKING.floor, build: (s, b) => buildVikingCity(s, b) },
+      { id: 'strand', name: 'The Strand', x: VIKING.strand.x, z: (VIKING.strand.z0 + VIKING.strand.z1) / 2, r0: 0, r1: 0, h: VIKING.floor,
+        flats: Array.from({ length: 13 }, (_, i) => ({ x: VIKING.strand.x - 7, z: VIKING.strand.z0 + 60 + i * 50, r0: 50, r1: 60, h: VIKING.floor })), build: (s) => buildStrand(s, VIKING.floor) },
+      { id: 'vk-bridges', name: 'The bay bridges', x: VIKING.harbour.x + 200, z: (VK_SPOTS.oar + VK_SPOTS.shield) / 2, r0: 0, r1: 0, build: (s) => buildVikingBridges(s, VIKING.floor) },
+      { id: 'coldkey', name: 'Cold Key', x: 10420, z: 690, r0: 18, r1: 26, h: VIKING.floor + 5, build: (s, b) => buildColdKey(s, b) },
+      { id: 'gullrock', name: 'Gull Rock', x: 10390, z: 1830, r0: 5, r1: 9, h: VIKING.floor + 11, build: (s, b) => buildGullLight(s, b) },
+      { id: 'mangroves', name: 'The Mangroves', x: 9683, z: 1691, r0: 0, r1: 0, build: (s) => buildMangroves(s, VIKING.floor) },
+      { id: 'wreckbar', name: 'The Wreck Bar', x: 10460, z: 1300, r0: 0, r1: 0, build: (s) => buildWreckBar(s) },
+      { id: 'holm', name: "Sund's Holm", x: VK_SPOTS.holm.x, z: VK_SPOTS.holm.z, r0: 22, r1: 28, h: VIKING.floor, build: (s, b) => buildHolm(s, b) },
       { id: 'conch', name: 'Conch Key', x: TOWNS.conch.x, z: TOWNS.conch.z, r0: 20, r1: 32, h: SEA + 2, build: (s, b) => buildConch(s, b) },
       { id: 'northgate', name: 'Northgate', x: NORTHGATE_TOWN.x, z: NORTHGATE_TOWN.z, r0: 84, r1: 104, h: 28, build: (s, b) => buildNorthgate(s, b) },
     ];
@@ -4939,6 +4957,364 @@ function* planBody(): Generator<string, Plan> {
    * Conch Key: a hamlet on one of the Keys along the causeway. Beach huts of salvaged boards and
    * thatch, racks of fish drying, boats drawn up, and the turtle beach below it the turtle-watchers mind.
    */
+  // ================================================================ Viking City (docs/VIKING_CITY.md)
+  // The old town on Harbour Isle, the Strand across the bay, the bridges between them, and Sund's Holm. Built by
+  // northmen three hundred years ago and painted for the visitors since: longhalls with dragons on the gables in
+  // mint, lilac, peach and flamingo, and after dark the Strand burns pink and blue.
+
+  /** The washes, in the order the streets take them (a street isn't one colour over and over). */
+
+  /**
+   * A longhall: a house, with the north's carved dragons on both gable ends and (neon) a tube along the top of each
+   * storey on its front. Returns the house's top (its eaves).
+   */
+  function vikingHall(s: Site, x0: number, z0: number, w: number, d: number, floors: number, base: number, roof: PropDesc['mat'], door: 'n' | 's' | 'e' | 'w', o: HouseOpts & { dragons?: boolean; neon?: number; wash?: number } = {}) {
+    x0 = Math.floor(x0); z0 = Math.floor(z0);
+    const wall = o.wash ?? VK_WASH[Math.floor(hash2(x0, z0, 1201) * VK_WASH.length)];
+    // (half the old town weatherboarded in its wash, half framed in pale timber: a dark frame hides the colour)
+    const front = hash2(x0, z0, 1203) < 0.5 ? 'boarded' as const : 'framed' as const;
+    houseInto(O, s, x0, z0, w, d, floors, base, roof, door, { front, frame: B.Timber, ...o, wall });
+    const top = base + floors * 4, alongX = w >= d, span = alongX ? d : w, apex = top + roofRise(span);
+    if (o.dragons !== false) {
+      const paint = VK_DRAGON[Math.floor(hash2(x0, z0, 1202) * VK_DRAGON.length)];
+      if (alongX) for (const [x, ry] of [[x0 - 0.35, -Math.PI / 2], [x0 + w + 0.35, Math.PI / 2]] as const) s.props.push({ t: 'dragonHead', x, y: apex - 0.7, z: z0 + d / 2, ry, color: paint });
+      else for (const [z, ry] of [[z0 - 0.35, Math.PI], [z0 + d + 0.35, 0]] as const) s.props.push({ t: 'dragonHead', x: x0 + w / 2, y: apex - 0.7, z, ry, color: paint });
+    }
+    if (o.neon) {
+      // a tube along the top course of every storey on the front, clear of the door's head
+      for (let f = 0; f < floors; f++) {
+        const y = base + f * 4 + 3;
+        if (door === 'e' || door === 'w') { const x = door === 'e' ? x0 + w - 1 : x0; for (let z = z0; z < z0 + d; z++) O.set(x, y, z, o.neon); }
+        else { const z = door === 's' ? z0 + d - 1 : z0; for (let x = x0; x < x0 + w; x++) O.set(x, y, z, o.neon); }
+      }
+    }
+    return top;
+  }
+
+  /** Lay a run of paving, the ground made up under it first. */
+  function vkPave(x0: number, z0: number, x1: number, z1: number, base: number, id: (x: number, z: number) => number) {
+    for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+      foundation(x, z, base); O.set(x, base - 1, z, id(x, z)); clearUp(x, z, base, base + 7);
+    }
+  }
+
+  /** A swimming bath: blue tile under two blocks of water, a terrazzo rim, set into the ground at base. */
+  function vkPool(x0: number, z0: number, x1: number, z1: number, base: number) {
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+      const rim = x < x0 || x > x1 || z < z0 || z > z1;
+      foundation(x, z, base - 2);
+      if (rim) { O.set(x, base - 1, z, B.Terrazzo); clearUp(x, z, base, base + 4); continue; }
+      O.set(x, base - 3, z, B.Prismarine); O.set(x, base - 2, z, B.Water); O.set(x, base - 1, z, B.Water); clearUp(x, z, base, base + 4);
+    }
+  }
+
+  /** Harbour Isle: the old town, the quay, the counting-house on the Thing-stead, Gudrun Vass's yard. */
+  function buildVikingCity(s: Site, base: number) {
+    const H = VIKING.harbour, cx = H.x, cz = H.z;
+    rect(s, cx - 175, cz - 250, cx + 175, cz + 250);
+    const k = townKit(s, base);
+    const sett = (x: number, z: number) => (hash2(x, z, 1211) < 0.7 ? B.Cobble : hash2(x, z, 1212) < 0.5 ? B.StoneBrick : B.Gravel);
+    const deco = (x: number, z: number) => ((x + z) % 6 === 0 ? B.FlamingoPlaster : hash2(x, z, 1213) < 0.12 ? B.Flagstone : B.Terrazzo);
+    // Oar Street, from the quay east to the north bridge; Rune Street, north to south through the Thing-stead
+    k.street(cx - 160, VK_SPOTS.oar - 2, cx + 160, VK_SPOTS.oar + 2, sett);
+    k.street(cx - 2, cz - 140, cx + 2, cz + 140, sett);
+    // Longhall Lane and Shield Row east to west, the south bridge at the end of Shield Row; two lanes north to south
+    k.street(cx - 110, cz - 2, cx + 140, cz, sett);
+    k.street(cx - 120, VK_SPOTS.shield - 2, cx + 162, VK_SPOTS.shield + 2, sett);
+    k.street(cx - 90, cz - 120, cx - 88, cz + 130, sett);
+    k.street(cx + 90, cz - 120, cx + 92, cz + 130, sett);
+    // The Thing-stead: where the town met, and meets; terrazzo laid in the old flags' pattern, the Jarl's Stone in the middle
+    const T0x = cx - 18, T0z = VK_SPOTS.oar + 3, T1x = cx + 18, T1z = VK_SPOTS.oar + 39;
+    k.claim(T0x, T0z, T1x, T1z);
+    vkPave(T0x, T0z, T1x, T1z, base, deco);
+    {
+      const sx = cx, sz = (T0z + T1z) >> 1;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) O.set(sx + dx, base, sz + dz, B.StoneBrick);
+      for (let y = base + 1; y < base + 6; y++) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) O.set(sx + dx - (y > base + 4 ? 0 : 0), y, sz + dz, y === base + 3 ? B.CarvedStone : B.Granite);
+      s.props.push({ t: 'neon', x: sx + 1, y: base + 4, z: sz + 2.05, ry: 0, text: 'THE JARL\'S STONE', color: '#3ae0ff', len: 3, h: 0.7 });
+      s.props.push({ t: 'sign', x: sx + 3.5, y: base, z: sz - 2.5, ry: 0, text: 'The Thing-stead' });
+      for (const [px, pz] of [[T0x + 2, T0z + 2], [T1x - 2, T0z + 2], [T0x + 2, T1z - 2], [T1x - 2, T1z - 2]]) s.props.push({ t: 'palm', x: px + 0.5, y: base, z: pz + 0.5, h: 7 + hash2(px, pz, 1214) * 3 });
+      for (let i = 0; i < 4; i++) s.props.push({ t: 'bench', x: T0x + 8 + i * 7, y: base, z: T1z - 1.2, ry: Math.PI });
+      // the market's stalls along the stead's south side
+      for (let i = 0; i < 5; i++) s.props.push({ t: 'stall', x: T0x + 6 + i * 6.5, y: base, z: T1z - 6, ry: Math.PI, color: ['#e47aa0', '#3ab0c8', '#8ed0b4', '#f2c0a0', '#b4a0d0'][i] });
+    }
+    // The counting-house on the stead's north side, across Oar Street: white stone, two floors, a cyan tube round it
+    k.claim(cx - 15, VK_SPOTS.oar - 20, cx + 15, VK_SPOTS.oar - 4);
+    vikingHall(s, cx - 14, VK_SPOTS.oar - 19, 28, 13, 2, base, 'slate', 's', { role: 'bank', front: 'white', wash: B.Whitestone, neon: B.NeonCyan, dragons: true });
+    s.props.push({ t: 'neon', x: cx, y: base + 5.5, z: VK_SPOTS.oar - 5.85, ry: 0, text: 'COUNTING-HOUSE', color: '#3ae0ff', len: 6, h: 1 });
+    k.postSpot(VK_SPOTS.post.x, VK_SPOTS.post.z, B.Cobble);
+    // The quay along the west shore: a stone wall down into the water, the longships alongside
+    const QX = VK_SPOTS.quay;
+    for (let z = VK_SPOTS.oar - 70; z <= VK_SPOTS.oar + 90; z++) for (let x = QX; x <= QX + 6; x++) {
+      for (let y = SEA - 5; y < base - 1; y++) O.set(x, y, z, B.StoneBrick);
+      O.set(x, base - 1, z, x === QX ? B.Granite : sett(x, z)); clearUp(x, z, base, base + 8);
+      if (x === QX && z % 7 === 0) s.props.push({ t: 'bollard', x: x + 0.5, y: base, z: z + 0.5 });
+    }
+    k.claim(QX, VK_SPOTS.oar - 70, QX + 6, VK_SPOTS.oar + 90);
+    const SHIPS = [['#e47aa0', '#f8f4ee'], ['#3ab0c8', '#f8f4ee'], ['#f2c0a0', '#2a3a6a'], ['#8ed0b4', '#7a2a3a']];
+    SHIPS.forEach(([hull, stripe], i) => s.props.push({ t: 'ship', ship: 'longship', x: QX - 5, y: SEA - 0.14, z: VK_SPOTS.oar - 50 + i * 34, ry: 0, sails: i % 2 ? 'furled' : 'set', hull, color: stripe, sail: i % 2 ? '#f4e8d8' : stripe }));
+    for (let z = VK_SPOTS.oar - 60; z <= VK_SPOTS.oar + 80; z += 16) s.props.push({ t: 'lantern', x: QX + 5.5, y: base, z: z + 0.5, ry: Math.PI });
+    for (let z = VK_SPOTS.oar - 66; z <= VK_SPOTS.oar + 86; z += 23) s.props.push({ t: 'palm', x: QX + 4.5, y: base, z: z + 3.5, h: 8 });
+    // Gudrun Vass's yard to the south-west: a slip with a hull on it, the sheds, her office
+    {
+      const gx = VK_SPOTS.yard.x, gz = VK_SPOTS.yard.z;
+      k.claim(gx - 4, gz - 16, gx + 50, gz + 16);
+      vkPave(gx - 4, gz - 16, gx + 50, gz + 16, base, (x, z) => (hash2(x, z, 1215) < 0.6 ? B.Path : B.Gravel));
+      s.props.push({ t: 'ship', ship: 'longship', x: gx + 14, y: base + 0.6, z: gz + 0.5, ry: Math.PI / 2, sails: 'bare', hull: '#3a2a1e' });
+      vikingHall(s, gx + 30, gz - 15, 18, 9, 1, base, 'thatch', 's', { role: 'workshop', wash: B.Planks, front: 'boarded' });
+      vikingHall(s, gx + 34, gz + 6, 12, 8, 2, base, 'blue', 'n', { role: 'office', wash: B.BluePlaster });
+      s.props.push({ t: 'sign', x: gx + 28.5, y: base, z: gz + 3.5, ry: 0, text: 'VASS & DAUGHTERS\nBoats built and mended' });
+      for (let i = 0; i < 4; i++) s.props.push({ t: i % 2 ? 'barrel' : 'crate', x: gx + 2 + i * 1.3, y: base, z: gz - 12.5, ry: i });
+      s.props.push({ t: 'crane', x: gx + 2.5, y: base, z: gz + 10.5, ry: Math.PI });
+    }
+    // The town: longhalls along every street, a door on each
+    k.houses(cx - 150, cz - 135, cx + 150, cz + 140, { w: [8, 12], d: [6, 9], seed: 1216, ok: (x, z, w, d) => [[x, z], [x + w, z], [x, z + d], [x + w, z + d]].every(([a, b]) => Math.abs(heightAt(a, b) - base) <= 1 && vkOnIsle(a, b, 6)), make: (n, x, z, w, d, door) => {
+      vikingHall(s, x, z, w, d, n % 4 === 0 ? 2 : 1, base, (['thatch', 'red', 'blue', 'thatch', 'slate'] as const)[n % 5], door, {
+        role: n === 0 ? 'inn' : n % 9 === 0 ? 'shop' : n % 13 === 0 ? 'workshop' : 'home', closed: n % 3 !== 0, dragons: n % 3 !== 1,
+        trim: hash2(x, z, 1217) < 0.5 ? ['shutters', 'boxes'] : ['boxes'],
+      });
+    } });
+    // Lamps down Oar Street and Rune Street, and a palm at every other
+    for (let x = cx - 150; x <= cx + 150; x += 14) { s.props.push({ t: 'lantern', x: x + 0.5, y: base, z: VK_SPOTS.oar - 1.5, ry: 0 }); if ((x / 14) % 2 === 0) s.props.push({ t: 'palm', x: x + 7.5, y: base, z: VK_SPOTS.oar + 1.5, h: 7 }); }
+    for (let z = cz - 130; z <= cz + 130; z += 15) if (z < VK_SPOTS.oar - 22 || z > VK_SPOTS.oar + 42) s.props.push({ t: 'lantern', x: cx - 1.5, y: base, z: z + 0.5, ry: Math.PI / 2 });
+    s.props.push({ t: 'sign', x: VK_SPOTS.post.x + 4.5, y: base, z: VK_SPOTS.post.z - 3.5, ry: 0, text: 'VIKING CITY\nHarbour Isle' });
+    s.props.push({ t: 'neon', x: QX + 6.2, y: base + 5, z: VK_SPOTS.oar + 0.5, ry: -Math.PI / 2, text: 'Welcome to\nViking City', color: '#ff4fb0', len: 4, h: 1.6, tint: 1 });
+    // Rune Street on south out of the town to the coast road, which runs along the south shore (the pay cart's road:
+    // data/content/outlawFortnight.ts), and the old boardwalk out from it over the water to the Mangroves
+    vkPave(cx - 2, cz + 141, cx + 2, 1453, base, sett);
+    vkPave(cx - 70, 1453, cx + 70, 1457, base, (x, z) => (hash2(x, z, 1218) < 0.75 ? B.Path : B.Gravel));
+    for (let x = cx - 66; x <= cx + 66; x += 22) s.props.push({ t: 'lantern', x: x + 0.5, y: base, z: 1452.4, ry: 0 });
+    s.props.push({ t: 'sign', x: cx - 52.5, y: base, z: 1458.5, ry: Math.PI, text: 'THE MANGROVES\nBy the old boardwalk. At your own risk' });
+  }
+
+  /**
+   * The Mangroves, south-west over the water from Harbour Isle: the old boardwalk out on posts, and at the end of it a
+   * stilt house on a deck among the roots, where Garret and Calloway hole up in the Outlaw Fortnight.
+   */
+  function buildMangroves(s: Site, base: number) {
+    const D = base - 1;
+    const plank = (x: number, z: number) => { O.set(x, D, z, B.Planks); clearUp(x, z, base, base + 4); };
+    const post = (x: number, z: number) => { for (let y = SEA - 4; y < D; y++) O.set(x, y, z, B.OakLog); };
+    // the boardwalk: south from the coast road, west along the mangroves' edge, south again to the deck
+    const x0 = 9798;
+    rect(s, x0 - 4, 1456, x0 + 4, 1616); rect(s, 9696, 1606, x0 + 4, 1616); rect(s, 9694, 1606, 9702, 1682);
+    for (let z = 1458; z <= 1612; z++) for (let x = x0 - 1; x <= x0 + 1; x++) { if (heightAt(x, z) < base) plank(x, z); if (z % 6 === 0 && x !== x0) post(x, z); }
+    for (let x = 9698; x <= x0 + 1; x++) for (let z = 1610; z <= 1612; z++) { plank(x, z); if (x % 6 === 0 && z !== 1611) post(x, z); }
+    for (let z = 1610; z <= 1680; z++) for (let x = 9697; x <= 9699; x++) { plank(x, z); if (z % 6 === 0 && x !== 9698) post(x, z); }
+    for (let z = 1458; z <= 1612; z += 12) s.props.push({ t: 'lantern', x: x0 + 1.6, y: base, z: z + 0.5, ry: -Math.PI / 2 });
+    // the deck among the roots, and the house on it, boarded and weathered
+    const X0 = 9666, Z0 = 1680, X1 = 9700, Z1 = 1702;
+    rect(s, X0 - 2, Z0 - 2, X1 + 2, Z1 + 2);
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) { plank(x, z); if ((x - X0) % 5 === 0 && (z - Z0) % 5 === 0) post(x, z); }
+    houseInto(O, s, 9680, 1682, 9, 6, 1, base, 'thatch', 's', { front: 'boarded', wall: B.Planks, role: 'home', closed: true, trim: [] });
+    s.props.push({ t: 'firepit', x: 9672.5, y: base, z: 1693.5 });
+    for (let i = 0; i < 3; i++) s.props.push({ t: i === 1 ? 'crate' : 'barrel', x: 9692.5 + i * 1.2, y: base, z: 1700.5, ry: i });
+    s.props.push({ t: 'boat', x: 9662.5, y: SEA - 0.2, z: 1694.5, ry: Math.PI / 2 });
+    s.props.push({ t: 'stringLights', x: 9676.5, y: base + 2.4, z: 1698.5, ry: 0, len: 14, h: 0.5 });
+  }
+
+  /** Is this point on one of the isles with room to spare (d blocks in from the shore)? */
+  function vkOnIsle(x: number, z: number, d: number) { return morrowLandDist(x, z) > d; }
+
+  /**
+   * The Strand: the promenade down the barrier island's sea side, the beach below it, the hall-hotels along it with
+   * their baths behind, Bay Street on the bay side, the Golden Prow in the middle and the Watch's house south of it.
+   */
+  function buildStrand(s: Site, base: number) {
+    const S = VIKING.strand, X = S.x;
+    rect(s, X - S.w, S.z0 - S.w, X + S.w, S.z1 + S.w);
+    const k = townKit(s, base);
+    const prom = (x: number, z: number) => (x === VK_SPOTS.prom || x === VK_SPOTS.prom + 5 ? B.FlamingoPlaster : (x + z * 3) % 11 === 0 ? B.PeachPlaster : B.Terrazzo);
+    const bay = (x: number, z: number) => (hash2(x, z, 1221) < 0.8 ? B.BrickPave : B.Terrazzo);
+    k.street(VK_SPOTS.prom, S.z0 + 20, VK_SPOTS.prom + 5, S.z1 - 20, prom);
+    k.street(VK_SPOTS.bay, S.z0 + 20, VK_SPOTS.bay + 4, S.z1 - 20, bay);
+    for (const z of [S.z0 + 80, S.z0 + 170, VK_SPOTS.oar, VK_SPOTS.shield, S.z0 + 530, S.z0 + 620, S.z1 - 60]) k.street(VK_SPOTS.bay, z - 1, VK_SPOTS.prom, z + 1, bay);
+    // The Golden Prow: Ketil Sund's hall, the biggest on the Strand, gold and pink, a dragon over the door
+    {
+      const x0 = VK_SPOTS.prow.x - 15, z0 = VK_SPOTS.prow.z - 13;
+      k.claim(x0 - 2, z0 - 2, x0 + 32, z0 + 28);
+      vikingHall(s, x0, z0, 30, 26, 2, base, 'red', 'e', { front: 'white', role: 'inn', wash: B.OchrePlaster, neon: B.NeonPink, closed: false });
+      s.props.push({ t: 'neon', x: x0 + 30.15, y: base + 10, z: z0 + 13, ry: Math.PI / 2, text: 'The Golden Prow', color: '#ffc040', len: 12, h: 2.6, tint: 1 });
+      s.props.push({ t: 'neon', x: x0 + 30.15, y: base + 5.2, z: z0 + 13, ry: Math.PI / 2, text: 'MEAD  *  MUSIC  *  TILL DAWN', color: '#ff4fb0', len: 9, h: 0.8 });
+      s.props.push({ t: 'dragonHead', x: x0 + 30.4, y: base + 3.2, z: z0 + 13, ry: Math.PI / 2, color: '#d8a040' });
+      vkPool(x0 - 14, z0 + 4, x0 - 4, z0 + 20, base);
+    }
+    // The Strand Watch's house, white with a blue tube, south of the Prow
+    {
+      const x0 = VK_SPOTS.watch.x - 8, z0 = VK_SPOTS.watch.z - 7;
+      k.claim(x0 - 2, z0 - 2, x0 + 18, z0 + 16);
+      vikingHall(s, x0, z0, 16, 14, 2, base, 'slate', 'e', { role: 'office', front: 'white', wash: B.Whitestone, neon: B.NeonCyan, closed: false });
+      s.props.push({ t: 'neon', x: x0 + 16.15, y: base + 9.4, z: z0 + 7, ry: Math.PI / 2, text: 'STRAND WATCH', color: '#3ae0ff', len: 6, h: 1 });
+    }
+    // The boathouse at the north end, where the Prow's racing boat lies
+    k.claim(VK_SPOTS.prom - 26, S.z0 + 24, VK_SPOTS.prom - 1, S.z0 + 39);
+    vikingHall(s, VK_SPOTS.prom - 24, S.z0 + 26, 20, 12, 1, base, 'thatch', 'e', { role: 'store', wash: B.Planks, front: 'boarded', closed: false });
+    // The hall-hotels down the promenade, each with its name in neon and a bath behind it
+    const NAMES = ['VALHALLA', 'The Seventh Wave', 'PINK GULL', 'Mead & Moonlight', 'THE LONG OAR', 'Freya\'s', 'KRAKEN CLUB', 'The Sundown', 'SALTY SHIELD', 'Odin\'s Rest', 'DRIFTWOOD', 'Ragnarok Lounge', 'THE CORAL HALL', 'Skald\'s Rest'];
+    const TUBES = ['#ff4fb0', '#3ae0ff', '#ffc040', '#b070ff', '#4fffa0'];
+    let n = 0;
+    for (let z = S.z0 + 30; z < S.z1 - 40; z += 4) {
+      const w = 14 + Math.floor(hash2(z, 1, 1222) * 5), d = 14 + Math.floor(hash2(z, 2, 1222) * 8);
+      const x0 = VK_SPOTS.prom - 2 - w;
+      if (!k.isFree(x0 - 14, z - 1, VK_SPOTS.prom - 1, z + d)) continue;
+      k.claim(x0 - 14, z - 1, VK_SPOTS.prom - 1, z + d);
+      const i = n++;
+      vikingHall(s, x0, z, w, d, 3 + (i % 3 === 0 ? 1 : 0), base, (['red', 'blue', 'slate'] as const)[i % 3], 'e', { front: 'white', role: i % 4 === 0 ? 'inn' : i % 4 === 2 ? 'shop' : 'home', closed: i % 2 === 1, neon: i % 2 ? B.NeonCyan : B.NeonPink, dragons: i % 2 === 0, trim: ['shutters'] });
+      const floors = 3 + (i % 3 === 0 ? 1 : 0), script = !/^[A-Z ]+$/.test(NAMES[i % NAMES.length]);
+      s.props.push({ t: 'neon', x: VK_SPOTS.prom - 1.85, y: base + floors * 4 - 1.5, z: z + d / 2, ry: Math.PI / 2, text: NAMES[i % NAMES.length], color: TUBES[i % TUBES.length], len: Math.min(w, 9), h: script ? 2 : 1.4, tint: script ? 1 : 0 });
+      if (i % 2 === 0) vkPool(x0 - 11, z + 2, x0 - 3, z + d - 3, base);
+      else for (let j = 0; j < 3; j++) s.props.push({ t: 'palm', x: x0 - 6.5 - (j % 2) * 3, y: base, z: z + 3.5 + j * 5, h: 6 + j });
+      z += d + 3;
+    }
+    // Bay Street's side: smaller halls, their doors to the bay
+    k.houses(VK_SPOTS.bay + 6, S.z0 + 20, VK_SPOTS.bay + 24, S.z1 - 20, { w: [8, 10], d: [7, 9], seed: 1223, make: (m, x, z, w, d, door) => {
+      vikingHall(s, x, z, w, d, 1 + (m % 3 === 0 ? 1 : 0), base, (['thatch', 'red', 'blue'] as const)[m % 3], door, { front: 'white', role: m % 7 === 0 ? 'shop' : 'home', closed: m % 2 === 0, dragons: m % 2 === 1 });
+    } });
+    // The beach: palms along the promenade's sea edge, loungers under sunshades, the wave-wardens' towers
+    for (let z = S.z0 + 26; z < S.z1 - 24; z += 9) s.props.push({ t: 'palm', x: VK_SPOTS.prom + 7.5, y: base, z: z + 0.5, h: 7 + hash2(z, 3, 1224) * 4 });
+    for (let z = S.z0 + 30; z < S.z1 - 30; z += 22) {
+      const bx = VK_SPOTS.prom + 14 + Math.floor(hash2(z, 4, 1225) * 6), gy = heightAt(bx, z);
+      const c = TUBES[Math.floor(hash2(z, 5, 1225) * TUBES.length)];
+      s.props.push({ t: 'parasol', x: bx + 0.5, y: gy, z: z + 0.5, color: c });
+      s.props.push({ t: 'sunLounger', x: bx - 0.8, y: gy, z: z + 0.5, ry: Math.PI / 2, color: c }, { t: 'sunLounger', x: bx + 1.8, y: gy, z: z + 0.5, ry: Math.PI / 2, color: c });
+    }
+    for (const z of [S.z0 + 120, S.z0 + 380, S.z0 + 640]) {
+      // a wave-warden's tower: four posts, a deck, a flamingo roof, the ladder up the back
+      const tx = VK_SPOTS.prom + 20, gy = heightAt(tx, z);
+      for (const [dx, dz] of [[0, 0], [2, 0], [0, 2], [2, 2]]) for (let y = gy; y < gy + 4; y++) O.set(tx + dx, y, z + dz, B.Planks);
+      for (let dz = 0; dz <= 2; dz++) for (let dx = 0; dx <= 2; dx++) O.set(tx + dx, gy + 4, z + dz, B.Planks);
+      for (let y = gy + 5; y < gy + 7; y++) for (const [dx, dz] of [[0, 0], [2, 0], [0, 2], [2, 2]]) O.set(tx + dx, y, z + dz, B.Planks);
+      for (let dz = -1; dz <= 3; dz++) for (let dx = -1; dx <= 3; dx++) O.set(tx + dx, gy + 7, z + dz, B.FlamingoPlaster);
+      s.props.push({ t: 'banner', x: tx + 1.5, y: gy + 8, z: z + 1.5, kind: 'hollin' });
+    }
+    // Lamps and benches on the promenade, string lights between the lamps on the sea side
+    for (let z = S.z0 + 24; z < S.z1 - 24; z += 18) {
+      s.props.push({ t: 'lantern', x: VK_SPOTS.prom + 6.4, y: base, z: z + 4.5, ry: Math.PI });
+      s.props.push({ t: 'bench', x: VK_SPOTS.prom + 6.2, y: base, z: z + 12.5, ry: -Math.PI / 2 });
+      s.props.push({ t: 'stringLights', x: VK_SPOTS.prom + 6.4, y: base + 2.6, z: z + 13.5, ry: Math.PI / 2, len: 18, h: 0.5 });
+    }
+    // The boats offshore from the boathouse
+    s.props.push({ t: 'sign', x: VK_SPOTS.prom + 1.5, y: base, z: S.z0 + 25.5, ry: 0, text: 'THE PROW\'S BOATHOUSE\nRowers only' });
+    const RACERS = [['#f8f4ee', '#ff4fb0'], ['#1a1a24', '#3ae0ff'], ['#ffc040', '#1a1a24'], ['#e47aa0', '#f8f4ee']];
+    RACERS.forEach(([hull, stripe], i) => s.props.push({ t: 'ship', ship: 'longship', x: X + S.w + 14, y: SEA - 0.14, z: S.z0 + 60 + i * 26, ry: 0, sails: 'furled', hull, color: stripe, sail: stripe }));
+    s.props.push({ t: 'neon', x: VK_SPOTS.prom - 1.85, y: base + 8, z: S.z1 - 50, ry: Math.PI / 2, text: 'the Strand', color: '#ff4fb0', len: 6, h: 1.8, tint: 1 });
+  }
+
+  /** The bridges over the bay, Harbour Isle to the Strand: a plank deck on piers, rails, lamps, a blue tube along each side. */
+  function buildVikingBridges(s: Site, base: number) {
+    for (const z0 of [VK_SPOTS.oar, VK_SPOTS.shield]) {
+      const xa = VIKING.harbour.x + 140, xb = VK_SPOTS.bay + 2;
+      rect(s, xa, z0 - 4, xb, z0 + 4);
+      for (let x = xa; x <= xb; x++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          const z = z0 + dz, edge = Math.abs(dz) === 3;
+          O.set(x, base - 1, z, edge ? B.DarkPlanks : B.Planks);
+          clearUp(x, z, base, base + 6);
+          if (edge) O.set(x, base - 2, z, B.NeonCyan);
+          if ((x - xa) % 8 === 0 && edge) for (let y = SEA - 6; y < base - 2; y++) O.set(x, y, z, B.StoneBrick);
+        }
+        if ((x - xa) % 8 === 4) { s.props.push({ t: 'lantern', x: x + 0.5, y: base, z: z0 - 2.4, ry: 0 }); s.props.push({ t: 'lantern', x: x + 0.5, y: base, z: z0 + 3.4, ry: Math.PI }); }
+      }
+      s.props.push({ t: 'deckRail', x: (xa + xb) / 2 + 0.5, y: base, z: z0 - 2.6, ry: 0, len: xb - xa });
+      s.props.push({ t: 'deckRail', x: (xa + xb) / 2 + 0.5, y: base, z: z0 + 3.6, ry: 0, len: xb - xa });
+    }
+  }
+
+  /**
+   * Sund's Holm: Ketil Sund's island, south across the bay. A white house of two floors with a flamingo band round
+   * it; inside, the hall and the stair, two flights up to a gallery round three sides; a bath on the terrace; his jetty.
+   */
+  function buildHolm(s: Site, base: number) {
+    const C = VK_SPOTS.holm, x0 = C.x - 15, z0 = C.z - 11, W = 30, D = 22, F = base + 6;
+    rect(s, x0 - 12, z0 - 12, x0 + W + 12, z0 + D + 20);
+    // the shell: white stone, a band of flamingo at the floor line, big windows, the door on the north (toward the city)
+    for (let x = x0; x < x0 + W; x++) for (let z = z0; z < z0 + D; z++) {
+      foundation(x, z, base);
+      O.set(x, base - 1, z, B.Terrazzo);
+      const edge = x === x0 || x === x0 + W - 1 || z === z0 || z === z0 + D - 1;
+      for (let y = base; y < base + 12; y++) {
+        if (!edge) { O.set(x, y, z, B.Air); continue; }
+        const corner = (x === x0 || x === x0 + W - 1) && (z === z0 || z === z0 + D - 1);
+        const door = z === z0 && Math.abs(x - (x0 + W / 2)) < 2 && y < base + 4;
+        // (tall windows in threes between piers, along whichever way this wall runs)
+        const along = z === z0 || z === z0 + D - 1 ? x - x0 : z - z0;
+        const win = !corner && (y - base) % 6 >= 1 && (y - base) % 6 <= 4 && along % 4 !== 0;
+        O.set(x, y, z, door ? B.Air : y === F ? B.FlamingoPlaster : y === base + 11 ? B.NeonPink : win ? B.Glass : B.Whitestone);
+      }
+      O.set(x, base + 12, z, B.Whitestone);
+    }
+    // the gallery round three sides of the hall, at the upper floor, and the stair up to it: two flights meeting
+    for (let x = x0 + 1; x < x0 + W - 1; x++) for (let z = z0 + 1; z < z0 + D - 1; z++) {
+      const gallery = z >= z0 + D - 6 || x <= x0 + 4 || x >= x0 + W - 5;
+      if (gallery) O.set(x, F - 1, z, B.DarkPlanks);
+    }
+    for (let i = 0; i < 6; i++) for (const side of [-1, 1]) for (let w = 0; w < 3; w++) {
+      // each flight climbs from the hall's floor toward the back wall, one up for one along
+      const x = C.x + side * (3 + w), z = z0 + D - 12 + i;
+      O.set(x, base + i - 1 + 1, z, B.DarkPlanks);
+      for (let y = base + i + 1; y < base + i + 4; y++) if (y < F - 1 || z < z0 + D - 6) O.set(x, y, z, B.Air);
+    }
+    s.props.push({ t: 'roof', x: x0 + W / 2, y: base + 13, z: z0 + D / 2, len: W + 1, span: D + 1, rise: 2.4, ry: 0, mat: 'red', plain: true });
+    s.props.push({ t: 'neon', x: C.x + 0.5, y: base + 9, z: z0 - 0.15, ry: Math.PI, text: 'SUND', color: '#ff4fb0', len: 4, h: 1.4 });
+    for (const dx of [-8, 8]) s.props.push({ t: 'palm', x: C.x + dx + 0.5, y: base, z: z0 - 4.5, h: 9 });
+    vkPool(x0 + 6, z0 + D + 3, x0 + W - 7, z0 + D + 10, base);
+    for (let i = 0; i < 4; i++) s.props.push({ t: 'sunLounger', x: x0 + 8 + i * 4.5, y: base, z: z0 + D + 13.5, ry: Math.PI, color: '#ff4fb0' });
+    // the jetty north toward the city, his fast boat at it
+    for (let z = z0 - 46; z < z0 - 2; z++) for (let x = C.x - 1; x <= C.x + 1; x++) { O.set(x, base - 1, z, B.Planks); if ((z % 5 === 0) && x !== C.x) for (let y = SEA - 4; y < base - 1; y++) O.set(x, y, z, B.OakLog); clearUp(x, z, base, base + 5); }
+    s.props.push({ t: 'ship', ship: 'longship', x: C.x + 9, y: SEA - 0.14, z: z0 - 30, ry: 0, sails: 'set', hull: '#f8f4ee', color: '#ff4fb0', sail: '#ff4fb0' });
+  }
+
+  /**
+   * Cold Key: a grey stone cookhouse on the rock, its door to the landing on the south, smoke from both chimneys and
+   * a blue light in the windows; the racks of jars, the barrels of rum, Ketil's boat drawn up (data/content/vikingCity.ts).
+   */
+  function buildColdKey(s: Site, base: number) {
+    const x0 = 10412, z0 = 682, w = 13, d = 10;
+    rect(s, x0 - 14, z0 - 14, x0 + w + 14, z0 + d + 24);
+    houseInto(O, s, x0, z0, w, d, 1, base, 'slate', 's', { front: 'quoined', wall: B.Cobble, role: 'store', closed: false, chimney: true, trim: [] });
+    for (const dx of [2, w - 3]) s.props.push({ t: 'smoke', x: x0 + dx + 0.5, y: base + 8, z: z0 + 1.5 });
+    s.props.push({ t: 'glow', x: x0 + w / 2, y: base + 2, z: z0 + d / 2, r: 3, color: '#5ac8ff', lit: true });
+    // the yard before the door: rum in, jars out
+    for (let i = 0; i < 5; i++) s.props.push({ t: i % 2 ? 'crate' : 'barrel', x: x0 + 1.5 + i * 1.2, y: base, z: z0 + d + 1.5, ry: i * 0.7 });
+    s.props.push({ t: 'firepit', x: x0 + w + 3.5, y: base, z: z0 + d + 4.5 });
+    s.props.push({ t: 'sign', x: x0 + w / 2 + 3.5, y: base, z: z0 + d + 2.5, ry: 0, text: 'PRIVATE\nThis means you' });
+    // the landing: a path down to the water and the boat on the shingle
+    for (let z = z0 + d + 2; z <= z0 + d + 22; z++) for (let x = x0 + 7; x <= x0 + 9; x++) { foundation(x, z, base); O.set(x, base - 1, z, B.Gravel); clearUp(x, z, base, base + 5); }
+    s.props.push({ t: 'ship', ship: 'longship', x: x0 + 8, y: SEA - 0.14, z: z0 + 68, ry: 0, sails: 'furled', hull: '#1a1a24', color: '#3ae0ff', sail: '#3a3a44' });
+  }
+
+  /** Gull Rock: the light at the mouth of the bay, a striped tower with a lamp room and the keeper's hut at its foot. */
+  function buildGullLight(s: Site, base: number) {
+    const cx = 10390, cz = 1830;
+    rect(s, cx - 10, cz - 10, cx + 10, cz + 10);
+    for (let y = base; y < base + 16; y++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2, corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      if (corner) continue;
+      const stripe = Math.floor((y - base) / 3) % 2 === 0;
+      O.set(cx + dx, y, cz + dz, !edge ? (y === base + 15 ? B.Planks : B.Air) : dx === 0 && dz === 2 && y < base + 2 ? B.Air : (y - base) % 5 === 3 && (dx === 0 || dz === 0) ? B.Glass : stripe ? B.Whitestone : B.FlamingoPlaster);
+    }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { O.set(cx + dx, base - 1, cz + dz, B.StoneBrick); }
+    // the lamp room on top: glass on four posts under a cap
+    for (let y = base + 16; y < base + 19; y++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2, edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+      O.set(cx + dx, y, cz + dz, corner ? B.DarkPlanks : edge ? B.Glass : B.Air);
+    }
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) O.set(cx + dx, base + 19, cz + dz, B.NeonPink);
+    s.props.push({ t: 'glow', x: cx + 0.5, y: base + 17.5, z: cz + 0.5, r: 6, color: '#ffe0a0', lit: true });
+    s.props.push({ t: 'sign', x: cx + 3.5, y: base, z: cz + 4.5, ry: 0, text: 'GULL ROCK LIGHT\nKeep off the rocks' });
+  }
+
+  /** The Wreck Bar: a sandbar off the Strand with a longship broken on it, a fire, and nobody you'd ask the time. */
+  function buildWreckBar(s: Site) {
+    const cx = 10460, cz = 1300;
+    rect(s, cx - 20, cz - 20, cx + 20, cz + 20);
+    s.props.push({ t: 'ship', ship: 'longship', x: cx + 2, y: SEA - 1.6, z: cz - 3, ry: 0.5, sails: 'bare', hull: '#3a2e26' });
+    const gy = heightAt(cx - 6, cz + 6);
+    s.props.push({ t: 'firepit', x: cx - 5.5, y: gy, z: cz + 6.5 });
+    for (let i = 0; i < 3; i++) s.props.push({ t: 'barrel', x: cx - 9 + i * 1.1, y: heightAt(cx - 9 + i, cz + 9), z: cz + 9.5, ry: i });
+    s.props.push({ t: 'crate', x: cx - 3, y: heightAt(cx - 3, cz + 10), z: cz + 10.5 });
+  }
+
   function buildConch(s: Site, base: number) {
     const T = TOWNS.conch, cx = T.x, cz = T.z;
     rect(s, cx - 30, cz - 30, cx + 30, cz + 30);

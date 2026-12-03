@@ -72,6 +72,17 @@ function base(p: Px, dark: string, mid: string, light: string, seed: number, gra
   }
 }
 
+/** A neon tube across the middle of a dark tile: the tube bright and lit, a halo either side lit dimmer. */
+function neonTube(p: Px, tube: string, core: string): void {
+  base(p, '#1a1424', '#221a2e', '#2a2238', 711, 0.04);
+  const t = hex(tube), c = hex(core);
+  for (let x = 0; x < TILE; x++) {
+    for (const [y, col, a] of [[13, mul(t, 0.55), EMIT_A], [14, t, EMIT_A], [15, c, EMIT_A], [16, c, EMIT_A], [17, t, EMIT_A], [18, mul(t, 0.55), EMIT_A]] as [number, RGB, number][]) set(p, x, y, col, a);
+  }
+  // the clips that hold it, every so often
+  for (const x of [4, 20]) for (const y of [12, 19]) set(p, x, y, hex('#8a8a92'));
+}
+
 function speckle(p: Px, color: string, count: number, size = 1, alpha = 255): void {
   const c = hex(color);
   for (let i = 0; i < count; i++) {
@@ -588,6 +599,20 @@ const painters: Record<number, (p: Px) => void> = {
     base(p, '#e4ded2', '#ece6da', '#f4efe6', 707, 0.05);
     for (let i = 0; i < 26; i++) { const x = (i * 37) % TILE, y = (i * 53 + 7) % TILE; set(p, x, y, hex('#d0c8b8')); set(p, (x + 1) % TILE, y, hex('#d8d0c2')); set(p, x, (y + 1) % TILE, hex('#c8c0b0')); }
     speckle(p, '#fbf8f2', 18);
+  },
+  // Viking City's washes: brighter and cleaner than the Counties' limewash, kept fresh for the visitors
+  [T.MintPlaster]: (p) => { base(p, '#8ed0b4', '#a2dcc2', '#b6e8d0', 661, 0.05); crack(p, '#7cbca0', 3); speckle(p, '#d0f4e4', 12); },
+  [T.LilacPlaster]: (p) => { base(p, '#b4a0d0', '#c4b2dc', '#d2c4e6', 671, 0.05); crack(p, '#a08cbc', 3); speckle(p, '#e8dcf4', 12); },
+  [T.PeachPlaster]: (p) => { base(p, '#eab08e', '#f2c0a0', '#f8d0b4', 681, 0.05); crack(p, '#d49a78', 3); speckle(p, '#fce4d4', 12); },
+  [T.FlamingoPlaster]: (p) => { base(p, '#e47aa0', '#ec8eb0', '#f4a4c0', 691, 0.05); crack(p, '#cc6488', 3); speckle(p, '#fcc8da', 12); },
+  // Neon: a glass tube along the block's middle on a dark backing, the tube and its halo lit after dark
+  [T.NeonPink]: (p) => neonTube(p, '#ff4fb0', '#ffc4e6'),
+  [T.NeonCyan]: (p) => neonTube(p, '#3ae0ff', '#c8f8ff'),
+  [T.Terrazzo]: (p) => {
+    // a pale cream floor set with chips of stone, rose, sage and grey
+    base(p, '#e4dccc', '#ece4d6', '#f4ede2', 701, 0.04);
+    const chips = ['#c88a8a', '#8aa890', '#9a9a9e', '#d8b06a', '#7a8aa8'];
+    for (let i = 0; i < 46; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE), c = hex(chips[i % chips.length]); set(p, x, y, c); if (i % 3 === 0) set(p, (x + 1) % TILE, y, mul(c, 0.9)); }
   },
   [T.BluePlaster]: (p) => {
     base(p, '#8a9cac', '#9cacba', '#aebcc8', 651, 0.06);

@@ -3852,3 +3852,115 @@ export function strand(mat: THREE.Material, len: number, drop: number, sag: numb
   }
   return g;
 }
+
+// ------------------------------------------------------------ Viking City (docs/VIKING_CITY.md)
+
+/**
+ * The neon signs' materials, every one: Game turns them up as the light goes (like PUMPKIN_GLOW), so a sign is
+ * a coloured tube by day and burns at night.
+ */
+export const NEON_SIGNS: THREE.MeshLambertMaterial[] = [];
+
+/** A neon sign on a wall: the words in glass tube, color, w by h, facing +z. script: joined-up letters; else block capitals. */
+export function neonSign(text: string, color: string, w: number, h: number, script = false): THREE.Group {
+  const g = new THREE.Group();
+  const W = 512, H = Math.max(96, Math.round((512 * h) / w));
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d')!;
+  x.clearRect(0, 0, W, H);
+  const lines = text.split('\n');
+  const font = script ? '"Brush Script MT", "Segoe Script", cursive' : '"Arial Black", Impact, sans-serif';
+  let px = Math.floor((H * 0.8) / lines.length);
+  const widest = () => { x.font = `${script ? 'italic ' : ''}bold ${px}px ${font}`; return Math.max(...lines.map((l) => x.measureText(l).width)); };
+  while (px > 12 && widest() > W * 0.9) px -= 2;
+  x.font = `${script ? 'italic ' : ''}bold ${px}px ${font}`;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round';
+  const at = (i: number) => H / 2 + (i - (lines.length - 1) / 2) * px * 1.08;
+  // the halo, the tube, and the white-hot core along it
+  x.shadowColor = color; x.shadowBlur = px * 0.35;
+  x.strokeStyle = color; x.lineWidth = Math.max(3, px * 0.09);
+  lines.forEach((l, i) => x.strokeText(l, W / 2, at(i)));
+  x.shadowBlur = 0;
+  x.strokeStyle = '#ffffff'; x.lineWidth = Math.max(1, px * 0.03);
+  lines.forEach((l, i) => x.strokeText(l, W / 2, at(i)));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.04, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.5, depthWrite: false });
+  NEON_SIGNS.push(mat);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  plane.position.set(0, 0, 0.06);
+  g.add(plane);
+  // the little standoffs that hold the tubes off the wall
+  const clip = flat('#6a6a72');
+  for (const sx of [-0.4, 0, 0.4]) g.add(mesh(box(0.05, 0.05, 0.06), clip, sx * w, -h * 0.3, 0.03));
+  return g;
+}
+
+/** A palm: a ringed trunk h high, leaning a little toward +x, its crown of fronds drooping, coconuts under them. */
+export function palm(h = 7, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const bark = flat('#8a6a48'), ring = flat('#6a4e34'), frond = flat('#4a8a3a', { side: THREE.DoubleSide }), frondDark = flat('#3a7030', { side: THREE.DoubleSide }), nut = flat('#5a3e22');
+  const lean = 0.55 + ((seed * 7) % 5) * 0.12, n = 9;
+  const P = (t: number) => new THREE.Vector3(Math.pow(t, 1.8) * lean * h * 0.3, t * h, 0);
+  for (let i = 0; i < n; i++) {
+    const a = P(i / n), b = P((i + 1) / n), mid = a.clone().add(b).multiplyScalar(0.5), len = a.distanceTo(b);
+    const r = 0.2 - (i / n) * 0.07;
+    const seg = mesh(cyl(r * 0.92, r, len, 7), i % 2 ? ring : bark, mid.x, mid.y, mid.z);
+    seg.rotation.z = -Math.atan2(b.x - a.x, b.y - a.y);
+    g.add(seg);
+  }
+  const top = P(1);
+  for (let k = 0; k < 8; k++) {
+    // each frond a run of leaf-blades out from the crown along its own +x, bending down as it goes
+    const fr = new THREE.Group();
+    fr.position.copy(top);
+    fr.rotation.y = (k / 8) * Math.PI * 2 + seed * 0.7;
+    let px = 0, py = 0, pitch = 0.4 + (k % 2) * 0.2;
+    for (let s = 0; s < 5; s++) {
+      const L = 0.7, dx = Math.cos(pitch) * L, dy = Math.sin(pitch) * L;
+      const blade = mesh(box(L * 1.04, 0.03, 0.56 - s * 0.08), s % 2 ? frondDark : frond, px + dx / 2, py + dy / 2, 0);
+      blade.rotation.z = pitch;
+      fr.add(blade);
+      px += dx; py += dy; pitch -= 0.34;
+    }
+    g.add(fr);
+  }
+  for (let k = 0; k < 3; k++) g.add(mesh(new THREE.SphereGeometry(0.16, 6, 5), nut, top.x + Math.cos(k * 2.1) * 0.22, top.y - 0.25, Math.sin(k * 2.1) * 0.22));
+  return g;
+}
+
+/** A dragon's head on a post, carved and painted, the way the north finishes a gable: facing +z, colour its paint. */
+export function dragonHead(color = '#2a6a5a'): THREE.Group {
+  const g = new THREE.Group();
+  const wood = flat('#6a4a2e'), paint = flat(color), gold = flat('#d8b04a'), eye = flat('#f4e8c0');
+  g.add(mesh(box(0.2, 1.1, 0.2), wood, 0, 0.55, 0));
+  // the neck curling forward and up, the head, the jaw open, the crest behind
+  const parts: [number, number, number, number, number, number, number][] = [
+    [0, 1.2, 0.05, 0.22, 0.3, 0.26, -0.3], [0, 1.42, 0.2, 0.2, 0.26, 0.24, -0.6], [0, 1.6, 0.42, 0.24, 0.24, 0.42, 0],
+  ];
+  for (const [x, y, z, w, h, d, rx] of parts) g.add(mesh(box(w, h, d), paint, x, y, z, 0, rx));
+  g.add(mesh(box(0.2, 0.07, 0.36), paint, 0, 1.45, 0.5, 0, 0.25)); // jaw
+  for (const s of [-1, 1]) {
+    g.add(mesh(box(0.04, 0.06, 0.06), eye, s * 0.12, 1.66, 0.48));
+    g.add(mesh(box(0.04, 0.22, 0.08), gold, s * 0.07, 1.8, 0.3, 0, -0.5)); // horns
+  }
+  for (let i = 0; i < 3; i++) g.add(mesh(box(0.04, 0.16 - i * 0.03, 0.1), gold, 0, 1.36 + i * 0.12, -0.08 - i * 0.06));
+  g.add(mesh(box(0.06, 0.05, 0.06), gold, 0, 1.6, 0.66)); // the snout's knob
+  return g;
+}
+
+/** A sun-lounger, its back up at the +z end and a striped cushion, color the stripe. */
+export function sunLounger(color = '#3ab0c8'): THREE.Group {
+  const g = new THREE.Group();
+  const frame = flat('#f0ece4'), cloth = flat(color), white = flat('#f8f4ee');
+  for (const [x, z] of [[-0.3, -0.8], [0.3, -0.8], [-0.3, 0.6], [0.3, 0.6]]) g.add(mesh(box(0.05, 0.3, 0.05), frame, x, 0.15, z));
+  g.add(mesh(box(0.66, 0.06, 1.5), frame, 0, 0.32, -0.15));
+  for (let i = 0; i < 5; i++) g.add(mesh(box(0.6, 0.05, 0.28), i % 2 ? white : cloth, 0, 0.37, -0.75 + i * 0.28));
+  const back = new THREE.Group();
+  back.position.set(0, 0.34, 0.62); back.rotation.x = -0.75;
+  for (let i = 0; i < 2; i++) back.add(mesh(box(0.6, 0.05, 0.3), i % 2 ? white : cloth, 0, 0, 0.15 + i * 0.3));
+  g.add(back);
+  return g;
+}

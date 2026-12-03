@@ -78,6 +78,8 @@ export const POSTS: PostStop[] = [
   { land: 'morrow', id: 'saltpenny', name: 'Saltpenny Key (packet)', place: 'saltpenny', ferryFrom: 'callis', x: MORROW_OX + -1433.5, z: 3692.5, ry: 0, gate: 'saltFerry' },
   // Cold Harbour, on the Kittiwake from Saltpenny once Ned Vey has told you where the black loads
   { land: 'morrow', id: 'coldharbour', name: 'Cold Harbour (the Kittiwake)', place: 'coldharbour', ferryFrom: 'saltpenny', x: MORROW_OX + 2186.5, z: -1098.5, ry: Math.PI / 2, gate: 'coldFerry' },
+  // Viking City, on the Sundowner from Callis (docs/VIKING_CITY.md): the stop on Harbour Isle by the quay
+  { land: 'morrow', id: 'vikingcity', name: 'Viking City (ferry)', place: 'vikingcity', ferryFrom: 'callis', x: 9700.5, z: 1196.5, ry: 0 },
   // Northgate, by cart up the coast road from Callis
   { land: 'morrow', id: 'northgate', name: 'Northgate', place: 'northgate', x: MORROW_OX + 507.5, z: -1225.5, ry: 0 },
   // Morrow's towns (world/morrow.ts TOWNS)

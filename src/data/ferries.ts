@@ -72,6 +72,15 @@ export const FERRY_ROUTES: FerryRoute[] = [
       { post: 'coldharbour', name: 'Cold Harbour', gate: 'coldFerry', refused: 'Nobody goes to Cold Harbour without the Assembly\'s say. Not on my ship.' },
     ],
   },
+  {
+    // Viking City's own boat over from Callis: a longship painted like a sunset, rowed when the wind drops
+    id: 'sundowner', ship: 'the Sundowner', kind: 'longship', land: 'morrow', dock: 45, speed: 19, ships: 2,
+    livery: { wale: '#ff4fb0', trim: '#3ae0ff', flag: '#ffc040', sail: '#f8e0ec' },
+    stops: [
+      { post: 'callis', name: 'Callis', from: [8696, 1236], dir: [1, 0], minLen: 30 },
+      { post: 'vikingcity', name: 'Viking City', from: [9690, 1272], dir: [-1, 0], minLen: 16, deck: 18 },
+    ],
+  },
 ];
 
 /** What the generator worked out for a route: its jetties and the ship's dock at each (by stop), and the way she sails. */

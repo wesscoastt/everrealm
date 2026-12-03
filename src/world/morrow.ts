@@ -62,3 +62,27 @@ export const morrowRegionId = (x: number, z: number): L.MorrowRegion => L.morrow
 export const morrowHeight = (x: number, z: number): number => L.morrowHeight(x - MORROW_OX, z);
 export const morrowColumn = (x: number, z: number, ...rest: Parameters<typeof L.morrowColumn> extends [number, number, ...infer R] ? R : never): ReturnType<typeof L.morrowColumn> =>
   L.morrowColumn(x - MORROW_OX, z, ...rest);
+
+/** Viking City's isles in the world's frame (morrowLocal VIKING): Harbour Isle, the Strand, and the small isles. */
+export const VIKING = {
+  harbour: { ...L.VIKING.harbour, x: L.VIKING.harbour.x + MORROW_OX },
+  strand: { ...L.VIKING.strand, x: L.VIKING.strand.x + MORROW_OX },
+  floor: L.VIKING.floor,
+};
+export const VIKING_ISLES = L.VIKING_ISLES.map((k) => ({ ...k, x: k.x + MORROW_OX }));
+export const vikingIsle = (x: number, z: number): string => L.vikingIsle(x - MORROW_OX, z);
+/**
+ * Where Viking City's streets and places are, in the world's frame (world/sites.ts buildVikingCity, buildStrand,
+ * buildVikingBridges, buildHolm; the people in data/content/vikingCity.ts stand by these):
+ * Oar Street runs east along z = oar from the quay to the north bridge, Shield Row along z = shield to the south
+ * bridge; the quay's edge is at x = quay; the Strand's promenade at x = prom (six wide), Bay Street at x = bay.
+ */
+export const VK_SPOTS = {
+  oar: 1190, shield: 1320, quay: 9690, prom: 10185, bay: 10098,
+  post: { x: 9700.5, z: 1196.5 },
+  /** The Thing-stead's middle (the Jarl's Stone), the counting-house's door. */
+  stead: { x: 9850, z: 1211 }, counting: { x: 9850.5, z: 1185.5 },
+  yard: { x: 9745, z: 1415 },
+  prow: { x: 10168, z: 1250 }, watch: { x: 10175, z: 1450 },
+  holm: { x: 10000, z: 1700 },
+};

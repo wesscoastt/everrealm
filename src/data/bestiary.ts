@@ -89,6 +89,9 @@ export const BEAST_NOTES: Partial<Record<EnemyType, string>> = {
   mangrovecrab: 'Climbs the mangrove roots and drops on what passes. The turtle-watchers wear hats with wide brims.',
   keylizard: 'Basks on the reef stones and swims between keys. It hisses like a kettle before it bites.',
   reefjelly: 'Lives in the reef pools, coloured like the coral, so you see it after it stings you.',
+  strandheavy: 'Muscle off the Strand, in linen the colour of sherbet. They work for whoever paid last, and they are paid in vials as often as in marks.',
+  helmsman: 'He steered the first longship to lose the Viking City race, and went over the side when it sank. Every year at the Regatta he comes back up to row it again, and he has never once been told he lost.',
+  oarsman: 'The rest of the losing crew. They pull together, which is more than they did on the day.',
   keywrecker: 'Lights false lamps on the reefs to bring boats in, and picks over what comes ashore. The Keys have a short way with them.',
   mangrovesnake: 'Hangs in the mangroves at head height, green on green. The Brethren keep a cat aboard for them.',
   // The Glades

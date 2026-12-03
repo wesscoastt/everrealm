@@ -124,7 +124,7 @@ import { Interactable } from '../world/structures';
 import { DialogueTree, DNode, GameApi } from './api';
 import { GameWorld , ForageSpot } from './GameWorld';
 import { places } from '../data/places';
-import { fireMaterial, flameCard, furniture, PUMPKIN_GLOW } from '../world/props';
+import { fireMaterial, flameCard, furniture, NEON_SIGNS, PUMPKIN_GLOW } from '../world/props';
 import { inRoof, roofOver } from '../world/roofVolumes';
 import { coastX, heightAt, regionAt, REGION_INFO, RegionId, riverDist, SEA } from '../world/terrain';
 import { hash2 } from '../world/noise';
@@ -241,7 +241,7 @@ const STAGE = { x: 153, z: 187, dir: new THREE.Vector3(4.2, 0, 0.9).normalize() 
 const REGION_THEME: Record<RegionId, ThemeId> = {
   greenwake: 'greenwake', crownroad: 'crownroad', brambledeep: 'brambledeep', verandah: 'saltwind', saltwind: 'saltwind', redstone: 'redstone', starfall: 'starfall',
   gannet: 'cliffs', wrath: 'fen', tolmen: 'moor', inkholm: 'fen', kell: 'redstone', sickle: 'starfall',
-  keys: 'saltwind', glades: 'brambledeep', amberwold: 'brambledeep', bright: 'crownroad', sunder: 'rift', glassflats: 'redstone', greywaste: 'rift', held: 'starfall',
+  vikings: 'saltwind', keys: 'saltwind', glades: 'brambledeep', amberwold: 'brambledeep', bright: 'crownroad', sunder: 'rift', glassflats: 'redstone', greywaste: 'rift', held: 'starfall',
 };
 
 /** Each region's other pieces, played in turn with its own theme (eight minutes each, on the realm clock). */
@@ -9901,6 +9901,8 @@ export class Game implements GameApi {
     }
     // Every carved face glows brighter as it gets dark
     PUMPKIN_GLOW.emissiveIntensity = 0.3 + this.world.sky.night * 1.4;
+    // Viking City's neon: a coloured tube by day, burning after dark
+    { const k = 0.35 + this.world.sky.night * 1.5; for (const m of NEON_SIGNS) m.emissiveIntensity = k; }
     this.birds.update(dt, P, this.underCover ? 1 : this.world.sky.night);
     this.seaLife.update(dt, P, this.world.sky.night);
     this.clues.update(dt, WORLD_THINGS);

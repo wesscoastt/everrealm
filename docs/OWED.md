@@ -142,7 +142,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 
 4r. **Trade masters and market stalls** (owner 2026-12-03, "yes do both"): the masters of each trade offer it in conversation; a pitch in the town markets to rent, stock and sell from while you're away, for players with no lot.
 
-4s. **Viking City** (owner 2026-12-03, four messages: docs/briefs/viking-city.md): a neon-80s parody island of Norse build off Morrow, with islands round it; Shiver Me Timbers and an in-depth story on it; the Outlaw Fortnight moved there; easter eggs, mounts, pets, outfits; an event of its own.
+4s. **Viking City** (owner 2026-12-03, four messages: docs/briefs/viking-city.md): a neon-80s parody island of Norse build off Morrow, with islands round it; Shiver Me Timbers and an in-depth story on it; the Outlaw Fortnight moved there; easter eggs, mounts, pets, outfits; an event of its own. IN PROGRESS (2026-12-03: the isles, the Sundowner from Callis, Shiver Me Timbers in six chapters, and the Outlaw Fortnight moved to the Mangroves are in; still owed: the Sundown Regatta, the mounts, pets and outfits, the easter eggs and the Ebba Platt cameo.)
 4t. **Carts behind your mount** (owner 2026-12-03, docs/briefs/carts.md, "players need to be able to get carts they can pull on their mount, it can hold players or ietms. and you buy it from a guy named poll boll, and you can buy swangas (the houston car rims) for your cart rims."): a cart hitched behind any mount, seats for other players or a bed for goods; sold by Poll Boll; swanga rims for its wheels.
 
 ## B. Owed from earlier, still open

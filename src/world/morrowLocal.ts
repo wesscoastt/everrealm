@@ -14,8 +14,8 @@ import { WATER_LEVEL } from './VoxelWorld';
 
 const SEA = WATER_LEVEL;
 
-export type MorrowRegion = 'keys' | 'glades' | 'amberwold' | 'bright' | 'sunder' | 'glassflats' | 'greywaste' | 'held';
-export const MORROW_REGIONS: MorrowRegion[] = ['keys', 'glades', 'amberwold', 'bright', 'sunder', 'glassflats', 'greywaste', 'held'];
+export type MorrowRegion = 'keys' | 'glades' | 'amberwold' | 'bright' | 'sunder' | 'glassflats' | 'greywaste' | 'held' | 'vikings';
+export const MORROW_REGIONS: MorrowRegion[] = ['keys', 'glades', 'amberwold', 'bright', 'sunder', 'glassflats', 'greywaste', 'held', 'vikings'];
 
 /** Callis, at the mouth of the Call on the Bright Coast: the packet ship from Gullmouth comes in here. */
 export const CALLIS = { x: 2140, z: 1150 };
@@ -233,9 +233,50 @@ function keysNear(x: number, z: number): number {
   return d;
 }
 
-/** Inland distance from Morrow's shores, the Keys included (negative at sea). */
+/**
+ * Viking City's isles, east over the water from Callis (docs/VIKING_CITY.md; owner 2026-12-03, "put the island off
+ * the second continent it needs more island around it too"): the Strand, a long barrier island with the open sea on
+ * its east side; Harbour Isle across the bay from it, where the old town and the docks are; and the small isles
+ * round them. Local coordinates, as the rest of this file.
+ */
+export const VIKING = {
+  /** Harbour Isle: an oval, the old town on it. */
+  harbour: { x: 3450, z: 1250, rx: 170, rz: 250 },
+  /** The Strand: a long island north to south, z0 to z1 along x, w across from its middle line. */
+  strand: { x: 3755, z0: 880, z1: 1640, w: 78 },
+  /** The town's street level. */
+  floor: SEA + 3,
+};
+export const VIKING_ISLES: { id: string; name: string; x: number; z: number; r: number }[] = [
+  { id: 'holm', name: 'Sund\'s Holm', x: 3600, z: 1700, r: 42 },
+  { id: 'cold', name: 'Cold Key', x: 4020, z: 690, r: 52 },
+  { id: 'gull', name: 'Gull Rock', x: 3990, z: 1830, r: 20 },
+  { id: 'mangroves', name: 'the Mangroves', x: 3280, z: 1690, r: 75 },
+  { id: 'bar', name: 'the Wreck Bar', x: 4060, z: 1300, r: 26 },
+];
+
+/** Inland distance from the isles' shores (negative at sea, -999 well away from them). */
+export function vikingDist(x: number, z: number): number {
+  if (x < 3080 || x > 4200 || z < 560 || z > 1980) return -999;
+  const qx = x + (fbm2(x / 80, z / 80, 2, 891) - 0.5) * 30, qz = z + (fbm2(x / 80 + 3, z / 80, 2, 892) - 0.5) * 30;
+  const H = VIKING.harbour, S = VIKING.strand;
+  let d = (1 - Math.hypot((qx - H.x) / H.rx, (qz - H.z) / H.rz)) * Math.min(H.rx, H.rz);
+  const cz = Math.max(S.z0, Math.min(S.z1, qz));
+  d = Math.max(d, S.w - Math.hypot(qx - S.x, qz - cz));
+  for (const k of VIKING_ISLES) d = Math.max(d, k.r * (0.85 + fbm2(x / 30, z / 30, 2, 893) * 0.3) - Math.hypot(qx - k.x, qz - k.z));
+  return d;
+}
+
+/** Which of Viking City's isles a point is on or nearest (for its ground: the Mangroves low, Cold Key and Gull Rock rocky). */
+export function vikingIsle(x: number, z: number): string {
+  let best = 'town', bd = Infinity;
+  for (const k of VIKING_ISLES) { const d = Math.hypot(x - k.x, z - k.z) - k.r; if (d < bd) { bd = d; best = k.id; } }
+  return bd < 30 ? best : 'town';
+}
+
+/** Inland distance from Morrow's shores, the Keys and Viking City's isles included (negative at sea). */
 export function morrowLandDist(x: number, z: number): number {
-  return Math.max(mainDist(x, z), keysDist(x, z));
+  return Math.max(mainDist(x, z), keysDist(x, z), vikingDist(x, z));
 }
 
 /** The rivers, east from the spine to the sea. */
@@ -327,6 +368,7 @@ function bandRegion(x: number, z: number): MorrowRegion {
 }
 
 export function morrowRegionId(x: number, z: number): MorrowRegion {
+  if (vikingDist(x, z) > -220) return 'vikings';
   if (keysDist(x, z) > -60 || z > 3000) return 'keys';
   let best: MorrowRegion = 'sunder', bd = Infinity;
   for (const [r, d] of regionDists(x, z)) if (d < bd) { bd = d; best = r; }
@@ -353,6 +395,9 @@ export function morrowHeight(x: number, z: number): number {
     // The Keys sit in turquoise shallows
     const k = keysNear(x, z);
     if (k < 220) floor = Math.max(floor, SEA - 1.6 - smoothstep(0, 220, k) * 6 - n);
+    // and so do Viking City's isles, the bay between them only a few blocks deep
+    const v = -vikingDist(x, z);
+    if (v < 180) floor = Math.max(floor, SEA - 1.8 - smoothstep(0, 180, v) * 7 - n);
     return floor;
   }
   const reg = morrowRegionId(x, z);
@@ -360,7 +405,7 @@ export function morrowHeight(x: number, z: number): number {
   // Each region's ground, blended across its borders over a hundred-odd blocks (a region's own height
   // standing at its border made a step the length of the border)
   let h: number;
-  if (reg === 'keys') h = regionHeight('keys', x, z, n1, n2);
+  if (reg === 'keys' || reg === 'vikings') h = regionHeight(reg, x, z, n1, n2);
   else {
     const ds = regionDists(x, z);
     let dmin = Infinity;
@@ -382,6 +427,16 @@ function regionHeight(reg: MorrowRegion, x: number, z: number, n1: number, n2: n
   let h = SEA;
   switch (reg) {
     case 'keys': h = SEA + 1.6 + (n1 - 0.5) * 3 + (n2 - 0.5) * 1.5; break;
+    case 'vikings': {
+      // Low and flat, the way a sand isle is; the Mangroves lower still, cut by creeks; Cold Key and Gull Rock rock
+      const isle = vikingIsle(x, z);
+      if (isle === 'mangroves') { const creek = Math.abs(fbm2(x / 50, z / 50, 3, 894) - 0.5); h = creek < 0.03 ? SEA - 1.2 : SEA + 1.2 + (n2 - 0.5) * 1.2; }
+      else if (isle === 'cold' || isle === 'gull') h = SEA + 7 + (n1 - 0.5) * 8 + (n2 - 0.5) * 4 + (isle === 'gull' ? 6 : 0);
+      else h = SEA + 3 + (n1 - 0.5) * 1.6 + (n2 - 0.5) * 0.6;
+      // the Strand's sea side runs down to the water in a long beach
+      if (isle === 'town' && x > VIKING.strand.x + 30) h = Math.min(h, SEA + 0.4 + Math.max(0, vikingDist(x, z)) * 0.11);
+      break;
+    }
     case 'glades': {
       const creek = Math.abs(fbm2(x / 90, z / 90, 3, 843) - 0.5);
       h = creek < 0.014 ? SEA - 1.5 : SEA + 1.4 + (n1 - 0.5) * 3 + (n2 - 0.5) * 1.6;
@@ -426,7 +481,8 @@ function morrowFinish(h0: number, x: number, z: number, L: number, reg: MorrowRe
   for (const l of MORROW_LAKES) { const d = Math.hypot(x - l.x, z - l.z) - l.r; if (d < 18) h = Math.min(h, d < 0 ? SEA - 2.5 : SEA + d * 0.4); }
   // The shore: beaches, or cliffs in the cold north
   if (L < 150) {
-    const cliffs = (reg === 'held' || reg === 'greywaste') && fbm2(x / 110, z / 110, 2, 847) > 0.45;
+    const rock = reg === 'vikings' && (vikingIsle(x, z) === 'cold' || vikingIsle(x, z) === 'gull');
+    const cliffs = rock || ((reg === 'held' || reg === 'greywaste') && fbm2(x / 110, z / 110, 2, 847) > 0.45);
     h = Math.min(h, cliffs ? SEA + 3 + L * 1.3 : SEA + 0.6 + L * 0.34);
   }
   return Math.min(90, h);
@@ -457,6 +513,13 @@ export function morrowColumn(x: number, z: number, h: number, maxDiff: number, r
   if (h > SEA + 58) return { top: maxDiff >= 3 ? B.Stone : B.Snow, sub: B.Stone };
   if (h > SEA + 46 && maxDiff >= 2) return { top: B.Stone, sub: B.Stone };
   switch (region) {
+    case 'vikings': {
+      const isle = vikingIsle(x, z);
+      if (isle === 'cold' || isle === 'gull') return maxDiff >= 2 || stony > 0.5 ? { top: B.Granite, sub: B.Stone } : { top: B.Grass, sub: B.Dirt };
+      if (isle === 'mangroves') return h <= SEA + 1 ? { top: B.Clay, sub: B.Clay } : { top: stony > 0.6 ? B.Loam : B.Grass, sub: B.Loam };
+      if (beach || h <= SEA + 2 || (x > VIKING.strand.x + 40 && vikingDist(x, z) < 34)) return { top: B.Sand, sub: B.Sand };
+      return { top: stony > 0.72 ? B.Sand : B.Grass, sub: B.Sand };
+    }
     case 'keys':
       if (beach || h <= SEA + 3) return { top: B.Sand, sub: B.Sand };
       return { top: stony > 0.66 ? B.Sand : B.Grass, sub: B.Sand };

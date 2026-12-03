@@ -1,6 +1,6 @@
 // The Outlaw Fortnight (owner 2026-11-22: "add an event themed around GTA 6 and its characters / cartoons", all our
-// own): two weeks a year when Ruby Garret and Hob Calloway, lovers and highway robbers, work the Charter's coach road
-// between the Waystation and Fellers' Camp, the broadsheets print cartoons of them, and you ride with them or hunt
+// own): two weeks a year when Ruby Garret and Hob Calloway, lovers and highway robbers, work Viking City's coast road (moved
+// there from the Counties' coach road, 2026-12-03), the Strand Crier prints cartoons of them, and you ride with them or hunt
 // them (data/content/outlawFortnight.ts). It runs beside the fairs (data/festivals.ts), not instead of one.
 
 /** Month and day it opens and closes (inclusive, UTC). */

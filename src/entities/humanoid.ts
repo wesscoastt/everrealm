@@ -81,7 +81,7 @@ export interface Appearance {
   apron?: boolean;
   hat?: 'none' | 'hood' | 'cap' | 'kerchief' | 'wide' | 'straw' | 'beret' | 'circlet' | 'coif' | 'band'
     /** Festival hats (data/seasons.ts), unlocked into the wardrobe. */
-    | 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin'
+    | 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'horned'
     /** Costume headwear (data/costumes.ts): the witch's hat, the skull, the scarecrow's sack, the ghost's sheet, the crow mask. */
     | 'witch' | 'skull' | 'sack' | 'sheet' | 'crow'
     /** The corsair's (data/costumes.ts): three sides of the brim turned up, a plume over one. */
@@ -2089,7 +2089,7 @@ export class Humanoid {
       if (style !== 3 && style !== 9) p(0.3, 0.05, 0.03, -0.03, 0.47, 0.222, 1.0, 0.012);
       return;
     }
-    const covered = hat === 'cap' || hat === 'wide' || hat === 'straw' || hat === 'beret' || hat === 'kerchief' || hat === 'fool' || hat === 'feathered' || hat === 'bobble' || hat === 'witch' || hat === 'tricorn' || hat === 'magus' || hat === 'tophat' || hat === 'pilgrim' || hat === 'flatcap' || hat === 'cowboy';
+    const covered = hat === 'cap' || hat === 'wide' || hat === 'straw' || hat === 'beret' || hat === 'kerchief' || hat === 'fool' || hat === 'feathered' || hat === 'bobble' || hat === 'horned' || hat === 'witch' || hat === 'tricorn' || hat === 'magus' || hat === 'tophat' || hat === 'pilgrim' || hat === 'flatcap' || hat === 'cowboy';
     const shaved = style === 3 || style === 9;
     if (shaved) {
       p(0.45, 0.035, 0.43, 0, 0.515, 0, 0.78, 0.015);
@@ -2372,6 +2372,19 @@ export class Humanoid {
       part(this.head, rbox(0.52, 0.22, 0.5, 0.1), c, 0, 0.6, -0.01);
       part(this.head, rbox(0.54, 0.09, 0.52, 0.04), '#f4f8fc', 0, 0.5, -0.01);
       part(this.head, rbox(0.17, 0.17, 0.17, 0.08), '#f4f8fc', 0, 0.78, -0.02);
+    }
+    if (hat === 'horned') {
+      // The Sundown Regatta's (data/seasons.ts): a round steel cap with a nasal, a flamingo band round the brow,
+      // and two ivory horns sweeping up and out, which no raider ever wore, and every Strand tourist does
+      const c = this.look.hatColor ?? '#a8b0b8', horn = '#efe4cc';
+      part(this.head, rbox(0.52, 0.2, 0.5, 0.1), c, 0, 0.62, -0.01);
+      part(this.head, rbox(0.54, 0.06, 0.52, 0.03), '#ff4fb0', 0, 0.535, -0.01);
+      part(this.head, rbox(0.06, 0.2, 0.05, 0.02), c, 0, 0.47, 0.262);
+      for (const sd of [1, -1]) {
+        const a = part(this.head, rbox(0.12, 0.12, 0.12, 0.05), horn, sd * 0.3, 0.64, 0); a.rotation.z = -sd * 0.5;
+        const b = part(this.head, rbox(0.09, 0.18, 0.09, 0.04), horn, sd * 0.39, 0.76, 0); b.rotation.z = -sd * 0.25;
+        const t = part(this.head, rbox(0.06, 0.14, 0.06, 0.03), horn, sd * 0.41, 0.9, 0.01); t.rotation.z = sd * 0.15;
+      }
     }
     } finally { flushHair(); }
   }

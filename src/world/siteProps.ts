@@ -261,6 +261,14 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'balustrade': place(P.balustrade(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'deckRail': place(P.deckRail(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'parasol': place(P.parasol(M, d.color ?? '#a8382c'), d.x, d.y, d.z, d.ry); break;
+      case 'neon': {
+        place(P.neonSign(d.text ?? '', d.color ?? '#ff4fb0', d.len ?? 3, d.h ?? 1, d.tint === 1), d.x, d.y, d.z, d.ry);
+        glow(d.x + Math.sin(d.ry ?? 0) * 0.4, d.y, d.z + Math.cos(d.ry ?? 0) * 0.4, Math.max(1.6, (d.len ?? 3) * 0.7), d.color ?? '#ff4fb0');
+        break;
+      }
+      case 'palm': place(P.palm(d.h ?? 7, Math.floor(Math.abs(d.x * 3 + d.z * 7)) % 9), d.x, d.y, d.z, d.ry); break;
+      case 'dragonHead': place(P.dragonHead(d.color), d.x, d.y, d.z, d.ry); break;
+      case 'sunLounger': place(P.sunLounger(d.color), d.x, d.y, d.z, d.ry); break;
       case 'stringLights': place(P.stringLights(M, d.len ?? 6, d.h ?? 0.4), d.x, d.y, d.z, d.ry); break;
       case 'bars': place(P.ironBars(M, d.len ?? 3, d.rise ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'hatch': place(P.cellarHatch(M), d.x, d.y, d.z, d.ry); break;

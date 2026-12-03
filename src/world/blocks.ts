@@ -22,6 +22,9 @@ export enum T {
   Glass, Bars, Bookshelf, Glowstone,
   // Bamboo planks, pale gold (a Verandah house of bamboo, the side-slab add-on)
   Bamboo,
+  // Viking City (docs/VIKING_CITY.md): its four washes, mint, lilac, peach and flamingo; neon tubes, pink and blue, that
+  // light up after dark; and terrazzo, chips of stone in a pale floor
+  MintPlaster, LilacPlaster, PeachPlaster, FlamingoPlaster, NeonPink, NeonCyan, Terrazzo,
   Count,
 }
 
@@ -52,6 +55,8 @@ export enum B {
   Bamboo,
   // Prismarine, its bricks and the dark kind (the trident on Verandah's green, owner 2026-11-19): teal stone
   Prismarine, PrismarineBricks, DarkPrismarine,
+  // Viking City's washes, its neon, and its terrazzo floors
+  MintPlaster, LilacPlaster, PeachPlaster, FlamingoPlaster, NeonPink, NeonCyan, Terrazzo,
   Count,
 }
 
@@ -151,6 +156,13 @@ BLOCKS[B.Prismarine] = D('prismarine', T.Stone, T.Stone, T.Stone, { tint: [0.5, 
 BLOCKS[B.PrismarineBricks] = D('prismarine bricks', T.StoneBrick, T.StoneBrick, T.StoneBrick, { tint: [0.56, 0.96, 0.88], jitter: 0.04 });
 BLOCKS[B.DarkPrismarine] = D('dark prismarine', T.StoneBrick, T.StoneBrick, T.StoneBrick, { tint: [0.26, 0.5, 0.44], jitter: 0.04 });
 BLOCKS[B.BluePlaster] = D('blue limewash', T.BluePlaster, T.BluePlaster, T.BluePlaster, { jitter: 0.025 });
+BLOCKS[B.MintPlaster] = D('mint wash', T.MintPlaster, T.MintPlaster, T.MintPlaster, { jitter: 0.02 });
+BLOCKS[B.LilacPlaster] = D('lilac wash', T.LilacPlaster, T.LilacPlaster, T.LilacPlaster, { jitter: 0.02 });
+BLOCKS[B.PeachPlaster] = D('peach wash', T.PeachPlaster, T.PeachPlaster, T.PeachPlaster, { jitter: 0.02 });
+BLOCKS[B.FlamingoPlaster] = D('flamingo wash', T.FlamingoPlaster, T.FlamingoPlaster, T.FlamingoPlaster, { jitter: 0.02 });
+BLOCKS[B.NeonPink] = D('pink neon', T.NeonPink, T.NeonPink, T.NeonPink, { jitter: 0 });
+BLOCKS[B.NeonCyan] = D('blue neon', T.NeonCyan, T.NeonCyan, T.NeonCyan, { jitter: 0 });
+BLOCKS[B.Terrazzo] = D('terrazzo', T.Terrazzo, T.Terrazzo, T.Terrazzo, { jitter: 0.02 });
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
@@ -161,7 +173,8 @@ export function isSolid(id: number): boolean {
 
 /** Plaster in any wash: a house front built of it is a plastered one (see sites.houseInto). */
 export function isPlaster(id: number | undefined): boolean {
-  return id === B.Plaster || id === B.OchrePlaster || id === B.RosePlaster || id === B.BluePlaster;
+  return id === B.Plaster || id === B.OchrePlaster || id === B.RosePlaster || id === B.BluePlaster
+    || id === B.MintPlaster || id === B.LilacPlaster || id === B.PeachPlaster || id === B.FlamingoPlaster;
 }
 
 /** True if a face of a neighbouring opaque block should be drawn against this block. */
