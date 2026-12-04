@@ -95,6 +95,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'dyeVat' | 'dryPoles' | 'dyePlume'
   /** The Far Bank's printers: a wooden printing press (the carriage toward +z), a line of printed sheets drying (len). */
   | 'press' | 'sheetLine'
+  /** Ambry's gardens: fruit hung in a tree's crown (r its radius, color, h down to the grass for the windfalls), a lemon or orange (tint 1) tree in a tub, a bed's planting (len; tint 0 herbs, 1 vegetables, 2 flowers). */
+  | 'fruit' | 'citrusTub' | 'bedPlants'
   /** A city's monument, one of a kind (data/monuments.ts; which in `monument`), and the squares' other centres: a parish pump, a horse trough, a roofless well-head, a round seat about a tree. */
   | 'monument' | 'pump' | 'trough' | 'wellhead' | 'ringSeat'
   /** A harbour's nets drying (len), its lobster pots; a village's beehive. */
@@ -1687,6 +1689,7 @@ function* planBody(): Generator<string, Plan> {
     buildAmbryWeavers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
     buildAmbryDyers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
     buildAmbryFarBank(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
+    buildAmbryGardens(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
   }
 
   /**
@@ -3724,6 +3727,496 @@ function* planBody(): Generator<string, Plan> {
     for (const [lane, xs] of [[tanners, [AX - 10, AX + 30, AX + 90, AX + 150, AX + 190]], [ropeLane, [AX - 40, AX - 80, AX - 140, AX - 180]]] as const) for (const x of xs) {
       const c = laneAt(lane, x, AZ + 450, AZ + 355);
       if (c) s.props.push({ t: 'lantern', x: x + 0.5, y: c.y, z: c.z + 0.5, ry: 0 });
+    }
+  }
+
+  /**
+   * Ambry's gardens (docs/AMBRY.md), in the open ground between the Second Wall and the New Wall on the west side,
+   * which the city never built over because the banks bought it first. Quince Lane runs south from Sallow Street to
+   * the river walk between them. North of the street, the Canons' Vines in terraces up the slope, and their press
+   * house. South of it, the Bassa orchard: old trees in rows inside an old brick wall, its dovecote, its hives and its
+   * cider house. Then the Corvo garden, laid out last century to be looked at: four parterres round a fountain, a
+   * canal, the orangery along the north wall, a pleached walk along the south, and the casino at the far end. Across
+   * the lane, the University's physic garden: beds of medicine in rows, the poisons behind a railing, and the
+   * glasshouse where the tender plants are kept through the winter.
+   */
+  function buildAmbryGardens(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined) {
+    const RIVER_TOP = SEA + 11;
+    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => ambryLevel(s, isStreet, x0, z0, x1, z1, h, floor);
+    const avgH = (x0: number, z0: number, x1: number, z1: number) => { let sum = 0, n = 0; for (let z = z0; z <= z1; z += 4) for (let x = x0; x <= x1; x += 4) { sum += heightAt(x, z); n++; } return Math.round(sum / n); };
+    /**
+     * A garden wall on the ring just outside x0..x1 by z0..z1: base(x, z) the level inside next to it, the wall standing
+     * ht over the higher of that and the ground outside, so it holds the garden up where the ground falls away; a
+     * gateway where gate(x, z) says so, its threshold at the inside level.
+     */
+    const gardenWall = (x0: number, z0: number, x1: number, z1: number, base: (x: number, z: number) => number, ht: number,
+      mat: (x: number, y: number, z: number, top: number, g: number) => number, gate: (x: number, z: number) => boolean) => {
+      for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+        if ((x >= x0 && x <= x1 && z >= z0 && z <= z1) || isStreet(x, z)) continue;
+        const g = heightAt(x, z), b = base(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)));
+        if (gate(x, z)) {
+          for (let y = Math.min(g, b) - 1; y < b - 1; y++) O.set(x, y, z, B.StoneBrick);
+          O.set(x, b - 1, z, B.Flagstone);
+          clearUp(x, z, b, Math.max(g, b) + 8);
+          continue;
+        }
+        const top = Math.max(g, b) + ht;
+        for (let y = Math.min(g, b) - 1; y < top; y++) O.set(x, y, z, mat(x, y, z, top, Math.min(g, b)));
+        clearUp(x, z, top, top + 6);
+      }
+    };
+    /** Clipped yew: a cone (four high) or a ball on a short stem, standing on y. */
+    const cone = (x: number, y: number, z: number) => {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        O.set(x + dx, y, z + dz, B.PineLeaves);
+        if (dx === 0 || dz === 0) O.set(x + dx, y + 1, z + dz, B.PineLeaves);
+      }
+      O.set(x, y + 2, z, B.PineLeaves); O.set(x, y + 3, z, B.PineLeaves);
+    };
+    const ball = (x: number, y: number, z: number) => {
+      O.set(x, y, z, B.OakLog);
+      for (let dy = 0; dy <= 2; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy - 1) <= 2) O.set(x + dx, y + 1 + dy, z + dz, B.PineLeaves);
+    };
+
+    // ---- Quince Lane: from Sallow Street south between the gardens to the river walk, coming down to the walk's level
+    let endZ = AZ + 300;
+    for (let z = AZ + 220; z < AZ + 320; z++) if (riverDist(AX - 318, z) < 19) { endZ = z - 1; break; }
+    const quince = ambryLane(s, isStreet, streetY, [[AX - 318, AZ - 14], [AX - 320, AZ + 30], [AX - 316, AZ + 90], [AX - 314, AZ + 140], [AX - 316, AZ + 200], [AX - 318, endZ]], 2, { y1: RIVER_TOP });
+    /** The lane's nearest cell on row z, looking out either way from x. */
+    const laneAt = (x: number, z: number) => { for (let d = 0; d < 8; d++) for (const xx of [x - d, x + d]) { const y = quince.get(xx + ',' + z); if (y !== undefined) return { x: xx, y }; } return null; };
+    /** A short way in from the lane to a gate (gx, gz), easing to the gate's level gy. */
+    const spur = (gx: number, gz: number, gy: number, w = 2) => {
+      const c = laneAt(AX - 317, gz);
+      if (c) ambryLane(s, isStreet, streetY, [[c.x, gz], [gx, gz]], w, { y0: c.y, y1: gy });
+    };
+    s.props.push({ t: 'sign', x: AX - 323.5, y: heightAt(AX - 324, AZ - 6), z: AZ - 5.5, ry: Math.PI, text: 'Quince Lane\nTo the gardens, and down to the river walk' });
+
+    // ---- The Canons' Vines: terraces up the slope north of Sallow Street, each a strip eight wide and level its whole
+    // length, the dry-stone face of the one above at its east side, three rows of vines on it
+    {
+      const X0 = AX - 300, X1 = AX - 249, Z0 = AZ - 116, Z1 = AZ - 34, ZP = AZ - 74;
+      const strips: { x0: number; x1: number; h: number }[] = [];
+      for (let x = X0; x <= X1; x += 8) strips.push({ x0: x, x1: Math.min(X1, x + 7), h: 0 });
+      strips.forEach((st, i) => { st.h = avgH(st.x0, Z0, st.x1, Z1); if (i) st.h = Math.max(st.h, strips[i - 1].h + 1); });
+      const stripAt = (x: number) => strips[Math.min(strips.length - 1, Math.floor((x - X0) / 8))];
+      for (const [i, st] of strips.entries()) for (let z = Z0; z <= Z1; z++) for (let x = st.x0; x <= st.x1; x++) {
+        const g = heightAt(x, z), h = st.h, face = x === st.x0 && i > 0, u = x - st.x0;
+        for (let y = Math.min(g, h) - 1; y < h - 1; y++) O.set(x, y, z, face && y >= strips[i - 1].h - 1 ? (hash2(x, y, z) < 0.3 ? B.MossyCobble : B.Cobble) : B.StoneBrick);
+        O.set(x, h - 1, z, face ? B.StoneBrick : i === strips.length - 1 ? B.Grass : u % 2 === 0 ? B.Dirt : B.Grass);
+        clearUp(x, z, h, Math.max(g, h) + 10);
+      }
+      // The ways across: the headland at the bottom and the path through the middle, stepping up the faces a block at a time
+      for (const zc of [ZP, Z1 - 1]) {
+        let p = strips[0].h;
+        for (let x = X0; x <= X1; x++) {
+          p = Math.min(stripAt(x).h, p + 1);
+          for (let z = zc - 1; z <= zc + 1; z++) {
+            if (z > Z1) continue;
+            O.set(x, p - 1, z, hash2(x, z, 1394) < 0.2 ? B.Gravel : B.Path);
+            clearUp(x, z, p, stripAt(x).h + 2);
+          }
+        }
+      }
+      // The vines: red on the lower terraces, white on the upper, in rows down each terrace, broken by the paths
+      for (const [i, st] of strips.entries()) {
+        if (i === strips.length - 1) continue;
+        for (const [s0, s1] of [[Z0 + 2, ZP - 3], [ZP + 3, Z1 - 4]]) {
+          const n = Math.floor((s1 - s0 + 2) / 13), gap = (s1 - s0 + 1 - n * 12) / n;
+          for (let k = 0; k < n; k++) for (const u of [2, 4, 6]) {
+            const zc = s0 + gap / 2 + k * (12 + gap) + 6;
+            s.props.push({ t: 'vineRow', x: st.x0 + u + 0.5, y: st.h, z: zc, ry: Math.PI / 2, len: 11, tint: i >= 3 ? 1 : 0 });
+          }
+        }
+      }
+      // The wall round it, low, holding the terraces up at the north end where the ground falls away; the gate at the bottom
+      gardenWall(X0, Z0, X1, Z1, (x) => stripAt(x).h, 2, (x, y, z, top) => y === top - 1 ? B.StoneBrick : hash2(x, y, z) < 0.25 ? B.MossyCobble : B.Cobble,
+        (x, z) => z === Z1 + 1 && x >= X0 + 1 && x <= X0 + 4);
+      ambryLane(s, isStreet, streetY, [[AX - 298, AZ - 12], [AX - 298, Z1 + 1]], 1, { y1: strips[0].h });
+      // The top terrace a walk under the Second Wall, a seat to look back over the vines
+      const top = strips[strips.length - 1];
+      s.props.push(
+        { t: 'bench', x: top.x0 + 1.5, y: top.h, z: AZ - 96.5, ry: -Math.PI / 2 }, { t: 'bench', x: top.x0 + 1.5, y: top.h, z: AZ - 56.5, ry: -Math.PI / 2 },
+        { t: 'furn', item: 'scarecrow', x: strips[2].x0 + 3.5, y: strips[2].h, z: AZ - 90.5, ry: 0.4 },
+        { t: 'sign', x: X0 + 5.5, y: strips[0].h, z: Z1 - 3.5, ry: 0, text: 'The Canons’ Vines\nThe cathedral Chapter’s, worked since before the dome was begun\nThe grapes are counted. Leave them' },
+      );
+      streets.push([X0, ZP - 1, X1, ZP + 1], [X0, Z1 - 2, X1, Z1]);
+    }
+    // ---- The Canons' press house, by the vineyard gate on Sallow Street: where the grapes are trodden and pressed, and
+    // the new wine waits in the cask
+    {
+      const x0 = AX - 314, x1 = AX - 304, z0 = AZ - 36, z1 = AZ - 26, PH = heightAt(AX - 309, AZ - 31);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const g = heightAt(x, z), wall = x === x0 || x === x1 || z === z0 || z === z1, corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+        for (let y = Math.min(g, PH) - 1; y < PH - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, PH - 1, z, B.Flagstone);
+        clearUp(x, z, PH, Math.max(g, PH) + 14);
+        if (!wall) continue;
+        for (let y = PH; y < PH + 6; y++) {
+          let id: number = corner || y === PH + 4 ? B.RedBrick : B.Sandstone;
+          if (z === z1 && x >= x0 + 4 && x <= x0 + 6 && y < PH + 3) id = B.Air; // the double doors, wide enough for a cart's tun
+          else if (z === z1 && x >= x0 + 4 && x <= x0 + 6 && y === PH + 3) id = B.CarvedStone;
+          else if ((x === x0 || x === x1) && (z === z0 + 3 || z === z1 - 3) && (y === PH + 2 || y === PH + 3)) id = B.Glass;
+          O.set(x, y, z, id);
+        }
+      }
+      s.props.push({ t: 'roof', x: (x0 + x1 + 1) / 2, y: PH + 6, z: (z0 + z1 + 1) / 2, len: x1 - x0 + 3, span: z1 - z0 + 3, ry: 0, mat: 'red' });
+      s.props.push(
+        { t: 'winePress', x: x0 + 5.5, y: PH, z: z0 + 4.5, ry: 0 },
+        { t: 'tanVat', x: x0 + 2.5, y: PH, z: z0 + 6.5, color: '#4a1424' },
+        { t: 'barrelRack', x: x0 + 5.5, y: PH, z: z0 + 1.6, ry: 0, len: 7 },
+        { t: 'barrel', x: x1 - 1.5, y: PH, z: z1 - 1.5 }, { t: 'barrel', x: x1 - 1.5, y: PH, z: z1 - 2.6 },
+        { t: 'furn', item: 'table', x: x1 - 2.5, y: PH, z: z0 + 4.5, ry: Math.PI / 2 }, { t: 'furn', item: 'letters', x: x1 - 2.5, y: PH + 0.8, z: z0 + 4.5, ry: 0 },
+        { t: 'furn', item: 'stool', x: x1 - 3.6, y: PH, z: z0 + 4.5, ry: 0 },
+        { t: 'sign', x: x0 + 1.5, y: heightAt(x0 + 1, z1 + 1), z: z1 + 1.5, ry: 0, text: 'The Canons’ Press\nWine of the Hill, from the Chapter’s own vines\nSold by the cask at the Chapter House. Not by the cup, and not to students' },
+      );
+      ambryLane(s, isStreet, streetY, [[AX - 309, AZ - 12], [AX - 309, z1 + 1]], 2, { y1: PH });
+      s.impostor.push({ x: (x0 + x1 + 1) / 2, y: PH + 4, z: (z0 + z1 + 1) / 2, w: x1 - x0 + 1, h: 8, d: z1 - z0 + 1, color: '#b89a6a' });
+    }
+
+    // ---- The Bassa orchard: the old trees in rows on the ground as it lies, inside a brick wall on a stone footing
+    {
+      const X0 = AX - 436, X1 = AX - 330, Z0 = AZ + 24, Z1 = AZ + 124, GZ = AZ + 74, DX = X0 + 12;
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) { const g = heightAt(x, z); clearUp(x, z, g, g + 10); if (Math.abs(z - GZ) <= 1 && x > DX + 3) O.set(x, g - 1, z, B.Path); }
+      gardenWall(X0, Z0, X1, Z1, (x, z) => heightAt(x, z), 3, (x, y, z, top, g) => y === top - 1 ? B.StoneBrick : y <= g ? B.Cobble : hash2(x, y, z) < 0.05 ? B.TerraBrown : B.RedBrick,
+        (x, z) => x === X1 + 1 && Math.abs(z - GZ) <= 1);
+      spur(X1 + 1, GZ, heightAt(X1, GZ), 1);
+      const fruitTree = (x: number, z: number, color: string, leaves: number) => {
+        const g = heightAt(x, z), r = hash2(x, z, 1392);
+        if (r < 0.05) {
+          // An old one gone, and a young one in its place, staked
+          O.set(x, g, z, B.OakLog); O.set(x, g + 1, z, B.OakLog);
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) O.set(x + dx, g + 2, z + dz, leaves);
+          O.set(x, g + 3, z, leaves);
+          return;
+        }
+        const trunk = 2 + (r < 0.55 ? 1 : 0), cr = 1.9 + r * 0.9, cy = g + trunk + 1, lean = r < 0.3 ? -1 : r > 0.82 ? 1 : 0;
+        for (let y = g; y < g + trunk; y++) O.set(x, y, z, B.OakLog);
+        for (let dy = -1; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+          if (Math.hypot(dx, dz, dy * 1.5) >= cr || hash2(x + dx * 7 + dy, z + dz * 5, 1393) < 0.1) continue;
+          O.set(x + dx + (dy > 0 ? lean : 0), cy + dy, z + dz, leaves);
+        }
+        s.props.push({ t: 'fruit', x: x + 0.5 + lean * 0.5, y: cy + 0.5, z: z + 0.5, r: cr + 0.3, color, h: cy - g + 0.5, ry: r * 6.28 });
+      };
+      // Apples at the west end, pears and quinces in the middle, plums and cherries toward the lane
+      const CX0 = X1 - 15, CZ1 = Z0 + 11; // the cider house's corner
+      for (let x = X0 + 4, col = 0; x <= X1 - 4; x += 7, col++) for (let z = Z0 + 4 + (col % 2) * 3; z <= Z1 - 4; z += 7) {
+        if (Math.abs(z - GZ) < 3 || (Math.abs(x - DX) < 7 && Math.abs(z - GZ) < 7) || (x >= CX0 - 3 && z <= CZ1 + 3) || (x <= X0 + 30 && z >= Z1 - 6)) continue;
+        const k = hash2(x, z, 1395), band = (x - X0) / (X1 - X0);
+        if (band < 0.36) fruitTree(x, z, k < 0.7 ? '#c8302a' : '#a8b83a', B.OakLeaves);
+        else if (band < 0.7) fruitTree(x, z, col % 2 ? '#b8c04a' : '#d8b030', col % 2 ? B.BirchLeaves : B.OakLeaves);
+        else fruitTree(x, z, k < 0.6 ? '#5a2a5a' : '#8a1020', B.OakLeaves);
+      }
+      // The dovecote at the walk's far end: square, brick, the nest holes in rows up its top storey, a red roof
+      {
+        const g = heightAt(DX, GZ), top = g + 10;
+        for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+          const x = DX + dx, z = GZ + dz, gg = heightAt(x, z), rim = Math.abs(dx) === 3 || Math.abs(dz) === 3, corner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+          for (let y = Math.min(gg, g) - 1; y < g; y++) O.set(x, y, z, B.Cobble);
+          O.set(x, g - 1, z, rim ? B.Cobble : B.Planks);
+          clearUp(x, z, g, top + 6);
+          if (!rim) continue;
+          const along = Math.abs(dx) === 3 ? dz : dx;
+          for (let y = g; y < top; y++) {
+            let id: number = y === g + 4 || corner ? B.StoneBrick : B.RedBrick;
+            if (!corner && y >= g + 5 && y <= g + 8 && (along + y) % 2 === 0) id = B.Air; // the nest holes
+            if (dx === 3 && dz === 0 && y < g + 2) id = B.Air; // the door, toward the walk
+            O.set(x, y, z, id);
+          }
+        }
+        // the nesting boxes inside, row on row
+        for (let y = g + 5; y <= g + 8; y++) for (let dz = -2; dz <= 2; dz++) for (const dx of [-2, 2]) O.set(DX + dx, y, GZ + dz, (y + dz) % 2 ? B.DarkPlanks : B.Planks);
+        s.props.push({ t: 'roof', x: DX + 0.5, y: top, z: GZ + 0.5, len: 9, span: 9, ry: Math.PI / 2, mat: 'red' });
+        s.impostor.push({ x: DX + 0.5, y: g + 6, z: GZ + 0.5, w: 7, h: 12, d: 7, color: '#9a4a36' });
+      }
+      // The hives along the south wall, in the sun
+      for (let x = X0 + 6; x <= X0 + 27; x += 3) s.props.push({ t: 'beehive', x: x + 0.5, y: heightAt(x, Z1 - 2), z: Z1 - 1.5, ry: Math.PI });
+      // The cider house in the corner by the lane: rubble stone, a red roof, the mill and the press inside, the casks
+      {
+        const x0 = CX0, x1 = X1 - 2, z0 = Z0 + 2, z1 = CZ1, h = heightAt(Math.round((x0 + x1) / 2), Math.round((z0 + z1) / 2));
+        for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+          const g = heightAt(x, z), wall = x === x0 || x === x1 || z === z0 || z === z1, corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+          for (let y = Math.min(g, h) - 1; y < h - 1; y++) O.set(x, y, z, B.Cobble);
+          O.set(x, h - 1, z, B.Flagstone);
+          clearUp(x, z, h, Math.max(g, h) + 12);
+          if (!wall) continue;
+          for (let y = h; y < h + 5; y++) {
+            let id: number = corner ? B.RedBrick : hash2(x, y, z) < 0.2 ? B.MossyCobble : B.Cobble;
+            if (z === z1 && x >= x0 + 5 && x <= x0 + 7 && y < h + 3) id = B.Air;
+            else if (z === z1 && x >= x0 + 5 && x <= x0 + 7 && y === h + 3) id = B.OakLog;
+            else if (x === x0 && (z === z0 + 3 || z === z0 + 6) && y === h + 2) id = B.Glass;
+            O.set(x, y, z, id);
+          }
+        }
+        s.props.push({ t: 'roof', x: (x0 + x1 + 1) / 2, y: h + 5, z: (z0 + z1 + 1) / 2, len: x1 - x0 + 3, span: z1 - z0 + 3, ry: 0, mat: 'red' });
+        s.props.push(
+          { t: 'winePress', x: x0 + 4.5, y: h, z: z0 + 4.5, ry: 0 },
+          { t: 'fruit', x: x0 + 8.5, y: h + 0.3, z: z0 + 3, r: 0.55, color: '#c8302a', h: 0.3 }, { t: 'fruit', x: x0 + 9.4, y: h + 0.3, z: z0 + 3.6, r: 0.5, color: '#a8b83a', h: 0.3 },
+          { t: 'barrelRack', x: x0 + 6.5, y: h, z: z0 + 1.6, ry: 0, len: 8 },
+          { t: 'barrel', x: x1 - 1.5, y: h, z: z1 - 1.6 }, { t: 'furn', item: 'crocks', x: x0 + 1.6, y: h, z: z1 - 1.6, ry: 0 },
+          { t: 'cart', x: x0 + 4, y: heightAt(x0 + 4, z1 + 4), z: z1 + 4.5, ry: 0.3 },
+          { t: 'sign', x: X1 + 2.5, y: heightAt(X1 + 2, GZ - 3), z: GZ - 2.5, ry: Math.PI / 2, text: 'The Bassa Orchard\nApples, pears, quinces and plums, grown here by the Bassa since before the New Wall\nCider at the house. Windfalls free to anyone who asks first' },
+        );
+        s.impostor.push({ x: (x0 + x1 + 1) / 2, y: h + 3, z: (z0 + z1 + 1) / 2, w: x1 - x0 + 1, h: 7, d: z1 - z0 + 1, color: '#8a6a52' });
+      }
+      streets.push([DX + 4, GZ - 1, X1, GZ + 1]);
+    }
+
+    // ---- The Corvo garden: cut level, walled in the bank's own honey ashlar, and laid out on two crossing walks
+    {
+      const X0 = AX - 432, X1 = AX - 328, Z0 = AZ + 146, Z1 = AZ + 244, ZC = AZ + 195, XC = AX - 384;
+      const H = avgH(X0, Z0, X1, Z1);
+      level(X0, Z0, X1, Z1, H, () => B.Grass);
+      // The wall: the bank's honey ashlar, a carved coping; the gate on the lane between tall piers with the bank's banners
+      gardenWall(X0, Z0, X1, Z1, () => H, 4, (x, y, z, top) => y === top - 1 ? B.CarvedStone : (y - H) % 6 === 5 ? B.RedBrick : B.Sandstone,
+        (x, z) => x === X1 + 1 && Math.abs(z - ZC) <= 2);
+      for (const z of [ZC - 3, ZC + 3]) {
+        for (let y = H; y <= H + 6; y++) O.set(X1 + 1, y, z, y === H + 6 ? B.CarvedStone : B.Sandstone);
+        O.set(X1 + 1, H + 7, z, B.Whitestone);
+        s.props.push({ t: 'banner', x: X1 + 2.35, y: H + 5.6, z: z + 0.5, ry: Math.PI / 2, kind: 'corvo' });
+      }
+      const put = (x0: number, z0: number, x1: number, z1: number, id: (x: number, z: number) => number) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) O.set(x, H - 1, z, id(x, z)); };
+      const gravel = (x: number, z: number) => hash2(x, z, 1396) < 0.08 ? B.Sand : B.Gravel;
+      const fd = (x: number, z: number) => Math.hypot(x - XC, z - ZC);
+      // The walks: the long one from the gate to the casino, the cross one from the orangery to the pleached walk, a
+      // walk along the orangery's front, walks down either side, and the forecourt inside the gate
+      put(X0 + 14, ZC - 4, X1, ZC + 4, gravel);
+      put(XC - 2, Z0 + 8, XC + 2, Z1 - 11, gravel);
+      put(X0 + 14, Z0 + 8, X1 - 22, Z0 + 10, gravel);
+      put(X0 + 14, Z0 + 8, X0 + 16, Z1 - 11, gravel);
+      put(X1 - 24, Z0 + 8, X1 - 22, Z1 - 11, gravel);
+      put(X1 - 21, ZC - 11, X1, ZC + 11, gravel);
+      put(X0 + 1, ZC - 9, X0 + 13, ZC + 9, gravel);
+      for (let z = ZC - 12; z <= ZC + 12; z++) for (let x = XC - 12; x <= XC + 12; x++) if (fd(x, z) < 11.5) O.set(x, H - 1, z, gravel(x, z));
+      // The four parterres. The north pair: an oval of box, quartered, beds of flowers and of red gravel in it; the
+      // south pair: squares of box one inside the next, the flowers between, a figure in the middle. Each corner toward
+      // the fountain is cut round by the fountain's walk.
+      const parterre = (qx0: number, qz0: number, qx1: number, qz1: number, style: number) => {
+        const W = qx1 - qx0, D = qz1 - qz0, cu = W / 2, cv = D / 2;
+        for (let z = qz0; z <= qz1; z++) for (let x = qx0; x <= qx1; x++) {
+          const d = fd(x, z);
+          if (d < 11.5) continue;
+          const u = x - qx0, v = z - qz0;
+          const edge = u === 0 || u === W || v === 0 || v === D || d < 12.5;
+          const gap = (Math.abs(u - cu) <= 1 && (v === 0 || v === D)) || (Math.abs(v - cv) <= 1 && (u === 0 || u === W));
+          let top: number = B.Grass, hedge = false;
+          if (edge) { if (gap) top = gravel(x, z); else hedge = true; }
+          else if (style === 0) {
+            const e = Math.hypot((u - cu) / (cu - 3), (v - cv) / (cv - 3)), ringD = Math.abs(e - 1) * Math.min(cu - 3, cv - 3);
+            if (ringD < 0.55) hedge = true;
+            else if (e < 1) {
+              const mid = Math.abs(u - cu) <= 2 && Math.abs(v - cv) <= 2;
+              if (mid) top = gravel(x, z);
+              else if (Math.abs(u - cu) < 0.6 || Math.abs(v - cv) < 0.6) hedge = true;
+              else top = (u < cu) !== (v < cv) ? B.FlowerGrass : B.RedSand;
+            }
+          } else {
+            const r = Math.min(u, W - u, v, D - v), axis = Math.abs(u - cu) <= 1 || Math.abs(v - cv) <= 1;
+            if (r === 4 || r === 9) { if (axis) top = gravel(x, z); else hedge = true; }
+            else if (r > 9) top = gravel(x, z);
+            else if (r > 4) top = axis ? gravel(x, z) : B.FlowerGrass;
+          }
+          O.set(x, H - 1, z, top);
+          if (hedge) O.set(x, H, z, B.PineLeaves);
+        }
+        if (style === 0) {
+          cone(qx0 + Math.round(cu), H, qz0 + Math.round(cv));
+          for (const [u, v] of [[3, 3], [W - 3, 3], [3, D - 3], [W - 3, D - 3]]) if (fd(qx0 + u, qz0 + v) > 14) cone(qx0 + u, H, qz0 + v);
+        } else {
+          s.props.push({ t: 'statue', x: qx0 + cu + 0.5, y: H, z: qz0 + cv + 0.5, ry: Math.PI });
+          for (let u = 2; u <= W - 2; u += 6) for (const v of [2, D - 2]) if (fd(qx0 + u, qz0 + v) > 14 && Math.abs(u - cu) > 2) ball(qx0 + u, H, qz0 + v);
+        }
+        streets.push([qx0, qz0, qx1, qz1]);
+      };
+      parterre(XC - 31, Z0 + 11, XC - 5, ZC - 6, 0);
+      parterre(XC + 5, Z0 + 11, XC + 31, ZC - 6, 0);
+      parterre(XC - 31, ZC + 6, XC - 5, Z1 - 11, 1);
+      parterre(XC + 5, ZC + 6, XC + 31, Z1 - 11, 1);
+      // The fountain where the walks cross: a round basin with a broad rim to sit on, a figure on a rock in the middle,
+      // four low spouts falling back into it
+      for (let dz = -8; dz <= 8; dz++) for (let dx = -8; dx <= 8; dx++) {
+        const d = Math.hypot(dx, dz), x = XC + dx, z = ZC + dz;
+        if (d > 7.3) continue;
+        if (d > 6.3) { O.set(x, H - 1, z, B.Granite); O.set(x, H, z, B.Whitestone); continue; }
+        O.set(x, H - 3, z, B.StoneBrick); O.set(x, H - 2, z, B.Water); O.set(x, H - 1, z, B.Air);
+        if (d < 1.6) for (let y = H - 2; y <= H + 1; y++) O.set(x, y, z, hash2(x, y, z) < 0.3 ? B.MossyStone : B.Whitestone);
+      }
+      for (const [ox, oz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+        O.set(XC + ox, H - 2, ZC + oz, B.Whitestone); O.set(XC + ox, H - 1, ZC + oz, B.Whitestone); O.set(XC + ox, H, ZC + oz, B.CarvedStone);
+        s.props.push({ t: 'falls', x: XC + 0.5 + Math.sign(ox) * 3.5, y: H + 1, z: ZC + 0.5 + Math.sign(oz) * 3.5, h: 2.1, len: 0.6, ry: ox ? Math.PI / 2 : 0 });
+      }
+      s.props.push({ t: 'statue', x: XC + 0.5, y: H + 2, z: ZC + 0.5, ry: Math.PI / 2 });
+      // The canal from the fountain's walk to the casino, sunk a block in a white kerb
+      for (let x = X0 + 17; x <= XC - 12; x++) for (let z = ZC - 2; z <= ZC + 2; z++) {
+        const kerb = Math.abs(z - ZC) === 2 || x === X0 + 17 || x === XC - 12;
+        if (kerb) { O.set(x, H - 1, z, B.Whitestone); continue; }
+        O.set(x, H - 3, z, B.StoneBrick); O.set(x, H - 2, z, B.Water); O.set(x, H - 1, z, B.Air);
+      }
+      // Figures along the long walk east of the fountain, facing each other across it; lamps
+      for (const x of [XC + 14, XC + 24]) s.props.push({ t: 'statue', x: x + 0.5, y: H, z: ZC - 2.9, ry: 0 }, { t: 'statue', x: x + 0.5, y: H, z: ZC + 3.9, ry: Math.PI });
+      for (const [x, z] of [[XC + 19, ZC - 4], [XC + 19, ZC + 4], [X0 + 15, ZC - 6], [X0 + 15, ZC + 6], [X1 - 2, ZC - 4], [X1 - 2, ZC + 4], [XC - 3, Z0 + 9], [XC + 3, Z0 + 9]]) s.props.push({ t: 'lantern', x: x + 0.5, y: H, z: z + 0.5 });
+      // The forecourt inside the gate: lemons and oranges in their tubs either side of the walk, put out for the summer
+      for (let k = 0; k < 4; k++) for (const z of [ZC - 5.5, ZC + 6.5]) s.props.push({ t: 'citrusTub', x: X1 - 19.5 + k * 5, y: H, z, tint: (k + (z > ZC ? 1 : 0)) % 2 });
+      for (const [x, z] of [[X1 - 19, ZC - 9], [X1 - 19, ZC + 9], [X1 - 3, ZC - 9], [X1 - 3, ZC + 9]]) cone(x, H, z);
+
+      // ---- The orangery along the north wall: a glass front between stone piers, a lean-to roof of glass, the trees
+      // in their tubs inside for the winter, the stove at the west end to keep the frost off them
+      {
+        const OX0 = X0 + 18, OX1 = X1 - 26, F = Z0 + 7;
+        for (let z = Z0 - 1; z <= F; z++) for (let x = OX0 - 1; x <= OX1 + 1; x++) {
+          const back = z === Z0 - 1, end = x === OX0 - 1 || x === OX1 + 1, front = z === F, pier = (x - OX0) % 4 === 0;
+          if (!back && !end && !front) {
+            O.set(x, H - 1, z, B.Flagstone);
+            const ry = H + 10 - Math.round(((z - Z0) * 2) / 7);
+            O.set(x, ry, z, pier ? B.Sandstone : B.Glass);
+            continue;
+          }
+          const roofY = back ? H + 11 : end ? H + 10 - Math.round(((z - Z0) * 2) / 7) : H + 7;
+          for (let y = H; y <= roofY; y++) {
+            let id: number = B.Sandstone;
+            if (front && !pier && !end) {
+              const door = Math.abs(x - XC) <= 1;
+              id = y === H + 7 ? B.CarvedStone : door ? (y < H + 4 ? B.Air : B.Glass) : y === H ? B.Sandstone : B.Glass;
+            } else if (end && !back && !front && (z === Z0 + 2 || z === Z0 + 4) && y >= H + 2 && y <= H + 5) id = B.Glass;
+            else if (y === roofY && (back || end)) id = B.CarvedStone;
+            O.set(x, y, z, id);
+          }
+        }
+        for (let x = OX0 + 2, k = 0; x <= OX1 - 2; x += 4, k++) for (const z of [Z0 + 1.5, Z0 + 4.5]) s.props.push({ t: 'citrusTub', x: x + 0.5, y: H, z, tint: (k + (z > Z0 + 3 ? 1 : 0)) % 3 === 0 ? 1 : 0 });
+        // the stove and its flue up through the back wall
+        for (let y = H; y <= H + 1; y++) for (const dx of [0, 1]) O.set(OX0 + dx, y, Z0, B.RedBrick);
+        for (let y = H + 2; y <= H + 14; y++) O.set(OX0, y, Z0 - 1, B.RedBrick);
+        s.props.push({ t: 'glow', x: OX0 + 1, y: H + 0.6, z: Z0 + 1.1, color: '#ff8a3a' }, { t: 'smoke', x: OX0 + 0.5, y: H + 15, z: Z0 - 0.5 });
+        s.props.push({ t: 'furn', item: 'table', x: OX1 - 1.5, y: H, z: Z0 + 2.5, ry: Math.PI / 2 }, { t: 'furn', item: 'crocks', x: OX1 - 1.5, y: H + 0.8, z: Z0 + 2.5, ry: 0 });
+        s.impostor.push({ x: (OX0 + OX1 + 1) / 2, y: H + 5, z: (Z0 + F + 1) / 2, w: OX1 - OX0 + 3, h: 10, d: F - Z0 + 2, color: '#b8c8c0' });
+      }
+      // ---- The casino at the canal's head: an open loggia below with a figure in it, a room above for cards and the
+      // view back down the garden, its stair up the outside
+      {
+        const x0 = X0 + 2, x1 = X0 + 12, z0 = ZC - 6, z1 = ZC + 6;
+        for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+          const wall = x === x0 || x === x1 || z === z0 || z === z1, corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+          O.set(x, H - 1, z, B.Flagstone);
+          O.set(x, H + 5, z, wall ? B.CarvedStone : B.Planks);
+          if (!wall) continue;
+          const along = x === x0 || x === x1 ? z - ZC : x - (x0 + 5);
+          for (let y = H; y <= H + 9; y++) {
+            if (y === H + 5) continue;
+            let id: number = corner ? B.CarvedStone : B.Sandstone;
+            if (x === x1 && !corner && y <= H + 2 && Math.abs(along) !== 3 && Math.abs(along) !== 6) id = B.Air; // the loggia's three openings
+            else if (x === x1 && !corner && y === H + 3) id = B.CarvedStone;
+            else if (x === x1 && !corner && y >= H + 6 && y <= H + 8 && Math.abs(along) !== 3) id = B.Glass;
+            else if ((z === z0 || z === z1) && !corner && y >= H + 7 && y <= H + 8 && Math.abs(along) <= 2) id = B.Glass;
+            else if (z === z1 && x === x0 + 2 && (y === H + 6 || y === H + 7)) id = B.Air; // the upper door, off the stair head
+            else if (y === H + 9) id = B.CarvedStone;
+            O.set(x, y, z, id);
+          }
+        }
+        s.props.push({ t: 'roof', x: (x0 + x1 + 1) / 2, y: H + 10, z: (z0 + z1 + 1) / 2, len: z1 - z0 + 3, span: x1 - x0 + 3, ry: Math.PI / 2, mat: 'red' });
+        // The stair along the south side, a block a step, and its head
+        for (let k = 1; k <= 11; k++) {
+          const x = x1 + 1 - k, top = Math.min(H + 6, H + k);
+          for (const z of [z1 + 1, z1 + 2]) {
+            for (let y = H - 1; y < top - 1; y++) O.set(x, y, z, B.Sandstone);
+            O.set(x, top - 1, z, B.Flagstone);
+            clearUp(x, z, top, top + 4);
+          }
+        }
+        s.props.push({ t: 'balustrade', x: x0 + 3, y: H + 6, z: z1 + 2.85, ry: 0, len: 5 });
+        s.props.push(
+          { t: 'statue', x: x0 + 2.5, y: H, z: ZC + 0.5, ry: Math.PI / 2 },
+          { t: 'furn', item: 'table', x: x0 + 5.5, y: H + 6, z: ZC + 0.5, ry: 0 }, { t: 'furn', item: 'candles', x: x0 + 5.5, y: H + 6.8, z: ZC + 0.5, ry: 0 },
+          { t: 'furn', item: 'chair', x: x0 + 4.4, y: H + 6, z: ZC + 0.5, ry: Math.PI / 2 }, { t: 'furn', item: 'chair', x: x0 + 6.6, y: H + 6, z: ZC + 0.5, ry: -Math.PI / 2 },
+          { t: 'furn', item: 'spyglass', x: x1 - 1.5, y: H + 6, z: ZC + 2.5, ry: Math.PI / 2 },
+        );
+        s.impostor.push({ x: (x0 + x1 + 1) / 2, y: H + 6, z: (z0 + z1 + 1) / 2, w: x1 - x0 + 1, h: 12, d: z1 - z0 + 1, color: '#c8a46c' });
+      }
+      // ---- The pleached walk along the south wall: two rows of limes trained flat on their stems, a walk between
+      {
+        for (const tz of [Z1 - 7, Z1 - 3]) {
+          for (let x = X0 + 16; x <= X1 - 22; x += 4) for (let y = H; y < H + 3; y++) O.set(x, y, tz, B.OakLog);
+          for (let x = X0 + 15; x <= X1 - 21; x++) for (let z = tz - 1; z <= tz + 1; z++) for (let y = H + 3; y <= H + 5; y++) if (hash2(x, y * 31 + z, 1397) > 0.06) O.set(x, y, z, B.OakLeaves);
+        }
+        put(X0 + 15, Z1 - 6, X1 - 21, Z1 - 4, gravel);
+        for (let x = X0 + 22; x <= X1 - 26; x += 16) s.props.push({ t: 'bench', x: x + 0.5, y: H, z: Z1 - 6.5, ry: 0 }, { t: 'bench', x: x + 8.5, y: H, z: Z1 - 2.5, ry: Math.PI });
+        streets.push([X0 + 15, Z1 - 6, X1 - 21, Z1 - 4]);
+      }
+      spur(X1 + 1, ZC, H, 2);
+      s.props.push({ t: 'sign', x: X1 + 2.5, y: heightAt(X1 + 2, ZC - 6), z: ZC - 5.5, ry: Math.PI / 2, text: 'The Corvo Garden\nLaid out by the bank for the city, and the bank would like you to remember it\nOpen dawn to dusk. Keep to the gravel' });
+      streets.push([X0 + 14, ZC - 4, X1, ZC + 4], [XC - 2, Z0 + 8, XC + 2, Z1 - 11], [X1 - 21, ZC - 11, X1, ZC + 11]);
+    }
+
+    // ---- The University's physic garden: walled, gravelled, the beds raised in long rows and every one labelled
+    {
+      const X0 = AX - 304, X1 = AX - 250, Z0 = AZ + 150, Z1 = AZ + 210, XC = AX - 277, ZC = AZ + 180;
+      const H = avgH(X0, Z0, X1, Z1);
+      level(X0, Z0, X1, Z1, H, (x, z) => hash2(x, z, 1398) < 0.06 ? B.Sand : B.Gravel);
+      gardenWall(X0, Z0, X1, Z1, () => H, 4, (x, y, z, top) => y === top - 1 ? B.Granite : B.StoneBrick, (x, z) => x === X0 - 1 && Math.abs(z - ZC) <= 1);
+      spur(X0 - 1, ZC, H, 1);
+      /** A raised bed len long along x from (bx, bz), two deep, plank ends, the planting on it. */
+      const bed = (bx: number, bz: number, len: number, tint: number) => {
+        for (let z = bz; z <= bz + 1; z++) for (let x = bx; x < bx + len; x++) O.set(x, H, z, x === bx || x === bx + len - 1 ? B.DarkPlanks : B.Loam);
+        for (const z of [bz + 0.5, bz + 1.5]) s.props.push({ t: 'bedPlants', x: bx + len / 2, y: H + 1, z, ry: 0, len: len - 2, tint });
+      };
+      // The order beds in the two west quarters and the south-east, the south-east round a dipping pond
+      const PX = XC + 14, PZ = ZC + 15;
+      for (const [qx0, qz0, qz1, pond] of [[X0 + 2, Z0 + 2, ZC - 3, false], [X0 + 2, ZC + 3, Z1 - 2, false], [XC + 3, ZC + 3, Z1 - 2, true]] as const) {
+        for (let bz = qz0; bz + 1 <= qz1; bz += 4) for (const bx of [qx0, qx0 + 11]) {
+          if (pond && Math.hypot(Math.max(bx - PX, 0, PX - bx - 8), Math.max(bz - PZ, 0, PZ - bz - 1)) < 7) continue;
+          bed(bx, bz, 9, 0);
+        }
+      }
+      for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+        const d = Math.hypot(dx, dz), x = PX + dx, z = PZ + dz;
+        if (d > 5.6) continue;
+        if (d > 4.6) { O.set(x, H - 1, z, B.StoneBrick); O.set(x, H, z, B.Whitestone); continue; }
+        O.set(x, H - 3, z, B.Clay); O.set(x, H - 2, z, B.Water); O.set(x, H - 1, z, B.Water);
+        for (let y = H; y < H + 3; y++) O.set(x, y, z, B.Air);
+      }
+      // The poisons in the south-west quarter's last two beds, behind an iron railing
+      {
+        const qz = Z1 - 8, qx0 = X0 + 1, qx1 = X0 + 22;
+        for (let x = qx0; x <= qx1; x++) for (let z = qz; z <= Z1; z++) if (x === qx0 || x === qx1 || z === qz) O.set(x, H, z, B.Bars);
+        s.props.push({ t: 'sign', x: qx0 + 10.5, y: H, z: qz - 0.5, ry: Math.PI, text: 'The Poison Beds\nFoxglove, monkshood, hemlock, henbane, nightshade\nThe students may look. Nobody may touch' });
+      }
+      // The glasshouse in the north-east quarter: a brick footing, walls and a steep roof of glass on iron ribs, the
+      // stove at the far end, a palm under the ridge, the staging down both sides full of pots
+      {
+        const GX0 = XC + 5, GX1 = X1 - 4, GZ0 = Z0 + 5, GZ1 = Z0 + 15, GM = Z0 + 10;
+        for (let z = GZ0; z <= GZ1; z++) for (let x = GX0; x <= GX1; x++) {
+          const e = Math.min(z - GZ0, GZ1 - z), roofY = H + 5 + e, endWall = x === GX0 || x === GX1, side = z === GZ0 || z === GZ1, bar = endWall && !side ? (z - GZ0) % 3 === 0 : (x - GX0) % 3 === 0;
+          O.set(x, H - 1, z, B.BrickPave);
+          if (side || endWall) for (let y = H; y < roofY; y++) {
+            let id: number = y === H ? B.RedBrick : bar || (endWall && side) ? B.Plaster : B.Glass;
+            if (x === GX0 && Math.abs(z - GM) <= 1 && y <= H + 2) id = B.Air; // the door, toward the walk
+            O.set(x, y, z, id);
+          }
+          O.set(x, roofY, z, endWall ? B.Plaster : e === 5 || bar ? B.Bars : B.Glass); // (iron ribs over the glass)
+        }
+        for (let x = GX0 + 2; x <= GX1 - 3; x++) for (const z of [GZ0 + 1, GZ1 - 1]) O.set(x, H, z, B.Planks);
+        for (let x = GX0 + 2; x <= GX1 - 4; x += 2) for (const z of [GZ0 + 1, GZ1 - 1]) s.props.push({ t: 'planter', x: x + 0.5, y: H + 1, z: z + 0.5, ry: 0, tint: 1 });
+        // the palm
+        const PX2 = Math.round((GX0 + GX1) / 2), top = H + 7;
+        for (let y = H; y < top; y++) O.set(PX2, y, GM, B.BirchLog);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+          O.set(PX2 + dx, top, GM + dz, B.PineLeaves); O.set(PX2 + dx * 2, top, GM + dz * 2, B.PineLeaves);
+          if (Math.abs(dx) + Math.abs(dz) === 1) O.set(PX2 + dx * 3, top - 1, GM + dz * 3, B.PineLeaves);
+        }
+        O.set(PX2, top, GM, B.PineLeaves);
+        s.props.push({ t: 'citrusTub', x: PX2 - 3.5, y: H, z: GM + 0.5, tint: 0 }, { t: 'citrusTub', x: PX2 + 4.5, y: H, z: GM + 0.5, tint: 1 });
+        // the stove and its flue
+        for (let y = H; y <= H + 1; y++) for (const dz of [-1, 0]) O.set(GX1 - 1, y, GM + dz, B.RedBrick);
+        for (let y = H + 2; y <= H + 12; y++) O.set(GX1 - 1, y, GM, B.RedBrick);
+        s.props.push({ t: 'glow', x: GX1 - 1.6, y: H + 0.6, z: GM, color: '#ff8a3a' }, { t: 'smoke', x: GX1 - 0.5, y: H + 13, z: GM + 0.5 });
+        s.impostor.push({ x: (GX0 + GX1 + 1) / 2, y: H + 5, z: (GZ0 + GZ1 + 1) / 2, w: GX1 - GX0 + 1, h: 10, d: GZ1 - GZ0 + 1, color: '#b8d0d0' });
+      }
+      // The dial where the walks cross, the pump, the lecturer's table
+      O.set(XC, H, ZC, B.StoneBrick); O.set(XC, H + 1, ZC, B.CarvedStone);
+      s.props.push(
+        { t: 'pump', x: XC + 2.5, y: H, z: ZC - 2.5, ry: 0 },
+        { t: 'desk', x: X0 + 24.5, y: H, z: ZC - 4.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'stool', x: X0 + 22.5, y: H, z: ZC - 4.5, ry: 0 },
+        { t: 'bench', x: XC - 3.5, y: H, z: ZC + 2.5, ry: 0 }, { t: 'bench', x: XC + 3.5, y: H, z: ZC + 2.5, ry: 0 },
+        { t: 'sign', x: X0 - 2.5, y: heightAt(X0 - 3, ZC - 3), z: ZC - 2.5, ry: -Math.PI / 2, text: 'The Physic Garden\nOf the University of Ambry, for the teaching of medicine\nEvery bed is labelled. Several of them can kill you. Do not pick' },
+      );
     }
   }
 

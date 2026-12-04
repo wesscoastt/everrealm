@@ -4171,3 +4171,85 @@ export function sheetLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
   }
   return g;
 }
+
+/**
+ * Fruit on a tree (centred on the crown, r its radius): apples, pears, quinces or plums by color, hung in the outer
+ * leaves where they catch the light, more on the sunny south side, and a few windfalls in the grass under it
+ * (fall: how far down the ground is from the crown's centre).
+ */
+export function fruit(M: PropMaterials, r = 2.2, color = '#c8302a', fall = 4, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const rr = (k: number) => seeded(seed, k), f = flat(color), dk = flat(new THREE.Color(color).multiplyScalar(0.72).getStyle());
+  for (let i = 0; i < 26; i++) {
+    const a = rr(i) * Math.PI * 2, b = (rr(40 + i) - 0.35) * 1.1;
+    if (Math.sin(a) < -0.6 && rr(80 + i) < 0.5) continue; // fewer on the north side
+    const d = r * (0.92 + rr(120 + i) * 0.14), s = 0.16 + rr(160 + i) * 0.06;
+    g.add(mesh(box(s, s * 1.1, s), i % 4 ? f : dk, Math.cos(a) * Math.cos(b) * d, Math.sin(b) * d, Math.sin(a) * Math.cos(b) * d));
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = rr(200 + i) * Math.PI * 2, d = r * (0.3 + rr(220 + i) * 0.9);
+    g.add(mesh(box(0.16, 0.14, 0.16), i % 2 ? dk : f, Math.cos(a) * d, -fall + 0.07, Math.sin(a) * d));
+  }
+  return g;
+}
+
+/** A lemon or an orange tree (tint 1) in a square tub on feet, clipped to a ball, the fruit in it. */
+export function citrusTub(M: PropMaterials, tint = 0, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const rr = (k: number) => seeded(seed, k), tub = flat('#2f4a3a'), rim = flat('#c8a050');
+  for (const [x, z] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) g.add(mesh(box(0.12, 0.12, 0.12), M.darkWood, x, 0.06, z));
+  g.add(mesh(box(0.9, 0.8, 0.9), tub, 0, 0.52, 0));
+  for (const y of [0.2, 0.86]) g.add(mesh(box(0.94, 0.05, 0.94), rim, 0, y, 0));
+  g.add(mesh(box(0.8, 0.04, 0.8), flat('#4a3a26'), 0, 0.92, 0));
+  g.add(mesh(box(0.1, 1.0, 0.1), M.darkWood, 0, 1.4, 0));
+  const leaf = [flat('#2a4a24'), flat('#335a2a'), flat('#3d6630')];
+  const R = 0.75 + rr(1) * 0.15;
+  for (let i = 0; i < 18; i++) {
+    const a = rr(10 + i) * Math.PI * 2, b = (rr(30 + i) - 0.5) * 2.4, d = R * 0.55;
+    g.add(mesh(box(0.55, 0.5, 0.55), leaf[i % 3], Math.cos(a) * Math.cos(b) * d, 2.3 + Math.sin(b) * d * 0.9, Math.sin(a) * Math.cos(b) * d));
+  }
+  g.add(mesh(box(R * 1.4, R * 1.3, R * 1.4), leaf[1], 0, 2.3, 0));
+  const f = flat(tint ? '#e8801a' : '#f0d23a');
+  for (let i = 0; i < 9; i++) {
+    const a = rr(60 + i) * Math.PI * 2, b = (rr(80 + i) - 0.5) * 1.6, d = R * 0.98;
+    g.add(mesh(box(0.15, 0.15, 0.15), f, Math.cos(a) * Math.cos(b) * d, 2.3 + Math.sin(b) * d * 0.9, Math.sin(a) * Math.cos(b) * d));
+  }
+  return g;
+}
+
+/**
+ * A planted bed's crop, len along x and a block deep, standing on y 0. tint 0 the physic garden's herbs in labelled
+ * clumps (lavender, sage, rue, foxglove, feverfew, comfrey, poppies), 1 a kitchen garden's (cabbages, leeks, beans up
+ * their canes, onions with their tops bent over), 2 a cutting garden's flowers for the house.
+ */
+export function bedPlants(M: PropMaterials, len = 4, tint = 0, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const rr = (k: number) => seeded(seed, k);
+  const n = Math.max(2, Math.round(len / 0.5));
+  let kind = Math.floor(rr(1) * 7);
+  for (let i = 0; i < n; i++) {
+    const x = -len / 2 + (i + 0.5) * (len / n);
+    if (i % 4 === 0 && rr(200 + i) < 0.6) kind = Math.floor(rr(300 + i) * 7);
+    const j = (rr(400 + i) - 0.5) * 0.12, s = 0.85 + rr(500 + i) * 0.3;
+    if (tint === 0) {
+      if (kind === 0) { g.add(mesh(box(0.42, 0.3 * s, 0.42), flat('#7a8a6a'), x, 0.15 * s, j)); for (let k = 0; k < 4; k++) g.add(mesh(box(0.04, 0.22, 0.04), flat('#8a6ac8'), x - 0.15 + k * 0.1, 0.38 * s, j + (k % 2) * 0.1 - 0.05)); }
+      else if (kind === 1) g.add(mesh(box(0.44, 0.28 * s, 0.4), flat('#8a9a8a'), x, 0.14 * s, j));
+      else if (kind === 2) g.add(mesh(box(0.36, 0.34 * s, 0.36), flat('#6a8a5a'), x, 0.17 * s, j), mesh(box(0.2, 0.06, 0.2), flat('#d8c840'), x, 0.36 * s, j));
+      else if (kind === 3) { g.add(mesh(box(0.3, 0.2, 0.3), flat('#4a6a3a'), x, 0.1, j)); g.add(mesh(box(0.1, 0.8 * s, 0.1), flat('#c86aa0'), x, 0.6 * s, j)); }
+      else if (kind === 4) { g.add(mesh(box(0.38, 0.26 * s, 0.38), flat('#5a7a4a'), x, 0.13 * s, j)); for (let k = 0; k < 3; k++) g.add(mesh(box(0.08, 0.06, 0.08), flat('#f4f0e0'), x - 0.1 + k * 0.1, 0.3 * s, j + 0.05)); }
+      else if (kind === 5) g.add(mesh(box(0.5, 0.36 * s, 0.44), flat('#3f5a2f'), x, 0.18 * s, j), mesh(box(0.08, 0.1, 0.08), flat('#9a7ac0'), x + 0.12, 0.38 * s, j));
+      else { g.add(mesh(box(0.3, 0.24, 0.3), flat('#5a7a3a'), x, 0.12, j)); g.add(mesh(box(0.14, 0.1, 0.14), flat('#d03028'), x, 0.42 * s, j)); g.add(mesh(box(0.03, 0.2, 0.03), flat('#5a7a3a'), x, 0.3 * s, j)); }
+    } else if (tint === 1) {
+      const k = kind % 4;
+      if (k === 0) g.add(mesh(box(0.42, 0.32, 0.42), flat(rr(600 + i) < 0.3 ? '#6a4a7a' : '#5a8a4a'), x, 0.16, j), mesh(box(0.26, 0.2, 0.26), flat('#8ab06a'), x, 0.3, j));
+      else if (k === 1) { for (let q = 0; q < 2; q++) g.add(mesh(box(0.08, 0.5 * s, 0.08), flat('#4a7a5a'), x - 0.1 + q * 0.2, 0.25 * s, j), mesh(box(0.08, 0.14, 0.08), flat('#e4e0d0'), x - 0.1 + q * 0.2, 0.05, j)); }
+      else if (k === 2) { g.add(mesh(box(0.04, 1.9, 0.04), M.wood, x, 0.95, j, 0, 0, 0.08)); g.add(mesh(box(0.2, 1.4 * s, 0.2), flat('#4f7a32'), x, 0.8 * s, j)); g.add(mesh(box(0.04, 0.16, 0.04), flat('#6a9a3a'), x + 0.12, 0.9, j)); }
+      else for (let q = 0; q < 3; q++) g.add(mesh(box(0.12, 0.12, 0.12), flat('#c8a060'), x - 0.15 + q * 0.15, 0.06, j), mesh(box(0.03, 0.3, 0.03), flat('#7a8a4a'), x - 0.15 + q * 0.15, 0.2, j, 0, 0, 0.9));
+    } else {
+      const cols = ['#e8e0f0', '#d84a6a', '#f2c03a', '#9a5ad8', '#f29a3a', '#ffffff', '#c8302a'];
+      g.add(mesh(box(0.36, 0.5 * s, 0.36), flat('#4f7a3a'), x, 0.25 * s, j));
+      for (let k = 0; k < 3; k++) g.add(mesh(box(0.12, 0.12, 0.12), flat(cols[(kind + k) % cols.length]), x - 0.12 + k * 0.12, 0.56 * s + (k % 2) * 0.08, j + (k - 1) * 0.08));
+    }
+  }
+  return g;
+}
