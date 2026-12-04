@@ -391,6 +391,8 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'clockHands': group.add(clockHands(d.x, d.y, d.z, d.ry ?? 0, d.r ?? 4)); break;
       case 'dyePlume': group.add(dyePlume(d.x, d.y, d.z, d.ry ?? 0, d.len ?? 20, d.r ?? 8)); break;
       case 'dyeVat': place(P.dyeVat(M, d.color ?? '#2e4f9a', h3(d.x, d.z, 61)), d.x, d.y, d.z, d.ry); break;
+      case 'press': place(P.press(M), d.x, d.y, d.z, d.ry); break;
+      case 'sheetLine': place(P.sheetLine(M, d.len ?? 4, h3(d.x, d.z, 65)), d.x, d.y, d.z, d.ry); break;
       case 'dryPoles': place(P.dryPoles(M, d.len ?? 5, h3(d.x, d.z, 63)), d.x, d.y, d.z, d.ry); break;
     }
   }

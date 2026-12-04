@@ -4138,3 +4138,36 @@ export function dryPoles(M: PropMaterials, len = 5, seed = 0): THREE.Group {
   }
   return g;
 }
+
+/**
+ * A wooden printing press (local x across it, the carriage running out toward +z): the two cheeks and the head, the
+ * iron screw and the platen under it, the bar to pull, the carriage on its rails with the forme of type locked in it
+ * and the tympan folded open with a sheet on it, the ink balls on the cheek's shelf.
+ */
+export function press(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group();
+  const paper = flat('#ece4d0'), ink = flat('#1c1a18');
+  for (const k of [-0.55, 0.55]) g.add(mesh(box(0.18, 2.3, 0.3), M.darkWood, k, 1.15, 0), mesh(box(0.26, 0.12, 1.0), M.darkWood, k, 0.06, 0));
+  g.add(mesh(box(1.4, 0.26, 0.36), M.darkWood, 0, 2.15, 0), mesh(box(1.4, 0.2, 0.36), M.darkWood, 0, 1.75, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8), M.iron, 0, 1.4, 0));
+  g.add(mesh(box(0.7, 0.08, 0.5), M.wood, 0, 1.12, 0)); // the platen
+  g.add(mesh(box(0.04, 0.04, 0.9), M.iron, 0.35, 1.45, 0.3, 0.7)); // the bar
+  for (const k of [-0.3, 0.3]) g.add(mesh(box(0.08, 0.08, 2.2), M.darkWood, k, 0.78, 0.6)); // the rails
+  g.add(mesh(box(0.8, 0.1, 0.6), M.wood, 0, 0.87, 0.2), mesh(box(0.66, 0.04, 0.46), M.iron, 0, 0.94, 0.2)); // the carriage and the forme
+  g.add(mesh(box(0.7, 0.02, 0.5), M.wood, 0, 1.1, 0.95, 0, -0.9), mesh(box(0.6, 0.01, 0.42), paper, 0, 1.11, 0.94, 0, -0.9)); // the tympan, open
+  g.add(mesh(box(0.26, 0.04, 0.2), M.wood, -0.75, 1.3, 0.05));
+  for (const z of [-0.03, 0.12]) g.add(mesh(box(0.14, 0.1, 0.14), ink, -0.75, 1.37, z), mesh(box(0.03, 0.14, 0.03), M.wood, -0.75, 1.48, z));
+  return g;
+}
+
+/** A line strung across a room (len along x, from y 0) with the day's printed sheets pegged on it to dry. */
+export function sheetLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const r = (k: number) => seeded(seed, k), paper = flat('#ece4d0', { side: THREE.DoubleSide }), print = flat('#5a5650');
+  g.add(mesh(box(len, 0.015, 0.015), M.rope, 0, 0, 0));
+  for (let x = -len / 2 + 0.3; x < len / 2 - 0.3; x += 0.42 + r(Math.round(x * 10)) * 0.1) {
+    g.add(mesh(box(0.34, 0.46, 0.01), paper, x, -0.24, 0));
+    for (let l = 0; l < 6; l++) g.add(mesh(box(0.26, 0.022, 0.012), print, x, -0.08 - l * 0.055, 0)); // the lines of type, seen through
+  }
+  return g;
+}
