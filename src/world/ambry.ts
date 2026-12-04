@@ -22,7 +22,7 @@ export const SECOND_WALL: P[] = at([
 /** Where the Second Wall was pulled down for the Weavers' long houses (between these two corners, by index). */
 export const SECOND_BREACH: [number, number] = [1, 2];
 /** The Old Wall round the top: only these stretches still stand (arcs as [start angle, end angle] in radians, clockwise from east). */
-export const OLD_WALL = { r: 112, arcs: [[-2.7, -1.75], [0.35, 1.2]] as [number, number][] };
+export const OLD_WALL = { r: 112, arcs: [[-2.7, -1.75], [1.9, 2.6]] as [number, number][] };
 
 /** The gates of the New Wall, where the four roads come in. */
 export const GATES = {
@@ -36,12 +36,13 @@ export type GateId = keyof typeof GATES;
 /**
  * The four main streets, from each gate up to the cathedral square, and the line each climbs by: Stair Street
  * straight up the north slope through Piazza Nova and the Bishop's Arch; the Corso in from the east past the Baths;
- * Bridge Street from the south over the Goldsmiths' Bridge; Sallow Street from the west past the University.
+ * Bridge Street from the south over the Goldsmiths' Bridge and round the cathedral's west side; Sallow Street from
+ * the west past the University.
  */
 export const STREETS: { id: string; name: string; w: number; pts: P[] }[] = [
   { id: 'stair', name: 'Stair Street', w: 3, pts: at([[0, -440], [0, -300], [6, -236], [14, -200], [14, -146], [4, -112], [0, -60]]) },
   { id: 'corso', name: 'the Corso', w: 3, pts: at([[452, -40], [330, -34], [240, 6], [170, 4], [110, -6], [60, -14], [40, -16]]) },
-  { id: 'bridge', name: 'Bridge Street', w: 3, pts: at([[0, 470], [-16, 420], [-40, 392], [-40, 326], [-30, 286], [0, 240], [4, 160], [6, 90], [2, 40]]) },
+  { id: 'bridge', name: 'Bridge Street', w: 3, pts: at([[0, 470], [-16, 420], [-40, 392], [-40, 326], [-30, 286], [0, 240], [4, 160], [-30, 132], [-46, 100], [-46, 40], [-38, 4], [-32, -8]]) },
   { id: 'sallow', name: 'Sallow Street', w: 3, pts: at([[-458, -20], [-330, -16], [-242, 0], [-180, 8], [-120, 4], [-70, -6], [-40, -14]]) },
 ];
 

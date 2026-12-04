@@ -1672,6 +1672,229 @@ function* planBody(): Generator<string, Plan> {
       const g = heightAt(gt.x, gt.z), inward = id === 'north' ? [5.5, 9.5] : id === 'south' ? [5.5, -9.5] : id === 'east' ? [-9.5, 5.5] : [9.5, 5.5];
       s.props.push({ t: 'sign', x: gt.x + inward[0], y: g, z: gt.z + inward[1], ry: id === 'east' || id === 'west' ? Math.PI / 2 : 0, text: gateText[id] });
     }
+    buildAmbryTop(s, squares[0].h);
+  }
+
+  /**
+   * The Top (docs/AMBRY.md): Saint Ilse's cathedral facing north onto its square, the baptistery in front of it, the bell
+   * tower at the square's corner, the bishop's palace on its west side, and the Builders' Yard on the east slope. A
+   * hundred and forty years building: the nave and the drum are done, the dome is ribs and the first courses of tile,
+   * and this winter's timber roof is half on.
+   */
+  function buildAmbryTop(s: Site, C: number) {
+    const R = (v: number) => Math.floor(v + 0.5);
+    // The marble in three colours, in panels: white ground, green-black frames and bands, rose inlay
+    const marble = (x: number, y: number, z: number, u: number) => {
+      const band = (y - C) % 6 === 0, frame = u % 6 === 0;
+      return band || frame ? B.DarkPrismarine : (u % 6 === 3 && (y - C) % 6 === 3) ? B.RosePlaster : B.Whitestone;
+    };
+    const podium = (x: number, z: number) => { const g = heightAt(x, z); for (let y = Math.min(g, C) - 1; y < C - 1; y++) O.set(x, y, z, B.StoneBrick); clearUp(x, z, C, Math.max(g, C) + 3); };
+    const oct = (dx: number, dz: number) => Math.max(Math.abs(dx), Math.abs(dz), (Math.abs(dx) + Math.abs(dz)) / Math.SQRT2);
+    // ---- The terrace the cathedral stands on: the summit cut down and the south slope built up to the square's level
+    const X0 = AX - 26, X1 = AX + 26, Z0 = AZ - 4, Z1 = AZ + 108;
+    for (let z = Z0; z <= Z1; z++) for (let x = X0 - 2; x <= X1 + 2; x++) {
+      podium(x, z);
+      const g = heightAt(x, z), edge = x === X0 - 2 || x === X1 + 2 || z === Z1;
+      O.set(x, C - 1, z, (x + z) % 2 ? B.Flagstone : B.Whitestone);
+      if (edge && g < C - 2) O.set(x, C, z, B.StoneBrick);
+    }
+    // ---- The nave: aisles under lean-to roofs, the arcade on green-black columns, a clerestory over it, a tiled gable
+    const NZ0 = AZ - 2, NZ1 = AZ + 58, DZ = AZ + 82; // the façade's line, where the nave meets the drum, the drum's middle
+    for (let z = NZ0; z <= NZ1; z++) for (let x = AX - 15; x <= AX + 15; x++) {
+      const dx = Math.abs(x - AX), u = z - NZ0;
+      // The floor: a checker of white and green, a rose band down the middle
+      O.set(x, C - 1, z, dx <= 1 ? B.RosePlaster : (x + z) % 2 ? B.Whitestone : B.DarkPrismarine);
+      clearUp(x, z, C, C + 40);
+      // Outer walls with tall windows every eighth bay
+      if (dx === 15) for (let y = C; y < C + 15; y++) O.set(x, y, z, u % 8 === 4 && y >= C + 4 && y <= C + 10 ? B.Glass : marble(x, y, z, u));
+      // The arcade: columns every eight, arches between, the clerestory wall over them with round windows
+      if (dx === 7) {
+        const col = u % 8 === 0;
+        for (let y = C; y < C + 26; y++) {
+          const arch = !col && y < C + 10 + (u % 8 === 1 || u % 8 === 7 ? -1 : 0);
+          if (arch) continue;
+          O.set(x, y, z, col && y < C + 11 ? B.DarkPrismarine : y >= C + 18 && y <= C + 21 && u % 8 === 4 ? B.Glass : marble(x, y, z, u));
+        }
+      }
+      // The aisle roofs, leaning in from the outer walls to the clerestory
+      if (dx >= 8 && dx <= 15) O.set(x, C + 15 + (15 - dx) / 2 | 0, z, B.TerraOrange);
+      // The nave's gable roof
+      if (dx <= 8) O.set(x, C + 26 + (8 - dx), z, B.TerraOrange);
+      if (dx < 7) O.set(x, C + 25, z, B.DarkPlanks); // the painted wooden ceiling under it
+    }
+    // ---- The façade on the square: three doors, the rose window, the gable, panelled in the three marbles
+    for (let x = AX - 16; x <= AX + 16; x++) {
+      const dx = Math.abs(x - AX);
+      const top = dx <= 8 ? C + 34 - dx : C + 18;
+      for (let y = C; y <= top; y++) for (const z of [NZ0 - 1, NZ0]) {
+        const door = (dx <= 2 && y < C + 9 - (dx === 2 ? 1 : 0)) || (dx >= 9 && dx <= 11 && y < C + 6);
+        const rose = Math.hypot(x - AX, y - (C + 19)) <= 5;
+        if (door) { O.set(x, y, z, B.Air); continue; }
+        if (rose && z === NZ0 - 1) { const r = Math.hypot(x - AX, y - (C + 19)); O.set(x, y, z, r > 4.4 || r < 1 || (Math.abs(x - AX) === 0 || y === C + 19) ? B.Whitestone : B.Glass); continue; }
+        O.set(x, y, z, y === top ? B.DarkPrismarine : marble(x, y, z, dx + 3));
+      }
+    }
+    // The doors themselves: bronze, gilded, shut but for the middle one standing open
+    for (const [dx, w, h] of [[0, 2, 9], [10, 1, 6], [-10, 1, 6]] as const) for (let x = AX + dx - w; x <= AX + dx + w; x++) O.set(x, C + h, NZ0 - 1, B.CarvedStone);
+    for (const dx of [-10, 10]) for (let y = C; y < C + 5; y++) for (let x = AX + dx - 1; x <= AX + dx + 1; x++) O.set(x, y, NZ0, B.Brass);
+    // ---- The drum: an octagon forty across, its walls thirty high, round windows in every face
+    const RI = 20, RO = 23, HD = 30;
+    for (let dz = -RO - 13; dz <= RO + 13; dz++) for (let dx = -RO - 13; dx <= RO + 13; dx++) {
+      const x = AX + dx, z = DZ + dz, d = oct(dx, dz);
+      if (d > RO + 0.5) continue;
+      podium(x, z);
+      O.set(x, C - 1, z, d < 4 ? B.RosePlaster : (Math.floor(Math.hypot(dx, dz)) % 4 === 0) ? B.DarkPrismarine : B.Whitestone);
+      clearUp(x, z, C, C + 60);
+      if (d < RI - 0.5) continue;
+      const ang = Math.atan2(dz, dx), face = Math.round((ang / (Math.PI / 4)) + 8) % 8, u = Math.round(Math.hypot(dx, dz) * Math.abs(Math.sin(ang * 4)));
+      const northFace = dz < 0 && Math.abs(dx) <= 13; // where the nave comes in
+      for (let y = C; y < C + HD; y++) {
+        if (northFace && y < C + 25 && Math.abs(dx) <= 6) continue; // the crossing arch from the nave
+        if (northFace && y < C + 14 && Math.abs(dx) <= 14) continue; // and from the aisles
+        const oculus = Math.hypot(((dx + dz) % 8 + 8) % 8 - 4, y - (C + 26)) < 1.8 && d > RO - 1;
+        O.set(x, y, z, oculus ? B.Glass : y === C + 22 || y === C + HD - 1 ? B.DarkPrismarine : marble(x, y, z, u + face));
+      }
+    }
+    // Three apses off the drum's east, west and south faces, half-domed in tile
+    for (const [ax, az] of [[RO + 1, 0], [-RO - 1, 0], [0, RO + 1]] as const) {
+      for (let dz = -12; dz <= 12; dz++) for (let dx = -12; dx <= 12; dx++) {
+        if (ax !== 0 && Math.sign(dx) !== Math.sign(ax) && dx !== 0) continue;
+        if (az !== 0 && dz < 0) continue;
+        const r = Math.hypot(dx, dz);
+        if (r > 12.5) continue;
+        const x = AX + ax + dx, z = DZ + az + dz;
+        podium(x, z);
+        O.set(x, C - 1, z, B.Whitestone);
+        clearUp(x, z, C, C + 20);
+        if (r > 10.5) for (let y = C; y < C + 14; y++) O.set(x, y, z, (y - C) % 5 === 2 && (Math.round(r * Math.atan2(dz, dx)) % 5 === 0) && y < C + 10 ? B.Glass : marble(x, y, z, R(r * Math.atan2(dz, dx))));
+        // The half-dome: tiles stepping in over it
+        const hy = C + 14 + Math.round(Math.sqrt(Math.max(0, 12.5 * 12.5 - r * r)) * 0.55);
+        O.set(x, hy, z, B.TerraOrange);
+      }
+    }
+    // ---- The dome: eight white ribs rising from the drum's corners to the lantern ring, the first courses of tile laid
+    // between them, this winter's timber roof half on over the west side, and scaffolding up the east
+    const HDOME = 28, RL = 5;
+    const shellR = (h: number) => RL + (RO - RL) * Math.sqrt(Math.max(0, 1 - (h / HDOME) ** 2));
+    for (let h = 0; h <= HDOME; h++) {
+      const y = C + HD + h, rr = shellR(h);
+      for (let dz = -RO; dz <= RO; dz++) for (let dx = -RO; dx <= RO; dx++) {
+        const d = oct(dx, dz);
+        if (d > rr + 0.5 || d < rr - 2) continue;
+        const x = AX + dx, z = DZ + dz, ang = Math.atan2(dz, dx);
+        const corner = Math.abs(((ang / (Math.PI / 4) + 8.5) % 1) - 0.5) < 0.09 + 1.2 / Math.max(rr, 1) / 4; // on an octagon corner: a rib
+        if (corner) { O.set(x, y, z, B.Whitestone); continue; }
+        if (h <= 8) { O.set(x, y, z, d > rr - 0.8 ? B.TerraOrange : B.RedBrick); continue; } // the courses laid so far
+        // The winter roof: timber purlins round the west half every third course, boarded over two bays
+        const west = dx < -1, sheeted = ang > 2.2 || ang < -2.2;
+        if (west && (h % 3 === 0 || sheeted) && d > rr - 0.8) O.set(x, y, z, sheeted && h % 3 !== 0 ? B.Planks : B.OakLog);
+      }
+      if (h === HDOME) for (let dz = -RL - 1; dz <= RL + 1; dz++) for (let dx = -RL - 1; dx <= RL + 1; dx++) { const d = oct(dx, dz); if (d >= RL - 0.5 && d <= RL + 1) { O.set(AX + dx, y, DZ + dz, B.Whitestone); O.set(AX + dx, y + 1, DZ + dz, (dx + dz) % 2 ? B.Whitestone : B.Air); } }
+    }
+    // Scaffolding up the east side: poles, ledgers, boards every six courses, a hoist rope down to the yard
+    for (let a = -1.0; a <= 1.0; a += 0.5) {
+      const px = R(AX + Math.cos(a) * (RO + 3)), pz = R(DZ + Math.sin(a) * (RO + 3));
+      for (let y = C; y < C + HD + 8; y++) O.set(px, y, pz, B.OakLog);
+    }
+    // The boards: a walk round the east side at every lift, laid on ledgers from pole to pole
+    for (let a = -1.0; a <= 1.0; a += 0.03) for (let y = C + 8; y < C + HD + 8; y += 8) for (let k = 1; k <= 2; k++) {
+      const x = R(AX + Math.cos(a) * (RO + 3 - k + 1)), z = R(DZ + Math.sin(a) * (RO + 3 - k + 1));
+      O.set(x, y, z, k === 1 && y === C + HD + 7 ? B.OakLog : B.Planks);
+    }
+    s.props.push({ t: 'rope', x: AX + RO + 3.5, y: C + HD + 10, z: DZ + 0.5, ry: 0, len: 1, h: HD + 10, r: 0.2 });
+    // Under the open dome: the high altar on its step in the light, candles, and the daylight coming straight down
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -4; dx <= 4; dx++) O.set(AX + dx, C, DZ + dz, Math.abs(dx) === 4 || Math.abs(dz) === 3 ? B.DarkPrismarine : B.Whitestone);
+    for (let dx = -2; dx <= 2; dx++) O.set(AX + dx, C + 1, DZ, B.CarvedStone);
+    s.props.push({ t: 'furn', item: 'candles', x: AX + 0.5, y: C + 2, z: DZ + 0.5, ry: 0, altar: true });
+    s.props.push({ t: 'shaft', x: AX + 0.5, y: C + HD + HDOME, z: DZ + 0.5, h: HD + HDOME - 1, r: 5, color: '#fff0d0' });
+    for (let k = 0; k < 6; k++) s.props.push({ t: 'glow', x: AX + (k % 2 ? 6.5 : -5.5), y: C + 3, z: NZ0 + 8 + k * 9 + 0.5, r: 2.2, color: '#ffc070' });
+    s.props.push({ t: 'sign', x: AX + 4.5, y: C, z: NZ0 - 3.5, ry: 0, text: 'Saint Ilse\nBegun a hundred and forty years ago\nThe dome is open to the sky; mind the rain' });
+    // ---- The baptistery: an octagon in front of the doors, striped, its roof a low eight-sided pyramid, bronze doors
+    const BX = AX, BZ = AZ - 40;
+    for (let dz = -10; dz <= 10; dz++) for (let dx = -10; dx <= 10; dx++) {
+      const d = oct(dx, dz), x = BX + dx, z = BZ + dz;
+      if (d > 9.5) continue;
+      O.set(x, C - 1, z, d < 2 ? B.Water : (dx + dz) % 2 ? B.Whitestone : B.DarkPrismarine);
+      clearUp(x, z, C, C + 22);
+      if (d >= 8.5) for (let y = C; y < C + 13; y++) {
+        const door = Math.abs(dx) <= 1 && y < C + 5;
+        if (door) { if (dz > 0 && y < C + 4) continue; O.set(x, y, z, y < C + 4 ? B.Brass : B.CarvedStone); continue; }
+        O.set(x, y, z, (y - C) % 4 === 0 ? B.DarkPrismarine : Math.abs(dx) === Math.abs(dz) || dx === 0 || dz === 0 ? B.DarkPrismarine : B.Whitestone);
+      }
+      O.set(x, C + 13 + Math.round((9.5 - d) * 0.6), z, B.Whitestone);
+    }
+    s.props.push({ t: 'sign', x: BX + 2.5, y: C, z: BZ + 10.5, ry: 0, text: 'The Baptistery\nEvery child of Ambry is named here' });
+    // ---- The bell tower at the square's corner: tall, panelled, open belfries in its top two storeys
+    const TX = AX + 25, TZ = AZ - 8, TH = 64;
+    for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+      const x = TX + dx, z = TZ + dz, rim = Math.abs(dx) === 4 || Math.abs(dz) === 4, corner = Math.abs(dx) === 4 && Math.abs(dz) === 4;
+      podium(x, z);
+      clearUp(x, z, C, C + TH + 4);
+      for (let y = C; y < C + TH; y++) {
+        const st = y - C, belfry = st >= 44 && st < 60 && !corner && Math.abs(dx) <= 2 + (Math.abs(dz) === 4 ? 0 : 9) && Math.abs(dz) <= 2 + (Math.abs(dx) === 4 ? 0 : 9) && (st % 8) < 6;
+        if (!rim) { if (st % 11 === 0 || st === TH - 1) O.set(x, y, z, B.Planks); continue; }
+        if (belfry && (Math.abs(dx) < 3 || Math.abs(dz) < 3)) continue;
+        const win = !corner && st > 8 && st < 40 && st % 11 === 6 && (dx === 0 || dz === 0);
+        O.set(x, y, z, win ? B.Glass : corner || st % 11 === 0 ? B.DarkPrismarine : marble(x, y, z, dx + dz + 4));
+      }
+      if (rim) O.set(x, C + TH, z, (dx + dz) % 2 ? B.DarkPrismarine : B.Whitestone);
+    }
+    s.props.push({ t: 'monument', monument: 'bell', x: TX + 0.5, y: C + 45, z: TZ + 0.5, ry: 0 });
+    // ---- The bishop's palace along the square's west side
+    stoneHall(s, AX - 54, AZ - 52, 17, 34, 12, C, 'e');
+    s.props.push({ t: 'sign', x: AX - 36.5, y: C, z: AZ - 34.5, ry: Math.PI / 2, text: 'The Bishop’s Palace' });
+    // ---- The Builders' Yard, on a terrace cut into the east slope below the drum
+    const YX = AX + 52, YZ = AZ + 40, YB = heightAt(AX + 80, AZ + 40);
+    for (let z = YZ - 30; z <= YZ + 30; z++) for (let x = YX; x <= YX + 60; x++) {
+      const g = heightAt(x, z);
+      for (let y = Math.min(g, YB) - 1; y < YB - 1; y++) O.set(x, y, z, B.Stone);
+      O.set(x, YB - 1, z, hash2(x, z, 1310) < 0.5 ? B.Gravel : B.Path);
+      clearUp(x, z, YB, Math.max(g, YB) + 14);
+      if ((x === YX + 60 || z === YZ - 30 || z === YZ + 30) && g < YB - 1) O.set(x, YB, z, B.StoneBrick);
+    }
+    streets.push([YX, YZ - 30, YX + 60, YZ + 30]);
+    // A ramp up from the yard to the terrace, for the carts and the stone
+    for (let i = 0; i < 12; i++) for (let dz = -2; dz <= 2; dz++) { const x = YX - i, z = YZ + dz, y = YB + Math.round((C - YB) * (i / 11)); for (let yy = Math.min(heightAt(x, z), y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick); O.set(x, y - 1, z, B.Cobble); clearUp(x, z, y, y + 6); }
+    // The tracing floor: a white plaster floor where the masons draw the dome's curves full size, the lines scored in
+    for (let z = YZ - 24; z <= YZ - 8; z++) for (let x = YX + 6; x <= YX + 34; x++) {
+      const r = Math.hypot(x - (YX + 6), z - (YZ - 24));
+      O.set(x, YB - 1, z, Math.abs(r - 22) < 0.6 || Math.abs(r - 14) < 0.6 || (x - YX) % 7 === 6 && z === YZ - 16 ? B.Granite : B.Whitestone);
+    }
+    // Stone waiting in rows to go up: the three marbles and the roof tile, sorted
+    const stock = [B.Whitestone, B.DarkPrismarine, B.RosePlaster, B.TerraOrange];
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
+      const x = YX + 8 + i * 4, z = YZ + 4 + row * 5, n = 1 + Math.floor(hash2(i, row, 1311) * 3);
+      for (let y = YB; y < YB + n; y++) for (let dx = 0; dx < 2; dx++) O.set(x + dx, y, z, stock[row]);
+    }
+    // The sheds: open-sided, stone-built at the back, where the carving is done out of the weather
+    for (let k = 0; k < 3; k++) {
+      const x0 = YX + 38, z0 = YZ - 26 + k * 18;
+      for (let z = z0; z < z0 + 14; z++) for (let x = x0; x < x0 + 18; x++) {
+        if (x === x0 + 17) for (let y = YB; y < YB + 5; y++) O.set(x, y, z, B.StoneBrick);
+        if ((x === x0 || x === x0 + 16) && (z === z0 || z === z0 + 13)) for (let y = YB; y < YB + 5; y++) O.set(x, y, z, B.OakLog);
+      }
+      s.props.push({ t: 'roof', x: x0 + 9, y: YB + 5, z: z0 + 7, len: 19, span: 15, rise: 3, ry: 0, mat: 'red', open: true });
+      s.props.push({ t: 'furn', item: 'bench', x: x0 + 6.5, y: YB, z: z0 + 5.5, ry: 0 }, { t: 'crate', x: x0 + 12.5, y: YB, z: z0 + 9.5, ry: k });
+    }
+    // The great wheel crane: a treadwheel in its frame, the jib out over the stone
+    {
+      const cx = YX + 24, cz = YZ - 2;
+      for (let y = YB; y < YB + 16; y++) O.set(cx, y, cz, B.OakLog);
+      for (let i = 1; i <= 9; i++) O.set(cx + i, YB + 15 + (i > 6 ? 0 : 0), cz, B.OakLog);
+      for (let a = 0; a < Math.PI * 2; a += 0.12) for (const dz of [-2, 2]) O.set(R(cx + Math.cos(a) * 4), R(YB + 5 + Math.sin(a) * 4), cz + dz, B.Planks);
+      for (let dz = -2; dz <= 2; dz++) O.set(cx, YB + 5, cz + dz, B.OakLog);
+      s.props.push({ t: 'rope', x: cx + 9.5, y: YB + 15, z: cz + 0.5, ry: 0, len: 1, h: 10, r: 0.2 });
+    }
+    house(s, YX + 4, YZ + 20, 10, 8, 2, YB, 'red', 'n', { wall: B.Sandstone, role: 'shop', closed: true, signs: false });
+    s.props.push({ t: 'sign', x: YX + 2.5, y: YB, z: YZ + 2.5, ry: Math.PI / 2, text: 'The Works of Saint Ilse\nMasons, carvers and tilers\nThe lodge is open to the trade' });
+    // Stand-ins from far off: the nave, the drum and its ribs, the tower, the baptistery
+    s.impostor.push(
+      { x: AX + 0.5, y: C + 15, z: (NZ0 + NZ1) / 2, w: 31, h: 30, d: NZ1 - NZ0, color: '#e8e2d4' },
+      { x: AX + 0.5, y: C + HD / 2, z: DZ + 0.5, w: 46, h: HD, d: 46, color: '#e8e2d4' },
+      { x: AX + 0.5, y: C + HD + 10, z: DZ + 0.5, w: 34, h: 20, d: 34, color: '#c8623a', cone: true },
+      { x: TX + 0.5, y: C + TH / 2, z: TZ + 0.5, w: 9, h: TH, d: 9, color: '#e8e2d4' },
+      { x: BX + 0.5, y: C + 7, z: BZ + 0.5, w: 19, h: 14, d: 19, color: '#e8e2d4' },
+    );
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
