@@ -3272,6 +3272,47 @@ export function bannerTexture(kind: BannerKind): THREE.CanvasTexture {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
+  if (kind === 'corvo') {
+    // The Corvo of Ambry, bankers: a black crow on gold, three black coins under it, a black edge and a swallowtail
+    x.fillStyle = '#c89a3a'; x.fillRect(0, 0, 64, 128);
+    x.fillStyle = 'rgba(0,0,0,0.12)';
+    for (let i = 0; i < 128; i += 4) x.fillRect(0, i, 64, 1);
+    x.fillStyle = '#1c1a18';
+    x.beginPath(); x.ellipse(30, 44, 13, 8, -0.25, 0, Math.PI * 2); x.fill();                         // the body
+    x.beginPath(); x.arc(42, 33, 6, 0, Math.PI * 2); x.fill();                                          // the head
+    x.beginPath(); x.moveTo(47, 31); x.lineTo(56, 34); x.lineTo(47, 36); x.fill();                      // the beak
+    x.beginPath(); x.moveTo(19, 46); x.lineTo(6, 56); x.lineTo(10, 46); x.lineTo(6, 40); x.fill();      // the tail
+    x.fillRect(27, 50, 2, 9); x.fillRect(33, 50, 2, 9);                                                 // the legs
+    x.fillStyle = '#c89a3a'; x.beginPath(); x.arc(43, 32, 1.4, 0, Math.PI * 2); x.fill();              // its eye
+    x.fillStyle = '#1c1a18';
+    for (const [cx, cy] of [[20, 76], [44, 76], [32, 94]]) { x.beginPath(); x.arc(cx, cy, 7, 0, Math.PI * 2); x.fill(); }
+    x.strokeStyle = '#1c1a18'; x.lineWidth = 3; x.strokeRect(3, 3, 58, 114);
+    x.globalCompositeOperation = 'destination-out';
+    x.beginPath(); x.moveTo(0, 128); x.lineTo(32, 110); x.lineTo(64, 128); x.closePath(); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  if (kind === 'bassa') {
+    // The Bassa of Ambry: red over white, a white tower on the red with square battlements, a red key on the white;
+    // cut square at the foot, the old way
+    x.fillStyle = '#8a2a22'; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#ece6d6'; x.fillRect(0, 64, 64, 64);
+    x.fillStyle = 'rgba(0,0,0,0.1)';
+    for (let i = 0; i < 128; i += 4) x.fillRect(0, i, 64, 1);
+    x.fillStyle = '#ece6d6';
+    x.fillRect(24, 22, 16, 34);                                                                          // the tower
+    for (let k = 0; k < 3; k++) x.fillRect(22 + k * 8, 14, 5, 9);                                       // its merlons
+    x.fillStyle = '#8a2a22'; x.fillRect(30, 44, 4, 12); x.fillRect(30, 30, 4, 5);                       // its door and window
+    x.fillStyle = '#8a2a22';
+    x.beginPath(); x.arc(32, 80, 6, 0, Math.PI * 2); x.fill();                                          // the key's bow
+    x.fillStyle = '#ece6d6'; x.beginPath(); x.arc(32, 80, 2.5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#8a2a22'; x.fillRect(30, 86, 4, 24); x.fillRect(34, 100, 7, 3); x.fillRect(34, 105, 5, 3); // the shank and bit
+    x.strokeStyle = '#c89a3a'; x.lineWidth = 2; x.strokeRect(3, 3, 58, 122);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
   if (kind === 'tally') {
     // A gang's tally: an oxblood rag, frayed, with a stroke chalked for every cart they've taken
     x.fillStyle = '#4a1a16'; x.fillRect(0, 0, 64, 128);
@@ -3359,7 +3400,7 @@ export function bannerTexture(kind: BannerKind): THREE.CanvasTexture {
 }
 
 /** A banner's cloth: a town's, a gang's tally, a company's, or a guild's own ('guild:' and its name). */
-export type BannerKind = 'verandah' | 'hollin' | 'harrow' | 'aldermere' | 'tally' | 'brethren' | 'assembly' | 'company' | `guild:${string}`;
+export type BannerKind = 'verandah' | 'corvo' | 'bassa' | 'hollin' | 'harrow' | 'aldermere' | 'tally' | 'brethren' | 'assembly' | 'company' | `guild:${string}`;
 
 /**
  * A guild hall's roll of honour (data/guildhalls.ts): a dark board in a moulded frame on the wall, len

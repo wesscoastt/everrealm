@@ -1673,6 +1673,7 @@ function* planBody(): Generator<string, Plan> {
       s.props.push({ t: 'sign', x: gt.x + inward[0], y: g, z: gt.z + inward[1], ry: id === 'east' || id === 'west' ? Math.PI / 2 : 0, text: gateText[id] });
     }
     buildAmbryTop(s, squares[0].h);
+    buildAmbryPiazza(s, squares[1].h, (x, z) => streetCells.has(ck(x, z)));
   }
 
   /**
@@ -1895,6 +1896,427 @@ function* planBody(): Generator<string, Plan> {
       { x: TX + 0.5, y: C + TH / 2, z: TZ + 0.5, w: 9, h: TH, d: 9, color: '#e8e2d4' },
       { x: BX + 0.5, y: C + 7, z: BZ + 0.5, w: 19, h: 14, d: 19, color: '#e8e2d4' },
     );
+  }
+
+  /**
+   * Piazza Nova (docs/AMBRY.md): the square the bankers cut on the north slope a century ago. The Corvo palace on its
+   * east side and the Bassa palace on its west face each other across it, as the two families have for three
+   * generations; the Corvo counting house stands at its north-east corner with the city's clock on its tower; the
+   * loggia and the Murra glass shop are on the south side, and the Lisse fountain is in the middle.
+   */
+  function buildAmbryPiazza(s: Site, P: number, isStreet: (x: number, z: number) => boolean) {
+    const q = PIAZZA_NOVA, PX0 = q.x - q.rx, PX1 = q.x + q.rx, PZ0 = q.z - q.rz, PZ1 = q.z + q.rz;
+    const inPiazza = (x: number, z: number) => x >= PX0 && x <= PX1 && z >= PZ0 && z <= PZ1;
+    const oct = (dx: number, dz: number) => Math.max(Math.abs(dx), Math.abs(dz), (Math.abs(dx) + Math.abs(dz)) / Math.SQRT2);
+    // ---- The ground round the square cut and built up to its level: a lane round each building, a stone face where
+    // the slope stands over it, a parapet where it falls away
+    const terr: [number, number, number, number][] = [
+      [AX + 87, AZ - 203, AX + 128, AZ - 147], // the Corvo palace
+      [AX - 48, AZ - 199, AX - 7, AZ - 149], // the Bassa palace
+      [AX + 53, AZ - 239, AX + 89, AZ - 201], // the counting house
+      [AX + 18, AZ - 143, AX + 58, AZ - 129], // the loggia
+      [AX - 24, AZ - 149, AX + 2, AZ - 127], // the glass shop
+    ];
+    const inTerr = (x: number, z: number) => terr.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d);
+    for (const [a, b, c, d] of terr) {
+      for (let z = b; z <= d; z++) for (let x = a; x <= c; x++) {
+        if (inPiazza(x, z) || isStreet(x, z)) continue;
+        const g = heightAt(x, z);
+        for (let y = Math.min(g, P) - 1; y < P - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, P - 1, z, hash2(x, z, 1320) < 0.05 ? B.MossyCobble : (x + 2 * z) % 7 === 0 ? B.Granite : B.Flagstone);
+        clearUp(x, z, P, Math.max(g, P) + 14);
+      }
+      streets.push([a, b, c, d]);
+    }
+    for (const [a, b, c, d] of terr) for (let z = b - 1; z <= d + 1; z++) for (let x = a - 1; x <= c + 1; x++) {
+      if (inTerr(x, z) || inPiazza(x, z) || isStreet(x, z)) continue;
+      if (!(inTerr(x + 1, z) || inTerr(x - 1, z) || inTerr(x, z + 1) || inTerr(x, z - 1))) continue;
+      const g = heightAt(x, z);
+      if (g > P + 1) for (let y = P; y < g; y++) O.set(x, y, z, hash2(x, y, z) < 0.12 ? B.MossyStone : B.StoneBrick);
+      else if (g < P - 1) { for (let y = Math.min(g, P) - 1; y < P; y++) O.set(x, y, z, hash2(x, y, z + 3) < 0.1 ? B.MossyStone : B.StoneBrick); O.set(x, P, z, (x + z) % 2 ? B.Granite : B.Air); }
+    }
+    // The square's own parapet opened where a lane or a street goes on at its level
+    for (let x = PX0; x <= PX1; x++) for (const [z, oz] of [[PZ0, PZ0 - 1], [PZ1, PZ1 + 1]]) if (inTerr(x, oz) || isStreet(x, oz)) O.set(x, P, z, B.Air);
+    for (let z = PZ0; z <= PZ1; z++) for (const [x, ox] of [[PX0, PX0 - 1], [PX1, PX1 + 1]]) if (inTerr(ox, z) || isStreet(ox, z)) O.set(x, P, z, B.Air);
+
+    // ---- The Corvo palace, east side: rough-cut stone to the first floor, dressed stone over it, two-light windows,
+    // and a cornice on top like a lid. A courtyard inside with an arcade round it
+    {
+      const X0 = AX + 90, X1 = AX + 126, Z0 = AZ - 198, Z1 = AZ - 150, DZ = AZ - 174;
+      const cx0 = AX + 102, cx1 = AX + 114, cz0 = AZ - 186, cz1 = AZ - 162;
+      const stone = (u: number, st: number, corner: boolean): number => {
+        if (st < 7) return corner || (u + Math.floor(st / 2) * 2) % 5 === 0 ? B.Granite : B.Cobble; // the rough-cut blocks, staggered
+        if (st === 7 || st === 14) return B.CarvedStone;
+        return corner && st % 2 === 0 ? B.Granite : B.Sandstone;
+      };
+      const window = (u: number, st: number): number | null => {
+        const m = u % 8;
+        if (st >= 3 && st <= 4 && m === 4) return B.Bars;
+        for (const [lo, hi] of [[9, 12], [16, 18]]) {
+          if (st >= lo && st <= hi && (m === 3 || m === 5)) return B.Glass;
+          if (st >= lo && st <= hi && m === 4) return B.Whitestone; // the colonette between the two lights
+          if (st === hi + 1 && m >= 3 && m <= 5) return B.CarvedStone; // the arch over them
+          if (st === lo - 1 && m >= 2 && m <= 6) return B.CarvedStone; // the sill
+        }
+        return null;
+      };
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const court = x > cx0 && x < cx1 && z > cz0 && z < cz1;
+        const rim = !court && x >= cx0 && x <= cx1 && z >= cz0 && z <= cz1;
+        const outer = x === X0 || x === X1 || z === Z0 || z === Z1;
+        const dOut = Math.min(x - X0, X1 - x, z - Z0, Z1 - z), dIn = Math.max(cx0 - x, x - cx1, cz0 - z, z - cz1);
+        O.set(x, P - 1, z, court ? ((x + z) % 2 ? B.Flagstone : B.Granite) : (x % 4 === 0 || z % 4 === 0) ? B.Granite : B.Terrazzo);
+        if (court) continue;
+        if (outer) {
+          const u = x === X0 || x === X1 ? z - Z0 : x - X0, corner = (x === X0 || x === X1) && (z === Z0 || z === Z1);
+          for (let st = 0; st <= 20; st++) {
+            const du = Math.abs(z - DZ);
+            if (x === X0 && ((du <= 2 && st < 5) || (du <= 1 && st === 5))) continue; // the great door
+            if (x === X0 && du <= 2 && st === 6) { O.set(x, P + st, z, B.CarvedStone); continue; }
+            O.set(x, P + st, z, (!corner && window(u, st)) || stone(u, st, corner));
+          }
+          O.set(x, P + 21, z, B.Sandstone);
+        } else if (rim) {
+          // The arcade round the court: columns every four, round arches, the wall over it with plainer windows
+          const uc = x === cx0 || x === cx1 ? z - cz0 : x - cx0;
+          for (let st = 0; st <= 21; st++) {
+            const col = uc % 4 === 0;
+            if (st < 5 && !col) continue;
+            if (st === 5 && uc % 4 === 2) continue;
+            const win = uc % 4 === 2 && ((st >= 9 && st <= 11) || (st >= 16 && st <= 18));
+            O.set(x, P + st, z, win ? B.Glass : st === 4 && col ? B.CarvedStone : st === 7 || st === 14 || st === 21 ? B.CarvedStone : B.Sandstone);
+          }
+        } else {
+          O.set(x, P + 7, z, B.DarkPlanks);
+          O.set(x, P + 14, z, B.DarkPlanks);
+        }
+        // The roof: low-pitched tile over each wing, hidden behind the cornice from the square
+        const d = Math.min(dOut, dIn);
+        if (d >= 1) O.set(x, P + 22 + Math.min(2, (d - 1) >> 1), z, B.TerraOrange);
+      }
+      // The cornice, two blocks out over the street at the top
+      for (let z = Z0 - 2; z <= Z1 + 2; z++) for (let x = X0 - 2; x <= X1 + 2; x++) {
+        const out = Math.max(X0 - x, x - X1, Z0 - z, z - Z1);
+        if (out === 1) { O.set(x, P + 21, z, B.CarvedStone); O.set(x, P + 22, z, B.CarvedStone); }
+        else if (out === 2) O.set(x, P + 22, z, B.CarvedStone);
+        else if (out === 0) O.set(x, P + 22, z, B.CarvedStone);
+      }
+      // The stone bench along the front, where petitioners wait to be let in
+      for (let z = Z0 + 2; z <= Z1 - 2; z++) if (Math.abs(z - DZ) > 3) O.set(X0 - 1, P, z, B.CarvedStone);
+      s.props.push(
+        { t: 'wallLantern', x: X0 - 0.1, y: P + 5, z: DZ - 3.5, ry: Math.PI / 2 }, { t: 'wallLantern', x: X0 - 0.1, y: P + 5, z: DZ + 4.5, ry: Math.PI / 2 },
+        { t: 'banner', x: X0 - 0.35, y: P + 13.6, z: Z0 + 16.5, ry: -Math.PI / 2, kind: 'corvo' }, { t: 'banner', x: X0 - 0.35, y: P + 13.6, z: Z0 + 32.5, ry: -Math.PI / 2, kind: 'corvo' },
+        { t: 'sign', x: X0 - 2.5, y: P, z: DZ + 4.5, ry: Math.PI / 2, text: 'The Corvo Palace\nThe house of the bankers Corvo\nPetitions go to the counting house, not here' },
+        { t: 'wellhead', x: (cx0 + cx1) / 2 + 0.5, y: P, z: (cz0 + cz1) / 2 + 0.5, ry: 0 },
+        { t: 'furn', item: 'chest', x: X1 - 2.5, y: P, z: Z0 + 3.5, ry: Math.PI / 2 }, { t: 'crate', x: X1 - 2.5, y: P, z: Z0 + 6.5, ry: 1 },
+        { t: 'desk', x: X0 + 5.5, y: P, z: Z0 + 4.5, ry: 0 }, { t: 'furn', item: 'letters', x: X0 + 5.5, y: P + 1.02, z: Z0 + 4.5, ry: 0, tint: 2 },
+        { t: 'furn', item: 'bench', x: X0 + 4.5, y: P, z: DZ + 0.5, ry: Math.PI / 2 },
+      );
+      s.impostor.push(
+        { x: (X0 + X1 + 1) / 2, y: P + 11.5, z: (Z0 + Z1 + 1) / 2, w: 41, h: 23, d: 53, color: '#c9a878' },
+        { x: (X0 + X1 + 1) / 2, y: P + 24, z: (Z0 + Z1 + 1) / 2, w: 37, h: 3, d: 49, color: '#c8623a', cone: true },
+      );
+    }
+
+    // ---- The Bassa palace, west side: older, brick on a stone base, square battlements on top, shops let into its
+    // ground floor, and the family tower on the corner over the square
+    {
+      const X0 = AX - 46, X1 = AX - 10, Z0 = AZ - 196, Z1 = AZ - 152, DU = 24;
+      const cx0 = AX - 36, cx1 = AX - 22, cz0 = AZ - 184, cz1 = AZ - 164;
+      const TX0 = X1 - 7, TZ0 = Z0, TH = 42;
+      const brick = (x: number, y: number, z: number, st: number, corner: boolean): number => {
+        if (st < 6) return hash2(x, y, z) < 0.1 ? B.MossyStone : B.StoneBrick;
+        if (st === 6) return B.Sandstone;
+        if (corner && st % 2 === 0) return B.Sandstone;
+        return hash2(x, y, z + 11) < 0.06 ? B.TerraBrown : B.RedBrick;
+      };
+      const window = (u: number, st: number, front: boolean): number | null => {
+        const m = u % 7;
+        if (!front && st >= 3 && st <= 4 && m === 3) return B.Bars;
+        for (const [lo, hi] of [[8, 10], [14, 16]]) {
+          if (st >= lo && st <= hi && m === 3) return B.Glass;
+          if (st >= lo && st <= hi && (m === 2 || m === 4)) return B.Sandstone;
+          if ((st === hi + 1 || st === lo - 1) && m >= 2 && m <= 4) return B.Sandstone;
+        }
+        return null;
+      };
+      const shops = [10, 17, 31, 38];
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const court = x > cx0 && x < cx1 && z > cz0 && z < cz1;
+        const rim = !court && x >= cx0 && x <= cx1 && z >= cz0 && z <= cz1;
+        const outer = x === X0 || x === X1 || z === Z0 || z === Z1;
+        const dOut = Math.min(x - X0, X1 - x, z - Z0, Z1 - z), dIn = Math.max(cx0 - x, x - cx1, cz0 - z, z - cz1);
+        O.set(x, P - 1, z, court ? (hash2(x, z, 1321) < 0.2 ? B.Grass : B.BrickPave) : B.Planks);
+        if (court) continue;
+        if (outer) {
+          const u = x === X0 || x === X1 ? z - Z0 : x - X0, corner = (x === X0 || x === X1) && (z === Z0 || z === Z1), front = x === X1;
+          for (let st = 0; st <= 19; st++) {
+            if (front) {
+              // The door to the court, and the shop arches either side of it
+              if (Math.abs(u - DU) <= 2 && (st < 5 || (st === 5 && Math.abs(u - DU) <= 1))) continue;
+              if (Math.abs(u - DU) <= 2 && st === 6) { O.set(x, P + st, z, B.Sandstone); continue; }
+              const sh = shops.find((c) => Math.abs(u - c) <= 1);
+              if (sh !== undefined && (st < 4 || (st === 4 && u === sh))) continue;
+              if (sh !== undefined && st === 4) { O.set(x, P + st, z, B.Sandstone); continue; }
+            }
+            O.set(x, P + st, z, (!corner && window(u, st, front)) || brick(x, P + st, z, st, corner));
+          }
+          // The battlements: square merlons, two to a gap
+          if (u % 3 !== 2 || corner) { O.set(x, P + 20, z, B.RedBrick); O.set(x, P + 21, z, B.Sandstone); }
+        } else if (rim) {
+          const uc = x === cx0 || x === cx1 ? z - cz0 : x - cx0;
+          for (let st = 0; st <= 19; st++) {
+            if (uc % 6 === 3 && st < 4) continue; // doors off the court
+            const win = uc % 6 === 3 && ((st >= 8 && st <= 10) || (st >= 14 && st <= 16));
+            O.set(x, P + st, z, win ? B.Glass : brick(x, P + st, z, st, false));
+          }
+        } else {
+          O.set(x, P + 6, z, B.Planks);
+          O.set(x, P + 12, z, B.Planks);
+        }
+        const d = Math.min(dOut, dIn);
+        if (d >= 1) O.set(x, P + 19 + Math.min(2, (d - 1) >> 1), z, B.TerraOrange);
+      }
+      // Partitions between the shops and the rooms behind them
+      for (const c of shops) for (const zz of [Z0 + c - 3, Z0 + c + 3]) for (let x = X1 - 6; x < X1; x++) for (let st = 0; st < 6; st++) O.set(x, P + st, zz, B.StoneBrick);
+      for (const c of shops) for (let z = Z0 + c - 2; z <= Z0 + c + 2; z++) for (let st = 0; st < 6; st++) O.set(X1 - 6, P + st, z, B.StoneBrick);
+      // The family tower: plain and tall, slits for windows, a crown of battlements on corbels
+      for (let dz = -1; dz <= 8; dz++) for (let dx = -1; dx <= 8; dx++) {
+        const x = TX0 + dx, z = TZ0 + dz, ring = dx === -1 || dx === 8 || dz === -1 || dz === 8, rimT = !ring && (dx === 0 || dx === 7 || dz === 0 || dz === 7);
+        const corner = (dx === 0 || dx === 7) && (dz === 0 || dz === 7), along = dx === 0 || dx === 7 || dx === -1 || dx === 8 ? dz : dx;
+        if (ring) {
+          if (along % 2 === 0) O.set(x, P + TH - 6, z, B.Sandstone); // the corbels
+          for (let y = P + TH - 5; y <= P + TH - 2; y++) O.set(x, y, z, B.RedBrick);
+          if (along % 3 !== 2) O.set(x, P + TH - 1, z, B.Sandstone);
+          continue;
+        }
+        if (!rimT) { for (let y = P; y < P + TH - 5; y++) O.set(x, y, z, (y - P) % 8 === 7 ? B.Planks : B.Air); O.set(x, P + TH - 5, z, B.Planks); continue; }
+        for (let st = 0; st < TH - 4; st++) {
+          const slit = !corner && (along === 3 || along === 4) && st > 8 && st % 8 === 3;
+          if (slit || (dx === 7 && (dz === 3 || dz === 4) && st < 3)) { O.set(x, P + st, z, B.Air); continue; }
+          O.set(x, P + st, z, brick(x, P + st, z, st, corner));
+        }
+      }
+      s.props.push(
+        { t: 'banner', x: X1 + 1.35, y: P + 12.6, z: Z0 + 14.5, ry: Math.PI / 2, kind: 'bassa' }, { t: 'banner', x: X1 + 1.35, y: P + 12.6, z: Z0 + 35.5, ry: Math.PI / 2, kind: 'bassa' },
+        { t: 'sign', x: X1 + 2.5, y: P, z: Z0 + DU + 4.5, ry: Math.PI / 2, text: 'The Bassa Palace\nThe Bassa held this side of the hill before there was a square\nThe shops below are theirs as well' },
+        { t: 'wellhead', x: (cx0 + cx1) / 2 + 0.5, y: P, z: (cz0 + cz1) / 2 + 0.5, ry: 0 },
+        { t: 'furn', item: 'bench', x: cx0 + 2.5, y: P, z: cz0 + 3.5, ry: 0 },
+      );
+      // The shops: a cobbler, a spice seller, a cutler and a bookbinder, each with its awning and counter
+      const tones = ['#7a3a2a', '#c08a2a', '#3a5a4a', '#5a3a6a'];
+      shops.forEach((c, i) => {
+        s.props.push({ t: 'awning', x: X1 + 1, y: P + 4.2, z: Z0 + c + 0.5, ry: Math.PI / 2, color: tones[i], len: 3.2 });
+        s.props.push({ t: 'furn', item: 'counter', x: X1 - 1.6, y: P, z: Z0 + c + 0.5, ry: Math.PI / 2 });
+        s.props.push({ t: 'furn', item: i % 2 ? 'shelves' : 'crocks', x: X1 - 5.2, y: P, z: Z0 + c + 0.5, ry: Math.PI / 2 });
+      });
+      s.impostor.push(
+        { x: (X0 + X1 + 1) / 2, y: P + 10.5, z: (Z0 + Z1 + 1) / 2, w: 37, h: 21, d: 45, color: '#9a4a36' },
+        { x: TX0 + 4, y: P + TH / 2, z: TZ0 + 4, w: 10, h: TH, d: 10, color: '#9a4a36' },
+      );
+    }
+
+    // ---- The Corvo counting house, at the square's north-east corner: the bank. Rough granite to the top of its banking
+    // hall, two floors of counting rooms over it, and the clock tower on its corner that tells the whole city the
+    // hour. The ground falls away behind it, and the plinth it stands on holds the strongrooms
+    {
+      const X0 = AX + 56, X1 = AX + 86, Z0 = AZ - 236, Z1 = AZ - 204, DX = AX + 77;
+      const TX0 = X0, TX1 = X0 + 11, TZ0 = Z1 - 11, TZ1 = Z1, TH = 50;
+      const inTower = (x: number, z: number) => x >= TX0 && x <= TX1 && z >= TZ0 && z <= TZ1;
+      const stone = (u: number, st: number, corner: boolean): number => {
+        if (st < 10) return corner || (u + Math.floor(st / 2) * 3) % 6 === 0 ? B.Stone : B.Granite; // big granite blocks, the joints dark
+        if (st === 10 || st === 16 || st === 22) return B.CarvedStone;
+        return corner && st % 2 ? B.Granite : B.Sandstone;
+      };
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const outer = x === X0 || x === X1 || z === Z0 || z === Z1, corner = (x === X0 || x === X1) && (z === Z0 || z === Z1);
+        const border = x === X0 + 1 || x === X1 - 1 || z === Z0 + 1 || z === Z1 - 1;
+        O.set(x, P - 1, z, border ? B.Granite : (x - X0) % 6 === 3 && (z - Z0) % 6 === 3 ? B.Brass : B.Terrazzo);
+        if (inTower(x, z)) continue;
+        if (outer) {
+          const u = x === X0 || x === X1 ? z - Z0 : x - X0, m = u % 6;
+          for (let st = 0; st <= 22; st++) {
+            if (z === Z1 && Math.abs(x - DX) <= 1 && st < 6) continue; // the door
+            if (z === Z1 && Math.abs(x - DX) <= 2 && st === 6) { O.set(x, P + st, z, B.CarvedStone); continue; }
+            let id = stone(u, st, corner);
+            if (!corner) {
+              if (m === 3 && st >= 2 && st <= 7) id = B.Bars; // the hall's tall windows, barred
+              else if (m === 3 && st === 8) id = B.CarvedStone;
+              else if (m === 3 && ((st >= 12 && st <= 14) || (st >= 18 && st <= 20))) id = B.Glass;
+            }
+            O.set(x, P + st, z, id);
+          }
+        } else {
+          // The banking hall's coffered ceiling, the floor of counting rooms over it
+          O.set(x, P + 10, z, (x - X0) % 4 === 0 || (z - Z0) % 4 === 0 ? B.Planks : B.DarkPlanks);
+          O.set(x, P + 16, z, B.Planks);
+        }
+        const d = Math.min(x - X0, X1 - x, z - Z0, Z1 - z);
+        if (d >= 1) O.set(x, P + 23 + Math.min(3, (d - 1) >> 1), z, B.TerraOrange);
+      }
+      // The counter across the hall: a stone front, a brass grille over it with a wicket every four, the clerks behind
+      const CZ = AZ - 218;
+      for (let x = TX1 + 1; x < X1 - 1; x++) { O.set(x, P, CZ, B.CarvedStone); O.set(x, P + 1, CZ, (x - TX1) % 4 === 2 ? B.Air : B.Bars); }
+      // The wall between the hall and the ledger room behind the tower, a door through it
+      for (let z = Z0 + 1; z < TZ0; z++) for (let st = 0; st < 10; st++) if (!(Math.abs(z - (AZ - 226)) <= 1 && st < 4)) O.set(TX1, P + st, z, B.Sandstone);
+      // The strongroom door in the hall's back wall, in its granite frame
+      for (let x = DX - 2; x <= DX + 2; x++) for (let st = 0; st <= 4; st++) O.set(x, P + st, Z0, Math.abs(x - DX) === 2 || st === 4 ? B.CarvedStone : B.Granite);
+      // The tower: the same granite to the hall's height, dressed stone over it, the clock on two faces, a crown of
+      // battlements on corbels, and an open lantern on top
+      const CY = P + 33;
+      const clock = (u: number, st: number): number | null => {
+        const du = u - 5.5, dv = P + st - CY, r = Math.hypot(du, dv);
+        if (r > 5.3) return null;
+        if (r > 4.6) return B.DarkPrismarine;
+        const a = Math.atan2(dv, du);
+        if (r > 3.7 && Math.abs(((a / (Math.PI / 2)) % 1 + 1) % 1 - 0.5) > 0.4) return B.DarkPrismarine; // twelve, three, six and nine
+        if (r < 0.8) return B.Brass;
+        // The hands: ten to three, as it has said since the works were last cleaned
+        const onHand = (ang: number, len: number) => r <= len && Math.abs(Math.sin(a - ang)) * r < 0.62 && Math.cos(a - ang) > 0;
+        if (onHand(0, 2.9) || onHand((Math.PI * 5) / 6, 4.1)) return B.DarkPrismarine;
+        return B.Whitestone;
+      };
+      for (let dz = -1; dz <= 12; dz++) for (let dx = -1; dx <= 12; dx++) {
+        const x = TX0 + dx, z = TZ0 + dz, ring = dx === -1 || dx === 12 || dz === -1 || dz === 12;
+        const rimT = !ring && (dx === 0 || dx === 11 || dz === 0 || dz === 11), corner = (dx === 0 || dx === 11) && (dz === 0 || dz === 11);
+        const along = dx === -1 || dx === 0 || dx === 11 || dx === 12 ? dz : dx;
+        if (ring) {
+          if (along % 2 === 0) O.set(x, P + TH - 7, z, B.CarvedStone);
+          O.set(x, P + TH - 6, z, B.Sandstone);
+          for (let y = P + TH - 5; y <= P + TH - 2; y++) O.set(x, y, z, (y - P) % 2 ? B.Sandstone : B.Granite);
+          if (along % 3 !== 2) O.set(x, P + TH - 1, z, B.Sandstone);
+          continue;
+        }
+        if (!rimT) {
+          for (let y = P; y < P + TH - 6; y++) O.set(x, y, z, y > P + 10 && (y - P) % 12 === 0 ? B.Planks : B.Air);
+          O.set(x, P + TH - 6, z, B.Planks);
+          continue;
+        }
+        const face = dz === 11 ? 's' : dx === 0 ? 'w' : '';
+        for (let st = 0; st < TH - 6; st++) {
+          if (dx === 11 && (dz === 5 || dz === 6) && st < 4) { O.set(x, P + st, z, B.Air); continue; } // the door from the hall
+          let id = st < 10 ? stone(along, st, corner) : st % 12 === 10 ? B.CarvedStone : corner && st % 2 ? B.Granite : B.Sandstone;
+          if (!corner && face) { const c = clock(face === 's' ? dx : dz, st); if (c !== null) id = c; }
+          if (!corner && st > 12 && st < 26 && st % 8 === 4 && (along === 5 || along === 6)) id = B.Glass;
+          O.set(x, P + st, z, id);
+        }
+      }
+      // The lantern on top: four piers, open between, a pyramid of tile, a gilded finial
+      for (let dz = 3; dz <= 8; dz++) for (let dx = 3; dx <= 8; dx++) {
+        const x = TX0 + dx, z = TZ0 + dz, pier = (dx === 3 || dx === 8) && (dz === 3 || dz === 8);
+        if (pier) for (let y = P + TH - 5; y <= P + TH + 1; y++) O.set(x, y, z, B.Whitestone);
+        if (dx === 3 || dx === 8 || dz === 3 || dz === 8) O.set(x, P + TH + 2, z, B.CarvedStone);
+      }
+      for (let k = 0; k < 3; k++) for (let dz = 3 + k; dz <= 8 - k; dz++) for (let dx = 3 + k; dx <= 8 - k; dx++) if (k === 2 || dx === 3 + k || dx === 8 - k || dz === 3 + k || dz === 8 - k) O.set(TX0 + dx, P + TH + 3 + k, TZ0 + dz, B.TerraOrange);
+      O.set(TX0 + 5, P + TH + 6, TZ0 + 5, B.Brass);
+      s.props.push(
+        { t: 'glow', x: TX0 + 6, y: CY + 0.5, z: TZ1 + 1.2, r: 3.2, color: '#fff2c8' }, { t: 'glow', x: TX0 - 0.2, y: CY + 0.5, z: TZ0 + 6, r: 3.2, color: '#fff2c8' },
+        { t: 'banner', x: DX - 4.5, y: P + 15.6, z: Z1 + 1.35, ry: 0, kind: 'corvo' }, { t: 'banner', x: DX + 5.5, y: P + 15.6, z: Z1 + 1.35, ry: 0, kind: 'corvo' },
+        { t: 'wallLantern', x: DX - 2.5, y: P + 5, z: Z1 + 1.1, ry: 0 }, { t: 'wallLantern', x: DX + 3.5, y: P + 5, z: Z1 + 1.1, ry: 0 },
+        { t: 'sign', x: DX + 4.5, y: P, z: Z1 + 2.5, ry: 0, text: 'The Corvo Bank\nDeposits, bills of exchange and letters of credit\nThe strongrooms are under the Hill, by appointment' },
+        { t: 'furn', item: 'vault', x: DX + 0.5, y: P, z: Z0 + 1.25, ry: 0 },
+        { t: 'furn', item: 'strongbox', x: DX - 3.5, y: P, z: Z0 + 2.5, ry: 0 }, { t: 'furn', item: 'strongbox', x: DX + 4.5, y: P, z: Z0 + 2.5, ry: 0 },
+      );
+      for (const x of [TX1 + 3, TX1 + 7, TX1 + 11, TX1 + 15]) s.props.push({ t: 'desk', x: x + 0.5, y: P, z: CZ - 2.5, ry: 0 }, { t: 'furn', item: 'chair', x: x + 0.5, y: P, z: CZ - 4.2, ry: 0 });
+      for (let z = Z0 + 3; z < TZ0 - 2; z += 4) s.props.push({ t: 'furn', item: 'shelves', x: X0 + 1.6, y: P, z: z + 0.5, ry: Math.PI / 2 }, { t: 'desk', x: X0 + 6.5, y: P, z: z + 0.5, ry: Math.PI / 2 });
+      for (const [gx, gz] of [[DX - 5, AZ - 211], [DX + 5, AZ - 211], [DX, AZ - 226]]) s.props.push({ t: 'glow', x: gx + 0.5, y: P + 8, z: gz + 0.5, r: 3, color: '#ffd8a0' });
+      // Air holes for the strongrooms, barred, in the plinth's back face
+      for (const x of [AX + 62, AX + 70, AX + 78]) O.set(x, P - 5, AZ - 240, B.Bars);
+      s.impostor.push(
+        { x: (X0 + X1 + 1) / 2, y: P + 11.5, z: (Z0 + Z1 + 1) / 2, w: 31, h: 23, d: 33, color: '#b8a080' },
+        { x: TX0 + 6, y: P + TH / 2, z: TZ0 + 6, w: 12, h: TH, d: 12, color: '#c9a878' },
+        { x: TX0 + 6, y: P + TH + 3, z: TZ0 + 6, w: 6, h: 6, d: 6, color: '#c8623a', cone: true },
+      );
+    }
+
+    // ---- The loggia on the south side: three great arches open to the square, a floor of the cathedral's marbles,
+    // a balustrade round its roof. The city reads its new laws out from here
+    {
+      const X0 = AX + 22, X1 = AX + 54, Z0 = AZ - 142, Z1 = AZ - 132, F = P + 1;
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const ox = x - X0, oz = z - Z0, pier = ox % 10 <= 2, mid = Math.floor(ox / 10) * 10 + 6;
+        O.set(x, P, z, (x + z) % 2 ? B.Whitestone : B.DarkPrismarine);
+        clearUp(x, z, F, F + 16);
+        const front = z === Z0, back = z === Z1, side = x === X0 || x === X1;
+        for (let y = F; y <= F + 12; y++) {
+          let solid = false;
+          if (front) solid = pier || y - F >= 7 + Math.sqrt(Math.max(0, 3.6 * 3.6 - (ox - mid) * (ox - mid)));
+          else if (side) solid = oz <= 2 || oz >= 8 || y - F >= 6 + Math.sqrt(Math.max(0, 2.6 * 2.6 - (oz - 5) * (oz - 5)));
+          else if (back) solid = true;
+          else solid = y === F + 12;
+          if (!solid) continue;
+          const st = y - F;
+          const ring = front ? !pier && y - F < 8.2 + Math.sqrt(Math.max(0, 3.6 * 3.6 - (ox - mid) * (ox - mid))) : side && !(oz <= 2 || oz >= 8) && y - F < 7.2 + Math.sqrt(Math.max(0, 2.6 * 2.6 - (oz - 5) * (oz - 5)));
+          const pierCell = (front && pier) || (side && (oz <= 2 || oz >= 8));
+          O.set(x, y, z, st === 12 ? B.Whitestone : st === 11 ? B.CarvedStone : back ? (ox % 10 === 6 && st >= 2 && st <= 6 ? B.CarvedStone : st === 0 ? B.Granite : B.OchrePlaster)
+            : ring ? B.DarkPrismarine : pierCell && st === 0 ? B.Granite : pierCell && st === 6 ? B.CarvedStone : pierCell ? B.Whitestone : B.Sandstone);
+        }
+        if (front || back || side) O.set(x, F + 13, z, (x + z) % 2 ? B.Whitestone : B.Air);
+      }
+      s.props.push(
+        { t: 'statue', x: AX + 38.5, y: F, z: Z1 - 2.5, ry: 0 },
+        { t: 'furn', item: 'bench', x: AX + 27.5, y: F, z: Z1 - 1.5, ry: 0 }, { t: 'furn', item: 'bench', x: AX + 49.5, y: F, z: Z1 - 1.5, ry: 0 },
+        { t: 'sign', x: AX + 33.5, y: P, z: Z0 - 1.5, ry: 0, text: 'The Loggia\nThe city reads its new laws out from here\nWhen it rains, the market moves in' },
+      );
+      s.impostor.push({ x: (X0 + X1 + 1) / 2, y: F + 6.5, z: (Z0 + Z1 + 1) / 2, w: 33, h: 13, d: 11, color: '#d4b888' });
+    }
+
+    // ---- The Murra glass shop beside the street up: a front of glass on a stone base, a plastered floor over it,
+    // shelves of glass inside catching the light
+    {
+      const X0 = AX - 20, X1 = AX - 4, Z0 = AZ - 141, Z1 = AZ - 131, DXs = AX - 12;
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const outer = x === X0 || x === X1 || z === Z0 || z === Z1, u = x - X0;
+        O.set(x, P - 1, z, (x + z) % 2 ? B.Terrazzo : B.Whitestone);
+        if (!outer) { O.set(x, P + 6, z, B.Planks); continue; }
+        for (let st = 0; st <= 11; st++) {
+          let id: number = st < 6 ? B.Sandstone : st === 6 ? B.CarvedStone : B.OchrePlaster;
+          if (z === Z0) {
+            if (x === DXs && st < 4) continue; // the door
+            if (st >= 1 && st <= 4 && ((u >= 2 && u <= 6) || (u >= 10 && u <= 14)) && u !== 4 && u !== 12) id = B.Glass; // the shop windows
+          }
+          if (st >= 8 && st <= 9 && (z === Z0 || z === Z1 ? u % 4 === 2 : (z - Z0) % 4 === 1)) id = B.Glass;
+          O.set(x, P + st, z, id);
+        }
+      }
+      s.props.push(
+        { t: 'roof', x: (X0 + X1 + 1) / 2, y: P + 12, z: (Z0 + Z1 + 1) / 2, len: 18, span: 13, rise: 3, ry: 0, mat: 'red' },
+        { t: 'awning', x: X0 + 4.5, y: P + 5.2, z: Z0, ry: Math.PI, color: '#2f6f66', len: 5 }, { t: 'awning', x: X0 + 12.5, y: P + 5.2, z: Z0, ry: Math.PI, color: '#2f6f66', len: 5 },
+        { t: 'sign', x: DXs + 2.5, y: P, z: Z0 - 1.5, ry: 0, text: 'Murra\nGlass from the furnaces on Murra Key\nLook all you like. Break it and it’s yours.' },
+        { t: 'furn', item: 'counter', x: DXs + 0.5, y: P, z: Z1 - 3.5, ry: 0 }, { t: 'furn', item: 'cup', x: DXs + 0.2, y: P + 1.05, z: Z1 - 3.5, ry: 0 },
+        { t: 'furn', item: 'shelves', x: X0 + 1.6, y: P, z: Z0 + 4.5, ry: Math.PI / 2 }, { t: 'furn', item: 'shelves', x: X0 + 1.6, y: P, z: Z0 + 7.5, ry: Math.PI / 2 },
+        { t: 'furn', item: 'shelves', x: X1 - 0.6, y: P, z: Z0 + 4.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'shelves', x: X1 - 0.6, y: P, z: Z0 + 7.5, ry: -Math.PI / 2 },
+        { t: 'glow', x: X0 + 2.5, y: P + 2, z: Z0 + 6, r: 1.6, color: '#70c8d8' }, { t: 'glow', x: X1 - 1.5, y: P + 2, z: Z0 + 6, r: 1.6, color: '#e0a040' },
+        { t: 'glow', x: X0 + 4.5, y: P + 2.5, z: Z0 + 1.5, r: 1.4, color: '#b060c0' }, { t: 'glow', x: X0 + 12.5, y: P + 2.5, z: Z0 + 1.5, r: 1.4, color: '#60b070' },
+      );
+      s.impostor.push({ x: (X0 + X1 + 1) / 2, y: P + 7, z: (Z0 + Z1 + 1) / 2, w: 17, h: 14, d: 11, color: '#d8a860' });
+    }
+
+    // ---- The Lisse fountain in the middle of the square: an eight-sided basin to sit on the edge of, a bowl held up
+    // on a column, the water falling from it in four
+    {
+      const FX = AX + 50, FZ = AZ - 172;
+      for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
+        const d = oct(dx, dz), x = FX + dx, z = FZ + dz;
+        if (d > 6.5) continue;
+        if (d > 5.5) { O.set(x, P, z, B.Whitestone); O.set(x, P - 1, z, B.Granite); continue; }
+        O.set(x, P - 1, z, B.Whitestone);
+        if (d > 1.5) O.set(x, P, z, B.Water);
+        else for (let y = P; y <= P + 2; y++) O.set(x, y, z, y === P + 2 ? B.CarvedStone : B.Whitestone);
+        if (d < 0.5) for (let y = P + 3; y <= P + 5; y++) O.set(x, y, z, B.Whitestone);
+        if (d >= 0.5 && d <= 2.5) O.set(x, P + 5, z, B.Whitestone);
+        if (d > 2 && d <= 2.5) O.set(x, P + 6, z, B.CarvedStone);
+        if (d >= 0.5 && d <= 2) O.set(x, P + 6, z, B.Water);
+        if (d < 0.5) { O.set(x, P + 6, z, B.CarvedStone); O.set(x, P + 7, z, B.CarvedStone); O.set(x, P + 8, z, B.Brass); }
+      }
+      for (const [ox, oz, ry] of [[3.1, 0, Math.PI / 2], [-2.1, 0, Math.PI / 2], [0, 3.1, 0], [0, -2.1, 0]] as const) s.props.push({ t: 'falls', x: FX + 0.5 + ox, y: P + 6.9, z: FZ + 0.5 + oz, h: 6, len: 1, ry });
+      s.props.push({ t: 'sign', x: FX + 0.5, y: P, z: FZ + 8.5, ry: 0, text: 'The Lisse Fountain\nPiped down from the springs over the Top\nThe water is good. The coins in it belong to the city.' });
+    }
+    // Lamps round the square
+    for (const [lx, lz] of [[PX0 + 2, PZ0 + 2], [PX0 + 30, PZ0 + 2], [PX0 + 62, PZ0 + 2], [PX1 - 2, PZ0 + 2], [PX0 + 2, PZ1 - 2], [PX0 + 30, PZ1 - 2], [PX0 + 62, PZ1 - 2], [PX1 - 2, PZ1 - 2]]) {
+      if (isStreet(lx, lz)) continue;
+      s.props.push({ t: 'lantern', x: lx + 0.5, y: P, z: lz + 0.5, ry: 0 });
+    }
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
