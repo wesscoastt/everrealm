@@ -1673,6 +1673,7 @@ function* planBody(): Generator<string, Plan> {
       s.props.push({ t: 'sign', x: gt.x + inward[0], y: g, z: gt.z + inward[1], ry: id === 'east' || id === 'west' ? Math.PI / 2 : 0, text: gateText[id] });
     }
     buildAmbryTop(s, squares[0].h);
+    buildAmbryUniversity(s, (x, z) => streetCells.has(ck(x, z)));
     buildAmbryPiazza(s, squares[1].h, (x, z) => streetCells.has(ck(x, z)));
   }
 
@@ -2316,6 +2317,297 @@ function* planBody(): Generator<string, Plan> {
     for (const [lx, lz] of [[PX0 + 2, PZ0 + 2], [PX0 + 30, PZ0 + 2], [PX0 + 62, PZ0 + 2], [PX1 - 2, PZ0 + 2], [PX0 + 2, PZ1 - 2], [PX0 + 30, PZ1 - 2], [PX0 + 62, PZ1 - 2], [PX1 - 2, PZ1 - 2]]) {
       if (isStreet(lx, lz)) continue;
       s.props.push({ t: 'lantern', x: lx + 0.5, y: P, z: lz + 0.5, ry: 0 });
+    }
+  }
+
+  /**
+   * The University of Ambry (docs/AMBRY.md), on the west slope south of Sallow Street: the college round its
+   * cloister, two storeys of arcade; the gate tower on the street; the library tower at the north-east corner; the
+   * anatomy theatre behind it, round, lit from a hole in its roof; the students' lodgings across the street, and the
+   * Ox on the corner, where the arguments go on after the lectures stop.
+   */
+  function buildAmbryUniversity(s: Site, isStreet: (x: number, z: number) => boolean) {
+    // A piece of ground cut and built to one level: stone faces where the slope stands over it, a wall where it falls
+    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => {
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        if (isStreet(x, z)) continue;
+        const g = heightAt(x, z);
+        for (let y = Math.min(g, h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, h - 1, z, floor(x, z));
+        clearUp(x, z, h, Math.max(g, h) + 14);
+      }
+      for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+        if ((x >= x0 && x <= x1 && z >= z0 && z <= z1) || isStreet(x, z)) continue;
+        const g = heightAt(x, z);
+        if (g > h + 1) for (let y = h; y < g; y++) O.set(x, y, z, hash2(x, y, z) < 0.12 ? B.MossyStone : B.StoneBrick);
+        else if (g < h - 1) { for (let y = g - 1; y < h; y++) O.set(x, y, z, B.StoneBrick); if ((x + z) % 2) O.set(x, h, z, B.StoneBrick); }
+      }
+      streets.push([x0, z0, x1, z1]);
+    };
+    const flags = (x: number, z: number) => hash2(x, z, 1330) < 0.05 ? B.MossyCobble : (x + z) % 6 === 0 ? B.Granite : B.Flagstone;
+
+    // ---- The college: four ranges round the cloister. Grey stone below, warm plaster above, a red tile roof
+    const X0 = AX - 188, X1 = AX - 124, Z0 = AZ + 18, Z1 = AZ + 74;
+    const cx0 = X0 + 12, cx1 = X1 - 12, cz0 = Z0 + 12, cz1 = Z1 - 12;
+    const U = heightAt(AX - 156, AZ + 46), GX = AX - 156;
+    level(X0 - 3, Z0 - 3, X1 + 3, Z1 + 3, U, flags);
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+      const court = x > cx0 && x < cx1 && z > cz0 && z < cz1;
+      const rim = !court && x >= cx0 && x <= cx1 && z >= cz0 && z <= cz1;
+      const outer = x === X0 || x === X1 || z === Z0 || z === Z1;
+      const dOut = Math.min(x - X0, X1 - x, z - Z0, Z1 - z), dIn = Math.max(cx0 - x, x - cx1, cz0 - z, z - cz1);
+      if (court) {
+        // The garth: grass quartered by two paths, the old plane tree where they cross
+        O.set(x, U - 1, z, Math.abs(x - GX) <= 1 || Math.abs(z - (cz0 + cz1) / 2) <= 1 ? B.Path : hash2(x, z, 1331) < 0.15 ? B.FlowerGrass : B.Grass);
+        continue;
+      }
+      O.set(x, U - 1, z, dIn <= 3 && dIn >= 1 ? ((x + z) % 2 ? B.Flagstone : B.Granite) : B.Planks);
+      if (outer) {
+        const u = x === X0 || x === X1 ? z - Z0 : x - X0, corner = (x === X0 || x === X1) && (z === Z0 || z === Z1), m = u % 6;
+        for (let st = 0; st <= 13; st++) {
+          // The gate from Sallow Street, and the door at the back to the theatre
+          if (z === Z0 && Math.abs(x - GX) <= 1 && st < 5) continue;
+          if (z === Z1 && Math.abs(x - GX) <= 1 && st < 4) continue;
+          let id: number = st < 6 ? (corner || st === 0 ? B.Granite : B.StoneBrick) : st === 6 ? B.CarvedStone : corner ? B.Sandstone : B.PeachPlaster;
+          if (!corner && m === 3 && st >= 2 && st <= 4) id = B.Glass;
+          if (!corner && m === 3 && st >= 8 && st <= 11) id = B.Glass;
+          if (!corner && (m === 2 || m === 4) && st >= 8 && st <= 11) id = B.Sandstone; // the window's dressed frame
+          if (!corner && m >= 2 && m <= 4 && (st === 7 || st === 12)) id = B.Sandstone;
+          if (st === 13) id = B.Timber; // the eaves board
+          O.set(x, U + st, z, id);
+        }
+      } else if (rim) {
+        // The cloister: arches round the garth below, an open gallery on slim columns above
+        const uc = x === cx0 || x === cx1 ? z - cz0 : x - cx0, col = uc % 4 === 0;
+        for (let st = 0; st <= 13; st++) {
+          if (st < 4 && !col) continue;
+          if (st === 4 && uc % 4 === 2) continue;
+          if (st >= 8 && st <= 11 && !col) continue;
+          O.set(x, U + st, z, st === 7 ? (col || uc % 2 === 0 ? B.Sandstone : B.Air) : st === 6 || st === 12 ? B.CarvedStone : st === 13 ? B.Timber : col ? B.Sandstone : B.PeachPlaster);
+        }
+      } else {
+        O.set(x, U + 6, z, B.Planks);
+        if (dIn === 1 || dIn === 2 || dIn === 3) { /* the walks behind the arcade stay open up to the gallery floor */ }
+      }
+      const d = Math.min(dOut, dIn);
+      if (d >= 1) O.set(x, U + 13 + Math.min(4, Math.ceil(d / 2)), z, B.TerraOrange);
+    }
+    // Walls between the cloister walk and the rooms behind it, with a door into each
+    for (let z = Z0 + 1; z < Z1; z++) for (let x = X0 + 1; x < X1; x++) {
+      const dIn = Math.max(cx0 - x, x - cx1, cz0 - z, z - cz1);
+      if (dIn !== 4) continue;
+      const along = Math.abs(x - GX) + Math.abs(z - (cz0 + cz1) / 2);
+      for (let st = 0; st < 6; st++) if (!(st < 3 && Math.round(along) % 9 === 0)) O.set(x, U + st, z, B.PeachPlaster);
+    }
+    // The gate passage through the north range
+    for (let z = Z0; z < cz0 - 3; z++) for (let x = GX - 1; x <= GX + 1; x++) for (let st = 0; st < 5; st++) O.set(x, U + st, z, B.Air);
+    for (let z = Z0; z < cz0 - 3; z++) for (const x of [GX - 2, GX + 2]) for (let st = 0; st < 6; st++) O.set(x, U + st, z, B.StoneBrick);
+    // The plane tree in the garth: a thick old trunk and a wide crown that shades half the cloister
+    {
+      const tx = GX, tz = Math.round((cz0 + cz1) / 2);
+      for (let y = U; y < U + 9; y++) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) O.set(tx + dx, y, tz + dz, B.OakLog);
+      for (let dz = -7; dz <= 8; dz++) for (let dx = -7; dx <= 8; dx++) for (let dy = 0; dy <= 5; dy++) {
+        const r = Math.hypot(dx - 0.5, (dy - 2) * 1.6, dz - 0.5);
+        if (r < 6.8 - hash2(dx + tx, dy, dz + tz) * 1.4) O.set(tx + dx, U + 8 + dy, tz + dz, B.OakLeaves);
+      }
+    }
+    // The gate tower over the passage: taller than the ranges, its own small roof, the arms of the University
+    {
+      const tx0 = GX - 4, tx1 = GX + 4, tz0 = Z0 - 1, tz1 = Z0 + 6, TT = U + 24;
+      for (let z = tz0; z <= tz1; z++) for (let x = tx0; x <= tx1; x++) {
+        const rimT = x === tx0 || x === tx1 || z === tz0 || z === tz1, corner = (x === tx0 || x === tx1) && (z === tz0 || z === tz1);
+        if (z === tz0) O.set(x, U - 1, z, B.Granite);
+        if (!rimT) { O.set(x, U + 13, z, B.Planks); O.set(x, U + 19, z, B.Planks); continue; }
+        for (let y = U; y < TT; y++) {
+          const st = y - U;
+          if (Math.abs(x - GX) <= 1 && st < 5 && (z === tz0 || z === tz1)) continue;
+          if (Math.abs(x - GX) <= 1 && st < 6 && (x === tx0 || x === tx1)) continue;
+          let id: number = corner ? B.Sandstone : st < 6 ? B.StoneBrick : B.Sandstone;
+          if (st === 5 && Math.abs(x - GX) <= 2 && (z === tz0 || z === tz1)) id = B.CarvedStone;
+          if (!corner && x === GX && st >= 15 && st <= 18 && (z === tz0 || z === tz1)) id = B.Glass;
+          if (st === 13 || st === 23) id = B.CarvedStone;
+          O.set(x, y, z, id);
+        }
+      }
+      for (let k = 0; k < 5; k++) for (let z = tz0 - 1 + k; z <= tz1 + 1 - k; z++) for (let x = tx0 - 1 + k; x <= tx1 + 1 - k; x++) if (k === 4 || x === tx0 - 1 + k || x === tx1 + 1 - k || z === tz0 - 1 + k || z === tz1 + 1 - k) O.set(x, TT + k, z, B.TerraOrange);
+      s.props.push(
+        { t: 'banner', x: GX - 2.5, y: U + 12.4, z: tz0 - 0.35, ry: Math.PI, kind: 'guild:University of Ambry' }, { t: 'banner', x: GX + 3.5, y: U + 12.4, z: tz0 - 0.35, ry: Math.PI, kind: 'guild:University of Ambry' },
+        { t: 'sign', x: GX + 4.5, y: U, z: tz0 - 1.5, ry: 0, text: 'The University of Ambry\nFounded by the bishops, argued over ever since\nVisitors keep to the cloister' },
+        { t: 'wallLantern', x: GX - 1.5, y: U + 4, z: tz0 - 0.1, ry: 0 }, { t: 'wallLantern', x: GX + 2.5, y: U + 4, z: tz0 - 0.1, ry: 0 },
+      );
+      s.impostor.push({ x: GX + 0.5, y: U + 13, z: (tz0 + tz1 + 1) / 2, w: 9, h: 26, d: 8, color: '#c9a878' });
+    }
+    // The steps up from Sallow Street to the gate
+    {
+      let gz = Z0 - 4;
+      while (gz > Z0 - 14 && !isStreet(GX, gz)) gz--;
+      const from = heightAt(GX, gz), n = Z0 - 4 - gz;
+      for (let i = 1; i <= n; i++) for (let x = GX - 2; x <= GX + 2; x++) {
+        const z = gz + i, y = Math.round(from + ((U - from) * i) / Math.max(1, n));
+        for (let yy = Math.min(heightAt(x, z), y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
+        O.set(x, y - 1, z, Math.abs(x - GX) === 2 ? B.Granite : B.Flagstone);
+        clearUp(x, z, y, y + 8);
+      }
+    }
+    // The library tower at the north-east corner: tall, a long window to every floor, books from floor to ceiling,
+    // and an open loggia on top where the readers go to rest their eyes
+    {
+      const lx0 = X1 - 8, lx1 = X1, lz0 = Z0, lz1 = Z0 + 8, LT = U + 34;
+      for (let z = lz0; z <= lz1; z++) for (let x = lx0; x <= lx1; x++) {
+        const rimT = x === lx0 || x === lx1 || z === lz0 || z === lz1, corner = (x === lx0 || x === lx1) && (z === lz0 || z === lz1);
+        const inner = !rimT && (x === lx0 + 1 || x === lx1 - 1 || z === lz0 + 1 || z === lz1 - 1);
+        O.set(x, U - 1, z, B.Planks);
+        for (let y = U; y < LT; y++) {
+          const st = y - U;
+          if (!rimT) {
+            O.set(x, y, z, st % 7 === 6 ? B.Planks : inner && st % 7 < 5 && !(x === lx0 + 1 && Math.abs(z - (lz0 + 4)) <= 1 && st < 3) ? B.Bookshelf : B.Air);
+            continue;
+          }
+          let id: number = corner ? B.Sandstone : st === 0 ? B.Granite : st % 7 === 6 ? B.CarvedStone : B.Sandstone;
+          if (!corner && (x === lx0 + 4 || z === lz0 + 4) && st % 7 >= 1 && st % 7 <= 4 && st > 6) id = B.Glass;
+          if (x === lx0 && Math.abs(z - (lz0 + 4)) <= 1 && st < 3 && z !== lz0 && z !== lz1) continue; // the door from the north range's upper rooms side
+          O.set(x, y, z, id);
+        }
+        // The loggia on top: a column at each corner and mid-side, a rail between, a low roof
+        if (rimT && (corner || x === lx0 + 4 || z === lz0 + 4)) for (let y = LT; y < LT + 6; y++) O.set(x, y, z, B.Whitestone);
+        else if (rimT) O.set(x, LT, z, (x + z) % 2 ? B.Sandstone : B.Air);
+        O.set(x, LT - 1, z, rimT ? B.CarvedStone : B.Planks);
+      }
+      for (let k = 0; k < 5; k++) for (let z = lz0 - 1 + k; z <= lz1 + 1 - k; z++) for (let x = lx0 - 1 + k; x <= lx1 + 1 - k; x++) if (k === 4 || x === lx0 - 1 + k || x === lx1 + 1 - k || z === lz0 - 1 + k || z === lz1 + 1 - k) O.set(x, LT + 6 + k, z, B.TerraOrange);
+      // A way into the tower from the range: the range's wall opened beside it
+      for (let z = lz0 + 3; z <= lz0 + 5; z++) for (let st = 0; st < 3; st++) O.set(lx0 - 1, U + st, z, B.Air);
+      s.props.push(
+        { t: 'sign', x: lx0 - 2.5, y: U, z: lz0 + 7.5, ry: Math.PI / 2, text: 'The Library Tower\nForty thousand books and one ladder\nThe ladder is booked until spring' },
+        { t: 'desk', x: lx0 + 4.5, y: U, z: lz0 + 4.5, ry: 0 }, { t: 'furn', item: 'candles', x: lx0 + 4.5, y: U + 1.02, z: lz0 + 4.5, ry: 0 },
+        { t: 'glow', x: lx0 + 4.5, y: U + 2.5, z: lz0 + 4.5, r: 2.2, color: '#ffc880' },
+      );
+      s.impostor.push({ x: (lx0 + lx1 + 1) / 2, y: U + 20, z: (lz0 + lz1 + 1) / 2, w: 9, h: 40, d: 9, color: '#d8b888' });
+    }
+    // In the ranges: the lecture hall in the west range, its benches facing the master's lectern; the hall where the
+    // college eats in the south range
+    for (let r = 0; r < 5; r++) for (const z of [Z0 + 18, Z0 + 23, Z0 + 28]) s.props.push({ t: 'furn', item: 'bench', x: X0 + 2.5 + r * 1.6, y: U, z: z + 0.5, ry: Math.PI / 2 });
+    s.props.push({ t: 'desk', x: X0 + 10.5, y: U, z: Z0 + 23.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'letters', x: X0 + 10.5, y: U + 1.02, z: Z0 + 23.5, ry: 0, tint: 3 });
+    for (let k = 0; k < 4; k++) s.props.push({ t: 'furn', item: 'table', x: X0 + 18.5 + k * 7, y: U, z: Z1 - 5.5, ry: 0 }, { t: 'furn', item: 'bench', x: X0 + 18.5 + k * 7, y: U, z: Z1 - 4, ry: 0 }, { t: 'furn', item: 'bench', x: X0 + 18.5 + k * 7, y: U, z: Z1 - 7, ry: 0 });
+    s.props.push({ t: 'furn', item: 'hearth', x: X1 - 2.5, y: U, z: Z1 - 5.5, ry: -Math.PI / 2 });
+    for (const [bx, bz] of [[GX - 8, cz0 + 4], [GX + 9, cz0 + 4], [GX - 8, cz1 - 4], [GX + 9, cz1 - 4]]) s.props.push({ t: 'furn', item: 'bench', x: bx + 0.5, y: U, z: bz + 0.5, ry: 0 });
+    s.impostor.push(
+      { x: (X0 + X1 + 1) / 2, y: U + 7, z: (Z0 + Z1 + 1) / 2, w: X1 - X0 + 1, h: 14, d: Z1 - Z0 + 1, color: '#d8a880' },
+      { x: (X0 + X1 + 1) / 2, y: U + 16, z: (Z0 + Z1 + 1) / 2, w: X1 - X0 + 1, h: 4, d: Z1 - Z0 + 1, color: '#c8623a', cone: true },
+    );
+
+    // ---- The anatomy theatre behind the college: round, its benches stepping up steeply round the table, no windows
+    // low down, and a hole in the roof right over the table, so the light falls where the lesson is
+    {
+      const TX = GX, TZ = AZ + 98, A = heightAt(TX, TZ), RO = 11.5;
+      level(TX - 15, TZ - 15, TX + 15, TZ + 14, A, flags);
+      // The way down from the college's back door
+      for (let z = Z1 + 4; z < TZ - 15; z++) for (let x = GX - 2; x <= GX + 2; x++) {
+        const t = (z - (Z1 + 3)) / Math.max(1, TZ - 15 - (Z1 + 3)), y = Math.round(U + (A - U) * t);
+        for (let yy = Math.min(heightAt(x, z), y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
+        O.set(x, y - 1, z, Math.abs(x - GX) === 2 ? B.Granite : B.Flagstone);
+        clearUp(x, z, y, y + 8);
+      }
+      for (let dz = -13; dz <= 13; dz++) for (let dx = -13; dx <= 13; dx++) {
+        const r = Math.hypot(dx, dz), x = TX + dx, z = TZ + dz;
+        if (r > RO + 1) continue;
+        const door = dz < 0 && Math.abs(dx) <= 1;
+        if (r > RO - 1) {
+          for (let st = 0; st < 14; st++) {
+            if (door && st < 4) continue;
+            const ang = Math.atan2(dz, dx), win = st >= 10 && st <= 11 && Math.round(ang * 4) % 2 === 0;
+            O.set(x, A + st, z, win ? B.Glass : st % 5 === 4 ? B.RedBrick : st === 13 ? B.CarvedStone : B.Sandstone);
+          }
+        } else if (r > 3.2) {
+          // The benches: four tiers, a step up for every ring
+          const k = Math.min(4, Math.floor((r - 3.2) / 1.6) + 1);
+          if (!door) for (let st = 0; st < k; st++) O.set(x, A + st, z, st === k - 1 ? B.DarkPlanks : B.StoneBrick);
+          O.set(x, A - 1, z, B.StoneBrick);
+        } else O.set(x, A - 1, z, (dx + dz) % 2 ? B.Whitestone : B.DarkPrismarine);
+        // The roof: a low cone of tile, open at the middle
+        if (r >= 2.2) O.set(x, A + 14 + Math.floor((RO + 1 - r) * 0.45), z, B.TerraOrange);
+      }
+      // The table and the light on it
+      O.set(TX, A, TZ, B.CarvedStone); O.set(TX + 1, A, TZ, B.CarvedStone);
+      s.props.push(
+        { t: 'shaft', x: TX + 1, y: A + 19, z: TZ + 0.5, h: 19, r: 2, color: '#fff4dc' },
+        // Candles on the rail of the top bench, for the winter afternoons
+        { t: 'glow', x: TX + 0.5 + Math.cos(0 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(0 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'glow', x: TX + 0.5 + Math.cos(1 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(1 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'glow', x: TX + 0.5 + Math.cos(2 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(2 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'glow', x: TX + 0.5 + Math.cos(3 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(3 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'glow', x: TX + 0.5 + Math.cos(4 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(4 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'glow', x: TX + 0.5 + Math.cos(5 * Math.PI / 3 + 0.5) * 9, y: A + 5, z: TZ + 0.5 + Math.sin(5 * Math.PI / 3 + 0.5) * 9, r: 2.4, color: '#ffc070' },
+        { t: 'sign', x: TX + 2.5, y: A, z: TZ - RO - 2.5, ry: 0, text: 'The Anatomy Theatre\nLessons in the cold months only\nThe front bench is for those with strong stomachs' },
+      );
+      s.impostor.push({ x: TX + 0.5, y: A + 8, z: TZ + 0.5, w: 24, h: 16, d: 24, color: '#d8b888' });
+    }
+
+    // ---- The students' lodgings across Sallow Street: six tall narrow houses, each storey jutting out over the one
+    // below, every one washed a different colour by whoever last had the money for it
+    {
+      const washes = [B.OchrePlaster, B.RosePlaster, B.Plaster, B.PeachPlaster, B.BluePlaster, B.OchrePlaster];
+      const storeys = [4, 5, 4, 4, 5, 3];
+      for (let i = 0; i < 6; i++) {
+        const hx = AX - 190 + i * 9, FZ = AZ - 2, BZ = AZ - 11, h = heightAt(hx + 4, AZ - 6), n = storeys[i];
+        for (let z = BZ; z <= FZ + 1; z++) for (let x = hx; x <= hx + 8; x++) {
+          if (isStreet(x, z)) continue;
+          for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+          O.set(x, h - 1, z, z > FZ ? B.Cobble : B.Planks);
+          clearUp(x, z, h, h + n * 5 + 8);
+        }
+        for (let k = 0; k < n; k++) {
+          const fz = FZ + (k === 0 ? 0 : Math.min(2, k)); // the jetties
+          for (let z = BZ; z <= fz; z++) for (let x = hx; x <= hx + 8; x++) {
+            const wall = x === hx || x === hx + 8 || z === BZ || z === fz, post = (x === hx || x === hx + 8 || x === hx + 4) && z === fz;
+            for (let st = 0; st < 5; st++) {
+              const y = h + k * 5 + st;
+              if (!wall) { if (st === 0 && k > 0) O.set(x, y, z, B.Planks); continue; }
+              if (st === 0 && k > 0) { O.set(x, y, z, B.DarkPlanks); continue; } // the floor beam
+              let id: number = k === 0 ? B.StoneBrick : post ? B.DarkPlanks : washes[i];
+              if (z === fz && (x === hx + 2 || x === hx + 6) && st >= 2 && st <= 3) id = B.Glass;
+              if (k === 0 && z === fz && x === hx + 2 && st < 3) id = B.Air; // the street door
+              if (z === BZ && x === hx + 4 && st >= 2 && st <= 3 && k > 0) id = B.Glass;
+              O.set(x, y, z, id);
+            }
+          }
+        }
+        s.props.push({ t: 'roof', x: hx + 4.5, y: h + n * 5, z: (BZ + FZ + 3) / 2, len: FZ + 2 - BZ + 2, span: 11, rise: 4, ry: Math.PI / 2, mat: i % 2 ? 'red' : 'slate' });
+        s.impostor.push({ x: hx + 4.5, y: h + (n * 5) / 2, z: (BZ + FZ + 3) / 2, w: 9, h: n * 5, d: FZ + 3 - BZ, color: '#d8b080' });
+      }
+      s.props.push({ t: 'sign', x: AX - 186.5, y: heightAt(AX - 186, AZ - 6), z: AZ + 0.5, ry: 0, text: 'Rooms for scholars, by the term\nNo cooking above the first floor\nNo singing after the second bell' });
+    }
+
+    // ---- The Ox, on the corner where the lodgings end: stone below, timber above, a yard of tables beside it
+    {
+      const ox0 = AX - 206, ox1 = AX - 194, oz0 = AZ - 14, oz1 = AZ - 2, h = heightAt(AX - 200, AZ - 8);
+      for (let z = oz0; z <= oz1 + 1; z++) for (let x = ox0 - 9; x <= ox1; x++) {
+        if (isStreet(x, z)) continue;
+        for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, h - 1, z, x < ox0 || z > oz1 ? (hash2(x, z, 1332) < 0.3 ? B.Gravel : B.Cobble) : B.Planks);
+        clearUp(x, z, h, h + 16);
+      }
+      for (let z = oz0; z <= oz1; z++) for (let x = ox0; x <= ox1; x++) {
+        const wall = x === ox0 || x === ox1 || z === oz0 || z === oz1, corner = (x === ox0 || x === ox1) && (z === oz0 || z === oz1);
+        if (!wall) { O.set(x, h + 6, z, B.Planks); continue; }
+        for (let st = 0; st < 11; st++) {
+          let id: number = st < 6 ? B.Cobble : st === 6 ? B.DarkPlanks : corner || (x - ox0) % 4 === 0 && (z === oz0 || z === oz1) || (z - oz0) % 4 === 0 && (x === ox0 || x === ox1) ? B.DarkPlanks : B.Plaster;
+          if (z === oz1 && Math.abs(x - (ox0 + 6)) <= 1 && st < 4) continue; // the door onto the street
+          if (x === ox0 && Math.abs(z - (oz0 + 6)) <= 0 && st < 3) continue; // the door to the yard
+          if (!corner && st >= 2 && st <= 3 && ((z === oz1 && (x === ox0 + 2 || x === ox1 - 2)) || (x === ox0 && (z === oz0 + 3 || z === oz1 - 3)))) id = B.Glass;
+          if (!corner && st >= 8 && st <= 9 && ((x - ox0) % 4 === 2 || (z - oz0) % 4 === 2)) id = B.Glass;
+          O.set(x, h + st, z, id);
+        }
+      }
+      s.props.push(
+        { t: 'roof', x: (ox0 + ox1 + 1) / 2, y: h + 11, z: (oz0 + oz1 + 1) / 2, len: 15, span: 15, rise: 5, ry: 0, mat: 'red' },
+        { t: 'sign', x: ox0 + 9.5, y: h, z: oz1 + 1.5, ry: 0, text: 'The Ox\nAle, bread and argument\nNo dissections at the tables' },
+        { t: 'furn', item: 'hearth', x: ox0 + 6.5, y: h, z: oz0 + 1.2, ry: 0 },
+        { t: 'furn', item: 'barrel', x: ox1 - 1.5, y: h, z: oz0 + 1.5, ry: 0 }, { t: 'furn', item: 'barrel', x: ox1 - 1.5, y: h, z: oz0 + 2.8, ry: 0 },
+        { t: 'furn', item: 'counter', x: ox1 - 3.5, y: h, z: oz0 + 4.5, ry: -Math.PI / 2 },
+        { t: 'glow', x: ox0 + 6.5, y: h + 2, z: oz0 + 2.5, r: 2.6, color: '#ffb060' },
+      );
+      for (const [tx, tz] of [[ox0 + 3, oz0 + 8], [ox0 + 8, oz0 + 8], [ox0 - 5, oz0 + 3], [ox0 - 5, oz0 + 9]]) s.props.push({ t: 'furn', item: 'table', x: tx + 0.5, y: h, z: tz + 0.5, ry: 0 }, { t: 'furn', item: 'stool', x: tx + 0.5, y: h, z: tz + 1.7, ry: 0 }, { t: 'furn', item: 'stool', x: tx + 0.5, y: h, z: tz - 0.7, ry: Math.PI });
+      s.impostor.push({ x: (ox0 + ox1 + 1) / 2, y: h + 7, z: (oz0 + oz1 + 1) / 2, w: 13, h: 14, d: 13, color: '#e0d0b0' });
     }
   }
 
