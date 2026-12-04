@@ -4095,3 +4095,46 @@ export function loom(M: PropMaterials, color = '#e8dcc4'): THREE.Group {
   for (const k of [-1, 1]) g.add(mesh(box(0.06, 0.5, 0.28), M.darkWood, k * (W / 2 - 0.08), 0.25, 0.95));
   return g;
 }
+
+/**
+ * A dyer's vat (standing on y 0): a round tub of staves in two iron hoops, full nearly to the brim with the dye
+ * (colour `color`), a length of cloth hung over its rim to drip, and the stirring pole leaning in it.
+ */
+export function dyeVat(M: PropMaterials, color = '#2e4f9a', seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const r = (k: number) => seeded(seed, k);
+  const R = 0.7 + r(1) * 0.15, H = 0.95 + r(2) * 0.2;
+  g.add(mesh(new THREE.CylinderGeometry(R, R * 0.9, H, 12, 1, true), M.darkWood, 0, H / 2, 0)); // open-topped, so the dye shows
+  for (const y of [0.18, H - 0.2]) g.add(mesh(new THREE.CylinderGeometry(R + 0.02 - (y < 0.5 ? R * 0.08 : 0), R + 0.02 - (y < 0.5 ? R * 0.08 : 0), 0.06, 12), M.iron, 0, y, 0));
+  g.add(mesh(new THREE.CylinderGeometry(R - 0.06, R - 0.06, 0.02, 12), flat(color), 0, H - 0.08, 0));
+  const a = r(3) * Math.PI * 2;
+  if (r(4) < 0.7) g.add(mesh(box(0.5, 0.5, 0.03), flat(color, { side: THREE.DoubleSide }), Math.cos(a) * (R + 0.03), H - 0.22, Math.sin(a) * (R + 0.03), Math.PI / 2 - a));
+  g.add(mesh(box(0.05, 1.7, 0.05), M.wood, Math.cos(a + 2) * R * 0.4, H + 0.3, Math.sin(a + 2) * R * 0.4, 0, 0.3, 0.25));
+  return g;
+}
+
+/**
+ * The dyers' drying poles (len along x, standing on y 0): two tall posts and a bar across their heads, braced, with
+ * the day's lengths of cloth hung over the bar to the ground, in the colours of the week: woad blues, madder reds,
+ * weld yellows, the greens of woad and weld together. With a seed each frame is its own.
+ */
+export function dryPoles(M: PropMaterials, len = 5, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const r = (k: number) => seeded(seed, k);
+  const H = 5.6;
+  for (const k of [-1, 1]) {
+    g.add(mesh(box(0.16, H + 0.3, 0.16), M.darkWood, k * len / 2, (H + 0.3) / 2, 0));
+    g.add(mesh(box(0.08, 1.6, 0.08), M.darkWood, k * (len / 2 - 0.5), H - 0.6, 0, 0, 0, k * 0.6)); // the brace
+  }
+  g.add(mesh(box(len + 0.3, 0.12, 0.12), M.wood, 0, H, 0));
+  const dyes = ['#24357a', '#2e4f9a', '#5a78b8', '#a8302a', '#c8564a', '#7a2028', '#d8b828', '#c89a20', '#4a7a3a', '#2f5a3a', '#6a3a6a', '#e8dcc4'];
+  let x = -len / 2 + 0.25;
+  for (let i = 0; x < len / 2 - 0.4; i++) {
+    const w = 0.5 + r(10 + i) * 0.4, drop = 2.4 + r(30 + i) * 2.6;
+    if (r(50 + i) < 0.15) { x += w + 0.15; continue; }
+    const cl = flat(dyes[Math.floor(r(70 + i) * dyes.length)], { side: THREE.DoubleSide });
+    g.add(mesh(box(w, drop, 0.02), cl, x + w / 2, H - drop / 2, 0.08), mesh(box(w, drop * 0.8, 0.02), cl, x + w / 2, H - drop * 0.4, -0.08));
+    x += w + 0.1;
+  }
+  return g;
+}

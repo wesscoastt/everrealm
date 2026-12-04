@@ -91,6 +91,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'shopSign' | 'awning' | 'planter' | 'washLine' | 'woodpile' | 'statue'
   /** Ambry's guild districts: a butcher's rail of hams and game under a shop front (len, hung from y), a weaver's tenter frame with new cloth on it (len, color), a floor loom with its cloth (color, the bench toward +z). */
   | 'meatRail' | 'tenter' | 'loom'
+  /** The Dyers: a round dye vat (color), the drying poles hung with the week's cloth (len), the day's dye spreading in the river from an outfall (len downstream, r its width there; its colour by the day of the week). */
+  | 'dyeVat' | 'dryPoles' | 'dyePlume'
   /** A city's monument, one of a kind (data/monuments.ts; which in `monument`), and the squares' other centres: a parish pump, a horse trough, a roofless well-head, a round seat about a tree. */
   | 'monument' | 'pump' | 'trough' | 'wellhead' | 'ringSeat'
   /** A harbour's nets drying (len), its lobster pots; a village's beehive. */
@@ -1681,6 +1683,7 @@ function* planBody(): Generator<string, Plan> {
     buildAmbryPiazza(s, squares[1].h, (x, z) => streetCells.has(ck(x, z)));
     buildAmbryShambles(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
     buildAmbryWeavers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
+    buildAmbryDyers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
   }
 
   /**
@@ -3291,6 +3294,156 @@ function* planBody(): Generator<string, Plan> {
       for (let x = X0 + 6; x < X1; x += 8) s.props.push({ t: 'glow', x: x + 0.5, y: HC + 5, z: ZC + 0.5, r: 3, color: '#ffc880' });
       s.impostor.push({ x: (X0 + X1 + 1) / 2, y: HC + 10, z: (Z0 + Z1 + 1) / 2, w: X1 - X0 + 1, h: 20, d: Z1 - Z0 + 1, color: '#b86a4a' });
       s.impostor.push({ x: BX0 + 4.5, y: HC + (TOP + 8) / 2, z: ZC + 0.5, w: 9, h: TOP + 8, d: 9, color: '#b8704a', cone: true });
+    }
+  }
+
+  /**
+   * The Dyers (docs/AMBRY.md), on the Lisse's north bank west of the Goldsmiths' Bridge: Madder Lane, the vat houses
+   * between it and the river, open to the water on their south side with the steps down to the bank walk, the dye going
+   * out to the river in its gutter, so the Lisse runs blue, red or yellow below them by the day of the week. The cloth
+   * hangs on the drying poles between the houses, and the dyers live across the lane with their hands the colour of
+   * their trade.
+   */
+  function buildAmbryDyers(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined) {
+    const RIVER_TOP = SEA + 11;
+    const zRiver = new Map<number, number>();
+    const riverZ = (x: number) => {
+      let z = zRiver.get(x);
+      if (z === undefined) { let best = 1e9; z = AZ + 330; for (let zz = AZ + 250; zz <= AZ + 420; zz++) { const d = riverDist(x, zz); if (d < best) { best = d; z = zz; } } zRiver.set(x, z); }
+      return z;
+    };
+    const lanePts: [number, number][] = [[AX - 37, AZ + 320], [AX - 100, AZ + 318], [AX - 140, AZ + 315], [AX - 200, AZ + 311], [AX - 262, AZ + 305]];
+    const laneZ = (x: number) => {
+      for (let k = 0; k < lanePts.length - 1; k++) {
+        const [ax, az] = lanePts[k], [bx, bz] = lanePts[k + 1];
+        if (x <= ax && x >= bx) return Math.round(az + ((bz - az) * (x - ax)) / (bx - ax));
+      }
+      return lanePts[lanePts.length - 1][1];
+    };
+    const groundY = (x: number) => { let sum = 0; for (let d = -6; d <= 6; d++) sum += heightAt(x + d, laneZ(x + d)); return Math.round(sum / 13); };
+    // ---- The vat houses, one to a dye
+    const HOUSES = [
+      { x0: AX - 250, x1: AX - 227, dyes: ['#22336e', '#2e4f9a', '#5a78b8', '#1c2a5a'], text: 'The Woad House\nBlues, from sky to nearly black\nYes, it smells. Everyone knows it smells' },
+      { x0: AX - 206, x1: AX - 183, dyes: ['#a8302a', '#c8564a', '#7a2028', '#b8402e'], text: 'Ruddle and Daughters, Madder Dyers\nReds for the Corvo, reds for the Church\nReds for you, if you have the money' },
+      { x0: AX - 160, x1: AX - 137, dyes: ['#d0b028', '#c89a20', '#e0c850', '#4a7a3a'], text: 'The Weld House\nYellows, and greens with the woad house’s help\nThe two of them have not spoken since spring' },
+      { x0: AX - 112, x1: AX - 89, dyes: ['#6a3a6a', '#2a2a2e', '#a8302a', '#4a2a4a'], text: 'Moll, Dyer in Grain\nScarlet, purple and black\nFor those who can pay, and wait' },
+    ];
+    for (const [hi, hs] of HOUSES.entries()) {
+      const { x0, x1 } = hs, xc = Math.floor((x0 + x1) / 2), HF = groundY(xc);
+      let zS = -1e9, zN = 1e9;
+      for (let x = x0; x <= x1; x++) { zS = Math.max(zS, laneZ(x) + 4); zN = Math.min(zN, riverZ(x) - 20); }
+      ambryLevel(s, isStreet, x0, zS, x1, zN, HF, (x, z) => (x + z) % 5 === 0 ? B.Granite : hash2(x, z, 1370) < 0.08 ? B.MossyCobble : B.Flagstone);
+      // The walls: stone to the lane and at the ends, open on posts to the river, a low wall between the posts
+      const SX = xc - 1; // the steps down to the bank walk
+      for (let z = zS; z <= zN; z++) for (let x = x0; x <= x1; x++) {
+        const north = z === zS, south = z === zN, end = x === x0 || x === x1, corner = (north || south) && end;
+        if (!north && !south && !end) continue;
+        for (let st = 0; st < 6; st++) {
+          let id: number;
+          if (south && !end) {
+            const post = (x - x0) % 4 === 0;
+            id = post ? B.OakLog : st === 0 && Math.abs(x - SX - 1) > 2 ? B.CarvedStone : st === 5 ? B.DarkPlanks : B.Air;
+          } else {
+            id = corner ? B.Sandstone : st === 5 ? B.DarkPlanks : st >= 3 && end ? B.Planks : B.StoneBrick;
+            if (north && Math.abs(x - xc) <= 0 && st < 3) id = B.Air; // the door from the lane
+            else if (north && (x - x0) % 6 === 3 && st >= 1 && st <= 2) id = B.Glass;
+            else if (end && Math.abs(z - (zS + zN) / 2) < 1 && st >= 3 && st <= 4) id = B.Air; // the ends open under the eaves, for the steam
+          }
+          O.set(x, HF + st, z, id);
+        }
+      }
+      // The steps down to the walk, and the gutter that takes the spent dye out through the river wall
+      const GX = x0 + 6;
+      for (let z = zN + 1; z <= riverZ(SX) - 10; z++) {
+        const step = Math.max(RIVER_TOP, HF - (z - zN));
+        for (let x = SX - 1; x <= SX + 2; x++) {
+          if (riverDist(x, z) < 18 && step === RIVER_TOP) continue; // the walk itself
+          for (let y = Math.min(heightAt(x, z), step) - 1; y < step - 1; y++) O.set(x, y, z, B.StoneBrick);
+          O.set(x, step - 1, z, B.Flagstone);
+          clearUp(x, z, step, step + 8);
+        }
+      }
+      for (let z = zN; z <= riverZ(GX) - 8; z++) {
+        const rd = riverDist(GX, z);
+        O.set(GX, RIVER_TOP - 2, z, B.StoneBrick);
+        O.set(GX, RIVER_TOP - 1, z, B.Water);
+        for (const x of [GX - 1, GX + 1]) if (rd >= 9) O.set(x, RIVER_TOP - 1, z, B.Granite);
+        clearUp(GX, z, RIVER_TOP, Math.max(RIVER_TOP, HF) + 2);
+        if (z === zN) for (let y = RIVER_TOP; y < HF; y++) O.set(GX, y, z, B.Air);
+      }
+      // The day's dye in the river below the outfall, spreading and drifting downstream
+      {
+        const ox = GX + 0.5, oz = riverZ(GX) - 8.2, ex = GX + 34, ez = riverZ(GX + 34) - 1;
+        s.props.push({ t: 'dyePlume', x: ox, y: SEA - 0.1, z: oz, ry: Math.atan2(-(ez - oz), ex - ox), len: Math.hypot(ex - ox, ez - oz), r: 11 });
+        s.props.push({ t: 'dyePlume', x: GX + 0.5, y: RIVER_TOP - 0.18, z: zN + 0.5, ry: -Math.PI / 2, len: riverZ(GX) - 8 - zN, r: 1 });
+      }
+      // The roof, its ridge open for the steam; the vats in two rows, the copper at the west end over its fire
+      s.props.push({ t: 'roof', x: (x0 + x1 + 1) / 2, y: HF + 6, z: (zS + zN + 1) / 2, len: x1 - x0 + 3, span: zN - zS + 3, ry: 0, mat: 'red' });
+      for (let x = x0 + 4; x < x1 - 1; x += 5) s.props.push({ t: 'smoke', x: x + 0.5, y: HF + 10, z: (zS + zN + 1) / 2 });
+      let k = 0;
+      for (const z of [zS + 3, zN - 3]) for (let x = x0 + 7; x < x1 - 1; x += 3) {
+        k++;
+        s.props.push({ t: 'dyeVat', x: x + 0.5, y: HF, z: z + 0.5, ry: 0, color: hs.dyes[(k + hi) % hs.dyes.length] });
+      }
+      for (let z = zS + 2; z <= zS + 4; z++) for (let x = x0 + 2; x <= x0 + 4; x++) { O.set(x, HF, z, B.Emberstone); O.set(x, HF + 1, z, B.Copper); }
+      O.set(x0 + 3, HF + 1, zS + 3, B.Air); O.set(x0 + 3, HF, zS + 3, B.Water);
+      s.props.push(
+        { t: 'smoke', x: x0 + 3.5, y: HF + 2, z: zS + 3.5 },
+        { t: 'glow', x: x0 + 3.5, y: HF + 0.8, z: zS + 5.5, r: 2.4, color: '#ff8040' },
+        { t: 'furn', item: 'crocks', x: x1 - 1.5, y: HF, z: zS + 1.5, ry: 0 }, { t: 'crate', x: x1 - 1.5, y: HF, z: zS + 5.5 }, { t: 'barrel', x: x1 - 1.5, y: HF, z: zS + 7 },
+        { t: 'sign', x: xc + 1.5, y: HF, z: zS - 0.5, ry: Math.PI, text: hs.text },
+      );
+      s.impostor.push({ x: (x0 + x1 + 1) / 2, y: HF + 4, z: (zS + zN + 1) / 2, w: x1 - x0 + 1, h: 8, d: zN - zS + 1, color: '#b0623a' });
+    }
+    // ---- The drying grounds between the vat houses and at either end: the poles in rows, the day's cloth on them
+    for (const [gx0, gx1] of [[AX - 262, AX - 254], [AX - 223, AX - 210], [AX - 179, AX - 164], [AX - 133, AX - 116], [AX - 85, AX - 66]]) {
+      const zs = laneZ(gx0) + 4, ze = riverZ(gx0) - 20;
+      for (let z = zs; z <= ze; z++) for (let x = gx0; x <= gx1; x++) { const g = heightAt(x, z); clearUp(x, z, g, g + 10); }
+      streets.push([gx0, zs, gx1, ze]);
+      for (let z = zs + 2; z <= ze - 1; z += 4) for (let x = gx0 + 3; x <= gx1 - 2; x += 7) s.props.push({ t: 'dryPoles', x: x + 0.5, y: heightAt(x, z), z: z + 0.5, ry: 0, len: 5 });
+    }
+    s.props.push({ t: 'sign', x: AX - 44.5, y: heightAt(AX - 45, AZ + 316), z: AZ + 316.5, ry: Math.PI / 2, text: 'Madder Lane, the Dyers\nThe river runs blue Mondays and Thursdays, red Tuesdays and Fridays, yellow Wednesdays and Saturdays\nSundays it runs clean, and so do we' });
+    // ---- The dyers' houses across the lane: plain, narrow, each its own height and wash, the yards behind hung with washing
+    {
+      const washes = [B.OchrePlaster, B.Plaster, B.BluePlaster, B.RosePlaster, B.Plaster, B.PeachPlaster, B.OchrePlaster, B.LilacPlaster, B.Plaster];
+      let x0 = AX - 248, i = 0;
+      while (x0 < AX - 60) {
+        const w = 7 + Math.floor(hash2(x0, 1, 1371) * 4), x1 = x0 + w - 1, xc = Math.floor((x0 + x1) / 2), h = groundY(xc), n = 2 + (hash2(x0, 2, 1371) < 0.4 ? 1 : 0);
+        const F = laneZ(xc) - 4, BK = F - 9;
+        for (let z = BK - 4; z <= F + 1; z++) for (let x = x0; x <= x1; x++) {
+          for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+          O.set(x, h - 1, z, z > F ? B.Cobble : z < BK ? (hash2(x, z, 1372) < 0.4 ? B.Gravel : B.Grass) : B.Planks);
+          clearUp(x, z, h, h + n * 5 + 8);
+        }
+        for (let k = 0; k < n; k++) for (let z = BK; z <= F; z++) for (let x = x0; x <= x1; x++) {
+          const wall = x === x0 || x === x1 || z === BK || z === F, corner = (x === x0 || x === x1) && (z === BK || z === F);
+          for (let st = 0; st < 5; st++) {
+            const y = h + k * 5 + st;
+            if (!wall) { if (st === 0 && k > 0) O.set(x, y, z, B.Planks); continue; }
+            let id: number = k === 0 ? (corner || st === 0 ? B.StoneBrick : washes[i % washes.length]) : st === 0 ? B.DarkPlanks : corner ? B.DarkPlanks : washes[i % washes.length];
+            if (z === F && k === 0 && x === x0 + 2 && st < 3) id = B.Air;
+            else if ((z === F || z === BK) && !corner && (x - x0) % 3 === (k === 0 ? 1 : 2) && st >= 2 && st <= 3 && !(k === 0 && x === x0 + 2)) id = B.Glass;
+            if (z === BK && k === 0 && x === x1 - 2 && st < 3) id = B.Air;
+            O.set(x, y, z, id);
+          }
+        }
+        const turned = hash2(x0, 3, 1371) < 0.35;
+        s.props.push(turned
+          ? { t: 'roof', x: (x0 + x1 + 1) / 2, y: h + n * 5, z: (BK + F + 1) / 2, len: 11.6, span: w + 1.6, ry: Math.PI / 2, mat: hash2(x0, 4, 1371) < 0.3 ? 'slate' : 'red' }
+          : { t: 'roof', x: (x0 + x1 + 1) / 2, y: h + n * 5, z: (BK + F + 1) / 2, len: w + 1.2, span: 12, ry: 0, mat: 'red' });
+        s.props.push({ t: 'washLine', x: (x0 + x1 + 1) / 2, y: h, z: BK - 2.5, ry: 0, len: Math.min(5, w - 2) });
+        if (hash2(x0, 5, 1371) < 0.5) s.props.push({ t: 'smoke', x: x0 + 1.5, y: h + n * 5 + 4, z: BK + 1.5 });
+        s.impostor.push({ x: (x0 + x1 + 1) / 2, y: h + (n * 5) / 2, z: (BK + F + 1) / 2, w, h: n * 5, d: 10, color: '#d0b890' });
+        x0 = x1 + 1 + (hash2(x0, 6, 1371) < 0.3 ? 3 : 0);
+        i++;
+      }
+    }
+    // ---- Madder Lane, laid last so it keeps its own level past the doors either side
+    const lane = ambryLane(s, isStreet, streetY, lanePts, 2);
+    for (let x = AX - 240; x < AX - 50; x += 28) {
+      let z = laneZ(x) + 6;
+      while (z > laneZ(x) - 6 && !lane.has(x + ',' + z)) z--;
+      if (lane.has(x + ',' + z)) s.props.push({ t: 'lantern', x: x + 0.5, y: lane.get(x + ',' + z)!, z: z + 0.5, ry: 0 });
     }
   }
 

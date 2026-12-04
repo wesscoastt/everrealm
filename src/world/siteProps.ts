@@ -10,7 +10,7 @@ import { ImpostorBox, Site } from './sites';
 import { festivalAt } from '../data/festivals';
 import { shipDeckY, shipModel, SHIPS } from './ships';
 import { POSTS } from '../data/travel';
-import { worldHour } from './clock';
+import { realmNow, worldHour } from './clock';
 
 // Turns a site's prop descriptors into meshes when the player comes near, and builds the
 // cheap far-away stand-ins (impostors) that keep landmarks visible across the continent.
@@ -389,6 +389,9 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'falls': group.add(waterfall(d.x, d.y, d.z, d.h ?? 8, d.len ?? 3, d.ry ?? 0, time)); break;
       case 'motes': group.add(motes(d.x, d.y, d.z, d.r ?? 3, d.h ?? 4, d.color ?? '#ffe0b0', time)); break;
       case 'clockHands': group.add(clockHands(d.x, d.y, d.z, d.ry ?? 0, d.r ?? 4)); break;
+      case 'dyePlume': group.add(dyePlume(d.x, d.y, d.z, d.ry ?? 0, d.len ?? 20, d.r ?? 8)); break;
+      case 'dyeVat': place(P.dyeVat(M, d.color ?? '#2e4f9a', h3(d.x, d.z, 61)), d.x, d.y, d.z, d.ry); break;
+      case 'dryPoles': place(P.dryPoles(M, d.len ?? 5, h3(d.x, d.z, 63)), d.x, d.y, d.z, d.ry); break;
     }
   }
   for (const g of glows) { glow(g.x, g.y, g.z); lamps.push(g); }
@@ -480,4 +483,56 @@ function clockHands(x: number, y: number, z: number, ry: number, r: number): THR
   hub.onBeforeRender = turn;
   turn();
   return g;
+}
+
+/** What the Dyers put in the Lisse each day of the week (Sunday first): woad, madder and weld, and on the rest day nothing. */
+export const DYE_OF_DAY: (string | null)[] = [null, '#22336e', '#a8302a', '#d0b028', '#22336e', '#a8302a', '#d0b028'];
+let plumeTex: THREE.CanvasTexture | null = null;
+/**
+ * The day's dye spreading in the river from a vat house's outfall: a fan on the water from the bank (local x 0, w0
+ * wide) out and downstream to len, w wide, fading as it goes. Its colour follows the day of the week (DYE_OF_DAY);
+ * on the rest day the river runs clean.
+ */
+function dyePlume(x: number, y: number, z: number, ry: number, len: number, w: number): THREE.Mesh {
+  if (!plumeTex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 32;
+    const ctx = c.getContext('2d')!, img = ctx.createImageData(128, 32);
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 128; i++) {
+      const u = i / 127, v = Math.abs(j / 31 - 0.5) * 2;
+      const n = 0.75 + 0.25 * Math.sin(i * 0.37 + j * 0.9) * Math.sin(i * 0.11 - j * 0.5);
+      const a = Math.pow(1 - u, 0.7) * Math.pow(Math.max(0, 1 - v), 0.45) * n * 1.5;
+      const k = (j * 128 + i) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = 255;
+      img.data[k + 3] = Math.round(255 * Math.min(1, a * 1.2));
+    }
+    ctx.putImageData(img, 0, 0);
+    plumeTex = new THREE.CanvasTexture(c);
+  }
+  const N = 10, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, half = (1 + (w - 1) * Math.sqrt(t)) / 2;
+    pos.push(t * len, 0, -half, t * len, 0, half);
+    uv.push(t, 0, t, 1);
+    if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({ color: '#22336e', map: plumeTex, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  m.renderOrder = 2;
+  let day = -1;
+  m.onBeforeRender = () => {
+    const d = new Date(realmNow()).getDay();
+    if (d === day) return;
+    day = d;
+    const c = DYE_OF_DAY[d];
+    mat.opacity = c ? 0.9 : 0;
+    if (c) mat.color.set(c);
+  };
+  return m;
 }
