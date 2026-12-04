@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { realmHour } from './clock';
+import { realmHour, setHourShift, worldHour } from './clock';
 import type { WeatherState } from './weather';
 import { COVER_N, coverTexture, precipitation } from './precip';
 import { SharedUniforms } from './materials';
@@ -70,10 +70,9 @@ export class Sky {
   private farMats: THREE.MeshBasicMaterial[] = [];
   readonly sunDir = new THREE.Vector3();
   /** Hours added to the realm clock (only the debug hook sets it). */
-  private hourOffset = 0;
   /** The hour of the day: the realm's, shared by everyone online (see world/clock.ts). */
-  get hour(): number { return (((realmHour() + this.hourOffset) % 24) + 24) % 24; }
-  set hour(h: number) { this.hourOffset = h - realmHour(); }
+  get hour(): number { return worldHour(); }
+  set hour(h: number) { setHourShift(h - realmHour()); }
   /** 0 at midday, 1 at full night. */
   night = 0;
   /** (the clouds' own copy of the night, for their lighting) */

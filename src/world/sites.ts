@@ -84,7 +84,7 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'balustrade' | 'deckRail' | 'parasol' | 'stringLights'
   /** Under the ground (world/siteProps.ts): a shaft of daylight down from a crack in the roof (y its top, h how far it falls, r its width at
    *  the floor, color); a waterfall (y its lip, h its drop, len wide, facing ry); dust turning in the air (r round, h high, color). */
-  | 'shaft' | 'falls' | 'motes'
+  | 'shaft' | 'falls' | 'motes' | 'clockHands'
   /** Iron bars across a cell (len wide, rise high); a cellar hatch set in the street. */
   | 'bars' | 'hatch'
   /** The street kit (world/props.ts): a trade's hanging sign (color, tint = emblem), a striped awning (color, len), a planter of flowers, a washing line (len), a woodpile (len), a statue on its plinth. */
@@ -1674,6 +1674,7 @@ function* planBody(): Generator<string, Plan> {
     }
     buildAmbryTop(s, squares[0].h);
     buildAmbryUniversity(s, (x, z) => streetCells.has(ck(x, z)));
+    buildAmbryBaths(s, (x, z) => streetCells.has(ck(x, z)));
     buildAmbryPiazza(s, squares[1].h, (x, z) => streetCells.has(ck(x, z)));
   }
 
@@ -2172,9 +2173,6 @@ function* planBody(): Generator<string, Plan> {
         const a = Math.atan2(dv, du);
         if (r > 3.7 && Math.abs(((a / (Math.PI / 2)) % 1 + 1) % 1 - 0.5) > 0.4) return B.DarkPrismarine; // twelve, three, six and nine
         if (r < 0.8) return B.Brass;
-        // The hands: ten to three, as it has said since the works were last cleaned
-        const onHand = (ang: number, len: number) => r <= len && Math.abs(Math.sin(a - ang)) * r < 0.62 && Math.cos(a - ang) > 0;
-        if (onHand(0, 2.9) || onHand((Math.PI * 5) / 6, 4.1)) return B.DarkPrismarine;
         return B.Whitestone;
       };
       for (let dz = -1; dz <= 12; dz++) for (let dx = -1; dx <= 12; dx++) {
@@ -2211,6 +2209,8 @@ function* planBody(): Generator<string, Plan> {
       for (let k = 0; k < 3; k++) for (let dz = 3 + k; dz <= 8 - k; dz++) for (let dx = 3 + k; dx <= 8 - k; dx++) if (k === 2 || dx === 3 + k || dx === 8 - k || dz === 3 + k || dz === 8 - k) O.set(TX0 + dx, P + TH + 3 + k, TZ0 + dz, B.TerraOrange);
       O.set(TX0 + 5, P + TH + 6, TZ0 + 5, B.Brass);
       s.props.push(
+        // The hands, on both faces: they keep the realm's hour, the minute hand round once in every hour of it
+        { t: 'clockHands', x: TX0 + 6, y: CY + 0.5, z: TZ1 + 1.04, ry: 0, r: 4.4 }, { t: 'clockHands', x: TX0 - 0.04, y: CY + 0.5, z: TZ0 + 6, ry: -Math.PI / 2, r: 4.4 },
         { t: 'glow', x: TX0 + 6, y: CY + 0.5, z: TZ1 + 1.2, r: 3.2, color: '#fff2c8' }, { t: 'glow', x: TX0 - 0.2, y: CY + 0.5, z: TZ0 + 6, r: 3.2, color: '#fff2c8' },
         { t: 'banner', x: DX - 4.5, y: P + 15.6, z: Z1 + 1.35, ry: 0, kind: 'corvo' }, { t: 'banner', x: DX + 5.5, y: P + 15.6, z: Z1 + 1.35, ry: 0, kind: 'corvo' },
         { t: 'wallLantern', x: DX - 2.5, y: P + 5, z: Z1 + 1.1, ry: 0 }, { t: 'wallLantern', x: DX + 3.5, y: P + 5, z: Z1 + 1.1, ry: 0 },
@@ -2327,23 +2327,7 @@ function* planBody(): Generator<string, Plan> {
    * Ox on the corner, where the arguments go on after the lectures stop.
    */
   function buildAmbryUniversity(s: Site, isStreet: (x: number, z: number) => boolean) {
-    // A piece of ground cut and built to one level: stone faces where the slope stands over it, a wall where it falls
-    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => {
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-        if (isStreet(x, z)) continue;
-        const g = heightAt(x, z);
-        for (let y = Math.min(g, h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
-        O.set(x, h - 1, z, floor(x, z));
-        clearUp(x, z, h, Math.max(g, h) + 14);
-      }
-      for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
-        if ((x >= x0 && x <= x1 && z >= z0 && z <= z1) || isStreet(x, z)) continue;
-        const g = heightAt(x, z);
-        if (g > h + 1) for (let y = h; y < g; y++) O.set(x, y, z, hash2(x, y, z) < 0.12 ? B.MossyStone : B.StoneBrick);
-        else if (g < h - 1) { for (let y = g - 1; y < h; y++) O.set(x, y, z, B.StoneBrick); if ((x + z) % 2) O.set(x, h, z, B.StoneBrick); }
-      }
-      streets.push([x0, z0, x1, z1]);
-    };
+    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => ambryLevel(s, isStreet, x0, z0, x1, z1, h, floor);
     const flags = (x: number, z: number) => hash2(x, z, 1330) < 0.05 ? B.MossyCobble : (x + z) % 6 === 0 ? B.Granite : B.Flagstone;
 
     // ---- The college: four ranges round the cloister. Grey stone below, warm plaster above, a red tile roof
@@ -2608,6 +2592,232 @@ function* planBody(): Generator<string, Plan> {
       );
       for (const [tx, tz] of [[ox0 + 3, oz0 + 8], [ox0 + 8, oz0 + 8], [ox0 - 5, oz0 + 3], [ox0 - 5, oz0 + 9]]) s.props.push({ t: 'furn', item: 'table', x: tx + 0.5, y: h, z: tz + 0.5, ry: 0 }, { t: 'furn', item: 'stool', x: tx + 0.5, y: h, z: tz + 1.7, ry: 0 }, { t: 'furn', item: 'stool', x: tx + 0.5, y: h, z: tz - 0.7, ry: Math.PI });
       s.impostor.push({ x: (ox0 + ox1 + 1) / 2, y: h + 7, z: (oz0 + oz1 + 1) / 2, w: 13, h: 14, d: 13, color: '#e0d0b0' });
+    }
+  }
+
+  /**
+   * A piece of Ambry's ground cut and built to one level: stone faces where the slope stands over it, a wall where it
+   * falls away. The main streets are left as they are.
+   */
+  function ambryLevel(s: Site, isStreet: (x: number, z: number) => boolean, x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (isStreet(x, z)) continue;
+      const g = heightAt(x, z);
+      for (let y = Math.min(g, h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+      O.set(x, h - 1, z, floor(x, z));
+      clearUp(x, z, h, Math.max(g, h) + 14);
+    }
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+      if ((x >= x0 && x <= x1 && z >= z0 && z <= z1) || isStreet(x, z)) continue;
+      const g = heightAt(x, z);
+      if (g > h + 1) for (let y = h; y < g; y++) O.set(x, y, z, hash2(x, y, z) < 0.12 ? B.MossyStone : B.StoneBrick);
+      else if (g < h - 1) { for (let y = g - 1; y < h; y++) O.set(x, y, z, B.StoneBrick); if ((x + z) % 2) O.set(x, h, z, B.StoneBrick); }
+    }
+    streets.push([x0, z0, x1, z1]);
+  }
+
+  /**
+   * The Baths (docs/AMBRY.md), at the foot of the Hill on its east side, south of the Corso: the hot springs come up
+   * under the Hill here. The Great Bath is a pool open to the sky in a square of its own, free to all, with a loggia
+   * along the Corso, the spring house where the water rises and the winter bath under a roof. Its overflow runs
+   * downhill in a stone channel past the private houses: the Rose House for those who can pay, Teodora's tubs for
+   * those who can't, and the Sweating House.
+   */
+  function buildAmbryBaths(s: Site, isStreet: (x: number, z: number) => boolean) {
+    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => ambryLevel(s, isStreet, x0, z0, x1, z1, h, floor);
+    const H = heightAt(AX + 170, AZ + 46);
+    const flags = (x: number, z: number) => hash2(x, z, 1340) < 0.06 ? B.MossyCobble : (x + 2 * z) % 9 === 0 ? B.Granite : B.Flagstone;
+    level(AX + 140, AZ + 12, AX + 199, AZ + 80, H, flags);
+
+    // ---- The Great Bath: the pool, a low wall round it to sit on, steps down in the middle of each side, a stone
+    // bench under the water all the way round
+    const PX0 = AX + 156, PX1 = AX + 186, PZ0 = AZ + 36, PZ1 = AZ + 54, PCX = AX + 171, PCZ = AZ + 45;
+    for (let z = PZ0 - 1; z <= PZ1 + 1; z++) for (let x = PX0 - 1; x <= PX1 + 1; x++) {
+      const wall = x === PX0 - 1 || x === PX1 + 1 || z === PZ0 - 1 || z === PZ1 + 1;
+      const gap = (Math.abs(x - PCX) <= 1 && (z === PZ0 - 1 || z === PZ1 + 1)) || (Math.abs(z - PCZ) <= 1 && x === PX0 - 1);
+      if (wall) {
+        O.set(x, H - 1, z, B.Granite);
+        if (!gap) O.set(x, H, z, B.CarvedStone);
+        continue;
+      }
+      const seat = x === PX0 || x === PX1 || z === PZ0 || z === PZ1;
+      O.set(x, H - 5, z, B.StoneBrick);
+      O.set(x, H - 4, z, (x + z) % 2 ? B.MossyStone : B.StoneBrick); // the floor, green with the water
+      for (let y = H - 3; y < H; y++) O.set(x, y, z, seat && y === H - 3 ? B.Sandstone : B.Water);
+    }
+    // The spring house on the east side, where the hot water comes up: a small stone house, a lion's head in its
+    // wall pouring into a channel to the pool
+    {
+      const sx0 = AX + 190, sx1 = AX + 198, sz0 = AZ + 39, sz1 = AZ + 51;
+      for (let z = sz0; z <= sz1; z++) for (let x = sx0; x <= sx1; x++) {
+        const rim = x === sx0 || x === sx1 || z === sz0 || z === sz1, corner = (x === sx0 || x === sx1) && (z === sz0 || z === sz1);
+        O.set(x, H - 1, z, rim ? B.Granite : B.Water);
+        if (!rim) continue;
+        for (let st = 0; st < 8; st++) {
+          if (x === sx0 && Math.abs(z - PCZ) <= 1 && st < 2) { O.set(x, H + st, z, B.Air); continue; } // the outlet
+          O.set(x, H + st, z, corner ? B.CarvedStone : st === 0 || st === 7 ? B.CarvedStone : st === 4 && (x + z) % 2 === 0 ? B.Glass : B.Sandstone);
+        }
+      }
+      for (let k = 0; k < 5; k++) for (let z = sz0 - 1 + k; z <= sz1 + 1 - k; z++) for (let x = sx0 - 1 + k; x <= sx1 + 1 - k; x++) if (k === 4 || x === sx0 - 1 + k || x === sx1 + 1 - k || z === sz0 - 1 + k || z === sz1 + 1 - k) O.set(x, H + 8 + k, z, B.TerraOrange);
+      // The channel from the spring house to the pool
+      for (let x = PX1 + 1; x < sx0; x++) for (let z = PCZ - 1; z <= PCZ + 1; z++) { O.set(x, H - 2, z, B.StoneBrick); O.set(x, H - 1, z, B.Water); O.set(x, H, z, B.Air); }
+      for (let x = PX1 + 1; x < sx0; x++) for (const z of [PCZ - 2, PCZ + 2]) O.set(x, H, z, B.CarvedStone);
+      s.props.push(
+        { t: 'falls', x: sx0 - 0.05, y: H + 3.6, z: PCZ + 0.5, h: 3.5, len: 1.2, ry: Math.PI / 2 },
+        { t: 'sign', x: sx0 - 1.5, y: H, z: sz0 - 1.5, ry: Math.PI / 2, text: 'The Spring House\nThe water comes up here as hot as a kettle\nIt is cool enough by the time it reaches the pool' },
+        { t: 'smoke', x: (sx0 + sx1 + 1) / 2, y: H + 13, z: (sz0 + sz1 + 1) / 2 },
+      );
+    }
+    // The loggia along the Corso: a long roof on columns where bathers dry off and the bath-keepers keep the towels
+    {
+      const lx0 = AX + 150, lx1 = AX + 192, lz0 = AZ + 18, lz1 = AZ + 26;
+      for (let z = lz0; z <= lz1; z++) for (let x = lx0; x <= lx1; x++) {
+        O.set(x, H - 1, z, (x + z) % 2 ? B.Terrazzo : B.Flagstone);
+        const edge = z === lz0 || z === lz1 || x === lx0 || x === lx1, col = edge && (x - lx0) % 6 === 0 && (z === lz0 || z === lz1) || (x === lx0 || x === lx1) && (z - lz0) % 4 === 0;
+        if (col) for (let st = 0; st < 7; st++) O.set(x, H + st, z, st === 0 ? B.Granite : st === 6 ? B.CarvedStone : B.Whitestone);
+        if (edge) O.set(x, H + 7, z, B.CarvedStone);
+        O.set(x, H + 8 + Math.floor((lz1 - z) / 3), z, B.TerraOrange); // the roof, falling toward the pool
+      }
+      s.props.push(
+        { t: 'furn', item: 'counter', x: AX + 171.5, y: H, z: lz0 + 3.5, ry: 0 }, { t: 'furn', item: 'shelves', x: AX + 168.5, y: H, z: lz0 + 1.6, ry: 0 }, { t: 'furn', item: 'shelves', x: AX + 174.5, y: H, z: lz0 + 1.6, ry: 0 },
+        { t: 'sign', x: AX + 165.5, y: H, z: lz1 + 1.5, ry: 0, text: 'The Great Bath\nThe springs under the Hill, free to all\nNo washing of clothes in the pool' },
+      );
+      for (let x = lx0 + 3; x < lx1; x += 6) if (Math.abs(x - (AX + 171)) > 4) s.props.push({ t: 'furn', item: 'bench', x: x + 0.5, y: H, z: lz0 + 5.5, ry: 0 });
+      s.impostor.push({ x: (lx0 + lx1 + 1) / 2, y: H + 5, z: (lz0 + lz1 + 1) / 2, w: lx1 - lx0 + 1, h: 10, d: lz1 - lz0 + 1, color: '#c8623a' });
+    }
+    // The winter bath on the south side: a long hall over a second pool, high windows, steam out of vents in the roof
+    {
+      const wx0 = AX + 150, wx1 = AX + 192, wz0 = AZ + 60, wz1 = AZ + 76, WCZ = AZ + 68;
+      for (let z = wz0; z <= wz1; z++) for (let x = wx0; x <= wx1; x++) {
+        const rim = x === wx0 || x === wx1 || z === wz0 || z === wz1, corner = (x === wx0 || x === wx1) && (z === wz0 || z === wz1);
+        const pool = x >= wx0 + 4 && x <= wx1 - 4 && z >= wz0 + 4 && z <= wz1 - 4;
+        if (pool) { O.set(x, H - 4, z, B.StoneBrick); for (let y = H - 3; y < H; y++) O.set(x, y, z, B.Water); }
+        else O.set(x, H - 1, z, (x + z) % 2 ? B.Whitestone : B.Terrazzo);
+        if (rim) for (let st = 0; st < 11; st++) {
+          if (z === wz0 && Math.abs(x - PCX) <= 1 && st < 5) { O.set(x, H + st, z, B.Air); continue; } // the door from the square
+          const u = z === wz0 || z === wz1 ? x - wx0 : z - wz0;
+          const win = !corner && u % 6 === 3 && st >= 6 && st <= 9;
+          O.set(x, H + st, z, win ? B.Glass : corner || st === 0 ? B.Granite : st === 5 || st === 10 ? B.CarvedStone : B.Sandstone);
+        }
+        // The roof: a long gable, a vent every eight blocks along its ridge
+        const dz = Math.abs(z - WCZ), y = H + 11 + Math.floor((9 - dz) / 2);
+        O.set(x, y, z, dz === 0 && (x - wx0) % 8 === 4 ? B.Air : B.TerraOrange);
+        if (x === wx0 || x === wx1) for (let yy = H + 11; yy < y; yy++) O.set(x, yy, z, dz === 0 && yy === y - 2 ? B.Glass : B.Sandstone); // the gable ends
+      }
+      for (let x = wx0 + 4; x < wx1; x += 8) s.props.push({ t: 'smoke', x: x + 0.5, y: H + 16, z: WCZ + 0.5 });
+      s.props.push(
+        { t: 'motes', x: (wx0 + wx1 + 1) / 2, y: H + 1, z: WCZ + 0.5, r: 12, h: 6, color: '#f4f0ea' },
+        { t: 'sign', x: PCX + 3.5, y: H, z: wz0 - 1.5, ry: 0, text: 'The Winter Bath\nThe same water, under a roof\nOpen from the first frost' },
+      );
+      for (let k = 0; k < 6; k++) s.props.push({ t: 'glow', x: wx0 + 4.5 + k * 7, y: H + 4, z: wz0 + 2.5, r: 2.4, color: '#ffc880' });
+      s.impostor.push({ x: (wx0 + wx1 + 1) / 2, y: H + 7, z: WCZ + 0.5, w: wx1 - wx0 + 1, h: 15, d: wz1 - wz0 + 1, color: '#d8b888' });
+    }
+    // Steam off the open pool, and the people's benches round it
+    for (let k = 0; k < 6; k++) s.props.push({ t: 'smoke', x: PX0 + 4.5 + (k % 3) * 11, y: H - 0.5, z: PZ0 + 5.5 + Math.floor(k / 3) * 8 });
+    s.props.push({ t: 'motes', x: PCX + 0.5, y: H, z: PCZ + 0.5, r: 14, h: 4, color: '#f4f0ea' });
+    for (const [bx, bz, ry] of [[PX0 - 4, PZ0 + 4, Math.PI / 2], [PX0 - 4, PZ1 - 4, Math.PI / 2], [PX0 + 6, PZ1 + 4, 0], [PX1 - 6, PZ1 + 4, 0], [PX0 + 6, PZ0 - 4, 0], [PX1 - 6, PZ0 - 4, 0]] as const) s.props.push({ t: 'furn', item: 'bench', x: bx + 0.5, y: H, z: bz + 0.5, ry });
+    for (const [lx, lz] of [[AX + 144, AZ + 30], [AX + 144, AZ + 56], [AX + 196, AZ + 30], [AX + 196, AZ + 56]]) s.props.push({ t: 'lantern', x: lx + 0.5, y: H, z: lz + 0.5, ry: 0 });
+
+    // ---- The overflow: out of the winter bath's east end and down the slope in a stone channel to the Second Wall,
+    // stepping down with the ground
+    const CHZ = AZ + 67;
+    for (let x = AX + 193; x <= AX + 224; x++) {
+      const g = x <= AX + 199 ? H : heightAt(x, CHZ);
+      for (let z = CHZ - 2; z <= CHZ + 2; z++) {
+        const side = z === CHZ - 2 || z === CHZ + 2;
+        for (let y = Math.min(heightAt(x, z), g) - 3; y < g - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, g - 1, z, side ? B.Granite : B.Water);
+        if (!side) O.set(x, g - 2, z, B.StoneBrick);
+        clearUp(x, z, g, g + 6);
+      }
+    }
+    for (let z = CHZ - 1; z <= CHZ + 1; z++) { O.set(AX + 192, H - 1, z, B.Water); O.set(AX + 192, H, z, B.Air); O.set(AX + 192, H + 1, z, B.Air); O.set(AX + 192, H + 2, z, B.Air); }
+    for (let z = CHZ - 1; z <= CHZ + 1; z++) O.set(AX + 225, heightAt(AX + 224, CHZ) - 1, z, B.Bars); // the grate where it goes under the wall
+
+    // ---- The Rose House: private baths for those who can pay. Rose-washed, two floors, a tiled pool of its own and a
+    // walled garden
+    {
+      const rx0 = AX + 203, rx1 = AX + 214, rz0 = AZ + 48, rz1 = AZ + 60, h = heightAt(AX + 208, AZ + 54);
+      level(rx0 - 2, rz0 - 2, rx1 + 9, rz1 + 2, h, (x, z) => x > rx1 + 1 ? (hash2(x, z, 1341) < 0.3 ? B.FlowerGrass : B.Grass) : flags(x, z));
+      for (let z = rz0; z <= rz1; z++) for (let x = rx0; x <= rx1; x++) {
+        const rim = x === rx0 || x === rx1 || z === rz0 || z === rz1, corner = (x === rx0 || x === rx1) && (z === rz0 || z === rz1);
+        const pool = x >= rx0 + 3 && x <= rx1 - 3 && z >= rz0 + 4 && z <= rz1 - 3;
+        if (pool) { O.set(x, h - 3, z, B.Whitestone); O.set(x, h - 2, z, B.Water); O.set(x, h - 1, z, B.Water); }
+        else O.set(x, h - 1, z, (x + z) % 2 ? B.Whitestone : B.DarkPrismarine);
+        if (!rim) { O.set(x, h + 6, z, B.Planks); continue; }
+        for (let st = 0; st < 11; st++) {
+          if (z === rz0 && x === rx0 + 5 && st < 3) { O.set(x, h + st, z, B.Air); continue; }
+          if (x === rx1 && z === rz0 + 6 && st < 3) { O.set(x, h + st, z, B.Air); continue; } // the garden door
+          const u = z === rz0 || z === rz1 ? x - rx0 : z - rz0;
+          const win = !corner && u % 4 === 2 && ((st >= 2 && st <= 3) || (st >= 8 && st <= 9));
+          O.set(x, h + st, z, win ? B.Glass : corner ? B.Whitestone : st === 0 ? B.Granite : st === 6 ? B.CarvedStone : B.RosePlaster);
+        }
+      }
+      // The garden wall, and a bay tree in the corner
+      for (let z = rz0 - 1; z <= rz1 + 1; z++) for (let x = rx1 + 1; x <= rx1 + 9; x++) if (x === rx1 + 9 || z === rz0 - 1 || z === rz1 + 1) for (let st = 0; st < 3; st++) O.set(x, h + st, z, st === 2 ? B.CarvedStone : B.RosePlaster);
+      for (let y = h; y < h + 4; y++) O.set(rx1 + 6, y, rz1 - 2, B.OakLog);
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy < 3; dy++) if (Math.abs(dx) + Math.abs(dz) + dy < 4) O.set(rx1 + 6 + dx, h + 4 + dy, rz1 - 2 + dz, B.OakLeaves);
+      s.props.push(
+        { t: 'roof', x: (rx0 + rx1 + 1) / 2, y: h + 11, z: (rz0 + rz1 + 1) / 2, len: 14, span: 15, rise: 4, ry: Math.PI / 2, mat: 'red' },
+        { t: 'furn', item: 'lounger', x: rx0 + 2.5, y: h, z: rz1 - 2.5, ry: 0, tint: 2 }, { t: 'furn', item: 'lounger', x: rx1 - 1.5, y: h, z: rz1 - 1.5, ry: 0, tint: 2 },
+        { t: 'glow', x: (rx0 + rx1 + 1) / 2, y: h + 3, z: (rz0 + rz1 + 1) / 2, r: 3, color: '#ffc8a0' },
+        { t: 'smoke', x: (rx0 + rx1 + 1) / 2, y: h + 15, z: (rz0 + rz1 + 1) / 2 },
+        { t: 'sign', x: rx0 + 7.5, y: h, z: rz0 - 1.5, ry: 0, text: 'The Rose House\nPrivate baths, by the hour\nTowels warmed. Wine extra.' },
+      );
+      s.impostor.push({ x: (rx0 + rx1 + 1) / 2, y: h + 7, z: (rz0 + rz1 + 1) / 2, w: rx1 - rx0 + 1, h: 14, d: rz1 - rz0 + 1, color: '#d89a90' });
+    }
+    // ---- Teodora's, south of the channel: a timber shed of wooden tubs, a copper a soak
+    {
+      const tx0 = AX + 203, tx1 = AX + 216, tz0 = AZ + 74, tz1 = AZ + 85, h = heightAt(AX + 209, AZ + 80);
+      level(tx0 - 2, tz0 - 2, tx1 + 2, tz1 + 2, h, flags);
+      for (let z = tz0; z <= tz1; z++) for (let x = tx0; x <= tx1; x++) {
+        const rim = x === tx0 || x === tx1 || z === tz0 || z === tz1, post = rim && ((x - tx0) % 4 === 0 || x === tx1) && ((z - tz0) % 4 === 0 || z === tz1 || z === tz0 || x === tx0 || x === tx1);
+        O.set(x, h - 1, z, B.Planks);
+        if (!rim) continue;
+        for (let st = 0; st < 6; st++) {
+          if (z === tz0 && Math.abs(x - (tx0 + 6)) <= 1 && st < 4) { O.set(x, h + st, z, B.Air); continue; } // the wide door, propped open
+          const win = !post && st >= 2 && st <= 3 && (x - tx0) % 4 === 2;
+          O.set(x, h + st, z, post ? B.DarkPlanks : st === 0 ? B.Cobble : win ? B.Air : B.Plaster);
+        }
+      }
+      // The tubs: staves of plank, a hand of hot water in each
+      for (const [cx, cz] of [[tx0 + 2, tz0 + 6], [tx0 + 6, tz0 + 6], [tx0 + 10, tz0 + 6], [tx0 + 4, tz0 + 9]]) for (let dz = -1; dz <= 2; dz++) for (let dx = -1; dx <= 2; dx++) {
+        const edge = dx === -1 || dx === 2 || dz === -1 || dz === 2;
+        if (edge && (Math.abs(dx - 0.5) + Math.abs(dz - 0.5) < 3)) O.set(cx + dx, h, cz + dz, B.Planks);
+        else if (!edge) { O.set(cx + dx, h - 1, cz + dz, B.DarkPlanks); O.set(cx + dx, h, cz + dz, B.Water); }
+      }
+      s.props.push(
+        { t: 'roof', x: (tx0 + tx1 + 1) / 2, y: h + 6, z: (tz0 + tz1 + 1) / 2, len: 16, span: 14, rise: 3.5, ry: 0, mat: 'slate' },
+        { t: 'furn', item: 'hearth', x: tx1 - 1.5, y: h, z: tz1 - 1.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'crocks', x: tx1 - 1.5, y: h, z: tz0 + 2.5, ry: -Math.PI / 2 },
+        { t: 'glow', x: tx1 - 2, y: h + 1.5, z: tz1 - 2, r: 2.4, color: '#ffa850' },
+        { t: 'smoke', x: tx0 + 6.5, y: h + 9, z: tz0 + 6.5 },
+        { t: 'sign', x: tx0 + 9.5, y: h, z: tz0 - 1.5, ry: 0, text: 'Teodora’s\nA hot tub for a copper\nBring your own soap' },
+      );
+      s.impostor.push({ x: (tx0 + tx1 + 1) / 2, y: h + 4, z: (tz0 + tz1 + 1) / 2, w: tx1 - tx0 + 1, h: 8, d: tz1 - tz0 + 1, color: '#8a8a90' });
+    }
+    // ---- The Sweating House: round, stone, a low dome with a hole in it, a bench round the wall and a heap of
+    // hot stones in the middle that glow in the dark
+    {
+      const cx = AX + 220, cz = AZ + 36, h = heightAt(cx, cz);
+      level(cx - 8, cz - 8, cx + 8, cz + 8, h, flags);
+      for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+        const r = Math.hypot(dx, dz), x = cx + dx, z = cz + dz;
+        if (r > 5.6) continue;
+        O.set(x, h - 1, z, B.StoneBrick);
+        if (r > 4.6) for (let st = 0; st < 6; st++) {
+          if (dx < 0 && Math.abs(dz) <= 0 && st < 3) { O.set(x, h + st, z, B.Air); continue; } // the low door, west
+          O.set(x, h + st, z, st === 5 ? B.CarvedStone : hash2(x, h + st, z) < 0.15 ? B.MossyStone : B.StoneBrick);
+        }
+        else if (r > 3.4) O.set(x, h, z, B.Sandstone); // the bench
+        else if (r < 1.5) { O.set(x, h, z, B.Emberstone); if (r < 0.8) O.set(x, h + 1, z, B.Emberstone); }
+        if (r >= 1.2) O.set(x, h + 6 + Math.floor((5.6 - r) * 0.7), z, B.StoneBrick); // the dome, open at the top
+      }
+      s.props.push(
+        { t: 'glow', x: cx + 0.5, y: h + 1.5, z: cz + 0.5, r: 3, color: '#ff8040' },
+        { t: 'smoke', x: cx + 0.5, y: h + 10, z: cz + 0.5 }, { t: 'motes', x: cx + 0.5, y: h + 1, z: cz + 0.5, r: 4, h: 4, color: '#f4f0ea' },
+        { t: 'sign', x: cx - 6.5, y: h, z: cz + 2.5, ry: Math.PI / 2, text: 'The Sweating House\nSit, sweat and think of nothing\nOut by the next bell' },
+      );
+      s.impostor.push({ x: cx + 0.5, y: h + 4, z: cz + 0.5, w: 11, h: 9, d: 11, color: '#8a8a90', cone: true });
     }
   }
 

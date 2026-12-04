@@ -21,3 +21,10 @@ export function realmHour(now = realmNow()): number {
   const minutes = now / 60_000;
   return ((minutes % DAY_MINUTES) / DAY_MINUTES) * 24;
 }
+
+/** A shift on the hour (the dev hour command, a cutscene's chosen hour): the sky and the city clocks both follow it. */
+let hourShift = 0;
+export function setHourShift(h: number): void { hourShift = Number.isFinite(h) ? h : 0; }
+
+/** The hour the world shows, 0 up to 24: the realm's, plus any shift. Clock faces read this every frame. */
+export function worldHour(): number { return (((realmHour() + hourShift) % 24) + 24) % 24; }

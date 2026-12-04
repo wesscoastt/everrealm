@@ -10,6 +10,7 @@ import { ImpostorBox, Site } from './sites';
 import { festivalAt } from '../data/festivals';
 import { shipDeckY, shipModel, SHIPS } from './ships';
 import { POSTS } from '../data/travel';
+import { worldHour } from './clock';
 
 // Turns a site's prop descriptors into meshes when the player comes near, and builds the
 // cheap far-away stand-ins (impostors) that keep landmarks visible across the continent.
@@ -384,6 +385,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'shaft': group.add(lightShaft(d.x, d.y, d.z, d.h ?? 10, d.r ?? 2, d.color ?? '#fff2d0', time)); break;
       case 'falls': group.add(waterfall(d.x, d.y, d.z, d.h ?? 8, d.len ?? 3, d.ry ?? 0, time)); break;
       case 'motes': group.add(motes(d.x, d.y, d.z, d.r ?? 3, d.h ?? 4, d.color ?? '#ffe0b0', time)); break;
+      case 'clockHands': group.add(clockHands(d.x, d.y, d.z, d.ry ?? 0, d.r ?? 4)); break;
     }
   }
   for (const g of glows) { glow(g.x, g.y, g.z); lamps.push(g); }
@@ -439,3 +441,40 @@ export function buildImpostor(boxes: ImpostorBox[]): THREE.Group {
 
 /** Pushed back in depth so real geometry always wins a tie; GameWorld clips it to beyond the loaded chunks. */
 export const IMPOSTOR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
+
+/**
+ * The hands of a clock face on a tower (the face itself is built in blocks): iron, gilded at the tips, turning with
+ * the world's hour every frame. Faces +z when ry is 0; r is the face's radius.
+ */
+function clockHands(x: number, y: number, z: number, ry: number, r: number): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = ry;
+  const iron = new THREE.MeshStandardMaterial({ color: '#1e1c1a', roughness: 0.55, metalness: 0.6 });
+  const gilt = new THREE.MeshStandardMaterial({ color: '#d0a040', roughness: 0.35, metalness: 0.85 });
+  const hand = (len: number, w: number, at: number) => {
+    const pivot = new THREE.Group();
+    pivot.position.z = at;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.06), iron);
+    shaft.position.y = len / 2 - len * 0.12; // a short tail past the hub, as real hands have
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(w * 1.3, len * 0.18, 4), gilt);
+    tip.position.y = len * 0.85;
+    pivot.add(shaft, tip);
+    g.add(pivot);
+    return pivot;
+  };
+  const hour = hand(r * 0.58, 0.34, 0.05), minute = hand(r * 0.86, 0.22, 0.12);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.14, 12), gilt);
+  hub.rotation.x = Math.PI / 2; hub.position.z = 0.16;
+  g.add(hub);
+  // Turned just before each frame is drawn: clockwise as you look at the face, twelve at the top
+  const turn = () => {
+    const h = worldHour();
+    hour.rotation.z = -((h % 12) / 12) * Math.PI * 2;
+    minute.rotation.z = -(h % 1) * Math.PI * 2;
+    hour.updateMatrixWorld(true); minute.updateMatrixWorld(true);
+  };
+  hub.onBeforeRender = turn;
+  turn();
+  return g;
+}
