@@ -78,7 +78,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
   const hAt = (x: number, z: number) => {
     const lx = x - ox + M, lz = z - oz + M;
     if (lx >= 0 && lz >= 0 && lx < AW && lz < AW) return H[lx + AW * lz];
-    const k = x * 4096 + z;
+    const k = x * 16384 + z;
     let h = far.get(k);
     if (h === undefined) { h = heightAt(x, z); far.set(k, h); }
     return h;
@@ -141,6 +141,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     sickle: [['iron', 0.003], ['silver', 0.002], ['crystal', 0.0015]],
     vikings: [], keys: [], glades: [], amberwold: [['copper', 0.0015], ['silver', 0.001]], bright: [['copper', 0.002], ['tin', 0.002]],
     sunder: [['crystal', 0.002], ['iron', 0.003], ['silver', 0.002]], glassflats: [['iron', 0.003]], greywaste: [['iron', 0.003], ['tin', 0.002]], held: [['iron', 0.003], ['silver', 0.003]],
+    shingle: [['tin', 0.002]], sallow: [], hill: [['copper', 0.002], ['silver', 0.0015]], shelves: [['iron', 0.003], ['silver', 0.002]], cane: [], pitch: [], burnt: [['iron', 0.003], ['crystal', 0.0015]],
   };
   const ORE_BLOCK: Record<GenOre['kind'], number> = { copper: B.CopperOre, tin: B.TinOre, silver: B.SilverOre, iron: B.IronOre, crystal: B.Crystal };
   for (let lz = 0; lz < CHUNK; lz++) for (let lx = 0; lx < CHUNK; lx++) {
@@ -193,7 +194,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     const reg = regionAt(x, z).a;
     const h = hAt(x, z);
     if (h <= SEA + 1) continue;
-    const density: Record<RegionId, number> = { greenwake: 0.1, crownroad: 0.07, brambledeep: 0.7, verandah: 0, saltwind: 0.12, redstone: 0.03, starfall: 0.3, gannet: 0.04, wrath: 0.06, tolmen: 0.03, inkholm: 0.62, kell: 0.025, sickle: 0.02, vikings: 0.06, keys: 0.05, glades: 0.08, amberwold: 0.72, bright: 0.07, sunder: 0.06, glassflats: 0, greywaste: 0.05, held: 0.03 };
+    const density: Record<RegionId, number> = { greenwake: 0.1, crownroad: 0.07, brambledeep: 0.7, verandah: 0, saltwind: 0.12, redstone: 0.03, starfall: 0.3, gannet: 0.04, wrath: 0.06, tolmen: 0.03, inkholm: 0.62, kell: 0.025, sickle: 0.02, vikings: 0.06, keys: 0.05, glades: 0.08, amberwold: 0.72, bright: 0.07, sunder: 0.06, glassflats: 0, greywaste: 0.05, held: 0.03, shingle: 0.03, sallow: 0.75, hill: 0.08, shelves: 0.03, cane: 0.12, pitch: 0.4, burnt: 0.004 };
     const forest = hash2(Math.floor(x / 60), Math.floor(z / 60), 712) * 0.18;
     // The outer lands grow their trees in copses: beech hangers on the downs, willow clumps in the marsh, stands on the moor
     const copse = reg === 'gannet' || reg === 'wrath' || reg === 'tolmen' ? smoothCopse(x, z) * (reg === 'gannet' ? 0.55 : reg === 'wrath' ? 0.3 : 0.18) : 0;
@@ -213,6 +214,12 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     else if (reg === 'sickle') { if (h > SEA + 16) continue; kind = 'pine'; }
     // Morrow: the Amberwold's giants (its leaves stay gold all year), birch in the Greywaste, pine up north and on the spine
     else if (reg === 'amberwold') kind = gx % 4 === 0 && gz % 4 === 0 && k < 0.4 ? 'ancient' : k < 0.35 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.5 ? 'birch' : 'oak';
+    // Serra: the Sallow Wood's trees five times the Counties' height, ancients thick among the giants; olives and oaks
+    // on the Hill's warm ground; pine on the Shelves; nothing much in the Burnt Reach but the odd survivor
+    else if (reg === 'sallow') kind = gx % 3 === 0 && gz % 3 === 0 && k < 0.6 ? 'ancient' : k < 0.55 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.3 ? 'birch' : 'oak';
+    else if (reg === 'shelves' || reg === 'shingle') kind = k < 0.7 ? 'pine' : 'oak';
+    else if (reg === 'burnt') { if (h > SEA + 14) continue; kind = 'pine'; }
+    else if (reg === 'hill' || reg === 'cane' || reg === 'pitch') kind = k < 0.25 ? 'birch' : 'oak';
     else if (reg === 'greywaste') kind = 'birch';
     else if (reg === 'held' || reg === 'sunder') kind = 'pine';
     else if (reg === 'starfall' || h > 50) kind = h > 62 ? 'pine' : k < 0.85 ? 'pine' : 'birch';
@@ -367,7 +374,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
         veg.push(x + 0.5, y + 1, z + 0.5, 11, 0.7 + r2 * 0.9, r * 6.28, tt[0], tt[1], tt[2]);
       }
     } else if (id === B.Grass || id === B.SnowGrass || id === B.Loam) {
-      const dens: Record<RegionId, number> = { greenwake: 0.4, crownroad: 0.42, brambledeep: 0.55, verandah: 0.38, saltwind: 0.38, redstone: 0.18, starfall: 0.22, gannet: 0.42, wrath: 0.6, tolmen: 0.3, inkholm: 0.4, kell: 0.22, sickle: 0.12, vikings: 0.3, keys: 0.3, glades: 0.7, amberwold: 0.45, bright: 0.42, sunder: 0.32, glassflats: 0.02, greywaste: 0.3, held: 0.1 };
+      const dens: Record<RegionId, number> = { greenwake: 0.4, crownroad: 0.42, brambledeep: 0.55, verandah: 0.38, saltwind: 0.38, redstone: 0.18, starfall: 0.22, gannet: 0.42, wrath: 0.6, tolmen: 0.3, inkholm: 0.4, kell: 0.22, sickle: 0.12, vikings: 0.3, keys: 0.3, glades: 0.7, amberwold: 0.45, bright: 0.42, sunder: 0.32, glassflats: 0.02, greywaste: 0.3, held: 0.1, shingle: 0.36, sallow: 0.6, hill: 0.42, shelves: 0.2, cane: 0.65, pitch: 0.55, burnt: 0.04 };
       if (r < dens[reg] && id !== B.SnowGrass) {
         const tall = r2 < (reg === 'brambledeep' ? 0.55 : 0.18);
         veg.push(x + 0.2 + r * 0.6, y + 1, z + 0.2 + r2 * 0.6, tall ? 1 : 0, 0.9 + r2 * 0.5, r * 6.28, t[0], t[1], t[2]);
@@ -419,13 +426,13 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
 }
 
 /** Coarse heights and colours for the far-terrain mesh: step 8 over one square of the world (from x0: WMIN, or WMAX for Morrow's). */
-export function generateLod(step: number, x0 = WMIN): { heights: Float32Array; colors: Uint8Array; n: number } {
+export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Float32Array; colors: Uint8Array; n: number } {
   plan();
   const n = Math.floor(WSIZE / step) + 1;
   const heights = new Float32Array(n * n);
   const colors = new Uint8Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = x0 + Math.min(WSIZE - 1, i * step), z = WMIN + Math.min(WSIZE - 1, j * step);
+    const x = x0 + Math.min(WSIZE - 1, i * step), z = z0 + Math.min(WSIZE - 1, j * step);
     const h = heightAt(x, z);
     heights[i + j * n] = h;
     const reg = regionAt(x, z).a;

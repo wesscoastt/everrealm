@@ -33,6 +33,9 @@ export const SHRINE_RUNE: Record<ShrineTheme, { shape: 'band' | 'orb' | 'disc'; 
   amberwold: { shape: 'orb', y: 2.6, w: 0.42, h: 0, d: 0, color: '#ffb84a' }, bright: { shape: 'band', y: 2.6, w: 1.04, h: 0.26, d: 1.04, color: '#fff0b0' },
   sunder: { shape: 'orb', y: 2.4, w: 0.4, h: 0, d: 0, color: '#e8fbff' }, glassflats: { shape: 'disc', y: 2.4, w: 0.6, h: 0, d: 0, color: '#c8a0ff' },
   greywaste: { shape: 'band', y: 2.2, w: 0.9, h: 0.24, d: 0.9, color: '#c8d0c8' }, held: { shape: 'disc', y: 2.5, w: 0.62, h: 0, d: 0, color: '#9ad0ff' },
+  shingle: { shape: 'disc', y: 2.3, w: 0.6, h: 0, d: 0, color: '#d8e8f0' }, sallow: { shape: 'orb', y: 2.6, w: 0.42, h: 0, d: 0, color: '#a8ff9a' }, hill: { shape: 'band', y: 2.6, w: 1.0, h: 0.24, d: 1.0, color: '#ffe0a0' },
+  shelves: { shape: 'band', y: 2.4, w: 0.9, h: 0.22, d: 0.9, color: '#f4f0e0' }, cane: { shape: 'orb', y: 2.3, w: 0.4, h: 0, d: 0, color: '#c8f07a' }, pitch: { shape: 'disc', y: 2.2, w: 0.6, h: 0, d: 0, color: '#e0b060' },
+  burnt: { shape: 'orb', y: 2.5, w: 0.42, h: 0, d: 0, color: '#ff7a40' },
   vh_town: { shape: 'band', y: 1.0, w: 1.3, h: 0.2, d: 1.3, color: '#ffd870' },
   vh_harbour: { shape: 'disc', y: 1.42, w: 0.5, h: 0, d: 0, color: '#7ad8ff' },
   vh_farm: { shape: 'band', y: 2.4, w: 0.66, h: 0.22, d: 0.66, color: '#f0d060' },
@@ -60,6 +63,7 @@ export const SHRINE_SOLID: Record<ShrineTheme, { cells: [number, number][]; h: n
   sickle: { cells: [[0, 0], [-1, 0], [1, 0], [0, 1]], h: 3 },
   vikings: { cells: [[0, 0]], h: 3 }, keys: { cells: [[0, 0]], h: 3 }, glades: { cells: [[0, 0]], h: 3 }, amberwold: { cells: [[-2, 0], [2, 0]], h: 4 }, bright: { cells: [[0, 0]], h: 4 },
   sunder: { cells: [[0, 0], [-1, 0], [1, 0], [0, -1]], h: 3 }, glassflats: { cells: [[0, 0]], h: 4 }, greywaste: { cells: [[-1, 0], [1, 0]], h: 4 }, held: { cells: [[-1, 0], [0, 0], [1, 0]], h: 3 },
+  shingle: { cells: [[0, 0]], h: 3 }, sallow: { cells: [[-1, 0], [1, 0]], h: 4 }, hill: { cells: [[0, 0]], h: 4 }, shelves: { cells: [[0, 0], [-1, 0], [1, 0]], h: 3 }, cane: { cells: [[0, 0]], h: 3 }, pitch: { cells: [[0, 0]], h: 3 }, burnt: { cells: [[0, 0]], h: 4 },
   vh_town: { cells: [[0, 0]], h: 4 }, vh_harbour: { cells: [[0, 0]], h: 2 }, vh_farm: { cells: [[0, 0]], h: 3 }, vh_arena: { cells: [[0, 0]], h: 3 }, vh_snow: { cells: [[0, 0]], h: 3 },
   vh_fort: { cells: [[0, 0]], h: 3 }, vh_east: { cells: [[0, 0]], h: 3 }, vh_tower: { cells: [[0, 0]], h: 5 }, vh_village: { cells: [[0, 0]], h: 3 },
 };

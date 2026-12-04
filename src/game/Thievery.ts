@@ -102,7 +102,7 @@ export class Thievery {
     this.markEmptied(c.key);
     const got: string[] = [];
     let worth = 0;
-    const land = landAt(c.x);
+    const land = landAt(c.x, c.z);
     const [lo, hi] = MARKS_BY_TIER[def.tier], marks = Math.floor((lo + Math.random() * (hi - lo + 1)) * MARKS_LAND_MULT[land]);
     if (marks > 0) { this.host.addMarks(marks); worth += marks; got.push(`${marks} marks`); }
     // What it holds by what it is (data/thievery.ts containerLoot); in a town, a pantry's goods are the household's,

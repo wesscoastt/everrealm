@@ -22,7 +22,7 @@ import { buildStructures, StructureResult } from '../world/structures';
 import { GW, heightAt, landDist, SEA } from '../world/terrain';
 import { buildBlockTextureArray } from '../world/textures';
 import { Vegetation } from '../world/Vegetation';
-import { BASEMENT, CHUNK, CHUNK_VOL, chunkKey, localIdx, MAP_SCALE, SY, VoxelWorld, WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
+import { BASEMENT, CHUNK, CHUNK_VOL, chunkKey, localIdx, MAP_SCALE, SQUARES, squareAt, type SquareId, SY, VoxelWorld, WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
 import { ChunkManager } from './ChunkManager';
 import { inZone, type LightZone, ZONE_GRADE } from '../world/zones';
 
@@ -62,6 +62,9 @@ export class GameWorld {
   /** The explored map of Morrow's half of the world (WMAX..WMAX + WSIZE along x), once any of it's been seen. */
   mapImageEast: HTMLCanvasElement | null = null;
   private mapCtxEast: CanvasRenderingContext2D | null = null;
+  /** The explored map of Serra's square (south of the Counties'), once any of it's been seen. */
+  mapImageSouth: HTMLCanvasElement | null = null;
+  private mapCtxSouth: CanvasRenderingContext2D | null = null;
   private mapCtx!: CanvasRenderingContext2D;
   private gwMap!: HTMLCanvasElement;
   readonly explored = new Set<number>();
@@ -311,14 +314,19 @@ export class GameWorld {
   // ---------------------------------------------------------------- Map
   private paintTile(cx: number, cz: number, px: Uint8ClampedArray | null): void {
     this.explored.add(chunkKey(cx, cz));
-    const east = cx * CHUNK >= WMAX;
-    if (east && !this.mapImageEast) {
+    const sq = squareAt(cx * CHUNK, cz * CHUNK);
+    if (sq === 1 && !this.mapImageEast) {
       this.mapImageEast = document.createElement('canvas');
       this.mapImageEast.width = this.mapImageEast.height = WSIZE / MAP_SCALE;
       this.mapCtxEast = this.mapImageEast.getContext('2d')!;
     }
-    const ctx = east ? this.mapCtxEast! : this.mapCtx;
-    const S = MAP_SCALE, n = CHUNK / S, ox = (cx * CHUNK - (east ? WMAX : WMIN)) / S, oz = (cz * CHUNK - WMIN) / S;
+    if (sq === 2 && !this.mapImageSouth) {
+      this.mapImageSouth = document.createElement('canvas');
+      this.mapImageSouth.width = this.mapImageSouth.height = WSIZE / MAP_SCALE;
+      this.mapCtxSouth = this.mapImageSouth.getContext('2d')!;
+    }
+    const ctx = sq === 1 ? this.mapCtxEast! : sq === 2 ? this.mapCtxSouth! : this.mapCtx;
+    const S = MAP_SCALE, n = CHUNK / S, ox = (cx * CHUNK - SQUARES[sq][0]) / S, oz = (cz * CHUNK - SQUARES[sq][1]) / S;
     if (px) {
       // Each pixel of the map is the average of the S x S blocks under it
       const out = new Uint8ClampedArray(n * n * 4);
@@ -359,20 +367,20 @@ export class GameWorld {
   exploredKeys(): number[] { return [...this.explored]; }
 
   // ---------------------------------------------------------------- Far terrain
-  /** The far terrain's squares built or on their way (0 the Counties', 1 Morrow's). */
+  /** The far terrain's squares built or on their way (0 the Counties', 1 Morrow's, 2 Serra's). */
   private lodHalves = new Set<number>();
-  private wantLod(half: 0 | 1): void {
+  private wantLod(half: SquareId): void {
     if (this.lodHalves.has(half)) return;
     this.lodHalves.add(half);
-    const x0 = WMIN + half * WSIZE;
-    this.chunks.requestLod(LOD_STEP, x0).then((r) => this.buildLod(r, x0));
+    const [x0, z0] = SQUARES[half];
+    this.chunks.requestLod(LOD_STEP, x0, z0).then((r) => this.buildLod(r, x0, z0));
   }
-  private buildLod(r: { heights: Float32Array; colors: Uint8Array; n: number }, X0 = WMIN): void {
+  private buildLod(r: { heights: Float32Array; colors: Uint8Array; n: number }, X0 = WMIN, Z0 = WMIN): void {
     const { heights, colors, n } = r;
     const step = LOD_STEP;
     // The authored vale's heights come from its grid
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = X0 + i * step, z = WMIN + j * step;
+      const x = X0 + i * step, z = Z0 + j * step;
       if (x >= 0 && z >= 0 && x < GW && z < GW) {
         const top = this.grid.topSolid(Math.min(GSX - 1, x), Math.min(GSZ - 1, z));
         heights[i + j * n] = top + 1;
@@ -388,7 +396,7 @@ export class GameWorld {
       const k = i + j * n;
       if (heights[k] > SEA && heights[k - 1] <= SEA && heights[k + 1] <= SEA && heights[k - n] <= SEA && heights[k + n] <= SEA) heights[k] = SEA - 1;
       // Out at sea every stack is a stray: the far terrain is open water there
-      else if (heights[k] > SEA && landDist(X0 + i * step, WMIN + j * step) < 0) heights[k] = SEA - 1;
+      else if (heights[k] > SEA && landDist(X0 + i * step, Z0 + j * step) < 0) heights[k] = SEA - 1;
     }
     const H = (i: number, j: number) => {
       const h = heights[Math.min(n - 1, Math.max(0, i)) + Math.min(n - 1, Math.max(0, j)) * n];
@@ -420,7 +428,7 @@ export class GameWorld {
       };
       for (let j = tj; j < Math.min(n - 1, tj + TILE); j++) for (let i = ti; i < Math.min(n - 1, ti + TILE); i++) {
         if (heights[i + j * n] <= SEA) continue;
-        const x0 = X0 + i * step, z0 = WMIN + j * step, x1 = x0 + step, z1 = z0 + step;
+        const x0 = X0 + i * step, z0 = Z0 + j * step, x1 = x0 + step, z1 = z0 + step;
         const h = H(i, j);
         const o = (i + j * n) * 3;
         const cr = colors[o] / 255, cg = colors[o + 1] / 255, cb = colors[o + 2] / 255;
@@ -436,7 +444,7 @@ export class GameWorld {
       addMesh(pos, col, nor);
     }
     {
-      const y = SEA - 0.3, a = X0, b = X0 + WSIZE, za = WMIN, zb = WMIN + WSIZE, cr = 0.24, cg = 0.47, cb = 0.66;
+      const y = SEA - 0.3, a = X0, b = X0 + WSIZE, za = Z0, zb = Z0 + WSIZE, cr = 0.24, cg = 0.47, cb = 0.66;
       addMesh([a, y, zb, b, y, zb, b, y, za, a, y, zb, b, y, za, a, y, za], Array(6).fill([cr, cg, cb]).flat(), Array(6).fill([0, 1, 0]).flat());
     }
     mat.onBeforeCompile = (s) => {
@@ -545,6 +553,7 @@ export class GameWorld {
     this.plantsIn -= dt;
     if (this.plantsIn <= 0 || this.plantsDirty) { this.plantsIn = 0.5; this.plantsDirty = false; this.plants.sync(this.forageSpots(), elapsed); }
     if (center.x > WMAX - 2600) this.wantLod(1);
+    if (center.z > WMAX - 2600) this.wantLod(2);
     this.lodUniforms.uCenter.value.set(center.x, center.z);
     this.lodUniforms.uRadius.value = this.chunks.coveredRadius;
     // The chunks stop a block past where the far terrain starts; the far terrain is pushed back in

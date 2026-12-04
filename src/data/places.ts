@@ -14,6 +14,7 @@ const REGION_LABELS: Record<RegionId, [number, number]> = {
   redstone: [1060, 1120], starfall: [760, 1820],
   gannet: [500, -1100], wrath: [-1250, 900], tolmen: [700, 3050], inkholm: [2760, 1520], kell: [2700, -760], sickle: [3000, -2000],
   vikings: [3600, 1250], keys: [-500, 3480], glades: [900, 2560], amberwold: [300, 1700], bright: [1800, 1150], sunder: [700, 430], glassflats: [1000, -280], greywaste: [900, -1000], held: [700, -1720],
+  shingle: [900, 5150], sallow: [-850, 6700], hill: [1450, 7250], shelves: [2500, 6300], cane: [400, 9200], pitch: [2000, 9560], burnt: [800, 10500],
 };
 
 let cache: Place[] | null = null;
@@ -25,6 +26,8 @@ const REGION_SUB: Record<RegionId, string> = {
   gannet: 'Seabird cliffs in the north', wrath: 'Fens and sluices in the west', tolmen: 'Stones and moorland in the south',
   inkholm: 'The mushroom isle off Gullmouth', kell: 'The Kilnfolk\'s volcano, north-east of the Fleet Coast', sickle: 'The frozen crescent in the far north sea',
   vikings: 'Neon, longhalls and the beach', keys: 'Low islands, causeways and wrecks', glades: 'Sawgrass and slow rivers', amberwold: 'The autumn forest', bright: 'Callis and the vineyards', sunder: 'The rift, and the stone that floats', glassflats: 'Salt and black glass', greywaste: 'Where the black was dug out', held: 'Snowfields and the barrows of the old kingdom',
+  shingle: 'Chalk, herring, and Stair', sallow: 'The wood that never stops growing', hill: 'Ambry, the Hill and the vineyards', shelves: 'Limestone steps and cave towns',
+  cane: 'Cane fields, mangroves and stilt towns', pitch: 'The tar lake and Pitch Landing', burnt: 'Lava, steam and the dragon’s oldest bones',
 };
 
 export function places(): Place[] {

@@ -116,8 +116,8 @@ export class ChunkManager {
     });
   }
 
-  requestLod(step: number, x0: number): Promise<{ heights: Float32Array; colors: Uint8Array; n: number }> {
-    return this.post({ type: 'lod', step, x0 }).then((d) => d.result);
+  requestLod(step: number, x0: number, z0: number): Promise<{ heights: Float32Array; colors: Uint8Array; n: number }> {
+    return this.post({ type: 'lod', step, x0, z0 }).then((d) => d.result);
   }
 
   /** Re-paint explored map tiles for chunks that aren't loaded (after loading a save). */

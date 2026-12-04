@@ -23,6 +23,7 @@ export const REVERED_TITLE: Record<RegionId, string> = {
   greenwake: 'of Hollin Ford', crownroad: 'Friend of the Turnpike', brambledeep: 'of the Fellers', verandah: 'of Verandah', saltwind: 'of the Fleet',
   redstone: 'of the Raddle', starfall: 'of Scarth', gannet: 'of the Cliffs', wrath: 'of the Levels', tolmen: 'of the Moor', inkholm: 'of the Holm', kell: 'Friend of the Kiln', sickle: 'of the Sickle',
   vikings: 'of the Strand', keys: 'Friend of the Brethren', glades: 'of the Glades', amberwold: 'of the Wold', bright: 'of the Bright Coast', sunder: 'of the Sunder', glassflats: 'of the Flats', greywaste: 'of the Greywaste', held: 'of the Held',
+  shingle: 'of the Shingle', sallow: 'Friend of the Sallows', hill: 'of the Hill', shelves: 'of the Shelves', cane: 'of the Cane Coast', pitch: 'of the Pitch', burnt: 'of the Reach',
 };
 
 /** The rank for so many points, and the next one up (if any). */

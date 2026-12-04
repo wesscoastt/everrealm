@@ -12,6 +12,7 @@ import { landAt, landOf, type LandId } from '../world/land';
 import { MORROW_OX } from '../world/morrow';
 import { vikingDist } from '../world/morrowLocal';
 import { CALLIS_PACKET } from '../world/morrow';
+import { STAIR_LANDING, STAIR_PACKET } from '../world/serra';
 import { plan as sitePlan } from '../world/sites';
 import { applyRank, earlyPoints, MORPHS, RANK_AT, RANK_NAMES, rankFor as skillRankFor, RESPEC_PER_POINT, SHARDS_PER_POINT } from '../data/skillpoints';
 /** Session storage: the character to go straight into after crossing between lands. */
@@ -105,7 +106,7 @@ import { TRADES, TRADE_BY_ID, jobDay, jobNeed, jobPay, tradeRank, type JobBoard,
 import { Hud, MapMarker, PlateInfo, QuestEntry, ShopView , EventPanel } from '../ui/Hud';
 import { SHOPS, shopBuyPrice, shopPrice } from '../data/shops';
 import { STABLES } from '../data/stables';
-import { PACKET_COURSE, POSTS, postBoxOf, postFare, postHours, postKnown } from '../data/travel';
+import { POSTS, postBoxOf, postFare, postHours, postKnown, seaCourse } from '../data/travel';
 import { type LfgNotice, Online, type HallView, type HomeHeld, AnglBoard } from '../net/Online';
 import { BOARDS, SCENES, SET_PIECES } from '../data/content';
 import { Scenes } from './Scenes';
@@ -243,6 +244,7 @@ const REGION_THEME: Record<RegionId, ThemeId> = {
   greenwake: 'greenwake', crownroad: 'crownroad', brambledeep: 'brambledeep', verandah: 'saltwind', saltwind: 'saltwind', redstone: 'redstone', starfall: 'starfall',
   gannet: 'cliffs', wrath: 'fen', tolmen: 'moor', inkholm: 'fen', kell: 'redstone', sickle: 'starfall',
   vikings: 'saltwind', keys: 'saltwind', glades: 'brambledeep', amberwold: 'brambledeep', bright: 'crownroad', sunder: 'rift', glassflats: 'redstone', greywaste: 'rift', held: 'starfall',
+  shingle: 'cliffs', sallow: 'brambledeep', hill: 'crownroad', shelves: 'highlands', cane: 'fen', pitch: 'fen', burnt: 'redstone',
 };
 
 /** Each region's other pieces, played in turn with its own theme (eight minutes each, on the realm clock). */
@@ -282,10 +284,11 @@ function readLaid(v: unknown): LaidBlock[] {
 }
 
 /** Where townsfolk walk, and how many of them, busiest in the capital. */
-/** Each land's packet harbour: where the Constant lies at the quay, and the way out to the open sea (east, both). */
+/** Each land's packet harbour: where the packet lies at the quay, and the way out to the open sea (east from Gullmouth and Callis, north from Stair). */
 const HARBOURS: Record<LandId, Harbour> = {
   counties: { berth: [1822, 590.5], heading: Math.PI / 2 },
   morrow: { berth: [CALLIS_PACKET.x + 12, CALLIS_PACKET.z], heading: Math.PI / 2 },
+  serra: { berth: [STAIR_PACKET.x, STAIR_PACKET.z], heading: Math.PI },
 };
 
 import { VERANDAH_CROWDS } from '../data/content/verandahWork';
@@ -1368,7 +1371,7 @@ export class Game implements GameApi {
     this.dragonPass = new DragonPass({
       scene: this.scene, voxels: this.world.voxels,
       player: () => this.player.position,
-      land: () => landAt(this.player.position.x),
+      land: () => landAt(this.player.position.x, this.player.position.z),
       covered: () => { const P = this.player.position; for (let y = Math.floor(P.y) + 2; y < Math.floor(P.y) + 26; y++) { const b = this.world.voxels.get(Math.floor(P.x), y, Math.floor(P.z)); if (b && b !== B.Barrier && !isLeaves(b)) return true; } return false; },
       people: () => this.npcs.filter((n) => n.model.root.visible && n.pos.distanceTo(this.player.position) < 30).sort((a, b) => a.pos.distanceTo(this.player.position) - b.pos.distanceTo(this.player.position)).map((n) => ({ pos: n.pos })),
       say: (at, line) => this.floatAt(at, 2.3, line, 'chatter'),
@@ -2970,23 +2973,23 @@ export class Game implements GameApi {
     this.hud.refresh();
     return true;
   }
-  crossLand(to: LandId): void {
+  crossLand(to: LandId, from: LandId = landAt(this.player.position.x, this.player.position.z)): void {
     if (this.inCombat()) { this.hud.system('Not in the middle of a fight.'); return; }
-    if (this.voyage.active) return;
-    // Where the packet sets you down: the end of Callis's packet pier, or Gullmouth's quay
-    const at: [number, number, number] = to === 'morrow' ? [CALLIS_PACKET.x - 6.5, 23, CALLIS_PACKET.z + 0.5] : [1724.5, 24, 597.5];
-    const yaw = to === 'morrow' ? -Math.PI / 2 : Math.PI / 2;
+    if (this.voyage.active || to === from) return;
+    // Where the packet sets you down: the end of Callis's packet pier, Gullmouth's quay, or Stair's quay
+    const at: [number, number, number] = to === 'morrow' ? [CALLIS_PACKET.x - 6.5, 23, CALLIS_PACKET.z + 0.5] : to === 'serra' ? [STAIR_LANDING.x, STAIR_LANDING.y, STAIR_LANDING.z] : [1724.5, 24, 597.5];
+    const yaw = to === 'morrow' ? -Math.PI / 2 : to === 'serra' ? 0 : Math.PI / 2;
+    const port: Record<LandId, string> = { counties: 'Gullmouth', morrow: 'Callis', serra: 'Stair' };
     this.dismount(true);
     this.hud.closeAll();
     // Out to sea with you on her deck, across the sea between the lands, and in on the far side
-    const from = to === 'morrow' ? 'counties' : 'morrow';
     this.rig.yaw = HARBOURS[from].heading + Math.PI;
-    const course = to === 'morrow' ? PACKET_COURSE : [...PACKET_COURSE].reverse();
+    const course = seaCourse(from, to);
     this.voyage.depart(HARBOURS[from], () => {
-      this.hud.banner('The open sea', to === 'morrow' ? 'Bound for Callis' : 'Bound for Gullmouth');
+      this.hud.banner('The open sea', `Bound for ${port[to]}`);
       this.voyage.cross([Voyage.offing(HARBOURS[from], Voyage.OUT), ...course, Voyage.offing(HARBOURS[to], Voyage.IN)], () => {
         this.rig.yaw = HARBOURS[to].heading;
-        this.voyage.arrive(HARBOURS[to], () => { this.player.teleport(at[0], at[1], at[2]); this.player.yaw = yaw; this.hud.banner(to === 'morrow' ? 'Callis' : 'Gullmouth', 'Ashore'); });
+        this.voyage.arrive(HARBOURS[to], () => { this.player.teleport(at[0], at[1], at[2]); this.player.yaw = yaw; this.hud.banner(port[to], to === 'serra' ? 'Serra' : 'Ashore'); });
       });
     });
   }
@@ -5156,6 +5159,7 @@ export class Game implements GameApi {
       get inMenu() { return g.mode !== 'play'; },
       get mapImage() { return g.world?.mapImage ?? document.createElement('canvas'); },
       get mapImageEast() { return g.world?.mapImageEast ?? null; },
+      get mapImageSouth() { return g.world?.mapImageSouth ?? null; },
       get currentStation() { return g.currentStation; },
       level: (s: SkillId) => g.level(s),
       useSlot: (i: number) => g.useSlot(i),

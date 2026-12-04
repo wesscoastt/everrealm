@@ -1,7 +1,7 @@
 import { createSeededRandom } from '../utils/random';
 import { smoothstep } from './noise';
 import { baseHeight, lakeDist, regionAt, RegionId, riverDist, roadDist, SEA } from './terrain';
-import { WMIN, WSIZE } from './VoxelWorld';
+import { SQUARES, type SquareId, WMIN, WSIZE } from './VoxelWorld';
 import { inMcLand } from './mcland';
 
 // The Charter's chart of the continent: what every map in the realm shows before you have walked
@@ -23,6 +23,7 @@ const INK: Record<RegionId, [number, number, number]> = {
   kell: [132, 120, 112],
   sickle: [226, 232, 240],
   vikings: [222, 198, 176], keys: [214, 204, 150], glades: [120, 150, 96], amberwold: [186, 132, 70], bright: [190, 184, 130], sunder: [150, 160, 140], glassflats: [210, 190, 150], greywaste: [126, 132, 124], held: [200, 208, 216],
+  shingle: [200, 204, 190], sallow: [92, 140, 96], hill: [196, 182, 120], shelves: [222, 216, 196], cane: [150, 176, 92], pitch: [70, 74, 60], burnt: [120, 70, 56],
 };
 
 const charts: (HTMLCanvasElement | undefined)[] = [];
@@ -31,35 +32,35 @@ const charts: (HTMLCanvasElement | undefined)[] = [];
  * One square of the world at sixteen blocks a pixel: half 0 the Counties' (WMIN..WMAX on both axes),
  * half 1 Morrow's east of it (WMAX..WMAX + WSIZE along x). Each is painted the first time it's wanted.
  */
-export function continentChart(half: 0 | 1 = 0, size = WSIZE / 16): HTMLCanvasElement {
+export function continentChart(half: SquareId = 0, size = WSIZE / 16): HTMLCanvasElement {
   const hit = charts[half];
   if (hit) return hit;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const x = c.getContext('2d')!;
   const img = x.createImageData(size, size);
-  img.data.set(chartPixels(size, WMIN + half * WSIZE));
+  img.data.set(chartPixels(size, SQUARES[half][0], SQUARES[half][1]));
   x.putImageData(img, 0, 0);
   charts[half] = c;
   return c;
 }
 
 /** The chart's pixels (RGBA, size by size): for the canvas above, and for the world map's images of each land (scripts/charts.ts). */
-export function chartPixels(size: number, x0 = WMIN): Uint8ClampedArray {
+export function chartPixels(size: number, x0 = WMIN, z0 = WMIN): Uint8ClampedArray {
   const step = WSIZE / size;
   const h = new Float32Array(size * size);
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) h[j * size + i] = baseHeight(x0 + (i + 0.5) * step, WMIN + (j + 0.5) * step);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) h[j * size + i] = baseHeight(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step);
   // The owner's builds keep their water as a flat sheet just under the sea's level, so their channels would chart
   // as pale shallows filling Verandah's whole rectangle: there the water is charted as the open sea, so the
   // island's own coast (pale along the shore, as any) gives it its shape
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const k = j * size + i;
-    if (h[k] <= SEA && inMcLand(x0 + (i + 0.5) * step, WMIN + (j + 0.5) * step)) h[k] = Math.min(h[k], SEA - 13); // (as deep as the open sea round it: scripts/mc/seadeep.cjs)
+    if (h[k] <= SEA && inMcLand(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step)) h[k] = Math.min(h[k], SEA - 13); // (as deep as the open sea round it: scripts/mc/seadeep.cjs)
   }
   const data = new Uint8ClampedArray(size * size * 4);
   const rnd = createSeededRandom(4242);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const wx = x0 + (i + 0.5) * step, wz = WMIN + (j + 0.5) * step, k = j * size + i, o = k * 4;
+    const wx = x0 + (i + 0.5) * step, wz = z0 + (j + 0.5) * step, k = j * size + i, o = k * 4;
     const ht = h[k];
     let r: number, g: number, b: number;
     if (ht <= SEA) {

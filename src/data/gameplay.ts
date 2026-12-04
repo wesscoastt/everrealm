@@ -716,6 +716,13 @@ export const REGION_SPAWNS: Record<RegionId, { enemies: EnemyType[]; animals: ('
   glassflats: { enemies: ['basilisk', 'glassback', 'saltreaver', 'glassback', 'flatsdrake'], animals: ['rabbit'], sea: ['blueshark'] },
   greywaste: { enemies: ['wastehound', 'risen', 'fendamp', 'risen', 'barrowspider'], animals: ['rabbit'], sea: ['blueshark', 'porbeagle'] },
   held: { enemies: ['barrowwight', 'risen', 'barrowwight', 'felltroll', 'cavebear'], animals: ['deer'], sea: ['blueshark'] },
+  shingle: { enemies: ['wastehound', 'keywrecker', 'fendamp', 'quarrybat'], animals: ['sheep', 'rabbit'], sea: ['porbeagle', 'huss', 'conger'] },
+  sallow: { enemies: ['amberlynx', 'leafback', 'lampmoth', 'amberbear'], animals: ['deer', 'rabbit'], sea: ['conger'] },
+  hill: { enemies: ['terracejackal', 'blackrunner', 'quarrybeetle', 'riftwolf'], animals: ['sheep', 'chicken', 'rabbit'], sea: ['conger'] },
+  shelves: { enemies: ['slabcrawler', 'quarrybat', 'riftwolf', 'cavebear'], animals: ['sheep'], sea: ['porbeagle'] },
+  cane: { enemies: ['mangrovesnake', 'mangrovecrab', 'gladelizard', 'marshmoth'], animals: ['chicken'], sea: ['blueshark', 'thornray'] },
+  pitch: { enemies: ['risen', 'fendamp', 'mangrovesnake', 'gladespider'], animals: ['rabbit'], sea: ['conger'] },
+  burnt: { enemies: ['basilisk', 'flatsdrake', 'glassback', 'saltreaver'], animals: ['rabbit'], sea: ['blueshark'] },
 };
 // Every region's new kind (data/foeKinds.ts) about one spawn in six: short tables are filled out with what
 // they have first, so a starting region isn't a third wolf-wives

@@ -17,6 +17,7 @@ import { BUSINESSES, bizAt, SHOP_PLAN, type BusinessDef } from '../data/business
 import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } from './interiors';
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
+import { STAIR, STAIR_LANDING } from './serra';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1093,6 +1094,8 @@ function* planBody(): Generator<string, Plan> {
     ...LODGINGS.filter((L) => landOf(L) === 'counties').map((L): Named => ({ id: L.id, name: L.name, x: L.x, z: L.z, r0: 0, r1: 0, build: (s) => (L.rooms ? furnishLetRooms(s, L) : buildLodging(s, L)) })),
     // Morrow's, east across the sea
     ...morrowNamed(),
+    // Serra's, far south (world/serra.ts)
+    ...serraNamed(),
     // Bett Rook's ropewalk outside Gullmouth, and Dora Hurst's pottery outside the Works (data/ropewalk.ts, data/pottery.ts)
     { id: 'ropewalk', name: 'Rook\'s Ropewalk', x: ROPEWALK.alongX ? ROPEWALK.x0 + ROPEWALK.len / 2 : ROPEWALK.x0 + 3.5, z: ROPEWALK.alongX ? ROPEWALK.z0 + 3.5 : ROPEWALK.z0 + ROPEWALK.len / 2, r0: 0, r1: 0, build: (s) => buildRopewalk(s) },
     // Skua Rock, the Charter's prison in the bay off Gullmouth (data/skua.ts)
@@ -1158,6 +1161,7 @@ function* planBody(): Generator<string, Plan> {
       gannet: ['shrine', 'ruintower', 'camp'], wrath: ['mossruin', 'camp', 'shrine'], tolmen: ['stones', 'ruintower', 'crystals'], inkholm: ['mossruin', 'stones'], kell: ['mine', 'stones'], sickle: ['stones', 'ruintower'],
       vikings: ['camp'], keys: ['camp', 'ruintower'], glades: ['mossruin', 'camp'], amberwold: ['mossruin', 'shrine', 'camp'], bright: ['ruintower', 'farm', 'shrine'],
       sunder: ['crystals', 'ruintower', 'stones'], glassflats: ['mesaruin', 'camp'], greywaste: ['mossruin', 'stones'], held: ['stones', 'ruintower'],
+      shingle: ['camp', 'ruintower'], sallow: ['mossruin', 'shrine', 'camp'], hill: ['farm', 'shrine', 'ruintower'], shelves: ['mesaruin', 'stones', 'mine'], cane: ['camp', 'farm'], pitch: ['camp', 'mossruin'], burnt: ['mesaruin', 'crystals'],
     };
     const list = kinds[reg];
     const kind = list[Math.floor(hash2(cx, cz, 504) * list.length)];
@@ -1313,6 +1317,128 @@ function* planBody(): Generator<string, Plan> {
   // ================================================================ Builders
   // (Hoisted function declarations close over O.)
 
+  /** Serra's named places (world/serra.ts): Stair, where the packet lands, so far. */
+  function serraNamed(): Named[] {
+    const SX = STAIR.x, LOW = STAIR_LANDING.y, HIGH = SEA + 12;
+    // The strand under the chalk, levelled along the shore; the top of the town on the down above it
+    const flats: Flatten[] = [];
+    for (let x = SX - 44; x <= SX + 44; x += 22) flats.push({ x, z: 4861, r0: 13, r1: 18, h: LOW });
+    flats.push({ x: SX, z: 4914, r0: 32, r1: 42, h: HIGH });
+    return [{ id: 'stair', name: 'Stair', x: SX, z: STAIR.z, r0: 0, r1: 0, flats, build: (st) => buildStair(st, LOW, HIGH) }];
+  }
+
+  /**
+   * Stair, the herring port on Serra's Shingle Coast, where the Fair Return lands from Callis. Two
+   * towns, one over the other: the strand along the shore, with the quay, the fish market, the
+   * smokehouses and the Cran; and the top of the town on the chalk down above, round its chapel. The
+   * stair that gives the place its name climbs the chalk face between them, and the road to Ambry
+   * leaves from its head.
+   */
+  function buildStair(s: Site, LOW: number, HIGH: number) {
+    const SX = STAIR.x, QZ = Math.floor(STAIR_LANDING.z) - 6, SHORE = 4850, FACE = 4875;
+    rect(s, SX - 60, QZ - 4, SX + 60, 4952);
+    const chalk = (x: number, z: number) => (hash2(x, z, 1201) < 0.12 ? B.Gravel : hash2(x, z, 1202) < 0.2 ? B.TerraCream : B.Whitestone);
+    const sett = (x: number, z: number) => { const h = hash2(x, z, 1203); return h < 0.08 ? B.MossyCobble : h < 0.2 ? B.Gravel : (x + z) % 6 === 0 ? B.Whitestone : B.Cobble; };
+    // ---- The quay: chalk blocks faced with dressed stone, out from the strand to deep water, its head widened for the packet
+    for (let z = QZ; z <= SHORE + 4; z++) for (let x = SX - 3; x <= SX + 3; x++) {
+      const head = z <= QZ + 8, edge = x === SX - 3 || x === SX + 3 || z === QZ;
+      for (let y = SEA - 5; y < LOW - 1; y++) O.set(x, y, z, edge ? B.StoneBrick : chalk(x, z));
+      O.set(x, LOW - 1, z, edge ? B.StoneBrick : sett(x, z));
+      clearUp(x, z, LOW, LOW + 8);
+      if (edge && x !== SX - 3 && !head && z % 10 === 0) O.set(x, LOW, z, B.Blackstone); // bollards, along the east side where the packet's warps go
+    }
+    for (let z = QZ; z <= QZ + 8; z++) for (let x = SX - 7; x <= SX + 7; x++) {
+      if (Math.abs(x - SX) <= 3) continue;
+      const edge = Math.abs(x - SX) === 7 || z === QZ || z === QZ + 8;
+      for (let y = SEA - 5; y < LOW - 1; y++) O.set(x, y, z, edge ? B.StoneBrick : chalk(x, z));
+      O.set(x, LOW - 1, z, edge ? B.StoneBrick : sett(x, z));
+      clearUp(x, z, LOW, LOW + 8);
+      if (z === QZ && Math.abs(x - SX) === 4) O.set(x, LOW, z, B.Blackstone);
+    }
+    streets.push([SX - 7, QZ, SX + 7, QZ + 8], [SX - 3, QZ, SX + 3, SHORE + 4]);
+    // Water steps down the quay's west side, for the boats
+    for (let i = 0; i < 4; i++) for (let z = QZ + 14; z <= QZ + 16; z++) { O.set(SX - 4 - i, LOW - 2 - i, z, B.StoneBrick); clearUp(SX - 4 - i, z, LOW - 1 - i, LOW + 4); }
+    s.props.push({ t: 'lantern', x: SX - 6.5, y: LOW, z: QZ + 0.5 }, { t: 'lantern', x: SX + 6.5, y: LOW, z: QZ + 0.5 }, { t: 'lantern', x: SX + 2.5, y: LOW, z: QZ + 20.5 });
+    s.props.push({ t: 'furn', item: 'coil', x: SX - 5.5, y: LOW, z: QZ + 2.5, ry: 0 }, { t: 'furn', item: 'gull', x: SX + 6.4, y: LOW + 1, z: QZ + 4.5, ry: 2 });
+    for (let i = 0; i < 5; i++) s.props.push({ t: i % 2 ? 'crate' : 'barrel', x: SX + 4.5 + (i % 2) * 1.2, y: LOW, z: QZ + 3.5 + i * 0.9, ry: i });
+    s.props.push({ t: 'sign', x: SX - 2.5, y: LOW, z: SHORE + 2.5, ry: 0, text: 'THE FAIR RETURN\nPacket to Callis\nSixty marks, the master willing' });
+    // ---- The herring jetty, timber on piles, west of the quay; the boats in from the night's shot
+    const JX = SX - 34;
+    for (let z = QZ + 6; z <= SHORE + 2; z++) for (let x = JX - 1; x <= JX + 1; x++) {
+      if (heightAt(x, z) < LOW - 1 && Math.abs(x - JX) === 1 && z % 4 === 0) for (let y = SEA - 5; y < LOW - 1; y++) O.set(x, y, z, B.OakLog);
+      O.set(x, LOW - 1, z, hash2(x, z, 1204) < 0.2 ? B.DarkPlanks : B.Planks);
+      clearUp(x, z, LOW, LOW + 6);
+    }
+    streets.push([JX - 1, QZ + 6, JX + 1, SHORE + 2]);
+    for (const [dx, z, ry] of [[3.5, QZ + 9, 0.2], [-3.5, QZ + 14, -0.3], [3.5, QZ + 20, 0.1], [-3.5, QZ + 26, 0.4], [9, QZ + 16, 1.1]] as const) s.props.push({ t: 'boat', x: JX + dx, y: SEA - 0.4, z: z + 0.5, ry });
+    s.props.push({ t: 'furn', item: 'coil', x: JX + 0.5, y: LOW, z: QZ + 8.5, ry: 1 }, { t: 'lantern', x: JX + 1.5, y: LOW, z: QZ + 6.5 });
+    // ---- The strand: the sea wall and the street along it
+    const k = townKit(s, LOW);
+    for (let x = SX - 56; x <= SX + 56; x++) {
+      for (let z = SHORE; z <= SHORE + 1; z++) for (let y = SEA - 3; y < LOW - 1; y++) O.set(x, y, z, chalk(x, z));
+      if ((x - SX) % 18 === 9) O.set(x, LOW, SHORE, B.Blackstone);
+    }
+    k.street(SX - 56, SHORE, SX + 56, SHORE + 4, sett);
+    k.street(SX - 3, SHORE + 5, SX + 3, FACE - 1, sett); // the strand's square at the foot of the stair
+    // ---- The fish market: an open shed of tarred timber on the strand, east of the quay
+    const MX = SX + 10, MZ = SHORE + 6;
+    k.claim(MX - 1, MZ - 1, MX + 16, MZ + 9);
+    for (let z = MZ; z <= MZ + 8; z++) for (let x = MX; x <= MX + 15; x++) {
+      O.set(x, LOW - 1, z, (x + z) % 2 ? B.Flagstone : B.StoneBrick);
+      clearUp(x, z, LOW, LOW + 6);
+      const post = (x === MX || x === MX + 15 || x === MX + 5 || x === MX + 10) && (z === MZ || z === MZ + 8);
+      if (post) for (let y = LOW; y < LOW + 4; y++) O.set(x, y, z, B.OakLog);
+    }
+    s.props.push({ t: 'roof', x: MX + 8, y: LOW + 4, z: MZ + 4.5, len: 17, span: 11, rise: 2.5, ry: 0, mat: 'slate', open: true });
+    for (let i = 0; i < 3; i++) s.props.push({ t: 'stall', x: MX + 3 + i * 5, y: LOW, z: MZ + 2.5, ry: Math.PI, color: ['#3a5a7a', '#a8382c', '#d8cdb0'][i] }, { t: 'stall', x: MX + 3 + i * 5, y: LOW, z: MZ + 6.5, ry: 0, color: ['#d8cdb0', '#3a5a7a', '#6a4a2a'][i] });
+    for (let i = 0; i < 6; i++) s.props.push({ t: 'barrel', x: MX + 1.5 + i * 2.4, y: LOW, z: MZ - 0.6, ry: i });
+    s.props.push({ t: 'sign', x: MX + 0.5, y: LOW, z: MZ - 1.5, ry: 0, text: 'Stair Fish Market\nHerring by the cran\nSold from first light' });
+    // ---- The smokehouses: tall, dark, louvred at the ridge, west along the strand; smoke from every one
+    for (let i = 0; i < 3; i++) {
+      const hx = SX - 52 + i * 8, hz = SHORE + 6;
+      k.claim(hx - 1, hz - 1, hx + 6, hz + 7);
+      house(s, hx, hz, 5, 6, 2, LOW, 'slate', 'n', { wall: B.DarkPlanks, role: 'store', front: 'boarded', closed: true, signs: false });
+      s.props.push({ t: 'smoke', x: hx + 2.5, y: LOW + 12, z: hz + 3 });
+    }
+    // Herring racks along the strand between the smokehouses and the jetty
+    for (let i = 0; i < 4; i++) s.props.push({ t: 'washLine', x: SX - 26 + i * 4.5, y: LOW, z: SHORE + 3.4, ry: 0, len: 4 });
+    // ---- The Cran, the strand's inn, by the foot of the stair; and the packet office across the square
+    k.claim(SX - 16, SHORE + 5, SX - 5, FACE - 1);
+    house(s, SX - 15, SHORE + 7, 9, 8, 2, LOW, 'red', 'e', { wall: B.OchrePlaster, role: 'inn', trim: ['shutters'] });
+    s.props.push({ t: 'sign', x: SX - 5.4, y: LOW, z: SHORE + 6.5, ry: Math.PI / 2, text: 'The Cran' });
+    k.claim(SX + 4, SHORE + 15, SX + 12, FACE - 1);
+    house(s, SX + 5, SHORE + 16, 6, 6, 1, LOW, 'slate', 'w', { wall: B.BluePlaster, role: 'shop', closed: true, signs: false });
+    // The rest of the strand: net lofts and fishers' houses, their doors on the street
+    k.houses(SX - 56, SHORE + 6, SX + 56, FACE - 2, { w: [5, 7], d: [5, 6], seed: 1205, make: (n, x, z, w, d, door) => house(s, x, z, w, d, n % 3 === 0 ? 2 : 1, LOW, n % 4 === 1 ? 'slate' : 'red', door, { role: n % 5 === 2 ? 'store' : 'home', closed: n % 3 !== 0, trim: hash2(x, z, 1206) < 0.5 ? ['shutters'] : [] }) });
+    // ---- The chalk face, walled where the strand meets it, and the stair up it
+    for (let x = SX - 56; x <= SX + 56; x++) {
+      if (Math.abs(x - SX) <= 3) continue;
+      const top = heightAt(x, FACE + 2);
+      for (let y = LOW; y < Math.max(LOW + 2, top); y++) O.set(x, y, FACE, chalk(x, FACE + y));
+    }
+    const rise = HIGH - LOW;
+    for (let i = 0; i <= rise * 2 + 1; i++) for (let x = SX - 3; x <= SX + 3; x++) {
+      const z = FACE + i, top = LOW + Math.min(rise, Math.floor(i / 2));
+      const wall = Math.abs(x - SX) === 3;
+      for (let y = LOW - 1; y < top; y++) O.set(x, y, z, wall ? B.StoneBrick : chalk(x, z));
+      O.set(x, top - 1, z, wall ? B.StoneBrick : i % 2 ? B.Flagstone : B.StoneBrick);
+      if (wall) O.set(x, top, z, B.Whitestone);
+      clearUp(x, z, wall ? top + 1 : top, top + 8);
+    }
+    streets.push([SX - 2, FACE, SX + 2, FACE + rise * 2 + 1]);
+    s.props.push({ t: 'lantern', x: SX + 2.5, y: LOW, z: FACE - 0.5 }, { t: 'lantern', x: SX - 2.5, y: HIGH, z: FACE + rise * 2 + 2.5 });
+    // ---- The top of the town, on the down: its high street south to the Ambry road, a cross street, the chapel
+    const T = FACE + rise * 2 + 2;
+    const k2 = townKit(s, HIGH);
+    k2.street(SX - 2, T, SX + 2, 4950, sett);
+    k2.street(SX - 30, T + 14, SX + 30, T + 17, sett);
+    k2.claim(SX + 8, T + 22, SX + 24, T + 40);
+    house(s, SX + 9, T + 24, 13, 9, 1, HIGH, 'slate', 'w', { wall: B.Whitestone, role: 'chapel', front: 'white' });
+    k2.houses(SX - 34, T, SX + 34, 4948, { w: [6, 8], d: [6, 7], seed: 1207, make: (n, x, z, w, d, door) => house(s, x, z, w, d, 1 + (n % 4 === 0 ? 1 : 0), HIGH, n % 3 === 2 ? 'slate' : 'red', door, { wall: n % 4 === 3 ? B.Whitestone : undefined, role: n === 1 ? 'shop' : 'home', closed: n % 3 !== 0, trim: hash2(x, z, 1208) < 0.5 ? ['shutters'] : [] }) });
+    s.props.push({ t: 'well', x: SX + 6.5, y: HIGH, z: T + 6.5 });
+    s.props.push({ t: 'sign', x: SX + 3.5, y: HIGH, z: T + 1.5, ry: 0, text: 'Stair\nAmbry by the high road, south' });
+  }
+
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
   function morrowNamed(): Named[] {
     // Callis: the river's channel through it and the harbour basin are levelled below the sea after the city
@@ -1387,7 +1513,7 @@ function* planBody(): Generator<string, Plan> {
   function townWall(s: Site, x0: number, z0: number, o: HouseOpts): number | undefined {
     if (o.front === 'white' || o.role === 'chapel' || o.role === 'bank') return o.wall;
     const id = s.id, h = hash2(Math.floor(x0), Math.floor(z0), 141);
-    const port = id.startsWith('gullmouth') || id === 'coldharbour' || id === 'bight' || id === 'conch';
+    const port = id.startsWith('gullmouth') || id === 'coldharbour' || id === 'bight' || id === 'conch' || id === 'stair';
     const works = id.startsWith('harrowgate') || id === 'tenwells' || id === 'northgate' || id === 'brasswick';
     const capital = id.startsWith('ansbury') || id.startsWith('aldermere');
     if (o.wall === undefined || o.wall === B.Plaster) {

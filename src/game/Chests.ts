@@ -36,6 +36,8 @@ const MATS: Record<RegionId, string[]> = {
   vikings: ['crab_shell', 'raw_mackerel', 'jelly_residue'], keys: ['crab_shell', 'raw_mackerel', 'pine_logs'], glades: ['jelly_residue', 'boar_hide', 'raw_trout'], amberwold: ['elder_logs', 'chanterelles', 'boar_hide'],
   bright: ['copper_ore', 'tin_ore', 'oak_logs'], sunder: ['star_crystal', 'iron_ore', 'pine_logs'], glassflats: ['iron_ore', 'jelly_residue', 'tin_ore'],
   greywaste: ['iron_ore', 'boar_hide', 'birch_logs'], held: ['iron_ore', 'frost_pelt', 'pine_logs'],
+  shingle: ['crab_shell', 'raw_mackerel', 'birch_logs'], sallow: ['elder_logs', 'chanterelles', 'boar_hide'], hill: ['copper_ore', 'tin_ore', 'oak_logs'], shelves: ['iron_ore', 'tin_ore', 'pine_logs'],
+  cane: ['crab_shell', 'jelly_residue', 'raw_trout'], pitch: ['jelly_residue', 'boar_hide', 'elder_logs'], burnt: ['iron_ore', 'black_glass', 'star_crystal'],
 };
 
 export interface ChestHost {

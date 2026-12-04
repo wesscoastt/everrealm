@@ -137,6 +137,7 @@ export interface GameApi {
   /** Opens the Charter Post panel at the given stop (an id from POSTS). */
   openTravel(from: string): void;
   /** Take the packet to the other land (Gullmouth to Callis, or back): the page reloads into it. */
+  /** Take the packet to another land, from the one you're in. */
   crossLand(to: import('../world/land').LandId): void;
   /** Jago calls a duel in the Cockpit at Saltpenny (an id from data/duels.ts). */
   duel(id: string): void;

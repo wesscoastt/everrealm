@@ -2,6 +2,7 @@ import { B } from './blocks';
 import { fbm2, hash2, smoothstep, valueNoise } from './noise';
 import { inMcLand, mcHeight } from './mcland';
 import { inMorrow, MORROW_LAKES, MORROW_RIVERS, MORROW_ROADS, morrowColumn, morrowHeight, morrowLandDist, morrowRegionId, type MorrowRegion } from './morrow';
+import { inSerra, SERRA_LAKES, SERRA_RIVERS, SERRA_ROADS, serraColumn, serraHeight, serraLandDist, serraRegionId, type SerraRegion } from './serra';
 
 // One world: the Counties to the west, Morrow east across the open sea (world/morrow.ts). East of the seam
 // (inMorrow) the functions below hand their questions to Morrow.
@@ -15,7 +16,7 @@ export const WORLD = 2048;
 export const SEA = 16;
 export const GW = 320; // Hollindale grid size; x,z < GW is authored terrain
 
-export type RegionId = 'greenwake' | 'crownroad' | 'brambledeep' | 'saltwind' | 'redstone' | 'starfall' | 'gannet' | 'wrath' | 'tolmen' | 'inkholm' | 'kell' | 'sickle' | 'verandah' | MorrowRegion;
+export type RegionId = 'greenwake' | 'crownroad' | 'brambledeep' | 'saltwind' | 'redstone' | 'starfall' | 'gannet' | 'wrath' | 'tolmen' | 'inkholm' | 'kell' | 'sickle' | 'verandah' | MorrowRegion | SerraRegion;
 
 export interface RegionInfo {
   id: RegionId;
@@ -55,6 +56,14 @@ export const REGION_INFO: Record<RegionId, RegionInfo> = {
   held: { id: 'held', name: 'The Held Country', levels: '88–100', tint: [0.92, 0.96, 1.04], leafTint: [0.86, 0.92, 0.96], water: 'highland' },
   // Viking City and its isles, east over the water from Callis (docs/VIKING_CITY.md)
   vikings: { id: 'vikings', name: 'Viking City', levels: '60–70', tint: [1.02, 1.08, 0.86], leafTint: [0.92, 1.1, 0.84], water: 'sea' },
+  // Serra (world/serra.ts), north to south: the expansion, for those who've finished growing
+  shingle: { id: 'shingle', name: 'The Shingle Coast', levels: '90–100', tint: [0.94, 1.0, 0.96], leafTint: [0.88, 0.96, 0.92], water: 'sea' },
+  sallow: { id: 'sallow', name: 'The Sallow Wood', levels: '92–100', tint: [0.8, 1.04, 0.84], leafTint: [0.74, 1.08, 0.86], water: 'river' },
+  hill: { id: 'hill', name: 'The Hill Country', levels: '94–100', tint: [1.1, 1.04, 0.8], leafTint: [1.02, 1.04, 0.8], water: 'river' },
+  shelves: { id: 'shelves', name: 'The Shelves', levels: '95–100', tint: [1.06, 1.04, 0.92], leafTint: [0.96, 1.0, 0.86], water: 'highland' },
+  cane: { id: 'cane', name: 'The Cane Coast', levels: '96–100', tint: [0.9, 1.08, 0.72], leafTint: [0.82, 1.12, 0.7], water: 'sea' },
+  pitch: { id: 'pitch', name: 'The Pitch', levels: '98–100', tint: [0.82, 0.92, 0.7], leafTint: [0.74, 0.96, 0.66], water: 'lake' },
+  burnt: { id: 'burnt', name: 'The Burnt Reach', levels: '100', tint: [1.2, 0.92, 0.74], leafTint: [1.0, 0.86, 0.66], water: 'sea' },
 };
 
 // Seeds of each region; several per region shape them into irregular territories.
@@ -197,6 +206,7 @@ function skuaHeight(x: number, z: number, L: number): number {
 }
 
 export function regionAt(x: number, z: number): RegionSample {
+  if (inSerra(z)) { const r = serraRegionId(x, z); return { a: r, b: r, t: 0 }; }
   if (inMorrow(x)) { const r = morrowRegionId(x, z); return { a: r, b: r, t: 0 }; }
   // Hollindale: the vale, and the hills and shore beyond its north and west edges
   const vale = x < GW && z < GW;
@@ -261,10 +271,10 @@ const COUNTIES_ROADS: [number, number][][] = [
   // Kell: out of Brasswick's east end and up the Kiln, through a cutting in the rim and down to the Works
   [[2432, -556], [2490, -580], [2560, -620], [2630, -650], [2690, -668], [2738, -668]],
 ];
-export const RIVERS: [number, number][][] = [...COUNTIES_RIVERS, ...MORROW_RIVERS];
-export const LAKES: { x: number; z: number; r: number; name: string }[] = [...COUNTIES_LAKES, ...MORROW_LAKES];
+export const RIVERS: [number, number][][] = [...COUNTIES_RIVERS, ...MORROW_RIVERS, ...SERRA_RIVERS];
+export const LAKES: { x: number; z: number; r: number; name: string }[] = [...COUNTIES_LAKES, ...MORROW_LAKES, ...SERRA_LAKES];
 /** Both lands' roads: the Counties' heart roads, then all of Morrow's, then the Counties' outer lands' roads. */
-export const WORLD_ROADS: [number, number][][] = [...COUNTIES_ROADS.slice(0, 7), ...MORROW_ROADS, ...COUNTIES_ROADS.slice(7)];
+export const WORLD_ROADS: [number, number][][] = [...COUNTIES_ROADS.slice(0, 7), ...MORROW_ROADS, ...COUNTIES_ROADS.slice(7), ...SERRA_ROADS];
 /** How many of WORLD_ROADS are laid as the heart's are (the outer lands' come after, graded: sites.gradeRoads). */
 export const HEART_ROADS = 7 + MORROW_ROADS.length;
 
@@ -330,6 +340,7 @@ const bump = (v: number, c: number, r: number) => smoothstep(r, 0, Math.abs(v - 
  * with a bay on the west coast below Hagworm Wood and headlands to the north and south.
  */
 export function coastDistWNS(x: number, z: number): number {
+  if (inSerra(z)) return serraLandDist(x, z);
   if (inMorrow(x)) return morrowLandDist(x, z);
   // Broad ragged shores, then the named features: a western cape and bay, a northern bay between
   // two headlands, and a southern headland beside a deep bay under the Kirk's plateau.
@@ -341,6 +352,7 @@ export function coastDistWNS(x: number, z: number): number {
 
 /** Distance inland from the nearest shore of the continent, the Fleet coast included. */
 export function coastDist(x: number, z: number): number {
+  if (inSerra(z)) return serraLandDist(x, z);
   if (inMorrow(x)) return morrowLandDist(x, z);
   return smin(coastDistWNS(x, z), coastX(z) + 36 - x, 170);
 }
@@ -482,6 +494,8 @@ function regionHeight(id: RegionId, x: number, z: number): number {
     }
     case 'keys': case 'glades': case 'amberwold': case 'bright': case 'sunder': case 'glassflats': case 'greywaste': case 'held': case 'vikings':
       return morrowHeight(x, z); // (Morrow's own: never reached in the Counties)
+    case 'shingle': case 'sallow': case 'hill': case 'shelves': case 'cane': case 'pitch': case 'burnt':
+      return serraHeight(x, z); // (Serra's own)
     case 'tolmen': {
       // High moor: broad granite ground, boggy hollows, and tors standing out of the heather
       const bog = smoothstep(0.62, 0.78, fbm2(x / 120, z / 120, 2, 723));
@@ -575,6 +589,7 @@ const wander = (t: number, s: number) => (fbm2(t / 1000, s, 3, 716) - 0.5) * 800
 
 /** Inland distance from the outer lands' own shores (negative at sea, the sound included). */
 export function outerLandDist(x: number, z: number): number {
+  if (inSerra(z)) return serraLandDist(x, z);
   if (inMorrow(x)) return morrowLandDist(x, z);
   const d0 = coastDist(x, z);
   const sound = 280 + fbm2(x / 300, z / 300, 3, 710) * 420;
@@ -604,12 +619,13 @@ export function outerLandDist(x: number, z: number): number {
 
 /** Positive on a neck of land across the sound (its distance in from the neck's edge). */
 export function neckDist(x: number, z: number): number {
-  if (inMorrow(x)) return -999;
+  if (inMorrow(x) || inSerra(z)) return -999;
   return 80 + fbm2(x / 70, z / 70, 3, 731) * 50 - segDist(x, z, NECK_SEGS);
 }
 
 /** Inland distance from the nearest shore anywhere: the heartland, the outer lands or a neck. */
 export function landDist(x: number, z: number): number {
+  if (inSerra(z)) return serraLandDist(x, z);
   if (inMorrow(x)) return morrowLandDist(x, z);
   // (the owner's Minecraft island, west of the Wrath Levels: world/mcland.ts)
   if (inMcLand(x, z)) { const h = mcHeight(x, z)!; return h > SEA ? 4 : -4; }
@@ -663,6 +679,7 @@ export function baseHeight(x: number, z: number): number {
   return landHeight(x, z);
 }
 function landHeight(x: number, z: number): number {
+  if (inSerra(z)) return serraHeight(x, z);
   if (inMorrow(x)) return morrowHeight(x, z);
   // (Skua Rock stands in the heartland's own sea, inside the band where the outer lands take over)
   { const k = skuaDist(x, z); if (k >= 0) return skuaHeight(x, z, k); }
@@ -751,7 +768,7 @@ export function heightAt(x: number, z: number): number {
   if (rg && h > SEA + 1 && rg.h > SEA + 1) {
     // Fading out toward Hollindale's authored valley, so the land still meets the valley's edge
     const out = Math.max(-x, x - GW, -z, z - GW);
-    const seam = inMorrow(x) ? 1 : Math.max(0, Math.min(1, out / 10));
+    const seam = inMorrow(x) || inSerra(z) ? 1 : Math.max(0, Math.min(1, out / 10));
     h += (rg.h - h) * rg.w * seam;
   }
   const list = FLAT_BUCKETS.get(Math.floor(x / FLAT_CELL) + Math.floor(z / FLAT_CELL) * 1000);
@@ -787,6 +804,7 @@ export function columnBlocks(x: number, z: number, h: number, maxDiff: number, r
   }
   if (road) return { top: hash2(x, z, 8) < 0.1 ? B.Gravel : B.Path, sub: B.Dirt };
   const beach = h <= SEA + 2;
+  if (inSerra(z)) return serraColumn(x, z, h, maxDiff, region as SerraRegion, stony, beach);
   if (inMorrow(x)) { const m = morrowColumn(x, z, h, maxDiff, region as MorrowRegion, stony, beach); if (m) return m; }
   switch (region) {
     case 'redstone':

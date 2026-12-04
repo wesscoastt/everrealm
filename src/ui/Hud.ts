@@ -16,7 +16,7 @@ import { levelForXp, MAX_LEVEL, RECIPES, SHOP_STOCK, SKILLS, Station, STATION_NA
 import { places } from '../data/places';
 import { continentChart } from '../world/atlas';
 import { drawWorldMap } from './worldMap';
-import { MAP_SCALE, WMAX, WMAX_X, WMIN, WSIZE } from '../world/VoxelWorld';
+import { MAP_SCALE, SQUARES, type SquareId, WMAX, WMAX_X, WMAX_Z, WMIN, WSIZE } from '../world/VoxelWorld';
 import type { Interior } from './interiorMap';
 import { POSTS } from '../data/travel';
 import type { DailyView } from '../game/Dailies';
@@ -460,6 +460,7 @@ export interface UiCtx {
   mapImage: HTMLCanvasElement;
   /** The explored map of Morrow's half of the world, once any of it has been seen. */
   mapImageEast: HTMLCanvasElement | null;
+  mapImageSouth: HTMLCanvasElement | null;
   mapMarkers(): MapMarker[];
   /** Marks to go to a waymark from here, or null if it can't be reached that way now. */
   waymarkFare(id: string): number | null;
@@ -1968,16 +1969,17 @@ export class Hud {
     } else {
     c.imageSmoothingEnabled = true;
     const span = (W / k) * 1.5;
-    // (the world is two squares: the Counties', and Morrow's east of it across the sea)
-    const east = px + span / 2 > WMAX, west = px - span / 2 < WMAX;
-    if (west) c.drawImage(continentChart(0), WMIN, WMIN, WSIZE, WSIZE);
-    if (east) c.drawImage(continentChart(1), WMAX, WMIN, WSIZE, WSIZE);
+    // (the world is three squares: the Counties', Morrow's east of it across the sea, and Serra's south of it)
+    const near = ([sx, sz]: [number, number]) => px + span / 2 > sx && px - span / 2 < sx + WSIZE && pz + span / 2 > sz && pz - span / 2 < sz + WSIZE;
+    const shown = ([0, 1, 2] as SquareId[]).filter((q) => near(SQUARES[q]));
+    for (const q of shown) c.drawImage(continentChart(q), SQUARES[q][0], SQUARES[q][1], WSIZE, WSIZE);
     c.fillStyle = 'rgba(236, 222, 186, 0.35)';
     c.fillRect(px - 400, pz - 400, 800, 800);
     c.imageSmoothingEnabled = k < 2.5;
-    if (west) c.drawImage(this.ctx.mapImage, (px - span / 2 - WMIN) / MAP_SCALE, (pz - span / 2 - WMIN) / MAP_SCALE, span / MAP_SCALE, span / MAP_SCALE, px - span / 2, pz - span / 2, span, span);
-    const ee = this.ctx.mapImageEast;
-    if (east && ee) c.drawImage(ee, (px - span / 2 - WMAX) / MAP_SCALE, (pz - span / 2 - WMIN) / MAP_SCALE, span / MAP_SCALE, span / MAP_SCALE, px - span / 2, pz - span / 2, span, span);
+    for (const q of shown) {
+      const img = q === 0 ? this.ctx.mapImage : q === 1 ? this.ctx.mapImageEast : this.ctx.mapImageSouth;
+      if (img) c.drawImage(img, (px - span / 2 - SQUARES[q][0]) / MAP_SCALE, (pz - span / 2 - SQUARES[q][1]) / MAP_SCALE, span / MAP_SCALE, span / MAP_SCALE, px - span / 2, pz - span / 2, span, span);
+    }
     }
     c.restore();
     // Inner shadow at the rim
@@ -3914,18 +3916,19 @@ export class Hud {
     x.fillStyle = '#21160d';
     x.fillRect(0, 0, cw, ch);
     // The chart, faded like an old survey, and the land you've walked on top of it
-    const X0 = sx(WMIN), Y0 = sy(WMIN), SW = WORLD * k, X1 = sx(WMAX);
-    // Morrow's square east of the Counties', drawn (and its chart painted) only when it's in view
-    const eastIn = X1 < cw;
+    const SW = WORLD * k;
+    // Each square (the Counties', Morrow's east of it, Serra's south of it), drawn (and its chart painted) only when it's in view
+    const squaresIn = ([0, 1, 2] as SquareId[]).filter((q) => { const a = sx(SQUARES[q][0]), b = sy(SQUARES[q][1]); return a < cw && a + SW > 0 && b < ch && b + SW > 0; });
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    if (X1 > 0) x.drawImage(continentChart(0), X0, Y0, SW, SW);
-    if (eastIn) x.drawImage(continentChart(1), X1, Y0, SW, SW);
+    for (const q of squaresIn) x.drawImage(continentChart(q), sx(SQUARES[q][0]), sy(SQUARES[q][1]), SW, SW);
     x.fillStyle = 'rgba(236, 222, 186, 0.4)';
-    x.fillRect(X0, Y0, SW * (eastIn ? 2 : 1), SW);
+    for (const q of squaresIn) x.fillRect(sx(SQUARES[q][0]), sy(SQUARES[q][1]), SW, SW);
     x.imageSmoothingEnabled = z < 1.6;
     x.globalAlpha = 0.86;
-    if (X1 > 0) x.drawImage(this.ctx.mapImage, X0, Y0, SW, SW);
-    if (eastIn && this.ctx.mapImageEast) x.drawImage(this.ctx.mapImageEast, X1, Y0, SW, SW);
+    for (const q of squaresIn) {
+      const img = q === 0 ? this.ctx.mapImage : q === 1 ? this.ctx.mapImageEast : this.ctx.mapImageSouth;
+      if (img) x.drawImage(img, sx(SQUARES[q][0]), sy(SQUARES[q][1]), SW, SW);
+    }
     x.globalAlpha = 1;
     const vg = x.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.4, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
     vg.addColorStop(0, 'rgba(20, 14, 6, 0)'); vg.addColorStop(1, 'rgba(20, 14, 6, 0.45)');
@@ -4208,7 +4211,7 @@ export class Hud {
       if (wm) { this.offerWaymark(wm.id, wm.name); return; }
       // Tapping the waypoint again takes it away (a finger has no right button)
       if (this.pin && Math.hypot(this.pin.x - wx, this.pin.z - wz) * V.k / V.dpr < 16) { this.pin = null; this.ctx.sfx('click'); return; }
-      if (wx >= WMIN && wz >= WMIN && wx < WMAX_X && wz < WMIN + WSIZE) { this.pin = { x: wx, z: wz }; this.ctx.sfx('click'); }
+      if (wx >= WMIN && wz >= WMIN && (wz < WMAX ? wx < WMAX_X : wx < WMAX && wz < WMAX_Z)) { this.pin = { x: wx, z: wz }; this.ctx.sfx('click'); }
     });
     c.addEventListener('contextmenu', (e) => { e.preventDefault(); this.pin = null; });
     return c;

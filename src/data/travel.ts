@@ -104,6 +104,21 @@ export function postKnown(p: PostStop, discovered: string[]): boolean {
  * the far sea). Every leg keeps thirty blocks or more off any shore (worked out over the world's coasts).
  */
 export const PACKET_COURSE: [number, number][] = [[2028, 1380], [2364, 1932], [5388, 3684], [5724, 3804], [6228, 3756], [8652, 2988], [8916, 2220], [9000, 1300]];
+/**
+ * The Fair Return's course, Callis to Stair on Serra's Shingle Coast (world/serra.ts): south down Morrow's coast as the
+ * Constant comes, then south-west past the Keys' tail and the Counties' southern sea, and in under the chalk. Every
+ * corner a good way off any shore (the closest pass is the Keys, about seventy blocks).
+ */
+export const SERRA_COURSE: [number, number][] = [[9000, 1300], [8916, 2220], [8652, 2988], [6228, 3756], [5724, 3804], [5500, 4000], [5000, 4060], [4000, 4070], [2600, 4420], [1500, 4540]];
+/** The sea between two lands, from one to the other (Callis is the packets' meeting place: the Counties to Serra goes by it). */
+export function seaCourse(from: 'counties' | 'morrow' | 'serra', to: 'counties' | 'morrow' | 'serra'): [number, number][] {
+  const leg = (a: typeof from, b: typeof from): [number, number][] =>
+    a === 'counties' && b === 'morrow' ? PACKET_COURSE : a === 'morrow' && b === 'counties' ? [...PACKET_COURSE].reverse()
+      : a === 'morrow' && b === 'serra' ? SERRA_COURSE : a === 'serra' && b === 'morrow' ? [...SERRA_COURSE].reverse() : [];
+  if (from === to) return [];
+  if (from === 'morrow' || to === 'morrow') return leg(from, to);
+  return [...leg(from, 'morrow'), ...leg('morrow', to)];
+}
 
 /** Marks for the trip: one to get on, and one for every four hundred blocks. It's slow, so it's cheap (a waymark is dear). */
 export function postFare(a: PostStop, b: PostStop): number {

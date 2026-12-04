@@ -94,7 +94,7 @@ const SEATS = new Map([['halter_cob', 2], ['halter_dray', 2], ['wagon_cart', 3],
 const CART_SEATS = new Map([['cart_open', 3], ['cart_candy', 3], ['cart_tilt', 5], ['cart_rootbeer', 5]]);
 const DEV_ACCOUNTS = new Set((process.env.DEV_ACCOUNTS ?? 'wesscoastt').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 // The world's edges (src/world/VoxelWorld.ts): the Counties' square, and Morrow's east of it along x
-const WORLD = [-3584, 4096], WORLD_X = [-3584, 11776]; // (world/VoxelWorld.ts WMIN, WMAX and WMAX_X: the west grew for Verandah, 2026-11-05)
+const WORLD = [-3584, 4096], WORLD_X = [-3584, 11776], WORLD_Z = [-3584, 11776]; // (world/VoxelWorld.ts WMIN, WMAX and WMAX_X: the west grew for Verandah, 2026-11-05)
 const ANIMS = new Set(['idle', 'ride', 'walk', 'run', 'swim', 'tread', 'attack', 'cleave', 'mine', 'chop', 'fishCast', 'fishWait', 'hit', 'dead', 'roll', 'talk', 'hammer', 'bellows', 'jump', 'heal', 'cook', 'wave', 'bow', 'cheer', 'dance', 'sit', 'clap', 'point', 'kneel', 'laugh', 'salute', 'shrug', 'sleep', 'perform', 'seated', 'shoot', 'cast', 'stomp', 'dash', 'throw', 'whistle', 'crouch', 'gather', 'dig', 'open', 'water', 'read', 'cards', 'petting']);
 const HELD = new Set(['none', 'sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'hammer', 'tongs', 'cards']);
 
@@ -799,7 +799,7 @@ wss.on('connection', (ws, req) => {
     if (arena.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
-        const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD[0], WORLD[1]), yaw = num(msg.yaw, -100, 100);
+        const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);
         if (x === null || y === null || z === null || yaw === null) return;
         me.x = x; me.y = y; me.z = z; me.yaw = yaw;
         if (ANIMS.has(msg.anim)) me.anim = msg.anim;
@@ -814,13 +814,13 @@ wss.on('connection', (ws, req) => {
         me.msex = msg.msex === 'm' || msg.msex === 'f' ? msg.msex : 0;
         // Their own horse, not ridden: standing where they left it, or coming at a run to their whistle (owner 2026-11-27:
         // "cant see others mounts following them", "their own horse"); only its look and where it is
-        const st = msg.steed, sx = st && num(st.x, WORLD_X[0], WORLD_X[1]), sz = st && num(st.z, WORLD[0], WORLD[1]), sy = st && num(st.y, -10, 200), syaw = st && num(st.yaw, -100, 100);
+        const st = msg.steed, sx = st && num(st.x, WORLD_X[0], WORLD_X[1]), sz = st && num(st.z, WORLD_Z[0], WORLD_Z[1]), sy = st && num(st.y, -10, 200), syaw = st && num(st.yaw, -100, 100);
         me.steed = st && typeof st.k === 'string' && /^(halter|mount)_[a-z][a-z_]{1,39}(\.\d\d)?(\+cart_[a-z_]{1,30}(~[a-z0-9]{2,8})?)?$/.test(st.k) && sx !== null && sz !== null && sy !== null && syaw !== null && Math.hypot(sx - me.x, sz - me.z) < 400
           ? [st.k, st.s === 'm' || st.s === 'f' ? st.s : 0, sx, sy, sz, syaw, st.run ? 1 : 0] : 0;
         // What they've summoned (a Gravecaller's raised dead, a Pathfinder's hound): up to four, near them, as
         // [kind, x, y, z, yaw, act] (owner 2026-12-03: "cant see other peoples summoned things like skeletons")
         me.sum = Array.isArray(msg.sum) ? msg.sum.slice(0, 4).filter((r) => Array.isArray(r) && (r[0] === 'thrall' || r[0] === 'hound')).map((r) => {
-          const x = num(r[1], WORLD_X[0], WORLD_X[1]), y = num(r[2], -10, 200), z = num(r[3], WORLD[0], WORLD[1]), yaw = num(r[4], -100, 100);
+          const x = num(r[1], WORLD_X[0], WORLD_X[1]), y = num(r[2], -10, 200), z = num(r[3], WORLD_Z[0], WORLD_Z[1]), yaw = num(r[4], -100, 100);
           return x === null || y === null || z === null || yaw === null || Math.hypot(x - me.x, z - me.z) > 60 ? null : [r[0], x, y, z, yaw, r[5] === 2 ? 2 : 0];
         }).filter(Boolean) : [];
         if (!me.sum.length) me.sum = 0;

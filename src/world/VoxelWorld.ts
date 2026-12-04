@@ -17,6 +17,13 @@ export const WMAX = 4096;
 export const WSIZE = WMAX - WMIN;
 /** The east edge of Morrow's square, the far end of the world along x. */
 export const WMAX_X = WMAX + WSIZE;
+/** The south edge of Serra's square (world/serra.ts), south of the Counties' under the same x: the far end of the world along z. */
+export const WMAX_Z = WMAX + WSIZE;
+/** The world's squares by their north-west corners: 0 the Counties', 1 Morrow's to the east, 2 Serra's to the south. */
+export const SQUARES: [number, number][] = [[WMIN, WMIN], [WMAX, WMIN], [WMIN, WMAX]];
+export type SquareId = 0 | 1 | 2;
+/** Which square a point of the world is in. */
+export const squareAt = (x: number, z: number): SquareId => (z >= WMAX ? 2 : x >= WMAX ? 1 : 0);
 /** Blocks to a pixel of the explored map (one picture of the whole world, kept in memory). */
 export const MAP_SCALE = 2;
 /** Upper bounds (exclusive) on x and z. */
@@ -42,13 +49,16 @@ export const CHUNK_VOL = CHUNK * CHUNK * SPAN;
 /** The rows of a chunk under height 0, all rock to begin with. */
 export const BASEMENT = CHUNK * CHUNK * -MINY;
 
-/** Morrow's square's chunks come after the Counties' (whose keys are as they always were: saves keep them). */
-const MORROW_KEYS = CSPAN * CSPAN;
+/** Morrow's square's chunks come after the Counties' (whose keys are as they always were: saves keep them), and Serra's after Morrow's. */
+const MORROW_KEYS = CSPAN * CSPAN, SERRA_KEYS = 2 * CSPAN * CSPAN;
 export const CMAX_X = WMAX_X / CHUNK;
-export const chunkKey = (cx: number, cz: number) => (cx < CMAX ? (cx - CMIN) + (cz - CMIN) * CSPAN : MORROW_KEYS + (cx - CMAX) + (cz - CMIN) * CSPAN);
-export const keyChunk = (key: number): [number, number] => (key < MORROW_KEYS ? [(key % CSPAN) + CMIN, Math.floor(key / CSPAN) + CMIN] : [((key - MORROW_KEYS) % CSPAN) + CMAX, Math.floor((key - MORROW_KEYS) / CSPAN) + CMIN]);
-export const inWorld = (x: number, z: number) => x >= WMIN && z >= WMIN && x < WMAX_X && z < WMAX;
-export const chunkInWorld = (cx: number, cz: number) => cx >= CMIN && cz >= CMIN && cx < CMAX_X && cz < CMAX;
+export const CMAX_Z = WMAX_Z / CHUNK;
+export const chunkKey = (cx: number, cz: number) => (cz >= CMAX ? SERRA_KEYS + (cx - CMIN) + (cz - CMAX) * CSPAN : cx < CMAX ? (cx - CMIN) + (cz - CMIN) * CSPAN : MORROW_KEYS + (cx - CMAX) + (cz - CMIN) * CSPAN);
+export const keyChunk = (key: number): [number, number] => (key >= SERRA_KEYS ? [((key - SERRA_KEYS) % CSPAN) + CMIN, Math.floor((key - SERRA_KEYS) / CSPAN) + CMAX]
+  : key < MORROW_KEYS ? [(key % CSPAN) + CMIN, Math.floor(key / CSPAN) + CMIN] : [((key - MORROW_KEYS) % CSPAN) + CMAX, Math.floor((key - MORROW_KEYS) / CSPAN) + CMIN]);
+/** In the world: the Counties' and Morrow's squares side by side, and Serra's under the Counties'. */
+export const inWorld = (x: number, z: number) => x >= WMIN && z >= WMIN && (z < WMAX ? x < WMAX_X : x < WMAX && z < WMAX_Z);
+export const chunkInWorld = (cx: number, cz: number) => cx >= CMIN && cz >= CMIN && (cz < CMAX ? cx < CMAX_X : cx < CMAX && cz < CMAX_Z);
 /** Chunk keys saved before the world grew past 0 (a 64-chunk square from the origin). */
 export const legacyChunkKey = (key: number) => chunkKey(key % 64, Math.floor(key / 64));
 /** Chunk keys saved before the outer lands (the world was -384..2432: chunks -12..76, 88 a row). */

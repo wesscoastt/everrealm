@@ -1,3 +1,4 @@
+import type { LandId } from '../world/land';
 import type { ItemDef } from './items';
 
 // Looting and stealing, the Elder Scrolls way (owner 2026-11-17: "add looting and stealing like elder scrolls/elder
@@ -113,7 +114,7 @@ const MAPS = { counties: ['greenwake', 'crownroad', 'brambledeep', 'saltwind', '
   morrow: ['keys', 'glades', 'amberwold', 'bright', 'sunder', 'glassflats', 'greywaste', 'held'] };
 /** Marks in a container: a few, a handful, more, by tier; Morrow's pay four times as much. */
 export const MARKS_BY_TIER: [number, number][] = [[0, 4], [3, 12], [12, 40]];
-export const MARKS_LAND_MULT = { counties: 1, morrow: 4 };
+export const MARKS_LAND_MULT: Record<LandId, number> = { counties: 1, morrow: 4, serra: 6 };
 
 function pull(list: Pull[], rnd: () => number): [string, number] {
   let sum = 0;
@@ -128,16 +129,17 @@ function pull(list: Pull[], rnd: () => number): [string, number] {
  * What's in a container out in the country, as [item, how many]: one or two things by what it is (two or three in
  * a chest), a treasure now and then, and once in a while something rarer.
  */
-export function containerLoot(kind: string, tier: number, land: 'counties' | 'morrow', rnd: () => number = Math.random): [string, number][] {
-  const pool = [...(POOLS[kind] ?? POOLS.crate), ...(land === 'morrow' ? MORROW_POOLS[kind] ?? [] : [])];
+export function containerLoot(kind: string, tier: number, land: LandId, rnd: () => number = Math.random): [string, number][] {
+  // (Serra's containers draw on Morrow's richer goods until it has its own)
+  const pool = [...(POOLS[kind] ?? POOLS.crate), ...(land !== 'counties' ? MORROW_POOLS[kind] ?? [] : [])];
   const out = new Map<string, number>();
   const add = ([id, n]: [string, number]) => out.set(id, (out.get(id) ?? 0) + n);
   const rolls = tier === 2 ? 2 + (rnd() < 0.5 ? 1 : 0) : tier === 1 ? 1 + (rnd() < 0.5 ? 1 : 0) : rnd() < 0.7 ? 1 : 2;
   for (let i = 0; i < rolls; i++) add(pull(pool, rnd));
-  if (rnd() < [0.06, 0.25, 0.45][tier]) { const t = TREASURE_BY_LAND[land]; add([t[Math.floor(rnd() * t.length)], 1]); }
+  if (rnd() < [0.06, 0.25, 0.45][tier]) { const t = TREASURE_BY_LAND[land === 'serra' ? 'morrow' : land]; add([t[Math.floor(rnd() * t.length)], 1]); }
   const rare = rnd();
   if (rare < [0.02, 0.06, 0.15][tier]) add([RARE[Math.floor(rnd() * RARE.length)][0], 1]);
-  else if (rare < [0.025, 0.08, 0.22][tier]) { const m = MAPS[land]; add([`tmap_${m[Math.floor(rnd() * m.length)]}_${1 + Math.floor(rnd() * 2)}`, 1]); }
+  else if (rare < [0.025, 0.08, 0.22][tier]) { const m = MAPS[land === 'serra' ? 'morrow' : land]; add([`tmap_${m[Math.floor(rnd() * m.length)]}_${1 + Math.floor(rnd() * 2)}`, 1]); }
   return [...out];
 }
 /** Every item the containers can give (for the tests). */

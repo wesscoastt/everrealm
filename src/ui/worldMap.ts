@@ -35,6 +35,8 @@ function chartOf(land: LandId, redraw: () => void): LandChart {
 const CUT: Record<LandId, { u0: number; u1: number; at: number }> = {
   counties: { u0: 0, u1: 0.93, at: 0 },
   morrow: { u0: 0.12, u1: 1, at: 0.93 },
+  // (Serra is not on the World view yet: its chart comes when it has its towns)
+  serra: { u0: 0, u1: 0, at: 0 },
 };
 const WIDTH = 0.93 + 0.88;
 

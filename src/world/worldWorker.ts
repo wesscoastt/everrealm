@@ -33,7 +33,7 @@ self.onmessage = (e: MessageEvent) => {
       a.wPos.buffer, a.wNor.buffer, a.wUv.buffer, a.wExtra.buffer, a.wIdx.buffer,
     ]);
   } else if (m.type === 'lod') {
-    const r = generateLod(m.step, m.x0);
+    const r = generateLod(m.step, m.x0, m.z0);
     self.postMessage({ type: 'lod', id: m.id, result: r }, [r.heights.buffer, r.colors.buffer]);
   }
 };

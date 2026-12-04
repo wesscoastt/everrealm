@@ -1,3 +1,4 @@
+import type { LandId } from '../world/land';
 import * as THREE from 'three';
 import { CreatureModel } from '../entities/creatures';
 import { realmNow } from '../world/clock';
@@ -15,7 +16,7 @@ const EVERY = 3 * 3600, PASS = 42;
 /** How far before and after the overhead point she's in sight, and how high above the ground. */
 const REACH = 420, HIGH = 72;
 
-const SAYINGS: Record<'counties' | 'morrow', string[]> = {
+const SAYINGS: Record<LandId, string[]> = {
   counties: [
     'Did you see that? Tell me you saw that.',
     'That\'s no gull.',
@@ -38,13 +39,24 @@ const SAYINGS: Record<'counties' | 'morrow', string[]> = {
     'It\'s bigger than the Glassmother. Gods. It\'s bigger.',
     'Where\'s it going? What\'s north of here that it wants?',
   ],
+  // Serra, where she lives: nobody here says "it"
+  serra: [
+    'There she goes. Back to the Hill.',
+    'Don\'t look up. She knows when you look up.',
+    'That\'s the third time today. The bells can\'t keep up.',
+    'My roof\'s still got the scorch from last spring.',
+    'She\'s lower than yesterday. Something\'s wrong with her.',
+    'The Corvo say she\'s slowing down. The Corvo say a lot of things.',
+    'Hold the horse. Hold it, I said.',
+    'Three hundred years asleep under the cathedral, and now look.',
+  ],
 };
 
 export interface DragonHost {
   scene: THREE.Scene;
   voxels: VoxelWorld;
   player(): THREE.Vector3;
-  land(): 'counties' | 'morrow';
+  land(): LandId;
   /** Under a roof or underground: she isn't seen. */
   covered(): boolean;
   /** People near the player who could look up and say something. */

@@ -153,7 +153,7 @@ export class Breakables {
     if (r2 < 0.34) {
       let k = 0;
       const rnd = () => hash(s.x + k, s.z - k++, 11 + Math.floor(this.clock / REGROW));
-      for (const [id, n] of containerLoot(s.kind === 'pot' ? 'crocks' : s.kind, 0, landAt(s.x), rnd)) for (let i = 0; i < n; i++) items.push(id);
+      for (const [id, n] of containerLoot(s.kind === 'pot' ? 'crocks' : s.kind, 0, landAt(s.x, s.z), rnd)) for (let i = 0; i < n; i++) items.push(id);
     }
     if (marks || items.length) this.host.loot(marks, items, at.clone());
   }
