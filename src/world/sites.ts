@@ -1690,6 +1690,7 @@ function* planBody(): Generator<string, Plan> {
     buildAmbryDyers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
     buildAmbryFarBank(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
     buildAmbryGardens(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
+    buildAmbrySallowGardens(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
   }
 
   /**
@@ -4218,6 +4219,132 @@ function* planBody(): Generator<string, Plan> {
         { t: 'sign', x: X0 - 2.5, y: heightAt(X0 - 3, ZC - 3), z: ZC - 2.5, ry: -Math.PI / 2, text: 'The Physic Garden\nOf the University of Ambry, for the teaching of medicine\nEvery bed is labelled. Several of them can kill you. Do not pick' },
       );
     }
+  }
+
+  /**
+   * The Sallow Gardens (docs/AMBRY.md): Ambry's market gardens, north of Sallow Street inside the West Gate, where the
+   * city's greens are grown and carted in every morning. Pease Lane runs north from the street between forty plots,
+   * each let to its own gardener and worked their own way: roots, beans up their canes, cut flowers, herbs for the
+   * kitchen, pumpkins, a patch of grain, currant bushes, cold frames, a couple of young fruit trees, a hen run, ground
+   * left fallow with the muck heap on it. Most have a shed and a butt for the rain. A few have their tenant's board.
+   */
+  function buildAmbrySallowGardens(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined) {
+    const PX = AX - 376, ZE = AZ - 112;
+    // ---- Pease Lane: a cart track of beaten earth and gravel from Sallow Street up between the plots
+    const lane = ambryLane(s, isStreet, streetY, [[PX, AZ - 17], [PX, ZE]], 1);
+    for (const [k, y] of lane) { const [x, z] = k.split(',').map(Number); if (z < AZ - 22) O.set(x, y - 1, z, hash2(x, z, 1400) < 0.3 ? B.Gravel : B.Path); }
+    s.props.push({ t: 'well', x: PX + 0.5, y: heightAt(PX, ZE - 4), z: ZE - 3.5, ry: 0 });
+
+    // ---- The plots: four columns of ten, the two inner columns opening on the lane, the two outer on footpaths
+    const COLS: [number, number, boolean][] = [[AX - 432, AX - 407, true], [AX - 405, AX - 380, true], [AX - 372, AX - 348, false], [AX - 346, AX - 322, false]];
+    // What each plot is given to, laid out by hand so no two neighbours are the same
+    // (R roots, B beans, F flowers, P pumpkins, C cold frames, O fallow, H herbs, G grain, S currants, N hens, T fruit trees)
+    const KINDS = 'RBFPCOHGSN' + 'TRHBNFRCGP' + 'BOSRFTBHRC' + 'GNRBPHFSOR';
+    const BOARDS: Record<number, string> = {
+      11: 'Plot twelve. T. Hesketh\nLeeks, onions, and nothing of yours',
+      26: 'Plot twenty-seven. A. Wray\nIf you want beans, ask. I grow more than I can eat',
+      34: 'Plot thirty-five. Widow Pargeter\nThese pumpkins are for the Harvest show. I know how many there are',
+      7: 'Plot eight. Corn for the hens\nThe hens are on plot ten. They know where this is',
+    };
+    const ROOFS = ['slate', 'red', 'thatch'] as const, SHEDS = [B.Planks, B.DarkPlanks, B.Timber];
+    COLS.forEach(([x0, x1, east], c) => {
+      const gx = east ? x1 : x0, dir = east ? -1 : 1;
+      for (let r = 0; r < 10; r++) {
+        const i = c * 10 + r, kind = KINDS[i], z0 = AZ - 118 + r * 9, z1 = z0 + 7;
+        const h = (x: number, z: number) => heightAt(x, z);
+        for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (isStreet(x, z)) continue; const g = h(x, z); clearUp(x, z, g, g + 8); O.set(x, g - 1, z, B.Grass); }
+        // The shed at the gate end, its door on the plot, its own wood and roof; the butt beside it
+        const shed = i % 3 !== 1;
+        if (shed) {
+          const sx0 = Math.min(gx + dir, gx + dir * 3), sz0 = z0 + 4, gs = h(gx + dir * 2, z0 + 6), wood = SHEDS[i % 3];
+          for (let z = sz0; z <= sz0 + 2; z++) for (let x = sx0; x <= sx0 + 2; x++) {
+            const g = h(x, z), rim = x === sx0 || x === sx0 + 2 || z === sz0 || z === sz0 + 2;
+            for (let y = Math.min(g, gs) - 1; y < gs - 1; y++) O.set(x, y, z, B.Dirt);
+            O.set(x, gs - 1, z, B.Planks);
+            clearUp(x, z, gs, gs + 6);
+            if (!rim) continue;
+            const door = x === gx + dir * 3 && z === sz0 + 1;
+            for (let y = gs; y < gs + 3; y++) if (!(door && y < gs + 2)) O.set(x, y, z, (x === sx0 || x === sx0 + 2) && (z === sz0 || z === sz0 + 2) ? B.OakLog : wood);
+          }
+          s.props.push({ t: 'roof', x: sx0 + 1.5, y: gs + 3, z: sz0 + 1.5, len: 5, span: 5, ry: (i % 2) * Math.PI / 2, mat: ROOFS[i % 3] });
+          s.props.push({ t: 'barrel', x: gx + dir * 4 + 0.5, y: h(gx + dir * 4, z1), z: z1 + 0.4 });
+        }
+        // The rows, from inside the gate to the far end, a path between each
+        const xa = gx + dir * (shed ? 5 : 2), xb = gx + dir * (x1 - x0 - 1);
+        const lo = Math.min(xa, xb), hi = Math.max(xa, xb), mid = (lo + hi + 1) / 2, len = hi - lo + 1;
+        const rows = [z0 + 1, z0 + 3, z0 + 5, z0 + 7];
+        const soil = (z: number, id: number) => { for (let x = lo; x <= hi; x++) O.set(x, h(x, z) - 1, z, id); };
+        const crop = (z: number, tint: number) => { soil(z, B.Dirt); s.props.push({ t: 'bedPlants', x: mid, y: h(Math.round(mid), z), z: z + 0.5, ry: 0, len: len - 1, tint }); };
+        const k = hash2(x0, z0, 1401);
+        rows.forEach((z, j) => {
+          switch (kind) {
+            case 'R': if (j % 2) crop(z, 1); else soil(z, B.Farmland); break;
+            case 'B': if (j === 2) soil(z, B.Dirt); else crop(z, 1); break;
+            case 'F': if (j === 2) soil(z, B.Farmland); else crop(z, 2); break;
+            case 'H': if (j === 3) soil(z, B.Farmland); else crop(z, 0); break;
+            case 'G': for (let zz = z - 1; zz <= z; zz++) soil(zz, B.Farmland); break;
+            case 'P': soil(z, B.Dirt); for (let x = lo + 1; x < hi; x += 4) s.props.push({ t: 'furn', item: 'gourds', x: x + 0.5, y: h(x, z), z: z + 0.5, ry: hash2(x, z, 1402) * 6 }); break;
+            case 'C':
+              if (j < 2) for (let x = lo; x <= hi; x++) O.set(x, h(x, z), z, x === lo || x === hi || (x - lo) % 4 === 0 ? B.Planks : B.Glass);
+              else crop(z, 1);
+              break;
+            case 'O':
+              soil(z, B.Dirt);
+              break;
+            case 'S':
+              soil(z, B.Dirt);
+              if (j < 3) for (let x = lo + 1; x < hi; x += 3) {
+                O.set(x, h(x, z), z, B.OakLeaves);
+                if ((x + j) % 2) s.props.push({ t: 'fruit', x: x + 0.5, y: h(x, z) + 0.5, z: z + 0.5, r: 0.55, color: (x + i) % 3 ? '#a8102a' : '#2a2050', h: 0.5 });
+              }
+              break;
+            case 'N': break;
+            case 'T': break;
+          }
+        });
+        if (kind === 'O') {
+          // the muck heap and the bean poles stacked for next year
+          const mx = hi - 3;
+          for (let dz = 0; dz <= 1; dz++) for (let dx = 0; dx <= 2; dx++) { const g = h(mx + dx, z0 + 3 + dz); O.set(mx + dx, g, z0 + 3 + dz, B.Dirt); if (dx === 1) O.set(mx + dx, g + 1, z0 + 3 + dz, B.Hay); }
+          s.props.push({ t: 'woodpile', x: lo + 3, y: h(lo + 2, z0 + 1), z: z0 + 1.5, ry: 0, len: 3 });
+        }
+        if (kind === 'T') for (const tx of [lo + 4, hi - 4]) {
+          const tz = z0 + 4, g = h(tx, tz);
+          for (let y = g; y < g + 2; y++) O.set(tx, y, tz, B.OakLog);
+          for (let dy = 0; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dz, (dy - 1) * 1.4) < 2 && hash2(tx + dx, tz + dz + dy * 9, 1403) > 0.1) O.set(tx + dx, g + 2 + dy, tz + dz, B.OakLeaves);
+          s.props.push({ t: 'fruit', x: tx + 0.5, y: g + 3.5, z: tz + 0.5, r: 2.1, color: tx === lo + 4 ? '#c8302a' : '#b8c04a', h: 3.5 });
+        }
+        if (kind === 'N') {
+          // the hen run: a coop on legs with its ladder, the hens loose in the plot
+          const cx = Math.round(mid), cz = z0 + 2, g = h(cx, cz);
+          for (let dz = 0; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { O.set(cx + dx, g + 1, cz + dz, B.Planks); O.set(cx + dx, g + 2, cz + dz, dx === 0 && dz === 1 ? B.Air : B.DarkPlanks); }
+          for (const dx of [-1, 1]) for (const dz of [0, 1]) O.set(cx + dx, g, cz + dz, B.OakLog);
+          s.props.push({ t: 'roof', x: cx + 0.5, y: g + 3, z: cz + 1, len: 4, span: 3, ry: 0, mat: 'thatch' });
+          for (let a = 0; a < 5; a++) (s.animals ??= []).push({ kind: 'chicken', x: lo + 3 + a * ((len - 6) / 4), z: z0 + 5.5, r: 3 });
+          s.props.push({ t: 'furn', item: 'crocks', x: cx + 3.5, y: h(cx + 3, cz), z: cz + 0.5, ry: 0 });
+        }
+        if ((kind === 'R' || kind === 'B') && k < 0.45) s.props.push({ t: 'furn', item: 'scarecrow', x: mid + 0.5, y: h(Math.round(mid), z0 + 2), z: z0 + 2.5, ry: k * 9 });
+        if (BOARDS[i]) s.props.push({ t: 'sign', x: gx + dir + 0.5, y: h(gx + dir, z0), z: z0 + 0.5, ry: east ? Math.PI / 2 : -Math.PI / 2, text: BOARDS[i] });
+        // The fence round it: whole along the back and between plots, a gate at the gate end
+        const fx0 = x0 + 0.5, fx1 = x1 + 0.5, gzA = z0 + 1, gzB = z0 + 3; // (on the plot's edge cells, so the footpaths stay clear)
+        fence(s, fx0, z0 - 0.5, fx1, z0 - 0.5);
+        if (r === 9) fence(s, fx0, z1 + 1.5, fx1, z1 + 1.5);
+        const bx = east ? fx0 : fx1, ex = east ? fx1 : fx0, zEnd = r === 9 ? z1 + 1.5 : z1 + 0.5;
+        fence(s, bx, z0 - 0.5, bx, zEnd);
+        fence(s, ex, z0 - 0.5, ex, gzA); fence(s, ex, gzB, ex, zEnd);
+      }
+      streets.push([Math.min(gx, gx + dir * 2), AZ - 118, Math.max(gx, gx + dir * 2), AZ - 30]);
+    });
+    // The footpaths up the outer columns' gate ends
+    for (const fx of [AX - 406, AX - 347]) for (let z = AZ - 119; z <= AZ - 28; z++) { const g = heightAt(fx, z); clearUp(fx, z, g, g + 6); O.set(fx, g - 1, z, hash2(fx, z, 1404) < 0.5 ? B.Path : B.Grass); }
+    // At the lane's foot on Sallow Street, the morning's barrow and the stall that sells what didn't go to market
+    const fy = (x: number, z: number) => heightAt(x, z);
+    s.props.push(
+      { t: 'stall', x: PX - 5.5, y: fy(PX - 6, AZ - 26), z: AZ - 25.5, ry: 0, color: '#4a7a3a' },
+      { t: 'bedPlants', x: PX - 5.5, y: fy(PX - 6, AZ - 26) + 0.9, z: AZ - 25.2, ry: 0, len: 2, tint: 1 },
+      { t: 'cart', x: PX + 6, y: fy(PX + 6, AZ - 26), z: AZ - 25.5, ry: 0.4 },
+      { t: 'sign', x: PX + 3.5, y: fy(PX + 3, AZ - 24), z: AZ - 23.5, ry: 0, text: 'The Sallow Gardens\nGreens for the city, carted in every morning before the first bell\nTenants only past the gate. Buy at the stall' },
+    );
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
