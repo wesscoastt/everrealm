@@ -47,6 +47,7 @@ const OPINION: Record<CompanionId, [string, string, string]> = {
   ned: ['The best person I\'ve ever met. I\'ve written it down. I\'ve underlined it.', 'Brilliant. Obviously. I\'m still deciding which kind of brilliant. All of them, probably.', 'Everything you do is the most interesting thing anyone\'s done. Even the bits I don\'t put in the book.'],
   dave: ['You\'re decent. Becky would have liked you.', 'Can\'t say yet. Ask me after a winter.', 'You\'ve a hard streak. I\'ve seen it on the quay. I don\'t like it.'],
   fdave: ['You\'re a good one. A proper good one. Like a fish that jumps into the boat on its own.', 'You\'re all right. Mostly. Some days you\'re a bit of a puzzle, and I\'m bad at puzzles, sober or otherwise.', 'There\'s a cold bit in you. I\'ve felt it. Like stepping in the sea in March.'],
+  disa: ['You stand by people. You don\'t sell them when it gets hard. I didn\'t know that came in a person; I thought it was just me.', 'I can\'t read you yet. Most people I can read from across a bay. That\'s either very good or very bad.', 'You\'d have got on with Bjarke. That\'s not a compliment.'],
   daejon: ['You pay what you owe, and you don\'t lie for money. On the Rock that makes you a saint. Out here it makes you rare.', 'You\'re straight with me. I watch how you are with other people, and I\'m still watching.', 'I know that look. I wore it for twelve years. Be careful where it takes you.'],
 };
 function opinionOf(g: GameApi, id: CompanionId): string {
@@ -626,7 +627,29 @@ const daejon: DialogueTree = {
   },
 };
 
-const TREES: Record<CompanionId, DialogueTree> = { wenna, ottilie, tam, ned, dave, fdave, daejon };
+const disa: DialogueTree = {
+  start: () => 'menu',
+  nodes: {
+    hello: { text: 'Let’s go. Somewhere with a view, ideally. And fried fish. I’m not fussy about the order.' },
+    bye: { text: 'I’ll be on the quay, looking at boats I’m not stealing. Come and find me.' },
+    menu: {
+      text: (g) => (R(g, 'disa') < 0 ? 'What.' : 'Go on. You’ve got the face of somebody with a question.'),
+      options: [
+        { text: 'How are you keeping?', next: 'how' },
+        { text: 'Why didn’t you name anyone?', next: 'name' },
+        { text: 'What happened to Bjarke?', cond: (g) => !!g.flag('dm:end'), next: 'bj' },
+        ...common('disa'),
+        { text: 'Nothing. Let\'s go.' },
+      ],
+    },
+    how: { text: (g) => (R(g, 'disa') < 0 ? 'Out. Signed in. Counting. That’s how I’m keeping.' : 'I signed Mads’s book on Tuesday with a flourish, and he sighed so hard his hat moved. I think that’s the happiest I’ve been since I was nine.'), next: 'menu' },
+    name: { text: 'Because the first thing you learn in a boat is that you don’t let go of the tiller because it’s got hard. I didn’t know he’d sold me. I thought we were all in it together. Turns out you can be loyal to something that isn’t there. I don’t regret it. I regret who it was for.', next: 'menu' },
+    bj: { text: (g) => (g.flag('dm:end') === 'watch' ? 'He’s in my old cell, with my mast in the window. I sent him the woodcut of himself the Crier did. They gave him a nose like a figurehead. I’m told he’s furious.' : g.flag('dm:end') === 'take' ? 'Gone. With your hands in his coat on the way out. I haven’t forgotten. I’m still here. Both of those are true.' : 'Gone south, past the Keys. Somebody saw his boat off Conch with a new name on it. He’ll never come back. He’s frightened of me, which is the nicest thing anyone’s ever been.'), next: 'menu' },
+    ...outfitNodes('disa'),
+  },
+};
+
+const TREES: Record<CompanionId, DialogueTree> = { wenna, ottilie, tam, ned, dave, fdave, daejon, disa };
 
 /**
  * Their days when they're not with you (the owner's companion brief, 8: companions shouldn't stand frozen when sent
@@ -645,6 +668,7 @@ const ROUTINES: Partial<Record<CompanionId, (home: Slot) => Slot[]>> = {
   ned: (h) => [day(0, 8, h.at, h.face, 'idle'), day(8, 12, h.at, h.face, 'idle'), day(12, 17, [830.5, 325.0], [832, 323.4], 'read'), day(17, 21, [817.5, 315.0], [815.5, 313.5], 'talk'), day(21, 24, h.at, h.face, 'idle')],
   dave: (h) => [day(0, 5, h.at, h.face, 'idle'), day(5, 12, [1802.5, 599.5], [1806, 599.5], 'fishWait'), day(12, 24, h.at, h.face, 'idle')],
   fdave: (h) => [day(0, 9, h.at, h.face, 'seated'), day(9, 15, [1801.0, 599.5], [1806, 599.5], 'fishWait'), day(15, 24, h.at, h.face, 'seated')],
+  disa: (h) => [day(0, 8, h.at, h.face, 'idle'), day(8, 17, h.at, h.face, 'idle'), day(17, 23, [10190.5, 1282.5], [10196.5, 1282.5], 'talk'), day(23, 24, h.at, h.face, 'idle')],
   daejon: (h) => [day(0, 7, h.at, h.face, 'idle'), day(7, 18, h.at, h.face, 'idle'), day(18, 22, [1773.0, 601.5], [1771.4, 600.5], 'talk'), day(22, 24, h.at, h.face, 'idle')],
 };
 /** Out on a job (data/companionWork.ts) until it's done: not at home either. */
@@ -656,7 +680,7 @@ export const COMPANION_CONTENT: RegionContent = {
   npcs: (Object.keys(COMPANIONS) as CompanionId[]).map((id): NpcDef => {
     const c = COMPANIONS[id];
     return {
-      id: 'comp_' + id, name: c.name, title: c.title, look: c.look,
+      id: 'comp_' + id, name: c.name, title: c.title, look: c.look, land: c.home.land,
       // (Fisherman Dave on the stool in his net shed)
       schedule: (() => { const home: Slot = { from: 0, to: 24, at: c.home.at, face: c.home.face, anim: id === 'fdave' ? 'seated' : 'idle' }; return ROUTINES[id]?.(home) ?? [home]; })(),
       barks: [],
@@ -666,7 +690,9 @@ export const COMPANION_CONTENT: RegionContent = {
         // (David Kitto only for those who had him before Fisherman Dave's story replaced his; owner 2026-11-11)
         && (id !== 'dave' || !!g.flag('comp:dave:joined'))
         // (Daejon only once he's off the Rock and his name is clear, or bought: data/content/daejon.ts)
-        && (id !== 'daejon' || !!g.flag('comp:daejon:joined')),
+        && (id !== 'daejon' || !!g.flag('comp:daejon:joined'))
+        // (Disa only once she's off the Wreck Bar: data/content/disa.ts)
+        && (id !== 'disa' || !!g.flag('comp:disa:joined')),
     };
   }),
   dialogue: Object.fromEntries((Object.keys(TREES) as CompanionId[]).map((id) => ['comp_' + id, TREES[id]])),

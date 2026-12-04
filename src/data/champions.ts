@@ -90,6 +90,14 @@ export const DELVE_CHAMPIONS: Record<string, Champion> = {
     ],
     move: 'Swoops in long dives, and shrieks the colony down off the roof twice.',
   },
+  'delve-shiphowe': {
+    name: 'Ulla Rask', attack: 'charge',
+    phases: [
+      { at: 0.6, say: 'Ulla Rask whistles through her fingers, and two of her runners come up out of the ship’s hold.', summon: 'strandheavy', n: 2 },
+      { at: 0.3, mend: 0.12, say: 'Ulla Rask cracks a blue vial with her teeth and drinks it. She shivers from head to foot, and then she grins, and her cuts don’t seem to trouble her.' },
+    ],
+    move: 'Charges down the howe, whistles her runners up out of the hold, and drinks a vial of Shiver to come back on.',
+  },
   'delve-hob': {
     name: 'The Hob\'s Hound',
     phases: [

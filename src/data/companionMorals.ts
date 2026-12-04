@@ -59,4 +59,10 @@ export const COMPANION_MORALS: Record<CompanionId, CompanionMorals> = {
     disapprove: ['A lie for money. I\'ve heard that tune. I did twelve years to it.', 'I owe you. I\'d like to keep being glad I do.', 'Careful. That\'s how it starts.'],
     goodbye: 'I didn\'t come off the Rock to stand next to that. I still owe you. I\'ll pay it some other way.',
   },
+  disa: {
+    light: 0.3, traits: { loyalty: 2, courage: 1, deception: -1, cruelty: -1 }, leaves: true,
+    approve: ['That’s the stuff. You stood by somebody. People don’t.', 'Brave and daft. My favourite kind.', 'I’d have put that on the front of the Crier.'],
+    disapprove: ['That’s what Bjarke would have done. I’m telling you so you know.', 'I didn’t like that. I’m saying so, which is new for me.', 'Careful. You sell somebody out once, it gets easier.'],
+    goodbye: 'I did eighteen months for a man who sold people. I’m not going to do the rest of my life beside another one. Look after yourself.',
+  },
 };

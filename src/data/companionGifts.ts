@@ -128,6 +128,16 @@ export const GIFT_TASTES: Record<CompanionId, Taste> = {
     },
     enough: 'That’s plenty for one day. Save it for Kezia, she’ll think you’re courting her.',
   },
+  disa: {
+    love: ['gem', 'fish', 'sweet'], like: ['drink', 'flower', 'curio'], dislike: ['book'],
+    says: {
+      love: ['Oh, that’s lovely. Nobody gives me things. They give me looks, and the Crier.', 'For me? Really for me? I’m keeping it. I’m wearing it to sign Mads’s book.'],
+      like: ['That’s nice. That’s really nice, actually.', 'Thank you. I’ll find somewhere to put it. I have a somewhere now.'],
+      plain: ['Thanks. Truly.'],
+      dislike: ['A book. They gave us books in the cells. The same four. I know them by heart and I hate all of them.'],
+    },
+    enough: 'Stop, stop. You’ll have me thinking you want something. Everyone who gave me things wanted something.',
+  },
 };
 
 export const GIFT_RAPPORT: Record<GiftReaction, number> = { love: 6, like: 3, plain: 1, dislike: -3 };

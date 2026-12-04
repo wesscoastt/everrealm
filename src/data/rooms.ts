@@ -466,6 +466,16 @@ export const DELVE_ROOMS: Record<string, RoomDef> = {
     waveSays: ['More of them out of the roof, and something wet comes up out of the floor with them.', 'The rest of the colony, all at once, close enough that you can feel the wings.'],
     chest: [-17, 3],
   },
+  'delve-shiphowe': {
+    id: 'tally', kind: 'keeper', title: 'The tallyman’s key',
+    start: 'A portcullis of new iron, bolted into the old ship’s timbers, shuts the way east to the hold. The runners’ tallyman keeps its key on a cord round his neck, with his tally sticks.',
+    done: 'The tallyman’s key turns, and the portcullis winds up into the ship’s ribs. Beyond it the cold comes up blue out of the hold.',
+    box: VAULT_BOX,
+    gate: { cells: NECK, h: 4, ry: Math.PI / 2, early: true },
+    keeper: { type: 'strandheavy', name: 'Snorri Lamb, the tallyman', at: [-13, 0], crew: [[-16, -4, 'strandheavy'], [-11, 4, 'keywrecker']] },
+    clue: [-16, 4, 'Runes cut in a rib of the ship', 'HERE LIES ASK THE FIRST, WHO BROUGHT THE SHIPS SOUTH WHEN THE KINGDOM FELL.\nSomebody has scratched under it, in fresh marks: 40 CASES IN. 12 OUT. DON’T TOUCH THE JARL.'],
+    chest: [-15, -4],
+  },
   'delve-hob': {
     id: 'cream', kind: 'carry', title: 'The hob\'s cream',
     start: 'The bowl is old turned wood, cream to the brim, none of it spilt, as if someone fills it every night. Roots have grown right across the way east since you came in.',

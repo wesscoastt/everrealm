@@ -10,6 +10,7 @@ import { Companion } from '../entities/Companion';
 import { BRIDGE_NEED, BRIDGES, canLearn, pointsAt, rankOf, spent, TALENTS, TIER_GATE, TREES } from '../data/talents';
 import { landAt, landOf, type LandId } from '../world/land';
 import { MORROW_OX } from '../world/morrow';
+import { vikingDist } from '../world/morrowLocal';
 import { CALLIS_PACKET } from '../world/morrow';
 import { plan as sitePlan } from '../world/sites';
 import { applyRank, earlyPoints, MORPHS, RANK_AT, RANK_NAMES, rankFor as skillRankFor, RESPEC_PER_POINT, SHARDS_PER_POINT } from '../data/skillpoints';
@@ -264,7 +265,7 @@ const PLACE_PIECE: Partial<Record<ThemeId, ThemeId[]>> = { ansbury: ['charter', 
 const UNDER_THEME: Record<string, ThemeId> = {
   'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
   'pd-mortlake': 'mortlake', 'pd-blackcut': 'blackcut', 'delve-badger': 'badger', 'delve-culvert': 'culvert', 'delve-smugglers': 'smugglers',
-  'delve-tinner': 'tinner', 'delve-seep': 'seep', 'delve-hollow': 'badger', 'delve-liftgallery': 'tinner', 'delve-foldbarrow': 'kingsbarrow', 'delve-pumphouse': 'seep', 'delve-reavers': 'tinner', 'delve-runners': 'badger', 'delve-grotto': 'seep', 'delve-tallycut': 'kingsbarrow', 'delve-glimmer': 'glimmer', 'delve-gullery': 'gullery', 'delve-hob': 'hob', 'delve-holmsey': 'holmsey', 'ink-priory': 'priory',
+  'delve-tinner': 'tinner', 'delve-seep': 'seep', 'delve-hollow': 'badger', 'delve-liftgallery': 'tinner', 'delve-foldbarrow': 'kingsbarrow', 'delve-pumphouse': 'seep', 'delve-reavers': 'tinner', 'delve-runners': 'badger', 'delve-grotto': 'seep', 'delve-tallycut': 'kingsbarrow', 'delve-glimmer': 'glimmer', 'delve-gullery': 'gullery', 'delve-hob': 'hob', 'delve-shiphowe': 'tinner', 'delve-holmsey': 'holmsey', 'ink-priory': 'priory',
 };
 
 /** Furniture that works as a crafting station once it's set down at home, and what using it says. */
@@ -1685,6 +1686,8 @@ export class Game implements GameApi {
       town: (x, z) => {
         const towns: [string, number, number, number][] = [['ansbury', 845, 360, 70], ['gullmouth', coastX(600) - 30, 595, 60], ['harrowgate', 1000, 1010, 60], ['kelderby', 303, 1470, 40], ['kirk', 1174, 1816, 30]];
         const t = towns.find(([, tx, tz, r]) => Math.hypot(x - tx, z - tz) < r);
+        // (Viking City's isles, as a whole: morrowLocal vikingDist, in Morrow's own frame)
+        if (!t && vikingDist(x - MORROW_OX, z) > -20) return 'vikings';
         return t ? (t[0] as never) : null;
       },
     });

@@ -7,7 +7,7 @@ import type { Appearance } from '../entities/humanoid';
 // they're willing, more than friendship. Their conversations are in data/content/companions.ts; the
 // walking, fighting and talking in game/Companions.ts.
 
-export type CompanionId = 'wenna' | 'ottilie' | 'tam' | 'ned' | 'dave' | 'fdave' | 'daejon';
+export type CompanionId = 'wenna' | 'ottilie' | 'tam' | 'ned' | 'dave' | 'fdave' | 'daejon' | 'disa';
 export type CompanionRole = 'tank' | 'healer' | 'damage';
 
 export interface Outfit { id: string; name: string; /** Rapport needed to have it (0: from the start). */ rapport: number; look: Partial<Appearance> }
@@ -18,7 +18,7 @@ export interface CompanionDef {
   /** How the nameplate and the journal call them. */
   title: string;
   /** Where they're found before they join, and wait when sent home: x, z, facing point. */
-  home: { at: [number, number]; face: [number, number]; place: string };
+  home: { at: [number, number]; face: [number, number]; place: string; /** The land it's in (world/land.ts); none given, the Counties. */ land?: import('../world/land').LandId };
   /** The roles they'll take (the first is their own). */
   roles: CompanionRole[];
   look: Appearance;
@@ -33,7 +33,7 @@ export interface CompanionDef {
 export type CompanionEvent = 'crime' | 'revive' | 'vista' | 'wonder' | 'book' | 'treat' | 'boss' | 'bounty' | 'quest' | 'rare' | 'theft';
 /** When they talk: the land around you, the town you're in, the hour, the fight, the festival. */
 export type BanterKey = 'greenwake' | 'crownroad' | 'brambledeep' | 'saltwind' | 'redstone' | 'starfall' | 'morrow'
-  | 'ansbury' | 'gullmouth' | 'harrowgate' | 'kelderby' | 'kirk' | 'night' | 'rain' | 'wake' | 'fight' | 'won' | 'hurt' | 'down' | 'swim' | 'ride' | 'idle' | 'partner' | 'called' | 'house';
+  | 'vikings' | 'ansbury' | 'gullmouth' | 'harrowgate' | 'kelderby' | 'kirk' | 'night' | 'rain' | 'wake' | 'fight' | 'won' | 'hurt' | 'down' | 'swim' | 'ride' | 'idle' | 'partner' | 'called' | 'house';
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = <Record<CompanionId, CompanionDef>>{
   // ---------------------------------------------------------------- Wenna Hale
@@ -374,6 +374,53 @@ COMPANIONS.daejon = {
     called: ['I came. I always will. You know why.', 'Here. Where are we going?'],
     house: ['Your kettle’s better than the Rock’s. Low bar, mind.', 'Nice, having a door you can open from the inside.'],
     partner: ['I don’t say things lightly. I said it. That’s all.'],
+  },
+};
+
+// Disa Brandt (owner 2026-12-03, docs/briefs/viking-companion.md: a parody of the type, not of anyone): ran the fast boat
+// for Bjarke Ness's crew, and took eighteen months in the Strand Watch's cells for the Charter's tax chest without naming
+// anyone. Out on her word and on Mads Teig's bond; she joins at the end of On Her Word (data/content/disa.ts). Quick,
+// funny, loyal past sense, and finished with being anybody's mark.
+COMPANIONS.disa = {
+  id: 'disa', name: 'Disa Brandt', title: 'Out on her word',
+  home: { at: [9699.5, 1212.5], face: [9693.5, 1212.5], place: 'the quay in Viking City', land: 'morrow' },
+  roles: ['damage', 'tank'],
+  look: { frame: 'f', skin: '#c08a62', hair: '#24160f', hairStyle: 15, eyes: '#4a3020', tunic: '#2a2a36', trim: '#ff5fa8', shirt: '#f4f0e8', trousers: '#3a5a8a', boots: '#f4f0e8', shoes: 1, top: 4, belt: '#c8a050', earring: '#ffc040', lashes: true, brows: 1, build: 1.0, age: 0.3 },
+  outfits: [
+    { id: 'own', name: 'What she went in wearing', rapport: 0, look: {} },
+    { id: 'cells', name: 'Watch greys, as a joke', rapport: 10, look: { tunic: '#6a6a66', trim: '#4a4a46', shirt: '#8a8a86', trousers: '#5a5a56', boots: '#3a3a36', top: 0 } },
+    { id: 'strand', name: 'Strand pinks', rapport: 25, look: { tunic: '#ff8fc0', trim: '#3fe0d0', shirt: '#f4f0e8', trousers: '#f4f0e8', top: 4, hat: 'wide', hatColor: '#f4f0e8' } },
+    { id: 'tiller', name: 'Tiller leathers', rapport: 45, look: { tunic: '#3a2418', trim: '#c8a050', shirt: '#3fe0d0', trousers: '#2a1e18', boots: '#1e1612', top: 7, gloves: '#2a1e18' } },
+  ],
+  likes: {
+    revive: [6, 'You came back for me. People don’t, in my experience. I’ll have to get a new experience.'],
+    quest: [2, 'Look at us. Helping. If the Crier could see me now.'],
+    boss: [4, 'Now that I’d put on the front of the Crier.'],
+    vista: [2, 'Oh, look at that. I had a window the size of a book for a year and a half. Let me look.'],
+    bounty: [3, 'Paid up and walked out. Takes the fun out of it, but I see the appeal.'],
+    crime: [-6, 'Don’t. I know where that goes, and the bench in there is very hard.'],
+    theft: [-3, 'Put it back. Or at least don’t do it where Mads might hear about it.'],
+  },
+  banter: {
+    vikings: ['Home. Pink and green and nobody minding their own business. I missed every bit of it.', 'That woodcut’s still up in the window of the fried-fish place. They’ve given me a moustache.', 'See the fast boats in the bay? I could catch any one of them. Not that I would. Not that I’d need to.'],
+    morrow: ['Callis is that way. Everyone there wears white and thinks about taxes.', 'The mainland. It doesn’t move under you. I never trust a place that doesn’t move under you.'],
+    saltwind: ['Grey sea. Grey sky. Grey fish. How do you people tell what day it is?'],
+    gullmouth: ['They told me Gullmouth was a port. It’s a puddle with a pub on it.'],
+    ansbury: ['A town with a wall all the way round it, and a woman at the gate writing down everyone’s name. I’d last a day.'],
+    greenwake: ['Fields. Very green. Where do you keep the sea?'],
+    starfall: ['I can’t feel my nose. Is my nose still there? Don’t answer that, the Crier already had opinions.'],
+    night: ['This is when we used to go out. Lights off, oars muffled, and Bjarke whispering the tide tables like a prayer.', 'Good dark. You could lose a boat in this.'],
+    rain: ['Rain. At least it’s warm rain. Is it warm rain? It is not.'],
+    fight: ['Right!', 'Come on, then!', 'Behind you!', 'Mine!'],
+    won: ['Ha. Still got it.', 'That’s that. Anyone else?', 'Tell the Crier.'],
+    hurt: ['Sit down. Sit. Let me see. I’ve stitched worse in a cell by the light of one candle.'],
+    down: ['No, no, no. Up. Get up. I’m not going back to having nobody.'],
+    swim: ['This is the best thing. This is the best thing that’s happened all year.', 'Race you. No, I’d win. Don’t race me.'],
+    ride: ['Horses. Slow boats with opinions.'],
+    idle: ['Eighteen months. You know what I thought about most? Fried fish. Not freedom. Fish.', 'Mads says I’m his best bond. He says it like it’s a complaint.', 'I used to think going straight would be boring. It is a bit. I like it anyway.', 'You don’t talk much. That’s fine. I talk enough for a boat crew.'],
+    called: ['I’m here! I was halfway into a fried fish. This had better be good.', 'You rang? You didn’t ring. Anyway, I’m here.'],
+    house: ['A door that locks from the inside. You don’t know what that means to a person.', 'Your kettle takes forever. I could have stolen a faster one. I didn’t. I want that noted.'],
+    partner: ['Nobody’s ever been on my side before without wanting the boat. I don’t know what to do with it. I’m keeping it.'],
   },
 };
 

@@ -241,6 +241,7 @@ const DELVE_HERO: Partial<Record<string, { kind: 'shaft' | 'falls' | 'crystal' |
   seep: { kind: 'shaft', color: '#d8f4ff' }, glimmer: { kind: 'crystal', color: '#bff4ff' }, gullery: { kind: 'shaft', color: '#f0f4ff' },
   hollow: { kind: 'shaft', color: '#ffd890' }, liftgallery: { kind: 'crystal', color: '#bfe8ff' }, culvert: { kind: 'falls', color: '#c8e8ff' },
   pumphouse: { kind: 'falls', color: '#8af0a0' }, foldbarrow: { kind: 'statue', color: '#9fe8ff' }, hob: { kind: 'shaft', color: '#e0ffc8' },
+  shiphowe: { kind: 'statue', color: '#5ac8ff' },
 };
 
 /** The rock of the underworks that are caves or mines (the built ones keep their dressed stone). */
@@ -277,6 +278,9 @@ const UNDERWORKS = {
   // the Greywaste's: an old working of the black west of Cold Harbour, abandoned when its diggers stopped coming up as themselves
   tallycut: { kind: 'mine', pub: false, depth: 13, reach: 19, wall: B.Blackstone, wall2: B.Timber, floor: B.Gravel, floor2: B.Blackstone, light: '#c8d0d8', mobs: ['risen', 'fendamp', 'wastehound'], boss: 'risen', clutter: ['cart', 'rails', 'bones'] },
   foldbarrow: { kind: 'built', pub: false, depth: 13, reach: 19, wall: B.StoneBrick, wall2: B.MossyStone, floor: B.StoneBrick, floor2: B.Blackstone, light: '#9fe8ff', mobs: ['risen', 'barrowwight'], boss: 'barrowwight', clutter: ['bones', 'candles', 'chest'] },
+  // Viking City's: the first jarl's ship, buried under a mound at Harbour Isle's north end; the Shiver runners keep
+  // their vials in it now, because nobody in the city will set foot in the howe
+  shiphowe: { kind: 'built', pub: false, depth: 13, reach: 19, wall: B.Sandstone, wall2: B.DarkPlanks, floor: B.DarkPlanks, floor2: B.Sandstone, light: '#5ac8ff', mobs: ['strandheavy', 'keywrecker'], boss: 'strandheavy', clutter: ['crate', 'barrel', 'candles'] },
   hob: { kind: 'built', pub: false, depth: 13, reach: 19, wall: B.MossyCobble, wall2: B.StoneBrick, floor: B.Loam, floor2: B.MossyCobble, light: '#a8ffb0', mobs: ['thornwolf', 'sporejelly'], boss: 'thornwolf', clutter: ['candles', 'mushrooms', 'chest'] },
 };
 
@@ -1356,6 +1360,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'gullrock', name: 'Gull Rock', x: 10390, z: 1830, r0: 5, r1: 9, h: VIKING.floor + 11, build: (s, b) => buildGullLight(s, b) },
       { id: 'mangroves', name: 'The Mangroves', x: 9683, z: 1691, r0: 0, r1: 0, build: (s) => buildMangroves(s, VIKING.floor) },
       { id: 'wreckbar', name: 'The Wreck Bar', x: 10460, z: 1300, r0: 0, r1: 0, build: (s) => buildWreckBar(s) },
+      // The Ship Howe: the first jarl's ship under its mound, on the isle's quiet north end (data/rooms.ts, data/champions.ts)
+      { id: 'delve-shiphowe', name: 'The Ship Howe', x: VIKING.harbour.x, z: VIKING.harbour.z - 215, r0: 20, r1: 30, build: (s, b) => buildUnderworks(s, b, 'shiphowe') },
       { id: 'holm', name: "Sund's Holm", x: VK_SPOTS.holm.x, z: VK_SPOTS.holm.z, r0: 22, r1: 28, h: VIKING.floor, build: (s, b) => buildHolm(s, b) },
       { id: 'conch', name: 'Conch Key', x: TOWNS.conch.x, z: TOWNS.conch.z, r0: 20, r1: 32, h: SEA + 2, build: (s, b) => buildConch(s, b) },
       { id: 'northgate', name: 'Northgate', x: NORTHGATE_TOWN.x, z: NORTHGATE_TOWN.z, r0: 84, r1: 104, h: 28, build: (s, b) => buildNorthgate(s, b) },
@@ -3041,6 +3047,7 @@ function* planBody(): Generator<string, Plan> {
     for (let x = cx - 3; x <= cx + 3; x++) for (const z of [cz + ez + 1, cz + ez + 2, cz + ez + 3]) O.set(x, G + 4, z, T.wall2);
     for (const x of [cx - 2, cx + 2]) s.props.push({ t: 'lantern', x: x + 0.5, y: G, z: cz + ez - 0.5, ry: 0 });
     s.props.push({ t: 'sign', x: cx + 5.5, y: G, z: cz + ez - 1.5, ry: 0, text: s.name.length > 15 ? s.name.replace('The ', '') : s.name });
+    if (theme === 'shiphowe') shipHoweTop(s, cx, cz, G, ez);
     const stairEnd = ez + 2 + T.depth; // local z where the stair meets the floor
 
     if (T.kind !== 'built') {
@@ -3114,6 +3121,41 @@ function* planBody(): Generator<string, Plan> {
    * coming in, a cluster of the crystal, or a carved figure; a pot or two to smash in each room. open: the cave kit's
    * open cells (null for a built delve, whose halls are boxes).
    */
+  /**
+   * The Ship Howe above ground: the turf mound Ask the First's ship lies under, its door set in the mound's face with a
+   * cut through the turf to the stair, and round the mound a stone ship, standing stones in a ship's outline with the
+   * tall stem stone at the stern; the bow is left open, where the path comes in. The runners' crates by the door.
+   */
+  function shipHoweTop(s: Site, cx: number, cz: number, G: number, ez: number) {
+    const mz = cz - 11, rx = 6, rz = 8, H = 4;
+    const doorRow = (Z: number) => Z >= cz + ez + 1 && Z <= cz + ez + 3;
+    for (let dx = -rx; dx <= rx; dx++) for (let dz = -rz; dz <= rz; dz++) {
+      const d = (dx / (rx + 0.5)) ** 2 + (dz / (rz + 0.5)) ** 2;
+      if (d > 1) continue;
+      const X = cx + dx, Z = mz + dz;
+      const overStair = Math.abs(dx) <= 2;
+      // (smooth, so it reads as one mound and not a ploughed field; never less than turf over timber above the stair)
+      const h = Math.max(Math.round(H * Math.sqrt(1 - d)), overStair ? 2 : 0);
+      if (h < 1) continue;
+      if (Math.abs(dx) <= 3 && doorRow(Z)) continue; // the door's own posts and lintel
+      // Over the stair (which drops a block a step, so three in there's head room under the turf) the mound is carried on
+      // the ship's timbers: you see them over your head going down
+      for (let y = G; y < G + h; y++) O.set(X, y, Z, overStair && y === G ? B.DarkPlanks : y === G + h - 1 ? B.Grass : B.Dirt);
+    }
+    // The stone ship: a lens of standing stones, stem stone at the stern, the bow open to the path
+    const half = 13, W = 9, sz = cz - 9;
+    for (let i = -8; i <= 8; i++) {
+      const u = i / 8, Z = Math.round(sz + u * half), w = W * Math.pow(Math.max(0, 1 - u * u), 0.8);
+      for (const sd of i === -8 || i === 8 ? [0] : [1, -1]) {
+        const X = Math.round(cx + sd * w);
+        if (Z < cz + ez + 4 && Math.abs(X - cx) <= 4) continue; // the bow: where the path comes in
+        const tall = i === 8 ? 5 : Math.abs(u) > 0.7 ? 3 : 2 + (hash2(X, Z, 1772) < 0.4 ? 1 : 0);
+        for (let y = G; y < G + tall; y++) O.set(X, y, Z, hash2(X, y + Z, 1773) < 0.35 ? B.MossyStone : B.Stone);
+      }
+    }
+    s.props.push({ t: 'crate', x: cx - 5.5, y: G, z: cz + ez - 2.5, ry: 0.3 }, { t: 'crate', x: cx - 6.6, y: G, z: cz + ez - 1.4, ry: 1.2 }, { t: 'barrel', x: cx - 4.6, y: G, z: cz + ez - 0.6, ry: 0 });
+  }
+
   function dressDelve(s: Site, theme: keyof typeof UNDERWORKS, cx: number, cz: number, F: number, open: ((X: number, y: number, Z: number) => boolean) | null) {
     const T = UNDERWORKS[theme];
     const hero = DELVE_HERO[theme] ?? { kind: 'shaft', color: T.light };

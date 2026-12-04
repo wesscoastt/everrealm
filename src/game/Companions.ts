@@ -56,6 +56,8 @@ const STEEDS: Record<CompanionId, { coat: string; mane: string; cloth: string; b
   fdave: { coat: '#8a6a4a', mane: '#3a2a1e', cloth: '#d8a020', breed: 'pack' },
   // (Daejon's is a dun cob Kezia bought off the fish carts, and told him not to name)
   daejon: { coat: '#a8865a', mane: '#3a2a1e', cloth: '#3a4a3a' },
+  // (Disa's is a white mare off the Strand's beach rides, in a pink saddlecloth she picked herself)
+  disa: { coat: '#ece6de', mane: '#2a1e18', cloth: '#ff5fa8' },
 };
 
 export class Companions {
