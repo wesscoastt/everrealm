@@ -4005,3 +4005,93 @@ export function sunLounger(color = '#3ab0c8'): THREE.Group {
   g.add(back);
   return g;
 }
+
+/**
+ * A butcher's rail under the shop front (len along x, hung from y 0 down): an iron bar on two brackets, and on its hooks
+ * what came in that morning, different at every shop: hams in their cloth, strings of sausages, a side of bacon, a brace
+ * of birds, rabbits by the heels, a bunch of onions. With a seed (0..1) each rail is its own.
+ */
+export function meatRail(M: PropMaterials, len = 3, seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const r = (k: number) => seeded(seed, k);
+  g.add(mesh(box(len, 0.05, 0.05), M.iron, 0, 0, 0));
+  for (const k of [-1, 1]) g.add(mesh(box(0.05, 0.05, 0.5), M.iron, k * (len / 2 - 0.05), 0, -0.25));
+  const ham = flat('#a8604a'), fat = flat('#efe2cc'), cloth = flat('#e8dcc4'), bacon = flat('#b85a48'), sausage = flat('#8a4a34'), bird = flat('#e8d2b0'), fur = flat('#7a6048'), onion = flat('#c89a4a'), string = M.rope;
+  let x = -len / 2 + 0.25;
+  for (let i = 0; x < len / 2 - 0.2; i++) {
+    const kind = Math.floor(r(10 + i) * 6), hook = mesh(box(0.02, 0.14, 0.02), M.iron, x, -0.08, 0);
+    g.add(hook);
+    let w = 0.3;
+    if (kind === 0) { // a ham in its cloth, the shank up
+      g.add(mesh(box(0.06, 0.22, 0.06), fat, x, -0.25, 0), mesh(box(0.26, 0.34, 0.2), cloth, x, -0.52, 0), mesh(box(0.2, 0.12, 0.16), ham, x, -0.74, 0));
+      w = 0.36;
+    } else if (kind === 1) { // a string of sausages, looped
+      for (let j = 0; j < 6; j++) g.add(mesh(box(0.07, 0.12, 0.07), sausage, x + (j < 3 ? -0.06 : 0.06), -0.2 - (j % 3) * 0.14, 0));
+      w = 0.22;
+    } else if (kind === 2) { // a side of bacon, flat, fat along its edge
+      g.add(mesh(box(0.34, 0.6, 0.05), bacon, x + 0.05, -0.45, 0), mesh(box(0.08, 0.6, 0.055), fat, x - 0.14, -0.45, 0));
+      w = 0.42;
+    } else if (kind === 3) { // a brace of birds by the necks
+      for (const o of [-0.07, 0.07]) g.add(mesh(box(0.03, 0.16, 0.03), bird, x + o, -0.22, 0), mesh(box(0.13, 0.22, 0.12), bird, x + o, -0.4, 0));
+      w = 0.3;
+    } else if (kind === 4) { // two rabbits by the heels, still in their fur
+      for (const o of [-0.07, 0.07]) g.add(mesh(box(0.04, 0.16, 0.04), fur, x + o, -0.22, 0), mesh(box(0.1, 0.36, 0.1), fur, x + o, -0.48, 0), mesh(box(0.07, 0.1, 0.08), fur, x + o, -0.7, 0));
+      w = 0.3;
+    } else { // a bunch of onions on a string
+      g.add(mesh(box(0.015, 0.3, 0.015), string, x, -0.25, 0));
+      for (let j = 0; j < 5; j++) g.add(mesh(box(0.09, 0.09, 0.09), onion, x + (j % 2 ? 0.05 : -0.05), -0.32 - j * 0.07, (j % 3 - 1) * 0.04));
+      w = 0.2;
+    }
+    x += w + 0.06 + r(40 + i) * 0.1;
+  }
+  return g;
+}
+
+/**
+ * A weaver's tenter frame (len along x, standing on y 0): posts, a top and a bottom rail on hooks, and a length of new
+ * cloth stretched between them to dry square, colour `color`. A seed makes some frames half empty, the cloth not yet in.
+ */
+export function tenter(M: PropMaterials, len = 8, color = '#e8dcc4', seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  const r = (k: number) => seeded(seed, k);
+  const n = Math.max(2, Math.round(len / 2.4));
+  for (let i = 0; i <= n; i++) {
+    const x = -len / 2 + (len * i) / n;
+    g.add(mesh(box(0.12, 2.3, 0.12), M.darkWood, x, 1.15, 0));
+    g.add(mesh(box(0.06, 0.3, 0.4), M.darkWood, x, 0.15, 0)); // its foot
+  }
+  g.add(mesh(box(len + 0.1, 0.1, 0.1), M.wood, 0, 2.12, 0), mesh(box(len + 0.1, 0.1, 0.1), M.wood, 0, 0.5, 0));
+  const full = r(1) > 0.25, cl = flat(color, { side: THREE.DoubleSide });
+  const w = full ? len - 0.2 : len * (0.4 + r(2) * 0.3), cx = full ? 0 : -len / 2 + 0.1 + w / 2;
+  g.add(mesh(box(w, 1.5, 0.02), cl, cx, 1.31, 0.07));
+  for (let x = cx - w / 2 + 0.1; x < cx + w / 2; x += 0.3) g.add(mesh(box(0.025, 0.05, 0.03), M.iron, x, 2.04, 0.08), mesh(box(0.025, 0.05, 0.03), M.iron, x, 0.58, 0.08));
+  return g;
+}
+
+/**
+ * A weaver's floor loom (local x across it, the weaver's bench toward +z): the side frames, the warp beam at the back,
+ * the threads running up through the harness to the cloth wound on the breast beam (colour `color`), the beater, the
+ * treadles under it and the bench.
+ */
+export function loom(M: PropMaterials, color = '#e8dcc4'): THREE.Group {
+  const g = new THREE.Group();
+  const W = 1.4, thread = flat('#efe6d2'), cl = flat(color);
+  for (const k of [-1, 1]) {
+    const x = k * (W / 2);
+    g.add(mesh(box(0.08, 1.0, 0.08), M.darkWood, x, 0.5, 0.45), mesh(box(0.08, 1.7, 0.08), M.darkWood, x, 0.85, -0.55));
+    g.add(mesh(box(0.08, 0.08, 1.1), M.darkWood, x, 1.66, -0.05), mesh(box(0.08, 0.08, 1.1), M.darkWood, x, 0.12, -0.05));
+  }
+  g.add(mesh(box(W + 0.08, 0.1, 0.1), M.darkWood, 0, 1.66, -0.05)); // the top rail the harness hangs from
+  g.add(mesh(box(W, 0.12, 0.12), M.wood, 0, 0.55, -0.55)); // the warp beam
+  g.add(mesh(box(W, 0.08, 0.1), M.wood, 0, 0.88, 0.45)); // the breast beam
+  g.add(mesh(box(W - 0.2, 0.18, 0.18), cl, 0, 0.6, 0.38)); // the cloth wound on
+  const L = Math.hypot(1.0, 0.3);
+  g.add(mesh(box(W - 0.24, 0.01, L), thread, 0, 0.72, -0.05, 0, -Math.atan2(0.3, 1.0)));
+  g.add(mesh(box(W - 0.24, 0.012, 0.3), cl, 0, 0.865, 0.3)); // the new cloth between the beater and the beam
+  for (const z of [-0.12, 0.02]) g.add(mesh(box(W - 0.16, 0.34, 0.03), M.darkWood, 0, 1.06, z)); // the harness frames
+  g.add(mesh(box(W - 0.04, 0.12, 0.06), M.wood, 0, 0.96, 0.2)); // the beater
+  for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(mesh(box(0.08, 0.04, 0.7), M.wood, x, 0.1, 0.0)); // treadles
+  g.add(mesh(box(W, 0.06, 0.32), M.wood, 0, 0.52, 0.95));
+  for (const k of [-1, 1]) g.add(mesh(box(0.06, 0.5, 0.28), M.darkWood, k * (W / 2 - 0.08), 0.25, 0.95));
+  return g;
+}

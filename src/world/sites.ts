@@ -89,6 +89,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'bars' | 'hatch'
   /** The street kit (world/props.ts): a trade's hanging sign (color, tint = emblem), a striped awning (color, len), a planter of flowers, a washing line (len), a woodpile (len), a statue on its plinth. */
   | 'shopSign' | 'awning' | 'planter' | 'washLine' | 'woodpile' | 'statue'
+  /** Ambry's guild districts: a butcher's rail of hams and game under a shop front (len, hung from y), a weaver's tenter frame with new cloth on it (len, color), a floor loom with its cloth (color, the bench toward +z). */
+  | 'meatRail' | 'tenter' | 'loom'
   /** A city's monument, one of a kind (data/monuments.ts; which in `monument`), and the squares' other centres: a parish pump, a horse trough, a roofless well-head, a round seat about a tree. */
   | 'monument' | 'pump' | 'trough' | 'wellhead' | 'ringSeat'
   /** A harbour's nets drying (len), its lobster pots; a village's beehive. */
@@ -1472,8 +1474,8 @@ function* planBody(): Generator<string, Plan> {
     }
     // ---- The four main streets: each laid along its line at an eased level (one block up or down a step at most),
     // level through the squares, and left to the bridges over the river
-    const streetCells = new Set<number>();
-    const ck = (x: number, z: number) => (x - WMIN) * 32768 + (z - WMIN);
+    const streetCells = new Set<number>(), streetLvl = new Map<number, number>();
+    const ck =(x: number, z: number) => (x - WMIN) * 32768 + (z - WMIN);
     for (const st of AMBRY_STREETS) {
       const pts = st.pts;
       const along: { x: number; z: number; ux: number; uz: number }[] = [];
@@ -1499,6 +1501,7 @@ function* planBody(): Generator<string, Plan> {
           const x = R(a.x - a.uz * o), z = R(a.z + a.ux * o);
           if (streetCells.has(ck(x, z)) || bank(x, z) || squareAt(x, z)) continue;
           streetCells.add(ck(x, z));
+          streetLvl.set(ck(x, z), lvl[i]);
           const y = lvl[i], g = heightAt(x, z), side = Math.abs(o) >= st.w;
           for (let yy = Math.min(g, y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
           const h = hash2(x, z, 1302);
@@ -1676,6 +1679,8 @@ function* planBody(): Generator<string, Plan> {
     buildAmbryUniversity(s, (x, z) => streetCells.has(ck(x, z)));
     buildAmbryBaths(s, (x, z) => streetCells.has(ck(x, z)));
     buildAmbryPiazza(s, squares[1].h, (x, z) => streetCells.has(ck(x, z)));
+    buildAmbryShambles(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
+    buildAmbryWeavers(s, (x, z) => streetCells.has(ck(x, z)), (x, z) => streetLvl.get(ck(x, z)));
   }
 
   /**
@@ -2818,6 +2823,474 @@ function* planBody(): Generator<string, Plan> {
         { t: 'sign', x: cx - 6.5, y: h, z: cz + 2.5, ry: Math.PI / 2, text: 'The Sweating House\nSit, sweat and think of nothing\nOut by the next bell' },
       );
       s.impostor.push({ x: cx + 0.5, y: h + 4, z: cz + 0.5, w: 11, h: 9, d: 11, color: '#8a8a90', cone: true });
+    }
+  }
+
+  /**
+   * The Shambles (docs/AMBRY.md): Stair Street's last stretch inside the North Gate, the butchers' row. The beasts come in
+   * at the gate and go no further. Tall houses lean out over the street a storey at a time until the gables nearly touch;
+   * every shop has its stone slab across the window and its rail of hams and game over it. The Butchers' Hall stands among
+   * them, and a room bridges Shambles Lane where it goes through the west row to the Beast Market: pens, the sale ring,
+   * the toll house, the troughs.
+   */
+  function buildAmbryShambles(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined) {
+    const level = (x0: number, z0: number, x1: number, z1: number, h: number, floor: (x: number, z: number) => number) => ambryLevel(s, isStreet, x0, z0, x1, z1, h, floor);
+    const ZN = AZ - 414;
+    const washes = [B.Plaster, B.OchrePlaster, B.RosePlaster, B.Plaster, B.PeachPlaster, B.BluePlaster, B.OchrePlaster, B.Plaster, B.RosePlaster];
+    const LANE = 5, HALL = [4, 5];
+    const shops: Record<string, string> = {
+      'w0': 'Garrow’s\nMutton and lamb from the Hill farms\nOrders taken for weddings and wakes',
+      'w2': 'Pell and Sons, Pork Butchers\nHams and bacon cured on the premises\nThe sons are mostly grown',
+      'w7': 'Widow Harle\nGame in season, rabbit all year\nAsk where it came from and she will tell you',
+      'e1': 'Tunney’s\nBeef, by the joint or the side\nSuet free with every pie order',
+      'e7': 'Agnes Coyle, Tripe and Trotters\nNothing wasted\nDon’t make that face',
+    };
+    // The street's level at a house's front, and the jetties: each storey above the first a block further out
+    const frontY = (side: number, zc: number) => { const sx = side < 0 ? AX - 3 : AX + 4; return streetY(sx, zc) ?? heightAt(sx, zc); };
+    let laneH = 0;
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+      const z0 = ZN + i * 7, z1 = z0 + 6, zc = z0 + 3, h = frontY(side, zc);
+      if (side < 0 && i === LANE - 1) laneH = h;
+      if (side < 0 && i === LANE) continue;
+      if (side > 0 && HALL.includes(i)) continue;
+      const f0 = side < 0 ? AX - 5 : AX + 6, back = side < 0 ? AX - 15 : AX + 16, pave = f0 - side;
+      const fx = (k: number) => f0 - side * Math.min(k, 2);
+      const n = 3 + (hash2(i, side, 1350) < 0.35 ? 1 : 0), wash = washes[(i + (side > 0 ? 4 : 0)) % washes.length];
+      for (let z = z0; z <= z1; z++) for (let x = Math.min(back, pave); x <= Math.max(back, pave); x++) {
+        if (isStreet(x, z)) continue;
+        for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, h - 1, z, x === pave ? B.Cobble : B.Flagstone);
+        clearUp(x, z, h, h + n * 5 + 8);
+      }
+      for (let k = 0; k < n; k++) {
+        const f = fx(k);
+        for (let z = z0; z <= z1; z++) for (let x = Math.min(back, f); x <= Math.max(back, f); x++) {
+          const front = x === f, wall = front || x === back || z === z0 || z === z1;
+          for (let st = 0; st < 5; st++) {
+            const y = h + k * 5 + st;
+            if (!wall) { if (st === 0 && k > 0) O.set(x, y, z, B.Planks); continue; }
+            if (st === 0 && k > 0) { O.set(x, y, z, B.DarkPlanks); continue; } // the floor beam
+            let id: number;
+            if (k === 0) {
+              id = B.StoneBrick;
+              if (front && z === z0 + 1) id = st < 3 ? B.Air : B.DarkPlanks; // the shop door
+              else if (front && z > z0 + 1 && z < z1) id = st === 0 ? B.Granite : st === 4 ? B.DarkPlanks : B.Air; // the slab and the open window over it
+              else if (x === back && z === zc && st < 3) id = B.Air; // the yard door
+            } else {
+              const post = (z === z0 || z === z1 || (front && z === zc)) || (x === back && (z === z0 || z === z1));
+              id = post ? B.DarkPlanks : wash;
+              if (front && (z === z0 + 2 || z === z1 - 2) && st >= 2 && st <= 3) id = B.Glass;
+              if (x === back && z === zc && st >= 2 && st <= 3) id = B.Glass;
+            }
+            O.set(x, y, z, id);
+          }
+        }
+      }
+      // The roof: most gables to the street, the odd one turned, so the row's roofline is ragged
+      const fTop = fx(n - 1), turned = hash2(i, side, 1351) < 0.25;
+      s.props.push(turned
+        ? { t: 'roof', x: (back + fTop + 1) / 2, y: h + n * 5, z: zc + 0.5, len: 8.4, span: Math.abs(fTop - back) + 2, ry: Math.PI / 2, mat: 'red' }
+        : { t: 'roof', x: (back + fTop + 1) / 2, y: h + n * 5, z: zc + 0.5, len: Math.abs(fTop - back) + 2, span: 8.4, ry: 0, mat: hash2(i, side, 1352) < 0.3 ? 'slate' : 'red' });
+      s.impostor.push({ x: (back + fTop + 1) / 2, y: h + (n * 5) / 2, z: zc + 0.5, w: Math.abs(fTop - back) + 1, h: n * 5, d: 7, color: '#d8c0a0' });
+      // The rail of what came in this morning, hung inside the window over the slab; the block, the salt, the barrels
+      const ry = side < 0 ? Math.PI / 2 : -Math.PI / 2, ix = (x: number) => (side < 0 ? f0 - x : f0 + x) + 0.5;
+      s.props.push(
+        { t: 'meatRail', x: f0 + 0.5, y: h + 3.95, z: z0 + 4, ry, len: 3.6 },
+        { t: 'furn', item: 'table', x: ix(4), y: h, z: zc + 0.5, ry },
+        { t: 'furn', item: 'crocks', x: ix(8), y: h, z: z0 + 1.5, ry },
+        { t: 'furn', item: 'barrel', x: ix(8), y: h, z: z1 - 0.5, ry: 0 },
+        { t: 'glow', x: ix(3), y: h + 2.5, z: zc + 0.5, r: 2.2, color: '#ffc070' },
+      );
+      const key = (side < 0 ? 'w' : 'e') + i;
+      if (shops[key]) s.props.push({ t: 'sign', x: pave + 0.5, y: h, z: z1 + 0.5, ry: side < 0 ? Math.PI / 2 : -Math.PI / 2, text: shops[key] });
+    }
+
+    // ---- The Butchers' Hall, on the east side: the Company's stone house among the timber ones, two tall storeys
+    {
+      const z0 = ZN + HALL[0] * 7, z1 = ZN + HALL[1] * 7 + 6, zc = Math.floor((z0 + z1) / 2), h = frontY(1, zc);
+      const x0 = AX + 6, x1 = AX + 18;
+      for (let z = z0; z <= z1; z++) for (let x = x0 - 1; x <= x1; x++) {
+        if (isStreet(x, z)) continue;
+        for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, h - 1, z, x < x0 ? B.Granite : (x + z) % 2 ? B.Flagstone : B.Terrazzo);
+        clearUp(x, z, h, h + 22);
+      }
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const wall = x === x0 || x === x1 || z === z0 || z === z1, corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+        if (!wall) { O.set(x, h + 7, z, B.Planks); continue; }
+        const u = x === x0 || x === x1 ? z - z0 : x - x0;
+        for (let st = 0; st < 15; st++) {
+          let id: number = corner ? (st % 2 ? B.CarvedStone : B.Sandstone) : st === 0 ? B.Granite : st === 7 || st === 14 ? B.CarvedStone : B.Sandstone;
+          if (x === x0 && Math.abs(z - zc) <= 1 && st < 5) id = st === 4 && z !== zc ? B.CarvedStone : B.Air; // the door, its head stepped
+          else if (!corner && x === x0 && u % 4 === 2 && Math.abs(z - zc) > 2 && st >= 2 && st <= 5) id = B.Glass;
+          else if (!corner && u % 4 === 2 && st >= 9 && st <= 12) id = B.Glass;
+          O.set(x, h + st, z, id);
+        }
+      }
+      s.props.push(
+        { t: 'roof', x: (x0 + x1 + 1) / 2, y: h + 15, z: (z0 + z1 + 1) / 2, len: z1 - z0 + 3, span: x1 - x0 + 3, ry: Math.PI / 2, mat: 'red' },
+        { t: 'banner', x: x0 - 0.35, y: h + 11.4, z: z0 + 4.5, ry: -Math.PI / 2, kind: 'guild:Butchers of Ambry' }, { t: 'banner', x: x0 - 0.35, y: h + 11.4, z: z0 + 8.5, ry: -Math.PI / 2, kind: 'guild:Butchers of Ambry' },
+        { t: 'sign', x: x0 - 0.5, y: h, z: zc - 2.5, ry: -Math.PI / 2, text: 'The Hall of the Butchers of Ambry\nThe Company sits on the first of the month\nKnives are left at the door' },
+        { t: 'furn', item: 'table', x: x0 + 6.5, y: h, z: zc + 0.5, ry: Math.PI / 2 }, { t: 'furn', item: 'table', x: x0 + 9.5, y: h, z: zc + 0.5, ry: Math.PI / 2 },
+        { t: 'furn', item: 'hearth', x: x1 - 1.2, y: h, z: zc + 0.5, ry: -Math.PI / 2 },
+        { t: 'furn', item: 'chest', x: x1 - 1.5, y: h, z: z0 + 1.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'shelves', x: x1 - 1.5, y: h, z: z1 - 1.5, ry: -Math.PI / 2 },
+        { t: 'glow', x: x0 + 7.5, y: h + 3, z: zc + 0.5, r: 3, color: '#ffb868' },
+        { t: 'wallLantern', x: x0 - 0.1, y: h + 4, z: zc - 1.5, ry: -Math.PI / 2 }, { t: 'wallLantern', x: x0 - 0.1, y: h + 4, z: zc + 2.5, ry: -Math.PI / 2 },
+      );
+      for (const dz of [-3, 3]) s.props.push({ t: 'furn', item: 'bench', x: x0 + 8, y: h, z: zc + 0.5 + dz, ry: 0 });
+      s.impostor.push({ x: (x0 + x1 + 1) / 2, y: h + 9, z: (z0 + z1 + 1) / 2, w: x1 - x0 + 1, h: 18, d: z1 - z0 + 1, color: '#c8a070' });
+    }
+
+    // ---- The Beast Market, west of the row, cut level on the slope
+    const MX0 = AX - 78, MX1 = AX - 22, MZ0 = AZ - 404, MZ1 = AZ - 350, HM = heightAt(AX - 50, AZ - 378);
+    level(MX0, MZ0, MX1, MZ1, HM, (x, z) => { const r = hash2(x, z, 1353); return r < 0.18 ? B.Gravel : r < 0.22 ? B.MossyCobble : B.Cobble; });
+    // Shambles Lane: through the gap in the row, rising from the street to the market a block at a time
+    {
+      const z0 = ZN + LANE * 7, z1 = z0 + 6, xs = AX - 4;
+      for (let x = xs; x >= MX1 + 1; x--) {
+        const t = (xs - x) / (xs - MX1 - 1), y = Math.round(laneH + (HM - laneH) * t);
+        for (let z = z0; z <= z1; z++) {
+          if (isStreet(x, z)) continue;
+          for (let yy = Math.min(heightAt(x, z), y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
+          O.set(x, y - 1, z, z === z0 || z === z1 ? B.Granite : z === z0 + 3 ? B.Cobble : hash2(x, z, 1354) < 0.1 ? B.MossyCobble : B.Flagstone);
+          clearUp(x, z, y, y + 12);
+        }
+      }
+      // The room over the lane's mouth, a storey up, joining the houses either side
+      const bx0 = AX - 10, bx1 = AX - 4, yb = laneH + 5;
+      for (let z = z0; z <= z1; z++) for (let x = bx0; x <= bx1; x++) {
+        const wall = x === bx0 || x === bx1;
+        for (let st = 0; st < 5; st++) {
+          if (st === 0) { O.set(x, yb, z, wall || z === z0 || z === z1 ? B.DarkPlanks : B.Planks); continue; }
+          if (!wall) continue;
+          O.set(x, yb + st, z, (z - z0) % 3 === 0 ? B.DarkPlanks : st >= 2 && st <= 3 ? B.Glass : B.OchrePlaster);
+        }
+      }
+      s.props.push(
+        { t: 'roof', x: (bx0 + bx1 + 1) / 2, y: yb + 5, z: (z0 + z1 + 1) / 2, len: z1 - z0 + 2, span: bx1 - bx0 + 2, ry: Math.PI / 2, mat: 'red' },
+        { t: 'sign', x: AX - 3.5, y: laneH, z: z0 + 0.5, ry: Math.PI / 2, text: 'Shambles Lane\nTo the Beast Market\nDrovers keep to the left' },
+      );
+      streets.push([MX1, z0, xs, z1]);
+    }
+    // The pens: two blocks of eight, rails of planks on log posts, each with its hurdle for a gate on the aisle side
+    const pens: [number, number, number, number, boolean][] = [];
+    for (const [bz0, gateNorthRow, gateSouthRow] of [[MZ0 + 4, true, false], [MZ1 - 18, true, false]] as const) {
+      const zs = [bz0, bz0 + 7, bz0 + 14];
+      for (let x = MX0 + 4; x <= MX0 + 36; x++) for (const z of zs) {
+        const post = (x - MX0 - 4) % 4 === 0;
+        O.set(x, HM, z, post ? B.OakLog : B.DarkPlanks);
+        if (post) O.set(x, HM + 1, z, B.OakLog);
+      }
+      for (let p = 0; p <= 4; p++) for (let z = bz0; z <= bz0 + 14; z++) {
+        const x = MX0 + 4 + p * 8, post = (z - bz0) % 7 === 0 || (z - bz0) % 7 === 3;
+        O.set(x, HM, z, post ? B.OakLog : B.DarkPlanks);
+        if (post) O.set(x, HM + 1, z, B.OakLog);
+      }
+      for (let p = 0; p < 4; p++) for (const [row, gz] of [[0, gateNorthRow ? zs[0] : zs[1]], [1, gateSouthRow ? zs[1] : zs[2]]] as const) {
+        const gx = MX0 + 4 + p * 8 + 4;
+        for (const x of [gx, gx + 1]) { O.set(x, HM, gz, B.Air); O.set(x, HM + 1, gz, B.Air); }
+        s.props.push({ t: 'furn', item: 'hurdle', x: gx + 1, y: HM, z: gz + 0.5 + (gz === zs[0] ? -0.3 : 0.3), ry: 0 });
+        pens.push([MX0 + 4 + p * 8, zs[row], MX0 + 12 + p * 8, zs[row + 1], row === 0]);
+      }
+    }
+    // Who's in today: cattle, sheep, pigs, and a pen or two of nothing but straw
+    const stock: ('cow' | 'sheep' | 'pig' | null)[] = ['sheep', 'sheep', 'cow', null, 'sheep', 'cow', 'cow', 'pig', 'cow', 'pig', null, 'sheep', 'sheep', 'pig', 'sheep', null];
+    pens.forEach(([x0, z0, x1, z1], k) => {
+      const cx = (x0 + x1 + 1) / 2, cz = (z0 + z1 + 1) / 2, kind = stock[k % stock.length];
+      for (let z = z0 + 1; z < z1; z++) for (let x = x0 + 1; x < x1; x++) if (hash2(x, z, 1355) < (kind ? 0.25 : 0.6)) O.set(x, HM - 1, z, B.Hay);
+      s.props.push({ t: 'trough', x: x0 + 2, y: HM, z: z0 + 1.6, ry: 0 });
+      if (!kind) { s.props.push({ t: 'furn', item: 'hayrack', x: cx, y: HM, z: cz, ry: 0 }); return; }
+      const nHead = kind === 'cow' ? 2 : 3;
+      for (let a = 0; a < nHead; a++) (s.animals ??= []).push({ kind, x: cx - 1.5 + a * 1.5, z: cz + (a % 2) - 0.5, r: 1.8, pal: kind === 'cow' && a % 2 ? { a: '#b87a4a', b: '#f2ece0' } : kind === 'sheep' && a === 2 && k % 3 === 0 ? { a: '#4a443e', b: '#221e1a' } : undefined });
+    });
+    // The sale ring in the middle aisle: a round of rails, sawdust inside, the auctioneer's box on its west side and the
+    // buyers' benches round the east
+    {
+      const RX = AX - 54, RZ = AZ - 378, RR = 6;
+      for (let z = RZ - RR - 1; z <= RZ + RR + 1; z++) for (let x = RX - RR - 1; x <= RX + RR + 1; x++) {
+        const d = Math.hypot(x - RX, z - RZ);
+        if (d < RR - 0.5) O.set(x, HM - 1, z, B.Sand);
+        else if (d < RR + 0.5) {
+          if (x - RX > 4 && Math.abs(z - RZ) <= 1) { O.set(x, HM - 1, z, B.Sand); continue; } // the gate
+          O.set(x, HM, z, B.Planks);
+          O.set(x, HM + 1, z, Math.round(Math.atan2(z - RZ, x - RX) * 4) % 2 ? B.DarkPlanks : B.OakLog);
+        }
+      }
+      s.props.push({ t: 'furn', item: 'hurdle', x: RX + RR + 0.5, y: HM, z: RZ + 0.5, ry: Math.PI / 2 });
+      (s.animals ??= []).push({ kind: 'cow', x: RX + 0.5, z: RZ + 0.5, r: 2.5, pal: { a: '#3a2a22', b: '#f2ece0' } });
+      // The box: a platform two high with a rail, a desk on it, steps up behind
+      const kx0 = RX - RR - 5, kx1 = RX - RR - 2;
+      for (let z = RZ - 2; z <= RZ + 2; z++) for (let x = kx0; x <= kx1; x++) {
+        O.set(x, HM, z, B.Planks); O.set(x, HM + 1, z, B.Planks);
+        if (x === kx1 || z === RZ - 2 || z === RZ + 2) O.set(x, HM + 2, z, x === kx1 && Math.abs(z - RZ) < 2 ? B.Planks : B.DarkPlanks);
+      }
+      O.set(kx0 - 1, HM, RZ, B.Planks);
+      s.props.push(
+        { t: 'desk', x: kx1 - 0.5, y: HM + 2, z: RZ + 0.5, ry: Math.PI / 2 },
+        { t: 'notice', x: kx0 - 1.5, y: HM, z: RZ - 3.5, ry: Math.PI / 2 },
+        { t: 'sign', x: RX + RR + 2.5, y: HM, z: RZ - 2.5, ry: Math.PI / 2, text: 'The Sale Ring\nBids by the hand, not the voice\nA nod is a bid. Keep still if you mean to keep your money' },
+      );
+      for (let k = 0; k < 5; k++) {
+        const a = -0.8 + k * 0.4, bx = RX + Math.cos(a) * (RR + 3), bz = RZ + Math.sin(a) * (RR + 3);
+        s.props.push({ t: 'furn', item: 'bench', x: bx + 0.5, y: HM, z: bz + 0.5, ry: Math.PI / 2 - a });
+      }
+    }
+    // The toll house by the lane's mouth, where every beast is counted in: stone, one room, a window on the lane
+    {
+      const tx0 = MX1 - 8, tx1 = MX1 - 2, tz0 = AZ - 391, tz1 = AZ - 385;
+      for (let z = tz0; z <= tz1; z++) for (let x = tx0; x <= tx1; x++) {
+        const wall = x === tx0 || x === tx1 || z === tz0 || z === tz1, corner = (x === tx0 || x === tx1) && (z === tz0 || z === tz1);
+        if (!wall) { O.set(x, HM - 1, z, B.Planks); continue; }
+        for (let st = 0; st < 5; st++) {
+          let id: number = corner ? B.Sandstone : st === 4 ? B.CarvedStone : B.StoneBrick;
+          if (z === tz1 && x === tx0 + 2 && st >= 1 && st <= 2) id = B.Glass;
+          if (z === tz1 && x === tx0 + 5 && st < 3) id = B.Air;
+          O.set(x, HM + st, z, id);
+        }
+      }
+      s.props.push(
+        { t: 'roof', x: (tx0 + tx1 + 1) / 2, y: HM + 5, z: (tz0 + tz1 + 1) / 2, len: 9, span: 9, ry: 0, mat: 'red' },
+        { t: 'desk', x: tx0 + 3.5, y: HM, z: tz1 - 1.5, ry: 0 }, { t: 'furn', item: 'letters', x: tx0 + 3.5, y: HM + 0.8, z: tz1 - 1.5, ry: 0 },
+        { t: 'furn', item: 'strongbox', x: tx0 + 1.5, y: HM, z: tz0 + 1.5, ry: 0 },
+        { t: 'sign', x: tx0 + 0.5, y: HM, z: tz1 + 1.5, ry: 0, text: 'The Beast Market\nCattle Mondays, sheep Tuesdays, pigs when they can be caught\nTolls paid here, a penny a head' },
+        { t: 'glow', x: tx0 + 3.5, y: HM + 2.5, z: tz0 + 3.5, r: 2, color: '#ffc070' },
+      );
+      s.impostor.push({ x: (tx0 + tx1 + 1) / 2, y: HM + 3, z: (tz0 + tz1 + 1) / 2, w: 7, h: 6, d: 7, color: '#b8946a' });
+    }
+    // The yard by the gate: the troughs and the pump, hay stacked under a lean-to, the drovers' carts
+    {
+      s.props.push(
+        { t: 'pump', x: AX - 33.5, y: HM, z: AZ - 366.5, ry: 0 },
+        { t: 'trough', x: AX - 31, y: HM, z: AZ - 366.5, ry: 0 }, { t: 'trough', x: AX - 36, y: HM, z: AZ - 366.5, ry: 0 },
+        { t: 'cart', x: AX - 30, y: HM, z: AZ - 357, ry: 0.4 }, { t: 'cart', x: AX - 36, y: HM, z: AZ - 399, ry: -0.3 },
+        { t: 'furn', item: 'bench', x: AX - 27.5, y: HM, z: AZ - 370.5, ry: 0 },
+        { t: 'woodpile', x: MX1 - 5, y: HM, z: AZ - 392.2, ry: 0, len: 3 },
+      );
+      for (let z = AZ - 403; z <= AZ - 399; z++) for (let x = AX - 31; x <= AX - 25; x++) for (let y = HM; y < HM + (x === AX - 31 || z === AZ - 399 ? 2 : 3); y++) O.set(x, y, z, B.Hay);
+      s.props.push({ t: 'roof', x: AX - 27.5, y: HM + 3, z: AZ - 400.5, len: 9, span: 7, ry: 0, mat: 'slate', open: true });
+      for (const [lx, lz] of [[MX1 - 1, AZ - 380], [MX1 - 1, AZ - 372], [AX - 40, AZ - 384], [AX - 40, AZ - 372], [MX0 + 2, AZ - 378]]) s.props.push({ t: 'lantern', x: lx + 0.5, y: HM, z: lz + 0.5, ry: 0 });
+    }
+    // At the north end of the row, inside the gate, the street's own name
+    s.props.push(
+      { t: 'sign', x: AX + 5.5, y: frontY(1, ZN - 2), z: ZN - 2.5, ry: 0, text: 'The Shambles\nThe butchers’ row, by the city’s charter\nThe gutter is for the rain. Mind it anyway' },
+      { t: 'lantern', x: AX - 3.5, y: frontY(-1, ZN + 20), z: ZN + 21.5, ry: 0 }, { t: 'lantern', x: AX + 5.5, y: frontY(1, ZN + 48), z: ZN + 49.5, ry: 0 },
+    );
+  }
+
+  /**
+   * A side street laid like the main ones: along its points at an eased level, a block up or down a block at most,
+   * joined at the main street's own level where it leaves it. Returns each of its cells' levels by "x,z".
+   */
+  function ambryLane(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined, pts: [number, number][], w: number): Map<string, number> {
+    const R = (v: number) => Math.floor(v + 0.5), cells = new Map<string, number>();
+    const along: { x: number; z: number; ux: number; uz: number }[] = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < L; t += 1) along.push({ x: ax + ((bx - ax) * t) / L, z: az + ((bz - az) * t) / L, ux: (bx - ax) / L, uz: (bz - az) / L });
+    }
+    const lvl = along.map((_, i) => {
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, i - 6); j <= Math.min(along.length - 1, i + 6); j++) { sum += heightAt(R(along[j].x), R(along[j].z)); n++; }
+      return Math.round(sum / n);
+    });
+    lvl[0] = streetY(R(along[0].x), R(along[0].z)) ?? lvl[0];
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = lvl.length - 2; i >= 1; i--) lvl[i] = Math.max(lvl[i + 1] - 1, Math.min(lvl[i + 1] + 1, lvl[i]));
+      for (let i = 1; i < lvl.length; i++) lvl[i] = Math.max(lvl[i - 1] - 1, Math.min(lvl[i - 1] + 1, lvl[i]));
+    }
+    along.forEach((a, i) => {
+      for (let o = -w - 0.5; o <= w + 0.5; o += 0.5) {
+        const x = R(a.x - a.uz * o), z = R(a.z + a.ux * o), key = x + ',' + z;
+        if (cells.has(key) || isStreet(x, z)) continue;
+        const y = lvl[i], g = heightAt(x, z), side = Math.abs(o) >= w;
+        cells.set(key, y);
+        for (let yy = Math.min(g, y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
+        O.set(x, y - 1, z, side ? B.Granite : Math.abs(o) < 0.6 ? B.Cobble : hash2(x, z, 1360) < 0.05 ? B.MossyCobble : (x + 2 * z) % 9 === 0 ? B.Granite : B.Flagstone);
+        clearUp(x, z, y, Math.max(g, y) + 12);
+      }
+      if (i % 12 === 0) streets.push([R(a.x) - w - 1, R(a.z) - w - 1, R(a.x) + w + 1, R(a.z) + w + 1]);
+    });
+    return cells;
+  }
+
+  /**
+   * The Weavers (docs/AMBRY.md), out past the Second Wall's broken north-east side, where it came down for them: Loom
+   * Street, terraces of tall brick-and-plaster houses with the loom lofts on top, a band of glass the width of each house
+   * so the weavers have the light all day. Behind the north row the tenter field, the new cloth stretched on its frames;
+   * behind the south row the bleaching green. At the street's end the Cloth Hall, where every bolt is measured and sealed,
+   * and its belfry.
+   */
+  function buildAmbryWeavers(s: Site, isStreet: (x: number, z: number) => boolean, streetY: (x: number, z: number) => number | undefined) {
+    const LZ = AZ - 262, END = AX + 284;
+    const lane = ambryLane(s, isStreet, streetY, [[AX + 4, LZ], [AX + 70, LZ - 6], [AX + 140, LZ], [END, LZ]], 2);
+    const laneY = (x: number) => lane.get(x + ',' + LZ) ?? heightAt(x, LZ);
+    const washes = [B.Plaster, B.OchrePlaster, B.Plaster, B.BluePlaster, B.PeachPlaster, B.Plaster, B.RosePlaster, B.OchrePlaster];
+    const cloths = ['#e8dcc4', '#d8c8a8', '#e8dcc4', '#9a948a', '#7a5a3e', '#3a5a8a', '#e8dcc4', '#9a3a2e', '#c8a840', '#4a6a3a', '#d8c8a8', '#2a2a2e'];
+    const TERR = [AX + 150, AX + 192, AX + 234];
+    let hn = 0;
+    // ---- The terraces: four houses to a row, both sides of the street
+    for (const side of [-1, 1]) TERR.forEach((tx, t) => {
+      for (let i = 0; i < 4; i++) {
+        hn++;
+        const x0 = tx + i * 9, x1 = x0 + 8, xc = x0 + 4, h = laneY(xc);
+        const F = side < 0 ? LZ - 4 : LZ + 5, BK = side < 0 ? LZ - 15 : LZ + 16, pave = F - side;
+        const wash = washes[(t * 4 + i + (side > 0 ? 3 : 0)) % washes.length];
+        for (let z = Math.min(BK, pave); z <= Math.max(BK, pave); z++) for (let x = x0; x <= x1; x++) {
+          if (lane.has(x + ',' + z)) continue;
+          for (let y = Math.min(heightAt(x, z), h) - 1; y < h - 1; y++) O.set(x, y, z, B.StoneBrick);
+          O.set(x, h - 1, z, z === pave ? B.Cobble : B.Planks);
+          clearUp(x, z, h, h + 22);
+        }
+        // Brick below on a stone plinth, a washed storey over it, and on top the loft: glass from wall to wall
+        const H = [5, 5, 5];
+        for (let k = 0; k < 3; k++) for (let z = Math.min(BK, F); z <= Math.max(BK, F); z++) for (let x = x0; x <= x1; x++) {
+          const front = z === F, rear = z === BK, wall = front || rear || x === x0 || x === x1, corner = (x === x0 || x === x1) && (front || rear);
+          for (let st = 0; st < H[k]; st++) {
+            const y = h + k * 5 + st;
+            if (!wall) { if (st === 0 && k > 0) O.set(x, y, z, B.Planks); continue; }
+            let id: number;
+            if (k === 0) {
+              id = st === 0 ? B.Sandstone : corner && st % 2 ? B.Sandstone : B.RedBrick;
+              if (front && x === x0 + 2 && st < 3) id = B.Air; // the door
+              else if (front && (x === x0 + 5 || x === x0 + 6) && st >= 1 && st <= 2) id = B.Glass;
+              else if (rear && x === x0 + 6 && st < 3) id = B.Air; // out to the yard
+              else if (st === 4 && !corner) id = B.CarvedStone;
+            } else if (k === 1) {
+              id = st === 0 ? B.DarkPlanks : corner ? B.DarkPlanks : wash;
+              if ((front || rear) && (x === x0 + 2 || x === x0 + 6) && st >= 2 && st <= 3) id = B.Glass;
+            } else {
+              id = st === 0 || st === 4 || corner ? B.DarkPlanks : wash;
+              if ((front || rear) && !corner && st >= 1 && st <= 3) id = (x - x0) % 2 === 0 ? B.DarkPlanks : B.Glass; // the loom loft's lights
+            }
+            O.set(x, y, z, id);
+          }
+        }
+        s.props.push({ t: 'roof', x: xc + 0.5, y: h + 15, z: (F + BK + 1) / 2, len: 9.2, span: Math.abs(BK - F) + 3, ry: 0, mat: 'red' });
+        if (hash2(x0, side, 1361) < 0.4) s.props.push({ t: 'smoke', x: xc + 0.5, y: h + 20, z: (F + BK + 1) / 2 });
+        // Every other house has its door open on the loom in the front room; the rest keep theirs to the loft
+        const ry = side < 0 ? 0 : Math.PI, inZ = (d: number) => F + side * d + 0.5;
+        if (i % 2 === 0) s.props.push({ t: 'loom', x: x0 + 5.5, y: h, z: inZ(4), ry, color: cloths[(hn * 5) % cloths.length] }, { t: 'glow', x: xc + 0.5, y: h + 2.5, z: inZ(4), r: 2.2, color: '#ffc880' });
+        s.props.push({ t: 'furn', item: 'chest', x: x0 + 1.5, y: h, z: inZ(9), ry }, { t: 'furn', item: 'shelves', x: x1 - 1.5, y: h, z: inZ(9), ry });
+      }
+      s.impostor.push({ x: tx + 18, y: laneY(tx + 18) + 9, z: (side < 0 ? LZ - 10 : LZ + 10) + 0.5, w: 36, h: 18, d: 12, color: '#b86a4a' });
+    });
+    // Lamps along the street, and its name where it leaves Stair Street
+    for (let x = AX + 20; x < END; x += 24) {
+      let z = LZ + 8;
+      while (z > LZ - 14 && !lane.has(x + ',' + z)) z--;
+      if (lane.has(x + ',' + z) && !TERR.some((tx) => x >= tx && x <= tx + 35)) s.props.push({ t: 'lantern', x: x + 0.5, y: lane.get(x + ',' + z)!, z: z + 0.5, ry: 0 });
+    }
+    s.props.push({ t: 'sign', x: AX + 10.5, y: lane.get(AX + 10 + ',' + (LZ + 3)) ?? heightAt(AX + 10, LZ + 3), z: LZ + 3.5, ry: 0, text: 'Loom Street\nThe Weavers and the Cloth Hall\nThe Second Wall came down to make room for them' });
+
+    // ---- The tenter field behind the north row: rows of frames, the new cloth stretched on them to dry true
+    {
+      const fx0 = AX + 150, fx1 = AX + 269, fz0 = AZ - 300, fz1 = AZ - 281;
+      for (let z = fz0; z <= fz1; z++) for (let x = fx0; x <= fx1; x++) { const g = heightAt(x, z); clearUp(x, z, g, g + 14); }
+      streets.push([fx0, fz0, fx1, fz1]);
+      let k = 0;
+      for (const z of [fz0 + 3, fz0 + 8, fz0 + 13]) for (let x = fx0 + 6; x < fx1 - 4; x += 11) {
+        k++;
+        s.props.push({ t: 'tenter', x: x + 0.5, y: heightAt(x, z), z: z + 0.5, ry: 0, len: 9, color: cloths[(k * 7) % cloths.length] });
+      }
+      // The tenter-keeper's hut, and the rule
+      const hx = fx1 - 6, hz = fz0 - 1, hg = heightAt(hx + 3, hz + 3);
+      for (let z = hz; z <= hz + 5; z++) for (let x = hx; x <= hx + 5; x++) {
+        const wall = x === hx || x === hx + 5 || z === hz || z === hz + 5;
+        for (let y = Math.min(heightAt(x, z), hg) - 1; y < hg - 1; y++) O.set(x, y, z, B.StoneBrick);
+        O.set(x, hg - 1, z, B.Planks);
+        clearUp(x, z, hg, hg + 8);
+        if (wall) for (let st = 0; st < 4; st++) O.set(x, hg + st, z, z === hz + 5 && x === hx + 2 && st < 3 ? B.Air : z === hz + 5 && x === hx + 4 && st === 1 ? B.Glass : (x + z) % 5 === 0 ? B.DarkPlanks : B.Planks);
+      }
+      s.props.push(
+        { t: 'roof', x: hx + 3, y: hg + 4, z: hz + 3, len: 7, span: 7, ry: 0, mat: 'slate' },
+        { t: 'woodpile', x: hx - 0.6, y: hg, z: hz + 3, ry: Math.PI / 2, len: 3 },
+        { t: 'sign', x: fx0 + 2.5, y: heightAt(fx0 + 2, fz1 + 1), z: fz1 + 1.5, ry: 0, text: 'The Tenter Field\nEvery piece here carries its weaver’s mark\nEvery piece is counted at dusk' },
+      );
+    }
+    // ---- The bleaching green behind the south row: linen laid out on the grass to whiten in the sun, the washing lines
+    {
+      const gx0 = AX + 152, gx1 = AX + 266, gz0 = AZ - 244, gz1 = AZ - 222;
+      for (let z = gz0; z <= gz1; z++) for (let x = gx0; x <= gx1; x++) { const g = heightAt(x, z); clearUp(x, z, g, g + 12); }
+      streets.push([gx0, gz0, gx1, gz1]);
+      for (const z of [gz0 + 4, gz0 + 9, gz0 + 14, gz0 + 19]) for (let x = gx0 + 4; x < gx1 - 14; x += 18) {
+        if (hash2(x, z, 1363) < 0.2) continue;
+        const len = 10 + Math.floor(hash2(x, z, 1364) * 4);
+        for (let dx = 0; dx < len; dx++) for (const dz of [0, 1]) O.set(x + dx, heightAt(x + dx, z + dz) - 1, z + dz, B.Wool);
+      }
+      for (let k = 0; k < 4; k++) s.props.push({ t: 'washLine', x: gx0 + 12 + k * 26, y: heightAt(gx0 + 12 + k * 26, gz1), z: gz1 + 0.5, ry: 0, len: 5 });
+      s.props.push(
+        { t: 'pump', x: gx0 + 2.5, y: heightAt(gx0 + 2, gz0 + 10), z: gz0 + 10.5, ry: Math.PI / 2 },
+        { t: 'sign', x: gx1 - 3.5, y: heightAt(gx1 - 4, gz0 + 1), z: gz0 + 1.5, ry: 0, text: 'The Bleaching Green\nLinen whitens here in the sun\nWalk round it. Every year someone walks across it, and every year they pay' },
+      );
+    }
+
+    // ---- The Cloth Hall at the street's end: an open arcade below where the cloth is sold, the hall above where it is
+    // measured and sealed, and over the door the belfry, whose bell opens the market and closes it
+    {
+      const HC = laneY(END - 1), X0 = AX + 297, X1 = AX + 327, Z0 = AZ - 276, Z1 = AZ - 248, ZC = LZ;
+      ambryLevel(s, isStreet, END - 2, Z0, X1 + 2, Z1, HC, (x, z) => x < X0 ? ((x + z) % 7 === 0 ? B.Granite : B.Flagstone) : (x + z) % 2 ? B.Flagstone : B.Terrazzo);
+      // (the street's own last cells, over the terrace's edge)
+      for (const [k, y] of lane) { const [x, z] = k.split(',').map(Number); if (x >= END - 3) { O.set(x, y - 1, z, B.Flagstone); clearUp(x, z, y, y + 10); } }
+      const pier = (u: number) => u % 4 === 0;
+      for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+        const wall = x === X0 || x === X1 || z === Z0 || z === Z1, corner = (x === X0 || x === X1) && (z === Z0 || z === Z1);
+        const inner = !wall && (x - X0) % 8 === 0 && (z - Z0) % 7 === 0;
+        if (inner) for (let st = 0; st < 7; st++) O.set(x, HC + st, z, st === 6 ? B.CarvedStone : B.StoneBrick);
+        if (!wall) { O.set(x, HC + 7, z, (x - X0) % 4 === 0 ? B.DarkPlanks : B.Planks); continue; }
+        const u = x === X0 || x === X1 ? z - Z0 : x - X0, near = Math.min(u % 4, 4 - (u % 4));
+        for (let st = 0; st < 18; st++) {
+          let id: number;
+          if (st < 7) {
+            if (corner || pier(u)) id = st === 0 ? B.Granite : B.Sandstone;
+            else if (st === 6) id = B.CarvedStone;
+            else if (st === 5 && near === 1) id = B.Sandstone; // the arch's shoulders
+            else id = B.Air;
+          } else {
+            id = corner ? B.Sandstone : st === 7 || st === 17 ? B.CarvedStone : (st - 7) % 5 === 4 ? B.Sandstone : B.RedBrick;
+            if (!corner && u % 4 === 2 && st >= 9 && st <= 14) id = B.Glass;
+          }
+          O.set(x, HC + st, z, id);
+        }
+      }
+      // The belfry over the west front: through its foot the way in, the bells' stage open on four sides, a tiled spire
+      const BX0 = X0 - 4, BX1 = X0 + 4, BZ0 = ZC - 4, BZ1 = ZC + 4, TOP = 36;
+      for (let z = BZ0; z <= BZ1; z++) for (let x = BX0; x <= BX1; x++) {
+        const rim = x === BX0 || x === BX1 || z === BZ0 || z === BZ1, corner = (x === BX0 || x === BX1) && (z === BZ0 || z === BZ1);
+        if (!rim) { for (const st of [7, 17, 27]) O.set(x, HC + st, z, B.Planks); continue; }
+        const u = x === BX0 || x === BX1 ? z - BZ0 : x - BX0;
+        for (let st = 0; st < TOP; st++) {
+          let id: number = corner ? (st % 3 === 0 ? B.CarvedStone : B.Sandstone) : (st % 6 === 5 ? B.Sandstone : B.RedBrick);
+          if ((x === BX0 || x === BX1) && Math.abs(z - ZC) <= 1 && st < 6) id = st === 5 && z !== ZC ? B.Sandstone : B.Air; // the passage
+          else if (!corner && Math.abs(u - 4) <= 1 && st >= 28 && st <= 33) id = st === 33 && u !== 4 ? B.Sandstone : B.Air; // the bells' stage
+          else if (!corner && u === 4 && st >= 12 && st <= 15) id = B.Glass;
+          else if (st === TOP - 1 || st === 27) id = B.CarvedStone;
+          O.set(x, HC + st, z, id);
+        }
+        clearUp(x, z, HC + TOP, HC + TOP + 12);
+      }
+      for (let k = 0; k < 5; k++) for (let z = BZ0 + k; z <= BZ1 - k; z++) for (let x = BX0 + k; x <= BX1 - k; x++) {
+        if (k < 4 && x !== BX0 + k && x !== BX1 - k && z !== BZ0 + k && z !== BZ1 - k) continue;
+        O.set(x, HC + TOP + k, z, B.TerraOrange);
+      }
+      O.set(BX0 + 4, HC + TOP + 5, ZC, B.Brass); O.set(BX0 + 4, HC + TOP + 6, ZC, B.Brass);
+      s.props.push(
+        { t: 'roof', x: (X0 + X1 + 1) / 2, y: HC + 18, z: (Z0 + Z1 + 1) / 2, len: Z1 - Z0 + 3, span: X1 - X0 + 3, ry: Math.PI / 2, mat: 'red' },
+        { t: 'banner', x: BX0 - 0.35, y: HC + 22, z: ZC - 1.5, ry: -Math.PI / 2, kind: 'guild:Weavers of Ambry' }, { t: 'banner', x: BX0 - 0.35, y: HC + 22, z: ZC + 2.5, ry: -Math.PI / 2, kind: 'guild:Weavers of Ambry' },
+        { t: 'sign', x: BX0 - 2.5, y: HC, z: BZ1 + 1.5, ry: -Math.PI / 2, text: 'The Cloth Hall\nEvery bolt woven in Ambry is measured and sealed here\nA bolt without the seal is a bolt you were cheated on' },
+        { t: 'glow', x: BX0 + 4.5, y: HC + 30, z: ZC + 0.5, r: 3, color: '#ffd08a' },
+        { t: 'wallLantern', x: BX0 - 0.1, y: HC + 4, z: ZC - 1.5, ry: -Math.PI / 2 }, { t: 'wallLantern', x: BX0 - 0.1, y: HC + 4, z: ZC + 2.5, ry: -Math.PI / 2 },
+        { t: 'pump', x: END + 6.5, y: HC, z: AZ - 270.5, ry: 0 },
+      );
+      // The cloth market under the arcade: stalls of bolts in every colour the Dyers make, the measuring tables
+      let k = 0;
+      for (let x = X0 + 9; x < X1 - 3; x += 6) for (const z of [Z0 + 3, Z1 - 3]) {
+        k++;
+        s.props.push({ t: 'stall', x: x + 0.5, y: HC, z: z + 0.5, ry: z < ZC ? 0 : Math.PI, color: cloths[(k * 5) % cloths.length] });
+      }
+      for (let x = X0 + 10; x < X1 - 4; x += 8) s.props.push({ t: 'furn', item: 'table', x: x + 0.5, y: HC, z: ZC + 0.5, ry: 0 }, { t: 'crate', x: x + 2.5, y: HC, z: ZC + 2.5 });
+      for (let x = X0 + 6; x < X1; x += 8) s.props.push({ t: 'glow', x: x + 0.5, y: HC + 5, z: ZC + 0.5, r: 3, color: '#ffc880' });
+      s.impostor.push({ x: (X0 + X1 + 1) / 2, y: HC + 10, z: (Z0 + Z1 + 1) / 2, w: X1 - X0 + 1, h: 20, d: Z1 - Z0 + 1, color: '#b86a4a' });
+      s.impostor.push({ x: BX0 + 4.5, y: HC + (TOP + 8) / 2, z: ZC + 0.5, w: 9, h: TOP + 8, d: 9, color: '#b8704a', cone: true });
     }
   }
 

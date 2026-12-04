@@ -227,6 +227,9 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'awning': place(P.awning(M, d.color ?? '#a8382c', d.len ?? 2.4), d.x, d.y, d.z, d.ry); break;
       case 'planter': place(P.planter(M, d.tint ?? 0, h3(d.x, d.z, 43)), d.x, d.y, d.z, d.ry); break;
       case 'washLine': place(P.washLine(M, d.len ?? 4, h3(d.x, d.z, 53)), d.x, d.y, d.z, d.ry); break;
+      case 'meatRail': place(P.meatRail(M, d.len ?? 3, h3(d.x, d.z, 57)), d.x, d.y, d.z, d.ry); break;
+      case 'loom': place(P.loom(M, d.color ?? '#e8dcc4'), d.x, d.y, d.z, d.ry); break;
+      case 'tenter': place(P.tenter(M, d.len ?? 8, d.color ?? '#e8dcc4', h3(d.x, d.z, 59)), d.x, d.y, d.z, d.ry); break;
       case 'woodpile': place(P.woodpile(M, d.len ?? 2, h3(d.x, d.z, 55)), d.x, d.y, d.z, d.ry); break;
       case 'statue': place(P.statue(M), d.x, d.y, d.z, d.ry); break;
       case 'monument': place(P.monument(M, MONUMENTS.find((m) => m.id === d.monument)?.model ?? ''), d.x, d.y, d.z, d.ry); break;
