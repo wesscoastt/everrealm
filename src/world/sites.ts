@@ -18,6 +18,7 @@ import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } from './interiors';
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
+import { AX, AZ, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1324,7 +1325,11 @@ function* planBody(): Generator<string, Plan> {
     const flats: Flatten[] = [];
     for (let x = SX - 44; x <= SX + 44; x += 22) flats.push({ x, z: 4861, r0: 13, r1: 18, h: LOW });
     flats.push({ x: SX, z: 4914, r0: 32, r1: 42, h: HIGH });
-    return [{ id: 'stair', name: 'Stair', x: SX, z: STAIR.z, r0: 0, r1: 0, flats, build: (st) => buildStair(st, LOW, HIGH) }];
+    return [
+      { id: 'stair', name: 'Stair', x: SX, z: STAIR.z, r0: 0, r1: 0, flats, build: (st) => buildStair(st, LOW, HIGH) },
+      // Ambry follows its Hill: nothing levelled wholesale, only its squares cut as terraces (docs/AMBRY.md)
+      { id: 'ambry', name: 'Ambry', x: AX, z: AZ, r0: 0, r1: 0, build: (st) => buildAmbry(st) },
+    ];
   }
 
   /**
@@ -1437,6 +1442,236 @@ function* planBody(): Generator<string, Plan> {
     k2.houses(SX - 34, T, SX + 34, 4948, { w: [6, 8], d: [6, 7], seed: 1207, make: (n, x, z, w, d, door) => house(s, x, z, w, d, 1 + (n % 4 === 0 ? 1 : 0), HIGH, n % 3 === 2 ? 'slate' : 'red', door, { wall: n % 4 === 3 ? B.Whitestone : undefined, role: n === 1 ? 'shop' : 'home', closed: n % 3 !== 0, trim: hash2(x, z, 1208) < 0.5 ? ['shutters'] : [] }) });
     s.props.push({ t: 'well', x: SX + 6.5, y: HIGH, z: T + 6.5 });
     s.props.push({ t: 'sign', x: SX + 3.5, y: HIGH, z: T + 1.5, ry: 0, text: 'Stair\nAmbry by the high road, south' });
+  }
+
+  /**
+   * Ambry's bones (docs/AMBRY.md, world/ambry.ts): the three walls of three centuries, the gates, the four main streets
+   * climbing to the Top, the cathedral square and Piazza Nova cut level, the Lisse's stone banks, its two bridges, and
+   * the moat along the north. The districts are built on these.
+   */
+  function buildAmbry(s: Site) {
+    s.r = 560;
+    rect(s, AX - 470, AZ - 445, AX + 470, AZ + 485);
+    const R = (v: number) => Math.floor(v + 0.5);
+    const RIVER_TOP = SEA + 11; // the banks' and bridges' walking level
+    const bank = (x: number, z: number) => inAmbry(x, z) && riverDist(x, z) < 18;
+    // ---- The squares, cut level: the cathedral square on the Top and Piazza Nova on the north slope
+    const squares = [TOP_SQUARE, PIAZZA_NOVA].map((q) => ({ ...q, h: heightAt(q.x, q.z) }));
+    const squareAt = (x: number, z: number) => squares.find((q) => Math.abs(x - q.x) <= q.rx && Math.abs(z - q.z) <= q.rz);
+    for (const q of squares) {
+      for (let z = q.z - q.rz; z <= q.z + q.rz; z++) for (let x = q.x - q.rx; x <= q.x + q.rx; x++) {
+        const g = heightAt(x, z), edge = Math.abs(x - q.x) === q.rx || Math.abs(z - q.z) === q.rz;
+        for (let y = Math.min(g, q.h) - 1; y < q.h - 1; y++) O.set(x, y, z, B.StoneBrick);
+        const h = hash2(x, z, 1301);
+        O.set(x, q.h - 1, z, edge ? B.Granite : (x - q.x) % 8 === 0 || (z - q.z) % 8 === 0 ? B.Granite : h < 0.06 ? B.MossyCobble : B.Flagstone);
+        clearUp(x, z, q.h, Math.max(g, q.h) + 12);
+        // A parapet where the ground falls away from the terrace
+        if (edge && g < q.h - 2 && (x + z) % 7 !== 0) O.set(x, q.h, z, B.StoneBrick);
+      }
+      streets.push([q.x - q.rx, q.z - q.rz, q.x + q.rx, q.z + q.rz]);
+    }
+    // ---- The four main streets: each laid along its line at an eased level (one block up or down a step at most),
+    // level through the squares, and left to the bridges over the river
+    const streetCells = new Set<number>();
+    const ck = (x: number, z: number) => (x - WMIN) * 32768 + (z - WMIN);
+    for (const st of AMBRY_STREETS) {
+      const pts = st.pts;
+      const along: { x: number; z: number; ux: number; uz: number }[] = [];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az);
+        for (let t = 0; t < L; t += 1) along.push({ x: ax + ((bx - ax) * t) / L, z: az + ((bz - az) * t) / L, ux: (bx - ax) / L, uz: (bz - az) / L });
+      }
+      // The level along the line: the ground smoothed over a dozen blocks, the squares' own level inside them
+      const lvl = along.map((a, i) => {
+        const q = squareAt(R(a.x), R(a.z));
+        if (q) return q.h;
+        let sum = 0, n = 0;
+        for (let j = Math.max(0, i - 6); j <= Math.min(along.length - 1, i + 6); j++) { sum += heightAt(R(along[j].x), R(along[j].z)); n++; }
+        return Math.round(sum / n);
+      });
+      // Never more than one block's step in a block (both ways, so the squares ease out into the slope)
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 1; i < lvl.length; i++) if (!squareAt(R(along[i].x), R(along[i].z))) lvl[i] = Math.max(lvl[i - 1] - 1, Math.min(lvl[i - 1] + 1, lvl[i]));
+        for (let i = lvl.length - 2; i >= 0; i--) if (!squareAt(R(along[i].x), R(along[i].z))) lvl[i] = Math.max(lvl[i + 1] - 1, Math.min(lvl[i + 1] + 1, lvl[i]));
+      }
+      along.forEach((a, i) => {
+        for (let o = -st.w - 0.5; o <= st.w + 0.5; o += 0.5) {
+          const x = R(a.x - a.uz * o), z = R(a.z + a.ux * o);
+          if (streetCells.has(ck(x, z)) || bank(x, z) || squareAt(x, z)) continue;
+          streetCells.add(ck(x, z));
+          const y = lvl[i], g = heightAt(x, z), side = Math.abs(o) >= st.w;
+          for (let yy = Math.min(g, y) - 1; yy < y - 1; yy++) O.set(x, yy, z, B.StoneBrick);
+          const h = hash2(x, z, 1302);
+          // Big slabs of the brown stone, a granite kerb, and a gutter down the middle
+          O.set(x, y - 1, z, side ? B.Granite : Math.abs(o) < 0.6 ? B.Cobble : h < 0.05 ? B.MossyCobble : (x + 2 * z) % 9 === 0 ? B.Granite : B.Flagstone);
+          clearUp(x, z, y, Math.max(g, y) + 10);
+        }
+        if (i % 16 === 0) streets.push([R(a.x) - st.w - 1, R(a.z) - st.w - 1, R(a.x) + st.w + 1, R(a.z) + st.w + 1]);
+      });
+    }
+    // ---- The Lisse through the city: stone banks walled down to the water, a walk along the top with a low parapet
+    for (let z = AZ + 200; z <= AZ + 480; z++) for (let x = AX - 470; x <= AX + 470; x++) {
+      if (!bank(x, z)) continue;
+      const rd = riverDist(x, z), g = heightAt(x, z);
+      if (rd < 8) continue; // the water
+      for (let y = Math.min(g, SEA - 3) - 1; y < RIVER_TOP - 1; y++) O.set(x, y, z, rd < 10 ? (y % 5 === 0 ? B.Granite : B.StoneBrick) : B.Stone);
+      O.set(x, RIVER_TOP - 1, z, rd < 10 ? B.Granite : hash2(x, z, 1303) < 0.06 ? B.MossyCobble : B.Flagstone);
+      clearUp(x, z, RIVER_TOP, Math.max(g, RIVER_TOP) + 8);
+      if (rd < 9 && !AMBRY_BRIDGES.some((b) => Math.abs(x - b.x) <= b.w + 1)) O.set(x, RIVER_TOP, z, B.StoneBrick);
+    }
+    // ---- The bridges: a deck on piers, the arches between them, parapets either side
+    for (const b of AMBRY_BRIDGES) {
+      for (let z = b.z0; z <= b.z1; z++) for (let x = b.x - b.w; x <= b.x + b.w; x++) {
+        const wet = riverDist(x, z) < 9, pier = wet && (z - b.z0) % 12 === 6, nearPier = wet && Math.min((z - b.z0 - 6 + 120) % 12, (b.z0 + 6 - z + 120) % 12) <= 2;
+        const from = pier ? SEA - 5 : nearPier ? RIVER_TOP - 5 : wet ? RIVER_TOP - 3 : Math.min(heightAt(x, z), RIVER_TOP) - 1;
+        for (let y = from; y < RIVER_TOP - 1; y++) O.set(x, y, z, pier && (y + z) % 4 === 0 ? B.Granite : B.StoneBrick);
+        O.set(x, RIVER_TOP - 1, z, Math.abs(x - b.x) === b.w ? B.Granite : B.Flagstone);
+        clearUp(x, z, RIVER_TOP, RIVER_TOP + 10);
+        if (Math.abs(x - b.x) === b.w) O.set(x, RIVER_TOP, z, B.StoneBrick);
+      }
+      // The pier ends cut back to points upstream and down
+      streets.push([b.x - b.w, b.z0, b.x + b.w, b.z1]);
+      s.props.push({ t: 'lantern', x: b.x - b.w + 0.5, y: RIVER_TOP + 1, z: b.z0 + 0.5 }, { t: 'lantern', x: b.x + b.w + 0.5, y: RIVER_TOP + 1, z: b.z1 + 0.5 });
+    }
+    // ---- The walls. A ring of wall cells along its corners, outward face known, each cell's run along the wall counted
+    type Cell = { x: number; z: number; outer: boolean; i: number; k: number; o: number };
+    const ring = (poly: [number, number][], thick: number, closed: boolean): Cell[] => {
+      const cells = new Map<number, Cell>();
+      const offs = thick === 4 ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1];
+      let run = 0;
+      for (let k = 0; k < (closed ? poly.length : poly.length - 1); k++) {
+        const [ax, az] = poly[k], [bx, bz] = poly[(k + 1) % poly.length], L = Math.hypot(bx - ax, bz - az);
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        let px = -uz, pz = ux;
+        if (px * ((ax + bx) / 2 - AX) + pz * ((az + bz) / 2 - AZ) < 0) { px = -px; pz = -pz; }
+        for (let t = 0; t <= L; t += 0.5) for (const o of offs) {
+          const x = R(ax + ux * t + px * o), z = R(az + uz * t + pz * o), key = ck(x, z);
+          const c = cells.get(key);
+          if (c) { c.outer ||= o === offs[offs.length - 1]; continue; }
+          cells.set(key, { x, z, outer: o === offs[offs.length - 1], i: Math.floor(run + t), k, o });
+        }
+        run += L;
+      }
+      return [...cells.values()];
+    };
+    const onStreet = (x: number, z: number, d: number) => { for (let dz = -d; dz <= d; dz++) for (let dx = -d; dx <= d; dx++) if (streetCells.has(ck(x + dx, z + dz))) return true; return false; };
+    const nearGate = (x: number, z: number, r: number) => Object.values(AMBRY_GATES).some((gt) => Math.abs(x - gt.x) <= r && Math.abs(z - gt.z) <= r);
+    // The New Wall: the honey-brown stone, brick courses, swallowtail merlons on the outer face; a water gate over the Lisse
+    const H1 = 11;
+    for (const c of ring(AMBRY_WALL, 4, true)) {
+      const { x, z } = c;
+      if (nearGate(x, z, 9)) continue;
+      const g = heightAt(x, z), wet = riverDist(x, z) < 12, top = (wet ? RIVER_TOP : g) + H1;
+      const from = wet ? RIVER_TOP + 3 : Math.min(g, top) - 1;
+      for (let y = from; y < top; y++) O.set(x, y, z, (y - g) % 6 === 5 ? B.RedBrick : hash2(x, y, z) < 0.04 ? B.TerraBrown : B.Sandstone);
+      clearUp(x, z, top, top + 8);
+      if (c.outer && c.i % 4 !== 3) { O.set(x, top, z, B.RedBrick); if (c.i % 4 !== 1) O.set(x, top + 1, z, B.RedBrick); }
+    }
+    // Its stand-ins from far off: the wall in short runs, so the ring reads across the Hill Country and not only its towers
+    for (let k = 0; k < AMBRY_WALL.length; k++) {
+      const [ax, az] = AMBRY_WALL[k], [bx, bz] = AMBRY_WALL[(k + 1) % AMBRY_WALL.length], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let t = 5; t < L; t += 10) {
+        const x = ax + ux * t, z = az + uz * t, g = heightAt(R(x), R(z));
+        s.impostor.push({ x, y: g + H1 / 2, z, w: Math.abs(ux) * 10 + Math.abs(uz) * 4 + 1, h: H1 + 1, d: Math.abs(uz) * 10 + Math.abs(ux) * 4 + 1, color: '#c09a6c' });
+      }
+    }
+    // Its towers: at the corners and between, square, standing proud of the wall's face
+    const towerAt: [number, number][] = [];
+    for (let k = 0; k < AMBRY_WALL.length; k++) {
+      const [ax, az] = AMBRY_WALL[k], [bx, bz] = AMBRY_WALL[(k + 1) % AMBRY_WALL.length], L = Math.hypot(bx - ax, bz - az);
+      const n = Math.max(1, Math.round(L / 64));
+      for (let j = 0; j < n; j++) towerAt.push([R(ax + ((bx - ax) * j) / n), R(az + ((bz - az) * j) / n)]);
+    }
+    for (const [tx, tz] of towerAt) {
+      if (nearGate(tx, tz, 22) || riverDist(tx, tz) < 16) continue;
+      const d = Math.hypot(tx - AX, tz - AZ), cx = R(tx + ((tx - AX) / d) * 2), cz = R(tz + ((tz - AZ) / d) * 2), g = heightAt(cx, cz), top = g + H1 + 6;
+      for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+        const x = cx + dx, z = cz + dz, rim = Math.abs(dx) === 4 || Math.abs(dz) === 4, gg = heightAt(x, z);
+        for (let y = Math.min(gg, g) - 1; y < top; y++) O.set(x, y, z, y === top - 3 ? B.RedBrick : (y - g) % 6 === 5 ? B.RedBrick : B.Sandstone);
+        if (rim && (dx + dz + 8) % 2 === 0) { O.set(x, top, z, B.RedBrick); if (Math.abs(dx) !== Math.abs(dz)) O.set(x, top + 1, z, B.RedBrick); }
+        // Arrow slits on the outer faces
+        if (rim && (dx === 0 || dz === 0)) for (const y of [g + 5, g + 11]) O.set(x, y, z, B.Air);
+        clearUp(x, z, top + (rim ? 2 : 0), top + 10);
+      }
+      s.impostor.push({ x: cx + 0.5, y: (g + top) / 2, z: cz + 0.5, w: 9, h: top - g, d: 9, color: '#b8946a' });
+    }
+    // The four gatehouses: tall square blocks of the wall's stone with a great arch through, brick bands, merlons
+    for (const gt of Object.values(AMBRY_GATES)) {
+      const g = heightAt(gt.x, gt.z), top = g + 20;
+      for (let a = -9; a <= 9; a++) for (let b = -7; b <= 7; b++) {
+        const x = gt.alongX ? gt.x + a : gt.x + b, z = gt.alongX ? gt.z + b : gt.z + a, gg = heightAt(x, z);
+        const rim = Math.abs(a) === 9 || Math.abs(b) === 7;
+        for (let y = Math.min(gg, g) - 1; y < top; y++) {
+          // The passage: five wide and eight high, its head rounded
+          const pass = Math.abs(a) <= 3 && (y < g + 7 || (y === g + 7 && Math.abs(a) <= 2) || (y === g + 8 && Math.abs(a) <= 1));
+          if (pass && y >= g) continue;
+          O.set(x, y, z, (y - g) % 7 === 6 ? B.RedBrick : rim && (y - g) % 3 === 0 && Math.abs(a) === 9 && Math.abs(b) === 7 ? B.CarvedStone : B.Sandstone);
+        }
+        if (rim && (a + b + 20) % 2 === 0) { O.set(x, top, z, B.RedBrick); if (Math.abs(a) !== 9 || Math.abs(b) !== 7) O.set(x, top + 1, z, B.RedBrick); }
+        clearUp(x, z, top + 2, top + 10);
+        if (Math.abs(a) <= 3) clearUp(x, z, g, g + 7);
+      }
+      // The portcullis drawn up in the arch, the lanterns either side
+      const [fx, fz] = gt.alongX ? [gt.x, gt.z] : [gt.x, gt.z];
+      s.props.push({ t: 'bars', x: fx + 0.5, y: g + 6, z: fz + 0.5, ry: gt.alongX ? 0 : Math.PI / 2, len: 7, rise: 2 });
+      for (const sg of [-1, 1]) s.props.push({ t: 'wallLantern', x: gt.alongX ? gt.x + sg * 4.5 : gt.x + 7.6 * 1, y: g + 4, z: gt.alongX ? gt.z + 7.6 : gt.z + sg * 4.5, ry: gt.alongX ? 0 : Math.PI / 2 });
+      s.impostor.push({ x: gt.x + 0.5, y: g + 10, z: gt.z + 0.5, w: gt.alongX ? 19 : 15, h: 20, d: gt.alongX ? 15 : 19, color: '#b8946a' });
+    }
+    // The moat before the north side, crossed on Stair Street
+    {
+      const north = AMBRY_WALL.slice(19).concat(AMBRY_WALL.slice(0, 4));
+      for (let k = 0; k < north.length - 1; k++) {
+        const [ax, az] = north[k], [bx, bz] = north[k + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+        let px = -uz, pz = ux;
+        if (px * ((ax + bx) / 2 - AX) + pz * ((az + bz) / 2 - AZ) < 0) { px = -px; pz = -pz; }
+        for (let t = 0; t <= L; t += 0.5) for (let o = 4; o <= 10; o += 0.5) {
+          const x = R(ax + ux * t + px * o), z = R(az + uz * t + pz * o);
+          if (onStreet(x, z, 1) || Math.abs(x - AMBRY_GATES.north.x) <= 4 && Math.abs(z - AMBRY_GATES.north.z) < 16) continue;
+          const g = heightAt(x, z), edge = o <= 4.5 || o >= 9.5;
+          for (let y = g - 5; y < g; y++) O.set(x, y, z, y === g - 5 ? B.Clay : y <= g - 3 ? (edge ? B.StoneBrick : B.Water) : edge ? B.StoneBrick : B.Air);
+          if (!edge) O.set(x, g - 3, z, B.Water);
+          clearUp(x, z, g, g + 4);
+        }
+      }
+    }
+    // The Second Wall: older and greyer, square merlons, its gates open arches over the main streets; pulled down for the Weavers
+    const H2 = 8;
+    for (const c of ring(SECOND_WALL, 3, true)) {
+      if (c.k === SECOND_BREACH[0]) { if (hash2(c.x, c.z, 1304) < 0.5 || c.i % 40 > 6) continue; } // only a stump or two left there
+      const { x, z } = c, g = heightAt(x, z), top = g + H2;
+      if (squareAt(x, z)) continue;
+      const arch = onStreet(x, z, 1);
+      for (let y = arch ? g + 6 : Math.min(g, top) - 1; y < top; y++) O.set(x, y, z, (y + c.i) % 11 === 0 ? B.MossyStone : hash2(x, y, z + 7) < 0.08 ? B.MossyCobble : B.StoneBrick);
+      clearUp(x, z, top, top + 6);
+      if (c.outer && c.i % 3 !== 2) O.set(x, top, z, B.StoneBrick);
+    }
+    // The Old Wall: what's left of it round the Top, broken along its head, moss in the joints
+    for (const [a0, a1] of OLD_WALL.arcs) {
+      const arc: [number, number][] = [];
+      for (let a = a0; a <= a1 + 1e-6; a += 0.08) arc.push([AX + Math.cos(a) * OLD_WALL.r, AZ + Math.sin(a) * OLD_WALL.r * 0.97]);
+      for (const c of ring(arc, 3, false)) {
+        const { x, z } = c, g = heightAt(x, z), top = g + 4 + Math.floor(hash2(c.i, 3, 1305) * 3);
+        if (onStreet(x, z, 1) || squareAt(x, z)) continue;
+        for (let y = Math.min(g, top) - 1; y < top; y++) O.set(x, y, z, hash2(x, y, z) < 0.3 ? B.MossyStone : B.StoneBrick);
+        clearUp(x, z, top, top + 6);
+      }
+    }
+    // The Bishop's Arch, where the Old Wall's north gate stood, over Stair Street
+    {
+      const bx = AX + 4, bz = AZ - 112, g = heightAt(bx, bz);
+      for (let dx = -6; dx <= 6; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const x = bx + dx, z = bz + dz, pier = Math.abs(dx) >= 4;
+        for (let y = pier ? heightAt(x, z) - 1 : g + 7 - (Math.abs(dx) === 3 ? 1 : 0); y < g + 10; y++) O.set(x, y, z, y === g + 9 ? B.StoneBrick : pier ? B.StoneBrick : B.CarvedStone);
+        if (!pier) clearUp(x, z, g, g + 6);
+      }
+      s.props.push({ t: 'sign', x: bx + 5.5, y: g, z: bz + 2.5, ry: 0, text: 'The Bishop’s Arch\nThe Old Wall’s north gate\nThe gate went; the arch stayed' });
+    }
+    // At every gate, the city's name and the way to the Top
+    const gateText: Record<string, string> = { north: 'Ambry\nThe North Gate\nStair Street to the Top', east: 'Ambry\nThe East Gate\nThe Corso to the Top', south: 'Ambry\nThe South Gate\nOver the Goldsmiths’ Bridge to the Top', west: 'Ambry\nThe West Gate\nSallow Street to the Top' };
+    for (const [id, gt] of Object.entries(AMBRY_GATES)) {
+      const g = heightAt(gt.x, gt.z), inward = id === 'north' ? [5.5, 9.5] : id === 'south' ? [5.5, -9.5] : id === 'east' ? [-9.5, 5.5] : [9.5, 5.5];
+      s.props.push({ t: 'sign', x: gt.x + inward[0], y: g, z: gt.z + inward[1], ry: id === 'east' || id === 'west' ? Math.PI / 2 : 0, text: gateText[id] });
+    }
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */

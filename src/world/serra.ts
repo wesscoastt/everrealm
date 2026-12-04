@@ -111,10 +111,10 @@ export const PITCH = SERRA_LAKES[0];
  * the south gate down to the Cane Coast and the Pitch; west into the Sallow Wood.
  */
 export const SERRA_ROADS: [number, number][][] = [
-  [[STAIR.x, STAIR.z + 60], [720, 5200], [760, 5600], [820, 6000], [860, 6400], [880, 6800], [AMBRY.x, AMBRY.z - 640]],
-  [[AMBRY.x + 640, AMBRY.z + 40], [1900, 7420], [2400, 7380], [2800, 7380], [AMBRY_MOUTH.x - 60, AMBRY_MOUTH.z - 60]],
-  [[AMBRY.x + 40, AMBRY.z + 660], [1000, 8500], [1200, 8800], [1500, 9100], [1800, 9300]],
-  [[AMBRY.x - 640, AMBRY.z - 20], [-100, 7300], [-500, 7100], [-800, 6900]],
+  [[STAIR.x, STAIR.z + 60], [720, 5200], [760, 5600], [820, 6000], [860, 6400], [880, 6800], [AMBRY.x, AMBRY.z - 470], [AMBRY.x, AMBRY.z - 446]],
+  [[AMBRY.x + 458, AMBRY.z - 40], [AMBRY.x + 520, AMBRY.z - 30], [1900, 7420], [2400, 7380], [2800, 7380], [AMBRY_MOUTH.x - 60, AMBRY_MOUTH.z - 60]],
+  [[AMBRY.x, AMBRY.z + 476], [AMBRY.x + 20, AMBRY.z + 560], [1000, 8500], [1200, 8800], [1500, 9100], [1800, 9300]],
+  [[AMBRY.x - 464, AMBRY.z - 20], [AMBRY.x - 560, AMBRY.z - 30], [-100, 7300], [-500, 7100], [-800, 6900]],
 ];
 
 /**
