@@ -33,7 +33,7 @@ export interface CompanionDef {
 export type CompanionEvent = 'crime' | 'revive' | 'vista' | 'wonder' | 'book' | 'treat' | 'boss' | 'bounty' | 'quest' | 'rare' | 'theft';
 /** When they talk: the land around you, the town you're in, the hour, the fight, the festival. */
 export type BanterKey = 'greenwake' | 'crownroad' | 'brambledeep' | 'saltwind' | 'redstone' | 'starfall' | 'morrow'
-  | 'vikings' | 'ansbury' | 'gullmouth' | 'harrowgate' | 'kelderby' | 'kirk' | 'night' | 'rain' | 'wake' | 'fight' | 'won' | 'hurt' | 'down' | 'swim' | 'ride' | 'idle' | 'partner' | 'called' | 'house';
+  | 'vikings' | 'ansbury' | 'gullmouth' | 'harrowgate' | 'kelderby' | 'kirk' | 'night' | 'rain' | 'wake' | 'fight' | 'won' | 'hurt' | 'down' | 'swim' | 'ride' | 'idle' | 'partner' | 'close' | 'called' | 'house';
 
 export const COMPANIONS: Record<CompanionId, CompanionDef> = <Record<CompanionId, CompanionDef>>{
   // ---------------------------------------------------------------- Wenna Hale
@@ -423,6 +423,20 @@ COMPANIONS.disa = {
     partner: ['Nobody’s ever been on my side before without wanting the boat. I don’t know what to do with it. I’m keeping it.'],
   },
 };
+
+// What they only say once they trust you (rapport 40 and over, game/Companions.ts banter): owner 2026-11-06, OWED 4o (4),
+// companions talking to you in the field by rapport as well as by place.
+const CLOSE: Record<CompanionId, string[]> = {
+  wenna: ['I used to ride this road alone and count the milestones so I didn’t have to think. I’ve stopped counting. Thought you should know.', 'Fleet Light still comes into my head most nights. It comes in quieter when you’re about.', 'If the Riders ever ask me back, I’ll tell them I’ve already got somewhere to be.'],
+  ottilie: ['I’ve started writing you into my field book. Only in the margins. So I know where you are.', 'Joan taught me to check everyone’s sums. I’ve stopped checking yours. Either that’s trust or I’m getting careless.', 'When I was small I wanted to map the whole of the Counties. Now I’d settle for wherever you’re going next.'],
+  tam: ['I had you down as a mark, that first night on the quay. Worst read I ever made, and I’ve made some.', 'I don’t owe anybody anything any more. First time since I was fourteen. It’s very quiet.', 'If I ever cheat you at cards, it’ll be so you win. Don’t tell anyone that either.'],
+  ned: ['I don’t write everything down any more. Some of it I just want to remember.', 'My mother asked what you’re really like. I said tired, mostly, and kind. She didn’t believe the tired.', 'I used to think being your friend would be like being in a song. It’s better. Songs don’t get rained on.'],
+  dave: ['Becky would have had you round for supper by now. She’d have burned it, and you’d have eaten it.', 'I talk more with you than I have since the funeral. I don’t know what to make of that, so I’m not making anything of it.'],
+  fdave: ['Eleven weeks dry turned into a year, and I never noticed it go. That’s your doing, partly. Mostly Becky’s.', 'I’d buy you a pint, if I did pints. I’ll buy you a fish. A big one.'],
+  daejon: ['You’re the first person since the Rock I’ve turned my back on without thinking about it.', 'Kezia asked if you were a good sort. I said you were the best one I’d met who wasn’t her. Don’t tell her the second part.'],
+  disa: ['I keep waiting for you to ask me to steer something I shouldn’t. You never do. It’s driving me mad.', 'Mads asked who I was walking out with. I said nobody, a friend. He said that was the first true thing I’d ever told him.'],
+};
+for (const id of Object.keys(CLOSE) as CompanionId[]) COMPANIONS[id].banter.close = CLOSE[id];
 
 export const COMPANION_IDS = Object.keys(COMPANIONS) as CompanionId[];
 /** Rapport needed for each part of their own story to open (the first is when they join). */

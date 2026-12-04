@@ -16,7 +16,10 @@ import { COMPANIONS } from '../companions';
 //          the gate) | 'north' (you go on at first light).
 //   XXXV   Fourth Camp (storyCamp4): the top of Gallows Knap, where it started. The first page of
 //          Pryce's book is in another hand: the Third Daughter's papers were signed for the Charter by
-//          R. Tarrant, the Speaker. Flag bookPage = 'read'.
+//          R. Tarrant, the Speaker. Flag bookPage = 'read'. Staged (owner 2026-11-06, OWED 4o: every act ends on
+//          something you see happen): as you come up to the fire, Pryce is at Harrowgate's stores on the Knap with the
+//          storekeeper, counting for Joan, for Harrowgate's licence, or for the assizes in irons (tdEnd). Tam has a
+//          word for the man he wrote to (tamEnd), and Pryce tells you to read the first page, not the last, and goes.
 
 const TAM = 'storyTamLetter', URSEL = 'storyUrsel', CAMP = 'storyCamp4';
 const SALT = 'tdSalt', HELD = 'tdHeld', KING = 'tdKing', HOME = 'tdHome';
@@ -213,6 +216,12 @@ const QUESTS: Record<string, QuestDef> = {
 
 const look = (id: 'wenna' | 'ottilie' | 'tam') => COMPANIONS[id].look;
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
+/** Pryce at the Knap stores, as you come up to the fire (there for it, and gone after). */
+const pryceHere = (g: GameApi) => (at(g, CAMP) === 'hill' || inCamp(g)) && !g.flag('scene:camp4Pryce') && !g.flag('bookPage');
+const td = (g: GameApi) => (g.flag('tdEnd') as 'back' | 'hold' | 'sink' | undefined) ?? 'hold';
+const PRYCE_AT: [number, number] = [FIRE.x - 2.6, FIRE.z - 2.6], STORE_AT: [number, number] = [FIRE.x - 4, FIRE.z - 3.4];
+// Off towards the stores' door in the ruin's south wall
+const PRYCE_OFF: [number, number] = [FIRE.x - 3.5, FIRE.z - 9], STORE_OFF: [number, number] = [FIRE.x - 5, FIRE.z - 8.5];
 
 /** Act IV is done (the next act waits on it): the camp, or for a character that finished before it existed, His Book. */
 export const actFourDone = (g: GameApi) => at(g, CAMP) === 'done' || (at(g, HOME) === 'done' && !at(g, CAMP));
@@ -226,6 +235,36 @@ export const ACT_FOUR: RegionContent = {
     { id: 'camp4_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [FIRE.x - 2.3, FIRE.z + 1.2], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && joined(g, 'wenna') },
     { id: 'camp4_ottilie', name: 'Ottilie Fenn', title: 'Surveyor\'s apprentice', look: look('ottilie'), schedule: [{ from: 0, to: 24, at: [FIRE.x + 2.2, FIRE.z + 1.3], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && joined(g, 'ottilie') },
     { id: 'camp4_tam', name: 'Tam Reddick', title: 'Card sharp, mostly honest', look: look('tam'), schedule: [{ from: 0, to: 24, at: [FIRE.x + 0.4, FIRE.z - 2.4], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && joined(g, 'tam') },
+    { id: 'camp4_pryce', name: 'Aubrey Pryce', title: 'Buyer, Harrowgate & Daughters', look: { skin: '#e8c4a4', hair: '#4a3a2a', hairStyle: 0, eyes: '#6a5a3a', tunic: '#4a4a52', trim: '#c8c8c0', trousers: '#2a2a30', boots: '#1a1614', cape: '#2a2a32', build: 0.9, height: 1.05, age: 0.5 }, schedule: [{ from: 0, to: 24, at: PRYCE_AT, face: STORE_AT, anim: 'read' }], barks: ['Nineteen.'], when: pryceHere },
+    { id: 'camp4_store', name: 'Bess Kitto', title: 'Storekeeper, Harrowgate & Daughters', look: { skin: '#d8a882', hair: '#6a4a2a', hairStyle: 4, eyes: '#4a5a4a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#3a3430', boots: '#2a1e14', apron: true, frame: 'f', lashes: true, build: 1.05, age: 0.45 }, schedule: [{ from: 0, to: 24, at: STORE_AT, face: PRYCE_AT, anim: 'idle' }], barks: ['I want my supper.'], when: pryceHere },
+  ],
+  scenes: [
+    {
+      id: 'camp4Pryce', at: [FIRE.x, FIRE.z], r: 9, when: (g) => inCamp(g) && !g.flag('bookPage'),
+      beats: [
+        { who: 'camp4_store', face: 'camp4_pryce', anim: 'talk', say: (g) => ({
+          back: 'Nineteen shovels, Mr Pryce. Same as this morning. Same as at noon.',
+          hold: 'Forty crates, Mr Pryce, and every seal whole. That’s twice you’ve checked.',
+          sink: 'That’s the lot, Mr Pryce. Your warden’s at the door with the irons.',
+        })[td(g)] },
+        { who: 'camp4_pryce', face: 'you', anim: 'talk', say: (g) => ({
+          back: 'You. Joan pays me the posted rate to count her stores. I bought half the Counties once. Now I count shovels.',
+          hold: 'You. Licensed black, stamped and taxed, every crate of it legal. I sleep very well, if you were wondering.',
+          sink: 'You. The assizes want Harrowgate’s stock counted before they put a figure on me. Nobody else knows where anything is.',
+        })[td(g)] },
+        { who: 'camp4_tam', face: 'camp4_pryce', anim: 'talk', say: (g) => (g.flag('tamEnd') === 'kept'
+          ? 'Evening, Mr Pryce. No letter this week. None next week either.'
+          : g.flag('tamEnd') === 'double' ? 'Evening, Mr Pryce. You’ll have had my last letter. Every word of it true.' : 'Evening, Mr Pryce.') },
+        { who: 'camp4_pryce', face: 'you', anim: 'talk', say: (g) => {
+          const e = g.flag('tamEnd');
+          const to = e === 'kept' ? 'I’d noticed, Mr Reddick. ' : e === 'double' ? 'I’m sure it was, Mr Reddick. ' : e === 'out' ? 'No card player with you tonight? Pity. He wrote a good, clear letter. ' : '';
+          return `${to}Delia says she gave you my book. Read the first page tonight. Everyone goes straight to the last.`;
+        } },
+        { who: 'camp4_wenna', face: 'camp4_pryce', anim: 'talk', say: 'Whose hand is it on the first page?' },
+        { who: 'camp4_pryce', to: PRYCE_OFF, face: 'you', anim: 'talk', say: 'Not mine. I only ever kept the book.' },
+        { who: 'camp4_store', to: STORE_OFF, anim: 'idle', wait: 0.4 },
+      ],
+    },
   ],
   dialogue: { camp4_wenna: campWenna, camp4_ottilie: campOtt, camp4_tam: campTam },
   quests: QUESTS,

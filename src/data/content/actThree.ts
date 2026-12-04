@@ -13,7 +13,11 @@ import { actTwoDone } from './actTwo';
 //         'kept' (Tam keeps her, and Jacca crews her for him for a share). Tam joins.
 //   XXVI  Third Camp (storyCamp3): the last night in Tamar's bell-tower over Holmsey. Tam sits up by the
 //         lamp writing a letter, and folds it when you look. Flag tamLetter = 'asked' (he says it's to his
-//         mother) | 'let' (you leave him to it). Who the letter is to comes out in Act IV.
+//         mother) | 'let' (you leave him to it). Who the letter is to comes out in Act IV. Staged (owner 2026-11-06,
+//         OWED 4o: every act ends on something you see happen): as you come up onto the planks, Nessa Crane has had
+//         Jacca row her out to tell Tamar what Holmsey's fate is (parishEnd) to her face, the first time she's come;
+//         she wonders aloud who told Hilda about the bell so fast, and Tam turns to the wall. The tide keeps them
+//         both in the tower for the night. Jacca's line follows how you settled the Patience (halfPurse).
 
 const HALF = 'storyHalfPurse', CAMP = 'storyCamp3';
 const LOW = 'storyLowWater', BELL = 'storyBell';
@@ -172,6 +176,10 @@ const QUESTS: Record<string, QuestDef> = {
 const look = (id: 'wenna' | 'ottilie' | 'tam') => COMPANIONS[id].look;
 const inCamp = (g: GameApi) => at(g, CAMP) === 'tower';
 const on = (dx: number, dz: number): [number, number] => [TOWER.x + dx, TOWER.z + dz];
+// Nessa came up the hatch with Jacca; they're kept in the tower till the tide turns, so they stay the night
+const NESSA_LOOK = { skin: '#c89070', hair: '#3a2a22', hairStyle: 1, eyes: '#3a5a6a', tunic: '#2a3a4a', trim: '#c8b070', trousers: '#2a2a2a', boots: '#1e1a18', cape: '#1e2a3a', lashes: true, build: 1.0, age: 0.5 };
+const JACCA_LOOK = { skin: '#c89070', hair: '#6a4a2a', hairStyle: 4, eyes: '#4a5a4a', tunic: '#3a4a52', trim: '#c8b080', trousers: '#2a3036', boots: '#1e1a16', hat: 'kerchief' as const, hatColor: '#7a2a24', frame: 'f' as const, lashes: true, build: 1.02, age: 0.35 };
+const NESSA_AT = on(0.6, 2.0), JACCA_AT = on(1.9, 1.8), JACCA_WINDOW = on(2.2, -0.2);
 
 export const ACT_THREE: RegionContent = {
   id: 'actThree',
@@ -180,13 +188,44 @@ export const ACT_THREE: RegionContent = {
     { id: 'camp3_tam', name: 'Tam Reddick', title: 'Card sharp, mostly honest', look: look('tam'), schedule: [{ from: 0, to: 24, at: on(-1.6, -1.8), face: on(0, 0), anim: 'idle', y: TOWER.y }], barks: [], when: (g) => inCamp(g) && joined(g, 'tam') },
     { id: 'camp3_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: on(-1.7, 1.6), face: on(0, 0), anim: 'idle', y: TOWER.y }], barks: [], when: (g) => inCamp(g) && joined(g, 'wenna') },
     { id: 'camp3_ottilie', name: 'Ottilie Fenn', title: 'Surveyor\'s apprentice', look: look('ottilie'), schedule: [{ from: 0, to: 24, at: on(1.7, -1.4), face: on(0, 0), anim: 'idle', y: TOWER.y }], barks: [], when: (g) => inCamp(g) && joined(g, 'ottilie') },
+    { id: 'camp3_nessa', name: 'Nessa Crane', title: 'Harbourmaster', look: NESSA_LOOK, schedule: [{ from: 0, to: 24, at: NESSA_AT, face: on(0, 0), anim: 'idle', y: TOWER.y }], barks: ['Four o’clock, and not a minute before.', 'Twelve years she’s been asking me out here.'], when: inCamp },
+    { id: 'camp3_jacca', name: 'Jacca Pengelly', title: 'Fisherwoman, the Patience', look: JACCA_LOOK, schedule: [{ from: 0, to: 24, at: JACCA_AT, face: on(0, 0), anim: 'idle', y: TOWER.y }], barks: ['Tide’ll turn by four.', 'Smaller than I thought, inside.'], when: inCamp },
+  ],
+  scenes: [
+    {
+      id: 'camp3Nessa', at: [TOWER.x, TOWER.z], r: 5, when: (g) => inCamp(g),
+      beats: [
+        { who: 'camp3_nessa', face: on(0, 0), anim: 'talk', say: (g) => (parish(g) === 'rise'
+          ? 'The last buoy went down on the new channel this morning. From the spring tides, nothing with a keel comes over Holmsey.'
+          : parish(g) === 'hold' ? 'The last lighter tipped her stone on the lane at noon. Your parish stops where it is, Tamar.'
+            : 'I said I wouldn’t come out and tell her. Well, I’ve come. Harrowgate’s dredger anchors over the cross on firstday.') },
+        { who: 'tamar', face: 'camp3_nessa', anim: 'talk', say: (g) => (parish(g) === 'rise'
+          ? 'You came out yourself. Twelve years I’ve been asking you to come and look.'
+          : parish(g) === 'hold' ? 'Drowned, then, and ringing. You rowed all the way out to tell me that?'
+            : 'Firstday. Then I’ve got till firstday.') },
+        { who: 'camp3_nessa', face: 'you', anim: 'talk', say: 'Mrs Harrowgate knew about that bell before I’d sealed my letter to the Kirk. I’d give a lot to know who told her.' },
+        { who: 'camp3_tam', face: on(-2.8, -3.2), anim: 'idle', wait: 1.8 },
+        { who: 'camp3_jacca', face: 'camp3_tam', anim: 'talk', say: (g) => {
+          const h = g.flag('halfPurse');
+          if (h === 'back') return 'Evening, Tam. She’s still mine, if you were wondering. I look at the bill of sale every morning.';
+          if (h === 'bought') return 'Evening, Tam. Tell your friend I’ve ten of the forty marks put by already.';
+          if (h === 'kept') return 'Your boat’s tied up under the window, Tam. Her seams want caulking. That’s your half too.';
+          return 'I’ve fished over this tower all my life and never once been inside. It’s smaller than I thought.';
+        } },
+        { who: 'camp3_jacca', to: JACCA_WINDOW, face: on(4, -0.2), anim: 'talk', say: 'Tide’s running hard round the stones, Mrs Crane. I’m not rowing against that in the dark.' },
+        { who: 'camp3_nessa', face: on(0, 0), anim: 'talk', say: (g) => (parish(g) === 'rise'
+          ? 'Then we sit it out till it turns. Budge up, Tamar. Show me where your parish comes up.'
+          : parish(g) === 'hold' ? 'Then we sit it out till it turns. Budge up, Tamar. I want to hear this bell of yours at four.'
+            : 'Then we sit it out. I should have come out here the first time she wrote to me.') },
+      ],
+    },
   ],
   dialogue: { jacca, camp3_tam: campTam, camp3_wenna: campWenna, camp3_ottilie: campOtt },
   quests: QUESTS,
   readables: {
     camp3Sleep: {
       title: 'The planks',
-      body: (g) => `You sleep badly and well, both. The water talks under the planks all night. At four the bell rolls on the drowned floor and speaks once, flat and wet, and ${parish(g) === 'sink' ? 'Tamar sits up and listens to it until it stops' : 'nobody wakes but you'}.\n\n${joined(g, 'tam') ? 'When you get up, Tam\'s lamp has burnt out, and he\'s asleep sitting up with his hand inside his waistcoat. ' : ''}In the morning Nessa Crane is on the quay at Gullmouth, waving a letter at the tower.`,
+      body: (g) => `You sleep badly and well, both. The water talks under the planks all night. At four the bell rolls on the drowned floor and speaks once, flat and wet, and ${parish(g) === 'sink' ? 'Tamar sits up and listens to it until it stops' : 'nobody wakes but you'}.\n\n${joined(g, 'tam') ? 'When you get up, Tam\'s lamp has burnt out, and he\'s asleep sitting up with his hand inside his waistcoat. ' : ''}Nessa and Jacca have gone out on the four o’clock tide. In the morning Nessa Crane is on the quay at Gullmouth, waving a letter at the tower.`,
       effect: (g) => { if (inCamp(g)) g.setStage(CAMP, 'done'); },
     },
   },

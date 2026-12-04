@@ -3,7 +3,7 @@ import type { QuestDef } from '../quests';
 import { at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { CALLIS_SPOTS } from '../../world/morrow';
-import { MIRADOR_LOOKOUT } from '../mirador';
+import { MIRADOR_LANE, MIRADOR_LOOKOUT } from '../mirador';
 import { COMPANIONS } from '../companions';
 
 // THE TALL CITY, second half (docs/STORY_PLAN.md, Act VI):
@@ -22,6 +22,10 @@ import { COMPANIONS } from '../companions';
 //   LII   Delia Reads (storyDeliaReads): Delia Harrowgate comes over with a letter from the Corvo bank of
 //         Ambry, calling her loan early. Hilda has already gone south.
 //   LIII  Sixth Camp (storyCamp6): the Mirador lookout over the city, the place at the fire that's empty.
+//         Staged (OWED 4o: every act ends on something you see happen): as you come up to the lookout, Delia
+//         has brought Pau Ferrer, the harbourmaster, up from the quay. He shows you the cloud that has sat over
+//         Ambry for a week, and tells how Joan tried to buy a boat south at noon and nobody would sell. Then
+//         he tells you who the bay flew its flags at half for (towerFall, and which companion died).
 
 const FALL = 'storyTowerFalls', SIT = 'storySittingCallis', DELIA = 'storyDeliaReads', CAMP = 'storyCamp6';
 const ACT = 'The Tall City';
@@ -235,6 +239,27 @@ const QUESTS: Record<string, QuestDef> = {
 const look = (id: 'wenna' | 'ottilie' | 'tam') => COMPANIONS[id].look;
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
 const DELIA_LOOK = { skin: '#e0b898', hair: '#6a3a2a', hairStyle: 2, eyes: '#5a4a3a', tunic: '#3a2a3a', trim: '#c8a868', shirt: '#f0e8d8', trousers: '#2a2228', boots: '#1e1a18', cape: '#4a2a3a', frame: 'f' as const, lashes: true, build: 0.95, age: 0.45 };
+// (Pau Ferrer's own look, content/callis.ts)
+const PAU_LOOK = { skin: '#c8946a', eyes: '#3a2a1e', hair: '#2a1e16', hairStyle: 1, facial: 2, tunic: '#e8e2d4', trim: '#2f4a7a', trousers: '#2a2a30', boots: '#1e1a16', hat: 'wide' as const, hatColor: '#e8e2d4', build: 1.1, age: 0.55 };
+/** Delia and the harbourmaster at the lookout, as you come up to it (there for it, and gone down the lane after). */
+const southNews = (g: GameApi) => (at(g, CAMP) === 'lookout' || inCamp(g)) && !g.flag('scene:camp6South');
+// On the lookout's flagstones east of the fire; the rail in front of the middle bench; down the lane, west
+const DELIA_AT: [number, number] = [FIRE.x + 3.4, FIRE.z - 0.8], PAU_AT: [number, number] = [FIRE.x + 5.2, FIRE.z - 1.9];
+const RAIL: [number, number] = [MIRADOR_LOOKOUT.x + 0.5, MIRADOR_LOOKOUT.edge - 1.2];
+const [LANE_END, LANE_BACK] = [MIRADOR_LANE[MIRADOR_LANE.length - 1], MIRADOR_LANE[MIRADOR_LANE.length - 2]];
+/** A point on the lane's last stretch, k of the way back from the lookout, dz off its line. */
+const downLane = (k: number, dz: number): [number, number] => [LANE_END[0] + (LANE_BACK[0] - LANE_END[0]) * k, LANE_END[1] + (LANE_BACK[1] - LANE_END[1]) * k + dz];
+/** Who the bay flew its flags at half for. */
+function flagsAtHalf(g: GameApi): string {
+  const f = g.flag('towerFall');
+  const wennaDied = f === 'wenna' || (f === 'companion' && !!g.flag('comp:wenna:dead'));
+  if (wennaDied) return 'Every boat in the bay flew its flag at half today, for the woman who held the brake. Benet asked for it. Benet doesn’t ask for things.';
+  if (f === 'tam') return 'Every boat in the bay flew its flag at half today, for the card player on the stair. Half my quay swears he owed them two marks.';
+  if (f === 'companion') return 'Every boat in the bay flew its flag at half today, for the card player who held the brake. Half my quay swears he owed them two marks.';
+  if (f === 'clerks') return 'Every boat in the bay flew its flag at half today, for the eleven off the counting floor. Two were the Puig boys. Their mother keeps the chandler’s on the third pier.';
+  if (f === 'marta') return 'Every boat in the bay flew its flag at half today, for the Warden. When my tide gauge broke she read hers for me every morning for a month. Never charged a mark.';
+  return 'Not one flag at half in the whole bay, after a storm like that. Thirty years on that quay, and I’ve never seen it.';
+}
 
 export const ACT_SIX_B: RegionContent = {
   id: 'actSixB',
@@ -243,6 +268,22 @@ export const ACT_SIX_B: RegionContent = {
     { land: 'morrow', id: 'camp6_ottilie', name: 'Ottilie Fenn', title: 'Surveyor\'s apprentice', look: look('ottilie'), schedule: [{ from: 0, to: 24, at: [FIRE.x + 2.2, FIRE.z + 1.3], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && alive(g, 'ottilie') },
     { land: 'morrow', id: 'camp6_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [FIRE.x - 2.3, FIRE.z + 1.2], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && alive(g, 'wenna') },
     { land: 'morrow', id: 'camp6_tam', name: 'Tam Reddick', title: 'Card sharp, mostly honest', look: look('tam'), schedule: [{ from: 0, to: 24, at: [FIRE.x + 0.4, FIRE.z - 2.4], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && alive(g, 'tam') },
+    { land: 'morrow', id: 'camp6_delia', name: 'Delia Harrowgate', title: 'Harrowgate & Daughters', look: DELIA_LOOK, schedule: [{ from: 0, to: 24, at: DELIA_AT, face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: southNews },
+    { land: 'morrow', id: 'camp6_pau', name: 'Pau Ferrer', title: 'Harbourmaster, Callis', look: PAU_LOOK, schedule: [{ from: 0, to: 24, at: PAU_AT, face: [MIRADOR_LOOKOUT.x, MIRADOR_LOOKOUT.edge + 20], anim: 'idle' }], barks: [], when: southNews },
+  ],
+  scenes: [
+    {
+      id: 'camp6South', land: 'morrow', at: [FIRE.x + 2, FIRE.z + 1], r: 26, when: southNews,
+      beats: [
+        { who: 'camp6_pau', to: RAIL, face: [RAIL[0], RAIL[1] + 30], anim: 'point', say: 'See that bank of cloud, south, over the water? It’s sat over Ambry a week. Weather moves. That doesn’t.' },
+        { who: 'camp6_pau', face: 'camp6_delia', anim: 'talk', say: 'Your sister was on my quay at noon, offering three hundred marks to any master who’d take her across. Nobody would. I’d not do it for three thousand.' },
+        { who: 'camp6_delia', face: 'camp6_pau', anim: 'talk', say: 'Joan offered money. Joan, who argues the price of a candle. I’ve never been so frightened in my life.' },
+        { who: 'camp6_pau', face: 'you', anim: 'talk', say: flagsAtHalf },
+        { who: 'camp6_delia', face: 'you', anim: 'talk', say: 'Go and sit by your fire. The day any boat will go south, I’ll send for you. I don’t want to go and look on my own.' },
+        { who: 'camp6_pau', to: downLane(0.55, 0.5), anim: 'idle', wait: 0.3 },
+        { who: 'camp6_delia', to: downLane(0.5, -0.6), anim: 'idle', wait: 0.3 },
+      ],
+    },
   ],
   dialogue: { delia_callis: delia, camp6_ottilie: campOtt, camp6_wenna: campWenna, camp6_tam: campTam },
   quests: QUESTS,

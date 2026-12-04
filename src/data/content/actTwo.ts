@@ -17,7 +17,9 @@ import { COMPANIONS } from '../companions';
 //   XIX   The Nine's Way (storyNineWay): after the fourth stone, Delyth ties a rope to the isle's edge
 //         to climb down it the way the last nine did. You follow her down. Flag nineRope = 'left'
 //         (the rope stays hanging, for anyone who wants to go up and look) | 'cut'.
-//   XX    Second Camp (storyCamp2): a fire in the snow at the hoist's foot, with Delyth.
+//   XX    Second Camp (storyCamp2): a fire in the snow at the hoist's foot, with Delyth. Staged (owner 2026-11-06, OWED
+//         4o: every act ends on something you see happen): as you come down to the fire, Gethin's crew ring off the
+//         hoist’s last basket, and what it carries is how you settled the isle (holmEnd).
 
 const ILSE = 'storyIlseLog', NINE = 'storyNineWay', CAMP = 'storyCamp2';
 const DROP = 'storyDrop', BASKETS = 'storyBaskets', LAST = 'storyLastMark';
@@ -232,6 +234,10 @@ const QUESTS: Record<string, QuestDef> = {
 const look = (id: 'wenna' | 'ottilie') => COMPANIONS[id].look;
 const DELYTH = { skin: '#d8a882', hair: '#2a1a12', eyes: '#3a4a5a', hairStyle: 2, tunic: '#6a5a4a', trim: '#c8b890', trousers: '#4a4034', boots: '#2a1e14', cape: '#4a3a2a', hat: 'band' as const, hatColor: '#7a2a24', lashes: true, freckles: true, build: 0.92, height: 0.97, age: 0.15 };
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
+/** The hoist’s last basket rung off, as you come down to the fire (the crew are there for it, and gone after). */
+const lastBasket = (g: GameApi) => (at(g, CAMP) === 'road' || inCamp(g)) && !g.flag('scene:camp2Basket');
+const GETHIN_AT: [number, number] = [H.x + 3.5, H.z - 2.5], HUW_AT: [number, number] = [H.x - 2.5, H.z - 2];
+const CREW = { tunic: '#5a4a3a', trim: '#e0b860', trousers: '#3a3430', boots: '#2a1e14', hat: 'cap' as const, hatColor: '#4a4a52' };
 
 /** Act II is done (Act III's start waits on it): the camp, or for a character that finished before it existed, the last mark. */
 export const actTwoDone = (g: GameApi) => at(g, CAMP) === 'done' || (at(g, LAST) === 'done' && !at(g, NINE));
@@ -241,9 +247,27 @@ export const ACT_TWO: RegionContent = {
   npcs: [
     { id: 'delyth_rim', name: 'Delyth Morgan', title: 'Copier of stones', look: DELYTH, schedule: [{ from: 0, to: 24, at: [RIM[0] + 1.5, RIM[1]], face: [ROPE[0], ROPE[1]], anim: 'idle', y: I.top }], barks: [], when: (g) => at(g, NINE) === 'delyth' || at(g, NINE) === 'climb' },
     { id: 'delyth_foot', name: 'Delyth Morgan', title: 'Copier of stones', look: DELYTH, schedule: [{ from: 0, to: 24, at: [BELOW[0] + 1.6, BELOW[1] + 0.8], face: [BELOW[0], BELOW[1]], anim: 'idle', y: BELOW_Y }], barks: [], when: (g) => at(g, NINE) === 'foot' || (at(g, NINE) === 'done' && !at(g, CAMP)) },
+    { id: 'camp2_gethin', name: 'Gethin Vane', title: 'Hoist foreman, Harrowgate & Daughters', look: { skin: '#c89a72', hair: '#5a4a3a', hairStyle: 0, facial: 2, eyes: '#4a5a4a', ...CREW, build: 1.1, age: 0.5 }, schedule: [{ from: 0, to: 24, at: GETHIN_AT, face: [H.x, H.z], anim: 'idle' }], barks: ['Rope’s fine. Rope’s always fine.'], when: lastBasket },
+    { id: 'camp2_huw', name: 'Huw Prosser', title: 'Hoist crew', look: { skin: '#d8aa84', hair: '#8a5a3a', hairStyle: 1, eyes: '#4a4a3a', ...CREW, build: 1.0, age: 0.25 }, schedule: [{ from: 0, to: 24, at: HUW_AT, face: [H.x, H.z], anim: 'idle' }], barks: ['Cold.'], when: lastBasket },
     { id: 'camp2_delyth', name: 'Delyth Morgan', title: 'Copier of stones', look: DELYTH, schedule: [{ from: 0, to: 24, at: [FIRE[0] + 0.3, FIRE[1] - 2.9], face: FIRE, anim: 'idle' }], barks: [], when: (g) => at(g, CAMP) === 'road' || inCamp(g) },
     { id: 'camp2_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: look('wenna'), schedule: [{ from: 0, to: 24, at: [FIRE[0] - 2.4, FIRE[1] + 1.3], face: FIRE, anim: 'idle' }], barks: [], when: (g) => inCamp(g) && wennaJoined(g) },
     { id: 'camp2_ottilie', name: 'Ottilie Fenn', title: 'Surveyor\'s apprentice', look: look('ottilie'), schedule: [{ from: 0, to: 24, at: [FIRE[0] + 2.4, FIRE[1] + 1.2], face: FIRE, anim: 'idle' }], barks: [], when: (g) => inCamp(g) && ottJoined(g) },
+  ],
+  scenes: [
+    {
+      id: 'camp2Basket', at: FIRE, r: 26, when: lastBasket,
+      beats: [
+        { who: 'camp2_gethin', face: [H.x, H.z], anim: 'talk', say: (g) => (holm(g) === 'back'
+          ? 'Last basket going up! That’s the floor back where they cut it from, every stone of it. Ring it off, Huw.'
+          : holm(g) === 'charter' ? 'Last load of Company stone coming down, and that’s the end of stone. From tomorrow she carries people, a mark a ride. Ring it off, Huw.'
+            : 'That’s the last basket. Miss Joan says nothing more comes off the big isle while she’s breathing, and I believe her. Ring it off, Huw.') },
+        { who: 'camp2_huw', face: [H.x, H.z], anim: 'attack', say: 'Ringing off!', wait: 1.2 },
+        { who: 'camp2_delyth', face: [H.x, H.z], anim: 'idle', say: 'Listen. The rope’s gone slack. First time since spring it isn’t holding anything up.' },
+        { who: 'camp2_gethin', face: 'you', anim: 'talk', say: 'You’ll be the one that went down the far side with our Delyth. Go and sit by her fire. I’ll not have it said the crew left anybody out in the snow.' },
+        { who: 'camp2_huw', to: [H.x - 6, H.z - 10], anim: 'idle', wait: 0.3 },
+        { who: 'camp2_gethin', to: [H.x + 6, H.z - 10], anim: 'idle', wait: 0.3 },
+      ],
+    },
   ],
   dialogue: { delyth_rim: delythRim, delyth_foot: delythFoot, camp2_delyth: campDelyth, camp2_wenna: campWenna, camp2_ottilie: campOtt },
   quests: QUESTS,

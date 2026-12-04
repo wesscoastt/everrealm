@@ -447,6 +447,8 @@ export class Companions {
     const partner = !!this.host.flag(`comp:${this.id}:partner`);
     const tries: BanterKey[] = [];
     if (partner && Math.random() < 0.25) tries.push('partner');
+    // (what they only say once they trust you: data/companions.ts CLOSE)
+    else if (Number(this.host.flag(`comp:${this.id}:rapport`) ?? 0) >= 40 && Math.random() < 0.25) tries.push('close');
     if (this.host.festival() === 'lantern' && Math.random() < 0.3) tries.push('wake');
     if (town) tries.push(town);
     if (night && Math.random() < 0.5) tries.push('night');

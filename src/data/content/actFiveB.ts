@@ -19,7 +19,11 @@ import { heightAt } from '../../world/terrain';
 //          Thwaite, takes the keys.
 //   XLIII  What Wenna Does (storyWennaGrief): the morning after. Flag wennaGrief = 'stay' (you sit with
 //          her) | 'alone' (you leave her be) | 'told' (you tell her it was your hand on the bar).
-//   XLIV   Fifth Camp (storyCamp5): under the wall, the night after; Edda writes Ursel into the roll.
+//   XLIV   Fifth Camp (storyCamp5): under the wall, the night after; Edda writes Ursel into the roll. Staged
+//          (OWED 4o: every act ends on something you see happen): as you come to the fire, Gyda Thwaite makes
+//          her first night round as Gatekeeper. She tries the postern's bar twice, the way Ursel did, and
+//          calls the gate shut, and the watch answers her as Gatekeeper. Ebba's boy Tobin comes up to tell
+//          her how Wenna is (wennaGrief), and the watch's line knows how much black went back (lendBlack).
 
 const FELLS = 'storyFellsNight', KNEEL = 'storyKneelingRise', POST = 'storyPostern', GRIEF = 'storyWennaGrief', CAMP = 'storyCamp5';
 const ACT = 'The Held';
@@ -245,6 +249,12 @@ const QUESTS: Record<string, QuestDef> = {
 
 const URSEL_LOOK = { skin: '#d8b8a0', eyes: '#5a6a7a', hair: '#8a7a6a', hairStyle: 2, tunic: '#3a4048', trim: '#b8a878', trousers: '#2a2a30', boots: '#1e1a16', shoulderPads: '#5a5a62', cape: '#2a3038', lashes: true, scar: true, build: 1.1, age: 0.6, frame: 'f' as const };
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
+/** Gyda's first night round, as you come to the fire (Tobin is there for it, and gone after). */
+const firstRound = (g: GameApi) => (at(g, CAMP) === 'wall' || inCamp(g)) && !g.flag('scene:camp5Round');
+// On the paved ramp inside the gate: the watch by the gate, Tobin a little down the ramp, and the bar of the postern
+const WATCH_AT: [number, number] = [NG_GATE.x + 2.2, NG_GATE.z + 4.2], TOBIN_AT: [number, number] = [NG_GATE.x - 0.5, NG_GATE.z + 9.5];
+const BAR: [number, number] = [IN.x + 0.6, IN.z + 0.3], BAR_FACE: [number, number] = [IN.x, NG_GATE.z];
+const WATCH_COAT = { tunic: '#3a4048', trim: '#b8a878', trousers: '#2a2a30', boots: '#1e1a16', shoulderPads: '#5a5a62' };
 
 export const ACT_FIVE_B: RegionContent = {
   id: 'actFiveB',
@@ -254,6 +264,34 @@ export const ACT_FIVE_B: RegionContent = {
     { land: 'morrow', id: 'ng_gatekeeper', name: 'Gyda Thwaite', title: 'Gatekeeper of Northgate', look: { skin: '#c8a888', hair: '#6a5a4a', hairStyle: 1, eyes: '#4a5a4a', tunic: '#3a4048', trim: '#b8a878', trousers: '#2a2a30', boots: '#1e1a16', shoulderPads: '#5a5a62', cape: '#2a3038', build: 1.15, age: 0.55, frame: 'f', lashes: true }, schedule: [{ from: 0, to: 24, at: [NG_GATE.x + 1.5, NG_GATE.z + 6.5], face: [NG_GATE.x + 1.5, NG_GATE.z + 12], anim: 'idle' }], barks: ['Shut it behind you.', 'Oil for the hinges. Where did she keep it.'], when: (g) => !!g.flag('urselDead') && at(g, GRIEF) !== 'morning' },
     { land: 'morrow', id: 'camp5_edda', name: 'Edda Rusk', title: 'Keeper of the Gatekeepers\' Archive', look: { skin: '#e0c0a8', hair: '#c8c4bc', hairStyle: 2, eyes: '#5a6a7a', tunic: '#4a4a5a', trim: '#a89878', trousers: '#3a3a42', boots: '#2a241e', frame: 'f', lashes: true, build: 0.9, age: 0.85 }, schedule: [{ from: 0, to: 24, at: [FIRE.x + 0.3, FIRE.z - 2.4], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: inCamp },
     { land: 'morrow', id: 'camp5_wenna', name: 'Wenna Hale', title: 'Once of the Toll Riders', look: COMPANIONS.wenna.look, schedule: [{ from: 0, to: 24, at: [FIRE.x - 2.3, FIRE.z + 1.2], face: [FIRE.x, FIRE.z], anim: 'idle' }], barks: [], when: (g) => inCamp(g) && joined(g, 'wenna') },
+    { land: 'morrow', id: 'camp5_watch', name: 'Jory Birkett', title: 'The watch, Northgate', look: { skin: '#d8b49a', hair: '#4a3a2a', hairStyle: 0, facial: 1, eyes: '#4a5a6a', ...WATCH_COAT, build: 1.05, age: 0.35 }, schedule: [{ from: 0, to: 24, at: WATCH_AT, face: [NG_GATE.x, NG_GATE.z], anim: 'idle' }], barks: ['Gate’s shut.', 'Quiet out there tonight. I don’t like it quiet.'], when: (g) => at(g, CAMP) === 'wall' || inCamp(g) },
+    { land: 'morrow', id: 'camp5_tobin', name: 'Tobin Platt', title: 'Ebba Platt’s boy', look: { skin: '#d8b090', hair: '#7a5a3a', hairStyle: 1, eyes: '#4a5a6a', tunic: '#5a5040', trim: '#6a5a40', trousers: '#3a3430', boots: '#2a2018', build: 0.8, height: 0.74, age: 0 }, schedule: [{ from: 0, to: 24, at: TOBIN_AT, face: [NG_GATE.x, NG_GATE.z], anim: 'idle' }], barks: [], when: firstRound },
+  ],
+  scenes: [
+    {
+      id: 'camp5Round', land: 'morrow', at: [NG_GATE.x + 2, NG_GATE.z + 9], r: 26, when: firstRound,
+      beats: [
+        { who: 'ng_gatekeeper', to: BAR, face: BAR_FACE, anim: 'yank', say: 'Bar’s home.' },
+        { who: 'camp5_watch', face: 'ng_gatekeeper', anim: 'talk', say: (g) => (g.flag('lendBlack') === 'none'
+          ? 'She always tried it twice. And there’s four barrows still open on the fell, so I’d try it three times.'
+          : 'She always tried it twice. Every night, forty years. Black on the barrows or not.') },
+        { who: 'ng_gatekeeper', face: BAR_FACE, anim: 'yank', say: 'Twice, then. Gate’s shut, and the postern’s barred!' },
+        { who: 'camp5_watch', face: 'ng_gatekeeper', anim: 'salute', say: 'Heard, Gatekeeper.' },
+        { who: 'camp5_tobin', to: [IN.x + 1.8, IN.z + 1.6], face: 'ng_gatekeeper', anim: 'talk', say: (g) => {
+          const w = g.flag('wennaGrief');
+          if (w === 'alone') return 'The lady walked the wall all day, and everybody saluted her. I did as well. Was that right?';
+          if (w === 'stay' || w === 'told') return 'I took the lady on the step a hot cup, like you said. I stood there till she drank it.';
+          return 'Mam says we’re sleeping in the barracks till we get a house. Is that all right?';
+        } },
+        { who: 'ng_gatekeeper', face: 'camp5_tobin', anim: 'talk', say: (g) => {
+          const w = g.flag('wennaGrief');
+          if (w === 'alone') return 'That was right. Ursel would have hated it, and it was still right. Bed, now. You can carry the lamp on the round tomorrow.';
+          if (w === 'stay' || w === 'told') return 'Good lad. Bed, now. You can carry the lamp on the round tomorrow.';
+          return 'It’s all right. Bed, now. You can carry the lamp on the round tomorrow.';
+        } },
+        { who: 'camp5_tobin', to: [NG_GATE.x - 0.5, NG_GATE.z + 32], anim: 'idle', wait: 0.3 },
+      ],
+    },
   ],
   dialogue: { ursel_post: urselPost, wenna_wall: wennaWall, ng_gatekeeper: gyda, camp5_edda: campEdda, camp5_wenna: campWenna },
   quests: QUESTS,

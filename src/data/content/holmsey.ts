@@ -281,7 +281,8 @@ export const HOLMSEY: RegionContent = {
       look: { skin: '#c8956a', hair: '#2a1a12', hairStyle: 4, eyes: '#4a5a5a', tunic: '#3a4a52', trim: '#c8b080', trousers: '#2a3036', boots: '#1e1a16', top: 6, gloves: '#2a2622', freckles: true, scar: true, lashes: true, frame: 'f', build: 1.0, age: 0.4 },
       schedule: [{ from: 0, to: 24, at: [TOWER.x, TOWER.z], face: [TOWER.x - 4, TOWER.z], anim: 'idle' }],
       barks: ['Third plank.', 'Low water\'s at four.'],
-      when: (g) => !!at(g, LOW) && at(g, LOW) !== 'nessa' && !(end(g) === 'sink' && at(g, BELL) === 'done'),
+      // (and through Third Camp in the tower whichever way it went: content/actThree.ts storyCamp3)
+      when: (g) => !!at(g, LOW) && at(g, LOW) !== 'nessa' && (!(end(g) === 'sink' && at(g, BELL) === 'done') || (!!at(g, 'storyCamp3') && at(g, 'storyCamp3') !== 'done')),
     },
     {
       id: 'hildaGull', name: 'Hilda Harrowgate', title: 'Partner, Harrowgate & Daughters',
