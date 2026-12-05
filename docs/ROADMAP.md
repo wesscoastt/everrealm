@@ -1,189 +1,115 @@
-# Everrealm: the year ahead (December 2026 to December 2027)
+# Everrealm: the base game, and the year after it
 
-Owner, 2026-12-04: "plan content to drop over the next year, like a roadmap."
+Owner, 2026-12-04: "plan content to drop over the next year, like a roadmap." Then, 2026-12-05: "i think we can
+condense a lot of that into the base game that you planned for next year, we want bonus stories maybe new islands
+ec, small content and updates along the year."
 
-This is the plan for what ships and when. Four seasons, one a quarter, each with a name and a headline, and
-something new every month in between, in the way ESO runs a year (a story season, a big chapter in early summer,
-smaller drops either side) and SWTOR runs its seasons (a track to work through and stand-out rewards). It is built
-from what's already owed (docs/OWED.md), the Serra plan (docs/CONTINENT3.md, docs/STORY_PLAN.md) and the approved
-ideas backlog, in the order the owner set: **finish Ambry and the heist first, then Serra's story, then the raid,
-then the open-world endgame.**
+So the plan comes in two parts:
 
-Ground rules for every drop:
+1. **The base game.** Everything big that the first roadmap spread over 2027 (the heist, the race system and the
+   elves, Serra's cities and story, the raid, ships, the banks, the war zone, the end of the main story) is built
+   now, as one game, in the order below. Each piece goes on the realm the day it's tested and at the 9/10 bar. None
+   of it is held back for a date.
+2. **The year.** Alongside that, and after it, small content every month, the way a live game keeps going:
+   bonus stories, new islands, the festival, the calendar's mount, and updates (fixes, balance, things players ask
+   for).
 
-- **Everything is free.** Serra is a free expansion at paid size. The store sells looks and services only (name and
-  race change tokens, cosmetics), never strength, never a story or a place.
-- **Every activity works in a group** (the co-op rule), and every drop is played through before it ships.
-- **Every drop updates What's New and Help**, and goes on the realm the day it's tested.
-- **Dates are targets, not promises.** A drop moves if it isn't at the 9/10 bar. The order holds.
+Ground rules for everything:
 
-## What comes back every year
-
-These run whatever else is happening, and each drop below lands beside them.
-
-| Month | Festival (data/festivals.ts) | The Charter Calendar's mount (data/loginCalendar.ts) |
-| --- | --- | --- |
-| January | The Frostfair (to 6 January) | Snowdrift sabre |
-| February | Shrovetide | Furrow, the plough shire |
-| March | The Lambing Fair (from 20 March) | March Wind |
-| April | The Lambing Fair (to 20 April) | Verdigris strider |
-| May | (none: Serra's run-up) | Garland mare |
-| June | Midsummer Watch (from 14 June) | Highsun griffin |
-| July | Midsummer Watch; the Sundown Regatta (from 20 July) | Haywain slabback |
-| August | The Sundown Regatta (to 12 August) | Undertow kelpie |
-| September | Harvest Home (from 18 September) | Stubble stag |
-| October | Harvest Home; the Lantern Wake (from 24 October) | Lantern kilncat |
-| November | The Lantern Wake; Goose Fair (from 14 November) | Barrow-mist wyrm |
-| December | Goose Fair; the Frostfair (from 12 December) | Holly drake |
-
-**Also every month:** about seventy new quests toward the thousand (OWED 6), split across the lands, with
-Witcher 3 and SWTOR variety and our writing rules; a pacing check after each big drop (OWED 16); bug-fix passes from
-what players report.
+- **Everything is free.** The store sells looks and services only (name and race change tokens, cosmetics), never
+  strength, never a story or a place.
+- **Every activity works in a group** (the co-op rule), and everything is played through before it ships.
+- **Every change updates What's New and Help**, and goes on the realm the day it's tested.
+- **Companions never die** (owner, 2026-12-05). Only the story's other people do (docs/STORY_PLAN.md).
 
 ---
 
-## Now to the end of December 2026: Ambry, finished
+## Part one: the base game, in build order
 
-Finish what's in hand before anything new starts.
+The owner's order holds: **finish Ambry and the heist first, then Serra's story, then the raid, then the
+open-world endgame.**
 
-- **The rest of Ambry's people** (OWED 4x): the University (done, in testing), then the Baths, the Shambles, the
-  Weavers, the Dyers and the Far Bank, each with its people, a shop and a quest with a real choice in it.
-- **The Holly drake** on the December calendar; the Frostfair from 12 December.
+1. **The Corvo Job** (OWED 4x; docs/HEIST.md). Done: the safe house, the five setup jobs, the counting house's
+   halls, the loud way, the quiet way, the vault lock. Still to build: the getaway through the city and the boat,
+   the end choice over the chart, the rewards (looks, the feat and title, the quiet-way feat), the veteran version
+   and its dray horse, and the heist's own gear.
+2. **Act VI without a companion's death** (OWED 4l): the Old Tower rewritten to the owner's rule, and anyone who
+   already lost Wenna or Tam gets them back.
+3. **The race system** (OWED 4ω): a second body in the creator and the doll, armour that fits it, first-person
+   hands, built once for every race to come. Elves first. Name change and race change tokens in the store.
+4. **Serra's two other cities** (OWED 4y): the white city on the Shelves in the Greek manner (the temple on the top
+   step, the theatre cut into the slope, the agora and its stoa, a festival of plays you can heckle), and the city
+   in the Roman manner in the warm south (forum and basilica, the aqueduct, baths, an arena you can fight in, a
+   grid of straight streets, villas outside the walls). Each with its own people and quests.
+5. **Serra filled in** (OWED 4z): open-world events, minigames, side quests that start in the open, and hand-placed
+   finds in every region, between every place. Walking across Serra should pay.
+6. **Serra's story, Acts VII to IX** (docs/STORY_PLAN.md): the Landfall at Stair, the Long Quiet coming down, the
+   Crossing Roll, the Corvo's offer, Four Ways. With it: **elves playable** for every account, starting at Hollin
+   Ford like everyone else; the ship's landing as a world event the first night it's open, the same for everyone
+   online, with a keepsake; **dragons awake** (brood dragons as open-world bosses, the stones over green seams);
+   Serra's dungeons and delves; Serra-tier gear.
+7. **Under the Hill**, the first raid (OWED 15): ten players, challenge rooms, team objectives, a buff chosen
+   between rooms, a phased final boss, raid-only rewards, a weekly lockout, a group finder, and a story mode.
+   Daily and weekly endgame rounds in Serra with it.
+8. **Ships and the Cane Coast** (OWED 7, 8): decks and interiors on every moored ship; crews, cargo runs, upgrades
+   and boarding; smuggling sugar and tar past the customs galleys, alone or crewed.
+9. **The banks and the Pitch**: invest in a voyage, ruin or rescue a merchant house, the Corvo and Bassa standings
+   pulling against each other; Pitch diving for what it swallowed a century ago.
+10. **The Debatable Land and the first battleground** (OWED C17): open war at level 50 and up (keeps, outposts,
+    resources, scrolls, a campaign score) and a 5v5 objective map with a queue. **Needs server work**: the owner is
+    asked before anything that needs new settings or secrets.
+11. **Act X, the end of the main story**: the Book of Names, every companion and every choice. It ends the story
+    with the door left open (owner, 2026-12-05: "yes to later expansions").
 
----
-
-## Season one, January to March 2027: **The Counting House**
-
-The headline is the heist. Ambry is a city with a bank you can rob.
-
-**January: The Corvo Job.** (OWED 4x, 4z)
-- The Corvo heist as a group dungeon run like a GTA heist: a planning board in a safe house on the Far Bank, setup
-  jobs around the city (the clock keeper's tower key, the counting house plans from the printers' cellar, a getaway
-  boat at the Dyers' steps), a crew of four with roles (the face, the lock, the muscle, the lookout), a way in by
-  stealth or by force, the vault under the counting house, and the getaway through the city with the watch out.
-- A hard version with its own rewards once the normal one is cleared, and a weekly bonus.
-- The Piazza people react: Lapo Sarti, Battista and the Corvo partners remember what you did in "Two Minutes Fast".
-- The Snowdrift sabre on the calendar.
-
-**February: Second skins.** (OWED 4ω)
-- **The race system**, built once for every race to come: a second body in the creator and the doll, armour that
-  fits it, first-person hands. Elves are made with it now, but not yet playable (they come with Serra in June).
-- **Name change and race change tokens** in the store, US$5.99 each.
-- Shrovetide.
-
-**March: The Shelves.** (OWED 4y, first half)
-- **The white city on the Shelves**, Serra's eastern coast in the Greek manner: the temple on the top step, a
-  theatre cut into the slope, the agora and its stoa, white houses climbing. Its own people, names and quests, a
-  festival of plays you can sit through (and heckle).
-- Reached by the packet from Callis for those who want to see Serra early. Serra's main story isn't open yet.
-- The Lambing Fair.
-
----
-
-## Season two, April to June 2027: **The Long Quiet** (Serra launches)
-
-The headline is the expansion. Everything in Serra so far opens up, the dragon wakes, and the elves arrive.
-
-**April: The warm south.** (OWED 4y, second half; 4z)
-- **The city in the Roman manner**: a forum and basilica, an aqueduct striding in from the hills, baths, an
-  arena with fights you can enter, straight streets on a grid, villas outside the walls.
-- **Serra's land filled in** (owner 2026-12-03, "searching should be fun and worth it"): open-world events,
-  minigames, side quests that start in the open, and hand-placed finds in every region, between every place.
-
-**May: Signs in the sky.**
-- The run-up to launch, played in the world: the light going south over the counties at night, sounding boats
-  washed up on Morrow's beaches, elves seen in the first two continents more often, Ilse Blewitt's count of
-  falling stars going wrong. Quests for every level that point south.
-- The Garland mare.
-
-**June: Serra, the free expansion.** (OWED 4x, 4z, 17; docs/STORY_PLAN.md Acts VII to IX)
-- **The main story, Acts VII to IX**: the Landfall at Stair, the Long Quiet coming down, the Crossing Roll,
-  the Corvo's offer, and Four Ways at the end.
-- **The Coming**: the elves' ship lands as a world event in the first week, the same night for everyone. Everyone
-  who logs in that week gets a keepsake.
-- **Elves playable**, for every account, starting at Hollin Ford like everyone else.
-- **Dragons awake**: brood dragons as open-world bosses, and the stones (dolmens) over green seams.
-- Serra's dungeons and delves from CONTINENT3.md; Serra-tier gear.
-- **Midsummer Watch** runs over launch.
+**Alongside, a few at a time:** creatures hand-sculpted in voxel and every spawn table checked (OWED 11); sound and
+music by region (OWED 12, 4i); combat passives, elements on gear, shared boss adds (OWED 12c, 13); Morrow's roads and
+businesses (OWED 9, 10); account-wide calendar claims and a preview of next month's calendar (OWED 4ψ); about seventy
+new quests a month toward the thousand (OWED 6), with a pacing check after each big piece (OWED 16).
 
 ---
 
-## Season three, July to September 2027: **Under the Hill**
+## Part two: the year (2027), small content every month
 
-The headline is the first raid.
+Every month has the same shape: **its festival, its calendar mount, one bonus story or one new island, and an
+update** (fixes, balance, quality of life, and what players have asked for). These are small on purpose: a few
+evenings of play each, hand-made, at the same writing and building bar as the base game.
 
-**July: Under the Hill.** (OWED 4z, 15; ideas backlog 3)
-- **The ten-player trial** under Ambry, into the dragon: challenge rooms, team objectives, a buff chosen between
-  rooms, a phased final boss, and rewards only the raid gives. Weekly lockout, a group finder for it, and a
-  story mode for anyone who wants to see the end without the hard parts.
-- Daily and weekly endgame rounds in Serra.
-- The Sundown Regatta.
+- **Bonus stories** are short stories of their own (about five to ten quests), outside the main story: a companion
+  or a side character's life after the parts you saw, a mystery in a town you know, a job for someone you helped.
+  Each starts with a letter at the post or a word from someone you know, and works at any level past where it's
+  set (level sync).
+- **New islands** are small and hand-built: a few people, a quest line, finds worth the trip, and sometimes a delve.
+  Each is reached by a boat that wasn't running before. Four in the year.
 
-**August: The Cane Coast.** (OWED 7, 8; CONTINENT3 side activities)
-- **Ships you walk on**: decks and interiors on every moored ship.
-- **Naval play, the next part**: crews, cargo runs, ship upgrades, boarding. Smuggling sugar and tar past the
-  customs galleys on the Cane Coast in your own ship, alone or crewed with friends.
-- The Undertow kelpie, for the sea month.
+| Month | Festival | Calendar mount | The month's new thing |
+| --- | --- | --- | --- |
+| January | The Frostfair (to 6 January) | Snowdrift sabre | **Bonus story:** a winter with the Toll Riders, Wenna's old company, on the Turnpike in the snow |
+| February | Shrovetide | Furrow, the plough shire | **New island:** a sea stack off Serra's Shingle Coast with a lighthouse on it, and the keeper's story of the ships it didn't save |
+| March | The Lambing Fair (from 20 March) | March Wind | **Bonus story:** Ottilie's first survey as the Charter's surveyor, and what she finds under a parish that wants it left unmeasured |
+| April | The Lambing Fair (to 20 April) | Verdigris strider | **New island:** a tidal island in the Keys you can only walk to at low water, a chapel on top and a delve underneath |
+| May | (none) | Garland mare | **Bonus story:** a card tournament in Callis, with Tam, and a game where the stakes are a ship |
+| June | Midsummer Watch (from 14 June) | Highsun griffin | **New island:** a bird island in Morrow's north, its egg-gatherers on ropes down the cliffs, and the year the birds didn't come |
+| July | Midsummer Watch; the Sundown Regatta (from 20 July) | Haywain slabback | **Bonus story:** Nanne Corsini, after the Corvo Job, and what the Corvo do about her |
+| August | The Sundown Regatta (to 12 August) | Undertow kelpie | **Bonus story:** a smuggler's last run on the Cane Coast, if the ships are in; otherwise a story from the Weavers |
+| September | Harvest Home (from 18 September) | Stubble stag | **Bonus story:** Sennet and Ilse Blewitt's last star count at Scarth Watch |
+| October | Harvest Home; the Lantern Wake (from 24 October) | Lantern kilncat | **Bonus story:** a ghost story at Hollow Fell, with Wat Aske as its keeper. The Lantern Wake gets its minigames (OWED 14) |
+| November | The Lantern Wake; Goose Fair (from 14 November) | Barrow-mist wyrm | **The cathedral builders:** weekly tasks the whole realm works on, and Saint Ilse's dome rises as they're done (it runs on from here until the realm finishes it) |
+| December | Goose Fair; the Frostfair (from 12 December) | Holly drake | **New island:** one that isn't on any map, a walking cairn on it with a mark nobody can read. A first hint of continent 4 (the dwarves, saved for later), and a look back at the year in What's New |
 
-**September: The banks.** (CONTINENT3 side activities)
-- Invest in a voyage (marks in, marks out a week later, sometimes), ruin or rescue a merchant house, and the
-  Corvo and Bassa standings pulling against each other.
-- **Pitch diving**: the Pitch gives back what it swallowed a century ago.
-- Harvest Home.
-
----
-
-## Season four, October to December 2027: **The Debatable Land**
-
-The headline is war, for those who want it.
-
-**October: The Debatable Land.** (CONTINENT3 war zone; OWED C17)
-- **Cyrodiil-style open war**, level 50 and up: alliances, keeps and outposts to siege and hold, resources,
-  scrolls to carry home, a campaign score. **This needs server work**: the owner is asked before anything that
-  needs new settings or secrets.
-- **The Lantern Wake minigames** (OWED 14), GW2-style, for the festival.
-
-**November: Smaller fights, and the dome.** (ideas backlog 4; CONTINENT3 side activities)
-- **The first 5v5 battleground**, an objective map, with a queue.
-- **The cathedral builders**: weekly tasks the whole realm works on together, and Saint Ilse's dome rises in the
-  world as they're done (the dome everyone has seen open to the sky all year). Its last ring goes on when the realm
-  finishes it.
-- Goose Fair.
-
-**December: The year's end.** (docs/STORY_PLAN.md Act X; continent 4 saved for later)
-- **Act X**: the epilogue to Serra's story and the ship's heart in the Hill.
-- **A first sign of what's next**: a mark nobody can read on a walking cairn, and an island not on any map
-  (the dwarves' questline, docs/briefs/dwarves-race-change.md, saved for continent 4). A hint only.
-- The Frostfair, the Holly drake, and a look back at the year in What's New.
-
----
-
-## Alongside all of it (not tied to a month)
-
-These go in between drops, a few at a time, so no month is only one thing.
-
-- **Creatures** (OWED 11): the rest hand-sculpted in voxel; every region's spawn table checked for variety.
-- **Sound and music** (OWED 12, 4i): ambience by region, footsteps by ground, combat and UI sounds, music with
-  more variety.
-- **Combat** (OWED 12c, 13): passives per skill line, the elements on gear, boss adds shared between players.
-- **Morrow roads and businesses** (OWED 9, 10): real roads to Cold Harbour and Cala; daily tasks at each trade.
-- **Account-wide calendar claims** and a preview of next month's calendar (OWED 4ψ, later).
-- **Ships, guild halls and houses**: more furniture from the calendar and the shops each month.
+The order of the islands and stories can change with what the base game needs; the shape (something small and
+new every month) holds.
 
 ## What could move the plan
 
-- **The race system** is the longest job of the year and Serra's launch depends on it. It starts in February so
-  there's room.
-- **The raid and the war zone need players to test them.** Each gets a test weekend on a test realm before it
-  ships, never on the live realm.
+- **The race system** is the longest job in the base game, and the elves and Serra's story wait on it.
+- **The raid and the war zone need players to test them.** Each gets a test weekend on a test realm before it goes
+  on the live realm.
 - **Server changes** (the war zone, account-wide claims, the token count) need the owner's OK when they need new
   settings or secrets.
-- **The machine**: headless playtests stall when memory is short. Big drops need a clean run before they ship.
+- **The machine**: headless playtests stall when memory is short. Big pieces need a clean run before they ship.
 
 ## The short version (for players)
 
-> **Winter:** the Corvo Job, a heist on Ambry's great bank. **Spring:** two new cities in Serra, and the sky
-> starts to change. **June:** Serra opens, free: the next chapter of the story, the dragon wakes, and the elves
-> arrive and become playable. **Summer:** Under the Hill, the first raid, and the Cane Coast by ship. **Autumn:**
-> the Debatable Land and the first battleground. **Midwinter:** the end of Serra's story, and a mark on a stone
-> that nobody can read. And every month, a new calendar with its own mount.
+> Everrealm keeps growing as one game: the Corvo Job, Serra's cities and the rest of its story, the elves, the
+> first raid, ships, and the Debatable Land, each as soon as it's ready. And every month, something small and new:
+> a bonus story, an island nobody's been to, the festival, and a new mount on the calendar.
