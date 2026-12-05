@@ -113,7 +113,7 @@ own choice is written in their own book of deeds):
 | Heist role names | data/dungeons.ts (a per-dungeon name table), the Group Finder UI | small change |
 | Quiet or loud at the door, setups read from flags | game/Dungeons.ts | new |
 | Lantern circles that call adds | game/Dungeons.ts, data/hazards.ts | new kind of hazard |
-| The four-wheel lock | game/Dungeons.ts (the stack move, held) | new move kind |
+| The four-wheel lock | data/rooms.ts and game/Rooms.ts, a room of kind `lock` | done (step 5) |
 | The getaway: a run of street rooms to an exit | game/Dungeons.ts | new room kind |
 | The end choice | data/content/corvoJob.ts | content |
 | What's New, Help, OWED | data/whatsNew.ts, data/help.ts, docs/OWED.md | every drop |

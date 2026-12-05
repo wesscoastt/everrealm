@@ -68,7 +68,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   const flags: Record<string, unknown> = {};
   for (const k of (process.argv.find((a) => a.startsWith('--flags='))?.slice(8) ?? '').split(',').filter(Boolean)) flags[k] = true;
   const sneak = process.argv.includes('--sneak'), all = process.argv.includes('--all');
-  let told = false, sneakStep = 0;
+  let told = false, sneakStep = 0, lockAt = 0;
   const host = {
     scene, voxels: world as never, particles: new Proxy({}, { get: () => () => {} }) as never,
     player: () => P, dead: () => dead, invulnerable: () => iframes > 0, swimming: () => false, level: () => L,
@@ -174,7 +174,13 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
       } else if (phase === 'clear') {
         // Walk to the nearest creature of the run still standing (packs, bosses, crews: the order the halls put them in)
         const left = enemies.filter((e) => e.alive && dungeons.owns(e));
-        if (!left.length && dungeons.run?.done) { phase = 'chest'; path = []; log.push(`${stamp()} all down`); }
+        // A lock under way: to the wheel that stops soonest (and the lock log, once)
+        const aim = (dungeons.run as unknown as { rooms: { lockAim(): THREE.Vector3 | null } | null } | null)?.rooms?.lockAim() ?? null;
+        if (aim) {
+          if (!lockAt) { lockAt = clock; log.push(`${stamp()} the lock starts`); }
+          if (!path.length || repathIn <= 0) { repathIn = 0.4; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - aim.x, z + 0.5 - aim.z) < 1.2) ?? []; }
+          stepAlong(6);
+        } else if (!left.length && dungeons.run?.done) { phase = 'chest'; path = []; log.push(`${stamp()} all down`); }
         else if (!path.length || repathIn <= 0) {
           repathIn = 2;
           const near = new Set(left.map((e) => K(Math.floor(e.pos.x), Math.floor(e.pos.y), Math.floor(e.pos.z))));

@@ -7,8 +7,9 @@
 
 import { ESC } from './kell';
 import { KB_HALLS } from '../world/morrow';
+import { CORVO_HALLS } from '../world/ambry';
 
-export type RoomKind = 'levers' | 'plates' | 'keeper' | 'waves' | 'carry' | 'gauntlet';
+export type RoomKind = 'levers' | 'plates' | 'keeper' | 'waves' | 'carry' | 'gauntlet' | 'lock';
 
 export interface RoomDef {
   id: string;
@@ -56,6 +57,16 @@ export interface RoomDef {
    * side of the gate: be in it while the gate's up and you're through.
    */
   gauntlet?: { chain: [number, number]; secs: number; stones: [number, number, number][]; r: number; every: number; past: [number, number, number, number]; haul: string; shut: string };
+  /**
+   * lock: brass wheels round a door, each turning while someone stands at it and for hold seconds after; while
+   * every one turns at once the lock works, and it's open after work seconds of that (the time adds up, it isn't
+   * lost when a wheel stops). The guard comes at the door the whole time, a few at once ([x, z, type] in turn,
+   * one every so often). says: the log as each quarter of the lock goes over; known: said at the start when the
+   * plans help (the heist's builders' book, and then the lock takes six tenths of the time).
+   */
+  lock?: { wheels: [number, number][]; hold: number; work: number; harry: [number, number, string][]; every: number; says: string[]; known: string };
+  /** Shut until this boss of the run is down (the room waits behind its fight). */
+  after?: number;
   /** The room's chest. */
   chest: [number, number];
   /** A clue to read on the wall, if the room has one: [x, z, title, text]. */
@@ -66,6 +77,27 @@ export interface DungeonRooms { origin: [number, number]; floor: number; rooms: 
 
 export const ROOMS: Record<string, DungeonRooms> = {
   // Kingsbarrow (world/sites.ts buildKingsHalls: origin KB_HALLS)
+  // The Corvo Job (world/sites.ts buildCorvoHalls: origin CORVO_HALLS; docs/HEIST.md, build step 5)
+  'gd-corvo': {
+    origin: [CORVO_HALLS.x, CORVO_HALLS.z], floor: CORVO_HALLS.f,
+    rooms: [
+      {
+        id: 'vaultlock', kind: 'lock', title: 'The vault door', after: 1,
+        start: 'Ottone Grisi’s keys are no use on this door. It opens the old way: four brass wheels round it, turned together and held there while the wards inside go over, one at a time. Upstairs, somebody has started ringing a bell.',
+        done: 'The last ward goes over. Somewhere inside the door, bolts as thick as your arm slide back, and the inner grille winds up into the arch.',
+        box: [80, -6, 93, 6],
+        gate: { cells: [[98, -2], [98, -1], [98, 0], [98, 1], [98, 2]], h: 6, ry: Math.PI / 2, style: 'brass', early: true },
+        lock: {
+          wheels: [[89, -5], [89, 5], [93, -4], [93, 4]],
+          hold: 6, work: 30, every: 8,
+          harry: [[80, -2, 'dg_cvguard'], [80, 2, 'dg_cvhound'], [80, 0, 'dg_cvguard'], [80, -2, 'dg_cvlantern']],
+          says: ['The first ward goes over inside the door, with a sound like a dropped bar.', 'The second ward. The bell upstairs is joined by another.', 'The third ward. One more.'],
+          known: 'Abel Fyfe’s copy of the builders’ book has the lock drawn in it: which way each wheel goes, and how far. The wards will go over faster.',
+        },
+        chest: [84, 3],
+      },
+    ],
+  },
   'gd-kingsbarrow': {
     origin: [KB_HALLS.x, KB_HALLS.z], floor: KB_HALLS.f,
     rooms: [

@@ -169,6 +169,8 @@ interface Run {
   /** The gowns: the pack talked past, walking off up the stair. */
   talked: boolean;
   leaving: { list: Enemy[]; t: number } | null;
+  /** Shut behind a room's gate till it's done (DungeonDef.behind). */
+  behind: Enemy[] | null;
 }
 /** A heist's quiet way under way: the lanternmen on their beats, the guard asleep, and how it stands (0 unseen so far, 2 the alarm's up, 3 through unseen). */
 interface Quiet {
@@ -494,7 +496,7 @@ export class Dungeons {
       def, vet: vet || cor, cor, act, site, id, role: this.role, allies, others, mobs: [], packOf: new Map(), bosses: [], adds: [], threat: new Map(),
       spawned: false, seen: new Set(), hazards: [], done: false, chest: false, trail: [], calm: 0, raiseIn: -1, wipeIn: -1,
       hits: new Map(), sendT: 0, rowsT: 0, random: this.randomPick === def.id, rooms: null,
-      arrive: act.arrive, packs: [], setup: -1, setupDone: false, asking: false, quiet: null, talked: false, leaving: null,
+      arrive: act.arrive, packs: [], setup: -1, setupDone: false, asking: false, quiet: null, talked: false, leaving: null, behind: null,
     };
     this.randomPick = null;
     const r = this.run;
@@ -549,6 +551,12 @@ export class Dungeons {
     });
     for (const al of r.allies) if (Math.random() < 0.5) { this.bark(al, al.def.barks.pull); break; }
     r.rooms = this.rooms(r);
+    // Behind a room's gate: not in the halls yet as far as anyone can tell
+    const bh = r.def.behind;
+    if (bh) {
+      r.behind = [...bh.packs.flatMap((i) => r.packs[i] ?? []), ...bh.bosses.flatMap((i) => (r.bosses[i] ? [r.bosses[i].enemy, ...r.bosses[i].crew] : []))];
+      for (const e of r.behind) this.host.removeEnemy(e);
+    }
     r.spawned = true;
     this.heistSetup();
     if (r.pending) { const st = r.pending; r.pending = null; this.applyRunState(st); }
@@ -577,6 +585,9 @@ export class Dungeons {
         return e;
       },
       share: (i, s) => { if (r.id) h.net.event(r.id, 'room', i, s); },
+      others: () => r.others.map((o) => h.remote(o.id)).filter((p): p is THREE.Vector3 => !!p),
+      bossDone: (i) => !!r.bosses[i]?.done,
+      lockShare: () => (r.setup > 0 && r.setup & 2 ? 0.6 : 1),
     }, r.def.id);
   }
 
@@ -782,6 +793,11 @@ export class Dungeons {
       if (who) this.host.say(who.name, n.said, who.bubble); else this.host.say('', n.seen);
     });
 
+    // The gate's up: what was behind it is in the run
+    if (r.behind && r.rooms?.isDone(r.def.behind!.room)) {
+      for (const e of r.behind) if (e.alive) this.host.addEnemy(e);
+      r.behind = null;
+    }
     // A heist: the lanterns on their beats, and the gowns
     if (r.quiet) this.sneak(P);
     this.talk(P, dt);

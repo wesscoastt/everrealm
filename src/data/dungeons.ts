@@ -93,6 +93,8 @@ export interface DungeonDef {
   chest: { xp: number; marks: number; items: string[] };
   /** A heist's setups (docs/HEIST.md): what each flag from the planning board changes in the run. */
   heist?: Heist;
+  /** Packs and bosses shut behind a room's gate (data/rooms.ts): out of the run, unable to see you through it, till the room is done. */
+  behind?: { room: string; packs: number[]; bosses: number[] };
 }
 
 /**
@@ -193,6 +195,7 @@ export const DUNGEONS: DungeonDef[] = [
       { x: CX + 108, z: CZ, r: 11, who: 'edith', said: 'Something in here is warm. Do you feel that?', seen: 'The vault is warmer than the halls above it, and there is a faint green light at the back.' },
     ],
     chest: { xp: 28000, marks: 650, items: ['silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'brass_cog', 'brass_cog'] },
+    behind: { room: 'vaultlock', packs: [4], bosses: [2] },
     heist: {
       key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth',
       ask: 'You have the wax of Master Ruys’s key. Go in the quiet way, down the clock tower stair onto the counting floor? (If not, it’s the front door, and the guardroom.)',

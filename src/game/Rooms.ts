@@ -34,6 +34,12 @@ export interface RoomsHost {
   hard?: boolean;
   /** What a room's chest holds besides experience and marks. */
   chestItems?(): string[];
+  /** The rest of the group, where they stand (a lock's wheels, a room's plates, are held by whoever is at them). */
+  others?(): THREE.Vector3[];
+  /** Is the run's boss i down? (a room that waits behind a fight) */
+  bossDone?(i: number): boolean;
+  /** A lock's time, as a share: the heist's plans make it shorter. */
+  lockShare?(): number;
 }
 
 interface Live {
@@ -58,6 +64,10 @@ interface Live {
   harried: Enemy[];
   harryT: number;
   lastHp: number;
+  /** lock: its wheels (turning till), how long it has worked, and the quarters said. */
+  wheels: { g: THREE.Group; wheel: THREE.Object3D; until: number }[];
+  worked: number;
+  quarters: number;
   /** gauntlet: the chain, and when the gate it holds up comes down again. */
   chain: THREE.Group | null;
   upUntil: number;
@@ -97,11 +107,12 @@ export class Rooms {
       const gate = this.portcullis(def);
       host.scene.add(gate);
       gate.visible = false;
-      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0 };
+      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0 };
       if (def.carry) live.thing = (def.carry.look === 'bowl' ? this.bowl.bind(this) : this.firePot.bind(this))(this.at(def.carry.from[0], def.carry.from[1], 0, this.fl(def) + (def.carry.fromF ?? 0)));
       if (def.gauntlet) live.chain = this.chainAt(def.gauntlet.chain, this.fl(def));
       for (const l of def.levers ?? []) { const m = def.leverStyle === 'glass' ? this.pillar(l.at, l.h ?? 2, this.fl(def)) : def.leverStyle === 'slab' ? this.slab(l.at, this.fl(def)) : this.hook(l.at, this.fl(def)); live.lamps.push(m); }
       for (const p of def.plates ?? []) live.plates.push({ mesh: this.plate(p, this.fl(def)), downUntil: 0 });
+      for (const w of def.lock?.wheels ?? []) live.wheels.push({ ...this.lockWheel(w, this.fl(def), def.lock!.wheels), until: 0 });
       this.rooms.push(live);
     }
   }
@@ -199,6 +210,25 @@ export class Rooms {
     return slab;
   }
 
+  /** A lock's wheel: a brass wheel of eight spokes on an iron post, facing the door it works, a crank on its rim. */
+  private lockWheel(at: [number, number], f: number, all: [number, number][]): { g: THREE.Group; wheel: THREE.Object3D } {
+    const p = this.at(at[0], at[1], 0, f);
+    const g = new THREE.Group(); g.position.copy(p);
+    // (facing the middle of the wheels, where the door is)
+    const cx = all.reduce((a, w) => a + w[0], 0) / all.length, cz = all.reduce((a, w) => a + w[1], 0) / all.length;
+    g.rotation.y = Math.atan2(cx - at[0], cz - at[1]);
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), ironDk).translateY(0.06));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.16), iron).translateY(0.6));
+    const wheel = new THREE.Group(); wheel.position.set(0, 1.15, 0.14);
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), brass));
+    for (let i = 0; i < 4; i++) wheel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.04), brass).rotateZ((i / 4) * Math.PI));
+    wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 8), copper).rotateX(Math.PI / 2));
+    wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), wood).rotateX(Math.PI / 2).translateX(0.5).translateY(0.1));
+    g.add(wheel);
+    this.host.scene.add(g);
+    return { g, wheel };
+  }
+
   /** The shepherds' fire-pot: an iron pot on three short legs, a bail handle, live coals glowing under grey ash. */
   private firePot(p: THREE.Vector3): THREE.Group {
     const g = new THREE.Group(); g.position.copy(p);
@@ -264,8 +294,9 @@ export class Rooms {
     if (s === 1) {
       r.state = 1;
       this.shut(r);
-      this.host.banner(r.def.title, r.def.kind === 'levers' ? (r.def.leverStyle === 'glass' ? 'Strike the pillars in the right order' : r.def.leverStyle === 'slab' ? 'Lay the black back in the right order' : 'Light the lamps in the right order') : r.def.kind === 'plates' ? 'Hold the plates down together' : r.def.kind === 'waves' ? 'Hold the room' : r.def.kind === 'carry' ? `Carry ${r.def.carry!.thing} through` : r.def.kind === 'gauntlet' ? 'Haul the chain, then run' : 'Take the key off the one who carries it');
+      this.host.banner(r.def.title, r.def.kind === 'levers' ? (r.def.leverStyle === 'glass' ? 'Strike the pillars in the right order' : r.def.leverStyle === 'slab' ? 'Lay the black back in the right order' : 'Light the lamps in the right order') : r.def.kind === 'plates' ? 'Hold the plates down together' : r.def.kind === 'waves' ? 'Hold the room' : r.def.kind === 'carry' ? `Carry ${r.def.carry!.thing} through` : r.def.kind === 'gauntlet' ? 'Haul the chain, then run' : r.def.kind === 'lock' ? 'Turn the wheels together, and hold them' : 'Take the key off the one who carries it');
       this.host.system(r.def.start);
+      if (r.def.lock && (this.host.lockShare?.() ?? 1) < 1) this.host.system(r.def.lock.known);
       this.host.sound('bell', 0.6);
       if (r.def.waves) this.wave(r, 0);
       if (r.def.gauntlet) this.host.ground(this.stones(r, i), []);
@@ -351,7 +382,7 @@ export class Rooms {
       }
       const [x0, z0, x1, z1] = r.def.box;
       const inside = P.x >= this.ox + x0 && P.x <= this.ox + x1 + 1 && P.z >= this.oz + z0 && P.z <= this.oz + z1 + 1 && Math.abs(P.y - this.fl(r.def)) < 6;
-      if (r.state === 0 && inside && r.def.kind !== 'carry') this.setState(i, 1, true);
+      if (r.state === 0 && inside && r.def.kind !== 'carry' && (r.def.after === undefined || this.host.bossDone?.(r.def.after))) this.setState(i, 1, true);
       if (r.state !== 1) return;
       // Plates: down while you stand on one, and for a while after
       if (r.def.kind === 'plates') {
@@ -367,6 +398,30 @@ export class Rooms {
           (pl.mesh.userData.lip as THREE.Mesh).material = down ? grooveLit : groove;
         }
         if (r.plates.every((pl) => pl.downUntil > this.clock)) this.setState(i, 2, true);
+      }
+      // Lock: each wheel turns while someone's at it (and a while after); all together, the wards go over
+      if (r.def.kind === 'lock') {
+        const L = r.def.lock!, near = [P, ...(this.host.others?.() ?? [])];
+        for (const w of r.wheels) {
+          const c = w.g.position;
+          if (near.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 1.5 && Math.abs(q.y - c.y) < 2)) {
+            if (w.until < this.clock) this.host.sound('click');
+            w.until = this.clock + L.hold * (this.host.hard ? CORRUPTED.hold : 1);
+          }
+          if (w.until > this.clock) w.wheel.rotation.z -= dt * 2.2;
+        }
+        if (r.wheels.every((w) => w.until > this.clock)) {
+          r.worked += dt;
+          const need = L.work * (this.host.lockShare?.() ?? 1), q = Math.floor((r.worked / need) * 4);
+          if (q > r.quarters && q < 4) { r.quarters = q; if (L.says[q - 1]) this.host.system(L.says[q - 1]); this.host.sound('bell', 0.3 + 0.1 * q); }
+          if (r.worked >= need) { this.setState(i, 2, true); return; }
+        }
+        r.harryT += dt;
+        if (r.harryT >= L.every * (this.host.hard ? CORRUPTED.harry : 1) && r.harried.filter((e) => e.alive).length < 3) {
+          r.harryT = 0;
+          const [x, z, t] = L.harry[r.harried.length % L.harry.length], q = this.at(x, z, 0, this.fl(r.def));
+          r.harried.push(this.host.spawn(t, q.x, q.y, q.z));
+        }
       }
       // Carry: the thing goes with you, and down if you're struck; harriers come for it; set it down where it goes
       if (r.def.kind === 'carry' && r.thing) {
@@ -440,6 +495,16 @@ export class Rooms {
     return out;
   }
 
+  /** Is the room with this id done? */
+  isDone(id: string): boolean { return this.rooms.some((r) => r.def.id === id && r.state === 2); }
+
+  /** A lock under way: the wheel to go to next (the one that stops soonest), for the dungeon bot. */
+  lockAim(): THREE.Vector3 | null {
+    const r = this.rooms.find((x) => x.state === 1 && x.def.kind === 'lock');
+    if (!r) return null;
+    return [...r.wheels].sort((a, b) => a.until - b.until)[0]?.g.position ?? null;
+  }
+
   /** A lamp hook lit: the right one next, or the room punishes you and the lamps go out. */
   private pull(i: number, k: number): void {
     const r = this.rooms[i], order = r.def.order ?? [];
@@ -476,6 +541,7 @@ export class Rooms {
       this.host.scene.remove(r.gate);
       for (const m of r.lamps) if (m.parent) this.host.scene.remove(m.parent);
       for (const p of r.plates) if (p.mesh.parent) this.host.scene.remove(p.mesh.parent);
+      for (const w of r.wheels) this.host.scene.remove(w.g);
       if (r.chest) this.host.scene.remove(r.chest);
       if (r.thing) this.host.scene.remove(r.thing);
       if (r.chain) this.host.scene.remove(r.chain);
