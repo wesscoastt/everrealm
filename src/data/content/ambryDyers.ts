@@ -97,13 +97,45 @@ const wendelaNodes: Record<string, DNode> = {
     ? 'Brecht and Wout eat at mine on Sundays now, when the river runs clean. I’ve started to miss the quiet.'
     : 'Green on the poles all down the lane. Brecht and Wout nod to each other now. They don’t talk. A nod is a lot.') },
   wgHi: { text: 'Wendela Garance. Reds. Mind the puddles.' },
+  // The Corvo Job (data/content/corvoJob.ts, cjBoat): a blue day moved in the Dyers' river book
+  wb1: { speaker: 'narrator', text: 'Wendela takes a long book down from the shelf over her vats, its pages ruled into days and coloured in with each house’s own dye: blue, red, yellow, blue, red, yellow, and a white Sunday.', next: 'wb2' },
+  wb2: { text: (g: GameApi) => (at(g, Q) === 'done'
+    ? 'You want a blue day where a red one is. Mine. You sorted out the swans when nobody else would. Name the night, and I’ll swap it with Brecht’s next Thursday, and I won’t ask why.'
+    : 'You want a blue day where a red one is. Mine. Any dyer can ask to swap a day, and the Company charges forty marks for the change, for the book. I don’t ask why. The book doesn’t either.'), options: [
+    { text: 'Name the night.', cond: (g: GameApi) => at(g, Q) === 'done', next: 'wb3' },
+    { text: 'Pay the forty marks.', cond: (g: GameApi) => at(g, Q) !== 'done' && g.marks >= 40, effect: (g) => g.addMarks(-40), next: 'wb3' },
+    { text: 'Not yet.' },
+  ] },
+  wb3: { speaker: 'narrator', text: 'Wendela wets a brush in Brecht’s blue and paints one more blue day into the book, over a red one, with the date you give her. “The river runs blue that night,” she says. “Whatever’s on it.”', options: [
+    { text: 'Tell Nanne the boat is ready.', effect: (g) => g.setStage('cjBoat', 'back') },
+  ] },
 };
 const wendela: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return !s ? 'wg1' : s === 'done' ? 'wgAfter' : s === 'back' ? 'wgBack1' : 'wgWait'; },
+  start: (g) => {
+    const s = at(g, Q);
+    if (at(g, 'cjBoat') === 'wendela' && (!s || s === 'done')) return 'wb1';
+    return !s ? 'wg1' : s === 'done' ? 'wgAfter' : s === 'back' ? 'wgBack1' : 'wgWait';
+  },
   nodes: wendelaNodes,
 };
 
+/** What Brecht asks for the Woad House barge (the Corvo Job, cjBoat), after "The Green Thursday". */
+const bargePrice = (g: GameApi) => (g.flag(Q) === 'public' ? 0 : g.flag(Q) === 'private' ? 40 : 100);
 const brechtNodes: Record<string, DNode> = {
+  // The Corvo Job (data/content/corvoJob.ts, cjBoat): the Woad House barge
+  bb1: { text: (g: GameApi) => {
+    const f = g.flag(Q);
+    if (f === 'public') return 'The barge? For a night you won’t tell me about? You got my name crossed out of the Council’s book. You can have the barge, and the pole, and Tibbe to bail.';
+    if (f === 'private') return 'The barge. Wout paid me, and you got him to do it, and my name’s still in their book. I’ll not ask what it’s for. Forty marks, for the woad that won’t go down to the fields that night.';
+    return 'Lend the Woad House barge to somebody I’ve never met, for a night I’m not to ask about? A hundred marks. If anything comes back in it but woad, I never saw you.';
+  }, options: [
+    { text: 'Thank you, Brecht.', cond: (g: GameApi) => bargePrice(g) === 0, next: 'bb2' },
+    { text: 'Pay her.', cond: (g: GameApi) => bargePrice(g) > 0 && g.marks >= bargePrice(g), effect: (g) => g.addMarks(-bargePrice(g)), next: 'bb2' },
+    { text: 'I’ll come back with the money.', cond: (g: GameApi) => bargePrice(g) > g.marks },
+  ] },
+  bb2: { text: 'There’s a catch, and it isn’t mine. The barge hides on a blue day and nowhere else. On a red day you’re four people in a boat on a pink river. The Dyers’ Company book says whose day is whose, and Wendela keeps the book.', options: [
+    { text: 'I’ll talk to Wendela.', effect: (g) => g.setStage('cjBoat', 'wendela') },
+  ] },
   ba1: { speaker: 'narrator', text: 'The Woad House smells exactly as bad as its sign says. A small, square woman with blue hands and a blue streak down one cheek lifts a length of cloth from a vat. It comes out yellow-green and turns blue in the air while you watch.', next: 'ba2' },
   ba2: { text: 'Brecht Aelst. Don’t breathe through your nose. You’ll get used to it in a year or two. Wendela sent you? It’s about the swans.', next: 'ba3' },
   ba3: { text: 'Last spring. A Thursday, blue’s day, the day the river is mine. I emptied my vats at noon, same as every Thursday for thirty years. At one o’clock the river ran green. All the way to the sea. And every swan between here and the sea came out of it green.', next: 'ba4' },
@@ -118,7 +150,11 @@ const brechtNodes: Record<string, DNode> = {
   baHi: { text: 'Brecht Aelst. Blues, from sky to nearly black. Breathe through your mouth.' },
 };
 const brecht: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'woad' ? 'ba1' : s === 'weld' ? 'baWait' : s === 'done' || s === 'back' ? 'baAfter' : 'baHi'; },
+  start: (g) => {
+    const s = at(g, Q);
+    if (at(g, 'cjBoat') === 'brecht' && s !== 'woad' && s !== 'weld' && s !== 'back') return 'bb1';
+    return s === 'woad' ? 'ba1' : s === 'weld' ? 'baWait' : s === 'done' || s === 'back' ? 'baAfter' : 'baHi';
+  },
   nodes: brechtNodes,
 };
 

@@ -4160,6 +4160,31 @@ export function press(M: PropMaterials): THREE.Group {
   return g;
 }
 
+/**
+ * The Woad House barge, afloat (y 0 at the water): a flat-bottomed dye barge seven long along x, its sides stained blue
+ * to the waterline and paler above, spent woad in bales under a tarpaulin amidships, the pole laid along the gunwale,
+ * a mooring line to the bank (-z), and a bailing bucket in the stern.
+ */
+export function dyeBarge(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group();
+  const stained = flat('#24365e'), upper = flat('#5a6a7a'), boards = flat('#6a5a44'), tarp = flat('#2e3e52'), woad = flat('#3a4a3a');
+  g.add(mesh(box(6.4, 0.12, 2.0), stained, 0, -0.32, 0));                                         // the flat bottom
+  for (const z of [-1.0, 1.0]) {
+    g.add(mesh(box(6.6, 0.5, 0.1), stained, 0, -0.1, z));                                          // the sides, blue to the water
+    g.add(mesh(box(6.6, 0.2, 0.12), upper, 0, 0.25, z));                                           // and paler above it
+    g.add(mesh(box(6.7, 0.06, 0.18), M.darkWood, 0, 0.38, z));                                     // the gunwale
+  }
+  for (const x of [-3.3, 3.3]) g.add(mesh(box(0.1, 0.62, 2.1), stained, x, 0.02, 0, 0, 0, x < 0 ? -0.35 : 0.35)); // the raked ends
+  g.add(mesh(box(6.0, 0.04, 1.8), boards, 0, -0.2, 0));                                           // the floorboards
+  for (const x of [-1.2, -0.4, 0.4, 1.2]) for (const z of [-0.45, 0.45]) g.add(mesh(box(0.7, 0.5, 0.8), woad, x, 0.07, z)); // the bales
+  g.add(mesh(box(3.4, 0.06, 2.0), tarp, 0, 0.36, 0), mesh(box(3.4, 0.4, 0.04), tarp, 0, 0.16, -0.98), mesh(box(3.4, 0.4, 0.04), tarp, 0, 0.16, 0.98));
+  for (const x of [-1.6, 0, 1.6]) g.add(mesh(box(0.03, 0.03, 2.06), M.rope, x, 0.4, 0));        // the lashings
+  g.add(mesh(box(6.2, 0.06, 0.06), flat('#b8a478'), 0.4, 0.44, 0.9));                             // the pole
+  g.add(mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.28, 8), M.wood, 2.6, -0.04, 0.4));         // the bailing bucket
+  g.add(mesh(box(0.04, 0.04, 2.4), M.rope, 3.0, 0.3, -2.1, 0, 0.25));                              // the line to the bank
+  return g;
+}
+
 /** A line strung across a room (len along x, from y 0) with the day's printed sheets pegged on it to dry. */
 export function sheetLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
   const g = new THREE.Group();

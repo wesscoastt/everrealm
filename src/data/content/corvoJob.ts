@@ -35,13 +35,19 @@ import { AX, AZ } from '../../world/ambry';
 //   pattern in the spring, so he needs a gown to copy: the clerks bathe after the counting house shuts and leave
 //   their gowns on Pim's pegs at the Baths (ambryBaths.ts): hire one for an hour, or take Lapo Sarti's off the peg.
 //   'cut' back to Ploeg. 'back' to Nanne.
-// The last job, the boat, follows (docs/HEIST.md, build order 2).
+//   cjBoat, "Blue Water": the getaway by river, in the Woad House barge (moored below its steps, world/sites.ts).
+//   'brecht'   Brecht lends it (ambryDyers.ts); her price follows "The Green Thursday": nothing if her name was
+//              cleared ('public'), 40 marks if Wout paid her in private ('private'), 100 if you never met.
+//   'wendela'  the barge only hides on a blue day, and the Dyers' river book says whose day is whose: Wendela keeps
+//              it, and moves a blue day onto the crew's night, for nothing if you sorted out the swans, else 40 marks.
+//   'back'     to Nanne. With all five on the board, the board is full: the run itself is build order 3 on.
 
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
 const PLANS = 'cjPlans';
 const ROTA = 'cjRota';
 const CLOTH = 'cjCloth';
+const BOAT = 'cjBoat';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
 // ---- Where she stands: in the loft, in front of the board (the loft floor stands at 35)
@@ -63,7 +69,7 @@ const npcs: NpcDef[] = [
 ];
 
 /** The setup jobs that can be done now (the rest are still being arranged). */
-const LIVE = ['cj:key', 'cj:plans', 'cj:rota', 'cj:cloth'];
+const LIVE = ['cj:key', 'cj:plans', 'cj:rota', 'cj:cloth', 'cj:boat'];
 /** What the board says of each setup job. */
 const BOARD: [string, string, string][] = [
   ['cj:key', 'The key', 'the clock tower stair'],
@@ -72,7 +78,9 @@ const BOARD: [string, string, string][] = [
   ['cj:cloth', 'The cloth', 'four clerks’ gowns'],
   ['cj:boat', 'The boat', 'the getaway'],
 ];
-const boardText = (g: GameApi) => BOARD.map(([f, name, what]) => `${name}, ${what}: ${g.flag(f) ? 'done' : LIVE.includes(f) ? 'not yet' : 'still being arranged'}.`).join(' ');
+const boardText = (g: GameApi) => (BOARD.every(([f]) => g.flag(f))
+  ? 'Every slot is full: the key, the plans, the rota, the cloth and the boat.'
+  : BOARD.map(([f, name, what]) => `${name}, ${what}: ${g.flag(f) ? 'done' : LIVE.includes(f) ? 'not yet' : 'still being arranged'}.`).join(' '));
 
 const nanneNodes: Record<string, DNode> = {
   nc1: { speaker: 'narrator', text: 'The loft smells of the tanyard, like everything here. Somebody has swept it. On the boards, in chalk, a building is drawn floor by floor, with arrows and times and names. A woman of about sixty in a good grey coat gone shiny at the elbows stands in front of it with the chalk in her hand.', next: 'nc2' },
@@ -83,7 +91,9 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'I’m in.', effect: (g) => g.setStage(PLAN, 'done') },
     { text: 'Not yet.' },
   ] },
-  board: { text: (g: GameApi) => `Here’s the board. ${boardText(g)}`, options: [
+  board: { text: (g: GameApi) => (BOARD.every(([f]) => g.flag(f))
+    ? `Here’s the board. ${boardText(g)} The rest is the night itself, and the night isn’t ready yet. Neither is the counting house. I’ll send word.`
+    : `Here’s the board. ${boardText(g)}`), options: [
     { text: 'Tell me about the key.', cond: (g: GameApi) => !at(g, KEY), next: 'key1' },
     { text: 'About the key.', cond: (g: GameApi) => at(g, KEY) === 'ruys' || at(g, KEY) === 'nico', next: 'keyWait' },
     { text: 'I have the wax.', cond: (g: GameApi) => at(g, KEY) === 'back', next: 'keyBack' },
@@ -96,7 +106,9 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'Tell me about the cloth.', cond: (g: GameApi) => !at(g, CLOTH), next: 'cl1' },
     { text: 'About the gowns.', cond: (g: GameApi) => ['ploeg', 'gown', 'cut'].includes(at(g, CLOTH) ?? ''), next: 'clWait' },
     { text: 'I have the gowns.', cond: (g: GameApi) => at(g, CLOTH) === 'back', next: 'clBack' },
-    { text: 'What about the boat?', next: 'others' },
+    { text: 'Tell me about the boat.', cond: (g: GameApi) => !at(g, BOAT), next: 'bt1' },
+    { text: 'About the boat.', cond: (g: GameApi) => at(g, BOAT) === 'brecht' || at(g, BOAT) === 'wendela', next: 'btWait' },
+    { text: 'The boat’s ready.', cond: (g: GameApi) => at(g, BOAT) === 'back', next: 'btBack' },
     { text: 'Good day.' },
   ] },
   key1: { text: 'The clock tower on the Piazza has a stair inside it that goes down into the counting house, the clerks’ way up to wind the clock. One key. Master Joos Ruys wears it on a cord round his neck and has done for forty years.', next: 'key2' },
@@ -110,7 +122,18 @@ const nanneNodes: Record<string, DNode> = {
   keyBack2: { text: 'I’ll have it cut tonight, by someone who doesn’t ask. That’s the way in, if we go in quietly. The rest of the board is coming. Come back when there’s more chalk on it.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_wax', 1); g.setFlag('cj:key', 1); g.addMarks(40); g.setStage(KEY, 'done'); } },
   ] },
-  others: { text: 'The boat needs somebody I’m still talking to. When it’s ready, it goes on the board.' },
+  bt1: { text: 'When the bells go, the Watch shut the gates and put a guard on every bridge. They can’t shut the river. And nobody stops a dye barge, because nobody wants to stand downwind of one.', next: 'bt2' },
+  bt2: { text: 'The Woad House barge goes down to the fields with the spent woad. On a blue day the water is so dark you can’t see a hand under it, never mind four people under a tarpaulin. Brecht Aelst, on Madder Lane. Ask her for the barge.', options: [
+    { text: 'I’ll ask Brecht.', effect: (g) => g.setStage(BOAT, 'brecht') },
+    { text: 'Later.' },
+  ] },
+  btWait: { text: (g: GameApi) => (at(g, BOAT) === 'brecht'
+    ? 'Brecht Aelst, at the Woad House on Madder Lane. The barge is moored below her steps.'
+    : 'Wendela Garance keeps the Dyers’ river book. If the book says our night is blue, the river is blue.') },
+  btBack: { speaker: 'narrator', text: 'Nanne chalks a boat at the bottom of the board, under the bridge, with a line from the Woad House steps to the edge of the drawing. Then she stands back and looks at the whole board for a long time.', next: 'btBack2' },
+  btBack2: { text: 'Out down the tower stair, through the city, down the steps, and away on the blue water while the Watch guard the bridges. We never go near the Goldsmiths’ Bridge. That’s the last of it. Everything’s on the board.', options: [
+    { text: 'Good.', effect: (g) => { g.setFlag('cj:boat', 1); g.addMarks(40); g.setStage(BOAT, 'done'); } },
+  ] },
   cl1: { text: 'Every clerk in the counting house wears the Corvo black: a long gown cut to their pattern, with a brass crow on the breast. A man in that gown can walk past any guard in the building, because guards don’t look at clerks. Nobody does.', next: 'cl2' },
   cl2: { text: 'Four of them. Cornelis Ploeg cuts the Corvo’s gowns every year, at his stall in the Cloth Hall on Loom Street. Whether he’ll cut four more for us depends on what he thinks of you.', options: [
     { text: 'I’ll talk to Ploeg.', effect: (g) => g.setStage(CLOTH, 'ploeg') },
@@ -244,6 +267,20 @@ const quests: Record<string, QuestDef> = {
           : s === 'back' ? [{ text: 'Take the builders’ book to Nanne Corsini', marker: 'cj_nanne' }] : []),
     marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'abel' || s === 'print' ? { fb_abel: '?' } : s === 'supper' ? { fb_marjolein: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
     walk: { cast: ['cj_nanne', 'fb_abel', 'fb_marjolein'], from: { quests: { [PLAN]: 'done', fbDog: 'done' } } },
+  },
+  [BOAT]: {
+    id: BOAT, name: 'Blue Water', region: 'hill', depth: 'quest',
+    notes: (g, s) => {
+      if (s === 'brecht') return 'Nanne Corsini wants the getaway by river, in the Woad House barge on a blue day. Brecht Aelst keeps the Woad House on Madder Lane.';
+      if (s === 'wendela') return 'Brecht will lend the barge. But the barge only hides on a blue day, and Wendela Garance keeps the Dyers’ river book that says whose day is whose.';
+      if (s === 'back') return 'The Woad House barge is ours on the night, and the river will run blue. I should tell Nanne Corsini at the loft.';
+      return 'The Woad House barge will be waiting below the steps on the night, on blue water. Nanne’s board is full.';
+    },
+    objectives: (_g, s) => (s === 'brecht' ? [{ text: 'Ask Brecht Aelst for the Woad House barge', marker: 'dy_brecht' }]
+      : s === 'wendela' ? [{ text: 'Ask Wendela Garance for a blue day', marker: 'dy_wendela' }]
+        : s === 'back' ? [{ text: 'Tell Nanne Corsini the boat is ready', marker: 'cj_nanne' }] : []),
+    marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'brecht' ? { dy_brecht: '?' } : s === 'wendela' ? { dy_wendela: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
+    walk: { cast: ['cj_nanne', 'dy_brecht', 'dy_wendela'], from: { quests: { [PLAN]: 'done', dyGreen: 'done' }, flags: { dyGreen: 'public' } } },
   },
   [CLOTH]: {
     id: CLOTH, name: 'Four Gowns', region: 'hill', depth: 'quest',

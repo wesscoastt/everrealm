@@ -93,6 +93,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'meatRail' | 'tenter' | 'loom'
   /** The Dyers: a round dye vat (color), the drying poles hung with the week's cloth (len), the day's dye spreading in the river from an outfall (len downstream, r its width there; its colour by the day of the week). */
   | 'dyeVat' | 'dryPoles' | 'dyePlume'
+  /** The Woad House barge (the Corvo Job's boat): long and flat-bottomed, blue to the waterline, afloat with y at the water. */
+  | 'dyeBarge'
   /** The Far Bank's printers: a wooden printing press (the carriage toward +z), a line of printed sheets drying (len). */
   | 'press' | 'sheetLine'
   /** Ambry's gardens: fruit hung in a tree's crown (r its radius, color, h down to the grass for the windfalls), a lemon or orange (tint 1) tree in a tub, a bed's planting (len; tint 0 herbs, 1 vegetables, 2 flowers). */
@@ -3383,6 +3385,8 @@ function* planBody(): Generator<string, Plan> {
         clearUp(GX, z, RIVER_TOP, Math.max(RIVER_TOP, HF) + 2);
         if (z === zN) for (let y = RIVER_TOP; y < HF; y++) O.set(GX, y, z, B.Air);
       }
+      // The Woad House barge (the Corvo Job's boat, data/content/corvoJob.ts cjBoat), moored below the steps
+      if (hi === 0) s.props.push({ t: 'dyeBarge', x: SX + 2, y: SEA - 0.15, z: riverZ(SX) - 0.5, ry: 0.06 });
       // The day's dye in the river below the outfall, spreading and drifting downstream
       {
         const ox = GX + 0.5, oz = riverZ(GX) - 8.2, ex = GX + 34, ez = riverZ(GX + 34) - 1;
