@@ -1497,3 +1497,21 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 .ab-slot .pip.health { background: #a82a2a; }
 .ab-slot.locked .pip { display: none; }
 #player-frame .portrait .lvl { display: none !important; } /* (the level is shown bottom centre, over the experience bar: owner 2026-11-05) */
+
+/* The looking glass in the towns (ui/LookingGlass.ts): body, face and hair changed in front of a tall glass */
+.lglass { position: fixed; left: 18px; top: 50%; transform: translateY(-50%); width: 340px; max-height: 82vh; display: flex; flex-direction: column; z-index: 40; pointer-events: auto; }
+.lglass header { padding: 10px 14px 0; }
+.lglass header h3 { margin: 0; font: 700 16px var(--px); color: #fff; text-shadow: var(--hard1); }
+.lglass header small { font: 500 12px var(--px); color: var(--muted); }
+.lglass .lg-words { margin: 6px 14px 4px; font: italic 500 13px var(--px); color: #e8dcc0; }
+.lglass .lg-tabs { display: flex; gap: 4px; padding: 6px 14px; }
+.lglass .lg-tabs button { flex: 1; padding: 5px 0; cursor: pointer; background: rgba(0,0,0,0.4); color: var(--muted); font: 600 13px var(--px); border: 2px solid var(--ink); }
+.lglass .lg-tabs button.sel { color: #fff; background: var(--moss-d); }
+.lglass .lg-pane { flex: 1; overflow-y: auto; padding: 0 14px 10px; }
+.lglass label { display: block; font: 600 11px var(--px); color: var(--muted); letter-spacing: 1px; margin: 12px 0 6px; }
+.lglass .slide { display: flex; align-items: center; gap: 10px; }
+.lglass .slide small { font: 500 12px var(--px); color: var(--muted); width: 44px; }
+.lglass .slide small:last-child { text-align: right; }
+.lglass .slide input { flex: 1; accent-color: var(--moss); }
+.lglass .lg-note { font: 500 12px var(--px); color: var(--muted); margin: 10px 0 0; }
+.lglass .lg-actions { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px 14px; }

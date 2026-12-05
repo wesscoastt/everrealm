@@ -4,6 +4,10 @@ A draft for the owner to read before anything is built. Everything here is **[pl
 LORE.md and NARRATIVE_STYLE.md hold: plain names, plain speech, no prophecy, and the trouble always has
 a human cause. Where this draft and LORE.md disagree, LORE.md wins and this changes.
 
+**A free expansion** (owner 2026-12-04: "continent 3 is essentially a free dlc"). Serra is built and announced at the size
+and finish of a paid expansion (its own story, endgame, raid, new race, music), but every player gets it free. Nothing in
+it goes behind a purchase or a store item; the store stays cosmetic only.
+
 ## The land
 
 - **Serra** lies south of the Counties and Morrow, three days' sail on the packet from Callis, longer
@@ -122,13 +126,14 @@ rising to meet it. The event is played at the landing ground above Stair:
 - be there when a Sallow and a Far Folk elder touch hands across a thousand years.
 After launch it stays as a yearly event on its anniversary.
 
-**Playable.** Finishing the Coming (or any character reaching Serra) unlocks the **elf** race at the
-character creator for the whole account. That means:
+**Playable.** The **elf** race opens at the character creator for every account the day Serra launches
+(it's a free expansion; taking part in the Coming gives a cosmetic, not the race). That means:
 - a second body: taller and longer-limbed, high-cheeked, long-eared, with eyes that catch the light;
 - their own hair styles, marks of the ship worn as fine lines at the temples, and colours that are
   theirs and not the realm's;
-- a starting story on the Long Quiet: an elf's first day is waking on the ship as it comes down, and
-  their first quest is the Coming seen from inside.
+- the same start as everyone else (owner 2026-12-04): an elf begins at Hollin Ford and plays the same
+  story, one of the few elves in the first two continents, a rare sight, and sees the Long Quiet come
+  down in Act VII with everybody else. docs/STORY_PLAN.md, "The elves", has how the story carries it.
 
 Armour, the outfits, the doll and the first-person hands all need the second body (data/armour.ts fit,
 entities/humanoid.ts). Elves join the same callings and alliances as everyone else: a race, not a
@@ -136,14 +141,15 @@ faction, and no stat advantage, as the store and the rest of the game hold to.
 
 **Who they make the story.** The Far Folk land into the middle of the Hill. The Corvo see a ship full of
 craft they can buy. The Bassa see a new power to marry. The Sallows see kin they have waited a thousand
-years to meet, who are not what the carvings promised. In chapter 6's **Three Ways**, the Far Folk become
+years to meet, who are not what the carvings promised. In Act IX's **Four Ways**, the Far Folk become
 a fourth voice: they can lift the Old Mother's sleep with what the ship carries, if the city lets them
 stay. That's a choice between a better future and a stranger one. An elf player hears the whole story
 from the other side.
 
 ## The main story: The Hill
 
-Eight chapters, from Act IV on: the third act of the Everrealm's story, after the Third Daughter.
+The main story's Acts VII to IX (docs/STORY_PLAN.md has the chapter list, with the elves written in),
+after Act VI in Callis; Act X takes you home.
 It begins with a letter from Delia Harrowgate and ends with a city choosing what to do with a dragon.
 The dragon is awake from the first hour (the owner's call): the opening is a disaster you live through,
 and the rest is finding out who woke her and what to do now.

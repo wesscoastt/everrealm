@@ -83,6 +83,38 @@ export class SetPieces {
         const g = new THREE.Group(); g.add(c.root);
         return { o: g, goose: c };
       }
+      case 'glass': {
+        // A tall glass in a carved frame on two posts, tilted back a touch; in front, a stool to sit on; beside it a
+        // little table with combs, a pot of rouge and a jar of pins. Its front looks along +z.
+        const g = new THREE.Group(), wood = P.flat(p.tint ?? '#5a3420'), gilt = P.flat('#c8a050');
+        const glass = new THREE.MeshStandardMaterial({ color: '#cfdde4', metalness: 0.85, roughness: 0.08, emissive: '#2a3a44', emissiveIntensity: 0.35 });
+        for (const x of [-0.55, 0.55]) {
+          g.add(new THREE.Mesh(P.box(0.1, 1.9, 0.1), wood).translateX(x).translateY(0.95));
+          g.add(new THREE.Mesh(P.box(0.12, 0.08, 0.6), wood).translateX(x).translateY(0.04));
+          g.add(new THREE.Mesh(P.box(0.13, 0.13, 0.13), gilt).translateX(x).translateY(1.95));
+        }
+        const frame = new THREE.Group();
+        frame.position.set(0, 1.15, 0); frame.rotation.x = -0.08;
+        frame.add(new THREE.Mesh(P.box(0.92, 1.5, 0.06), wood));
+        frame.add(new THREE.Mesh(P.box(0.78, 1.36, 0.02), glass).translateZ(0.035));
+        frame.add(new THREE.Mesh(P.box(0.98, 0.07, 0.08), gilt).translateY(0.78));
+        frame.add(new THREE.Mesh(P.box(0.98, 0.07, 0.08), gilt).translateY(-0.78));
+        frame.add(new THREE.Mesh(P.box(0.3, 0.14, 0.08), gilt).translateY(0.86));
+        g.add(frame);
+        g.add(new THREE.Mesh(P.box(1.12, 0.06, 0.06), wood).translateY(0.42));
+        const stool = new THREE.Group(); stool.position.set(0, 0, 1.0);
+        stool.add(new THREE.Mesh(P.cyl(0.22, 0.22, 0.06, 10), P.flat('#7a2a24')).translateY(0.47));
+        for (const [x, z] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) stool.add(new THREE.Mesh(P.box(0.05, 0.45, 0.05), wood).translateX(x).translateZ(z).translateY(0.22));
+        g.add(stool);
+        const table = new THREE.Group(); table.position.set(0.95, 0, 0.35);
+        table.add(new THREE.Mesh(P.box(0.5, 0.05, 0.4), wood).translateY(0.72));
+        for (const [x, z] of [[-0.2, -0.15], [0.2, -0.15], [-0.2, 0.15], [0.2, 0.15]]) table.add(new THREE.Mesh(P.box(0.05, 0.7, 0.05), wood).translateX(x).translateZ(z).translateY(0.35));
+        table.add(new THREE.Mesh(P.cyl(0.05, 0.05, 0.08, 8), P.flat('#a83a3a')).translateX(-0.12).translateY(0.79));
+        table.add(new THREE.Mesh(P.cyl(0.04, 0.05, 0.12, 8), P.flat('#c8d8e0')).translateX(0.1).translateY(0.81).translateZ(-0.06));
+        table.add(new THREE.Mesh(P.box(0.16, 0.02, 0.05), P.flat('#e8dcc0')).translateX(0.05).translateY(0.76).translateZ(0.1));
+        g.add(table);
+        return { o: g };
+      }
       case 'tent':
         return { o: P.tent(M, p.tint ?? '#c8b890') };
       case 'rope': {

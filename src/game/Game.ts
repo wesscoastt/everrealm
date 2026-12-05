@@ -75,6 +75,7 @@ import { CreatureModel, mountModel, type CreatureKind, type MountLook } from '..
 import { riderLift, riderPose, spareSeats, type SeatPose } from '../entities/seats';
 import { cartKey, maleByDefault, mountKey, mountOf, parseMountKey, sexesOf } from '../data/mountLooks';
 import { MountChooser } from '../ui/MountChooser';
+import { LookingGlass } from '../ui/LookingGlass';
 import { TouchControls } from '../ui/TouchControls';
 import { Crowd, CrowdZone, townsLook } from './Crowd';
 import { Roadfolk } from './Roadfolk';
@@ -2771,6 +2772,29 @@ export class Game implements GameApi {
     this.hud.refresh();
     this.persist();
     return null;
+  }
+  /** The looking glass in the big towns (ui/LookingGlass.ts): change body, face and hair in front of it, for nothing. */
+  private glass = new LookingGlass({
+    look: () => this.save.look,
+    set: (patch) => { Object.assign(this.save.look, patch); this.keepOutfit(); this.dress(); this.persist(); },
+    sfx: (n) => this.sfx(n as Parameters<Game['sfx']>[0]),
+    closed: () => this.glassShut(),
+  });
+  /** Where you stood at the glass, and the camera as it was before it turned round to face you. */
+  private mirrorAt: { at: THREE.Vector3; yaw: number; pitch: number; dist: number } | null = null;
+  openLookingGlass(keeper: string, words: string): void {
+    this.endPreview();
+    if (!this.mirrorAt) this.mirrorAt = { at: this.player.position.clone(), yaw: this.rig.yaw, pitch: this.rig.pitch, dist: this.rig.targetDistance };
+    // The camera round in front of you and close, as a glass would show you
+    this.rig.yaw = this.player.facing + 0.25;
+    this.rig.pitch = 0.06;
+    this.rig.targetDistance = 2.5;
+    this.glass.open(keeper, words);
+  }
+  private glassShut(): void {
+    const g = this.mirrorAt;
+    this.mirrorAt = null;
+    if (g) { this.rig.pitch = g.pitch; this.rig.targetDistance = g.dist; }
   }
   openShop(id = 'tamsin'): void { this.currentShop = SHOPS[id] ? id : 'tamsin'; this.hud.show('shop'); this.showPackBeside(); }
   /** Where you stood when the Post's board opened: it closes when you walk off from there. */
@@ -10064,6 +10088,8 @@ export class Game implements GameApi {
     if (this.horse && !this.dead) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
     this.updateShipPanel(dt);
     this.rig.ceiling = this.player.underwater ? this.player.waterTop - 0.3 : Infinity; // follow a diver down
+    // Walking off from the looking glass closes it
+    if (this.mirrorAt && Math.hypot(P.x - this.mirrorAt.at.x, P.z - this.mirrorAt.at.z) > 4) this.glass.shut();
     this.rig.update(dt, this.horse ? tmpV.set(P.x, P.y + 0.9, P.z) : P);
     const ind = this.world.shared.uIndoor;
     ind.value += ((this.rig.indoor ? 1 : 0) - ind.value) * Math.min(1, dt * 4);

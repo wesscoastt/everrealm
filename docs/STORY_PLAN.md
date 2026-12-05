@@ -102,7 +102,9 @@ quest marker.
   the Old Tower.
 - **Act VII:** the cathedral's wardens ask you to help chain the Old Mother to the Hill. It works, and
   the chains are the Corvo pipes; you've been helping drain her.
-- **Act IX:** whichever of the three ways the city takes, the people who argued for the others are right
+- **Act VIII:** you bring Elder Ammet and the Corvo to one table so the Far Folk can buy ground to live on.
+  The Corvo buy a hall of the ship's warm glass instead, and drive the pipes deeper with it.
+- **Act IX:** whichever of the four ways the city takes, the people who argued for the others are right
   about what it costs.
 
 ## The acts
@@ -203,22 +205,46 @@ Callis without its black. The Assembly's towers, the shipping families, and the 
 
 ### Part three: Serra
 
+The elves come into the story here. Every player meets the Long Quiet in Act VII, elf or not, and sees
+what it means at the same moment (see "The elves" below).
+
 **Act VII. Landfall** (14, new; CONTINENT3.md's opening and chapters 1 to 3, deepened)
 67. Stair: the Old Mother passes over; the town burns (loss); Wend gets you out
-68 to 80. A Letter of Credit, the Shingle Coast, Warm Ground, the wardens' chains (wrong turn), the
-    Sallow wood, Wend joins, What the Wood Remembers, the Corvo's furnaces, the first of the brood,
-    the cathedral crypt, the Bassa, Ottilie's survey of the Hill, **Seventh Camp**
+68. **The Light Going South**: from the cliff path the night after Stair, a second light crosses the sky
+    and comes down slow on the downs above the town. Sennet, who came south with you on the packet, stops
+    walking and doesn't say a word
+69. **The Landing Ground**: the Long Quiet lies on the downs, half its halls cracked open by the brood;
+    carry the wounded out of a broken hall (the launch event's own scene, played for you); Tavet, the
+    pilot of that hall, owes you her life
+70. **The Crossing Roll**: Elder Ammet keeps the names of everyone who died on the crossing, grown into
+    the ship's wall. Sennet's name is on it. He came down in a sounding boat sixty years ago, and the ship
+    wrote him off for dead
+71 to 80. A Letter of Credit, the Shingle Coast, Warm Ground, the wardens' chains (wrong turn), the
+    Sallow wood, Wend joins, What the Wood Remembers (the carving of the first ship: the Sallows were
+    Far Folk once, and the Far Folk didn't know), the Corvo's furnaces, the first of the brood,
+    **Seventh Camp** (Sennet at the fire, deciding whether he's going back to the ship)
 
 **Act VIII. The Green** (14, new; CONTINENT3.md 4 and 5, with Hilda come south)
-81 to 94. Cane and Pitch, the plantation strike, Hilda in Ambry buying the Hill's debt, Joan follows
-    her, the pipes, the Empty Hill, sisters, the green seam, the speaking tube, Joan's last reading
-    (loss), Ottilie takes the plumb bob, Delia chooses a sister, the Old Mother lies on the ruin,
-    **Eighth Camp**
+81 to 94. Cane and Pitch, the plantation strike, Hilda in Ambry buying the Hill's debt, **The Corvo
+    Make an Offer** (wrong turn: you bring Ammet and the Corvo to one table, so the Far Folk can buy
+    ground to live on; the Corvo buy a hall of the ship's warm glass instead, and use it to drive the
+    pipes deeper), Joan follows her, the pipes, the Empty Hill, sisters, the green seam, the speaking
+    tube, Joan's last reading (loss), Ottilie takes the plumb bob, Delia chooses a sister, the Old Mother
+    lies on the ruin, **Eighth Camp**
 
 **Act IX. The Hill** (12, new; CONTINENT3.md 6 to 8)
-95 to 106. Three Ways (the Corvo, the Sallows, the Bassa), Wend speaks for you (or can't), the city's
-    vote, Under the Hill (the raid), Hilda's last cut, the Old Mother, the Ambry Accord, and an ending
-    shaped by everything you chose
+95 to 106. **Four Ways** (the Corvo, the Sallows, the Bassa, and the Far Folk), Wend speaks for you (or
+    can't), the city's vote, Under the Hill (the raid), Hilda's last cut, the Old Mother, the Ambry
+    Accord, and an ending shaped by everything you chose
+
+**The fourth way.** Ammet's offer, made to the city in chapter 95: the Long Quiet's heart can hold the
+green the way the green held the Old Mother. Set it down in the Hill and she sleeps. But a ship that
+gives up its heart never rises again, as the first one didn't, and three thousand Far Folk become
+citizens of Ambry whether Ambry likes it or not. The Corvo want the ship's craft, not its people. The
+Sallows watch their own story start again. Sennet is the one who has to tell Ammet what living on the
+ground is like. The ending it leads to: Ambry with a pale hull standing on the Hill beside the cathedral,
+the dragon asleep under both, a new people in the city, and nobody yet sure whether that is a better
+future or only a stranger one.
 
 ### Part four: home
 
@@ -229,6 +255,65 @@ Callis without its black. The Assembly's towers, the shipping families, and the 
 110. Pryce's Last Line
 111. The Glass Kirk: Sela Orme opens the book and asks whose name goes first
 112. The Count: Delyth's ring, a new stroke on the last stone, and the travellers' board at the Post
+
+## The elves (the Far Folk) in the story
+
+The owner, 2026-11-27 (docs/briefs/continent3-elves.md): the elves come from another world in a ship,
+tie into the story, and land as a world event when Serra launches. The owner, 2026-12-04: "elves start
+in the same area as humans so they go through the same story and witness the elves coming in etc they
+could just be one of few in the first 2 continents like a rare sight."
+
+**One start for everyone.** An elf character starts at Hollin Ford, as a human does, and plays the same
+ten acts. There's no separate prologue. Before Serra, elves are a rare sight: a few dozen in the whole
+of the Counties and Morrow, most of them old, none of them sure where their people came from. Folk call
+them star folk, because the few anybody remembers turned up near a star fall, and Ilse Blewitt's count
+has more of them in it than she lets on. The truth is that the Long Quiet has been sending sounding
+boats down ahead of it for a century, looking for where the first ship fell, and the boats that didn't
+go back left their crews here. Nobody in the first two continents knows that, elf or not.
+
+**What an elf player hears differently in Acts I to VI.** Lines, not chapters: people stare, a child
+asks to touch an ear, a toll clerk charges double "for the novelty". Two scenes change:
+- **The Fallen Star** (chapter 5): at the Glass Kirk, the crystal hums when an elf puts a hand on it,
+  and Sela Orme writes their name in the pilgrims' book with a mark beside it that she won't explain.
+- Each **camp** has one conversation with the companions about it: Wenna asks where you were born,
+  Ottilie wants to measure you, Tam bets on how old you are.
+
+**The elves you can meet before Serra** (placed by hand, a few, and each with a reason to be where they
+are):
+- **Sennet**, Ilse Blewitt's assistant at Scarth Watch, who has counted falling stars with her for thirty
+  years and goes out to every fall first. The oldest elf anyone in the Counties has met. In Act VI he
+  takes the packet south with you, because he has seen the light over Serra in the glass and won't say
+  what it is.
+- **Iske Marrow**, a glass-cutter on the Glass Flats in Morrow, who cuts the Glassmother's shed glass
+  and says it sings. Her mother came down in a star fall when Iske was a child.
+- A handful of unnamed ones in the big towns: a lamplighter in Callis, a fiddler on the Turnpike.
+
+**What everybody learns at the same time.** In Act VII the Long Quiet comes down over the downs above
+Stair, and every player, elf or human, sees where elves come from in the same scene. For an elf it's
+the answer to a question they've carried since Hollin Ford. For Sennet, it's the ship that wrote him off
+for dead. The launch world event, the Coming of the Long Quiet, is the same landing played in public for
+everyone online; afterwards the ship stays on the downs for good, and the story's chapter 69 is that
+landing seen up close.
+
+**The people on the ship.**
+- **Elder Ammet** keeps the Crossing Roll, the names of everyone who died on the way, grown into the
+  ship's wall. The story's spine is books of names; this is the Far Folk's.
+- **Tavet**, the pilot of the hall the brood broke open. She owes you her life after chapter 69, and
+  she's the one who tells you what the Corvo did with the warm glass in Act VIII.
+
+**How it pays off.**
+- **Act VII:** the Sallows' carving shows the first ship. The Sallows were Far Folk once, a thousand
+  years down. Neither people knew. An elf player is the first of the Far Folk the Sallows trust.
+- **Act VIII:** the wrong turn: you bring Ammet and the Corvo to one table, the Corvo buy a hall of warm
+  glass, and the pipes go deeper.
+- **Act IX:** the fourth way, and Sennet deciding whether his name comes off the Crossing Roll.
+- **Act X:** at the Glass Kirk, Sela Orme's book has the mark she drew beside an elf player's name in
+  Act I. She says now what it meant. Whatever the city chose, Sennet's name is in the book too.
+
+**The race at the creator.** Elves are open to every account from the day Serra launches. It's a free
+expansion, and an elf starts at Hollin Ford, so nothing has to be reached first. Taking part in the
+Coming gives a cosmetic (a mark of the ship, worn at the temple), not the race. Same callings, same
+alliances, no stat advantage.
 
 ## What changes in the game to carry it
 

@@ -44,7 +44,9 @@ export interface Board {
 /** Something that stands in the world only while a chapter needs it (game/SetPieces.ts builds it). */
 export interface SetPiece {
   id: string;
-  kind: 'wagon' | 'barrels' | 'campfire' | 'bedroll' | 'tent' | 'rope' | 'goose';
+  kind: 'wagon' | 'barrels' | 'campfire' | 'bedroll' | 'tent' | 'rope' | 'goose'
+    /** A looking glass on its stand, with a stool and a little table of combs and pots (data/content/lookingGlass.ts). */
+    | 'glass';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

@@ -82,6 +82,7 @@ class Mock implements GameApi {
   towerTally() { return { day: { floors: 0, paid: false }, week: { floors: 0, paid: false } }; }
   treat(): string | null { return null; }
   openShop(id?: string) { if (id && !SHOPS[id]) err('shop:' + id, `${this.where}: opens unknown shop "${id}"`); }
+  openLookingGlass(_keeper: string, _words: string) {}
   openCrafting() {}
   openTravel() {}
   crossLand() {}
