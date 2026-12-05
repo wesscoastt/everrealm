@@ -10,7 +10,7 @@ import { AX, AZ } from '../../world/ambry';
 // THE FAR BANK, its people (OWED 4x: people, shops and quests for each district). The South Market with its cross
 // and weigh-house, the Last Mile, the tanyard, the timber yard, the Rope Walk and Abel Fyfe's bookbinding shop are in
 // world/sites.ts (buildAmbryFarBank). The printers' cellar under Abel's shop belongs to the Corvo Job (OWED 4x, the
-// roadmap's January): Abel says nothing about it here.
+// roadmap's January): Abel says nothing about it here, until Nanne Corsini sends you for the builders' book (cjPlans).
 //
 // Marjolein Dekker keeps the Last Mile, the drovers' inn. Isbrand Stoep keeps the weigh-house ledger. Grietje Haring
 // spins on the Rope Walk, walking backwards. Wiebe Lammert is a crimp who drinks at the Last Mile. Machteld Pluis sells
@@ -74,6 +74,18 @@ const npcs: NpcDef[] = [
 
 // ---- The Dog at the Last Mile
 const marjoleinNodes: Record<string, DNode> = {
+  // The Corvo Job (data/content/corvoJob.ts, cjPlans): the Watch kept at the Last Mile for a night
+  mjWatch1: { text: 'The Watch? They walk the night round of the Far Bank, the Rope Walk and all, and they finish it here, at the end, in front of my fire. Then they go round again. Why?', options: [
+    { text: 'Could you keep them here all night, one night? Don’t ask why.', cond: (g: GameApi) => at(g, Q) === 'done', next: 'mjWatchOwed' },
+    { text: 'I’ll pay for their supper and ale, all night, if they don’t go round again. (60 marks)', cond: (g: GameApi) => g.marks >= 60, next: 'mjWatchPaid' },
+    { text: 'Never mind.' },
+  ] },
+  mjWatchOwed: { text: 'You found out what happened to Hendrik when the Watch didn’t bother. I’ll not ask why. Pick the night. I’ll stand them supper and the good ale, and the sergeant can have the chair by the fire. They’ll not leave it till the bells.', options: [
+    { text: 'Tonight.', effect: (g) => { g.setFlag('cj:plansHow', 'owed'); g.setStage('cjPlans', 'print'); } },
+  ] },
+  mjWatchPaid: { text: 'Sixty marks buys a lot of supper. They’ll not go round again, not on a full stomach in front of my fire. I don’t want to know what’s happening on the Rope Walk, and I won’t.', options: [
+    { text: 'Tonight.', effect: (g) => { g.addMarks(-60); g.setFlag('cj:plansHow', 'paid'); g.setStage('cjPlans', 'print'); } },
+  ] },
   md1: { speaker: 'narrator', text: 'The Last Mile’s taproom smells of wet wool, ale and dog. The landlady, a broad woman with her sleeves rolled, stands at the yard door with a plate of scraps, looking out at something and not going out to it.', next: 'md2' },
   md2: { text: 'See him? By the gate. Grey, with the one white ear. That’s Smout. He belongs to Hendrik Vink, a drover off the south road. Hendrik has stopped here every autumn for twelve years.', next: 'md3' },
   md3: { text: 'Six weeks ago Hendrik brought forty head up the road, left Smout in my yard, and said he’d be back by dark when he’d sold them. He never came back. Smout’s been at that gate ever since. He eats what I put down, he bites my ostler, and he won’t come in.', next: 'md4' },
@@ -103,7 +115,11 @@ const marjoleinNodes: Record<string, DNode> = {
     : 'Smout’s at the gate every morning, watching the south road, and by the fire every night. Hendrik will have a welcome.') },
 };
 const marjolein: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return !s ? 'md1' : s === 'done' ? 'mdAfter' : s === 'back' ? 'mdBack1' : 'mdWait'; },
+  start: (g) => {
+    const s = at(g, Q);
+    if (at(g, 'cjPlans') === 'supper' && (!s || s === 'done')) return 'mjWatch1';
+    return !s ? 'md1' : s === 'done' ? 'mdAfter' : s === 'back' ? 'mdBack1' : 'mdWait';
+  },
   nodes: marjoleinNodes,
 };
 
@@ -189,8 +205,22 @@ const machteld: DialogueTree = {
   },
 };
 const abel: DialogueTree = {
-  start: () => 'hi',
+  start: (g) => { const p = at(g, 'cjPlans'); return p === 'abel' ? 'ab1' : p === 'supper' ? 'abWait' : p === 'print' ? 'abPrint1' : 'hi'; },
   nodes: {
+    // The Corvo Job (data/content/corvoJob.ts, cjPlans): the builders' book, for a night at the press
+    ab1: { speaker: 'narrator', text: 'You say Nanne Corsini’s name. Abel Fyfe puts down his bone folder, goes to the shop door, looks up and down the Rope Walk, and shuts it.', next: 'ab2' },
+    ab2: { text: 'Yes. I copied it. I was twenty-three and I’d never seen anything so beautiful: every wall of the counting house drawn to the inch, and the drains. I was going to sell it. Then I was too frightened to. It’s been under my floor for forty years.', next: 'ab3' },
+    ab3: { text: 'You know what’s under my shop. This week’s Gazette is the list: everyone the Corvo named at the cross this year, and what the Corvo charged them before they did. It takes all night on the press, and the Watch walk the Rope Walk every hour. They can hear a press through a floor.', next: 'ab4' },
+    ab4: { text: 'One night with no Watch on the Rope Walk, and an extra pair of hands on the press. That’s my price. The book’s yours in the morning.', options: [
+      { text: 'I’ll keep the Watch away.', effect: (g) => g.setStage('cjPlans', 'supper') },
+      { text: 'Later.' },
+    ] },
+    abWait: { text: 'The Watch finish their round at the Last Mile and warm their hands there before they go round again. If they didn’t go round again, now.' },
+    abPrint1: { speaker: 'narrator', text: 'Abel takes you down the stair into the cellar. All night you ink the type, he lays the sheet, and the two of you pull the bar together. The sheets go up on the lines to dry, column after column of names, and no feet pass on the Rope Walk overhead.', next: 'abPrint2' },
+    abPrint2: { speaker: 'narrator', text: 'At first light Abel lifts a board in the floor and takes out a book wrapped in oilcloth. He holds it a while before he gives it to you.', next: 'abPrint3' },
+    abPrint3: { text: 'Tell Nanne the vault lock on the last page isn’t finished. They took the book back before I got to it. Forty years I’ve wondered what the rest of it looked like.', options: [
+      { text: 'Take the book.', effect: (g) => { g.give('cj_book', 1); g.setStage('cjPlans', 'back'); } },
+    ] },
     hi: {
       text: 'Abel Fyfe. Ledgers bound and rebound for the counting houses: the Corvo’s, the Bassa’s, the Council’s. I’ve had the inside of every ledger in Ambry on this bench, and I’ve never read a word of one.',
       options: [
