@@ -119,12 +119,28 @@ const ruysNodes: Record<string, DNode> = {
     text: 'I knew it. Guesswork. A girl with a sandglass against forty years of brass. Thank you. I’ll tell the partners, and they’ll have a word with the Bassa. Here, for your trouble.',
     options: [{ text: 'Glad to help.', effect: (g) => { g.setFlag(Q, 'lie'); g.addMarks(60); g.setStage(Q, 'done'); } }],
   },
+  // The Corvo Job's first setup (data/content/corvoJob.ts, cjKey): the shape of the tower key, in wax
+  ruKey1: { speaker: 'narrator', text: 'You ask Joos Ruys about the clock tower. His hand goes to the cord round his neck before he knows it has.', next: 'ruKey2' },
+  ruKey2: { text: 'The tower stair? It goes down into the counting house. The clerks’ way, for the winding. Nobody uses it but me, and nobody has the key but me. Why would anybody want to know that?', options: [
+    { text: 'You put the clock right because it was right. This is the same kind of thing.', cond: (g: GameApi) => g.flag(Q) === 'true', next: 'ruKeyLend' },
+    { text: 'No reason. Good day.', effect: (g) => g.setStage('cjKey', 'nico') },
+  ] },
+  ruKeyLend: { text: 'I don’t want to know what kind of thing. I’ll tell you what I do know. At the hour I go in to wind. I hang the key on the nail inside the door, and I take a long time on the stair, because I’m old and stairs are slow. That’s all.', next: 'ruKeyLend2' },
+  ruKeyLend2: { speaker: 'narrator', text: 'At the hour he goes in. The key is on the nail inside the door, just as he said. You press it into the wax, both sides, and hang it back. A long time later, his slow steps come down the stair.', options: [
+    { text: 'Take the wax to Nanne.', effect: (g) => { g.setFlag('cj:keyHow', 'lent'); g.setStage('cjKey', 'back'); } },
+  ] },
+  ruKeyWait: { text: 'Good day to you. Mind the hour.' },
   ruAfter: { text: (g: GameApi) => (g.flag(Q) === 'true'
     ? 'It strikes with the Bassa bell now. The partners haven’t sent for me. Sarti hasn’t spoken to me since. I don’t miss it.'
     : 'There goes the Bassa bell. Two minutes late, every hour, and nobody will tell her.') },
 };
 const ruys: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return !s ? 'ru1' : s === 'done' ? 'ruAfter' : s === 'back' ? 'ruBack1' : 'ruWait'; },
+  start: (g) => {
+    const k = at(g, 'cjKey');
+    if (k === 'ruys') return 'ruKey1';
+    if (k === 'nico') return 'ruKeyWait';
+    const s = at(g, Q); return !s ? 'ru1' : s === 'done' ? 'ruAfter' : s === 'back' ? 'ruBack1' : 'ruWait';
+  },
   nodes: ruysNodes,
 };
 
@@ -226,8 +242,16 @@ const battista: DialogueTree = {
   },
 };
 const nico: DialogueTree = {
-  start: () => 'hi',
+  start: (g) => (at(g, 'cjKey') === 'nico' ? 'nk1' : 'hi'),
   nodes: {
+    // The Corvo Job (data/content/corvoJob.ts, cjKey): a reason for Joos Ruys to run
+    nk1: { text: 'You want old Ruys looking the other way? Everybody knows the key’s round his neck. He takes his coat off to come in after me, though. Every time. He shouts, but he comes.', next: 'nk2' },
+    nk2: { text: 'The silver one by the column. Get it out for me, you’re tall enough, and I’ll fall in. Properly. With screaming.', options: [
+      { text: 'Fish out the silver coin for him.', next: 'nk3' },
+    ] },
+    nk3: { speaker: 'narrator', text: 'You lean over the rim and fish out the coin. Nico pockets it, climbs onto the rim, and goes in backwards with a shriek they hear on the Far Bank. Ruys is across the square before he stops screaming, coat thrown on the fountain steps. The key is in its pocket. You press it into the wax, both sides, and put it back.', options: [
+      { text: 'Take the wax to Nanne.', effect: (g) => { g.setFlag('cj:keyHow', 'took'); g.setStage('cjKey', 'back'); } },
+    ] },
     hi: {
       text: 'I wasn’t taking them. I was counting them. The sign says the coins belong to the city, and I’m the city, aren’t I? Some of me is. Don’t tell the watch.',
       options: [

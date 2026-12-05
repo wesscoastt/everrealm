@@ -69,7 +69,7 @@ const npcs: NpcDef[] = [
   { land: 'serra', id: 'fb_machteld', name: 'Machteld Pluis', title: 'Pasties', look: LOOK.machteld, schedule: stand(MACHTELD, [MACHTELD[0], MACHTELD[1] + 4]),
     barks: ['Drovers’ pasties! Hot!', 'Hot cider for the last mile!', 'Spice cake keeps a month!'] },
   { land: 'serra', id: 'fb_abel', name: 'Abel Fyfe', title: 'Bookbinder', look: LOOK.abel, schedule: stand(ABEL, [ABEL[0], ABEL[1] + 4], 26),
-    barks: ['Ledgers bound and rebound.', 'Mind the glue pot.', 'No work taken on the rest day.'] },
+    barks: ['Ledgers bound and rebound.', 'Mind the glue pot.', 'No work taken on the rest day.', 'Somebody’s taken the old drying loft at the tanyard and paid a year in advance. For a loft that smells like that.'] },
 ];
 
 // ---- The Dog at the Last Mile

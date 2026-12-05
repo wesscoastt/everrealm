@@ -3601,6 +3601,44 @@ function* planBody(): Generator<string, Plan> {
       s.props.push({ t: 'cog', x: MX + 1.6, y: H + 1, z: MZ + 0.5, ry: Math.PI / 2, r: 0.9 });
       s.props.push({ t: 'sign', x: X0 + 1.5, y: H, z: Z0 - 0.5, ry: Math.PI, text: 'The Tanyard\nHides in from the Beast Market, leather out to the whole city\nIf you can smell it, you have found it' });
       s.impostor.push({ x: (bx0 + bx1 + 1) / 2, y: H + 3, z: (bz0 + bz1 + 1) / 2, w: bx1 - bx0 + 1, h: 7, d: bz1 - bz0 + 1, color: '#8a8478' });
+      // The old drying loft at the yard's east end: slatted walls below where the hides hung to dry, a loft over them
+      // nobody has used since the new shed went up, and a stair up the outside. Nanne Corsini's safe house for the
+      // Corvo Job (docs/HEIST.md, data/content/corvoJob.ts): the counting house drawn in chalk, and the job's board.
+      {
+        const lx0 = X0 + 82, lx1 = X0 + 95, lz0 = Z0 + 7, lz1 = Z0 + 19, LF = H + 5; // LF: the loft floor
+        for (let z = lz0 - 1; z <= lz1 + 3; z++) for (let x = lx0 - 1; x <= lx1 + 1; x++) clearUp(x, z, H, LF + 10);
+        for (let z = lz0; z <= lz1; z++) for (let x = lx0; x <= lx1; x++) {
+          const wall = x === lx0 || x === lx1 || z === lz0 || z === lz1, corner = (x === lx0 || x === lx1) && (z === lz0 || z === lz1);
+          O.set(x, LF, z, wall ? B.DarkPlanks : B.Planks);
+          if (!wall) continue;
+          const post = corner || ((z === lz0 || z === lz1) && (x - lx0) % 4 === 0) || ((x === lx0 || x === lx1) && (z - lz0) % 4 === 0);
+          for (let y = H; y < LF; y++) {
+            let id: number = post ? B.OakLog : (y - H) % 2 === 0 ? B.Planks : B.Air; // slats, for the air
+            if (z === lz0 && (x === lx0 + 6 || x === lx0 + 7) && y < H + 3) id = B.Air; // the way in from the yard
+            O.set(x, y, z, id);
+          }
+          for (let st = 1; st <= 4; st++) {
+            let id: number = post || st === 4 ? B.DarkPlanks : B.Planks;
+            if (!post && st >= 2 && st <= 3 && ((x === lx1 && (z - lz0) % 4 === 2) || (z === lz0 && (x - lx0) % 4 === 2))) id = B.Glass;
+            if (z === lz1 && x === lx0 + 8 && st <= 3) id = B.Air; // the loft door, off the stair
+            O.set(x, LF + st, z, id);
+          }
+        }
+        // The stair: up the outside of the south wall, west to east, a block a step, to a landing at the loft door
+        for (let k = 0; k < 6; k++) for (const z of [lz1 + 1, lz1 + 2]) for (let y = H - 1; y <= H + k; y++) O.set(lx0 + 1 + k, y, z, y === H + k ? B.Planks : B.StoneBrick);
+        for (let x = lx0 + 7; x <= lx0 + 9; x++) for (const z of [lz1 + 1, lz1 + 2]) for (let y = H - 1; y <= LF; y++) O.set(x, y, z, y === LF ? B.Planks : B.OakLog);
+        s.props.push(
+          { t: 'roof', x: (lx0 + lx1 + 1) / 2, y: LF + 5, z: (lz0 + lz1 + 1) / 2, len: lx1 - lx0 + 3, span: lz1 - lz0 + 3, ry: 0, mat: 'slate' },
+          { t: 'notice', x: lx0 + 6.5, y: LF + 1, z: lz0 + 1.6, ry: 0 },
+          { t: 'sign', x: lx0 + 9.5, y: LF + 1, z: lz0 + 1.5, ry: 0, text: 'THE COUNTING HOUSE\nThe key. The plans. The rota. The cloth. The boat.\nNothing written here leaves this room' },
+          { t: 'furn', item: 'table', x: lx0 + 6.5, y: LF + 1, z: lz0 + 6.5, ry: 0 },
+          { t: 'furn', item: 'stool', x: lx0 + 5.5, y: LF + 1, z: lz0 + 6.5, ry: Math.PI / 2 }, { t: 'furn', item: 'stool', x: lx0 + 7.5, y: LF + 1, z: lz0 + 6.5, ry: -Math.PI / 2 },
+          { t: 'crate', x: lx1 - 1.5, y: LF + 1, z: lz1 - 1.5 }, { t: 'crate', x: lx1 - 1.5, y: LF + 2, z: lz1 - 1.5 }, { t: 'barrel', x: lx1 - 2.5, y: LF + 1, z: lz1 - 1.5 },
+          { t: 'glow', x: lx0 + 6.5, y: LF + 3, z: lz0 + 5.5, r: 3, color: '#ffc070' },
+        );
+        for (let x = lx0 + 3; x < lx1 - 1; x += 4) s.props.push({ t: 'hideFrame', x: x + 0.5, y: H, z: (lz0 + lz1 + 1) / 2, ry: 0 });
+        s.impostor.push({ x: (lx0 + lx1 + 1) / 2, y: H + 5, z: (lz0 + lz1 + 1) / 2, w: lx1 - lx0 + 1, h: 10, d: lz1 - lz0 + 1, color: '#7a6a58' });
+      }
     }
 
     // ---- The timber yard past the New Bridge's foot: the logs come down the river and are hauled out by the crane,
