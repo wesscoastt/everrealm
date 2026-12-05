@@ -169,8 +169,21 @@ const ewout: DialogueTree = {
   },
 };
 const pim: DialogueTree = {
-  start: () => 'hi',
+  start: (g) => (at(g, 'cjCloth') === 'gown' ? 'pm1' : 'hi'),
   nodes: {
+    // The Corvo Job (data/content/corvoJob.ts, cjCloth): a clerk's gown off the pegs
+    pm1: { speaker: 'narrator', text: 'The counting house has shut, and the Corvo’s clerks have come down the Hill to the Great Bath. Their black gowns hang in a row on the pegs along the loggia, brass crows on every shoulder. Pim sits under them on a stack of towels.', next: 'pm2' },
+    pm2: { text: 'Those? The Corvo’s. I mind them. They give me a penny each, and if one goes missing they’ll have the skin off me. Why?', options: [
+      { text: 'I need one for an hour. It’ll be back before they’re out of the water. (10 marks)', cond: (g: GameApi) => g.marks >= 10, next: 'pmLend' },
+      { text: 'Fetch me a warm towel from the winter bath, would you?', next: 'pmTake',
+        moral: { id: 'cjCloth:took', a: -2, tr: { deception: 2 }, npc: { ba_pim: -5 } } },
+    ] },
+    pmLend: { text: 'Ten marks? For an hour? Take Master Sarti’s. He always stays in longest, he says it’s good for his chest. If you’re not back by the bell, I never saw you.', options: [
+      { text: 'Take the gown to Ploeg.', effect: (g) => { g.addMarks(-10); g.setFlag('cj:clothHow', 'lent'); g.setStage('cjCloth', 'cut'); } },
+    ] },
+    pmTake: { speaker: 'narrator', text: 'Pim runs off to the winter bath. You take the gown from the end peg, the one with the best brass, and walk away with it under your arm. Somebody will walk home in a towel tonight. Later you hear it was Lapo Sarti, the chief clerk.', options: [
+      { text: 'Take the gown to Ploeg.', effect: (g) => { g.setFlag('cj:clothHow', 'took'); g.setStage('cjCloth', 'cut'); } },
+    ] },
     hi: {
       text: 'Towel? A penny, or a warm one from the winter bath for two. I’m Pim. I can swim the whole pool underwater. Nearly. Not in the morning. It’s too hot in the morning.',
       options: [

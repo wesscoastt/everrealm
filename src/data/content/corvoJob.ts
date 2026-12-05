@@ -29,12 +29,19 @@ import { AX, AZ } from '../../world/ambry';
 //   of the second watch, keeps the rota in his hat. 'stam' get it by cards (20 marks), by drink (30 marks, and
 //   take it from his hat while he sleeps), or by kindness (pay the 45 marks the Corvo are naming him for at the
 //   cross; he gives it, and the run can read 'cj:rotaHow' 'kind': he'll be on the door that night). 'back' to Nanne.
-// The other two jobs follow (docs/HEIST.md, build order 2).
+//   cjCloth, "Four Gowns": four Corvo clerks' gowns, cut by Cornelis Ploeg, who cuts the Corvo's own every year
+//   (ambryWeavers.ts). 'ploeg' ask him; his price follows "Three Ells Short": nothing if you kept his looms going
+//   ('quiet'), 60 marks if you had his seal struck ('named'), 120 if you never met. 'gown' the Corvo changed the
+//   pattern in the spring, so he needs a gown to copy: the clerks bathe after the counting house shuts and leave
+//   their gowns on Pim's pegs at the Baths (ambryBaths.ts): hire one for an hour, or take Lapo Sarti's off the peg.
+//   'cut' back to Ploeg. 'back' to Nanne.
+// The last job, the boat, follows (docs/HEIST.md, build order 2).
 
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
 const PLANS = 'cjPlans';
 const ROTA = 'cjRota';
+const CLOTH = 'cjCloth';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
 // ---- Where she stands: in the loft, in front of the board (the loft floor stands at 35)
@@ -56,7 +63,7 @@ const npcs: NpcDef[] = [
 ];
 
 /** The setup jobs that can be done now (the rest are still being arranged). */
-const LIVE = ['cj:key', 'cj:plans', 'cj:rota'];
+const LIVE = ['cj:key', 'cj:plans', 'cj:rota', 'cj:cloth'];
 /** What the board says of each setup job. */
 const BOARD: [string, string, string][] = [
   ['cj:key', 'The key', 'the clock tower stair'],
@@ -86,7 +93,10 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'Tell me about the rota.', cond: (g: GameApi) => !at(g, ROTA), next: 'rt1' },
     { text: 'About the rota.', cond: (g: GameApi) => at(g, ROTA) === 'stam', next: 'rtWait' },
     { text: 'I have the rota.', cond: (g: GameApi) => at(g, ROTA) === 'back', next: 'rtBack' },
-    { text: 'What about the others?', next: 'others' },
+    { text: 'Tell me about the cloth.', cond: (g: GameApi) => !at(g, CLOTH), next: 'cl1' },
+    { text: 'About the gowns.', cond: (g: GameApi) => ['ploeg', 'gown', 'cut'].includes(at(g, CLOTH) ?? ''), next: 'clWait' },
+    { text: 'I have the gowns.', cond: (g: GameApi) => at(g, CLOTH) === 'back', next: 'clBack' },
+    { text: 'What about the boat?', next: 'others' },
     { text: 'Good day.' },
   ] },
   key1: { text: 'The clock tower on the Piazza has a stair inside it that goes down into the counting house, the clerks’ way up to wind the clock. One key. Master Joos Ruys wears it on a cord round his neck and has done for forty years.', next: 'key2' },
@@ -100,7 +110,22 @@ const nanneNodes: Record<string, DNode> = {
   keyBack2: { text: 'I’ll have it cut tonight, by someone who doesn’t ask. That’s the way in, if we go in quietly. The rest of the board is coming. Come back when there’s more chalk on it.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_wax', 1); g.setFlag('cj:key', 1); g.addMarks(40); g.setStage(KEY, 'done'); } },
   ] },
-  others: { text: 'The cloth and the boat each need somebody I’m still talking to. When they’re ready, they go on the board.' },
+  others: { text: 'The boat needs somebody I’m still talking to. When it’s ready, it goes on the board.' },
+  cl1: { text: 'Every clerk in the counting house wears the Corvo black: a long gown cut to their pattern, with a brass crow on the breast. A man in that gown can walk past any guard in the building, because guards don’t look at clerks. Nobody does.', next: 'cl2' },
+  cl2: { text: 'Four of them. Cornelis Ploeg cuts the Corvo’s gowns every year, at his stall in the Cloth Hall on Loom Street. Whether he’ll cut four more for us depends on what he thinks of you.', options: [
+    { text: 'I’ll talk to Ploeg.', effect: (g) => g.setStage(CLOTH, 'ploeg') },
+    { text: 'Later.' },
+  ] },
+  clWait: { text: (g: GameApi) => {
+    const s = at(g, CLOTH);
+    if (s === 'ploeg') return 'Cornelis Ploeg, at his stall in the Cloth Hall arcade, on Loom Street.';
+    if (s === 'gown') return 'The clerks bathe at the Great Bath when the counting house shuts, and their gowns hang on pegs on the loggia. The towel boy minds them.';
+    return 'You have a gown? Then Ploeg has some cutting to do.';
+  } },
+  clBack: { speaker: 'narrator', text: 'Nanne holds one of the gowns up against herself, turns the brass crow to the light, and for a moment looks twenty-two years younger and very angry.', next: 'clBack2' },
+  clBack2: { text: 'Right to the stitch. The night clerk sits at the foot of the vault stair and looks up when anyone passes, and he’ll see four clerks working late. He’ll grumble about it. Then he’ll go back to his book. That’s a fight we don’t have.', options: [
+    { text: 'Good.', effect: (g) => { g.take('cj_gowns', 1); g.setFlag('cj:cloth', 1); g.addMarks(40); g.setStage(CLOTH, 'done'); } },
+  ] },
   rt1: { text: 'The night guard change at the second bell, and the rota says who walks the counting floor and when. It changes every month. Every sergeant keeps the month’s copy in his hat, because the Corvo fine any man who loses one.', next: 'rt2' },
   rt2: { text: 'On their night off they drink at the Last Mile, because nobody from the Hill will see them there. Gerolf Stam, sergeant of the second watch. He’s not a bad man. He plays cards badly and drinks well. Get the rota out of his hat, however you like.', options: [
     { text: 'I’ll find him.', effect: (g) => g.setStage(ROTA, 'stam') },
@@ -220,6 +245,21 @@ const quests: Record<string, QuestDef> = {
     marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'abel' || s === 'print' ? { fb_abel: '?' } : s === 'supper' ? { fb_marjolein: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
     walk: { cast: ['cj_nanne', 'fb_abel', 'fb_marjolein'], from: { quests: { [PLAN]: 'done', fbDog: 'done' } } },
   },
+  [CLOTH]: {
+    id: CLOTH, name: 'Four Gowns', region: 'hill', depth: 'quest',
+    notes: (g, s) => {
+      if (s === 'ploeg') return 'Nanne Corsini needs four Corvo clerks’ gowns. Cornelis Ploeg cuts the Corvo’s own every year, at his stall in the Cloth Hall on Loom Street.';
+      if (s === 'gown') return 'Cornelis Ploeg needs a Corvo clerk’s gown to copy. The clerks bathe at the Great Bath when the counting house shuts and leave their gowns on the pegs on the loggia. Pim, the towel boy, minds them.';
+      if (s === 'cut') return 'I have a Corvo clerk’s gown. I should take it to Cornelis Ploeg at the Cloth Hall.';
+      if (s === 'back') return 'I have four Corvo clerks’ gowns. I should take them to Nanne Corsini at the loft.';
+      return g.flag('cj:clothHow') === 'took' ? 'Lapo Sarti walked home from the Baths in a towel, and Nanne has four clerks’ gowns.' : 'Pim hired me a gown for an hour, and Nanne has four clerks’ gowns.';
+    },
+    objectives: (_g, s) => (s === 'ploeg' || s === 'cut' ? [{ text: s === 'ploeg' ? 'Ask Cornelis Ploeg about the gowns' : 'Take the gown to Cornelis Ploeg', marker: 'we_ploeg' }]
+      : s === 'gown' ? [{ text: 'Get a clerk’s gown at the Great Bath', marker: 'ba_pim' }]
+        : s === 'back' ? [{ text: 'Take the gowns to Nanne Corsini', marker: 'cj_nanne' }] : []),
+    marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'ploeg' || s === 'cut' ? { we_ploeg: '?' } : s === 'gown' ? { ba_pim: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
+    walk: { cast: ['cj_nanne', 'we_ploeg', 'ba_pim'], from: { quests: { [PLAN]: 'done', weShort: 'done' }, flags: { weShort: 'quiet' } } },
+  },
   [ROTA]: {
     id: ROTA, name: 'The Night Rota', region: 'hill', depth: 'quest',
     notes: (g, s) => {
@@ -242,6 +282,8 @@ export const CORVO_JOB_CONTENT: RegionContent = {
   items: [
     { id: 'cj_wax', name: 'A cake of wax', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bread', a: '#e8d070', b: '#c8a840' },
       desc: 'Beeswax in a tin, softened by the warmth of your hand. Press a key into it, both sides, and a locksmith who doesn’t ask questions can do the rest.' },
+    { id: 'cj_gowns', name: 'Four clerks’ gowns', kind: 'quest', rarity: 'rare', stack: false, value: 0, icon: { shape: 'pelt', a: '#1e1e22', b: '#b8902a' },
+      desc: 'Four long gowns of black kersey, cut to the Corvo’s new pattern, each with a brass crow on the shoulder. Folded, they fit in one bundle. Worn, they let you walk past a guard who doesn’t look at clerks.' },
     { id: 'cj_rota', name: 'The night rota', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#e8dcc0', b: '#2a2a3a' },
       desc: 'A square of paper, folded small enough for a hatband: who walks the Corvo counting floor, where and when, every night this month. The change of the watch is at the second bell.' },
     { id: 'cj_book', name: 'The builders’ book, copied', kind: 'quest', rarity: 'rare', stack: false, value: 0, icon: { shape: 'book', a: '#5a4a3a', b: '#c8b890' },

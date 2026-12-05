@@ -146,7 +146,26 @@ const dolf: DialogueTree = {
   nodes: dolfNodes,
 };
 
+/** What Ploeg asks for four Corvo gowns (the Corvo Job, cjCloth), after "Three Ells Short". */
+const gownPrice = (g: GameApi) => (g.flag(Q) === 'quiet' ? 0 : g.flag(Q) === 'named' ? 60 : 120);
 const ploegNodes: Record<string, DNode> = {
+  // The Corvo Job (data/content/corvoJob.ts, cjCloth): four clerks' gowns
+  pg1: { text: (g: GameApi) => {
+    const f = g.flag(Q);
+    if (f === 'quiet') return 'Four Corvo gowns. I cut forty for them every spring, and they still own my house. You kept my looms going when you didn’t have to. I won’t ask what they’re for, and I won’t charge you.';
+    if (f === 'named') return 'Four Corvo gowns. You had my seal struck, and the Corvo took my house anyway, so I find I don’t mind which of you I hurt. Sixty marks. I need it more than I need to like you.';
+    return 'Four Corvo gowns. I cut forty for them every spring. If they ever learn I cut four more, I lose the contract and whatever they leave of me. A hundred and twenty marks.';
+  }, next: 'pg2' },
+  pg2: { text: 'There’s a snag. They changed the pattern this spring: new sleeves, and the crow moved up to the shoulder. They sent their own tailor and kept the pattern. I haven’t had one of the new gowns in my hands. Bring me one for an hour and I’ll copy it.', options: [
+    { text: 'I’ll find a gown.', effect: (g) => g.setStage('cjCloth', 'gown') },
+  ] },
+  pgWait: { text: 'One of the new gowns, for an hour. The clerks don’t take them off at the counting house. They do at the Baths.' },
+  pgCut1: { speaker: 'narrator', text: 'Ploeg spreads the gown on his cutting table, takes it apart with his eyes, and chalks four more on a bolt of black kersey before you have finished your wine. By the time the lamps are lit, four gowns hang from his rail, the brass crows on their shoulders.', next: 'pgCut2' },
+  pgCut2: { text: (g: GameApi) => (gownPrice(g) ? `There. ${gownPrice(g)} marks, as agreed. Take them out the back way.` : 'There. Take them out the back way. And we never spoke about it.'), options: [
+    { text: 'Take the gowns.', cond: (g: GameApi) => gownPrice(g) === 0, effect: (g) => { g.give('cj_gowns', 1); g.setStage('cjCloth', 'back'); } },
+    { text: 'Pay him and take the gowns.', cond: (g: GameApi) => gownPrice(g) > 0 && g.marks >= gownPrice(g), effect: (g) => { g.addMarks(-gownPrice(g)); g.give('cj_gowns', 1); g.setStage('cjCloth', 'back'); } },
+    { text: 'I’ll come back with the money.', cond: (g: GameApi) => gownPrice(g) > g.marks },
+  ] },
   cp1: { speaker: 'narrator', text: 'Cornelis Ploeg is a soft-spoken, well-dressed man behind a stall of bolts in every colour the Dyers make. He hears all of it, nodding, and pours you a cup of wine from a jug under the counter before you’ve finished.', next: 'cp2' },
   cp2: { text: 'Dolf. He’s paid to sleep, not to talk. Yes. My man, my winch, my idea, and nobody else’s. Not Aletta’s. She weaves the truest cloth on the street.', next: 'cp3' },
   cp3: { text: 'In the spring the Corvo called in four hundred marks I owe them, by midsummer. Fifty looms work for me, and I see no money until the Callis buyers pay. Three ells a bolt, two hundred bolts. That’s the four hundred. I was going to stop when it was paid.', next: 'cp4' },
@@ -167,7 +186,11 @@ const ploegNodes: Record<string, DNode> = {
   cpHi: { text: 'Cornelis Ploeg, clothier. Broadcloth, kersey, say, every bolt of it sealed. Feel that. Go on.' },
 };
 const ploeg: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'ploeg' ? 'cp1' : s === 'done' || s === 'back' ? 'cpAfter' : 'cpHi'; },
+  start: (g) => {
+    const s = at(g, Q), c = at(g, 'cjCloth');
+    if (s !== 'ploeg' && s !== 'back' && (c === 'ploeg' || c === 'gown' || c === 'cut')) return c === 'ploeg' ? 'pg1' : c === 'gown' ? 'pgWait' : 'pgCut1';
+    return s === 'ploeg' ? 'cp1' : s === 'done' || s === 'back' ? 'cpAfter' : 'cpHi';
+  },
   nodes: ploegNodes,
 };
 
