@@ -3336,9 +3336,9 @@ function* planBody(): Generator<string, Plan> {
     // ---- The vat houses, one to a dye
     const HOUSES = [
       { x0: AX - 250, x1: AX - 227, dyes: ['#22336e', '#2e4f9a', '#5a78b8', '#1c2a5a'], text: 'The Woad House\nBlues, from sky to nearly black\nYes, it smells. Everyone knows it smells' },
-      { x0: AX - 206, x1: AX - 183, dyes: ['#a8302a', '#c8564a', '#7a2028', '#b8402e'], text: 'Ruddle and Daughters, Madder Dyers\nReds for the Corvo, reds for the Church\nReds for you, if you have the money' },
+      { x0: AX - 206, x1: AX - 183, dyes: ['#a8302a', '#c8564a', '#7a2028', '#b8402e'], text: 'Garance and Daughters, Madder Dyers\nReds for the Corvo, reds for the Church\nReds for you, if you have the money' },
       { x0: AX - 160, x1: AX - 137, dyes: ['#d0b028', '#c89a20', '#e0c850', '#4a7a3a'], text: 'The Weld House\nYellows, and greens with the woad house’s help\nThe two of them have not spoken since spring' },
-      { x0: AX - 112, x1: AX - 89, dyes: ['#6a3a6a', '#2a2a2e', '#a8302a', '#4a2a4a'], text: 'Moll, Dyer in Grain\nScarlet, purple and black\nFor those who can pay, and wait' },
+      { x0: AX - 112, x1: AX - 89, dyes: ['#6a3a6a', '#2a2a2e', '#a8302a', '#4a2a4a'], text: 'Ilke Verlaan, Dyer in Grain\nScarlet, purple and black\nFor those who can pay, and wait' },
     ];
     for (const [hi, hs] of HOUSES.entries()) {
       const { x0, x1 } = hs, xc = Math.floor((x0 + x1) / 2), HF = groundY(xc);
