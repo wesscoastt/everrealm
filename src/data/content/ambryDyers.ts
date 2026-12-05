@@ -34,7 +34,7 @@ const food = (id: string, name: string, value: number, heal: number, shape: 'bre
 const items: ItemDef[] = [
   food('dy_eelpie', 'Eel pie', 7, 24, 'bread', '#c8904a', 'Eel off the bank walk, stewed with parsley and baked in a pie. Femke Raes won’t tell you what colour the eels were when they came out of the river, and it’s best not to ask.', '#6a7a3a'),
   food('dy_eel', 'Smoked eel', 6, 20, 'cooked', '#6a4a2a', 'A length of eel smoked over oak in Femke’s back yard, gold-brown and oily. Eaten cold with bread.', '#c8a050'),
-  food('dy_bun', 'Saffron bun', 3, 12, 'bread', '#e8b830', 'A soft yellow bun with currants in it. The only yellow on Madder Lane that doesn’t come off on your hands.', '#5a2a1e'),
+  food('dy_bun', 'Marigold bun', 3, 12, 'bread', '#e8b830', 'A soft bun with currants in it, coloured yellow with marigold petals, because saffron costs more than the baker. The only yellow on Madder Lane that doesn’t come off on your hands.', '#5a2a1e'),
   { id: 'dy_swan_dye', name: 'Swan green dye', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'gel', a: '#3a7a4a' },
     desc: 'The green of the river on the Thursday it ran green, and of every swan between Madder Lane and the sea. Woad first, then weld, and both houses’ hands on it.', dye: { color: '#3a7a4a', name: 'Swan green' },
     stats: 'Use it to add this colour to your wardrobe for good: every cloth, trim, cloak and hat swatch in Change look.' },
@@ -68,7 +68,7 @@ const npcs: NpcDef[] = [
   { land: 'serra', id: 'dy_ilke', name: 'Ilke Verlaan', title: 'Dyer in grain', look: LOOK.ilke, schedule: stand(ILKE, [ILKE[0], ILKE[1] - 4], 25),
     barks: ['Scarlet takes forty days.', 'For those who can pay, and wait.', 'Don’t touch. That vat is worth your house.'] },
   { land: 'serra', id: 'dy_femke', name: 'Femke Raes', title: 'Eel pies', look: LOOK.femke, schedule: stand(FEMKE, [FEMKE[0], FEMKE[1] + 4]),
-    barks: ['Eel pie! Hot eel pie!', 'Saffron buns, the yellow that stays put!', 'Smoked eel, fresh this morning!'] },
+    barks: ['Eel pie! Hot eel pie!', 'Marigold buns, the yellow that stays put!', 'Smoked eel, fresh this morning!'] },
   { land: 'serra', id: 'dy_tibbe', name: 'Tibbe', title: 'Brecht’s boy', look: LOOK.tibbe, schedule: stand(TIBBE, [TIBBE[0], TIBBE[1] + 4]),
     barks: ['Don’t quack.', 'My hands are blue for good. Mum says.', 'Blue Mondays and Thursdays.'] },
 ];
@@ -139,7 +139,7 @@ const woutNodes: Record<string, DNode> = {
     { text: 'Go back to Wendela.', effect: (g) => { g.setFlag(Q, 'public'); g.setStage(Q, 'back'); } },
   ] },
   wvAfter: { text: (g: GameApi) => (g.flag(Q) === 'public'
-    ? 'No yellow days for a year, by order of the Council. Thursdays, by Brecht. I don’t know what to do about Brecht. I keep sending her saffron buns.'
+    ? 'No yellow days for a year, by order of the Council. Thursdays, by Brecht. I don’t know what to do about Brecht. I keep sending her marigold buns.'
     : 'Brecht has her fifty. We nod in the lane. There’s green on the poles. Don’t ask me any more.') },
   wvHi: { text: 'Wout Verhulst. Yellows, and greens when the Woad House is speaking to us. Which it isn’t.' },
 };
@@ -166,10 +166,10 @@ const femke: DialogueTree = {
   start: () => 'hi',
   nodes: {
     hi: {
-      text: 'Femke Raes. Eel pie, smoked eel, saffron buns. The eels are off the bank walk. Don’t ask what colour they were.',
+      text: 'Femke Raes. Eel pie, smoked eel, marigold buns. The eels are off the bank walk. Don’t ask what colour they were.',
       options: [
         { text: 'What do you sell?', effect: (g) => g.openShop('dy_femke') },
-        { text: 'Why saffron buns?', next: 'buns' },
+        { text: 'Why marigold buns?', next: 'buns' },
         { text: 'Good day.' },
       ],
     },
@@ -183,7 +183,7 @@ const tibbe: DialogueTree = {
   nodes: {
     hi: { text: (g: GameApi) => {
       const f = g.flag(Q);
-      if (f === 'public') return 'Nobody quacks at me any more. The crier said it was Wout. Wout gave me a saffron bun. I’m going to be a dyer. Blue. Obviously.';
+      if (f === 'public') return 'Nobody quacks at me any more. The crier said it was Wout. Wout gave me a marigold bun. I’m going to be a dyer. Blue. Obviously.';
       if (f === 'private') return 'Mum says to stop telling people about the swans. She says it’s sorted. Somebody still quacked at me yesterday.';
       return 'I’m Tibbe. Don’t quack. Everybody quacks. It wasn’t Mum. It wasn’t.';
     } },
