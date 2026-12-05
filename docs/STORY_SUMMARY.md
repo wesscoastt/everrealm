@@ -82,9 +82,10 @@ the end of every act.
 Each loss is set up an act or more before it lands, and none happens only to make you sad.
 - Ursel Hale, Wenna's aunt, holds a postern alone and dies.
 - The Old Tower of Callis falls.
-- In that fall you can reach Wenna at the lift's brake or Tam on the counting floor's stair, not both. The
-  people in the half you didn't reach die. The companion you didn't reach lives, badly hurt, and is out of your
-  party until Act VIII. There is a third way, if you've earned their trust, and it costs something else instead.
+- In that fall you can reach Wenna at the brake or Tam on the stair, not both. Go to the brake and eleven clerks
+  die on the landing; go up the stair and Marta Vidal dies at the brake. The companion you didn't reach lives, badly
+  hurt, and is out of your party until the Sixth Camp. There is a third way, if you've earned their trust, and it
+  costs something else instead.
 - No companion ever dies (owner, 2026-12-05). Only the story's other people do.
 - Rhosyn Tarrant, the Charter's Speaker and your guide, turns out to have signed the papers behind the disaster.
 - Joan Harrowgate dies.

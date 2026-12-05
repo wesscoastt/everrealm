@@ -10,12 +10,15 @@ import { COMPANIONS } from '../companions';
 //
 //   L     The Old Tower Falls (storyTowerFalls): the brake in the core slips, the counting floor's stair is
 //         jammed with clerks, and you can only be in one place. With Wenna and Tam both beside you, one of
-//         them dies, unless both trust you completely and their own stories are done: then the brass-bound
-//         last volume of Pryce's book goes into the brake drum as a wedge, and the book is lost. With one
-//         of them: them, or the clerks. With neither: Marta Vidal holds the brake. Flag towerFall =
-//         'wenna' (Wenna died at the brake) | 'tam' (Tam died on the stair) | 'book' (the book was lost) |
-//         'clerks' (eleven clerks died; your companion lived) | 'companion' (your companion died; the
-//         clerks lived) | 'marta'. A companion who dies stays dead (comp:<id>:dead).
+//         them you can't reach, unless both trust you completely and their own stories are done: then the
+//         brass-bound last volume of Pryce's book goes into the brake drum as a wedge, and the book is lost.
+//         Companions never die (owner 2026-12-05: "no perma companion death, only characters in the
+//         storylines"): the one you don't reach is hurt (comp:<id>:hurt, out of the party till the Sixth Camp),
+//         and the people in their half pay for it. Flag towerFall = 'wenna' (you went up the stair: the clerks
+//         lived, Marta Vidal died at the brake beside Wenna, Wenna hurt) | 'tam' (you went to the brake: the
+//         eleven clerks died on the landing, Tam hurt) | 'book' (the book was lost) | 'clerks' (eleven clerks
+//         died; your companion was fine) | 'companion' (the clerks lived; Marta died at the brake beside your
+//         companion, who was hurt) | 'marta' (Marta held it alone and died).
 //   LI    What the Charter Owes Callis (storySittingCallis): the Charter's first sitting abroad. Flags
 //         rhosynFate = 'resign' | 'finish' (she stays to settle the debt with Callis, then goes); speaker =
 //         'nessa' | 'sela' | 'rhosyn'.
@@ -25,7 +28,7 @@ import { COMPANIONS } from '../companions';
 //         Staged (OWED 4o: every act ends on something you see happen): as you come up to the lookout, Delia
 //         has brought Pau Ferrer, the harbourmaster, up from the quay. He shows you the cloud that has sat over
 //         Ambry for a week, and tells how Joan tried to buy a boat south at noon and nobody would sell. Then
-//         he tells you who the bay flew its flags at half for (towerFall, and which companion died).
+//         he tells you who the bay flew its flags at half for (towerFall).
 
 const FALL = 'storyTowerFalls', SIT = 'storySittingCallis', DELIA = 'storyDeliaReads', CAMP = 'storyCamp6';
 const ACT = 'The Tall City';
@@ -39,14 +42,15 @@ const R = (g: GameApi, id: string) => Number(g.flag(`comp:${id}:rapport`) ?? 0);
 const thirdWay = (g: GameApi) => alive(g, 'wenna') && alive(g, 'tam') && R(g, 'wenna') >= 60 && R(g, 'tam') >= 60
   && Number(g.flag('comp:wenna:part') ?? 0) >= 3 && Number(g.flag('comp:tam:part') ?? 0) >= 3 && g.has('pryce_book');
 
-/** A companion dies, and stays dead: gone from your side, from their home, and from every camp after. */
-function dies(g: GameApi, id: 'wenna' | 'tam'): void {
+/** A companion hurt in the fall: off your side and out of the party till the Sixth Camp, where they come to the fire anyway. */
+function hurt(g: GameApi, id: string): void {
   if (g.compActive() === id) g.compDismiss();
-  g.setFlag(`comp:${id}:dead`, 1);
-  g.setFlag(`comp:${id}:gone`, 1);
-  // (and the lament plays: "For Those Who Didn't Come Home")
+  g.setFlag(`comp:${id}:hurt`, 1);
+  // (and the lament plays, for the ones who didn't come home: "For Those Who Didn't Come Home")
   g.storyTheme('lament', 240);
 }
+/** Whichever of the two came with you alone (the one-companion fall). */
+const theOne = (g: GameApi) => (alive(g, 'wenna') ? 'wenna' : 'tam');
 
 // ================================================================ L. THE OLD TOWER FALLS
 
@@ -67,19 +71,19 @@ const fallNodes: Record<string, DNode> = {
   },
   // Both of them
   tf_b1: { speaker: 'narrator', text: 'Wenna throws her weight on the lever. Tam is up the stair three at a time. The drum stops shrieking and starts to groan. Somewhere above, the first clerks come down past you with their arms full.', next: 'tf_b2' },
-  tf_b2: { speaker: 'narrator', text: 'Then two things at once. The lever jumps in Wenna\'s hands and lifts her off her feet, and she hangs on to it. And up on the eighth landing the stair cracks across, and Tam is above the crack with the last clerk on his back.', next: 'tf_b3' },
+  tf_b2: { speaker: 'narrator', text: 'Then two things at once. The lever jumps in Wenna\'s hands and lifts her off her feet, and she hangs on to it. And up on the eighth landing the stair cracks across, with Tam and the last eleven clerks above it.', next: 'tf_b3' },
   tf_b3: {
-    as: 'wenna', text: 'I\'ve got it. I\'ve got it. Go to him.',
+    as: 'wenna', text: 'I\'ve got it. I\'ve got it. Go to them.',
     options: [
       { text: '(Run to the lever) Wenna, I\'m here. Hold on.', next: 'tf_b_wenna' },
       { text: '(Run up the stair) Tam! Throw me the clerk!', next: 'tf_b_tam' },
       { text: '(Wedge the brake drum with Pryce\'s book) Both of you, let go!', cond: thirdWay, next: 'tf_b_book' },
     ],
   },
-  tf_b_wenna: { speaker: 'narrator', text: 'You put your weight beside hers, and the lever comes down, and holds. Above you, the eighth landing goes. You hear Tam shout something, the way he always does, as if it were a joke. Then the stair comes down through the core in a long roar of stone and timber, and the clerk he was carrying lands in a heap of ledgers at your feet, alive.', next: 'tf_b_wenna2' },
-  tf_b_wenna2: { speaker: 'narrator', text: 'They dig him out at dawn. He has a card in his hand, the queen of cups. Nobody knows where he was keeping it.', effect: (g) => { dies(g, 'tam'); g.setFlag('towerFall', 'tam'); g.setStage(FALL, 'done'); } },
-  tf_b_tam: { speaker: 'narrator', text: 'You are on the eighth landing as it goes, and Tam swings the clerk across the gap into your arms and jumps after, and you both land on stone that holds. Below you the drum gives a shriek like a living thing. The lever goes up, and Wenna doesn\'t let go of it.', next: 'tf_b_tam2' },
-  tf_b_tam2: { speaker: 'narrator', text: 'The counterweight comes down the core and the tower settles back onto its keys with a sound the whole city hears. When you get down, the lever is in its place and the brake is holding, and Wenna is holding it still.', effect: (g) => { dies(g, 'wenna'); g.setFlag('towerFall', 'wenna'); g.setStage(FALL, 'done'); } },
+  tf_b_wenna: { speaker: 'narrator', text: 'You put your weight beside hers, and the lever comes down, and holds. Above you, the eighth landing goes. You hear Tam shout something, the way he always does, as if it were a joke. Then the stair comes down through the core in a long roar of stone and timber, with the clerks on it.', next: 'tf_b_wenna2' },
+  tf_b_wenna2: { speaker: 'narrator', text: 'They dig all night. The clerks come out one at a time, under sheets. Tam comes out at dawn, alive, with both legs broken and a card in his hand, the queen of cups. Nobody knows where he was keeping it. He tells the surgeon he can feel his toes, and asks her to count them for him anyway.', effect: (g) => { hurt(g, 'tam'); g.setFlag('towerFall', 'tam'); g.setStage(FALL, 'done'); } },
+  tf_b_tam: { speaker: 'narrator', text: 'You are on the eighth landing as it goes. Tam hands the clerks across the gap to you one at a time, the last of them on his back, and jumps after, and you all land on stone that holds. Below you the drum gives a shriek like a living thing, and the lever goes up with Wenna hanging on to it. Marta Vidal comes running into the core and throws herself on the lever beside her.', next: 'tf_b_tam2' },
+  tf_b_tam2: { speaker: 'narrator', text: 'The counterweight comes down the core and the tower settles back onto its keys with a sound the whole city hears. When you get down, the brake is holding. Marta is under the lever\'s arm, and doesn\'t get up. Wenna is beside her with her ribs stove in, still holding on, and won\'t let go until you open her hands for her.', effect: (g) => { hurt(g, 'wenna'); g.setFlag('martaDead', 1); g.setFlag('towerFall', 'wenna'); g.setStage(FALL, 'done'); } },
   tf_b_book: { speaker: 'narrator', text: 'Pryce\'s last volume has brass at its corners. You jam it edge-on into the brake drum between two teeth, and the drum bites it, and stops. Wenna falls off the lever. Tam comes down the last flight with the clerk on his back as the eighth landing goes behind him.', next: 'tf_b_book2' },
   tf_b_book2: { speaker: 'narrator', text: 'In the morning they pull the book out of the drum in pieces. Every line Pryce ever signed for Harrowgate, chewed to pulp. Whatever you were going to hold over Hilda, you held a tower up with instead.', effect: (g) => { g.take('pryce_book'); g.setFlag('bookLost', 1); g.setFlag('towerFall', 'book'); g.compRapport('wenna', 10); g.compRapport('tam', 10); g.setStage(FALL, 'done'); } },
   // One of them
@@ -92,7 +96,7 @@ const fallNodes: Record<string, DNode> = {
     ],
   },
   tf_o_comp: { speaker: 'narrator', text: 'You reach the lever together and bring it down. Above you the eighth landing goes with the eleven clerks on it, and their ledgers come down the core after them like snow.', effect: (g) => { g.setFlag('towerFall', 'clerks'); g.setStage(FALL, 'done'); } },
-  tf_o_clerks: { speaker: 'narrator', text: 'You get them across one at a time, the last of them on your back. When you come down, the lever is in its place, the brake is holding, and the one who held it hasn\'t let go.', effect: (g) => { dies(g, alive(g, 'wenna') ? 'wenna' : 'tam'); g.setFlag('towerFall', 'companion'); g.setStage(FALL, 'done'); } },
+  tf_o_clerks: { speaker: 'narrator', text: 'You get them across one at a time, the last of them on your back. When you come down, the brake is holding. Marta Vidal went to the lever when she saw who was holding it alone; she is under its arm, and doesn\'t get up. The one who held it with her is alive, and badly hurt.', effect: (g) => { hurt(g, theOne(g)); g.setFlag('martaDead', 1); g.setFlag('towerFall', 'companion'); g.setStage(FALL, 'done'); } },
   // Neither
   tf_m1: { speaker: 'narrator', text: 'You get the clerks down, all forty, the last of them carrying Pascall\'s first ledger in both arms like a child. When you come back into the core, the brake is holding, and the Warden of the Towers is holding it, and doesn\'t let go.', effect: (g) => { g.setFlag('towerFall', 'marta'); g.setFlag('martaDead', 1); g.setStage(FALL, 'done'); } },
 };
@@ -145,8 +149,8 @@ const campOtt: DialogueTree = {
     co1: {
       text: (g) => {
         const f = g.flag('towerFall');
-        if (f === 'wenna') return 'I keep setting out a place for her. Four bowls. I don\'t know why I can\'t stop.';
-        if (f === 'tam') return 'He owed me two marks. He owed everyone two marks. I\'d give a great deal for him to owe me two marks.';
+        if (f === 'wenna' || f === 'companion') return 'Marta Vidal went to that lever because she saw who was on it. I measured her tower for a week, and I never once measured her.';
+        if (f === 'tam') return 'Eleven clerks. I keep counting them. And Tam, who says he\'s fine, and makes me count his toes.';
         if (f === 'marta') return 'The Warden. She knew every finger of that tower. I measured it for a week and thought I understood it.';
         if (f === 'clerks') return 'Eleven. Eleven clerks and their ledgers. I keep counting them. It doesn\'t change.';
         return 'Everyone came down. I didn\'t think everyone would come down.';
@@ -162,7 +166,7 @@ const campOtt: DialogueTree = {
 const campWenna: DialogueTree = {
   start: (g) => (g.flag('camp6W') ? 'cw_again' : 'cw1'),
   nodes: {
-    cw1: { text: (g) => (g.flag('towerFall') === 'tam' ? 'The queen of cups. He had it in his hand. I keep wondering what the trick was. There was always a trick.' : g.flag('towerFall') === 'book' ? 'You jammed a book in a brake. Of all the things. Pryce would laugh himself sick.' : 'From up here the Old Tower looks like nothing. A broken tooth. We nearly lost everything in it.'), next: 'cw2' },
+    cw1: { text: (g) => (g.flag('towerFall') === 'wenna' || (g.flag('towerFall') === 'companion' && !!g.flag('comp:wenna:hurt')) ? 'Don\'t look at the ribs. Look at the city. Every clerk off that floor is down there tonight, and Marta isn\'t. She came to my lever. I never asked her to.' : g.flag('towerFall') === 'tam' ? 'The queen of cups. He had it in his hand when they dug him out. I keep wondering what the trick was. There was always a trick. Eleven of them weren\'t so lucky.' : g.flag('towerFall') === 'book' ? 'You jammed a book in a brake. Of all the things. Pryce would laugh himself sick.' : 'From up here the Old Tower looks like nothing. A broken tooth. We nearly lost everything in it.'), next: 'cw2' },
     cw2: { text: 'Ursel would have liked Callis, I think. All these people keeping their gates.', effect: (g) => { g.compRapport('wenna', 2); g.setFlag('camp6W', 1); } },
     cw_again: { text: 'First watch. It\'s quiet up here. I don\'t trust it.' },
   },
@@ -170,7 +174,7 @@ const campWenna: DialogueTree = {
 const campTam: DialogueTree = {
   start: (g) => (g.flag('camp6T') ? 'ct_again' : 'ct1'),
   nodes: {
-    ct1: { text: (g) => (g.flag('towerFall') === 'wenna' ? 'She told me to go. On the stair. "Go to him," she said, to you. About me. And you did. And I\'m here.' : g.flag('towerFall') === 'book' ? 'Pryce\'s book, in the brake. I\'ve played for high stakes. I\'ve never seen anyone fold a hand like that.' : 'I came down eleven storeys with a clerk on my back. He was sick on me twice. Best day of my life. Again.'), next: 'ct2' },
+    ct1: { text: (g) => (g.flag('towerFall') === 'tam' || (g.flag('towerFall') === 'companion' && !!g.flag('comp:tam:hurt')) ? 'Both legs. The surgeon says I\'ll walk before any boat sails south. I bet her I wouldn\'t. I\'m hoping to lose. I had the last clerk by the hand, you know. On the landing. I had him.' : g.flag('towerFall') === 'wenna' ? 'She told me to go. On the stair. "Go to them," she said. And you did. And I\'m here, and so are the clerks, and Marta isn\'t.' : g.flag('towerFall') === 'book' ? 'Pryce\'s book, in the brake. I\'ve played for high stakes. I\'ve never seen anyone fold a hand like that.' : 'I came down eleven storeys with a clerk on my back. He was sick on me twice. Best day of my life. Again.'), next: 'ct2' },
     ct2: { text: 'Ambry, next. Where all the money goes. I\'ve always wanted to see where all the money goes.', effect: (g) => { g.compRapport('tam', 2); g.setFlag('camp6T', 1); } },
     ct_again: { text: 'Sleep. I\'m counting the lights in the harbour. Two hundred and six.' },
   },
@@ -184,11 +188,11 @@ const QUESTS: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'core') return 'The storm is on Callis. Marta Vidal is in the Old Tower\'s core, at the brake.';
       const f = g.flag('towerFall');
-      if (f === 'wenna') return 'Wenna held the brake until the tower settled, and didn\'t let go. Wenna Hale is dead.';
-      if (f === 'tam') return 'The eighth landing came down through the core with Tam on it. Tam Reddick is dead.';
+      if (f === 'wenna') return 'I went up the stair, and every clerk came down. Marta Vidal held the brake with Wenna and died under it. Wenna lived, with her ribs broken: she\'ll be at the camp, but not at my side till then.';
+      if (f === 'tam') return 'I went to the brake, and the eighth landing came down through the core with eleven clerks on it, and Tam. Tam lived, with both legs broken: he\'ll be at the camp, but not at my side till then.';
       if (f === 'book') return 'Pryce\'s last book went into the brake drum as a wedge. Everyone came down. The book is gone.';
       if (f === 'clerks') return 'The eighth landing came down with eleven clerks on it.';
-      if (f === 'companion') return 'I got the clerks across. The one who held the brake didn\'t let go.';
+      if (f === 'companion') return 'I got the clerks across. Marta Vidal went to the lever beside the one holding it, and died under it. My companion lived, badly hurt, and won\'t be at my side till the camp.';
       return 'Marta Vidal held the brake on her own tower, and didn\'t let go.';
     },
     objectives: (_g, s) => (s === 'core' ? [{ text: 'Go into the Old Tower\'s core with Marta', marker: 'marta_vidal' }] : []),
@@ -252,10 +256,8 @@ const downLane = (k: number, dz: number): [number, number] => [LANE_END[0] + (LA
 /** Who the bay flew its flags at half for. */
 function flagsAtHalf(g: GameApi): string {
   const f = g.flag('towerFall');
-  const wennaDied = f === 'wenna' || (f === 'companion' && !!g.flag('comp:wenna:dead'));
-  if (wennaDied) return 'Every boat in the bay flew its flag at half today, for the woman who held the brake. Benet asked for it. Benet doesn’t ask for things.';
-  if (f === 'tam') return 'Every boat in the bay flew its flag at half today, for the card player on the stair. Half my quay swears he owed them two marks.';
-  if (f === 'companion') return 'Every boat in the bay flew its flag at half today, for the card player who held the brake. Half my quay swears he owed them two marks.';
+  if (f === 'wenna' || f === 'companion') return 'Every boat in the bay flew its flag at half today, for the Warden, who went to the lever when she saw who was holding it alone. Benet asked for it. Benet doesn’t ask for things.';
+  if (f === 'tam') return 'Every boat in the bay flew its flag at half today, for the eleven off the counting floor. Two were the Puig boys. And the card player they dug out alive? Half my quay swears he owes them two marks.';
   if (f === 'clerks') return 'Every boat in the bay flew its flag at half today, for the eleven off the counting floor. Two were the Puig boys. Their mother keeps the chandler’s on the third pier.';
   if (f === 'marta') return 'Every boat in the bay flew its flag at half today, for the Warden. When my tide gauge broke she read hers for me every morning for a month. Never charged a mark.';
   return 'Not one flag at half in the whole bay, after a storm like that. Thirty years on that quay, and I’ve never seen it.';
@@ -292,10 +294,11 @@ export const ACT_SIX_B: RegionContent = {
       title: 'The lookout',
       body: (g) => {
         const f = g.flag('towerFall');
-        const empty = f === 'wenna' ? 'Nobody takes the first watch. Then Ottilie does, badly, because somebody should.' : f === 'tam' ? 'Nobody counts the lights in the harbour. You find you\'re doing it yourself.' : 'The city sleeps under you, all of it.';
+        const empty = f === 'wenna' ? 'Wenna takes the first watch with her arm strapped across her chest, because nobody can stop her.' : f === 'tam' ? 'Tam counts the lights in the harbour from his bedroll, out loud, and falls asleep in the middle of a number.' : 'The city sleeps under you, all of it.';
         return `The lights of Callis go out street by street below the lookout, and the Old Tower stands dark at the end of the plaza with its top storeys gone. ${empty}\n\nIn the morning the bay is flat calm to the north, and to the south, over the sea toward Ambry, there is a bank of cloud that hasn't moved in a week.`;
       },
-      effect: (g) => { if (inCamp(g)) g.setStage(CAMP, 'done'); },
+      // (and whoever the Old Tower hurt is on their feet again in the morning, and back at your side if you call them)
+      effect: (g) => { if (!inCamp(g)) return; g.setStage(CAMP, 'done'); for (const id of ['wenna', 'tam']) if (g.flag(`comp:${id}:hurt`)) { g.setFlag(`comp:${id}:hurt`, 0); g.toast(`${COMPANIONS[id as 'wenna' | 'tam'].name} is on their feet again, stiffly. Call them when you want them.`); } },
     },
   },
   things: [

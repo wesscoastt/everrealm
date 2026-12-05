@@ -74,15 +74,15 @@ to make the player sad.
    and the Held come over her. Unavoidable. Wenna had known her for nine days.
 2. **The Old Tower of Callis.** Act VI. Whatever you chose at the end of Act IV, the tallest tower in
    the city comes down; who was in it is down to you.
-3. **The lift or the counting floor.** Act VI, the Old Tower's fall (the owner: "a choice is fine").
-   Wenna holds the lift's brake with the last car full; Tam is getting the bond clerks off the counting
-   floor. You can reach one of them. Reach Wenna, and the last car comes down whole, but the counting
-   floor goes with the tower and the clerks with it. Reach Tam, and the clerks come out, but the brake
-   slips and the last car falls. Whichever companion you didn't reach is dug out of the rubble alive on
-   the third day, badly hurt, and out of your party until Act VIII. They come south changed by it, and
-   they know you chose. If both their own stories are done and both trust you (rapport 60), there's a
-   third way that saves the car and the clerks, and it costs you something else instead: Pryce's book,
-   and with it any hold you had over Hilda.
+3. **The brake or the stair.** Act VI, the Old Tower's fall (the owner: "a choice is fine"; built in
+   content/actSixB.ts). Wenna holds the brake in the core; Tam is on the eighth landing with the last eleven
+   clerks when the stair cracks. You can reach one of them. Go to the brake, and the landing comes down with the
+   clerks on it; Tam is dug out at dawn, alive, both legs broken. Go up the stair, and every clerk comes down,
+   but Marta Vidal, the Warden of the Towers, runs to the lever beside Wenna and dies under it; Wenna lives with
+   her ribs stove in. The companion you didn't reach is out of your party until the Sixth Camp, where they come
+   to the fire hurt, and they know you chose. If both their own stories are done and both trust you (rapport
+   60), there's a third way that saves everyone, and it costs you something else instead: Pryce's book, and with
+   it any hold you had over Hilda.
 4. **Rhosyn Tarrant**, the Speaker. Act VI. Not dead: wrong. She's guided you since the sitting, and
    she signed the Third Daughter's papers herself, because selling crystal to Morrow was the only way she
    could see to pay the debt without breaking the Charter. Cold Harbour is what that cost. You decide
@@ -206,7 +206,7 @@ Callis without its black. The Assembly's towers, the shipping families, and the 
 58. Wat Goes Back: alone into Hollow Fell, or not (he stays as its keeper, maybe)
 59. Pryce Tells the Truth: the only one who does
 60. The Lift Towers: the Assembly's brakes and counterweights
-61. The Old Tower Falls: the lift or the counting floor (loss: the people in the one you didn't reach)
+61. The Old Tower Falls: the brake or the stair (loss: the clerks, or Marta Vidal)
 62. What the Speaker Is Owed: Rhosyn's fate
 63. The Charter Sits in Callis: the first sitting held abroad
 64. A New Speaker

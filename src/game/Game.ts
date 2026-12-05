@@ -5582,6 +5582,7 @@ export class Game implements GameApi {
     this.kit.setElite(this.flag('elite:' + this.calling));
     this.kit.setUtilities(this.flag('bar:' + this.calling), this.apprentice, this.lineSkills());
     this.migrateSkills();
+    this.migrateCompanionDeaths();
     this.retune();
     this.appliedApprentice = this.flag('apprentice');
     this.kit.weapon = weaponKit(this.blade?.model?.family, this.blade?.speed);
@@ -5739,6 +5740,16 @@ export class Game implements GameApi {
     return null;
   }
   /** Characters from before skill points: what their level had opened on the bar is unlocked, from the new early points. */
+  /** Companions never die (owner 2026-12-05): anyone the Old Tower took for good under the old story is back. */
+  private migrateCompanionDeaths(): void {
+    for (const id of ['wenna', 'tam'] as const) {
+      if (!this.flag(`comp:${id}:dead`)) continue;
+      this.setFlag(`comp:${id}:dead`, null);
+      this.setFlag(`comp:${id}:gone`, null);
+      this.hud.system(`${COMPANIONS[id].name} is alive. The Old Tower no longer takes a companion for good: they were hurt in the fall, and have mended. Call them from your companions (the story is in What’s New).`);
+    }
+  }
+
   private migrateSkills(): void {
     const key = 'skv2:' + this.calling;
     if (this.flag(key)) return;
@@ -8746,12 +8757,14 @@ export class Game implements GameApi {
     const rows = ids.map((id) => {
       const c = COMPANIONS[id], h = this.companions.henchmanOf(id), on = this.companions.active === id;
       const house = !!this.save.flags[`comp:${id}:house`];
+      // (hurt in the Old Tower's fall, data/content/actSixB.ts: back after the Sixth Camp)
+      const hurt = !!this.save.flags[`comp:${id}:hurt`];
       const job = this.compJob(id), away = job ? (job.left > 0 ? `Away ${JOB_BY_ID[job.t].verb}, ${Math.ceil(job.left / 60000)} min left` : `Back from ${JOB_BY_ID[job.t].verb}`) : null;
       return {
         name: c.name, title: c.title, look: h.look as Appearance, with: on,
-        state: away ?? (on ? 'With you' : house ? `At ${home ? 'your house' : c.home.place}` : `At ${c.home.place}`), mood: bondLine(this.companions.rapport(id)),
-        why: !on && busy ? busy : undefined,
-        summon: on || busy || job ? undefined : () => this.summonCompanion(id),
+        state: hurt ? 'Hurt in the Old Tower’s fall, mending in Callis' : away ?? (on ? 'With you' : house ? `At ${home ? 'your house' : c.home.place}` : `At ${c.home.place}`), mood: bondLine(this.companions.rapport(id)),
+        why: hurt ? 'Mending. They’ll be at the Sixth Camp, and back at your side after it.' : !on && busy ? busy : undefined,
+        summon: on || busy || job || hurt ? undefined : () => this.summonCompanion(id),
         collect: job && job.left <= 0 ? () => this.collectJob(id) : undefined,
         work: job ? undefined : () => this.compWork(id),
         gear: () => this.compGear(id),
