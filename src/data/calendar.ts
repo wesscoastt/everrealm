@@ -1,6 +1,6 @@
 import type { SkillId } from './items';
 
-// The daily round: a reward for every day you come back (a monthly track, in the manner of ESO
+// The daily round: a reward for every day you come back (a monthly calendar, in the manner of ESO
 // and SWTOR), and three Charter writs a day, the same for everyone (they're picked from the date).
 // A day turns over at midnight UTC so every player shares it.
 
@@ -14,21 +14,8 @@ export function untilWeekReset(now = Date.now()): number { return Math.ceil(((ut
 /** Seconds until the next day. */
 export function untilReset(now = Date.now()): number { return Math.ceil(((utcDay(now) + 1) * 86_400_000 - now) / 1000); }
 
+/** The login track: a calendar of its own for every month (data/loginCalendar.ts). */
 export interface DayReward { marks?: number; items?: string[]; label?: string }
-
-const many = (id: string, n: number) => Array.from({ length: n }, () => id);
-
-/** Twenty-eight days a month, claimed one per day you play (missed days don't count against you). */
-export const LOGIN_TRACK: DayReward[] = [
-  { marks: 10 }, { items: many('bread', 3) }, { items: many('copper_ore', 5) }, { marks: 15 },
-  { items: many('cooked_mackerel', 2) }, { items: many('iron_ore', 3) }, { marks: 40, label: 'A week in' },
-  { items: many('bread', 5) }, { items: many('tin_ore', 5) }, { marks: 20 }, { items: many('cooked_trout', 3) },
-  { items: many('elder_logs', 3) }, { items: many('silver_ore', 2) }, { items: ['halter_dun'], label: 'A horse of your own' },
-  { marks: 25 }, { items: many('cooked_seabass', 2) }, { items: many('iron_ore', 5) }, { marks: 30 },
-  { items: ['star_crystal'] }, { items: many('cooked_char', 2) }, { marks: 60, label: 'Three weeks' },
-  { items: many('silver_ore', 3) }, { items: many('elder_logs', 5) }, { marks: 35 }, { items: many('star_crystal', 2) },
-  { items: many('cooked_char', 3) }, { marks: 50 }, { items: ['halter_roan'], label: 'The month\'s horse' },
-];
 
 export type WritKind = 'kill' | 'chore' | 'event' | 'travel' | 'dungeon' | 'boss' | 'quest' | `xp:${SkillId}`;
 

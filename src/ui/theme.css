@@ -196,6 +196,15 @@
 .jbody .lday.got small::after { content: ' ✓'; color: #3a6a22; }
 .jbody .lday.today { border-color: #c8902a; box-shadow: 0 0 0 2px rgba(200, 144, 42, 0.45); background: rgba(232, 200, 130, 0.45); }
 .jbody .lday.rare span { color: #6a400c; font-weight: 700; }
+.jbody .cal-stand { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.jbody .cal-big { display: flex; gap: 8px; align-items: center; padding: 8px; border: 1px solid rgba(110, 70, 20, 0.45); border-radius: 8px; background: rgba(255, 240, 205, 0.5); }
+.jbody .cal-big img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; }
+.jbody .cal-big small { display: block; font: 700 10px var(--px); letter-spacing: 1px; color: #7a4e14; text-transform: uppercase; }
+.jbody .cal-big b { font: 700 13px/1.25 var(--body); color: #3e2c18; }
+.jbody .cal-big.mount { border-color: #c8902a; background: linear-gradient(135deg, rgba(240, 210, 140, 0.65), rgba(255, 240, 205, 0.5)); box-shadow: 0 0 0 1px rgba(200, 144, 42, 0.4) inset; }
+.jbody .cal-big.got { opacity: 0.6; }
+.jbody .cal-big.got small::after { content: " ✓"; color: #3a6a22; }
+.jbody .lday.rare { border-color: rgba(200, 144, 42, 0.7); }
 .jbody .claim { display: block; margin: 0 auto 6px; }
 
 .jbody .calling { background: rgba(255, 245, 220, 0.35); border: 1px solid rgba(110, 70, 20, 0.35); border-radius: 6px; color: #2a1d10; }

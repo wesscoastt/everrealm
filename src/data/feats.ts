@@ -48,7 +48,8 @@ export interface FeatDef {
 export const featPoints = (f: FeatDef) => f.points ?? Math.max(5, Math.round(f.marks / 10));
 const n = (g: FeatApi, k: string) => Number(g.flag('n:' + k) ?? 0);
 
-const HALTERS = Object.values(ITEMS).filter((d) => d.mount).map((d) => d.id);
+// Not the Charter Calendar's mounts, nor the two the old login track gave: those come once a year, or came once
+const HALTERS = Object.values(ITEMS).filter((d) => d.mount && !d.id.startsWith('cal_') && d.id !== 'halter_dun' && d.id !== 'halter_roan').map((d) => d.id);
 
 /** Creatures of the wilds by which half of the world they live in, for the bestiary\'s feats. */
 const MORROW_SET = new Set<string>(MORROW_REGIONS);
@@ -93,6 +94,8 @@ export const FEATS: FeatDef[] = [
   { id: 'horse', name: 'Up in the Saddle', group: 'Stable', desc: 'Buy a halter and ride.', need: 1, have: (g) => HALTERS.filter((h) => g.owns(h)).length, marks: 10, title: 'Rider' },
   { id: 'stable', name: 'The Whole Stable', group: 'Stable', desc: 'Own every horse in the counties, the Cinder-shod mare included.', need: HALTERS.length, have: (g) => HALTERS.filter((h) => g.owns(h)).length, marks: 150, title: 'Horse-Lord' },
   // Collections: the bestiary filled in, the week\'s commissions, people helped
+  { id: 'calendarOne', name: 'A Full Calendar', group: 'Collections', desc: 'Claim all twenty-four days of a month’s Charter Calendar, its mount and all.', need: 1, have: (g) => Number(g.flag('daily:months') ?? 0), marks: 50, title: 'the Regular' },
+  { id: 'calendarYear', name: 'The Almanac', group: 'Collections', desc: 'Claim all twenty-four days of twelve months’ Charter Calendars.', need: 12, have: (g) => Number(g.flag('daily:months') ?? 0), marks: 300, title: 'Almanac-Keeper' },
   { id: 'beastsWell', name: 'Known Well', group: 'Collections', desc: 'Kill fifty of twenty different creatures, and have the hunters\' word on each in your bestiary.', need: 20, have: (g) => BEASTS.filter((b) => killedOf(g, b.type) >= 50).length, marks: 150, title: 'the Naturalist' },
   { id: 'beastsCounties', name: 'Every Creature of the Counties', group: 'Collections', desc: 'Meet every creature of the Charter Counties and the isles, by land and sea, in your bestiary.', need: COUNTY_BEASTS.length, have: (g) => COUNTY_BEASTS.filter((t) => killedOf(g, t) > 0).length, marks: 200, title: 'the Countryman' },
   { id: 'beastsMorrow', name: 'Every Creature of Morrow', group: 'Collections', desc: 'Meet every creature of Morrow in your bestiary, from the Keys to the Held.', need: MORROW_BEASTS.length, have: (g) => MORROW_BEASTS.filter((t) => killedOf(g, t) > 0).length, marks: 250, title: 'Far-Travelled' },

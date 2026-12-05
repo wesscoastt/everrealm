@@ -2928,16 +2928,19 @@ export class Hud {
         }
       } else {
         const L = d.login;
-        page.innerHTML = `<h4>Login rewards</h4><div class="feat-sum">A reward for each day you play this month (${L.count} of ${L.track.length} taken). The track starts again next month.</div>`;
+        const WHAT: Record<string, string> = { dye: 'The month’s dye', furn: 'For your house', pet: 'A pet', mount: 'The month’s mount' };
+        page.innerHTML = `<h4>${esc(L.name)}</h4><div class="feat-sum">${esc(L.line)} One reward for each day you play (${L.count} of ${L.track.length} taken). Every month has its own calendar, and it comes round again next year.${L.catchUp && L.count < L.track.length ? ' <b>It’s the month’s last week: you can take two a day to catch up.</b>' : ''}</div>
+          <div class="cal-stand">${L.standouts.map((x) => `<div class="cal-big${x.what === 'mount' ? ' mount' : ''}${L.count >= x.day ? ' got' : ''}" title="${esc(ITEMS[x.item]?.desc ?? '')}"><img src="${itemIcon(x.item)}" alt=""><span><small>Day ${x.day} · ${WHAT[x.what]}</small><b>${esc(ITEMS[x.item]?.name ?? x.item)}</b></span></div>`).join('')}</div>`;
         const grid = el('div', 'login-grid');
         L.track.forEach((r, i) => {
           const cell = el('div', 'lday' + (i < L.count ? ' got' : '') + (i === L.count && !L.claimedToday ? ' today' : '') + (r.rare ? ' rare' : ''));
           const ic = r.items.length ? itemIcon(r.items[0][0]) : COIN_ICON();
           cell.innerHTML = `<small>Day ${i + 1}</small><img class="lico" src="${ic}" alt=""><span>${esc(r.label)}</span>`;
+          if (r.items.length) cell.title = ITEMS[r.items[0][0]]?.desc ?? '';
           grid.append(cell);
         });
         page.append(grid);
-        const claim = el('button', 'btn' + (L.claimedToday ? ' ghost' : ''), L.claimedToday ? `Come back in ${h}h ${m}m` : L.count >= L.track.length ? 'All taken this month' : `Claim day ${L.count + 1}`) as HTMLButtonElement;
+        const claim = el('button', 'btn' + (L.claimedToday ? ' ghost' : ''), L.count >= L.track.length ? 'All taken this month' : L.claimedToday ? `Come back in ${h}h ${m}m` : `Claim day ${L.count + 1}`) as HTMLButtonElement;
         claim.disabled = L.claimedToday || L.count >= L.track.length;
         claim.classList.add('claim');
         claim.addEventListener('click', () => { this.ctx.claimLogin(); this.renderJournal(); });

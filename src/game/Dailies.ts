@@ -1,6 +1,14 @@
 import { killXp } from '../data/pacing';
-import { COMMISSION_BUNDLE, commissionsFor, LOGIN_TRACK, untilReset, untilWeekReset, utcDay, utcMonth, utcWeek, WRIT_BUNDLE, WritKind, writsFor } from '../data/calendar';
+import { COMMISSION_BUNDLE, commissionsFor, untilReset, untilWeekReset, utcDay, utcMonth, utcWeek, WRIT_BUNDLE, WritKind, writsFor } from '../data/calendar';
 import { ITEMS, SkillId } from '../data/items';
+import { CALENDARS, LOGIN_DAYS, loginTrack, STANDOUT_DAYS } from '../data/loginCalendar';
+
+/** The month of the year now (0 to 11, UTC), and whether we're in its last seven days (two claims a day to catch up). */
+const monthIndex = (now = Date.now()) => new Date(now).getUTCMonth();
+function lateInMonth(now = Date.now()): boolean {
+  const d = new Date(now), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  return d.getUTCDate() > last - 7;
+}
 
 // The daily round for one character: the login track and the day's three writs, kept in the save's
 // flags ('daily:login' and 'daily:writs'). Everything checks the date as it goes, so a session that
@@ -21,7 +29,7 @@ export interface DailyHost {
   also?(kind: WritKind, n: number): void;
 }
 
-interface LoginState { month: string; count: number; lastDay: number }
+interface LoginState { month: string; count: number; lastDay: number; /** Claims taken on lastDay (two at most, late in the month). */ today?: number }
 interface WritState { day: number; prog: Record<string, number>; done: string[]; bundle: boolean }
 interface WeekState { week: number; prog: Record<string, number>; done: string[]; bundle: boolean }
 
@@ -29,7 +37,7 @@ export interface DailyView {
   writs: { id: string; name: string; desc: string; have: number; need: number; done: boolean; marks: number }[];
   bundleDone: boolean;
   resetIn: number;
-  login: { month: string; count: number; claimedToday: boolean; track: { label: string; rare: boolean; items: [string, number][]; marks: number }[] };
+  login: { month: string; count: number; claimedToday: boolean; /** The month's last week: two a day. */ catchUp: boolean; name: string; line: string; standouts: { day: number; item: string; what: string }[]; track: { label: string; rare: boolean; items: [string, number][]; marks: number }[] };
   /** What finishing all three writs may give: marks, and one of these items. */
   bundle: { marks: number; items: string[] };
   /** The week's three commissions, the same way. */
@@ -59,7 +67,7 @@ export class Dailies {
 
   private login(): LoginState {
     const s = (this.host.flag('daily:login') as LoginState | undefined) ?? { month: '', count: 0, lastDay: -1 };
-    if (s.month !== utcMonth()) return { month: utcMonth(), count: 0, lastDay: s.lastDay };
+    if (s.month !== utcMonth()) return { month: utcMonth(), count: 0, lastDay: s.lastDay, today: s.lastDay === utcDay() ? s.today ?? 1 : 0 };
     return { ...s };
   }
 
@@ -78,19 +86,30 @@ export class Dailies {
   /** Today's login reward is still to take. */
   get loginReady(): boolean {
     const s = this.login();
-    return s.lastDay !== utcDay() && s.count < LOGIN_TRACK.length;
+    return s.count < LOGIN_DAYS && this.claimsLeftToday(s) > 0;
+  }
+
+  /** One a day; two a day in the month's last week, for someone who missed days. */
+  private claimsLeftToday(s: LoginState): number {
+    const taken = s.lastDay === utcDay() ? s.today ?? 1 : 0;
+    return (lateInMonth() ? 2 : 1) - taken;
   }
 
   claimLogin(): void {
     const s = this.login();
-    if (s.lastDay === utcDay() || s.count >= LOGIN_TRACK.length) return;
-    const r = LOGIN_TRACK[s.count];
+    if (s.count >= LOGIN_DAYS || this.claimsLeftToday(s) <= 0) return;
+    const m = monthIndex(), r = loginTrack(m)[s.count];
+    s.today = (s.lastDay === utcDay() ? s.today ?? 1 : 0) + 1;
     s.count++;
     s.lastDay = utcDay();
     this.host.setFlag('daily:login', s);
     if (r.marks) this.host.addMarks(r.marks);
     for (const it of r.items ?? []) this.host.give(it, 1);
-    this.host.banner('Day ' + s.count + ' reward', describe(r));
+    const big = STANDOUT_DAYS[s.count];
+    this.host.banner(big === 'mount' ? CALENDARS[m].name + ': the month’s mount' : 'Day ' + s.count + ' reward', describe(r));
+    if (big) this.host.system(`Charter Calendar, day ${s.count}: ${describe(r)}. Use it from your pack.`);
+    // The whole month taken: counted, for the calendar feats
+    if (s.count === LOGIN_DAYS) this.host.setFlag('daily:months', Number(this.host.flag('daily:months') ?? 0) + 1);
     this.host.sound();
   }
 
@@ -155,12 +174,14 @@ export class Dailies {
 
   view(): DailyView {
     const wk = this.week();
-    const w = this.writs(), l = this.login();
+    const w = this.writs(), l = this.login(), mi = monthIndex(), cal = CALENDARS[mi];
     return {
       writs: writsFor(w.day).map((d) => ({ id: d.id, name: d.name, desc: d.desc, have: w.prog[d.id] ?? 0, need: d.need, done: w.done.includes(d.id), marks: d.marks })),
       bundleDone: w.bundle,
       resetIn: untilReset(),
-      login: { month: l.month, count: l.count, claimedToday: l.lastDay === utcDay(), track: LOGIN_TRACK.map((r) => ({ label: describe(r), rare: !!r.label, marks: r.marks ?? 0, items: [...(r.items ?? []).reduce((m, it) => m.set(it, (m.get(it) ?? 0) + 1), new Map<string, number>())] })) },
+      login: { month: l.month, count: l.count, claimedToday: this.claimsLeftToday(l) <= 0, catchUp: lateInMonth(), name: cal.name, line: cal.line,
+        standouts: Object.entries(STANDOUT_DAYS).map(([day, what]) => ({ day: Number(day), what, item: loginTrack(mi)[Number(day) - 1].items![0] })),
+        track: loginTrack(mi).map((r) => ({ label: describe(r), rare: !!r.label, marks: r.marks ?? 0, items: [...(r.items ?? []).reduce((m, it) => m.set(it, (m.get(it) ?? 0) + 1), new Map<string, number>())] })) },
       bundle: { marks: WRIT_BUNDLE.marks, items: [...new Set(WRIT_BUNDLE.items)] },
       weekly: {
         writs: commissionsFor(wk.week).map((d) => ({ id: d.id, name: d.name, desc: d.desc, have: wk.prog[d.id] ?? 0, need: d.need, done: wk.done.includes(d.id), marks: d.marks })),

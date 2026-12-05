@@ -1,4 +1,5 @@
 import type { Palette } from '../entities/creatures';
+import { CALENDAR_PETS } from './loginCalendar';
 
 // Pets: a small companion that follows you about, the way Wynncraft's and WoW's do. Looks only:
 // a pet never fights, fetches or carries, and nobody's pet is better than anyone else's. Collected
@@ -41,4 +42,6 @@ export const PETS: Record<string, PetDef> = {
   duckling: { id: 'duckling', name: 'Puddle duckling', kind: 'duck', pal: { a: '#e8d060', b: '#c8a030', breed: 'young' }, scale: 1 },
   hare: { id: 'hare', name: 'Moon hare', kind: 'rabbit', pal: { a: '#f2f0ea' }, scale: 1.1 },
   piglet: { id: 'piglet', name: 'Truffle piglet', kind: 'pig', pal: { a: '#e8b0a0', b: '#6a4a3a', breed: 'young' }, scale: 1 },
+  // The Charter Calendar's, one a month on day 18 (data/loginCalendar.ts)
+  ...CALENDAR_PETS,
 };
