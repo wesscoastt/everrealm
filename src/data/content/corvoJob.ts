@@ -25,17 +25,25 @@ import { AX, AZ } from '../../world/ambry';
 //               if you found Hendrik for her ("The Dog at the Last Mile"), or for 60 marks of supper and ale.
 //     'print'   back to Abel, and the night at the press.
 //     'back'    the book to Nanne.
-// The other three jobs follow (docs/HEIST.md, build order 2).
+//   cjRota, "The Night Rota": the Corvo night guard drink at the Last Mile on their night off. Gerolf Stam, sergeant
+//   of the second watch, keeps the rota in his hat. 'stam' get it by cards (20 marks), by drink (30 marks, and
+//   take it from his hat while he sleeps), or by kindness (pay the 45 marks the Corvo are naming him for at the
+//   cross; he gives it, and the run can read 'cj:rotaHow' 'kind': he'll be on the door that night). 'back' to Nanne.
+// The other two jobs follow (docs/HEIST.md, build order 2).
 
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
 const PLANS = 'cjPlans';
+const ROTA = 'cjRota';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
 // ---- Where she stands: in the loft, in front of the board (the loft floor stands at 35)
 const NANNE = P(174.5, 402.5);
+// ---- Gerolf Stam: at the west table by the hearth in the Last Mile's taproom (its floor stands at 27)
+const STAM = P(59.5, 431.5);
 
 const LOOK = {
+  stam: { skin: '#d8a888', hair: '#6a4a2e', hairStyle: 2, facial: 2, eyes: '#4a3a2a', tunic: '#2a2a3a', trim: '#b8902a', shirt: '#d8d0c0', trousers: '#2a2a2e', boots: '#1e1a16', build: 1.15, age: 0.45 },
   nanne: { frame: 'f' as const, skin: '#e0b494', hair: '#a8a098', hairStyle: 5, eyes: '#3a3a3e', tunic: '#5a5a5e', trim: '#2a2a2e', shirt: '#e8e0d0', trousers: '#2a2a2e', boots: '#1e1a16', gloves: '#2a2a2e', lashes: true, build: 0.9, age: 0.62 },
 };
 const stand = (p: [number, number], face: [number, number], y?: number) => [{ from: 0, to: 24, at: p, face, anim: 'idle' as const, ...(y !== undefined ? { y } : {}) }];
@@ -43,10 +51,12 @@ const stand = (p: [number, number], face: [number, number], y?: number) => [{ fr
 const npcs: NpcDef[] = [
   { land: 'serra', id: 'cj_nanne', name: 'Nanne Corsini', title: 'Once keeper of the Corvo vault', look: LOOK.nanne, schedule: stand(NANNE, [NANNE[0], NANNE[1] - 4], 35),
     barks: ['Wipe your feet. Not for me. For the chalk.', 'Twenty-two years. I could walk it blind.', 'The key, the plans, the rota, the cloth, the boat.'] },
+  { land: 'serra', id: 'cj_stam', name: 'Gerolf Stam', title: 'Sergeant of the Corvo night guard', look: LOOK.stam, schedule: stand(STAM, [STAM[0] - 2, STAM[1]], 27),
+    barks: ['Night off. Don’t say the word “bank” to me.', 'Deal me in or leave me be.', 'Second bell comes round soon enough.'] },
 ];
 
 /** The setup jobs that can be done now (the rest are still being arranged). */
-const LIVE = ['cj:key', 'cj:plans'];
+const LIVE = ['cj:key', 'cj:plans', 'cj:rota'];
 /** What the board says of each setup job. */
 const BOARD: [string, string, string][] = [
   ['cj:key', 'The key', 'the clock tower stair'],
@@ -73,6 +83,9 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'Tell me about the plans.', cond: (g: GameApi) => !at(g, PLANS), next: 'pl1' },
     { text: 'About the plans.', cond: (g: GameApi) => ['abel', 'supper', 'print'].includes(at(g, PLANS) ?? ''), next: 'plWait' },
     { text: 'I have the builders’ book.', cond: (g: GameApi) => at(g, PLANS) === 'back', next: 'plBack' },
+    { text: 'Tell me about the rota.', cond: (g: GameApi) => !at(g, ROTA), next: 'rt1' },
+    { text: 'About the rota.', cond: (g: GameApi) => at(g, ROTA) === 'stam', next: 'rtWait' },
+    { text: 'I have the rota.', cond: (g: GameApi) => at(g, ROTA) === 'back', next: 'rtBack' },
     { text: 'What about the others?', next: 'others' },
     { text: 'Good day.' },
   ] },
@@ -87,7 +100,19 @@ const nanneNodes: Record<string, DNode> = {
   keyBack2: { text: 'I’ll have it cut tonight, by someone who doesn’t ask. That’s the way in, if we go in quietly. The rest of the board is coming. Come back when there’s more chalk on it.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_wax', 1); g.setFlag('cj:key', 1); g.addMarks(40); g.setStage(KEY, 'done'); } },
   ] },
-  others: { text: 'The rota, the cloth and the boat each need somebody I’m still talking to. When they’re ready, they go on the board.' },
+  others: { text: 'The cloth and the boat each need somebody I’m still talking to. When they’re ready, they go on the board.' },
+  rt1: { text: 'The night guard change at the second bell, and the rota says who walks the counting floor and when. It changes every month. Every sergeant keeps the month’s copy in his hat, because the Corvo fine any man who loses one.', next: 'rt2' },
+  rt2: { text: 'On their night off they drink at the Last Mile, because nobody from the Hill will see them there. Gerolf Stam, sergeant of the second watch. He’s not a bad man. He plays cards badly and drinks well. Get the rota out of his hat, however you like.', options: [
+    { text: 'I’ll find him.', effect: (g) => g.setStage(ROTA, 'stam') },
+    { text: 'Later.' },
+  ] },
+  rtWait: { text: 'Gerolf Stam, at the Last Mile on the market square. The table by the hearth. The rota’s in his hat.' },
+  rtBack: { speaker: 'narrator', text: (g: GameApi) => (g.flag('cj:rotaHow') === 'kind'
+    ? 'Nanne reads the rota twice, then looks at you. “He gave you this? Gerolf Stam?” You tell her about the cross. She is quiet for a while. “Then he’ll be on the door. Good. I’d rather it was him.”'
+    : 'Nanne reads the rota twice and chalks the second bell on the board, ringed. “The change of the watch. For a quarter of an hour, half the night guard are on the stair going home and the other half aren’t down yet.”'), next: 'rtBack2' },
+  rtBack2: { text: 'That’s our window. We go in at the second bell, and the counting floor has half its guard. Fewer lanterns to walk round, and fewer swords if it goes wrong.', options: [
+    { text: 'Good.', effect: (g) => { g.take('cj_rota', 1); g.setFlag('cj:rota', 1); g.addMarks(40); g.setStage(ROTA, 'done'); } },
+  ] },
   pl1: { text: 'When the counting house was built, the builders drew every floor, wall and drain of it in a book for the Corvo. Forty years ago the book came apart, and the Corvo sent it out to be rebound, to a young bookbinder on the Far Bank.', next: 'pl2' },
   pl2: { text: 'He copied every page before he sent it back. He has never told anybody, so of course everybody knows. Abel Fyfe, on the Rope Walk. He’ll want something for it. Abel always wants something, and it’s never money.', options: [
     { text: 'I’ll talk to Abel.', effect: (g) => g.setStage(PLANS, 'abel') },
@@ -112,6 +137,47 @@ const nanne: DialogueTree = {
     return at(g, PLAN) !== 'done' ? 'nc1' : 'board';
   },
   nodes: nanneNodes,
+};
+
+const stamNodes: Record<string, DNode> = {
+  st1: { speaker: 'narrator', text: 'A big man in the dark blue and brass of the Corvo guard, with his collar undone, sits at the table by the hearth with a jug and a pack of cards. His hat is on the bench beside him, upside down, with a square of folded paper in the band.', next: 'st2' },
+  st2: { text: 'Night off. Gerolf Stam. If you want the bank, it opens at the eighth bell, and you can ask somebody else. If you want a game, sit down.', options: [
+    { text: 'Deal me in. Sevens, for stakes.', cond: (g: GameApi) => g.marks >= 20, next: 'stCards' },
+    { text: 'Let me buy the jug. And the next one.', cond: (g: GameApi) => g.marks >= 30, next: 'stDrink',
+      moral: { id: 'cjRota:drink', a: -2, tr: { deception: 2 }, npc: { cj_stam: -10 } } },
+    { text: 'You don’t look like a man enjoying his night off.', next: 'stKind1' },
+    { text: 'Never mind.' },
+  ] },
+  stCards: { speaker: 'narrator', text: 'You lose three hands of Sevens and twenty marks, slowly. By the fourth he is cheerful and out of coin, and when you ask what he’ll put up, he laughs and throws the paper from his hat on the table. “That. Worth nothing to anybody but the Corvo.” You win the fourth hand.', next: 'stCards2' },
+  stCards2: { text: 'Well played. Keep it. I’ll tell them it went in the river. They’ll fine me a mark, and I took twenty off you, so I’m nineteen up. Deal again some time.', options: [
+    { text: 'Take the rota.', effect: (g) => { g.addMarks(-20); g.give('cj_rota', 1); g.setFlag('cj:rotaHow', 'cards'); g.setStage(ROTA, 'back'); } },
+  ] },
+  stDrink: { speaker: 'narrator', text: 'You buy the jug, and the next, and he tells you about every sergeant he has ever served under. Some time after the fourth jug his head goes down on his arms. You take the paper out of his hatband, and Marjolein watches you do it and says nothing.', options: [
+    { text: 'Take the rota.', effect: (g) => { g.addMarks(-30); g.give('cj_rota', 1); g.setFlag('cj:rotaHow', 'drink'); g.setStage(ROTA, 'back'); } },
+  ] },
+  stKind1: { text: (g: GameApi) => (g.flag('cj:plans')
+    ? 'I’m in the Gazette this week. Did you see it? Stam, Gerolf, forty-five marks. My wife borrowed against my wages when I was sick in the spring. The Corvo lent it at their rate, and they name me at the cross on Thursday. Their own sergeant.'
+    : 'They’re naming me at the cross on Thursday. Forty-five marks. My wife borrowed against my wages when I was sick in the spring, and the Corvo lent it at their rate. Their own sergeant. Twelve years I’ve walked that floor for them.'), next: 'stKind2' },
+  stKind2: { text: 'Once you’re named, nobody sells to you on credit. My girls will know it at school by Friday. And I’ll still be on the door on Saturday, guarding the Corvo’s money.', options: [
+    { text: 'I’ll pay it. Forty-five marks, and you aren’t named.', cond: (g: GameApi) => g.marks >= 45, next: 'stKind3',
+      moral: { id: 'cjRota:kind', a: 4, tr: { compassion: 2, generosity: 2 }, npc: { cj_stam: 25 } } },
+    { text: 'I’m sorry. I can’t help.' },
+  ] },
+  stKind3: { speaker: 'narrator', text: 'He looks at the coins for a long time. Then he takes the paper out of his hatband and lays it on top of them, and pushes the whole pile across the table to you, and takes back only the coins.', next: 'stKind4' },
+  stKind4: { text: 'I can guess who sent you, and I won’t ask. I’m on the door at the second bell, all next month. If I hear anything on the clerks’ stair, it’ll be rats.', options: [
+    { text: 'Take the rota.', effect: (g) => { g.addMarks(-45); g.give('cj_rota', 1); g.setFlag('cj:rotaHow', 'kind'); g.setStage(ROTA, 'back'); } },
+  ] },
+  stHi: { text: (g: GameApi) => {
+    const h = g.flag('cj:rotaHow');
+    if (h === 'kind') return 'There’s a seat by the fire with your name on it, friend. My girls asked who you were. I said a friend of the family.';
+    if (h === 'cards') return 'You again. I’m still nineteen up. Deal?';
+    if (h === 'drink') return 'I lost my rota the last night I drank here. The Corvo fined me a week. Don’t buy me a jug.';
+    return 'Night off. If you want the bank, it opens at the eighth bell.';
+  } },
+};
+const stam: DialogueTree = {
+  start: (g) => (at(g, ROTA) === 'stam' ? 'st1' : 'stHi'),
+  nodes: stamNodes,
 };
 
 const quests: Record<string, QuestDef> = {
@@ -154,6 +220,21 @@ const quests: Record<string, QuestDef> = {
     marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'abel' || s === 'print' ? { fb_abel: '?' } : s === 'supper' ? { fb_marjolein: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
     walk: { cast: ['cj_nanne', 'fb_abel', 'fb_marjolein'], from: { quests: { [PLAN]: 'done', fbDog: 'done' } } },
   },
+  [ROTA]: {
+    id: ROTA, name: 'The Night Rota', region: 'hill', depth: 'quest',
+    notes: (g, s) => {
+      if (s === 'stam') return 'The Corvo night guard’s rota is in every sergeant’s hat. Gerolf Stam, sergeant of the second watch, drinks at the Last Mile on Ambry’s Far Bank on his night off. Nanne Corsini wants his rota.';
+      if (s === 'back') return 'I have the Corvo night guard’s rota. I should take it to Nanne Corsini at the loft.';
+      const h = g.flag('cj:rotaHow');
+      return h === 'kind' ? 'I paid Gerolf Stam’s debt to the Corvo, and he gave me the rota. He’ll be on the door at the second bell.'
+        : h === 'cards' ? 'I won Gerolf Stam’s rota at cards. Nanne has it: we go in at the second bell.'
+          : 'I took Gerolf Stam’s rota from his hat while he slept. Nanne has it: we go in at the second bell.';
+    },
+    objectives: (_g, s) => (s === 'stam' ? [{ text: 'Get the rota from Gerolf Stam at the Last Mile', marker: 'cj_stam' }]
+      : s === 'back' ? [{ text: 'Take the rota to Nanne Corsini', marker: 'cj_nanne' }] : []),
+    marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'stam' ? { cj_stam: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
+    walk: { cast: ['cj_nanne', 'cj_stam'], from: { quests: { [PLAN]: 'done' } } },
+  },
 };
 
 export const CORVO_JOB_CONTENT: RegionContent = {
@@ -161,9 +242,11 @@ export const CORVO_JOB_CONTENT: RegionContent = {
   items: [
     { id: 'cj_wax', name: 'A cake of wax', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bread', a: '#e8d070', b: '#c8a840' },
       desc: 'Beeswax in a tin, softened by the warmth of your hand. Press a key into it, both sides, and a locksmith who doesn’t ask questions can do the rest.' },
+    { id: 'cj_rota', name: 'The night rota', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#e8dcc0', b: '#2a2a3a' },
+      desc: 'A square of paper, folded small enough for a hatband: who walks the Corvo counting floor, where and when, every night this month. The change of the watch is at the second bell.' },
     { id: 'cj_book', name: 'The builders’ book, copied', kind: 'quest', rarity: 'rare', stack: false, value: 0, icon: { shape: 'book', a: '#5a4a3a', b: '#c8b890' },
       desc: 'Every floor, wall and drain of the Corvo counting house, copied by hand by a young bookbinder forty years ago, page by page, before he sent the original back. The vault lock is drawn on the last page, half finished.' },
   ],
   npcs, quests, shops: {},
-  dialogue: { cj_nanne: nanne },
+  dialogue: { cj_nanne: nanne, cj_stam: stam },
 };
