@@ -25,6 +25,8 @@ export const PETS: Record<string, PetDef> = {
   stray_mutt: { id: 'stray_mutt', name: 'Dockside mutt', kind: 'dog', pal: { a: '#7a5a3a', b: '#e8dcc0', c: '#3a2a1e' }, scale: 1 },
   stray_black: { id: 'stray_black', name: 'Black lurcher', kind: 'dog', pal: { a: '#1e1a18', b: '#3a302a', c: '#5a4a3a' }, scale: 1.15 },
   // the Shambles' and the Gullmouth quay's (data/content/petCare.ts)
+  // Hendrik Vink's dog, from the Far Bank in Ambry (data/content/ambryFarBank.ts)
+  smout: { id: 'smout', name: 'Smout', kind: 'dog', pal: { a: '#8a8a8e', b: '#e8e4dc', c: '#3a3a3e' }, scale: 1.1 },
   stray_grey: { id: 'stray_grey', name: 'Shambles grey', kind: 'cat', pal: { a: '#8a8a8e', b: '#5a5a5e', c: '#f0ece4' }, scale: 1.05 },
   stray_calico: { id: 'stray_calico', name: 'Quay calico', kind: 'cat', pal: { a: '#e8dcc0', b: '#c86a2a', c: '#2a2420' }, scale: 1 },
   stray_spaniel: { id: 'stray_spaniel', name: 'Liver spaniel', kind: 'dog', pal: { a: '#6a3a1e', b: '#e8dcc0', c: '#4a2a16' }, scale: 0.95 },

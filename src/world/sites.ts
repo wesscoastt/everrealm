@@ -3633,7 +3633,7 @@ function* planBody(): Generator<string, Plan> {
       for (let x = sx - 1; x <= sx + 8; x++) for (const z of [sz - 1, sz + 2]) for (let y = H - 3; y < H; y++) O.set(x, y, z, B.Planks);
       for (let x = sx - 1; x <= sx + 8; x++) O.set(x, H, sz, B.OakLog);
       s.props.push({ t: 'woodpile', x: sx + 12, y: H, z: sz + 0.5, ry: 0, len: 3 }, { t: 'cart', x: X1 - 6, y: H, z: Z1 - 6, ry: 0.6 });
-      s.props.push({ t: 'sign', x: X0 + 1.5, y: H, z: Z0 + 1.5, ry: -Math.PI / 2, text: 'Hobday’s Timber Yard\nOak, ash, elm and deal, floated down the Lisse\nCut to measure. Measured twice' });
+      s.props.push({ t: 'sign', x: X0 + 1.5, y: H, z: Z0 + 1.5, ry: -Math.PI / 2, text: 'Garrod’s Timber Yard\nOak, ash, elm and deal, floated down the Lisse\nCut to measure. Measured twice' });
       // The crane on the bank walk, and the raft of logs waiting under it
       const CRX = AX + 236, CRZ = riverZ(CRX) + 13;
       s.props.push({ t: 'crane', x: CRX + 0.5, y: RIVER_TOP, z: CRZ + 0.5, ry: Math.PI / 2 });

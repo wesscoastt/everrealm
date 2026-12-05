@@ -36,7 +36,8 @@ const items: ItemDef[] = [
   food('dy_eel', 'Smoked eel', 6, 20, 'cooked', '#6a4a2a', 'A length of eel smoked over oak in Femke’s back yard, gold-brown and oily. Eaten cold with bread.', '#c8a050'),
   food('dy_bun', 'Saffron bun', 3, 12, 'bread', '#e8b830', 'A soft yellow bun with currants in it. The only yellow on Madder Lane that doesn’t come off on your hands.', '#5a2a1e'),
   { id: 'dy_swan_dye', name: 'Swan green dye', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'gel', a: '#3a7a4a' },
-    desc: 'The green of the river on the Thursday it ran green, and of every swan between Madder Lane and the sea. Woad first, then weld, and both houses’ hands on it.', dye: { color: '#3a7a4a', name: 'Swan green' } },
+    desc: 'The green of the river on the Thursday it ran green, and of every swan between Madder Lane and the sea. Woad first, then weld, and both houses’ hands on it.', dye: { color: '#3a7a4a', name: 'Swan green' },
+    stats: 'Use it to add this colour to your wardrobe for good: every cloth, trim, cloak and hat swatch in Change look.' },
 ];
 
 // ---- Where they stand
