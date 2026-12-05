@@ -2849,11 +2849,11 @@ function* planBody(): Generator<string, Plan> {
     const washes = [B.Plaster, B.OchrePlaster, B.RosePlaster, B.Plaster, B.PeachPlaster, B.BluePlaster, B.OchrePlaster, B.Plaster, B.RosePlaster];
     const LANE = 5, HALL = [4, 5];
     const shops: Record<string, string> = {
-      'w0': 'Garrow’s\nMutton and lamb from the Hill farms\nOrders taken for weddings and wakes',
-      'w2': 'Pell and Sons, Pork Butchers\nHams and bacon cured on the premises\nThe sons are mostly grown',
+      'w0': 'Mattock’s\nMutton and lamb from the Hill farms\nOrders taken for weddings and wakes',
+      'w2': 'Prest and Sons, Pork Butchers\nHams and bacon cured on the premises\nThe sons are mostly grown',
       'w7': 'Widow Harle\nGame in season, rabbit all year\nAsk where it came from and she will tell you',
-      'e1': 'Tunney’s\nBeef, by the joint or the side\nSuet free with every pie order',
-      'e7': 'Agnes Coyle, Tripe and Trotters\nNothing wasted\nDon’t make that face',
+      'e1': 'Baart’s\nBeef, by the joint or the side\nSuet free with every pie order',
+      'e7': 'Griet Mond, Tripe and Trotters\nNothing wasted\nDon’t make that face',
     };
     // The street's level at a house's front, and the jetties: each storey above the first a block further out
     const frontY = (side: number, zc: number) => { const sx = side < 0 ? AX - 3 : AX + 4; return streetY(sx, zc) ?? heightAt(sx, zc); };
