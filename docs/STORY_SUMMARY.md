@@ -74,7 +74,7 @@ the end of every act.
 | **Wenna Hale** | Act I | Once a Toll Rider; she tanks | For the Charter to deserve the oath she swore to it | She left the Riders because she was told to look away, and once she did | She meets an aunt she never knew, and loses her nine days later |
 | **Ottilie Fenn** | Act I | A surveyor's apprentice; she heals | To measure something nobody has measured | She fears she is only clever, not good | She becomes Joan's apprentice, and after Joan's death ends the game as the Charter's surveyor |
 | **Tam Reddick** | Act III | A card sharp, mostly honest | Never to owe anybody | He owes Pryce, and has been reporting on you | You find out in Act IV and can turn him out or keep him; kept, he becomes the most loyal of them |
-| **Wat Aske** | Act V | The last of Pryce's diggers | To put back every slab he lifted | He dug the barrow that killed his own brother's dead | He goes back into Hollow Fell alone, and whether he comes out depends on you |
+| **Wat Aske** | Act V | The last of Pryce's diggers | To put back every slab he lifted | He dug the barrow that killed his own brother's dead | He goes back into Hollow Fell alone, and whether he stays there for good depends on you |
 | **Wend** | Act VII | A Sallow ranger from Serra | — | She was sent to watch you, not to help you | She has to speak for you before her people, and can only if you have never lied to her |
 
 ## The losses
@@ -82,12 +82,14 @@ the end of every act.
 Each loss is set up an act or more before it lands, and none happens only to make you sad.
 - Ursel Hale, Wenna's aunt, holds a postern alone and dies.
 - The Old Tower of Callis falls.
-- In that fall you can reach Wenna or Tam, not both. There is a third way, if you've earned their trust, and it
-  costs something else instead.
+- In that fall you can reach Wenna at the lift's brake or Tam on the counting floor's stair, not both. The
+  people in the half you didn't reach die. The companion you didn't reach lives, badly hurt, and is out of your
+  party until Act VIII. There is a third way, if you've earned their trust, and it costs something else instead.
+- No companion ever dies (owner, 2026-12-05). Only the story's other people do.
 - Rhosyn Tarrant, the Charter's Speaker and your guide, turns out to have signed the papers behind the disaster.
 - Joan Harrowgate dies.
 - The herring port of Stair burns.
-- Wat Aske dies if you let him go alone.
+- If you let Wat Aske go into Hollow Fell alone, he stays there as its keeper and leaves the party (alive).
 
 ## The wrong turns
 

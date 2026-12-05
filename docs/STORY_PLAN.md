@@ -53,13 +53,16 @@ conversations, and they disagree with each other.
 | **Wenna Hale** (in game), once of the Toll Riders, tank | Act I, on the Turnpike | The Charter to deserve the oath she swore to it | She left the Riders because she was told to look away, and she did, once | Act V: she finds the aunt she never met at Northgate's wall, and loses her |
 | **Ottilie Fenn** (in game), surveyor's apprentice, healer | Act I, at the Glass Kirk | To measure something nobody's measured | She's afraid she's only clever, not good | Joan's apprentice by Act IV; Joan's death in Act VIII leaves her the measuring; she ends the game as the Charter's surveyor |
 | **Tam Reddick** (in game), card sharp, mostly honest | Act III, at Gullmouth | Never to owe anybody | He owes Pryce, and has been reporting on you since Holmsey | Act IV: you find out. You can turn him out or keep him; kept, he becomes the most loyal of them |
-| **Wat Aske** (in game as an NPC), the last of Pryce's diggers | Act V, at Cold Harbour | To put back every slab he lifted | He dug the barrow that killed his own brother's dead | Act VI: he goes back into Hollow Fell alone; whether he comes out depends on you |
+| **Wat Aske** (in game as an NPC), the last of Pryce's diggers | Act V, at Cold Harbour | To put back every slab he lifted | He dug the barrow that killed his own brother's dead | Act VI: he goes back into Hollow Fell alone; whether he stays there for good depends on you |
 | **Wend** (planned, CONTINENT3.md), a Sallow ranger | Act VII, at Stair | The pipes out of the Hill | She was sent to watch you, not to help you | Act IX: she has to speak for you before her people, and only can if you've never lied to her |
 
 Rapport changes how each speaks to you, which of their own chapters open (`STORY_AT` 0/20/40), and the
 end of their story; romance stays as it is (`ROMANCE_AT`). New: a companion with low enough rapport
-**leaves** at an act's end, says why, and can be won back once. A companion's death is permanent on
-that character.
+**leaves** at an act's end, says why, and can be won back once.
+
+**Companions never die** (the owner, 2026-12-05: "no perma companion death, only characters in the
+storylines"). A companion can be hurt, taken, out of the party for an act, or leave by their own choice,
+but every one of them is alive at the end. The losses below are the story's other people.
 
 ## The losses
 
@@ -71,10 +74,15 @@ to make the player sad.
    and the Held come over her. Unavoidable. Wenna had known her for nine days.
 2. **The Old Tower of Callis.** Act VI. Whatever you chose at the end of Act IV, the tallest tower in
    the city comes down; who was in it is down to you.
-3. **Wenna or Tam.** Act VI, the Old Tower's fall. One holds the lift's brake while the other gets the
-   clerks out of the counting floor. You can reach one of them. If both their own stories are done and
-   both trust you (rapport 60), there's a third way, and it costs you something else instead: Pryce's
-   book, and with it any hold you had over Hilda.
+3. **The lift or the counting floor.** Act VI, the Old Tower's fall (the owner: "a choice is fine").
+   Wenna holds the lift's brake with the last car full; Tam is getting the bond clerks off the counting
+   floor. You can reach one of them. Reach Wenna, and the last car comes down whole, but the counting
+   floor goes with the tower and the clerks with it. Reach Tam, and the clerks come out, but the brake
+   slips and the last car falls. Whichever companion you didn't reach is dug out of the rubble alive on
+   the third day, badly hurt, and out of your party until Act VIII. They come south changed by it, and
+   they know you chose. If both their own stories are done and both trust you (rapport 60), there's a
+   third way that saves the car and the clerks, and it costs you something else instead: Pryce's book,
+   and with it any hold you had over Hilda.
 4. **Rhosyn Tarrant**, the Speaker. Act VI. Not dead: wrong. She's guided you since the sitting, and
    she signed the Third Daughter's papers herself, because selling crystal to Morrow was the only way she
    could see to pay the debt without breaking the Charter. Cold Harbour is what that cost. You decide
@@ -84,8 +92,10 @@ to make the player sad.
    Ottilie is the one who hears her last reading come up the speaking tube.
 6. **Stair**, the herring port. Act VII's opening. It burns whatever you do; who you carry out of it
    matters later.
-7. **Wat Aske**, maybe. Act VI. If you let him go into Hollow Fell alone, he doesn't come out, and the
-   fell lies still from that night.
+7. **Wat Aske's road**, maybe. Act VI. If you let him go into Hollow Fell alone, he puts the last slab
+   back and the fell lies still from that night, but he doesn't come back out to you: he stays as the
+   fell's keeper and leaves the party for good. He's alive, and you can visit him there. Go in with him,
+   and he comes on south.
 
 ## The wrong turns
 
@@ -193,10 +203,10 @@ Callis without its black. The Assembly's towers, the shipping families, and the 
 55. Rhosyn's Hand: the signature on the Third Daughter's papers (mentor wrong)
 56. The Brethren's Price
 57. Mara Coyle: the Kittiwake's master, and what you burned
-58. Wat Goes Back: alone into Hollow Fell, or not (loss, maybe)
+58. Wat Goes Back: alone into Hollow Fell, or not (he stays as its keeper, maybe)
 59. Pryce Tells the Truth: the only one who does
 60. The Lift Towers: the Assembly's brakes and counterweights
-61. The Old Tower Falls: Wenna or Tam (loss)
+61. The Old Tower Falls: the lift or the counting floor (loss: the people in the one you didn't reach)
 62. What the Speaker Is Owed: Rhosyn's fate
 63. The Charter Sits in Callis: the first sitting held abroad
 64. A New Speaker
@@ -248,7 +258,9 @@ future or only a stranger one.
 
 ### Part four: home
 
-**Act X. The Book of Names** (6, new)
+**Act X. The Book of Names** (6, new). It ends the main story with the door left open for the
+expansions (the owner, 2026-12-05: "yes to later expansions"): its last scene points on, as the roadmap's
+December does, at a mark nobody can read on a walking cairn and an island that isn't on any map.
 107. The Packet Home
 108. Hollin Ford: the Ford Bell (from the game's first hour) rings you in
 109. What Became of Them: every companion, alive or not, and every ending you chose
@@ -350,11 +362,10 @@ alliances, no stat advantage.
    walk), and its canon moved into LORE.md.
 4. Serra's acts wait for continent 3 to be built (owed item 17).
 
-## Questions for the owner
+## The owner's answers (2026-12-05)
 
-1. Is a permanent companion death right for an MMO, where people play for years? (The plan says yes,
-   on that character only, with the third way in Act VI for players who've earned it.)
-2. Should Act VI's Wenna-or-Tam choice be there at all, or should the Old Tower take someone you can't
-   save?
-3. Act X ends the main story. Should it leave a door open for the expansions (the ideas backlog's raid,
-   the PvP war in the Debatable Land), or close?
+1. **No permanent companion deaths.** Only the story's other people die. Companions can be hurt, taken
+   or leave, and every one is alive at the end (Act VI and Wat Aske rewritten to fit).
+2. **A choice is fine.** Act VI keeps its choice at the Old Tower; what it costs is the people in the
+   half you didn't reach, and a companion out of the party for an act.
+3. **Yes to later expansions.** Act X ends the main story and leaves the door open.
