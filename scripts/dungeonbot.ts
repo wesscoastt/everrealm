@@ -2,6 +2,10 @@
 // campaign bot).
 //   npm run -s dungeonbot                 every group dungeon, at its own level, as damage
 //   npm run -s dungeonbot -- gd-winding   just this one
+//   npm run -s dungeonbot -- gd-corvo --flags=cj:key,cj:rota   with those flags set (a heist's setups); the bot walks
+//                                         straight at the patrols, so the quiet way's alarm goes up
+//   ... --all                             the whole log, with what's said
+//   ... --sneak                           on a heist's quiet way, slip past the counting floor at once (the unseen way)
 //
 // The halls are the planner's own blocks (Overrides, as the site check reads them), so the creatures walk the real
 // floors and walls and so does the bot: it goes in with henchmen (game/Dungeons.ts), walks the shortest way over the
@@ -62,6 +66,9 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   const log: string[] = [];
   const stamp = () => `${Math.floor(clock / 60)}:${String(Math.floor(clock % 60)).padStart(2, '0')}`;
   const flags: Record<string, unknown> = {};
+  for (const k of (process.argv.find((a) => a.startsWith('--flags='))?.slice(8) ?? '').split(',').filter(Boolean)) flags[k] = true;
+  const sneak = process.argv.includes('--sneak'), all = process.argv.includes('--all');
+  let told = false, sneakStep = 0;
   const host = {
     scene, voxels: world as never, particles: new Proxy({}, { get: () => () => {} }) as never,
     player: () => P, dead: () => dead, invulnerable: () => iframes > 0, swimming: () => false, level: () => L,
@@ -76,7 +83,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     travel: (at: [number, number, number]) => P.set(at[0], at[1], at[2]),
     reward: (_xp: number, _m: number, items: string[], why: string) => log.push(`${stamp()} reward: ${why} ${items.join(',')}`),
     banner: (t: string, s: string) => log.push(`${stamp()} ${t} · ${s}`),
-    system: () => {}, say: () => {}, float: () => {}, sound: () => {}, sfx: () => {}, ask: (_t: string, yes: () => void) => yes(),
+    system: (t: string) => { if (all) log.push(`${stamp()} ${t}`); }, say: (w: string, t: string) => { if (all) log.push(`${stamp()} ${w}: ${t}`); }, float: () => {}, sound: () => {}, sfx: () => {}, ask: (_t: string, yes: () => void) => yes(),
     flag: (k: string) => flags[k], setFlag: (k: string, v: unknown) => { flags[k] = v; }, persist: () => {}, standing: () => {},
     count: () => 0, take: () => false, read: () => {},
     net: { on: () => false, queue() {}, unqueue() {}, queueNow() {}, groupGo() {}, answer() {}, event() {}, rejoin() {}, leaveRun() {} },
@@ -84,9 +91,9 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   } as unknown as DungeonHost;
   const dungeons = new Dungeons(host);
   dungeons.setRole('damage');
+  P.set(...act.arrive!);
   const why = dungeons.goWithHenchmen(id);
   if (why) { failed++; return `!! ${id}: refused: ${why}`; }
-  P.set(...act.arrive!);
 
   // The floor, as cells you can stand in (sitecheck's walk: a block up, three down, headroom for both)
   const walk = (x: number, y: number, z: number) => (solid(x, y - 1, z) || world.isWater(x, y - 1, z)) && !solid(x, y, z) && !solid(x, y + 1, z);
@@ -206,11 +213,20 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
       e.update(dt, dungeons.ctxFor(e, base) ?? base);
     }
     dungeons.update(dt);
+    // A heist's quiet way: where the patrols have got to, and (--sneak) straight off the far end of the counting floor
+    const run = dungeons.run as unknown as { quiet: { state: number; patrols: { e: Enemy }[] } | null } | null;
+    if (run?.quiet && !told && clock > 5) { told = true; log.push(`${stamp()} quiet way: ${run.quiet.patrols.length} patrols, state ${run.quiet.state}, at ${run.quiet.patrols.map((p) => p.e.pos.x.toFixed(0) + '/' + p.e.pos.z.toFixed(0)).join(' ')}`); }
+    // (in two steps: to the floor's far end, a word with the guard on the vault door if there's one to be had, then off it)
+    if (sneak && run?.quiet?.state === 0 && act.quiet && clock > 2) {
+      const near = { x: act.quiet.past - 3, z: act.exit![2] };
+      if (sneakStep === 1) { P.set(act.quiet.past + 2, act.chest![1], act.exit![2]); path = []; sneakStep = 2; }
+      else if (!sneakStep && run.quiet.patrols.every((p) => Math.hypot(p.e.pos.x - near.x, p.e.pos.z - near.z) > 5)) { P.set(near.x, act.chest![1], near.z); path = []; sneakStep = 1; }
+    }
     const bs = (dungeons.run as unknown as { bosses: { done: boolean }[] } | null)?.bosses ?? [];
     bs.forEach((b, i) => { if (b.done && bossAt[i] === undefined) { bossAt[i] = clock; log.push(`${stamp()} boss ${i + 1} down`); } });
   }
   const ok = phase === 'done';
   if (!ok) failed++;
   const total = site.breakables?.length ?? 0;
-  return `${ok ? 'ok' : '!!'} ${id} (level ${L}): ${ok ? 'CLEARED' : 'NOT CLEARED'} in ${stamp()}, bosses at ${bossAt.map((t) => Math.round(t) + 's').join(', ') || '-'}, ${deaths} deaths, ${smashed}/${total} smashed on the way\n     ${log.slice(-9).join('\n     ')}`;
+  return `${ok ? 'ok' : '!!'} ${id} (level ${L}): ${ok ? 'CLEARED' : 'NOT CLEARED'} in ${stamp()}, bosses at ${bossAt.map((t) => Math.round(t) + 's').join(', ') || '-'}, ${deaths} deaths, ${smashed}/${total} smashed on the way\n     ${log.slice(all ? 0 : -9).join('\n     ')}`;
 }

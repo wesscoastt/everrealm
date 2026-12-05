@@ -91,6 +91,29 @@ export interface DungeonDef {
   notes: Note[];
   /** The chest at the end: marks, experience, and what's inside. */
   chest: { xp: number; marks: number; items: string[] };
+  /** A heist's setups (docs/HEIST.md): what each flag from the planning board changes in the run. */
+  heist?: Heist;
+}
+
+/**
+ * The setups a heist reads from the planning board (the leader's flags; solo, your own). key: the quiet way in is
+ * offered (the site's act.quiet: its own stair, the patrols' beats). plans: the patrols' lantern circles show from
+ * anywhere. rota: one patrol fewer, and only half the sleeping guard comes when the alarm goes up. cloth: one pack
+ * is talked past instead of fought.
+ */
+export interface Heist {
+  key: string; plans: string; rota: string; cloth: string;
+  /** The question at the door, for whoever has the key. */
+  ask: string;
+  /** The packs that aren't met at all on the quiet way (the front door's guard). */
+  skip: number[];
+  /** The packs and the boss asleep on the quiet way: they wake when the alarm goes up, and are passed if it doesn't. */
+  floor: { packs: number[]; boss: number };
+  /** Said when a lantern finds you, and when you're through unseen. */
+  seen: [string, string];
+  past: [string, string];
+  /** The pack the gowns talk past, and what's said. */
+  talk: { pack: number; r: number; line: [string, string]; then: string; to: [number, number] };
 }
 
 const OLDMAN_GEAR = [...dungeonArmour('gd-oldman'), 'pitlamp_cap', ...(DUNGEON_WEAPONS['gd-oldman'] ?? [])];
@@ -170,6 +193,19 @@ export const DUNGEONS: DungeonDef[] = [
       { x: CX + 108, z: CZ, r: 11, who: 'edith', said: 'Something in here is warm. Do you feel that?', seen: 'The vault is warmer than the halls above it, and there is a faint green light at the back.' },
     ],
     chest: { xp: 28000, marks: 650, items: ['silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'brass_cog', 'brass_cog'] },
+    heist: {
+      key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth',
+      ask: 'You have the wax of Master Ruys’s key. Go in the quiet way, down the clock tower stair onto the counting floor? (If not, it’s the front door, and the guardroom.)',
+      skip: [0],
+      floor: { packs: [1, 2], boss: 0 },
+      seen: ['Corvo lanternman', 'Who’s that by the desks? Lights! Up, all of you, there’s someone on the floor!'],
+      past: ['', 'The lanterns go on up and down the aisles behind you. Nobody on the counting floor saw a thing.'],
+      talk: {
+        pack: 3, r: 9, to: [CX + 72.5, CZ + 0.5],
+        line: ['Corvo night guard', 'Clerks, at this hour? He has you working all night now, does he. Go on. We’re going up for our bread, the door’s yours till the bell.'],
+        then: 'In the clerks’ gowns you walk up to the vault door as if you belonged there, and the guard on it goes up the stair for supper.',
+      },
+    },
   },
   {
     land: 'morrow', id: 'gd-winding', name: 'The Winding House', where: 'Under Liftwick, on the rim of the Sunder, Morrow', level: 66,

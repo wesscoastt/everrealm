@@ -156,7 +156,32 @@ interface Run {
   rooms: Rooms | null;
   /** The fight as the realm remembers it, for a run come into under way: applied once its creatures are made. */
   pending?: RunState | null;
+  /** Where the group comes in: the act's arrival, or a heist's quiet way. */
+  arrive: [number, number, number];
+  /** Each pack's creatures, in the act's order. */
+  packs: Enemy[][];
+  /** A heist's setups (bits: 1 the quiet way, 2 the plans, 4 the rota, 8 the gowns); -1 till the leader's are heard. */
+  setup: number;
+  setupDone: boolean;
+  /** The leader's question at the door is open: the door doesn't turn them round yet. */
+  asking: boolean;
+  quiet: Quiet | null;
+  /** The gowns: the pack talked past, walking off up the stair. */
+  talked: boolean;
+  leaving: { list: Enemy[]; t: number } | null;
 }
+/** A heist's quiet way under way: the lanternmen on their beats, the guard asleep, and how it stands (0 unseen so far, 2 the alarm's up, 3 through unseen). */
+interface Quiet {
+  patrols: { e: Enemy; beat: [number, number, number][]; i: number; ring: THREE.Group }[];
+  asleep: Enemy[];
+  state: 0 | 2 | 3;
+}
+/** How close a patrol's lantern sees you. */
+const LANTERN = 3.5;
+const LANTERN_RING = new THREE.RingGeometry(LANTERN - 0.22, LANTERN, 48).rotateX(-Math.PI / 2);
+const LANTERN_DISC = new THREE.CircleGeometry(LANTERN, 48).rotateX(-Math.PI / 2);
+/** The room relay's numbers past the rooms' own, for a heist: its setups, its alarm or slip, its talk. */
+const EV_SETUP = 300, EV_QUIET = 301, EV_TALK = 302;
 
 export interface FinderView {
   online: boolean;
@@ -405,7 +430,7 @@ export class Dungeons {
       const left = Math.max(1, Math.round(e.def.hp * (1 - share / SHARE)));
       if (e.hp > left) e.takeDamage(e.hp - left, e.pos, this.clock);
     }
-    for (const [i, s] of st.rooms) r.rooms?.remote(i, s);
+    for (const [i, s] of st.rooms) { if (i >= EV_SETUP) this.heistEvent(i, s); else r.rooms?.remote(i, s); }
   }
 
   /** A member is back (or in late), under the id the realm now knows them by. */
@@ -425,7 +450,7 @@ export class Dungeons {
   /** Another member's blow or kill. */
   onEvent(from: number, k: 'hit' | 'kill' | 'room', i: number, dmg: number): void {
     const r = this.run;
-    if (k === 'room') { r?.rooms?.remote(i, dmg); return; }
+    if (k === 'room') { if (i >= EV_SETUP) this.heistEvent(i, dmg); else r?.rooms?.remote(i, dmg); return; }
     const e = r?.mobs[i];
     if (!r || !e || !e.alive) return;
     const at = this.host.remote(from) ?? e.pos;
@@ -469,10 +494,24 @@ export class Dungeons {
       def, vet: vet || cor, cor, act, site, id, role: this.role, allies, others, mobs: [], packOf: new Map(), bosses: [], adds: [], threat: new Map(),
       spawned: false, seen: new Set(), hazards: [], done: false, chest: false, trail: [], calm: 0, raiseIn: -1, wipeIn: -1,
       hits: new Map(), sendT: 0, rowsT: 0, random: this.randomPick === def.id, rooms: null,
+      arrive: act.arrive, packs: [], setup: -1, setupDone: false, asking: false, quiet: null, talked: false, leaving: null,
     };
     this.randomPick = null;
-    this.host.travel(act.arrive, Math.PI / 2, def.name, `${vet ? 'Veteran' : 'Group dungeon'} · ${def.where}`);
-    this.host.refresh();
+    const r = this.run;
+    const go = () => {
+      r.asking = false;
+      if (r.id && r.setup > 0) this.host.net.event(r.id, 'room', EV_SETUP, r.setup);
+      this.host.travel(r.arrive, Math.PI / 2, def.name, `${vet ? 'Veteran' : 'Group dungeon'} · ${def.where}${r.setup > 0 && r.setup & 1 ? ' · the quiet way' : ''}`);
+      this.host.refresh();
+    };
+    // A heist reads the planning board: yours alone, or your group's leader's (docs/HEIST.md); the key offers the quiet way
+    const H = def.heist, lead = !id || !!this.host.group()?.leader;
+    if (!H || !lead) { go(); return; }
+    const f = (k: string) => !!this.host.flag(k);
+    r.setup = (f(H.plans) ? 2 : 0) | (f(H.rota) ? 4 : 0) | (f(H.cloth) ? 8 : 0);
+    if (!act.quiet || !f(H.key)) { go(); return; }
+    r.asking = true;
+    this.host.ask(H.ask, () => { if (this.run !== r) return; r.setup |= 1; r.arrive = act.quiet!.arrive; go(); }, () => { if (this.run === r) go(); }, 30);
   }
 
   private spawn(): void {
@@ -489,6 +528,7 @@ export class Dungeons {
       const list = pack.map(([x, y, z, t]) => make(x, y, z, t));
       for (const e of list) r.packOf.set(e, list);
       r.mobs.push(...list);
+      r.packs.push(list);
     }
     (a.bosses ?? []).forEach((b, i) => {
       const e = make(b.at[0], b.at[1], b.at[2], b.type);
@@ -502,7 +542,7 @@ export class Dungeons {
       const all = [r.bosses[i].enemy, ...crew];
       for (const e of all) r.packOf.set(e, all);
     });
-    const [ax, ay, az] = a.arrive!;
+    const [ax, ay, az] = r.arrive;
     r.allies.forEach((al, i) => {
       al.place(ax + 1.2 + (i % 2) * 1.1, ay, az + (i - 1) * 1.3);
       this.host.scene.add(al.model.root);
@@ -510,6 +550,7 @@ export class Dungeons {
     for (const al of r.allies) if (Math.random() < 0.5) { this.bark(al, al.def.barks.pull); break; }
     r.rooms = this.rooms(r);
     r.spawned = true;
+    this.heistSetup();
     if (r.pending) { const st = r.pending; r.pending = null; this.applyRunState(st); }
     this.host.refresh();
   }
@@ -554,6 +595,7 @@ export class Dungeons {
     const r = this.run;
     if (!r) return;
     for (const e of [...r.mobs, ...r.adds]) this.host.removeEnemy(e);
+    for (const p of r.quiet?.patrols ?? []) { this.host.removeEnemy(p.e); this.host.scene.remove(p.ring); }
     for (const al of r.allies) this.host.scene.remove(al.model.root);
     for (const h of r.hazards) this.host.scene.remove(h.mesh);
     r.rooms?.dispose();
@@ -563,7 +605,7 @@ export class Dungeons {
   }
 
   /** Is this creature one of the run's? */
-  owns(e: Enemy): boolean { return !!this.run && (this.run.packOf.has(e) || this.run.adds.includes(e)); }
+  owns(e: Enemy): boolean { return !!this.run && (this.run.packOf.has(e) || this.run.adds.includes(e) || !!this.run.quiet?.patrols.some((p) => p.e === e)); }
 
   // ---------------------------------------------------------------- Threat
   private addThreat(e: Enemy, k: Key, n: number): void {
@@ -704,8 +746,8 @@ export class Dungeons {
     // The way in is barred behind a group while it's in (owner 2026-11-13: "close the front door so you can't just leave and
     // walk away with your group"): whoever walks back into it is turned round, and told the way out
     if (this.run && this.run.act?.arrive) {
-      const r = this.run, P = this.host.player(), d = r.def.door, a = r.act.arrive!;
-      if (Math.hypot(P.x - d[0], P.z - d[2]) < 2.4 && Math.abs(P.y - d[1]) < 3) {
+      const r = this.run, P = this.host.player(), d = r.def.door, a = r.arrive;
+      if (!r.asking && Math.hypot(P.x - d[0], P.z - d[2]) < 2.4 && Math.abs(P.y - d[1]) < 3) {
         P.set(a[0], a[1] + 0.05, a[2]);
         if (this.clock - this.barredSaid > 6) { this.barredSaid = this.clock; this.host.system(`The door has shut behind you. The way out is ${r.def.id === 'gd-temple' ? 'by the passage back to the pit' : 'the ladder'}: press E there, and the run ends for you.`); }
       }
@@ -726,7 +768,7 @@ export class Dungeons {
     const P = this.host.player();
     // Gone some other way (a waymark, the post): the run's over
     if (Math.hypot(P.x - r.site.x, P.z - r.site.z) > 260 && r.spawned) { this.end(); return; }
-    if (!r.spawned) { if (this.host.voxels.isLoaded(r.act.arrive![0], r.act.arrive![2]) && Math.hypot(P.x - r.act.arrive![0], P.z - r.act.arrive![2]) < 20) this.spawn(); return; }
+    if (!r.spawned) { if (!r.asking && this.host.voxels.isLoaded(r.arrive[0], r.arrive[2]) && Math.hypot(P.x - r.arrive[0], P.z - r.arrive[2]) < 20) this.spawn(); return; }
 
     // The player's footsteps, for the henchmen to follow round corners
     const last = r.trail[r.trail.length - 1];
@@ -739,6 +781,10 @@ export class Dungeons {
       const who = r.allies.find((a) => a.def.id === (n.who ?? 'bet') && !a.down);
       if (who) this.host.say(who.name, n.said, who.bubble); else this.host.say('', n.seen);
     });
+
+    // A heist: the lanterns on their beats, and the gowns
+    if (r.quiet) this.sneak(P);
+    this.talk(P, dt);
 
     // Packs pull together; a boss's crew comes with it
     const engaged = this.engaged();
@@ -768,6 +814,144 @@ export class Dungeons {
   private engaged(): Enemy[] {
     const r = this.run!;
     return [...r.mobs, ...r.adds].filter((e) => e.alive && (e.state === 'chase' || e.state === 'windup' || e.state === 'attack' || e.state === 'recover'));
+  }
+
+  // ---------------------------------------------------------------- A heist (docs/HEIST.md)
+  /** The setups, once the run's creatures are made and the leader's board is known: the quiet way's patrols and sleeping guard. */
+  private heistSetup(): void {
+    const r = this.run, H = r?.def.heist, q = r?.act.quiet;
+    if (!r || !H || !r.spawned || r.setup < 0 || r.setupDone) return;
+    r.setupDone = true;
+    if (!(r.setup & 1) || !q) return;
+    const drop = (e: Enemy) => { e.state = 'dead'; this.host.removeEnemy(e); };
+    // The front door's guard never sees you; the counting floor's guard is upstairs, at the change of the watch
+    for (const i of H.skip) for (const e of r.packs[i] ?? []) drop(e);
+    const b = r.bosses[H.floor.boss];
+    const asleep = [...H.floor.packs.flatMap((i) => r.packs[i] ?? []), ...(b ? [b.enemy, ...b.crew] : [])];
+    for (const e of asleep) this.host.removeEnemy(e);
+    // The lanternmen walk their beats (the rota: one fewer, the middle aisle's)
+    const beats = q.beats.filter((_, i) => !(r.setup & 4 && i === 1));
+    const patrols = beats.map((beat) => {
+      const [x, y, z] = beat[0];
+      const e = new Enemy({ ...this.vetDef('dg_cvlantern'), aggro: 0 }, Math.floor(x), Math.floor(z), this.host.voxels);
+      e.home.set(Math.floor(x) + 0.5, y, Math.floor(z) + 0.5);
+      e.pos.copy(e.home);
+      e.questTag = 'dungeon';
+      this.host.addEnemy(e);
+      const ring = new THREE.Group();
+      ring.add(
+        new THREE.Mesh(LANTERN_RING, new THREE.MeshBasicMaterial({ color: '#ffc060', transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })),
+        new THREE.Mesh(LANTERN_DISC, new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, opacity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
+      );
+      ring.renderOrder = 3;
+      this.host.scene.add(ring);
+      return { e, beat, i: 1, ring };
+    });
+    r.quiet = { patrols, asleep, state: 0 };
+    r.arrive = q.arrive;
+    // A member told by the leader after coming in at the front door: down the tower stair with the rest
+    const P = this.host.player(), a = r.act.arrive!;
+    if (Math.hypot(P.x - a[0], P.z - a[2]) < 14) this.host.travel(q.arrive, Math.PI / 2, r.def.name, 'The quiet way, down the clock tower stair');
+    r.allies.forEach((al, i) => al.place(q.arrive[0] + 1.2 + (i % 2) * 1.1, q.arrive[1], q.arrive[2] + (i - 1) * 1.3));
+    this.host.say('', `The clock tower stair comes down onto the counting floor. Lanternmen walk the aisles; keep out of their light${r.setup & 2 ? ' (the builders’ book shows where it falls)' : ''}.`);
+  }
+
+  /** The quiet way, each frame: the patrols walk on, and a lantern that finds you raises the alarm. */
+  private sneak(P: THREE.Vector3): void {
+    const r = this.run!, q = r.quiet!;
+    if (q.state !== 0) return;
+    for (const p of q.patrols) {
+      const e = p.e;
+      if (!e.alive || (e.state !== 'idle' && e.state !== 'wander')) { this.alarm(true); return; }
+      const g = p.beat[p.i];
+      if (Math.hypot(e.pos.x - g[0], e.pos.z - g[2]) < 0.8) p.i = (p.i + 1) % p.beat.length;
+      const n = p.beat[p.i];
+      e.patrolTo(n[0], n[2]);
+      p.ring.position.set(e.pos.x, e.pos.y + 0.06, e.pos.z);
+      const d = Math.hypot(P.x - e.pos.x, P.z - e.pos.z);
+      p.ring.visible = !!(r.setup & 2) || d < 12;
+      if (!this.host.dead() && d < LANTERN && Math.abs(P.y - e.pos.y) < 3) { this.alarm(true); return; }
+    }
+    if (P.x > r.act.quiet!.past) this.slipPast(true);
+  }
+
+  /** Seen: the floor's guard comes down (the rota: only half of each pack), and it's a fight from here. */
+  private alarm(local: boolean): void {
+    const r = this.run!, q = r.quiet!, H = r.def.heist!;
+    if (q.state !== 0) return;
+    q.state = 2;
+    // The lanternmen are the guard's own again: they see you as any of them would
+    const eyes = this.vetDef('dg_cvlantern').aggro;
+    for (const p of q.patrols) { this.host.scene.remove(p.ring); p.e.def = { ...p.e.def, aggro: eyes }; if (p.e.alive) p.e.state = 'chase'; }
+    const half = !!(r.setup & 4);
+    const b = r.bosses[H.floor.boss];
+    const groups = [...H.floor.packs.map((i) => r.packs[i] ?? []), ...(b ? [[b.enemy], b.crew] : [])];
+    for (const g of groups) g.forEach((e, k) => {
+      if (half && e !== b?.enemy && k >= Math.ceil(g.length / 2)) { e.state = 'dead'; return; }
+      this.host.addEnemy(e);
+      e.state = 'chase';
+    });
+    q.asleep = [];
+    this.host.say(H.seen[0], H.seen[1]);
+    this.host.banner('Seen', half ? 'The alarm is up · half the watch is off duty' : 'The alarm is up · the guard is coming');
+    this.host.sfx('bell', 0.8);
+    if (local && r.id) this.host.net.event(r.id, 'room', EV_QUIET, 2);
+  }
+
+  /** Off the counting floor unseen: the floor's guard and its captain are passed by. */
+  private slipPast(local: boolean): void {
+    const r = this.run!, q = r.quiet!, H = r.def.heist!;
+    if (q.state !== 0) return;
+    q.state = 3;
+    for (const e of q.asleep) e.state = 'dead';
+    q.asleep = [];
+    for (const p of q.patrols) { this.host.scene.remove(p.ring); this.host.removeEnemy(p.e); p.e.state = 'dead'; }
+    const b = r.bosses[H.floor.boss];
+    if (b) b.done = true;
+    this.host.say(H.past[0], H.past[1]);
+    this.host.banner('Unseen', 'Through the counting floor without a sound');
+    if (local && r.id) this.host.net.event(r.id, 'room', EV_QUIET, 3);
+  }
+
+  /** The gowns: walk up to the guard on the vault door in a clerk's gown, and they go up for their supper instead of fighting. */
+  private talk(P: THREE.Vector3, dt: number, remote = false): void {
+    const r = this.run!, H = r.def.heist;
+    if (r.leaving) {
+      r.leaving.t += dt;
+      const [tx, tz] = H!.talk.to;
+      for (const e of r.leaving.list) {
+        if (e.alive && (e.state === 'idle' || e.state === 'wander')) e.patrolTo(tx, tz);
+        // Struck on the way out: a guard again, with a guard's eyes
+        else if (e.alive && !e.def.aggro) e.def = { ...e.def, aggro: this.vetDef(e.def.type).aggro };
+      }
+      if (r.leaving.t > 7) {
+        for (const e of r.leaving.list) if (e.alive && (e.state === 'idle' || e.state === 'wander')) { e.state = 'dead'; this.host.removeEnemy(e); }
+        r.leaving = null;
+      }
+      return;
+    }
+    if (!H || r.talked || r.setup < 0 || !(r.setup & 8)) return;
+    const pack = r.packs[H.talk.pack] ?? [];
+    if (!pack.length || pack.some((e) => e.alive && e.state !== 'idle' && e.state !== 'wander')) return;
+    // Spoken to before they'd have seen you anyway (just past what they notice)
+    const near = Math.max(H.talk.r, ...pack.map((e) => e.def.aggro + 1.5));
+    if (!remote && !pack.some((e) => e.alive && Math.hypot(P.x - e.pos.x, P.z - e.pos.z) < near)) return;
+    r.talked = true;
+    for (const e of pack) e.def = { ...e.def, aggro: 0 };
+    r.leaving = { list: pack, t: 0 };
+    this.host.say(H.talk.line[0], H.talk.line[1]);
+    this.host.system(H.talk.then);
+    if (!remote && r.id) this.host.net.event(r.id, 'room', EV_TALK, 1);
+  }
+
+  /** A heist's word from another member (or the realm's memory of the run): the leader's setups, the alarm or the slip, the talk. */
+  private heistEvent(i: number, v: number): void {
+    const r = this.run;
+    if (!r?.def.heist) return;
+    if (i === EV_SETUP) { if (r.setup < 0) { r.setup = v; this.heistSetup(); } return; }
+    if (!r.spawned) return;
+    if (i === EV_QUIET && r.quiet) { if (v === 2) this.alarm(false); else if (v === 3) this.slipPast(false); }
+    if (i === EV_TALK) this.talk(this.host.player(), 0, true);
   }
 
   // ---------------------------------------------------------------- Bosses
@@ -968,6 +1152,8 @@ export class Dungeons {
       this.host.setFlag(ck, cn);
       if (!this.host.flag('gdCorAny')) { this.host.setFlag('gdCorAny', 1); this.host.reward(0, 0, ['cape_unlit'], `${r.def.name}: your first corrupted run cleared`); }
     }
+    // Through a heist's quiet way with no alarm (its feat comes with the rewards, docs/HEIST.md)
+    if (r.quiet?.state === 3) { const qk = 'gdQuiet:' + r.def.id; this.host.setFlag(qk, Number(this.host.flag(qk) ?? 0) + 1); }
     this.host.standing(r.site.region, 100);
     this.host.sfx('levelUp', 0.8);
     // The day's first random dungeon: the Lamp Company's bonus, and a key
@@ -1274,10 +1460,10 @@ export class Dungeons {
     for (const b of r.bosses) if (!b.done) this.resetBoss(b);
     for (const e of [...r.mobs]) if (e.alive && e.state !== 'idle') e.state = 'return';
     r.threat.clear();
-    const [x, y, z] = r.act.arrive;
+    const [x, y, z] = r.arrive;
     r.allies.forEach((a, i) => { a.getUp(0.6); a.place(x + 1.2 + (i % 2) * 1.1, y, z + (i - 1) * 1.3); });
     r.trail = [];
-    return r.act.arrive;
+    return r.arrive;
   }
 
   // ---------------------------------------------------------------- In the world

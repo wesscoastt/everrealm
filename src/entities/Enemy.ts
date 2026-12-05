@@ -358,6 +358,14 @@ export class Enemy {
     return null;
   }
 
+  /** Walk a beat at an amble (a heist's patrols, game/Dungeons.ts): call each frame with the next point. */
+  patrolTo(x: number, z: number): void {
+    if (this.state !== 'idle' && this.state !== 'wander') return;
+    this.wanderTarget.set(x, 0, z);
+    this.state = 'wander';
+    this.timer = 0;
+  }
+
   private stepToward(tx: number, tz: number, speed: number, dt: number): boolean {
     const dx = tx - this.pos.x, dz = tz - this.pos.z;
     const d = Math.hypot(dx, dz);

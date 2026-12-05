@@ -241,6 +241,8 @@ export interface SiteActivity {
   arrive?: [number, number, number];
   exit?: [number, number, number];
   covered?: [number, number, number, number, number][];
+  /** A heist's quiet way in (data/dungeons.ts Heist): where it comes in, the lantern patrols' beats [x, y, z] (each walks its loop), and the x past which you're through unseen. */
+  quiet?: { arrive: [number, number, number]; beats: [number, number, number][][]; past: number };
 }
 
 /** The lairs where the world bosses rise. */
@@ -7501,6 +7503,8 @@ function* planBody(): Generator<string, Plan> {
     // Through the door's thickness, and the vault, cut from the rock of the Hill
     k.tunnel([[95, 0], [101, 0]], 5, 6, DOOR, { mine: true, frame: B.Brass });
     k.chamber(113, 0, 13, 11, 13, ROCK, { round: true, name: 'The vault' });
+    // The clock tower's own stair, for the clock keeper's key: down the side of the Hill onto the counting floor (the quiet way)
+    k.tunnel([[43, -28, F + 5], [43, -11, F]], 3, 6, STAIR, { mine: true, frame: B.CarvedStone });
     // Each built hall lit as a room of its own
     k.mood(19, 0, 8, 7, {}, GUARD.light, F, 7, 'The guardroom');
     k.mood(51, 0, 21, 12, {}, HALL.light, F, 12, 'The night counting floor');
@@ -7544,6 +7548,16 @@ function* planBody(): Generator<string, Plan> {
       ],
       chest: at(121, 4),
       covered: k.covered(),
+      // The lanternmen's beats on the counting floor: up one aisle, down the next, and one round the walls
+      quiet: {
+        arrive: at(43, -26),
+        beats: [
+          [at(33, -3), at(68, -3)],
+          [at(68, 3), at(33, 3)],
+          [at(51, -8), at(68, -8), at(68, 8), at(33, 8), at(33, -8)],
+        ],
+        past: OX + 70.5,
+      },
     };
     s.zones ??= k.zones;
     s.props.push({ t: 'furn', item: 'chest', x: s.act.chest![0], y: s.act.chest![1], z: s.act.chest![2], ry: Math.PI });
