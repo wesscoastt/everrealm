@@ -18,7 +18,7 @@ import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } from './interiors';
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
-import { AX, AZ, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
+import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1339,6 +1339,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'stair', name: 'Stair', x: SX, z: STAIR.z, r0: 0, r1: 0, flats, build: (st) => buildStair(st, LOW, HIGH) },
       // Ambry follows its Hill: nothing levelled wholesale, only its squares cut as terraces (docs/AMBRY.md)
       { id: 'ambry', name: 'Ambry', x: AX, z: AZ, r0: 0, r1: 0, build: (st) => buildAmbry(st) },
+      // The Corvo Job (data/dungeons.ts gd-corvo): the counting house's strongrooms, deep under the Hill
+      { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
   }
 
@@ -7465,6 +7467,85 @@ function* planBody(): Generator<string, Plan> {
       covered: k.covered(),
     };
     s.zones ??= k.zones; // (each hall lit by its own lamps' colour: world/zones.ts)
+    s.props.push({ t: 'furn', item: 'chest', x: s.act.chest![0], y: s.act.chest![1], z: s.act.chest![2], ry: Math.PI });
+  }
+
+  /**
+   * The Corvo counting house's strongrooms (gd-corvo; docs/HEIST.md), under the Hill: the clerks' stair down from the
+   * banking hall, the guardroom at its foot, the night counting floor where the day's coin is counted and chained in
+   * its ledgers, the antechamber of the vault door, and the vault itself, cut from the rock of the Hill: the Corvo's
+   * coin, the city's pledges in their boxes, and at the back, under glass, a chart and a warm green stone.
+   */
+  function buildCorvoHalls(s: Site) {
+    const OX = CORVO_HALLS.x, OZ = CORVO_HALLS.z, F = CORVO_HALLS.f;
+    const STAIR: CaveTheme = { wall: B.Granite, wall2: B.Stone, band: B.CarvedStone, floor: B.StoneBrick, floor2: B.Granite, spike: B.Granite, rubble: B.Cobble, light: '#ffd8a0' };
+    const GUARD: CaveTheme = { wall: B.StoneBrick, wall2: B.Granite, band: B.CarvedStone, floor: B.Flagstone, floor2: B.Granite, spike: B.StoneBrick, rubble: B.Cobble, light: '#ffc070' };
+    const HALL: CaveTheme = { wall: B.Sandstone, wall2: B.Sandstone, band: B.CarvedStone, floor: B.Terrazzo, floor2: B.Granite, spike: B.Sandstone, rubble: B.Sandstone, light: '#ffe0a8' };
+    const DOOR: CaveTheme = { wall: B.Granite, wall2: B.Granite, band: B.Brass, floor: B.Granite, floor2: B.Terrazzo, spike: B.Granite, rubble: B.Granite, light: '#ffd8a0' };
+    const ROCK: CaveTheme = { wall: B.Stone, wall2: B.Granite, band: B.Sandstone, floor: B.Granite, floor2: B.StoneBrick, spike: B.Stone, rubble: B.Stone, light: '#c8f0b0' };
+    const k = caveKit(O, s.props, OX, OZ, F);
+    const at = (x: number, z: number): [number, number, number] => [OX + x + 0.5, k.floorAt(x, z) ?? F, OZ + z + 0.5];
+    const mob = (x: number, z: number, type: string): [number, number, number, string] => [...at(x, z), type];
+    const P = (t: PropType, x: number, y: number, z: number, extra: Partial<PropDesc> = {}) => s.props.push({ t, x: OX + x + 0.5, y, z: OZ + z + 0.5, ...extra });
+
+    // The clerks' stair, down from the banking hall
+    k.tunnel([[1, 0, F + 5], [12, 0, F]], 5, 6, STAIR, { mine: true, frame: B.CarvedStone });
+    // The guardroom at its foot
+    k.tunnel([[13, 0], [25, 0]], 11, 7, GUARD, { mine: true, frame: B.Granite });
+    k.tunnel([[25, 0], [31, 0]], 5, 6, STAIR, { mine: true, frame: B.CarvedStone });
+    // The night counting floor: a long hall, pilastered, under a coffered roof
+    k.tunnel([[32, 0], [70, 0]], 21, 12, HALL, { mine: true, frame: B.CarvedStone });
+    k.tunnel([[70, 0], [78, 0]], 5, 6, STAIR, { mine: true, frame: B.CarvedStone });
+    // The antechamber of the vault door
+    k.tunnel([[79, 0], [95, 0]], 15, 10, DOOR, { mine: true, frame: B.Brass });
+    // Through the door's thickness, and the vault, cut from the rock of the Hill
+    k.tunnel([[95, 0], [101, 0]], 5, 6, DOOR, { mine: true, frame: B.Brass });
+    k.chamber(113, 0, 13, 11, 13, ROCK, { round: true, name: 'The vault' });
+    // Each built hall lit as a room of its own
+    k.mood(19, 0, 8, 7, {}, GUARD.light, F, 7, 'The guardroom');
+    k.mood(51, 0, 21, 12, {}, HALL.light, F, 12, 'The night counting floor');
+    k.mood(87, 0, 10, 9, {}, DOOR.light, F, 10, 'The vault door');
+    for (const [x, z] of [[6, 0], [16, -4], [16, 4], [24, 0], [36, -9], [36, 9], [48, -9], [48, 9], [60, -9], [60, 9], [68, 0], [82, -6], [82, 6], [93, -6], [93, 6], [104, -8], [104, 8], [120, -8], [120, 8]]) k.lamp(x, z);
+    k.glow(124, 0, F + 3, 2.2, '#9fe890', true); // the stone, under its glass
+    k.finish({ spikes: 0, rubble: 0.05 });
+
+    // The guardroom: the night guard's racks, their table and their dice
+    P('furn', 15, F, -4.6, { item: 'f_weaponrack', ry: 0 }); P('furn', 19, F, -4.6, { item: 'f_weaponrack', ry: 0 }); P('furn', 22, F, 4.6, { item: 'f_armourstand', ry: Math.PI });
+    P('furn', 18, F, 2, { item: 'table', ry: 0 }); P('furn', 17, F, 3.2, { item: 'stool', ry: Math.PI }); P('furn', 19, F, 3.2, { item: 'stool', ry: Math.PI });
+    // The counting floor: rows of long tables, the ledgers on them chained to the desks, brass counting wheels
+    for (let x = 36; x <= 66; x += 5) for (const z of [-6, 0, 6]) {
+      P('desk', x, F, z, { ry: Math.PI / 2 }); P('furn', x - 1.2, F, z, { item: 'chair', ry: Math.PI / 2 });
+      if ((x + z) % 2 === 0) P('cog', x + 0.3, F + 1.1, z + 0.6, { ry: Math.PI / 2, r: 0.45 });
+    }
+    for (let x = 34; x <= 68; x += 6) for (const z of [-10, 10]) P('furn', x, F, z * 0.97, { item: 'shelves', ry: z < 0 ? 0 : Math.PI });
+    // The antechamber: the strongboxes waiting to go in, and the vault door, round, in its brass ring
+    for (const x of [81, 84, 87]) for (const z of [-6, 6]) P('furn', x, F, z, { item: 'strongbox', ry: z < 0 ? 0 : Math.PI });
+    P('furn', 95, F, 0, { item: 'vault', ry: -Math.PI / 2 });
+    // The vault: the Corvo's coin and the city's pledges in their boxes, and at the back, under glass, the chart
+    for (const [x, z] of [[106, -7], [108, -8], [110, -9], [106, 7], [108, 8], [110, 9], [116, -9], [118, -8], [116, 9], [118, 8]]) P('furn', x, F, z, { item: 'strongbox', ry: Math.atan2(-z, 113 - x) });
+    for (const [x, z] of [[112, -6], [112, 6]]) P('furn', x, F, z, { item: 'chest', ry: z < 0 ? 0 : Math.PI });
+    P('furn', 124, F, 0, { item: 'table', ry: Math.PI / 2 }); P('furn', 124, F + 0.8, 0, { item: 'letters', ry: Math.PI / 2 });
+
+    s.act = {
+      kind: 'group',
+      arrive: at(2, 0),
+      exit: at(1, 0),
+      packs: [
+        [mob(17, -3, 'dg_cvguard'), mob(17, 3, 'dg_cvguard'), mob(21, 0, 'dg_cvhound')],
+        [mob(39, -3, 'dg_cvguard'), mob(41, 3, 'dg_cvlantern'), mob(43, 0, 'dg_cvguard')],
+        [mob(50, -7, 'dg_cvlantern'), mob(50, 7, 'dg_cvlantern'), mob(52, 0, 'dg_cvhound'), mob(54, -3, 'dg_cvguard')],
+        [mob(82, -3, 'dg_cvguard'), mob(82, 3, 'dg_cvguard'), mob(85, 0, 'dg_cvlantern')],
+        [mob(105, -3, 'dg_cvhound'), mob(105, 3, 'dg_cvhound'), mob(107, 0, 'dg_cvguard')],
+      ],
+      bosses: [
+        { at: at(64, 0), type: 'dg_nightcaptain', crew: [mob(60, -5, 'dg_cvguard'), mob(60, 5, 'dg_cvguard')] },
+        { at: at(90, 0), type: 'dg_undertreasurer', crew: [mob(92, -5, 'dg_cvlantern'), mob(92, 5, 'dg_cvlantern')] },
+        { at: at(116, 0), type: 'dg_vaultwarden' },
+      ],
+      chest: at(121, 4),
+      covered: k.covered(),
+    };
+    s.zones ??= k.zones;
     s.props.push({ t: 'furn', item: 'chest', x: s.act.chest![0], y: s.act.chest![1], z: s.act.chest![2], ry: Math.PI });
   }
 

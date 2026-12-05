@@ -3,6 +3,7 @@ import type { Appearance, HeldItem } from '../entities/humanoid';
 import { dungeonArmour } from './armour';
 import { DUNGEON_WEAPONS } from './weapons';
 import { MORROW_OX, WH_DOOR, WH_HALLS } from '../world/morrow';
+import { CORVO_DOOR, CORVO_HALLS } from '../world/ambry';
 
 // Group dungeons, in the manner of ESO's: built into the world behind a door, for four (one to
 // hold the creatures, one to heal, two to do the damage). The Group Finder (key P) makes a group
@@ -98,8 +99,78 @@ const ESC_GEAR = [...dungeonArmour('gd-escapement'), ...(DUNGEON_WEAPONS['gd-esc
 const TEMPLE_GEAR = [...dungeonArmour('gd-temple'), ...(DUNGEON_WEAPONS['gd-temple'] ?? [])];
 const KB_GEAR = [...dungeonArmour('gd-kingsbarrow'), ...(DUNGEON_WEAPONS['gd-kingsbarrow'] ?? [])];
 const WH_GEAR = [...dungeonArmour('gd-winding'), ...(DUNGEON_WEAPONS['gd-winding'] ?? [])];
+/** The Corvo Job's own gear comes with its rewards (docs/HEIST.md, build order 6); till then, the vault's silver. */
+const CV_GEAR = [...dungeonArmour('gd-corvo'), ...(DUNGEON_WEAPONS['gd-corvo'] ?? [])];
+const CV_DROPS = CV_GEAR.length ? CV_GEAR : ['silver_bar'];
+const CX = CORVO_HALLS.x, CZ = CORVO_HALLS.z;
 
 export const DUNGEONS: DungeonDef[] = [
+  {
+    // The Corvo Job (docs/HEIST.md): the loud way, in through the strongroom door in the banking hall. The quiet way
+    // (the key's stair, the lanterns, the gowns), the vault lock, the getaway and the end come in later build steps.
+    land: 'serra', id: 'gd-corvo', name: 'The Corvo Job', where: 'The Corvo counting house, Piazza Nova, Ambry', level: 100,
+    blurb: 'Under the Corvo counting house, in the rock of the Hill, are the strongrooms where Ambry’s money sleeps. Nanne Corsini kept them for twenty-two years, until she saw something there she was told not to. Tonight her crew is going in to take it back out.',
+    door: [CORVO_DOOR.x + 0.5, CORVO_DOOR.y, CORVO_DOOR.z + 2.5], out: [CORVO_DOOR.x + 0.5, CORVO_DOOR.y, CORVO_DOOR.z + 4.5, 0],
+    bosses: [
+      {
+        title: 'The Night Captain',
+        pull: ['Bruna Veltri', 'Eleven years on this floor and not one ledger missing. You won’t be the first.'],
+        adds: [
+          { at: 0.66, types: ['dg_cvguard', 'dg_cvguard'], line: ['Bruna Veltri', 'Second watch! On the floor, now!'] },
+          { at: 0.33, types: ['dg_cvhound', 'dg_cvhound'], line: ['Bruna Veltri', 'Let the dogs off!'] },
+        ],
+        moves: [
+          { kind: 'cone', every: 10, windup: 1.2, damage: 155, r: 5, w: 100, color: '#ffb060', line: 'Bruna Veltri cuts round with her sword, wide.' },
+          { kind: 'charge', every: 15, windup: 1.2, damage: 170, r: 14, w: 2.6, color: '#ff8a40', line: 'Bruna Veltri puts her shoulder down and goes for {name}.' },
+        ],
+        hazard: { every: 9, count: 2, r: 3, windup: 1.7, damage: 145, color: '#ffa040', line: 'A lanternman’s oil catches across the floor.' },
+        phase: ['Bruna Veltri', 'Ring the bell. Ring it!'],
+        fall: ['Bruna Veltri', 'They don’t pay me enough for this. They never did.'],
+        drops: CV_DROPS, chance: 0.6,
+      },
+      {
+        title: 'The Under-Treasurer of the Corvo',
+        pull: ['Ottone Grisi', 'Do you know what the Corvo charge for a debt like this? Everything. They charge everything.'],
+        adds: [
+          { at: 0.6, types: ['dg_cvlantern', 'dg_cvguard'], line: ['Ottone Grisi', 'Guard! Guard, the door!'] },
+          { at: 0.3, types: ['dg_cvguard', 'dg_cvguard'], line: ['Ottone Grisi', 'Is there nobody in this house who earns his wage?'] },
+        ],
+        moves: [
+          { kind: 'stack', every: 16, windup: 3.0, damage: 310, r: 3.2, color: '#d8b050', line: 'Ottone Grisi writes {name} down as a debtor. Stand with them and share it.' },
+          { kind: 'nova', every: 20, windup: 2.0, damage: 185, r: 7, color: '#ffe0a8', line: 'Ottone Grisi strikes the alarm gong by the vault door. Get away from it.' },
+        ],
+        hazard: { every: 10, count: 2, r: 3.2, windup: 1.8, damage: 145, color: '#d8b050', line: 'A strongbox comes down off the stack.' },
+        phase: ['Ottone Grisi', 'The partners will hear of this. The partners hear of everything.'],
+        fall: ['Ottone Grisi', 'Thirty years. I never took a coin. I only counted them.'],
+        drops: CV_DROPS, chance: 0.6,
+      },
+      {
+        title: 'The Warden of the Vault',
+        pull: ['', 'The vault is cut from the Hill itself, and it is full: coin in sacks, the city’s pledges in their boxes, row on row. A huge man in black and gold stands up from a stool by a glass case at the back, and lifts a hammer.'],
+        adds: [
+          { at: 0.75, types: ['dg_cvhound', 'dg_cvhound'], line: ['', 'Two dogs come out from between the strongboxes.'] },
+          { at: 0.5, types: ['dg_cvguard', 'dg_cvlantern'], line: ['', 'More of the night guard come in through the vault door.'] },
+          { at: 0.25, types: ['dg_cvguard', 'dg_cvguard'], line: ['', 'They don’t stop coming. The bell is still ringing somewhere above.'] },
+        ],
+        moves: [
+          { kind: 'cone', every: 11, windup: 1.3, damage: 185, r: 6, w: 110, color: '#d8b050', line: 'The Warden swings his hammer round, wide and slow.' },
+          { kind: 'charge', every: 14, windup: 1.3, damage: 205, r: 18, w: 3.2, color: '#ffe0a8', line: 'The Warden comes across the vault at {name}.' },
+          { kind: 'stack', every: 18, windup: 3.0, damage: 340, r: 3.2, color: '#9fe890', line: 'The Warden points his hammer at {name}. Stand with them.' },
+          { kind: 'nova', every: 22, windup: 2.2, damage: 205, r: 8, color: '#9fe890', line: 'The green light in the glass case flares, and the Warden roars. Get away from him.' },
+        ],
+        phase: ['', 'The Warden steps back to the glass case and puts his hand flat on it, as if it were warm. When he turns round, he is faster.'],
+        fall: ['', 'The Warden goes down among the strongboxes. In the glass case behind him, on a chart of the Hill, a lump of green stone the size of a fist glows faintly. When you touch the glass, it is warm.'],
+        drops: CV_DROPS, chance: 1,
+      },
+    ],
+    notes: [
+      { x: CX + 18, z: CZ, r: 8, said: 'Dice still on the table. They weren’t expecting anybody.', seen: 'The guardroom at the foot of the stair: weapon racks, a table, dice still on it.' },
+      { x: CX + 40, z: CZ, r: 10, who: 'osgood', said: 'Look at the size of this place. And every book chained to its desk.', seen: 'The night counting floor: long rows of desks, every ledger chained to its place, brass counting wheels between them.' },
+      { x: CX + 86, z: CZ, r: 9, said: 'That’s the vault door. That’s a lot of door.', seen: 'At the end of the antechamber, the vault door: round, taller than two men, set in a ring of brass.' },
+      { x: CX + 108, z: CZ, r: 11, who: 'edith', said: 'Something in here is warm. Do you feel that?', seen: 'The vault is warmer than the halls above it, and there is a faint green light at the back.' },
+    ],
+    chest: { xp: 28000, marks: 650, items: ['silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'brass_cog', 'brass_cog'] },
+  },
   {
     land: 'morrow', id: 'gd-winding', name: 'The Winding House', where: 'Under Liftwick, on the rim of the Sunder, Morrow', level: 66,
     blurb: 'Black-iron chains run up from the Assembly\'s winding house under Liftwick to the hanging slabs the skyfarms stand on, and hold them down. Somebody has been cutting the black out of them a link at a time and selling it in Callis, and the slabs are rising faster every month.',

@@ -55,6 +55,13 @@ export const BRIDGES = [
 /** The cathedral square on the Top, and Piazza Nova on the north slope: cut level, walled where the slope falls away. */
 export const TOP_SQUARE = { x: AX, z: AZ - 30, rx: 34, rz: 26 };
 export const PIAZZA_NOVA = { x: AX + 40, z: AZ - 172, rx: 46, rz: 28 };
+/**
+ * The Corvo Job (docs/HEIST.md; the group dungeon gd-corvo): its door is the strongroom door in the back wall of the
+ * counting house's banking hall on Piazza Nova (the piazza floor is 45), and its halls' origin and floor are deep
+ * under the Hill, south of the square, where the ground stands over forty high above the whole of them.
+ */
+export const CORVO_DOOR = { x: AX + 77, z: AZ - 236, y: 45 };
+export const CORVO_HALLS = { x: AX - 40, z: AZ - 110, f: 12 };
 
 /** Inside a polygon (even-odd). */
 export function inPoly(x: number, z: number, poly: P[]): boolean {

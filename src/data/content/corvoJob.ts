@@ -92,7 +92,7 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'Not yet.' },
   ] },
   board: { text: (g: GameApi) => (BOARD.every(([f]) => g.flag(f))
-    ? `Here’s the board. ${boardText(g)} The rest is the night itself, and the night isn’t ready yet. Neither is the counting house. I’ll send word.`
+    ? `Here’s the board. ${boardText(g)} We could go in tonight, the loud way: through the strongroom door in the banking hall, and fight the whole way down. I’d rather we didn’t. Give me time, and the quiet way will be ready.`
     : `Here’s the board. ${boardText(g)}`), options: [
     { text: 'Tell me about the key.', cond: (g: GameApi) => !at(g, KEY), next: 'key1' },
     { text: 'About the key.', cond: (g: GameApi) => at(g, KEY) === 'ruys' || at(g, KEY) === 'nico', next: 'keyWait' },
