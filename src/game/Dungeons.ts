@@ -1162,6 +1162,7 @@ export class Dungeons {
     const k = 'gdClears:' + r.def.id, n = Number(this.host.flag(k) ?? 0) + 1;
     this.host.setFlag(k, n);
     this.host.cleared?.();
+    if (n === 1 && r.def.firstClear?.length) this.host.reward(0, 0, r.def.firstClear, `${r.def.name}: cleared for the first time`);
     if (r.vet) {
       const vk = 'gdVetClears:' + r.def.id, vn = Number(this.host.flag(vk) ?? 0) + 1;
       this.host.setFlag(vk, vn);

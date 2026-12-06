@@ -9468,6 +9468,8 @@ export class Game implements GameApi {
       this.stair = { n: this.stair.until > this.elapsed ? Math.min(8, this.stair.n + 1) : 1, until: this.elapsed + 12 };
       this.floatAt(this.player.position, 2.6, `Step ${this.stair.n}`, 'heal');
     }
+    // Corvo black (the Corvo Job's set): a foe down gives back a little
+    if (!byOther && this.gearSet === 'corvo' && !this.dead) { this.energy = Math.min(100, this.energy + 10); this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.03)); }
     this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'die'), e.pos.distanceTo(this.player.position), 0.9);
     if (e.spawnKey && !e.questTag && Number.isFinite(e.def.respawn) && e.def.respawn < 99999) {
       this.ledger.set(e.spawnKey, realmNow() + e.def.respawn * 1000);

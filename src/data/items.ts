@@ -135,6 +135,7 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
   brightcut: { name: 'Bright-cut', where: 'Anywhere: any creature, very rarely', bonus: 'One ore or crystal in five you mine comes out as two.' },
   escapement: { name: 'The Escapement', where: 'The Escapement, the group dungeon under the Kiln on Kell', bonus: 'Your calling\'s skills recharge a tenth faster.' },
   barrow: { name: 'Barrowborn', where: 'Kingsbarrow, the group dungeon under the old king\'s barrow in the Held', bonus: 'Below half your health, your blows heal you for a tenth of the damage they do.' },
+  corvo: { name: 'Corvo black', where: 'The Corvo Job, the heist under the Corvo counting house in Ambry', bonus: 'Every foe you bring down gives you back 10 energy and 3% of your health.' },
   oldman: { name: 'The Old Man', where: 'The Old Man\'s Workings, the group dungeon under Sallow Pit', bonus: 'Your blows hit a tenth harder on a foe that is fighting someone else.' },
 };
 /** Everything worn: the weapon and the five armour slots (older saves only have the first two). */

@@ -159,6 +159,12 @@ const SOURCES: Source[] = [
     lines: ['Forged in the Winding House under Liftwick, from iron that held the skyfarm slabs down.', 'Black-iron work with a link of the chain worked into the grip. It sits in the hand like an anchor.'],
   },
   {
+    id: 'corvo', name: 'Corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, lean: 'damage', colours: { metal: '#b8bcc4', hilt: '#d8b050', grip: '#1a1a20', accent: '#d8b050' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'winged' },
+    nouns: { hammer: 'vault hammer', dagger: 'clerk’s knife', staff: 'tally-rod', sabre: 'guard’s sabre' },
+    families: ['hammer', 'sabre', 'mace', 'dagger', 'staff', 'spear', 'longsword'],
+    lines: ['From the Corvo counting house under Piazza Nova, where the night guard keep the city’s money.', 'Bank steel, polished every morning by a boy paid to do nothing else. A brass crow is set in the pommel.'],
+  },
+  {
     id: 'escapement', name: 'Kilnwright', dungeon: 'gd-escapement', rarity: 'epic', value: 120, lean: 'speed', colours: { metal: '#d8b050', hilt: '#3e8a74', grip: '#3a2a1e', accent: '#3e8a74' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'crescent', mace: 'star', hammer: 'maul', staff: 'orb', spear: 'glaive' },
     nouns: { hammer: 'fitter\'s maul', staff: 'gauge-staff' },
     families: ['hammer', 'mace', 'greataxe', 'staff', 'spear', 'longsword', 'dagger'],

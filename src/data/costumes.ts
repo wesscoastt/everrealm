@@ -210,6 +210,18 @@ Object.assign(COSTUMES, {
   },
 });
 
+// The Corvo Job (data/content/corvoJob.ts): the heist's looks, for clearing it the first time
+Object.assign(COSTUMES, {
+  vaultkeeper: {
+    id: 'vaultkeeper', name: 'Corvo Vault-Keeper',
+    look: { top: 7, tunic: '#1a1a1e', trim: '#c8a040', shirt: '#e8e0d0', trousers: '#1e1e22', hose: '#141418', legs: 0, boots: '#121214', shoes: 1, cape: null, capeDesign: null, hat: 'none', gloves: '#2a2a2e', belt: '#c8a040', apron: false },
+  },
+  lookout: {
+    id: 'lookout', name: 'The Lookout',
+    look: { top: 6, tunic: '#2e3238', trim: '#4a4e54', shirt: '#3a3a40', trousers: '#26282c', hose: '#1a1a1e', legs: 1, boots: '#1a1612', shoes: 1, cape: '#22262a', capeDesign: null, hat: 'hood', hatColor: '#2a2e34', gloves: '#2a2420', belt: '#3a2e22', apron: false },
+  },
+});
+
 export const WAKE_COSTUMES =['lanternman', 'scarecrow', 'skeleton', 'witch', 'ghost', 'crow'];
 
 /** The look as it's seen: the costume over it, if one is on, with the armour put away under it. */

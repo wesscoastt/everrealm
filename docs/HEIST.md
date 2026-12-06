@@ -99,7 +99,10 @@ own choice is written in their own book of deeds):
 
 ## Rewards
 
-- The vault's chest: marks, and a set of heist looks (a Corvo vault-keeper's coat and gloves, a lookout's hood).
+- The vault's chest: marks and the vault's silver. The first clear gives the heist looks: the Corvo Vault-Keeper
+  (the long black coat and kid gloves) and the Lookout (grey hood and cape), as costumes. Done.
+- The bosses drop the Corvo black set (night clerk light, night guard medium, vault-warden heavy) and Corvo weapons;
+  its bonus gives back energy and health for every foe brought down. Done.
 - The feat **The Corvo Job** and the title **of the Bullion Drain** ("of the Counting House" was taken by the Counting
   House company); the feat **Rats on the Stair** and the title **Quiet as a Clerk** for the quiet way with no alarm
   raised; a hidden feat for each way the chart goes (Thursday's Gazette, Across the Square, Still Warm). Done.

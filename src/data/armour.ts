@@ -417,6 +417,39 @@ const LINES: Line[] = [
     },
   },
 
+  // The Corvo Job (group dungeon under Piazza Nova, Ambry): the counting house's night clerks, its night guard, and the
+  // Warden of the Vault's black and gold
+  {
+    id: 'nightclerk', weight: 'light', set: 'corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, colour: '#1a1a1e', trim: '#b8902a',
+    look: { chest: { top: 7, tunic: '#1a1a1e', trim: '#b8902a', shirt: '#e8e0d0' }, legs: { trousers: '#1e1e22', legs: 0 }, hands: { gloves: '#2a2a2e' }, feet: { boots: '#121214', shoes: 1 } },
+    pieces: {
+      chest: ['Night clerk’s gown', 'Corvo black kersey to the ankle, with a brass crow on the breast. Guards don’t look at clerks. Nobody does.'],
+      legs: ['Night clerk’s hose', 'Black wool, darned at the knee where the clerk knelt to the bottom drawer of the ledger stack.'],
+      hands: ['Night clerk’s cuffs', 'Black sleeve-guards and thin kid gloves, so no ink goes on the Corvo’s paper and no fingers go on their coin.'],
+      feet: ['Night clerk’s shoes', 'Felt-soled. The counting floor is a long room and the partners like it quiet.'],
+    },
+  },
+  {
+    id: 'nightguard', weight: 'medium', set: 'corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, colour: '#2a2a3a', trim: '#b8902a',
+    look: { chest: { top: 6, tunic: '#2a2a3a', trim: '#b8902a', chestArmour: { style: 'brigandine', color: '#22222e', trim: '#b8902a' }, shoulders: { style: 'leather', color: '#22222e' } }, legs: { trousers: '#22222a', legs: 1, hose: '#1a1a20' }, hands: { gloves: '#2a2a2e', bracers: { style: 'leather', color: '#22222e', trim: '#b8902a' } }, feet: { boots: '#16161a', shoes: 1 } },
+    pieces: {
+      chest: ['Night guard’s coat', 'Corvo blue over a brigandine, brass at every rivet. The partners buy the best for the men who stand between them and the street.'],
+      legs: ['Night guard’s breeches', 'Blue wool with a brass stripe, worn shiny on the seat from the guardroom bench.'],
+      hands: ['Night guard’s gloves', 'Leather, brass-studded at the knuckle. There’s a rota folded inside the left cuff, a month out of date.'],
+      feet: ['Night guard’s boots', 'Hobnailed and polished. You hear a Corvo guard coming a long way off, which is the point.'],
+    },
+  },
+  {
+    id: 'vaultplate', weight: 'heavy', set: 'corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 210, colour: '#1e1e24', trim: '#d8b050',
+    look: { chest: { top: 4, tunic: '#1a1a20', trim: '#d8b050', chestArmour: { style: 'plate', color: '#1e1e24', trim: '#d8b050' }, shoulders: { style: 'layered', color: '#26262c', trim: '#d8b050' } }, legs: { trousers: '#1a1a20', legs: 0, legArmour: { style: 'plate', color: '#1e1e24' } }, hands: { gloves: '#1a1a20', bracers: { style: 'plate', color: '#26262c' } }, feet: { boots: '#121214', shoes: 1, sabatons: { color: '#1e1e24' } } },
+    pieces: {
+      chest: ['Vault-warden’s plate', 'Black plate edged in gold, the Warden of the Vault’s own cut. There’s a ledger number stamped inside the breastplate. The Corvo count everything.'],
+      legs: ['Vault-warden’s greaves', 'Heavy enough to stand all night by a glass case and not shift your weight.'],
+      hands: ['Vault-warden’s gauntlets', 'Gold at the knuckles. The palms are worn smooth from the haft of a hammer.'],
+      feet: ['Vault-warden’s sabatons', 'Black iron, gold at the toe. The vault floor is rock, and these were made to stand on it.'],
+    },
+  },
+
   // ---- New lines: the regions' own, and one from the anvil
   {
     id: 'charter', weight: 'heavy', region: 'crownroad', rarity: 'rare', value: 72, colour: '#b8bcc4', trim: '#2a4a8a',

@@ -1415,7 +1415,7 @@ function dirtMound(): THREE.Group {
 }
 
 /** Group dungeons' sets drop only in their dungeons. */
-const DUNGEON_SETS = new Set(['oldman', 'fold', 'escapement', 'barrow', 'tidebell', 'blackgull', 'tregarthen', 'cistern']);
+const DUNGEON_SETS = new Set(['oldman', 'fold', 'escapement', 'barrow', 'corvo', 'tidebell', 'blackgull', 'tregarthen', 'cistern']);
 /** The sets that come only from one place's chest (data/armour.ts and weapons.ts 'dungeon'): its armour, weapons and named pieces. */
 const SITE_GEAR: Record<string, string[]> = {
   'pd-blackgull': [...dungeonArmour('pd-blackgull'), ...(DUNGEON_WEAPONS['pd-blackgull'] ?? []), 'ennor_cutlass', 'lampman_hood'],
