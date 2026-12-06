@@ -1174,6 +1174,9 @@ export class Dungeons {
     }
     // Through a heist's quiet way with no alarm (its feat comes with the rewards, docs/HEIST.md)
     if (r.quiet?.state === 3) { const qk = 'gdQuiet:' + r.def.id; this.host.setFlag(qk, Number(this.host.flag(qk) ?? 0) + 1); }
+    // A heist's prize: each member comes out with it, till they've settled what to do with it
+    const prize = r.def.heist?.prize;
+    if (prize && !this.host.flag(prize.settled) && !this.host.count(prize.item)) { this.host.reward(0, 0, [prize.item], `${r.def.name}: what was in the vault`); this.host.system('You carried the chart out of the vault, and the stone with it. Nanne Corsini is waiting at the loft above the tanyard.'); }
     this.host.standing(r.site.region, 100);
     this.host.sfx('levelUp', 0.8);
     // The day's first random dungeon: the Lamp Company's bonus, and a key

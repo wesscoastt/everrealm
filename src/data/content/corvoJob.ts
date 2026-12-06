@@ -41,6 +41,13 @@ import { AX, AZ } from '../../world/ambry';
 //   'wendela'  the barge only hides on a blue day, and the Dyers' river book says whose day is whose: Wendela keeps
 //              it, and moves a blue day onto the crew's night, for nothing if you sorted out the swans, else 40 marks.
 //   'back'     to Nanne. With all five on the board, the board is full: the run itself is build order 3 on.
+//
+// cjChart, "What Was in the Vault": each member comes out of the run with the chart and its green stone ('cj_chart',
+// data/dungeons.ts Heist.prize), until they've settled it ('cj:end'). Nanne unrolls it in the loft, pays out the
+// crew's share, and asks for it. Each member's own choice, in their own book of deeds:
+//   'gazette'  give it to Nanne, for Abel Fyfe's press: the Lisse Gazette prints it, and the city reads it Thursday.
+//   'bassa'    sell it to the Bassa across the square, through Fenna Vos at the foot of their tower (ambryPiazza.ts).
+//   'kept'     keep it, and the stone stays warm in your bag. Nanne is done with you.
 
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
@@ -48,6 +55,13 @@ const PLANS = 'cjPlans';
 const ROTA = 'cjRota';
 const CLOTH = 'cjCloth';
 const BOAT = 'cjBoat';
+const CHART = 'cjChart';
+/** The chart, and how it was settled. */
+export const CJ_CHART = 'cj_chart';
+export const CJ_END = 'cj:end';
+/** The crew's share, paid out at the loft, and what the Bassa pay for the chart on top of it. */
+const SHARE = 250;
+export const CJ_BASSA = 600;
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
 // ---- Where she stands: in the loft, in front of the board (the loft floor stands at 35)
@@ -111,6 +125,31 @@ const nanneNodes: Record<string, DNode> = {
     { text: 'The boat’s ready.', cond: (g: GameApi) => at(g, BOAT) === 'back', next: 'btBack' },
     { text: 'Good day.' },
   ] },
+  // ---- What was in the vault: the chart, the crew's share, and what's to be done with it
+  ch1: { speaker: 'narrator', text: 'Nanne unrolls the chart on the loft floor and weights its corners with whatever comes to hand: the chalk box, a boot, the stone. It is the Hill drawn from underneath, as if the ground were glass. Every forge and furnace the Corvo have bought in the last ten years is marked in red, and a line runs down from each of them to a seam inked in green, far below the city.', next: 'ch2' },
+  ch2: { text: 'So that’s what came down under seal in the spring. They’re buying the city’s fires, one at a time, and every one of them sits on that green.', next: 'ch3' },
+  ch3: { speaker: 'narrator', text: 'She picks up the stone to move the chart, and puts it down again quickly, and looks at her hand.', next: 'ch4' },
+  ch4: { text: 'It’s warm. It was warm in the vault, too. I told myself it was the lamps. Your share is in the bag by the stair, the same as everyone’s. The chart is another matter.', next: 'ch5' },
+  ch5: { text: 'Abel Fyfe prints the Gazette in his cellar. Give it to me, and by Thursday every house in Ambry knows what the Corvo are doing under it. Or the Bassa, across the square, would pay more for it than we took out of the vault, and use it against the Corvo in ways nobody will ever print. Or you keep it. Your hands carried it out. I won’t pretend I’d like either of the last two.', options: [
+    { text: 'Take it to Abel. Let the city read it.', next: 'chG',
+      effect: (g) => { g.take(CJ_CHART, 1); g.addMarks(SHARE); g.setFlag(CJ_END, 'gazette'); g.setStage(CHART, 'done'); },
+      moral: { id: 'cjChart:gazette', a: 8, tr: { honesty: 3, courage: 2 }, npc: { cj_nanne: 30, fb_abel: 15 }, note: 'Gave the Corvo chart to the Lisse Gazette.', major: true } },
+    { text: 'The Bassa will pay for it. I’ll sell it to them.', next: 'chB',
+      effect: (g) => { g.addMarks(SHARE); g.setStage(CHART, 'bassa'); } },
+    { text: 'I’m keeping it.', next: 'chK',
+      effect: (g) => { g.addMarks(SHARE); g.setFlag(CJ_END, 'kept'); g.setStage(CHART, 'done'); },
+      moral: { id: 'cjChart:kept', a: -2, tr: { loyalty: -3 }, npc: { cj_nanne: -30 }, note: 'Kept the Corvo chart and its green stone.', major: true } },
+    { text: 'Let me think about it.' },
+  ] },
+  chG: { speaker: 'narrator', text: 'Nanne rolls the chart up round the stone, slowly, and ties it with the string off the chalk box. For the first time since you met her, she looks her age.', next: 'chG2' },
+  chG2: { text: 'Thursday, then. They’ll know it was me, and I don’t care. Twenty-two years I kept their door. Somebody should keep the city’s.' },
+  chB: { text: 'Then you’ll sell it without me. Fenna Vos rings the Bassa bell, at the foot of their tower on the Piazza. She carries more than the time across that square. Take your share. Don’t tell me what they paid.' },
+  chK: { speaker: 'narrator', text: 'Nanne looks at you for a long moment. Then she rolls the chart up round the stone and holds it out to you at arm’s length, the way you’d hand someone a lamp you didn’t trust.', next: 'chK2' },
+  chK2: { text: 'Take your share and go. I hope you know what you’re carrying. I don’t, and I kept that vault for twenty-two years.' },
+  afterG: { text: (g: GameApi) => (g.flag('cj:endSeen') ? 'The Gazette sold out by noon on Thursday. The Corvo had men buying up every copy on the Piazza by one. They were too late. Half the city had read it aloud to the other half.' : 'The board’s wiped. Abel has the chart in his cellar, setting it in type, a line at a time. Come back after Thursday.'),
+    options: [{ text: 'Good day.', effect: (g) => g.setFlag('cj:endSeen', 1) }] },
+  afterB: { text: 'The board’s wiped. There’s nothing on it for you now.' },
+  afterK: { speaker: 'narrator', text: 'Nanne is wiping the board. She doesn’t turn round.' },
   key1: { text: 'The clock tower on the Piazza has a stair inside it that goes down into the counting house, the clerks’ way up to wind the clock. One key. Master Joos Ruys wears it on a cord round his neck and has done for forty years.', next: 'key2' },
   key2: { text: 'I don’t need the key. I need its shape. Press it into this, both sides, and bring it back. Ruys is a decent old man. I’d rather he never knew. Do it however you can.', options: [
     { text: 'I’ll get the shape of it.', effect: (g) => { g.give('cj_wax', 1); g.setStage(KEY, 'ruys'); } },
@@ -131,7 +170,7 @@ const nanneNodes: Record<string, DNode> = {
     ? 'Brecht Aelst, at the Woad House on Madder Lane. The barge is moored below her steps.'
     : 'Wendela Garance keeps the Dyers’ river book. If the book says our night is blue, the river is blue.') },
   btBack: { speaker: 'narrator', text: 'Nanne chalks a boat at the bottom of the board, under the bridge, with a line from the Woad House steps to the edge of the drawing. Then she stands back and looks at the whole board for a long time.', next: 'btBack2' },
-  btBack2: { text: 'Out down the tower stair, through the city, down the steps, and away on the blue water while the Watch guard the bridges. We never go near the Goldsmiths’ Bridge. That’s the last of it. Everything’s on the board.', options: [
+  btBack2: { text: 'There’s an old bullion drain out of the vault that comes out at the water gate under the Goldsmiths’ Bridge. The barge waits under the arch, and we go away on the blue water while the Watch stand on the bridge looking for us in the street. That’s the last of it. Everything’s on the board.', options: [
     { text: 'Good.', effect: (g) => { g.setFlag('cj:boat', 1); g.addMarks(40); g.setStage(BOAT, 'done'); } },
   ] },
   cl1: { text: 'Every clerk in the counting house wears the Corvo black: a long gown cut to their pattern, with a brass crow on the breast. A man in that gown can walk past any guard in the building, because guards don’t look at clerks. Nobody does.', next: 'cl2' },
@@ -182,7 +221,10 @@ const nanneNodes: Record<string, DNode> = {
 };
 const nanne: DialogueTree = {
   start: (g) => {
-    return at(g, PLAN) !== 'done' ? 'nc1' : 'board';
+    if (at(g, PLAN) !== 'done') return 'nc1';
+    if (g.has(CJ_CHART) && !g.flag(CJ_END) && at(g, CHART) !== 'bassa') return 'ch1';
+    const end = g.flag(CJ_END);
+    return end === 'gazette' ? 'afterG' : end === 'bassa' ? 'afterB' : end === 'kept' ? 'afterK' : at(g, CHART) === 'bassa' ? 'afterB' : 'board';
   },
   nodes: nanneNodes,
 };
@@ -229,6 +271,21 @@ const stam: DialogueTree = {
 };
 
 const quests: Record<string, QuestDef> = {
+  [CHART]: {
+    id: CHART, name: 'What Was in the Vault', region: 'hill', depth: 'quest',
+    notes: (g, s) => {
+      if (s === 'bassa') return 'I told Nanne Corsini I would sell the Corvo chart to the Bassa. She sent me to Fenna Vos, who rings the Bassa bell at the foot of their tower on Piazza Nova.';
+      const e = g.flag(CJ_END);
+      if (e === 'gazette') return 'I gave the Corvo chart to Nanne Corsini, and Abel Fyfe is printing it in the Lisse Gazette. The whole city will know what the Corvo are buying under the Hill.';
+      if (e === 'bassa') return 'I sold the Corvo chart to the Bassa, through Fenna Vos. What they do with it is their business.';
+      if (e === 'kept') return 'I kept the Corvo chart and its green stone. Nanne Corsini wants nothing more to do with me. The stone is still warm.';
+      return 'We came out of the Corvo vault with a chart of the Hill drawn from underneath, and a green stone that is warm to the touch. Nanne Corsini is waiting at the loft.';
+    },
+    objectives: (g, s) => (s === 'bassa' ? [{ text: 'Sell the chart to Fenna Vos', marker: 'pn_fenna' }]
+      : !s && g.has(CJ_CHART) ? [{ text: 'Take the chart to Nanne Corsini', marker: 'cj_nanne' }] : []),
+    marks: (g, s): Marks => (!s && g.has(CJ_CHART) && !g.flag(CJ_END) ? { cj_nanne: '?' } : s === 'bassa' ? { pn_fenna: '?' } : {}),
+    walk: { cast: ['cj_nanne', 'pn_fenna'], from: { quests: { [PLAN]: 'done' }, items: [[CJ_CHART, 1]] } },
+  },
   [PLAN]: {
     id: PLAN, name: 'The Corvo Job', region: 'hill', depth: 'quest',
     notes: (g, s) => (s === 'done'
@@ -325,6 +382,8 @@ export const CORVO_JOB_CONTENT: RegionContent = {
       desc: 'A square of paper, folded small enough for a hatband: who walks the Corvo counting floor, where and when, every night this month. The change of the watch is at the second bell.' },
     { id: 'cj_book', name: 'The builders’ book, copied', kind: 'quest', rarity: 'rare', stack: false, value: 0, icon: { shape: 'book', a: '#5a4a3a', b: '#c8b890' },
       desc: 'Every floor, wall and drain of the Corvo counting house, copied by hand by a young bookbinder forty years ago, page by page, before he sent the original back. The vault lock is drawn on the last page, half finished.' },
+    { id: CJ_CHART, name: 'The Corvo chart', kind: 'quest', rarity: 'epic', stack: false, value: 0, icon: { shape: 'letter', a: '#d8c8a0', b: '#3a9a5a' },
+      desc: 'The Hill drawn from underneath, every Corvo forge and furnace marked in red, with lines going down from each to a seam inked in green. Rolled up inside it is a lump of green stone the size of a fist. It is warm, and it stays warm.' },
   ],
   npcs, quests, shops: {},
   dialogue: { cj_nanne: nanne, cj_stam: stam },

@@ -6,6 +6,7 @@ import type { ShopDef } from '../shops';
 import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { AX, AZ } from '../../world/ambry';
+import { CJ_BASSA, CJ_CHART, CJ_END } from './corvoJob';
 
 // PIAZZA NOVA, its people (OWED 4x: people, shops and quests for each district). The square and its buildings are in
 // world/sites.ts (buildAmbryPiazza).
@@ -144,9 +145,25 @@ const ruys: DialogueTree = {
   nodes: ruysNodes,
 };
 
+const CJ_CHART_Q = 'cjChart';
 const fenna: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'ask' ? 'fv1' : s === 'done' ? (g.flag(Q) === 'true' ? 'fvTrue' : 'fvLie') : 'fvHi'; },
+  start: (g) => {
+    if (g.stage(CJ_CHART_Q) === 'bassa' && g.has(CJ_CHART)) return 'fvChart1';
+    if (g.flag(CJ_END) === 'bassa') return 'fvChartAfter';
+    const s = at(g, Q); return s === 'ask' ? 'fv1' : s === 'done' ? (g.flag(Q) === 'true' ? 'fvTrue' : 'fvLie') : 'fvHi';
+  },
   nodes: {
+    // The Corvo chart, sold to the Bassa (corvoJob.ts, cjChart 'bassa')
+    fvChart1: { speaker: 'narrator', text: 'Fenna Vos looks at the roll under your arm, and then up at the Corvo palace across the square, and then she takes you by the elbow into the foot of the Bassa tower and shuts the door on the noise.', next: 'fvChart2' },
+    fvChart2: { text: 'I ring their bell, and I carry their letters, and sometimes I carry other things. Show me. No, don’t unroll it all. I can see enough.', next: 'fvChart3' },
+    fvChart3: { speaker: 'narrator', text: 'She looks at the red marks, and the lines going down, and the green. Then she goes up the tower stair without a word, and comes down a long while later with a purse that she has to carry in both hands.', next: 'fvChart4' },
+    fvChart4: { text: 'Six hundred. They didn’t argue, which tells you what it’s worth to them. And they’d like it if you forgot where you sold it.', options: [
+      { text: 'Sell it.', next: 'fvChart5', effect: (g) => { g.take(CJ_CHART, 1); g.addMarks(CJ_BASSA); g.setFlag(CJ_END, 'bassa'); g.setStage(CJ_CHART_Q, 'done'); },
+        moral: { id: 'cjChart:bassa', a: -4, tr: { greed: 4 }, npc: { cj_nanne: -25, pn_fenna: 10 }, note: 'Sold the Corvo chart to the Bassa.', major: true } },
+      { text: 'Not yet.' },
+    ] },
+    fvChart5: { text: 'Pleasure. Mind your ears on the hour.' },
+    fvChartAfter: { text: 'The Bassa partners have been very cheerful this week. They had me ring the bell a minute early on Tuesday, just to watch the Corvo’s steward come out and shout.' },
     fvHi: { text: 'Fenna Vos. I ring the Bassa bell, and I sweep the tower, and I chase the pigeons out of it. Six hundred steps a day. Mind your ears on the hour.' },
     fv1: { text: 'Old Ruys sent you? Course he did. My bell isn’t late. His clock is fast.', next: 'fv2' },
     fv2: { text: 'Every day at noon I go up to Saint Ilse. There’s a brass line in the floor and a hole in the dome, and when the sun crosses the line, it’s noon. Not a clock’s noon. The sun’s. I set my glass by it and I ring by my glass.', next: 'fv3' },

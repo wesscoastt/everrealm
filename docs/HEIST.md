@@ -100,8 +100,9 @@ own choice is written in their own book of deeds):
 ## Rewards
 
 - The vault's chest: marks, and a set of heist looks (a Corvo vault-keeper's coat and gloves, a lookout's hood).
-- The feat **The Corvo Job** and the title **of the Counting House**; a harder feat for the quiet way with no alarm
-  raised.
+- The feat **The Corvo Job** and the title **of the Bullion Drain** ("of the Counting House" was taken by the Counting
+  House company); the feat **Rats on the Stair** and the title **Quiet as a Clerk** for the quiet way with no alarm
+  raised; a hidden feat for each way the chart goes (Thursday's Gazette, Across the Square, Still Warm). Done.
 - Veteran: the same with more of it, and a mount: a black counting-house dray horse with the Corvo's brass on its
   harness.
 
@@ -118,7 +119,7 @@ own choice is written in their own book of deeds):
 | Lantern circles that call adds | game/Dungeons.ts, data/hazards.ts | new kind of hazard |
 | The four-wheel lock | data/rooms.ts and game/Rooms.ts, a room of kind `lock` | done (step 5) |
 | The getaway: the drain, the cistern and the water gate, a way out by bridge or barge | data/rooms.ts, game/Rooms.ts (skipWith), game/Dungeons.ts (finish, away) | done (step 5) |
-| The end choice | data/content/corvoJob.ts | content |
+| The end choice | data/content/corvoJob.ts (cjChart), ambryPiazza.ts (Fenna Vos buys for the Bassa) | done (step 6) |
 | What's New, Help, OWED | data/whatsNew.ts, data/help.ts, docs/OWED.md | every drop |
 
 ## Build order

@@ -107,6 +107,8 @@ export interface DungeonDef {
  */
 export interface Heist {
   key: string; plans: string; rota: string; cloth: string; boat: string;
+  /** What each member carries out (until the flag says they've settled it, data/content/corvoJob.ts cjChart). */
+  prize: { item: string; settled: string };
   /** The way out at the end (the site's act.away): what it says, and where it leaves you, with the boat and without. */
   away: { label: string; boatLabel: string; out: [number, number, number, number]; boatOut: [number, number, number, number]; said: string; boatSaid: string };
   /** The question at the door, for whoever has the key. */
@@ -203,6 +205,7 @@ export const DUNGEONS: DungeonDef[] = [
     finish: 'watergate',
     heist: {
       key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth', boat: 'cj:boat',
+      prize: { item: 'cj_chart', settled: 'cj:end' },
       away: {
         label: 'Up the steps onto the Goldsmiths’ Bridge', boatLabel: 'Away down the river on the barge',
         // (the Goldsmiths' Bridge's south end; the Woad House steps by the barge's mooring, world/sites.ts buildAmbryDyers)
