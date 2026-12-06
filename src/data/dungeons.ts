@@ -3,7 +3,7 @@ import type { Appearance, HeldItem } from '../entities/humanoid';
 import { dungeonArmour } from './armour';
 import { DUNGEON_WEAPONS } from './weapons';
 import { MORROW_OX, WH_DOOR, WH_HALLS } from '../world/morrow';
-import { CORVO_DOOR, CORVO_HALLS } from '../world/ambry';
+import { BRIDGES, CORVO_DOOR, CORVO_HALLS } from '../world/ambry';
 
 // Group dungeons, in the manner of ESO's: built into the world behind a door, for four (one to
 // hold the creatures, one to heal, two to do the damage). The Group Finder (key P) makes a group
@@ -93,6 +93,8 @@ export interface DungeonDef {
   chest: { xp: number; marks: number; items: string[] };
   /** A heist's setups (docs/HEIST.md): what each flag from the planning board changes in the run. */
   heist?: Heist;
+  /** The room the run ends with: cleared only when it's done, as well as every boss (a heist's getaway). */
+  finish?: string;
   /** Packs and bosses shut behind a room's gate (data/rooms.ts): out of the run, unable to see you through it, till the room is done. */
   behind?: { room: string; packs: number[]; bosses: number[] };
 }
@@ -104,7 +106,9 @@ export interface DungeonDef {
  * is talked past instead of fought.
  */
 export interface Heist {
-  key: string; plans: string; rota: string; cloth: string;
+  key: string; plans: string; rota: string; cloth: string; boat: string;
+  /** The way out at the end (the site's act.away): what it says, and where it leaves you, with the boat and without. */
+  away: { label: string; boatLabel: string; out: [number, number, number, number]; boatOut: [number, number, number, number]; said: string; boatSaid: string };
   /** The question at the door, for whoever has the key. */
   ask: string;
   /** The packs that aren't met at all on the quiet way (the front door's guard). */
@@ -196,8 +200,16 @@ export const DUNGEONS: DungeonDef[] = [
     ],
     chest: { xp: 28000, marks: 650, items: ['silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'brass_cog', 'brass_cog'] },
     behind: { room: 'vaultlock', packs: [4], bosses: [2] },
+    finish: 'watergate',
     heist: {
-      key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth',
+      key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth', boat: 'cj:boat',
+      away: {
+        label: 'Up the steps onto the Goldsmiths’ Bridge', boatLabel: 'Away down the river on the barge',
+        // (the Goldsmiths' Bridge's south end; the Woad House steps by the barge's mooring, world/sites.ts buildAmbryDyers)
+        out: [BRIDGES[0].x + 0.5, 27, BRIDGES[0].z1 + 3.5, 0], boatOut: [664.5, 15, 7838.5, Math.PI],
+        said: 'You come up the arch steps onto the Goldsmiths’ Bridge with the case under your coat, past the Watch, who are looking down at the water gate. Nobody stops you. Nobody looks twice at anyone tonight.',
+        boatSaid: 'The barge slides out from under the arch on the blue water, under the tarpaulin with the bales, past the Watch’s lanterns on the bridge and down the Lisse. Brecht’s man puts you ashore at the Woad House steps without a word.',
+      },
       ask: 'You have the wax of Master Ruys’s key. Go in the quiet way, down the clock tower stair onto the counting floor? (If not, it’s the front door, and the guardroom.)',
       skip: [0],
       floor: { packs: [1, 2], boss: 0 },

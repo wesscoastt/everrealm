@@ -510,7 +510,7 @@ export class Dungeons {
     const H = def.heist, lead = !id || !!this.host.group()?.leader;
     if (!H || !lead) { go(); return; }
     const f = (k: string) => !!this.host.flag(k);
-    r.setup = (f(H.plans) ? 2 : 0) | (f(H.rota) ? 4 : 0) | (f(H.cloth) ? 8 : 0);
+    r.setup = (f(H.plans) ? 2 : 0) | (f(H.rota) ? 4 : 0) | (f(H.cloth) ? 8 : 0) | (f(H.boat) ? 16 : 0);
     if (!act.quiet || !f(H.key)) { go(); return; }
     r.asking = true;
     this.host.ask(H.ask, () => { if (this.run !== r) return; r.setup |= 1; r.arrive = act.quiet!.arrive; go(); }, () => { if (this.run === r) go(); }, 30);
@@ -588,6 +588,7 @@ export class Dungeons {
       others: () => r.others.map((o) => h.remote(o.id)).filter((p): p is THREE.Vector3 => !!p),
       bossDone: (i) => !!r.bosses[i]?.done,
       lockShare: () => (r.setup > 0 && r.setup & 2 ? 0.6 : 1),
+      skips: (w) => w === 'boat' && r.setup > 0 && !!(r.setup & 16),
     }, r.def.id);
   }
 
@@ -809,6 +810,7 @@ export class Dungeons {
     this.bosses(dt);
     this.tickHazards(dt);
     r.rooms?.update(dt);
+    if (r.def.finish && !r.done && r.bosses.length && r.bosses.every((b) => b.done) && r.rooms?.isDone(r.def.finish)) this.complete();
 
     // Henchmen
     if (engaged.length) r.calm = 0; else r.calm += dt;
@@ -1148,8 +1150,10 @@ export class Dungeons {
     if (helm && (!Number(this.host.flag('gdVetClears:' + r.def.id) ?? 0) || Math.random() < 0.5)) items.push(helm);
     this.host.reward(0, 0, items, `${b.enemy.name} · ${r.def.name}`);
     for (const id of items) { const d = ITEMS[id]; if (d?.stats) this.host.system(`${d.name}: ${d.stats}`); }
-    this.host.banner(b.enemy.name, last ? 'Defeated · the way to the chest is open' : 'Defeated');
-    if (last) this.complete();
+    // A run with a finish (a heist's getaway) isn't over at its last boss: it's over when you're out
+    const out = last && !!r.def.finish && !r.rooms?.isDone(r.def.finish);
+    this.host.banner(b.enemy.name, out ? 'Defeated · now get out' : last ? 'Defeated · the way to the chest is open' : 'Defeated');
+    if (last && !out) this.complete();
   }
 
   private complete(): void {
@@ -1185,7 +1189,7 @@ export class Dungeons {
       this.host.setFlag('pledge', { ...pl, done: true, vet: r.vet });
       this.host.system(`Today's pledge is done${r.vet ? ' on veteran' : ''}. Go back to the Lamp Company (Thomasina Penhale at Ansbury's south gate, or Xisca Mir by the Callis post) for your keys.`);
     }
-    this.host.system(`${r.def.name} cleared${n > 1 ? ` (${n} times now)` : ' for the first time'}. The chest by the far wall is yours, and the ladder is back where you came in.`);
+    this.host.system(`${r.def.name} cleared${n > 1 ? ` (${n} times now)` : ' for the first time'}. ${r.def.heist && r.act.away ? (r.setup > 0 && r.setup & 16 ? 'The chest is by the water gate, and the barge is waiting under the arch.' : 'The chest is by the water gate, and the arch steps go up to the bridge.') : 'The chest by the far wall is yours, and the ladder is back where you came in.'}`);
     this.host.persist();
     this.host.refresh();
   }
@@ -1498,8 +1502,24 @@ export class Dungeons {
       const c = r.act.chest!;
       if (r.done && !r.chest && Math.hypot(P.x - c[0], P.z - c[2]) < 2.6 && Math.abs(P.y - c[1]) < 2.5) out.push({ label: 'Open the chest', pos: new THREE.Vector3(c[0], c[1] + 0.5, c[2]), use: () => this.openChest() });
       if (r.rooms) out.push(...r.rooms.candidates(P));
+      // A heist's way out at the end: up onto the bridge, or the barge if it's waiting
+      const aw = r.act.away, H = r.def.heist;
+      if (aw && H && r.done && Math.hypot(P.x - aw[0], P.z - aw[2]) < 3 && Math.abs(P.y - aw[1]) < 3) {
+        const boat = r.setup > 0 && !!(r.setup & 16);
+        out.push({ label: boat ? H.away.boatLabel : H.away.label + ' (leave the dungeon)', pos: new THREE.Vector3(aw[0], aw[1] + 1.2, aw[2]), use: () => this.leaveAway(boat) });
+      }
     }
     return out;
+  }
+
+  /** Out of a heist by the way it ends: the bridge, or the barge. */
+  leaveAway(boat: boolean): void {
+    const r = this.run, A = r?.def.heist?.away;
+    if (!r || !A) return;
+    const o = boat ? A.boatOut : A.out;
+    this.host.travel([o[0], o[1], o[2]], o[3], r.def.name, boat ? 'Down the river' : 'Up onto the bridge');
+    this.host.say('', boat ? A.boatSaid : A.said);
+    this.end();
   }
 
   private openChest(): void {

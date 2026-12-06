@@ -40,6 +40,8 @@ export interface RoomsHost {
   bossDone?(i: number): boolean;
   /** A lock's time, as a share: the heist's plans make it shorter. */
   lockShare?(): number;
+  /** Does the run have this setup (a heist's 'boat'), so a room with skipWith is done as you walk in? */
+  skips?(what: string): boolean;
 }
 
 interface Live {
@@ -72,6 +74,9 @@ interface Live {
   chain: THREE.Group | null;
   upUntil: number;
   tick: number;
+  /** Skipped by a setup (skipWith): what the done line says instead, and the barge waiting. */
+  skipped: boolean;
+  barge: THREE.Group | null;
 }
 
 const iron = new THREE.MeshLambertMaterial({ color: '#3a3e46' });
@@ -107,8 +112,8 @@ export class Rooms {
       const gate = this.portcullis(def);
       host.scene.add(gate);
       gate.visible = false;
-      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0 };
-      if (def.carry) live.thing = (def.carry.look === 'bowl' ? this.bowl.bind(this) : this.firePot.bind(this))(this.at(def.carry.from[0], def.carry.from[1], 0, this.fl(def) + (def.carry.fromF ?? 0)));
+      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0, skipped: false, barge: null };
+      if (def.carry) live.thing = (def.carry.look === 'bowl' ? this.bowl.bind(this) : def.carry.look === 'case' ? this.chartCase.bind(this) : this.firePot.bind(this))(this.at(def.carry.from[0], def.carry.from[1], 0, this.fl(def) + (def.carry.fromF ?? 0)));
       if (def.gauntlet) live.chain = this.chainAt(def.gauntlet.chain, this.fl(def));
       for (const l of def.levers ?? []) { const m = def.leverStyle === 'glass' ? this.pillar(l.at, l.h ?? 2, this.fl(def)) : def.leverStyle === 'slab' ? this.slab(l.at, this.fl(def)) : this.hook(l.at, this.fl(def)); live.lamps.push(m); }
       for (const p of def.plates ?? []) live.plates.push({ mesh: this.plate(p, this.fl(def)), downUntil: 0 });
@@ -251,6 +256,30 @@ export class Rooms {
     return g;
   }
 
+  /** A long brass-bound case with a carrying handle, the kind a map goes in. */
+  private chartCase(p: THREE.Vector3): THREE.Group {
+    const g = new THREE.Group(); g.position.copy(p);
+    const leather = new THREE.MeshLambertMaterial({ color: '#4a2e1e' });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.3), leather).translateY(0.11));
+    for (const x of [-0.43, 0, 0.43]) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.32), brass).translateX(x).translateY(0.11));
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 4, 10, Math.PI), brass).translateY(0.22));
+    this.host.scene.add(g);
+    return g;
+  }
+
+  /** A flat river barge on the water, bales under a blue tarpaulin and a pole (a room skipped by the boat). */
+  private bargeAt(at: [number, number], f: number): THREE.Group {
+    const p = this.at(at[0], at[1], 0, f - 1), g = new THREE.Group();
+    g.position.set(p.x, f - 0.55, p.z);
+    const hull = new THREE.MeshLambertMaterial({ color: '#3e2c1c' }), tarp = new THREE.MeshLambertMaterial({ color: '#2a4a8a' });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 5.2), hull).translateY(0.25));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 4.8), wood).translateY(0.52));
+    for (const z of [-1.2, 0, 1.2]) g.add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.0), tarp).translateY(0.92).translateZ(z));
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.2, 5), wood).translateY(1.6).translateZ(-2.2).rotateX(0.4));
+    this.host.scene.add(g);
+    return g;
+  }
+
   /** A counterweight's chain down from the roof, a ring on the end of it to haul by. */
   private chainAt(at: [number, number], f: number): THREE.Group {
     const p = this.at(at[0], at[1], 0, f), g = new THREE.Group(); g.position.copy(p);
@@ -306,14 +335,17 @@ export class Rooms {
         for (const [x, z, t] of k.crew) { const q = this.at(x, z, 0, f); this.host.spawn(t, q.x, q.y, q.z); }
       }
     } else {
+      // (skipped by the run's setup: here, or for another member, whose word comes first)
+      if (r.state === 0 && r.def.skipWith && this.host.skips?.(r.def.skipWith)) r.skipped = true;
       if (r.state === 0) this.shut(r);
       r.state = 2;
       this.open(r);
       if (r.def.gauntlet) this.host.ground([], this.stones(r, i).map((h) => h.id));
       // The thing carried is set down where it goes
       if (r.def.carry && r.thing) { r.carrying = false; r.thing.position.copy(this.at(r.def.carry.to[0], r.def.carry.to[1], 0, this.fl(r.def))); }
-      this.host.system(r.def.done);
+      this.host.system(r.skipped && r.def.skipped ? r.def.skipped : r.def.done);
       this.host.sound('discover');
+      if (r.skipped && r.def.boat && !r.barge) r.barge = this.bargeAt(r.def.boat, this.fl(r.def));
       r.chest = this.chestAt(r.def);
     }
     if (local) this.host.share(i, s);
@@ -382,6 +414,7 @@ export class Rooms {
       }
       const [x0, z0, x1, z1] = r.def.box;
       const inside = P.x >= this.ox + x0 && P.x <= this.ox + x1 + 1 && P.z >= this.oz + z0 && P.z <= this.oz + z1 + 1 && Math.abs(P.y - this.fl(r.def)) < 6;
+      if (r.state === 0 && inside && r.def.skipWith && this.host.skips?.(r.def.skipWith)) { this.setState(i, 2, true); return; }
       if (r.state === 0 && inside && r.def.kind !== 'carry' && (r.def.after === undefined || this.host.bossDone?.(r.def.after))) this.setState(i, 1, true);
       if (r.state !== 1) return;
       // Plates: down while you stand on one, and for a while after
@@ -482,7 +515,7 @@ export class Rooms {
         if (m.visible || Math.hypot(P.x - p.x, P.z - p.z) > 2.2 || Math.abs(P.y - p.y) > 3.5) return;
         out.push({ label: l.label, pos: p, use: () => this.pull(i, k) });
       });
-      if (r.state < 2 && r.thing && !r.carrying && Math.hypot(P.x - r.thing.position.x, P.z - r.thing.position.z) < 2.2 && Math.abs(P.y - r.thing.position.y) < 3) {
+      if (r.state < 2 && r.thing && !r.carrying && (d.after === undefined || this.host.bossDone?.(d.after)) && Math.hypot(P.x - r.thing.position.x, P.z - r.thing.position.z) < 2.2 && Math.abs(P.y - r.thing.position.y) < 3) {
         out.push({ label: 'Take up ' + d.carry!.thing, pos: r.thing.position.clone().setY(r.thing.position.y + 0.6), use: () => this.takeUp(i) });
       }
       if (r.state === 1 && r.chain && this.clock >= r.upUntil && Math.hypot(P.x - r.chain.position.x, P.z - r.chain.position.z) < 2.2 && Math.abs(P.y - r.chain.position.y) < 3) {
@@ -504,6 +537,34 @@ export class Rooms {
     if (!r) return null;
     return [...r.wheels].sort((a, b) => a.until - b.until)[0]?.g.position ?? null;
   }
+
+  /**
+   * Where the dungeon bot should go for the rooms (or null): a lock's wheel; a carried thing's drop-off, or the
+   * thing itself when it's down, while its room waits; a room waiting on a boss who is down; the room with this id
+   * (the run's finish) when every room before it is done.
+   */
+  aim(finish?: string): THREE.Vector3 | null {
+    const lock = this.lockAim();
+    if (lock) return lock;
+    // (not while a fight room is still going: its gate is down across the way)
+    const busy = this.rooms.some((x) => x.state === 1 && x.def.kind === 'waves');
+    for (const r of this.rooms) {
+      if (busy || r.def.kind !== 'carry' || r.state === 2 || !r.thing) continue;
+      if (r.def.after !== undefined && !this.host.bossDone?.(r.def.after)) continue;
+      if (r.state === 0 && !r.def.gate.early) continue;
+      return r.carrying ? this.at(r.def.carry!.to[0], r.def.carry!.to[1], 0, this.fl(r.def)) : r.thing.position.clone();
+    }
+    // A room that waits behind a fight, its fight won, that nobody has walked into yet
+    const wait = this.rooms.find((r) => r.state === 0 && r.def.kind !== 'carry' && r.def.after !== undefined && this.host.bossDone?.(r.def.after));
+    if (wait) { const [x0, z0, x1, z1] = wait.def.box; return this.at((x0 + x1) / 2, (z0 + z1) / 2, 0, this.fl(wait.def)); }
+    // (the finish once every room before it is done)
+    const k = this.rooms.findIndex((r) => r.def.id === finish), fin = k >= 0 && this.rooms[k].state === 0 && this.rooms.slice(0, k).every((r) => r.state === 2) ? this.rooms[k] : null;
+    if (fin) { const [x0, z0, x1, z1] = fin.def.box; return this.at((x0 + x1) / 2, (z0 + z1) / 2, 0, this.fl(fin.def)); }
+    return null;
+  }
+
+  /** Is the bot carrying something? */
+  carrying(): boolean { return this.rooms.some((r) => r.carrying); }
 
   /** A lamp hook lit: the right one next, or the room punishes you and the lamps go out. */
   private pull(i: number, k: number): void {

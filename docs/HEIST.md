@@ -79,9 +79,12 @@ cleared and a weekly bonus on the pledge board.
    chart of the Hill drawn as if from underneath, every forge and furnace the Corvo have bought marked on it, and
    lines going down from all of them to a seam marked in green. On the chart, a lump of green stone the size of a
    fist. It is warm. (This points at the main story's Acts VII to IX, docs/STORY_PLAN.md, and explains nothing.)
-5. **The getaway.** Out through the city with the Watch closing the gates and the bells going: a running fight down
-   to the river, from one street to the next. With the boat, down the Woad House steps and away on the blue water;
-   without it, one more fight at the Goldsmiths' Bridge.
+5. **The getaway.** The bells go when the Warden falls, and the Watch come down to the vault while the old bullion
+   drain's grille winches open (a waves room). Then the chart is carried in its case down the drain to the cistern,
+   with the Watch coming down through the street gratings after it; whoever carries it drops it when struck (a
+   carry room). The drain comes out at the water gate under the Goldsmiths' Bridge, and the Watch hold the quay: one
+   more fight, then up the steps onto the bridge. With the boat, the Woad House barge is under the arch instead, and
+   the crew goes down the river without that fight.
 
 ## The end
 
@@ -114,7 +117,7 @@ own choice is written in their own book of deeds):
 | Quiet or loud at the door, setups read from flags | game/Dungeons.ts | new |
 | Lantern circles that call adds | game/Dungeons.ts, data/hazards.ts | new kind of hazard |
 | The four-wheel lock | data/rooms.ts and game/Rooms.ts, a room of kind `lock` | done (step 5) |
-| The getaway: a run of street rooms to an exit | game/Dungeons.ts | new room kind |
+| The getaway: the drain, the cistern and the water gate, a way out by bridge or barge | data/rooms.ts, game/Rooms.ts (skipWith), game/Dungeons.ts (finish, away) | done (step 5) |
 | The end choice | data/content/corvoJob.ts | content |
 | What's New, Help, OWED | data/whatsNew.ts, data/help.ts, docs/OWED.md | every drop |
 

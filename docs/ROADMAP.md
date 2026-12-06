@@ -30,7 +30,7 @@ The owner's order holds: **finish Ambry and the heist first, then Serra's story,
 open-world endgame.**
 
 1. **The Corvo Job** (OWED 4x; docs/HEIST.md). Done: the safe house, the five setup jobs, the counting house's
-   halls, the loud way, the quiet way, the vault lock. Still to build: the getaway through the city and the boat,
+   halls, the loud way, the quiet way, the vault lock, the getaway and the boat. Still to build:
    the end choice over the chart, the rewards (looks, the feat and title, the quiet-way feat), the veteran version
    and its dray horse, and the heist's own gear.
 2. **Act VI without a companion's death** (OWED 4l): the Old Tower rewritten to the owner's rule, and anyone who

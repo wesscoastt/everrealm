@@ -13,6 +13,7 @@
 // are down opens the chest and takes the way out. It smashes the pots and crates it passes (game/Breakables.ts,
 // counted here, not drawn). It reports each boss's time, deaths, and the clear.
 
+import { appendFileSync } from 'node:fs';
 import './canvas-stub.mjs';
 import * as THREE from 'three';
 import { Enemy, EnemyContext } from '../src/entities/Enemy';
@@ -27,6 +28,8 @@ const key = (x: number, y: number, z: number) => `${Math.floor(x)},${Math.floor(
 const set0 = Overrides.prototype.set;
 Overrides.prototype.set = function (x: number, y: number, z: number, id: number) { cells.set(key(x, y, z), id); return set0.call(this, x, y, z, id); };
 const PLAN = plan();
+/** BOTLIVE=1: a line straight to the file BOTLIVE names (or .walker/botlive.txt), so a stuck run still shows where it got to. */
+const live = (...a: unknown[]) => appendFileSync(process.env.BOTLIVE === '1' ? '.walker/botlive.txt' : process.env.BOTLIVE!, a.join(' ') + '\n');
 const blockAt = (x: number, y: number, z: number): number => cells.get(key(x, y, z)) ?? (y < heightAt(Math.floor(x), Math.floor(z)) ? B.Stone : B.Air);
 const solid = (x: number, y: number, z: number) => { const id = blockAt(x, y, z); return id !== B.Air && id !== B.Water && !!BLOCKS[id]?.solid; };
 const world = {
@@ -64,6 +67,8 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   let enemies: Enemy[] = [];
   let target: Enemy | null = null;
   const log: string[] = [];
+  // (BOTLIVE=1: each line as it comes, to see where a long run is stuck)
+  if (process.env.BOTLIVE) log.push = (...a: string[]) => { for (const s of a) live(s); return Array.prototype.push.apply(log, a); };
   const stamp = () => `${Math.floor(clock / 60)}:${String(Math.floor(clock % 60)).padStart(2, '0')}`;
   const flags: Record<string, unknown> = {};
   for (const k of (process.argv.find((a) => a.startsWith('--flags='))?.slice(8) ?? '').split(',').filter(Boolean)) flags[k] = true;
@@ -89,10 +94,12 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     net: { on: () => false, queue() {}, unqueue() {}, queueNow() {}, groupGo() {}, answer() {}, event() {}, rejoin() {}, leaveRun() {} },
     remote: () => null, group: () => null, refresh: () => {},
   } as unknown as DungeonHost;
+  if (process.env.BOTLIVE) live('host ready');
   const dungeons = new Dungeons(host);
   dungeons.setRole('damage');
   P.set(...act.arrive!);
   const why = dungeons.goWithHenchmen(id);
+  if (process.env.BOTLIVE) live('gone in', why);
   if (why) { failed++; return `!! ${id}: refused: ${why}`; }
 
   // The floor, as cells you can stand in (sitecheck's walk: a block up, three down, headroom for both)
@@ -143,6 +150,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   };
   for (let step = 0; step < 30 * 60 * 30 && phase !== 'done'; step++) {
     clock += dt;
+    if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${enemies.filter((e) => e.alive && dungeons.owns(e)).length}`);
     iframes = Math.max(0, iframes - dt);
     repathIn -= dt;
     if (dead) {
@@ -174,10 +182,15 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
       } else if (phase === 'clear') {
         // Walk to the nearest creature of the run still standing (packs, bosses, crews: the order the halls put them in)
         const left = enemies.filter((e) => e.alive && dungeons.owns(e));
-        // A lock under way: to the wheel that stops soonest (and the lock log, once)
-        const aim = (dungeons.run as unknown as { rooms: { lockAim(): THREE.Vector3 | null } | null } | null)?.rooms?.lockAim() ?? null;
+        // The rooms first: a lock's wheel that stops soonest, a carried thing (or where it goes), the run's finish
+        const rooms = (dungeons.run as unknown as { rooms: { lockAim(): THREE.Vector3 | null; aim(f?: string): THREE.Vector3 | null; carrying(): boolean } | null } | null)?.rooms;
+        const lockAim = rooms?.lockAim() ?? null, aim = rooms?.aim(DUNGEONS.find((d) => d.id === id)?.finish) ?? null;
+        if (aim && !lockAim) {
+          const up = !rooms!.carrying() && dungeons.candidates(P, () => {}).find((x) => x.label.startsWith('Take up'));
+          if (up) { up.use(); log.push(`${stamp()} ${up.label.toLowerCase()}`); path = []; }
+        }
         if (aim) {
-          if (!lockAt) { lockAt = clock; log.push(`${stamp()} the lock starts`); }
+          if (lockAim && !lockAt) { lockAt = clock; log.push(`${stamp()} the lock starts`); }
           if (!path.length || repathIn <= 0) { repathIn = 0.4; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - aim.x, z + 0.5 - aim.z) < 1.2) ?? []; }
           stepAlong(6);
         } else if (!left.length && dungeons.run?.done) { phase = 'chest'; path = []; log.push(`${stamp()} all down`); }
@@ -199,11 +212,11 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
           phase = 'out'; path = [];
         } else if (!path.length) { log.push(`${stamp()} can't reach the chest`); break; }
       } else if (phase === 'out') {
-        const e = act.exit!;
+        const e = act.away ?? act.exit!;
         if (!path.length) path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - e[0], z + 0.5 - e[2]) < 1.5) ?? [];
         stepAlong(6);
         if (Math.hypot(P.x - e[0], P.z - e[2]) < 1.8) {
-          const way = dungeons.candidates(P, () => {})[0];
+          const way = dungeons.candidates(P, () => {}).find((x) => !/^(Open the chest|Take up|Read )/.test(x.label));
           log.push(`${stamp()} at the way out: ${way?.label ?? '(nothing)'}`);
           way?.use();
           phase = 'done';

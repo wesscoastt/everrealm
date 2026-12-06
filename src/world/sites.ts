@@ -241,6 +241,8 @@ export interface SiteActivity {
   arrive?: [number, number, number];
   exit?: [number, number, number];
   covered?: [number, number, number, number, number][];
+  /** A heist's way out at the end of the run (the getaway's last step, data/dungeons.ts Heist.away). */
+  away?: [number, number, number];
   /** A heist's quiet way in (data/dungeons.ts Heist): where it comes in, the lantern patrols' beats [x, y, z] (each walks its loop), and the x past which you're through unseen. */
   quiet?: { arrive: [number, number, number]; beats: [number, number, number][][]; past: number };
 }
@@ -7503,15 +7505,31 @@ function* planBody(): Generator<string, Plan> {
     // Through the door's thickness, and the vault, cut from the rock of the Hill
     k.tunnel([[95, 0], [101, 0]], 5, 6, DOOR, { mine: true, frame: B.Brass });
     k.chamber(113, 0, 13, 11, 13, ROCK, { round: true, name: 'The vault' });
+    // The getaway (docs/HEIST.md): the Corvo's old bullion drain, from behind the Warden's stool south under the city to the
+    // water gate on the Lisse, by way of the cistern where the street gratings drain
+    const DRAIN: CaveTheme = { wall: B.StoneBrick, wall2: B.MossyStone, band: B.Granite, floor: B.Cobble, floor2: B.MossyCobble, spike: B.StoneBrick, rubble: B.Cobble, light: '#d8e0b0' };
+    const GATE: CaveTheme = { wall: B.StoneBrick, wall2: B.Granite, band: B.CarvedStone, floor: B.Flagstone, floor2: B.MossyCobble, spike: B.StoneBrick, rubble: B.Cobble, light: '#a8c8e0' };
+    k.tunnel([[113, 8], [113, 41]], 5, 6, DRAIN, { mine: true, frame: B.Granite });
+    k.chamber(113, 50, 10, 9, 10, DRAIN, { round: true, name: 'The cistern' });
+    k.tunnel([[113, 59], [113, 80]], 5, 6, DRAIN, { mine: true, frame: B.Granite });
+    k.chamber(113, 89, 11, 9, 10, GATE, { name: 'The water gate' });
+    k.tunnel([[113, 97], [113, 106]], 5, 6, GATE, { mine: true, frame: B.CarvedStone });
+    k.mood(113, 25, 3, 16, {}, DRAIN.light, F, 6, 'The bullion drain');
+    k.mood(113, 70, 3, 10, {}, DRAIN.light, F, 6, 'The bullion drain');
     // The clock tower's own stair, for the clock keeper's key: down the side of the Hill onto the counting floor (the quiet way)
     k.tunnel([[43, -28, F + 5], [43, -11, F]], 3, 6, STAIR, { mine: true, frame: B.CarvedStone });
     // Each built hall lit as a room of its own
     k.mood(19, 0, 8, 7, {}, GUARD.light, F, 7, 'The guardroom');
     k.mood(51, 0, 21, 12, {}, HALL.light, F, 12, 'The night counting floor');
     k.mood(87, 0, 10, 9, {}, DOOR.light, F, 10, 'The vault door');
-    for (const [x, z] of [[6, 0], [16, -4], [16, 4], [24, 0], [36, -9], [36, 9], [48, -9], [48, 9], [60, -9], [60, 9], [68, 0], [82, -6], [82, 6], [93, -6], [93, 6], [104, -8], [104, 8], [120, -8], [120, 8]]) k.lamp(x, z);
+    for (const [x, z] of [[6, 0], [16, -4], [16, 4], [24, 0], [36, -9], [36, 9], [48, -9], [48, 9], [60, -9], [60, 9], [68, 0], [82, -6], [82, 6], [93, -6], [93, 6], [104, -8], [104, 8], [120, -8], [120, 8],
+      [113, 22], [113, 34], [106, 44], [120, 56], [113, 68], [113, 78], [104, 86], [122, 86], [106, 95], [120, 95]]) k.lamp(x, z);
     k.glow(124, 0, F + 3, 2.2, '#9fe890', true); // the stone, under its glass
     k.finish({ spikes: 0, rubble: 0.05 });
+    // The river comes in under the water gate's arch: black water at the end of the quay
+    for (let x = 111; x <= 115; x++) for (let z = 103; z <= 106; z++) O.set(OX + x, F - 1, OZ + z, B.Water);
+    // The cistern: the gratings' water standing in a stone basin in the middle
+    for (let x = 111; x <= 115; x++) for (let z = 48; z <= 52; z++) if (Math.hypot(x - 113, z - 50) <= 2.4) O.set(OX + x, F - 1, OZ + z, B.Water);
 
     // The guardroom: the night guard's racks, their table and their dice
     P('furn', 15, F, -4.6, { item: 'f_weaponrack', ry: 0 }); P('furn', 19, F, -4.6, { item: 'f_weaponrack', ry: 0 }); P('furn', 22, F, 4.6, { item: 'f_armourstand', ry: Math.PI });
@@ -7546,8 +7564,10 @@ function* planBody(): Generator<string, Plan> {
         { at: at(90, 0), type: 'dg_undertreasurer', crew: [mob(92, -5, 'dg_cvlantern'), mob(92, 5, 'dg_cvlantern')] },
         { at: at(116, 0), type: 'dg_vaultwarden' },
       ],
-      chest: at(121, 4),
+      chest: at(118, 92),
       covered: k.covered(),
+      // (the way out at the end: the water gate's quay, data/dungeons.ts Heist.away)
+      away: at(113, 101),
       // The lanternmen's beats on the counting floor: up one aisle, down the next, and one round the walls
       quiet: {
         arrive: at(43, -26),

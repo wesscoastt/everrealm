@@ -50,7 +50,7 @@ export interface RoomDef {
    * harriers come, one every so often, a few at a time ([x, z, type], in turn). from's floor is fromF
    * above the room's.
    */
-  carry?: { thing: string; look?: 'pot' | 'bowl'; from: [number, number]; fromF?: number; to: [number, number]; drop: string; again: string; harry: [number, number, string][]; every: number };
+  carry?: { thing: string; look?: 'pot' | 'bowl' | 'case'; from: [number, number]; fromF?: number; to: [number, number]; drop: string; again: string; harry: [number, number, string][]; every: number };
   /**
    * gauntlet: a chain to haul that lifts the gate for so many seconds, stones coming down along the way
    * between ([x, z, how far into the cycle each starts], every so many seconds, so wide), and the far
@@ -67,6 +67,13 @@ export interface RoomDef {
   lock?: { wheels: [number, number][]; hold: number; work: number; harry: [number, number, string][]; every: number; says: string[]; known: string };
   /** Shut until this boss of the run is down (the room waits behind its fight). */
   after?: number;
+  /**
+   * A heist's setup that does the room for you (data/dungeons.ts Heist: 'boat'): walk in with it and the room is
+   * done at once, skipped (what the log says) instead of done, and boat shows where a barge waits.
+   */
+  skipWith?: 'boat';
+  skipped?: string;
+  boat?: [number, number];
   /** The room's chest. */
   chest: [number, number];
   /** A clue to read on the wall, if the room has one: [x, z, title, text]. */
@@ -95,6 +102,50 @@ export const ROOMS: Record<string, DungeonRooms> = {
           known: 'Abel Fyfe’s copy of the builders’ book has the lock drawn in it: which way each wheel goes, and how far. The wards will go over faster.',
         },
         chest: [84, 3],
+      },
+      // The getaway: the Watch at the vault, the chart carried down the bullion drain, the water gate on the river
+      {
+        id: 'bells', kind: 'waves', title: 'The bells', after: 2,
+        start: 'The Warden is down, and every bell on Piazza Nova is going. There are boots on the counting house stair. The old bullion drain behind the Warden’s stool runs down to the river, and its grille winches up a turn at a time. Hold the vault while it does.',
+        done: 'The last of them goes down, and the drain grille stands open. Somewhere above you, the Watch are breaking in the banking hall’s doors.',
+        box: [101, -10, 125, 10],
+        gate: { cells: [[111, 14], [112, 14], [113, 14], [114, 14], [115, 14]], h: 6, ry: 0, early: true },
+        waves: [
+          [[103, -2, 'dg_cvguard'], [103, 2, 'dg_cvguard']],
+          [[103, 0, 'dg_cvhound'], [104, -3, 'dg_cvlantern'], [104, 3, 'dg_cvguard']],
+        ],
+        waveSays: ['More of them through the vault door: the second watch, the ones who were asleep upstairs, half of them without their boots.'],
+        chest: [122, -5],
+      },
+      {
+        id: 'chart', kind: 'carry', title: 'The chart', after: 2,
+        start: 'You lift the chart out of the glass case, and the green stone with it. It is warm through the cloth. Down the drain with it to the river, and the Watch are coming down through the street gratings.',
+        done: 'You set the case down at the far end of the cistern, and the grille across the drain beyond it lifts.',
+        box: [111, 54, 115, 58],
+        gate: { cells: [[111, 61], [112, 61], [113, 61], [114, 61], [115, 61]], h: 6, ry: 0, early: true },
+        carry: {
+          thing: 'the chart in its case', look: 'case', from: [121, 0], to: [113, 57],
+          drop: 'You’re struck, and the case goes out of your arms and skids across the bricks. Take it up again.',
+          again: 'You have the case again. Keep going.',
+          harry: [[111, 30, 'dg_cvguard'], [115, 40, 'dg_cvhound'], [107, 47, 'dg_cvlantern'], [119, 53, 'dg_cvguard']],
+          every: 9,
+        },
+        chest: [120, 46],
+      },
+      {
+        id: 'watergate', kind: 'waves', title: 'The water gate',
+        start: 'The drain comes out at the water gate under the Goldsmiths’ Bridge, and the Watch got here first: lanterns on the quay, and the grille across the river mouth down.',
+        done: 'The grille over the river mouth winds up. Beyond it is the Lisse, black and fast, and the steps up to the bridge.',
+        skipWith: 'boat', boat: [113, 104],
+        skipped: 'The drain comes out at the water gate under the Goldsmiths’ Bridge, and there is the Woad House barge under the arch, low and blue under its tarpaulin, with one of Brecht’s men on the pole. The Watch are up on the bridge, looking at the wrong water.',
+        box: [103, 82, 123, 96],
+        gate: { cells: [[111, 99], [112, 99], [113, 99], [114, 99], [115, 99]], h: 6, ry: 0, early: true },
+        waves: [
+          [[108, 94, 'dg_cvguard'], [118, 94, 'dg_cvguard'], [113, 96, 'dg_cvlantern']],
+          [[106, 88, 'dg_cvhound'], [120, 88, 'dg_cvhound'], [113, 95, 'dg_cvguard'], [113, 92, 'dg_cvlantern']],
+        ],
+        waveSays: ['More come down the arch steps from the bridge, and they’ve brought the dogs.'],
+        chest: [106, 92],
       },
     ],
   },
