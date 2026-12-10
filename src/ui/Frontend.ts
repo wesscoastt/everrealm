@@ -264,7 +264,7 @@ export class Frontend {
     const has = (it: StoreItem) => !it.tokens && it.items.every((id) => owned.has(id));
     const tokens = storeTokens();
     // A token's card (a name or race change): a use, not a thing, so a sign in place of the model, and how many you hold
-    const tokenCard = (it: StoreItem, i: number) => { const k = Object.keys(it.tokens!)[0], n = signed ? tokens[k] ?? 0 : 0; return `<div class="st-card st-token" ${data(it, i)}><div class="st-view st-sign"><b>${k === 'name' ? 'Aa' : '    const has = (it: StoreItem) => it.items.every((id) => owned.has(id));#10022;'}</b></div><div class="st-h"><b>${esc(it.name)}</b>${n ? `<span class="st-own">You have ${n}</span>` : ''}<span class="st-price">US$${(it.price / 100).toFixed(2)}</span></div>
+    const tokenCard = (it: StoreItem, i: number) => { const k = Object.keys(it.tokens!)[0], n = signed ? tokens[k] ?? 0 : 0; return `<div class="st-card st-token" ${data(it, i)}><div class="st-view st-sign"><b>${k === 'name' ? 'Aa' : '✦'}</b></div><div class="st-h"><b>${esc(it.name)}</b>${n ? `<span class="st-own">You have ${n}</span>` : ''}<span class="st-price">US$${(it.price / 100).toFixed(2)}</span></div>
       <p>${esc(it.blurb)}</p>
       <small class="st-kind">A token · ${it.soon ? esc(it.soon) : 'spent from the character list, on any of your characters'}</small>
       <button class="btn" data-buy="${it.id}"${cat.open && !it.soon ? '' : ' disabled'}>${it.soon ? 'With Serra' : cat.open ? (signed ? 'Buy' : 'Sign in to buy') : 'Opening soon'}</button></div>`; };
