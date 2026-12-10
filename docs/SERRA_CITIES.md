@@ -76,7 +76,7 @@ Accounts (an Ambry bank and a family that can't pay).
 ## Build order
 
 1. Ostra's ground and the Lamp Stair; the temple on the top step. **Done 2026-12-10**: five terraces and a round harbour with its mole (world/ostra.ts), dressed white ashlar walls, the stair of seven blocks with a flight and two lamps at every edge, the temple of the Lamp (a colonnade of 13 by 6, the cella, the Lamp). New blocks: marble, fluted column, white ashlar.
-2. Ostra's agora and stoa, the council house; the theatre and gymnasium.
+2. Ostra's agora and stoa, the council house; the theatre and gymnasium. **Done 2026-12-10**: the Agora north of the stair (white paving, the stoa of two aisles with ten shops, the round council house with three rings of benches, the water clock, the bankers' tables); the theatre south of it (twelve rows in a bowl facing the sea, aisles, the orchestra, the stage and the stage building); the gymnasium on the Theatre step. The Agora and the steps above it now run out over the water where the coast cuts in, walled to the sea.
 3. Ostra's harbour, Low Town and High Town, each house built for its own family.
 4. Ostra's people, the Festival of Plays, the first quests; the road to it from the Ambry Mouth road.
 5. Verrum's ground, grid and walls; the forum and basilica.

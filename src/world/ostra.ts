@@ -62,14 +62,16 @@ export function ostraWeight(x: number, z: number): number {
 
 /**
  * Ostra's ground at a point. On land: its terrace, or the harbour basin, eased into the Shelves round the city. Out
- * at sea (sea): only the mole, built out round the basin.
+ * at sea (sea): the mole round the basin, and the Agora and the steps above it.
  */
 export function ostraGround(x: number, z: number, h: number, sea = false): number {
   const w = ostraWeight(x, z);
   if (w <= 0) return h;
   if (inBasin(x, z)) return h + (Math.min(h, SEA - 4) - h) * w;
   if (moleAt(x, z)) return h + (SEA + 2 - h) * w;
-  if (sea) return h;
   const i = stepAt(x, z);
+  // over the water, only the Agora and the steps above it are built out, ending in a sea wall (the coast cuts in
+  // under the south of the city, and the lower steps stop where it does)
+  if (sea && i < 2) return h;
   return i < 0 ? h : h + (STEPS[i].h - h) * w;
 }

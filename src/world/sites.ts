@@ -4411,14 +4411,18 @@ function* planBody(): Generator<string, Plan> {
     const top = STEPS.length - 1, T = STEPS[top].h;
     const stairCell = (z: number) => Math.abs(z - SZ) <= 3;
     // ---- The terrace walls: the face of every step dressed in ashlar where it drops to the step below, a low
-    // parapet along its edge with a gap every so often, and a sea wall where a step runs out to the water
+    // marble rail along its edge; and the same at the ends of the steps, down to the water or the hillside
     for (let z = OSTRA_Z0; z <= OSTRA_Z1; z++) for (let x = OSTRA_X0; x <= 3066; x++) {
       const i = stepAt(x, z);
       if (i < 0 || inBasin(x, z) || moleAt(x, z)) continue;
-      const g = STEPS[i].h, ne = stepAt(x + 1, z);
-      const sea = ne < 0 || inBasin(x + 1, z);
-      if (!(ne < i || sea)) continue;
-      const foot = sea ? SEA - 3 : STEPS[ne].h;
+      const g = STEPS[i].h;
+      let foot = g;
+      for (const [nx, nz] of [[x + 1, z], [x, z - 1], [x, z + 1]]) {
+        const ni = stepAt(nx, nz);
+        const below = ni >= 0 && ni < i ? STEPS[ni].h : g;
+        foot = Math.min(foot, below, inBasin(nx, nz) ? SEA - 3 : heightAt(nx, nz));
+      }
+      if (foot > g - 2) continue;
       for (let y = foot - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
       O.set(x, g - 1, z, B.Marble); // the coping
       if (!stairCell(z) && i > 0) O.set(x, g, z, B.Marble); // a plain marble rail along the edge
@@ -4426,7 +4430,8 @@ function* planBody(): Generator<string, Plan> {
     // ---- The harbour: the quay paved in ashlar slabs round the basin, its edge walled down into the water; the mole
     // a broad wall of white blocks with a light at its head
     for (let z = OSTRA_Z0; z <= OSTRA_Z1; z++) for (let x = 2960; x <= 3070; x++) {
-      const mole = moleAt(x, z), quay = stepAt(x, z) === 0 && !inBasin(x, z);
+      // (the quay is paved on the land and round the basin; where the coast cuts in, the sea stays open)
+      const mole = moleAt(x, z), quay = stepAt(x, z) === 0 && !inBasin(x, z) && (heightAt(x, z) >= SEA || Math.hypot(x - OSTRA_HARBOUR.x, z - OSTRA_HARBOUR.z) < OSTRA_HARBOUR.r + 12);
       if (!mole && !quay) continue;
       const nearBasin = Math.hypot(x - OSTRA_HARBOUR.x, z - OSTRA_HARBOUR.z) < OSTRA_HARBOUR.r + 1.5;
       for (let y = SEA - 4; y < SEA + 1; y++) O.set(x, y, z, nearBasin || mole ? B.Ashlar : B.Whitestone);
@@ -4512,6 +4517,141 @@ function* planBody(): Generator<string, Plan> {
     s.props.push({ t: 'glow', x: LX + 0.5, y: F + 3.5, z: SZ + 0.5, r: 12, color: '#ffb050', lit: true } as PropDesc);
     s.props.push({ t: 'smoke', x: LX + 0.5, y: F + 3, z: SZ + 0.5 } as PropDesc);
     s.props.push({ t: 'sign', x: X1 + 4.5, y: F + 1, z: SZ + 5.5, ry: Math.PI / 2, text: 'The Temple of the Lamp' });
+    ostraAgora(s);
+    ostraTheatre(s);
+  }
+
+  /**
+   * Ostra's agora, on the second step north of the stair: the square paved in white stone, the long stoa down its
+   * west side with its shops behind the columns, the Assembly's round council house at the north end, the water
+   * clock, and Ambry's bankers at two small tables.
+   */
+  function ostraAgora(s: Site) {
+    const A = STEPS[2].h, SZ = OSTRA.z;
+    // ---- The square: ashlar flags, a line of marble every eight blocks, a grey flag here and there
+    for (let z = 5978; z <= SZ - 6; z++) for (let x = 2880; x <= 2950; x++) {
+      if (stepAt(x, z) !== 2) continue;
+      O.set(x, A - 1, z, x % 8 === 0 || z % 8 === 0 ? B.Marble : (x * 7 + z * 3) % 11 === 0 ? B.Flagstone : B.Ashlar);
+      clearUp(x, z, A, A + 16);
+    }
+    // ---- The stoa: a back wall against the step above, a row of shops, a hall of two aisles, and the colonnade on
+    // the square; a gabled roof of tiles over it all, the carved band along its front
+    const BX = 2899, FX = 2914, Z0 = 6004, Z1 = 6066, MID = (BX + FX) / 2;
+    for (let z = Z0; z <= Z1; z++) for (let x = BX - 6; x <= FX; x++) {
+      if (x < BX) { if (stepAt(x, z) === 2) for (let y = A - 1; y < A + 6; y++) O.set(x, y, z, B.Ashlar); continue; }
+      const end = z === Z0 || z === Z1, u = z - Z0, k = u % 6;
+      O.set(x, A - 1, z, x < BX + 5 ? B.Planks : u % 2 ? B.Marble : B.Ashlar);
+      clearUp(x, z, A, A + 14);
+      if (x === BX || end) for (let y = A; y < A + 6; y++) O.set(x, y, z, y === A + 5 ? B.Marble : B.Ashlar);
+      else if (x === BX + 5) for (let y = A; y < A + 6; y++) {
+        // each shop front: a wide door, a counter under an open window, and a wall to the next
+        if ((k === 2 || k === 3) && y < A + 3) continue;
+        if (k === 5 && y > A && y < A + 3) continue;
+        O.set(x, y, z, k === 5 && y === A ? B.Planks : y === A + 5 ? B.Marble : B.Ashlar);
+      } else if (x < BX + 5 && k === 0) for (let y = A; y < A + 6; y++) O.set(x, y, z, B.Ashlar);
+      else if ((x === BX + 9 && u % 4 === 2) || (x === FX && u % 3 === 0)) {
+        for (let y = A; y < A + 4; y++) O.set(x, y, z, B.Fluted);
+        O.set(x, A + 4, z, B.Marble);
+      }
+      if (x === FX || x === BX + 9) O.set(x, A + 5, z, B.Marble); // the beams
+      O.set(x, A + 6, z, x === FX ? B.CarvedStone : B.Marble);
+      const ry = A + 7 + Math.floor((8 - Math.abs(x - MID)) / 2);
+      O.set(x, ry, z, B.TerraOrange);
+      if (end) for (let y = A + 7; y < ry; y++) O.set(x, y, z, B.Marble); // the pediments
+    }
+    for (const z of [Z0 + 4, Z0 + 28, Z0 + 52]) s.props.push({ t: 'crate', x: BX + 2.5, y: A, z: z + 0.5 } as PropDesc, { t: 'barrel', x: BX + 1.5, y: A, z: z + 1.5 } as PropDesc);
+    s.props.push({ t: 'sign', x: FX + 1.5, y: A, z: Z1 + 1.5, ry: Math.PI / 2, text: 'The Stoa' });
+    // ---- The council house: round, walled in ashlar banded with marble, high windows, a low cone of tiles; inside,
+    // three rings of benches round a marble floor where the speaker stands, broken by the aisle from the door
+    const CX = 2918, CZ = 5990, R = 9;
+    for (let z = CZ - R - 1; z <= CZ + R + 1; z++) for (let x = CX - R - 1; x <= CX + R + 1; x++) {
+      const r = Math.hypot(x - CX, z - CZ);
+      if (r > R + 0.5) continue;
+      const aisle = z > CZ && Math.abs(x - CX) <= 1;
+      O.set(x, A - 1, z, r < 3 ? B.Marble : B.Ashlar);
+      clearUp(x, z, A, A + 18);
+      if (r > R - 0.5) {
+        const sector = Math.round(Math.atan2(z - CZ, x - CX) * 8 / Math.PI);
+        for (let y = A; y < A + 8; y++) {
+          if (aisle && y < A + 4) continue;
+          O.set(x, y, z, y === A + 5 && sector % 2 === 0 && !aisle ? B.Glass : y === A + 3 || y === A + 7 ? B.Marble : B.Ashlar);
+        }
+      } else if (r > 3.5 && !aisle) {
+        const row = Math.min(3, Math.floor(r - 3.5));
+        for (let y = A; y <= A + row; y++) O.set(x, y, z, y === A + row ? B.Marble : B.Ashlar);
+      }
+      O.set(x, A + 8 + Math.floor((R + 1 - r) / 2), z, r < 1 ? B.Marble : B.TerraOrange);
+    }
+    s.props.push({ t: 'sign', x: CX + 3.5, y: A, z: CZ + R + 2.5, ry: 0, text: 'The Council House' });
+    for (const dx of [-3, 3]) s.props.push({ t: 'lantern', x: CX + dx + 0.5, y: A, z: CZ + R + 1.5, ry: 0 });
+    // ---- The water clock: a marble basin that empties into a lower one, a bronze float to read the hour by
+    const WX = 2930, WZ = 6040;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) O.set(WX + dx, A, WZ + dz, B.Marble);
+    O.set(WX, A + 1, WZ, B.Marble); O.set(WX, A + 2, WZ, B.Glass); O.set(WX, A + 3, WZ, B.Brass);
+    // ---- The bankers: two tables under awnings, by the stoa's south end, kept small
+    s.props.push({ t: 'stall', x: 2921.5, y: A, z: 6058.5, ry: -Math.PI / 2, color: '#3a5a7a' } as PropDesc, { t: 'stall', x: 2921.5, y: A, z: 6064.5, ry: -Math.PI / 2, color: '#d8cdb0' } as PropDesc);
+    for (const z of [6012, 6030, 6048]) s.props.push({ t: 'bench', x: 2924.5, y: A, z: z + 0.5, ry: -Math.PI / 2 });
+  }
+
+  /**
+   * Ostra's theatre, cut into the slope between the Agora and the High Town south of the stair: twelve rows of
+   * marble seats in a bowl facing the sea, aisles running up between them, a walk round the top; the round orchestra
+   * on the Agora's level; the stage and the two-storey stage building with the players' rooms. The gymnasium stands
+   * beside it on the Theatre step: a sand court inside a colonnade, under a tiled roof.
+   */
+  function ostraTheatre(s: Site) {
+    const A = STEPS[2].h, HI = STEPS[4].h, OX = 2908, OZ = 6140, R0 = 6, ROWS = HI - A, RT = R0 + ROWS;
+    const a6 = Math.PI / 6;
+    for (let z = OZ - RT - 3; z <= OZ + RT + 3; z++) for (let x = OX - RT - 3; x <= OX + 6; x++) {
+      const r = Math.hypot(x - OX, z - OZ);
+      if (r > RT + 2.5) continue;
+      if (r < R0 + 0.5) { O.set(x, A - 1, z, r > R0 - 0.5 ? B.Marble : r < 1 ? B.Ashlar : B.Path); clearUp(x, z, A, A + 20); continue; }
+      if (x > OX + 2) continue;
+      const k = Math.floor(r - R0 - 0.5), ang = Math.atan2(z - OZ, OX - x);
+      const aisle = k < ROWS && Math.abs(ang - Math.round(ang / a6) * a6) * r < 0.8;
+      const y = k < ROWS ? A + k : HI - 1;
+      for (let yy = A - 1; yy < y; yy++) O.set(x, yy, z, B.Ashlar);
+      O.set(x, y, z, k >= ROWS ? B.Flagstone : aisle ? B.Ashlar : B.Marble);
+      clearUp(x, z, y + 1, y + 18);
+      if (r > RT + 1.5) { O.set(x, HI - 1, z, B.Ashlar); O.set(x, HI, z, B.Ashlar); O.set(x, HI + 1, z, B.Marble); }
+    }
+    // The stage: a raised floor faced in marble before the stage building
+    for (let z = OZ - 10; z <= OZ + 10; z++) for (let x = OX + 7; x <= OX + 9; x++) { O.set(x, A, z, B.Ashlar); O.set(x, A + 1, z, x === OX + 7 ? B.Marble : B.Planks); clearUp(x, z, A + 2, A + 18); }
+    // The stage building: three doors onto the stage, half-columns on its upper storey, the players' rooms inside on
+    // the stage's level, a door at the back onto the Agora
+    for (let z = OZ - 12; z <= OZ + 12; z++) for (let x = OX + 10; x <= OX + 14; x++) {
+      const d = z - OZ, wall = x === OX + 10 || x === OX + 14 || Math.abs(d) === 12;
+      O.set(x, A - 1, z, B.Ashlar);
+      clearUp(x, z, A, A + 16);
+      if (wall) for (let y = A; y < A + 10; y++) {
+        const door = x === OX + 10 && (Math.abs(d) <= 1 || Math.abs(d) === 6) && y >= A + 2 && y < A + 5;
+        const back = x === OX + 14 && d === 0 && y >= A + 2 && y < A + 5;
+        if (door || back) continue;
+        O.set(x, y, z, y === A + 5 || y === A + 9 ? B.Marble : x === OX + 10 && y > A + 5 && Math.abs(d) % 4 === 2 ? B.Fluted : B.Ashlar);
+      } else { O.set(x, A, z, B.Ashlar); O.set(x, A + 1, z, B.Planks); O.set(x, A + 6, z, B.Planks); }
+      O.set(x, A + 10, z, B.Marble);
+    }
+    O.set(OX + 15, A, OZ, B.Ashlar); O.set(OX + 15, A + 1, OZ, B.Ashlar); O.set(OX + 16, A, OZ, B.Ashlar); // steps up to the back door
+    s.props.push({ t: 'sign', x: OX + 16.5, y: A, z: OZ + 2.5, ry: Math.PI / 2, text: 'The Theatre' });
+    for (const dz of [-2, 2]) s.props.push({ t: 'lantern', x: OX + 15.5, y: A, z: OZ + dz + 0.5, ry: 0 });
+    // ---- The gymnasium, on the Theatre step south of the bowl
+    const T3 = STEPS[3].h, GX0 = 2852, GX1 = 2880, GZ0 = 6166, GZ1 = 6196, GD = 6181;
+    for (let z = GZ0; z <= GZ1; z++) for (let x = GX0; x <= GX1; x++) {
+      if (stepAt(x, z) !== 3) continue;
+      const e = Math.min(x - GX0, GX1 - x, z - GZ0, GZ1 - z);
+      O.set(x, T3 - 1, z, e >= 4 ? B.Sand : B.Ashlar);
+      clearUp(x, z, T3, T3 + 12);
+      if (e === 0) {
+        const door = x === GX1 && Math.abs(z - GD) <= 1;
+        for (let y = T3; y < T3 + 6; y++) if (!(door && y < T3 + 3)) O.set(x, y, z, y === T3 + 4 ? B.Marble : B.Ashlar);
+      } else if (e === 3) {
+        if (((x - GX0) + (z - GZ0)) % 3 === 0 && !(x === GX1 - 3 && Math.abs(z - GD) <= 1)) for (let y = T3; y < T3 + 4; y++) O.set(x, y, z, B.Fluted);
+        O.set(x, T3 + 4, z, B.Marble);
+      }
+      if (e <= 3) O.set(x, T3 + 6 - (e >> 1), z, B.TerraOrange); // the roof leans in from the wall to the colonnade
+    }
+    s.props.push({ t: 'sign', x: GX1 + 1.5, y: T3, z: GD + 2.5, ry: Math.PI / 2, text: 'The Gymnasium' });
+    for (const z of [GZ0 + 6, GZ0 + 15, GZ0 + 24]) s.props.push({ t: 'bench', x: GX0 + 1.5, y: T3, z: z + 0.5, ry: Math.PI / 2 });
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
