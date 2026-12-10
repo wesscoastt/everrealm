@@ -1,6 +1,7 @@
 import { B } from './blocks';
 import { fbm2, hash2, smoothstep, valueNoise } from './noise';
 import { inMcLand, mcHeight } from './mcland';
+import { fkDist, fkHeight } from './arenaIsle';
 import { inMorrow, MORROW_LAKES, MORROW_RIVERS, MORROW_ROADS, morrowColumn, morrowHeight, morrowLandDist, morrowRegionId, type MorrowRegion } from './morrow';
 import { inSerra, SERRA_LAKES, SERRA_RIVERS, SERRA_ROADS, serraColumn, serraHeight, serraLandDist, serraRegionId, type SerraRegion } from './serra';
 
@@ -614,7 +615,7 @@ export function outerLandDist(x: number, z: number): number {
     const qx = x + (fbm2(x / 90, z / 90, 2, 718) - 0.5) * 90, qz = z + (fbm2(x / 90 + 5, z / 90, 2, 719) - 0.5) * 90;
     d = Math.max(d, r - Math.hypot(qx - m.x, qz - m.z));
   }
-  return Math.max(d, inkDist(x, z), kellDist(x, z), sickleDist(x, z), skuaDist(x, z));
+  return Math.max(d, inkDist(x, z), kellDist(x, z), sickleDist(x, z), skuaDist(x, z), fkDist(x, z));
 }
 
 /** Positive on a neck of land across the sound (its distance in from the neck's edge). */
@@ -681,6 +682,8 @@ export function baseHeight(x: number, z: number): number {
 function landHeight(x: number, z: number): number {
   if (inSerra(z)) return serraHeight(x, z);
   if (inMorrow(x)) return morrowHeight(x, z);
+  // (the Forgotten Kingdom, the Survival Games' isle, far out off the north-west corner: world/arenaIsle.ts)
+  { const k = fkDist(x, z); if (k > -40) return fkHeight(x, z, k); }
   // (Skua Rock stands in the heartland's own sea, inside the band where the outer lands take over)
   { const k = skuaDist(x, z); if (k >= 0) return skuaHeight(x, z, k); }
   const h0 = heartHeight(x, z);

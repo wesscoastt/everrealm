@@ -280,6 +280,11 @@ export class Enemy {
     this.syncModel();
   }
 
+  /** Kept from striking for a moment: a rival on the isle walking somewhere, not fighting (game/Survival.ts). */
+  holdFire(secs: number): void { this.cooldown = Math.max(this.cooldown, secs); }
+  /** Stood still and quiet where it is (a rival on its plinth before the start). */
+  standBy(): void { if (this.state !== 'dead') { this.state = 'idle'; this.timer = 0; this.telegraph.visible = false; } }
+
   /** Gone for now without a death scene: dead, hidden, and back after `secs`. */
   vanish(secs: number): void {
     this.hp = 0;

@@ -67,7 +67,7 @@ open-world endgame.**
 11. **Act X, the end of the main story**: the Book of Names, every companion and every choice. It ends the story
     with the door left open (owner, 2026-12-05: "yes to later expansions").
 
-**Alongside, a few at a time:** creatures hand-sculpted in voxel and every spawn table checked (OWED 11); sound and
+**Alongside, a few at a time:** **the Survival Games** on the Forgotten Kingdom (OWED 4υ, docs/SURVIVAL.md: solo against the Company's fighters now; Extraction, Mounted Survival, three more arenas and matches between players to follow, the last with server work); creatures hand-sculpted in voxel and every spawn table checked (OWED 11); sound and
 music by region (OWED 12, 4i); combat passives, elements on gear, shared boss adds (OWED 12c, 13); Morrow's roads and
 businesses (OWED 9, 10); account-wide calendar claims and a preview of next month's calendar (OWED 4ψ); about seventy
 new quests a month toward the thousand (OWED 6), with a pacing check after each big piece (OWED 16).

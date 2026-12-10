@@ -37,6 +37,8 @@ export interface ItemDef {
   /** Stolen goods (data/thievery.ts): only a fence buys them, and the watch takes them off you. */
   stolen?: boolean;
   heal?: number;
+  /** Heals this share of your maximum health instead (the Survival Games' supplies, which must be worth the same at every level). */
+  healShare?: number;
   /**
    * Weapon traits: flat damage, attack speed (1 = normal), extra reach in blocks, extra critical
    * chance, and the share of damage dealt that comes back as health. See GEAR_BUDGET.
@@ -190,6 +192,13 @@ const BASE_ITEMS: Record<string, ItemDef> = Object.fromEntries([
   I({ id: 'tonic_vigour', name: 'Vigour tonic', kind: 'food', rarity: 'uncommon', stack: true, value: 30, icon: { shape: 'gel', a: '#c83a3a', b: '#e8dcc0' }, heal: 40, buff: { slot: 'drink', hp: 0.2, mins: 12 }, desc: 'Cloudberry and wild garlic, steeped. It tastes of neither, and of iron.', stats: 'A fifth more health for twelve minutes; restores 40 health.' }),
   I({ id: 'draught_wind', name: 'Wind draught', kind: 'food', rarity: 'uncommon', stack: true, value: 30, icon: { shape: 'gel', a: '#3a8aa8', b: '#e8dcc0' }, buff: { slot: 'drink', regen: 0.4, mins: 12 }, desc: 'Samphire and bilberry. Drovers drink it before the long hill; it does the climbing for you, nearly.', stats: 'Stamina comes back two-fifths faster for twelve minutes.' }),
   I({ id: 'spirit_ember', name: 'Ember spirit', kind: 'food', rarity: 'rare', stack: true, value: 55, icon: { shape: 'gel', a: '#e8902a', b: '#3a2a1a' }, buff: { slot: 'drink', power: 0.08, mins: 12 }, desc: 'Blackberry spirit with chanterelle in it, which nobody can explain. Warms the arm that holds the sword.', stats: 'Your blows land an eighth harder for twelve minutes.' }),
+  // The Survival Games' supplies (data/survival.ts): found in the isle's chests, they heal a share of your health, and
+  // the Company of the Last Crown takes back whatever's left when you row home (game/Survival.ts)
+  I({ id: 'sv_ration', name: 'Hard tack and cheese', kind: 'food', rarity: 'common', stack: true, value: 0, icon: { shape: 'bread', a: '#c8a870', b: '#e8d890' }, healShare: 0.22, desc: 'The Company packs every chest on the isle with it. It keeps for ever, which tells you something.', stats: 'Restores a fifth of your health. Only on the isle.' }),
+  I({ id: 'sv_mend', name: 'Field draught', kind: 'food', rarity: 'uncommon', stack: true, value: 0, icon: { shape: 'gel', a: '#5ac85a', b: '#e8dcc0' }, healShare: 0.45, desc: 'Comfrey, yarrow and something that burns on the way down. Army issue.', stats: 'Restores nearly half your health. Only on the isle.' }),
+  I({ id: 'sv_cordial', name: 'Last Crown cordial', kind: 'food', rarity: 'rare', stack: true, value: 0, icon: { shape: 'bottle', a: '#c84a6a', b: '#e8c860' }, healShare: 0.75, desc: 'The Company\'s own, in a stoppered bottle with a gold crown pressed in the wax. Nobody outside the Company knows what\'s in it.', stats: 'Restores three quarters of your health. Only on the isle.' }),
+  I({ id: 'sv_tonic', name: 'Kingsfall tonic', kind: 'food', rarity: 'rare', stack: true, value: 0, icon: { shape: 'gel', a: '#e86a2a', b: '#e8dcc0' }, healShare: 0.1, buff: { slot: 'drink', power: 0.15, mins: 3 }, desc: 'Black and bitter. Your hands stop shaking, and then they don\'t stop at all.', stats: 'Blows 15% harder for three minutes. Only on the isle.' }),
+  I({ id: 'sv_ward', name: 'Ward salve', kind: 'food', rarity: 'rare', stack: true, value: 0, icon: { shape: 'jar', a: '#8aa0c8', b: '#e8dcc0' }, healShare: 0.2, buff: { slot: 'food', hp: 0.2, mins: 3 }, desc: 'Goose grease and something grey, rubbed into cuts. It smells of the Shroud.', stats: 'A fifth more health for three minutes; restores a fifth of it now. Only on the isle.' }),
   I({ id: 'potion_mend', name: 'Mending draught', kind: 'food', rarity: 'common', stack: true, value: 18, icon: { shape: 'gel', a: '#5ac85a', b: '#e8dcc0' }, heal: 220, desc: 'Comfrey and honey. Edith Leach swears by it and charges for it.', stats: 'Restores 220 health at once.' }),
   // Backpacks, a ladder of them: each strapped on widens the pack for good (the bigger one replaces the smaller)
   I({ id: 'pack_satchel', name: 'Satchel', kind: 'collectible', rarity: 'common', stack: false, value: 20, icon: { shape: 'bag', a: '#8a5a32', b: '#5a3a22' }, pack: { slots: 4, look: 1 }, desc: 'A leather satchel on a strap. Room for a loaf, a lamp and the things you meant to leave at home.', stats: 'Use it to strap it on: four more pack slots, for good.' }),

@@ -3272,6 +3272,22 @@ export function bannerTexture(kind: BannerKind): THREE.CanvasTexture {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
+  if (kind === 'crown') {
+    // The Forgotten Kingdom's (world/arenaIsle.ts): a gold crown on faded violet, sun-bleached, the foot torn ragged
+    x.fillStyle = '#4a3a62'; x.fillRect(0, 0, 64, 128);
+    x.fillStyle = 'rgba(255,240,220,0.10)';
+    for (let i = 0; i < 128; i += 3) x.fillRect(0, i, 64, 1);
+    x.fillStyle = '#c8a24a';
+    x.fillRect(16, 52, 32, 8);                                                                          // the band
+    for (const px of [16, 28, 40]) { x.beginPath(); x.moveTo(px, 52); x.lineTo(px + 4, 34); x.lineTo(px + 8, 52); x.fill(); } // the points
+    x.fillStyle = '#8a2a3a'; for (const px of [20, 32, 44]) { x.beginPath(); x.arc(px, 56, 2, 0, Math.PI * 2); x.fill(); }
+    x.strokeStyle = '#c8a24a'; x.lineWidth = 2; x.strokeRect(4, 4, 56, 96);
+    x.globalCompositeOperation = 'destination-out';
+    x.beginPath(); x.moveTo(0, 128); x.lineTo(0, 104); x.lineTo(9, 116); x.lineTo(18, 101); x.lineTo(30, 121); x.lineTo(41, 104); x.lineTo(52, 118); x.lineTo(64, 100); x.lineTo(64, 128); x.closePath(); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
   if (kind === 'corvo') {
     // The Corvo of Ambry, bankers: a black crow on gold, three black coins under it, a black edge and a swallowtail
     x.fillStyle = '#c89a3a'; x.fillRect(0, 0, 64, 128);
@@ -3400,7 +3416,7 @@ export function bannerTexture(kind: BannerKind): THREE.CanvasTexture {
 }
 
 /** A banner's cloth: a town's, a gang's tally, a company's, or a guild's own ('guild:' and its name). */
-export type BannerKind = 'verandah' | 'corvo' | 'bassa' | 'hollin' | 'harrow' | 'aldermere' | 'tally' | 'brethren' | 'assembly' | 'company' | `guild:${string}`;
+export type BannerKind = 'verandah' | 'crown' | 'corvo' | 'bassa' | 'hollin' | 'harrow' | 'aldermere' | 'tally' | 'brethren' | 'assembly' | 'company' | `guild:${string}`;
 
 /**
  * A guild hall's roll of honour (data/guildhalls.ts): a dark board in a moulded frame on the wall, len

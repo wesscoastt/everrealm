@@ -148,6 +148,10 @@ import { PostStations } from './PostStations';
 import { POST_CART_KEY } from '../data/postStations';
 import { CALLING_POOL, EXPOSED, GUARD, POOLS, SKILL_COST, SLOT_COST, type Cost } from '../data/combat';
 import { Tower, TOWER_DAILY, TOWER_WEEKLY } from './Tower';
+import { Survival } from './Survival';
+import { restoreStash } from './survivalStash';
+import { SurvivalUi, survivalTab } from '../ui/survivalUi';
+import { onFkIsle } from '../world/arenaIsle';
 import { BEATEN_BY, CALLING_ELEMENT, ELEMENTS, ENCHANT_ELEMENT, elementMult, foeElement, WARD_CAP, WARD_OF, type Element } from '../data/elements';
 import { LINES, lineSkill, type LineSkill } from '../data/skillLines';
 import type { ScheduledShip } from '../world/Ferry';
@@ -1733,6 +1737,49 @@ export class Game implements GameApi {
       remote: (id) => this.online.remotes.get(id)?.model.root.position ?? null,
       killed: (e) => this.onEnemyKilled(e),
     });
+    // The Survival Games on the Forgotten Kingdom (game/Survival.ts, docs/SURVIVAL.md)
+    this.survival = new Survival({
+      scene: this.scene, voxels: this.world.voxels,
+      player: () => this.player.position, dead: () => this.dead, hp: () => this.hp, maxHp: () => this.maxHp,
+      level: () => this.level('melee'), now: () => this.elapsed,
+      busy: () => this.dead ? 'You are down.' : this.inInstance() ? `You are in ${this.inInstance()}.` : this.activities.duels.active ? 'You are in a duel.' : this.boat.aboard || this.voyage.active || this.post.active ? 'Finish your journey first.' : this.dungeons.active || this.tower.grouped ? 'You are in a group activity. Leave it first.' : this.elapsed - this.lastCombat < 6 ? 'You are in a fight.' : this.dialogue ? 'Finish your conversation first.' : null,
+      hurt: (dmg) => { if (this.dead || this.dev.god || this.survivalOut) return; this.hp -= dmg; this.floatAt(this.player.position, 2.2, `-${dmg}`, 'player'); this.sfx('hurt', 0.6); if (this.hp <= 0) this.die(); },
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); },
+      removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      travel: (at, yaw, banner, sub, loading) => { this.travelInto(at, yaw, banner, sub, loading); },
+      teleport: (x, y, z, yaw) => { this.player.teleport(x, y, z); if (yaw !== undefined) this.player.yaw = yaw; },
+      freeze: (on) => { this.player.locked = on || this.dead || this.survivalOut; },
+      save: () => this.save,
+      give: (id, n) => this.give(id, n),
+      dressed: () => { this.dress(); this.hp = Math.min(this.hp, this.maxHp); this.hud.refresh(); },
+      wearBest: () => this.equipBest(),
+      eliminated: () => {
+        this.survivalOut = true;
+        this.dead = false; this.hp = this.maxHp;
+        this.attack = null; this.cancelActions(); this.target = null;
+        this.player.locked = true;
+        this.hud.setDeath(false);
+        this.sfx('death');
+      },
+      revive: () => { this.survivalOut = false; this.dead = false; this.player.locked = false; this.hp = this.maxHp; this.iframes = 1; this.hud.setDeath(false); },
+      showBody: (on) => { this.player.model.root.visible = on; },
+      banner: (t, sub, small) => this.hud.banner(t, sub, small),
+      system: (t) => this.hud.system(t),
+      sfx: (n) => this.sfx(n),
+      addXp: (n) => this.addXp('melee', n),
+      addMarks: (n) => this.addMarks(n),
+      feats: () => { this.featT = 0; },
+      persist: () => this.persist(),
+      ui: this.svUi = new SurvivalUi(this.hud.root, {
+        take: (i, wear) => this.survival.take(i, wear),
+        closeLoot: () => this.survival.closeLoot(),
+        watchNext: () => this.survival.watchNext(),
+        again: () => this.survival.again(),
+        home: () => this.survival.leave(true),
+        watch: () => this.svUi.results(null),
+        sfx: () => this.sfx('click', 0.6),
+      }),
+    });
     this.breakables = new Breakables({
       scene: this.scene, props: this.world.props, particles: this.particles, sites: () => this.world.sites, player: () => this.player.position,
       sound: (n, d, v) => this.audio.playAt(n, d, v),
@@ -2449,6 +2496,7 @@ export class Game implements GameApi {
 
   /** Travel to a friend or a group member (ESO's): asked of the realm, which checks they may be travelled to. */
   travelToFriend(name: string): void {
+    if (this.survival?.active) { this.hud.system('Not from the isle. Row home first: Leave, or the button on your result.'); return; }
     if (this.online.status !== 'online') { this.hud.system('That needs the online realm.'); return; }
     if (this.dead) { this.hud.system('Not while you\'re down.'); return; }
     if (this.inCombat()) { this.hud.system('Not in the middle of a fight.'); return; }
@@ -2731,6 +2779,10 @@ export class Game implements GameApi {
 
   /** The Endless Tower (game/Tower.ts). */
   tower!: Tower;
+  survival!: Survival;
+  private svUi!: SurvivalUi;
+  /** Out of the match you're in on the isle, watching: neither down nor up (game/Survival.ts). */
+  private survivalOut = false;
   towerBegin(from: number): string | null { return this.tower.begin(from); }
   /** Lead your group up the tower: the realm asks everyone, and in you all go together. */
   towerGroup(from: number): string | null {
@@ -3091,6 +3143,7 @@ export class Game implements GameApi {
     this.startPlay(false, 'Going home…');
   }
   travelHome(): void {
+    if (this.survival?.active) { this.hud.system('Not from the isle. Row home first: Leave, or the button on your result.'); return; }
     const h = this.myHome();
     if (!h && isHomeOwner(this.accountName())) { this.travelOwnerHome(); return; }
     if (!h) { this.hud.system('You have no home yet: buy a house, lease a lot, or rent a room, and you can travel there from the map.'); return; }
@@ -3112,6 +3165,7 @@ export class Game implements GameApi {
 
   /** Go by waymark: pay, and the world loads round the stone. */
   travelWaymark(id: string): void {
+    if (this.survival?.active) { this.hud.system('Not from the isle. Row home first: Leave, or the button on your result.'); return; }
     if (this.justice.jailed) { this.hud.system('Not from a cell.'); return; }
     const w = waymarks().find((x) => x.id === id);
     const fare = this.waymarkFareTo(id);
@@ -3133,7 +3187,7 @@ export class Game implements GameApi {
   }
 
   /** Into a group dungeon or back out of it: the world loads round the point. */
-  private travelInto(at: [number, number, number], yaw: number, banner: string, sub: string): void {
+  private travelInto(at: [number, number, number], yaw: number, banner: string, sub: string, loading?: string): void {
     this.dismount(true);
     this.hud.closeAll();
     this.cancelActions();
@@ -3145,7 +3199,7 @@ export class Game implements GameApi {
     this.arriving = banner;
     this.arrivingBy = 'dungeon';
     this.arrivingSub = sub;
-    this.startPlay(false, sub.startsWith('Group dungeon') ? 'Down the shaft ladder…' : 'Up the ladder…');
+    this.startPlay(false, loading ?? (sub.startsWith('Group dungeon') ? 'Down the shaft ladder…' : 'Up the ladder…'));
   }
 
   /** The Group Finder, open at a dungeon (the door, or key P). */
@@ -3155,6 +3209,7 @@ export class Game implements GameApi {
   }
 
   private travelTo(id: string): void {
+    if (this.survival?.active) { this.hud.system('Not from the isle. Row home first: Leave, or the button on your result.'); return; }
     const here = POSTS.find((p) => p.id === this.currentPost);
     const there = POSTS.find((p) => p.id === id);
     if (!here || !there || here === there || landOf(here) !== landOf(there) || !postKnown(there, this.save.discovered) || (there.gate && !this.flag(there.gate))) return;
@@ -5171,7 +5226,7 @@ export class Game implements GameApi {
     if (this.mode !== 'play' || this.restoring) return;
     // A named piece the realm numbered for you while your pack was full
     const owed = this.flag('uPending') as string[] | undefined;
-    if (owed?.length && this.inv.freeSlots() > 0 && this.give(owed[0])) this.setFlag('uPending', owed.slice(1));
+    if (owed?.length && !this.survival?.active && this.inv.freeSlots() > 0 && this.give(owed[0])) this.setFlag('uPending', owed.slice(1));
     const p = this.player.position;
     this.save.pos = this.dungeons?.savePos() ?? [p.x, p.y, p.z];
     this.save.yaw = this.player.yaw;
@@ -5423,6 +5478,8 @@ export class Game implements GameApi {
       instance: () => g.inInstance(),
       leaveInstance: () => { g.leaveInstance(); },
       towerView: () => { void loadClimbers(); const t = g.tower.tally(); return { best: g.tower.best(), reached: g.tower.reached(), climbing: g.tower.run?.floor ?? null, day: [t.day.floors, TOWER_DAILY.floors, t.day.paid] as [number, number, boolean], week: [t.week.floors, TOWER_WEEKLY.floors, t.week.paid] as [number, number, boolean], board: climbers.list }; },
+      survivalPage: () => survivalTab(g.survival.view(), g.survival.active ? null : g.survivalBusy()),
+      survivalDo: (what: 'go' | 'leave', id?: string) => g.survivalGo(what, id),
       shop: () => g.shopView(),
       travel: () => g.travelView(),
       travelTo: (id: string) => g.travelTo(id),
@@ -5997,6 +6054,8 @@ export class Game implements GameApi {
     for (const q of ['dkQuay', 'dkOwed', 'dkTeach', 'dkReckoner', 'dkBecky']) delete this.save.quests[q];
     // (back from a reload in one of the tower's halls with no climb going: put out at its door, not left in a sealed room)
     if (!this.tower?.run && Tower.inHall(this.save.pos[0], this.save.pos[1], this.save.pos[2])) this.save.pos = [TOWER_AT.x - 9.5, Math.floor(heightAt(TOWER_AT.x - 9.5, TOWER_AT.z + 0.5)) + 0.1, TOWER_AT.z + 0.5];
+    // (back from a reload on the Forgotten Kingdom with no match going: your own things back, and home where you set out from)
+    if (!this.survival?.active && this.save.flags['sv:stash']) { restoreStash(this.save); this.dress(); }
     const [sx, , sz] = this.save.pos;
     this.player.teleport(this.save.pos[0], this.save.pos[1], this.save.pos[2]);
     // Explored chunks are saved by chunk key, and a key depends on the world's size: convert saves
@@ -6677,7 +6736,7 @@ export class Game implements GameApi {
     if (!best) {
       let heal = 0;
       for (const st of this.save.inv) {
-        const h = st ? ITEMS[st.id].heal ?? 0 : 0;
+        const h = st ? this.healOf(st.id) : 0;
         if (h > heal) { heal = h; best = st!.id; }
       }
     }
@@ -6690,13 +6749,16 @@ export class Game implements GameApi {
       const parts = [def.buff.hp ? `${Math.round(def.buff.hp * 100)}% more health` : '', def.buff.regen ? `stamina back ${Math.round(def.buff.regen * 100)}% faster` : '', def.buff.power ? `blows ${Math.round(def.buff.power * 100)}% harder` : ''].filter(Boolean);
       this.hud.system(`${def.name}: ${parts.join(', ')}, for ${def.buff.mins} minutes.`);
     }
-    this.hp = Math.min(this.maxHp, this.hp + (def.heal ?? 0));
+    const healed = this.healOf(best);
+    this.hp = Math.min(this.maxHp, this.hp + healed);
     this.cds.eat = 1.5;
     this.sfx(/(_ale|_beer|_porter|_wine|_cider)$/.test(best) ? 'drink' : 'eat', 0.8);
     this.sfx('heal', 0.35);
-    this.floatAt(this.player.position, 2.2, `+${def.heal}`, 'heal');
+    this.floatAt(this.player.position, 2.2, `+${healed}`, 'heal');
     this.hud.refresh('inv');
   }
+  /** What a thing heals you now: its own amount, or (the isle's supplies) a share of your health. */
+  private healOf(id: string): number { const d = ITEMS[id]; return d?.heal ?? Math.round((d?.healShare ?? 0) * this.maxHp); }
 
   // =================================================================== Crafting
   /** Is this recipe known? Most are from the start; a card teaches the rest (data/content/recipes.ts). */
@@ -6924,11 +6986,20 @@ export class Game implements GameApi {
 
   /** Out of the dungeon or the Endless Tower you're in, ESO's way (owner 2026-11-13: "add a way to leave dungeons like ESO"); false when you're in neither. */
   leaveInstance(): boolean {
+    if (this.survival.active) { this.survival.leave(true); return true; }
     if (this.tower.run) { this.tower.leave('You walk out of the tower.'); return true; }
     if (this.dungeons.run) { this.dungeons.leave(); return true; }
     return false;
   }
-  inInstance(): string | null { return this.tower.run ? 'the Endless Tower' : this.dungeons.run ? 'the dungeon' : null; }
+  /** The Survival Games from the Group Finder: out to the isle, or home from it. */
+  survivalGo(what: 'go' | 'leave', id?: string): void {
+    if (what === 'leave') { this.survival.leave(true); return; }
+    const why = this.survival.begin(id);
+    if (why) { this.hud.system(why); this.sfx('fail'); return; }
+    this.hud.close('finder');
+  }
+  survivalBusy(): string | null { return this.survival.why(); }
+  inInstance(): string | null { return this.survival.active ? 'the Survival Games' : this.tower.run ? 'the Endless Tower' : this.dungeons.run ? 'the dungeon' : null; }
 
   /** A word from someone with no conversation of their own: one of their lines, or a nod. */
   private smallTalk(npc: Npc): (typeof DIALOGUE)[string] {
@@ -7337,6 +7408,8 @@ export class Game implements GameApi {
       const score = dist + ang * 1.2;
       if (score < bestScore) { bestScore = score; best = c; }
     };
+    // On the isle: the chests and the fallen's packs (game/Survival.ts)
+    for (const c of this.survival.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.act }, c.d);
     // Your companion: talk to them
     if (this.companions.active && this.companions.body && !this.horse) {
       const b = this.companions.body, d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z);
@@ -8484,6 +8557,7 @@ export class Game implements GameApi {
 
   /** Call your horse and get up, or get down. */
   private toggleMount(which?: string): void {
+    if (this.survival?.active) { this.hud.system('Not from the isle. Row home first: Leave, or the button on your result.'); return; }
     if (this.pillion !== null) { this.leavePillion(); return; }
     if (this.justice.jailed || this.justice.busy) { this.hud.system('Not now.'); return; }
     if (this.horse && !which) { this.dismount(); return; }
@@ -9352,7 +9426,7 @@ export class Game implements GameApi {
     if (crit) { e.punch = Math.max(e.punch, e.def.elite ? 0.12 : 0.24); this.hitstop = Math.max(this.hitstop, 0.08); this.rig.addShake(0.16); this.sfx('crit', 0.7); }
     if (!quiet && e.alive && this.elapsed - (this.voiced.get(e) ?? -9) > 0.9) { this.voiced.set(e, this.elapsed); this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'hurt'), e.pos.distanceTo(this.player.position), 0.7); }
     // (a training dummy teaches you your build, not your trade: no experience off it)
-    if (!e.def.anchored) this.addXp('melee', Math.max(1, Math.round(dmg * HIT_XP)));
+    if (!e.def.anchored && e.questTag !== 'sv') this.addXp('melee', Math.max(1, Math.round(dmg * HIT_XP)));
     if (!quiet) {
       if (fx.has('bleed') && e.alive) this.kit.addDot(e, (dmg * 0.33) / 4, 4);
       // The weapon's enchantment (data/gear.ts ENCHANTS)
@@ -9493,6 +9567,8 @@ export class Game implements GameApi {
 
   /** byOther: someone else landed the last blow on a creature you'd hurt (game/SharedMobs.ts); they tell the realm and the group. */
   private onEnemyKilled(e: Enemy, byOther = false): void {
+    // (a rival or the Crowned Dead on the isle: the match counts it, and nothing else does)
+    if (this.survival.onKilled(e)) return;
     if (!byOther) this.first('kill');
     if (!byOther) { this.bump('kills'); if (e.def.elite) this.bump('elites'); }
     // The Long Stair: a step up for every foe you bring down (data/trophies.ts)
@@ -9599,6 +9675,8 @@ export class Game implements GameApi {
 
   private hitPlayer(dmg: number, from: Enemy): void {
     if (this.dead || this.dev.god) return;
+    if (this.survivalOut) return;
+    this.lastFoe = from; this.lastFoeAt = this.elapsed;
     // Out of sight (a Prowler's hiding): the blow goes where you were; and a Prowler slips a share of the rest
     if (this.kit.hidden()) return;
     if (this.kit.calling.id === 'prowler' && Math.random() < TUNE.openings.dodge) { this.floatAt(this.player.position, 2.4, 'Dodged!', 'dodge'); this.lastCombat = this.elapsed; return; }
@@ -9724,9 +9802,14 @@ export class Game implements GameApi {
    * help you up (GW2's and ESO's way), a few seconds when you're alone; a dungeon's raise has its own.
    */
   private downFor = 3.5;
+  /** What last struck you, and when (the isle's result names who put you down). */
+  private lastFoe: Enemy | null = null;
+  private lastFoeAt = -99;
   private die(): void {
     // (in god mode, the trailer's and the tester's, nothing puts you down: hazards and drowning included)
     if (this.dev.god) { this.hp = this.maxHp; return; }
+    // (on the isle you're out of the match, not down: you watch the rest, game/Survival.ts)
+    if (this.survival.onPlayerDown(this.elapsed - this.lastFoeAt < 3 ? this.lastFoe : null)) return;
     this.hp = 0;
     this.dead = true;
     this.deadTimer = 0;
@@ -9968,9 +10051,9 @@ export class Game implements GameApi {
     for (const e of this.enemies) {
       if (!this.world.voxels.isLoaded(e.pos.x, e.pos.z)) { e.model.root.visible = false; continue; }
       const d = e.pos.distanceTo(P);
-      if (d > 90 && e.state !== 'dead') { e.model.root.visible = false; continue; }
+      if (d > 90 && e.state !== 'dead' && e.questTag !== 'sv') { e.model.root.visible = false; continue; }
       e.model.root.visible = e.state !== 'dead' || e.model.root.visible;
-      e.update(dt, this.dungeons.ctxFor(e, ctx) ?? this.activities.escorts.ctxFor(e, ctx) ?? this.activities.ctxFor(e, ctx) ?? this.raisedCtx(e, ctx) ?? this.shared.ctxFor(e, ctx) ?? ctx);
+      e.update(dt, this.survival.ctxFor(e, ctx) ?? this.dungeons.ctxFor(e, ctx) ?? this.activities.escorts.ctxFor(e, ctx) ?? this.activities.ctxFor(e, ctx) ?? this.raisedCtx(e, ctx) ?? this.shared.ctxFor(e, ctx) ?? ctx);
       if (e.interrupted) { e.interrupted = false; this.floatAt(e.pos, 2.8, 'Interrupted!', 'crit'); this.sfx('hitHeavy', 0.6); }
       if (e.resisted) { e.resisted = false; this.floatAt(e.pos, 2.6, 'Resisted', 'dodge'); }
       this.foeDid(e);
@@ -10000,6 +10083,9 @@ export class Game implements GameApi {
     this.dungeons.update(dt);
     this.breakables.update(dt);
     this.tower?.update(dt);
+    this.survival.update(dt);
+    if (this.survivalOut) this.hp = this.maxHp; // (out and watching: nothing touches you, and the bar says so)
+    this.survival.tick();
     this.setPieces.update(dt, this, this.player.position);
     if (!this.dead && !this.inInstance()) this.scenes.update(dt);
     this.shared.update(dt);
@@ -11558,9 +11644,9 @@ export class Game implements GameApi {
       if (id !== this.currentRegion) {
         this.currentRegion = id;
         if (atHome) { const mine = isHomeOwner(this.accountName()); this.hud.setZone(mine ? 'Home' : 'A private house', 'Verandah'); if (mine) this.hud.banner('Home', 'Verandah'); else this.hud.system('Private land: somebody lives here. Look all you like, but leave things be.'); }
-        else this.hud.setZone(r.name, places().find((p) => p.id === regionId)?.name);
-        // Entering a region for the first time announces it with its level range
-        if (!this.save.discovered.includes(regionId)) {
+        else this.hud.setZone(r.name, r.id === 'fk-isle' ? r.sub : places().find((p) => p.id === regionId)?.name);
+        // Entering a region for the first time announces it with its level range (the isle is in none)
+        if (r.id !== 'fk-isle' && !this.save.discovered.includes(regionId)) {
           const rp = places().find((g) => g.id === regionId)!;
           this.save.discovered.push(regionId);
           if (regionId !== 'region:greenwake') { this.hud.banner(rp.name, rp.sub); this.sfx('discover'); this.audio.sting('discover'); }
@@ -11599,6 +11685,8 @@ export class Game implements GameApi {
       }
     }
     for (const s of r.spawns) {
+      // (no wild foes on the Forgotten Kingdom or the water round it: the isle's fights are the match's)
+      if (!s.animal && onFkIsle(s.x, s.z, 60)) continue;
       const table = REGION_SPAWNS[s.region];
       if (s.animal) {
         if (!table.animals.length) continue;

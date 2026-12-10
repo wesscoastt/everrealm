@@ -173,6 +173,15 @@ export const HELP: [string, [string, string][]][] = [
   ['Fighting other players', [
     ['Is there PvP?', 'In the Cockpit at Saltpenny Key, Jago Sweeney runs a duelling ladder; duels stop before anyone dies, and stepping out of the ring forfeits. At sea, in the Freewater between the continents, any ship may fire on any other.'],
   ]],
+  ['The Survival Games', [
+    ['What are the Survival Games?', 'A match on the Forgotten Kingdom, an isle out in the open sea off the Counties’ north-west coast. You and eleven rivals start on plinths round the Crown Ring with a worn sword. Search the chests for gear and supplies, keep inside the Shroud as it closes, and be the last one standing. Open them from the Group Finder (P), Survival Games tab, from fifth level.'],
+    ['What happens to my gear?', 'It stays on the boat. You start with a worn sword and a ration, and everything you find on the isle stays there when you row home. Your own pack, what you wear and your meal’s good come back exactly as they were, even if the game closes mid-match.'],
+    ['What do I win?', 'Every match pays experience and renown; the day’s first match also pays marks. Renown sets your rank for the season (Hopeful, Contender, Veteran, Champion, Crowned) and starts again each season. Seven achievements carry titles, among them Arena Champion and the Last Adventurer.'],
+    ['What is the Shroud?', 'The mist the isle’s old wards raise. It closes in from the sea in five stages, a little off centre each time, and bleeds anyone outside its line, a bit more each stage. The bar at the top says when it next closes and, when you are near it, which way the clear ground is.'],
+    ['Where are the best chests?', 'Their bands tell you: bronze for common, green for uncommon, blue for rare, violet for epic. The keep’s upper floor and the gatehouse lookout have the better ones. The king’s strongbox, in the vault under Kingsfall Keep, holds the most legendary gear, but the Crowned Dead guards it. The stair is in the hall’s north-east corner, and the old well behind the keep drops into it too.'],
+    ['What if I go down?', 'You are out of that match. You can watch the rest from beside any rival still standing, go again straight away, or row home. Rowing home mid-match counts as going out.'],
+    ['Can I play with friends?', 'Not yet. For now the eleven rivals are the Company’s own fighters. Matches between players, team matches, Extraction and Mounted Survival need the realm to run the match, and come in later updates.'],
+  ]],
   ['Quarters (the tile game)', [
     ['How do I play Quarters?', 'Ask a tavern regular “A game of Quarters?”. On a three-by-three board, lay a tile, and every touching enemy tile whose facing side is lower than yours turns to your colour. Most tiles at the end wins.'],
     ['How do I get more tiles?', 'You get five the first time. Win a game and you take one of theirs; losing costs nothing. Old Notch always drops a great tile, and world bosses sometimes do.'],

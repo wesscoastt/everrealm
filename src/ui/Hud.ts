@@ -482,6 +482,9 @@ export interface UiCtx {
   leaveInstance?(): void;
   /** The Endless Tower at a glance, for the group finder's tab. */
   towerView?(): { best: number; reached: number; climbing: number | null; day: [number, number, boolean]; week: [number, number, boolean]; board: { name: string; floor: number }[] };
+  /** The Survival Games' tab (game/Survival.ts): its page, and what its buttons do. */
+  survivalPage?(): string;
+  survivalDo?(what: 'go' | 'leave', id?: string): void;
   currentStation: Station | null;
   /** The trader whose panel is open. */
   shop(): ShopView;
@@ -3395,6 +3398,7 @@ export class Hud {
     if (bosses.length) tabs.push(['bosses', `World bosses${bosses.some((b) => b.until < 0) ? ' (one is up)' : ''}`]);
     if (fires.length) tabs.push(['fires', 'Gatherings']);
     if (this.ctx.towerView) tabs.push(['tower', 'Endless Tower']);
+    if (this.ctx.survivalPage) tabs.push(['survival', 'Survival Games']);
     if (!tabs.some(([k]) => k === this.finderTab)) this.finderTab = 'dungeons';
     // The Endless Tower: your climb, its checkpoints, the day's and the week's, and the realm's highest (the brief's board)
     const towerPage = (() => {
@@ -3407,7 +3411,7 @@ export class Hud {
         ${goal('The day\'s climb', t.day)}${goal('The week\'s climb', t.week)}</div>
         <div class="gf-card gf-bosses"><h5>The realm's highest<small>Crowle's book</small></h5>${t.board.length ? t.board.slice(0, 10).map((c, i) => `<div class="gf-boss"><div><b>${i + 1}. ${esc(c.name)}</b></div><span class="gf-when">floor ${c.floor}</span></div>`).join('') : '<p class="gf-meta">The book is empty, or the realm isn\'t answering.</p>'}</div>`;
     })();
-    const page = this.finderTab === 'tower' ? towerPage : this.finderTab === 'world' ? lfgCard : this.finderTab === 'bosses' ? bossCard : this.finderTab === 'fires' ? fireCard
+    const page = this.finderTab === 'survival' ? this.ctx.survivalPage?.() ?? '' : this.finderTab === 'tower' ? towerPage : this.finderTab === 'world' ? lfgCard : this.finderTab === 'bosses' ? bossCard : this.finderTab === 'fires' ? fireCard
       : roles + vetRow + (() => {
         // the dungeons as a list, the one you pick beside it (WoW's dungeon finder): nothing to scroll past
         const pick = this.finderPick && (this.finderPick === 'random' || cardOf.has(this.finderPick)) ? this.finderPick : this.finderAt && cardOf.has(this.finderAt) ? this.finderAt : 'random';
@@ -3418,6 +3422,7 @@ export class Hud {
     body.innerHTML = status + `<div class="gf-tabs bag-tabs">${tabs.map(([k, n]) => `<button class="bag-tab${k === this.finderTab ? ' sel' : ''}" data-gft="${k}">${esc(n)}</button>`).join('')}</div><div class="gf-page">${page}</div>`;
     body.querySelectorAll<HTMLElement>('[data-gfp]').forEach((b) => b.addEventListener('click', () => { this.finderPick = b.dataset.gfp!; this.ctx.sfx('click'); this.renderFinder(); }));
     body.querySelectorAll<HTMLElement>('[data-gft]').forEach((b) => b.addEventListener('click', () => { this.finderTab = b.dataset.gft!; this.ctx.sfx('click'); this.renderFinder(); }));
+    body.querySelectorAll<HTMLButtonElement>('[data-sv]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; this.ctx.sfx('click'); this.ctx.survivalDo?.(b.dataset.sv as 'go' | 'leave', b.dataset.id); }));
     this.q('#finder-panel .footer').innerHTML = `<span>${document.body.classList.contains('touch') ? 'The Group button' : 'P'} opens this anywhere. Each also has a door to walk to: the boarded one in Sallow Pit's chamber, and the crack in the Kettle's north wall.</span>`;
     body.querySelectorAll<HTMLElement>('[data-role]').forEach((b) => b.addEventListener('click', () => { this.ctx.sfx('click'); this.ctx.finderDo('role', b.dataset.role); }));
     body.querySelectorAll<HTMLButtonElement>('[data-vet]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; this.ctx.sfx('click'); this.ctx.finderDo('vet', b.dataset.vet); }));

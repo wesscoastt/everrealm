@@ -30,7 +30,7 @@ export interface FeatApi {
 export interface FeatDef {
   id: string;
   name: string;
-  group: 'Exploration' | 'The open world' | 'Stable' | 'Craft and trade' | 'Factions' | 'Collections' | 'Combat' | 'The garden' | 'The tables' | 'Hidden';
+  group: 'Exploration' | 'The open world' | 'Stable' | 'Craft and trade' | 'Factions' | 'Collections' | 'Combat' | 'The garden' | 'The tables' | 'The Survival Games' | 'Hidden';
   desc: string;
   need: number;
   have(g: FeatApi): number;
@@ -112,6 +112,14 @@ export const FEATS: FeatDef[] = [
   { id: 'kills100', name: 'Blooded', group: 'Combat', desc: 'Win a hundred fights in the wilds.', need: 100, have: (g) => n(g, 'kills'), marks: 60, title: 'the Blooded' },
   { id: 'kills1000', name: 'A Thousand Stories', group: 'Combat', desc: 'Win a thousand fights.', need: 1000, have: (g) => n(g, 'kills'), marks: 250, title: 'Storied', dye: ['#5a1a1a', 'Old blood'] },
   { id: 'kills5000', name: 'The Long War', group: 'Combat', desc: 'Win five thousand fights.', need: 5000, have: (g) => n(g, 'kills'), marks: 600, title: 'the Unwearied', dye: ['#2a2a30', 'Gunmetal'] },
+  // The Survival Games on the Forgotten Kingdom (game/Survival.ts)
+  { id: 'svCrown', name: 'Crowned on the Isle', group: 'The Survival Games', desc: 'Be the last one standing in a match of the Survival Games.', need: 1, have: (g) => n(g, 'svCrowned'), marks: 80, title: 'Arena Champion', dye: ['#c8a24a', 'Crown gold'] },
+  { id: 'svCrown10', name: 'Ten Crowns', group: 'The Survival Games', desc: 'Be crowned in ten matches.', need: 10, have: (g) => n(g, 'svCrowned'), marks: 300, title: 'the Last Adventurer', dye: ['#5a3a6a', 'Shroud violet'] },
+  { id: 'svUnbroken', name: 'Untouched by the Shroud', group: 'The Survival Games', desc: 'Be crowned without the Shroud touching you once.', need: 1, have: (g) => n(g, 'svUnbroken'), marks: 150, title: 'the Unbroken' },
+  { id: 'svChests', name: 'A Hundred Lids', group: 'The Survival Games', desc: 'Open a hundred chests on the isle.', need: 100, have: (g) => n(g, 'svChests'), marks: 120, title: 'Treasure Seeker' },
+  { id: 'svVault', name: 'The King’s Strongbox', group: 'The Survival Games', desc: 'Open the strongbox in the King’s Vault under Kingsfall Keep three times.', need: 3, have: (g) => n(g, 'svVault'), marks: 120, title: 'Relic Hunter' },
+  { id: 'svDead', name: 'Below the Keep', group: 'The Survival Games', desc: 'Put down the Crowned Dead in the King’s Vault.', need: 1, have: (g) => n(g, 'svDead'), marks: 80, title: 'Vault-Breaker' },
+  { id: 'svKills', name: 'The Company’s Favourite', group: 'The Survival Games', desc: 'Put down fifty rivals on the isle.', need: 50, have: (g) => n(g, 'svKills'), marks: 150, title: 'the Company’s Favourite' },
   // The garden (game/HomeFarm.ts)
   { id: 'harvest50', name: 'Green Fingers', group: 'The garden', desc: 'Bring in fifty harvests from tilled ground.', need: 50, have: (g) => n(g, 'harvest'), marks: 80, title: 'Green-Fingered', dye: ['#4a3a24', 'Loam'] },
   { id: 'harvest500', name: 'Five Hundred Rows', group: 'The garden', desc: 'Bring in five hundred harvests.', need: 500, have: (g) => n(g, 'harvest'), marks: 300, title: 'the Grower' },

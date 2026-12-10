@@ -30,6 +30,7 @@ import { ESTATES, type Estate } from '../data/estates';
 import { ROPEWALK } from '../data/ropewalk';
 import { POTTERY, POTTERY_D, POTTERY_W, potteryAt } from '../data/pottery';
 import * as SK from '../data/skua';
+import * as FKI from './arenaIsle';
 import { MIRADOR_GATE, MIRADOR_LANE, MIRADOR_LOOKOUT, VILLAS, villaBack, villaDoor, type Villa } from '../data/mirador';
 import { HALL_CLERK, HALL_LANE, HALLS, hallAt, hallFacing, type Hall } from '../data/guildhalls';
 import type { BannerKind } from './props';
@@ -1114,6 +1115,8 @@ function* planBody(): Generator<string, Plan> {
     ...serraNamed(),
     // Bett Rook's ropewalk outside Gullmouth, and Dora Hurst's pottery outside the Works (data/ropewalk.ts, data/pottery.ts)
     { id: 'ropewalk', name: 'Rook\'s Ropewalk', x: ROPEWALK.alongX ? ROPEWALK.x0 + ROPEWALK.len / 2 : ROPEWALK.x0 + 3.5, z: ROPEWALK.alongX ? ROPEWALK.z0 + 3.5 : ROPEWALK.z0 + ROPEWALK.len / 2, r0: 0, r1: 0, build: (s) => buildRopewalk(s) },
+    // The Forgotten Kingdom, the Survival Games' isle far out off the north-west corner (world/arenaIsle.ts)
+    { id: 'fk-isle', name: 'The Forgotten Kingdom', x: FKI.FK.x, z: FKI.FK.z, r0: 0, r1: 0, build: (s) => buildForgottenKingdom(s) },
     // Skua Rock, the Charter's prison in the bay off Gullmouth (data/skua.ts)
     { id: 'skua-rock', name: 'Skua Rock', x: SK.SKUA.x, z: SK.SKUA.z, r0: 0, r1: 0, build: (s) => buildSkuaRock(s) },
     // The Mirador, the houses on the scarp above Callis (data/mirador.ts)
@@ -13487,6 +13490,289 @@ function* planBody(): Generator<string, Plan> {
     rect(s, x - 6, z - 6, x + 6, z + 7);
     s.impostor.push({ x: x + 0.5, y: base + 4, z: z + 0.5, w: 6, h: 8, d: 6, color: '#7a7f88' });
   }
+
+  // ================================================================ The Forgotten Kingdom (world/arenaIsle.ts)
+  /**
+   * The Survival Games' isle (docs/SURVIVAL.md): the Crown Ring in the middle, Kingsfall Keep on the hill to the
+   * north with the King's Vault under it, Marrowby's broken houses to the east, the Long Wall along the south
+   * shore, the hunters' lodge in the King's Chase to the west, and Brackwater's pools north-west. Every place is
+   * reached by more than one way: the keep by its gate and by the fallen corner, the vault by the keep's stair
+   * and by the well shaft in the bailey, the south shore by the wall's gate and its two breaches.
+   */
+  function buildForgottenKingdom(s: Site) {
+    const cx = FKI.FK.x, cz = FKI.FK.z;
+    const P = (d: PropDesc) => { s.props.push(d); };
+    const lit = (x: number, y: number, z: number, color = '#ffc070', r = 2.6) => P({ t: 'glow', x, y, z, r, color, lit: true });
+    const level = (x: number, z: number, y: number, top: number) => { foundation(x, z, y, B.Stone); O.set(x, y - 1, z, top); clearUp(x, z, y, y + 14); };
+    /** A path of beaten earth and gravel from one point to another, at the land's height, half wide. */
+    const path = (ax: number, az: number, bx: number, bz: number, half = 1) => {
+      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let t = 0; t <= L; t += 0.5) {
+        const wob = Math.sin(t / 7 + ax) * 1.6;
+        for (let o = -half; o <= half; o++) {
+          const x = Math.round(ax + ux * t - uz * (o + wob)), z = Math.round(az + uz * t + ux * (o + wob));
+          const g = heightAt(x, z);
+          if (g <= SEA) continue;
+          O.set(x, g - 1, z, hash2(x, z, 961) < 0.6 ? B.Path : B.Gravel);
+        }
+      }
+    };
+
+    // ---- The Crown Ring: a paved round court, the fallen king on his dais, twelve plinths, four broken arches
+    const RY = FKI.FK_RING_Y;
+    for (let dz = -15; dz <= 15; dz++) for (let dx = -15; dx <= 15; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > 15.4) continue;
+      const x = cx + dx, z = cz + dz;
+      const ring = d > 13.2 || (d > 8.6 && d < 9.6);
+      level(x, z, RY, ring ? B.StoneBrick : d < 4.2 ? B.CarvedStone : hash2(x, z, 962) < 0.12 ? B.MossyCobble : B.Flagstone);
+    }
+    // the dais and the statue: a crowned king, his head come off, his crown in the grass
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz) < 3.4) O.set(cx + dx, RY, cz + dz, B.CarvedStone);
+    for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) {
+      for (let y = RY + 1; y < RY + 3; y++) O.set(cx + dx, y, cz + dz, B.Marble);
+      for (let y = RY + 3; y < RY + 6; y++) O.set(cx + dx, y, cz + dz, y === RY + 5 && dx === 0 ? B.Air : B.Whitestone);
+    }
+    O.set(cx - 2, RY + 4, cz, B.Whitestone); O.set(cx + 1, RY + 4, cz - 1, B.Whitestone); // his arms, out
+    O.set(cx + 3, RY + 1, cz + 2, B.Whitestone); O.set(cx + 3, RY + 2, cz + 2, B.Whitestone); // the head, fallen
+    for (const [dx, dz] of [[-4, 3], [-5, 3], [-4, 4]]) O.set(cx + dx, RY, cz + dz, B.Brass); // the crown
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + Math.PI / 12;
+      const x = Math.round(cx + Math.cos(a) * 11.5), z = Math.round(cz + Math.sin(a) * 11.5);
+      O.set(x, RY, z, B.CarvedStone);
+    }
+    // four arches between the roads out, two of them fallen
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4, whole = k % 2 === 0;
+      const ux = Math.cos(a), uz = Math.sin(a), px = -uz, pz = ux;
+      for (const side of [-2, 2]) {
+        const x = Math.round(cx + ux * 14 + px * side), z = Math.round(cz + uz * 14 + pz * side);
+        const top = whole || side < 0 ? RY + 6 : RY + 2;
+        for (let y = RY; y < top; y++) O.set(x, y, z, weathered(x, y, z, 963 + k, 0.35));
+      }
+      if (whole) for (let o = -2; o <= 2; o++) O.set(Math.round(cx + ux * 14 + px * o), RY + 6, Math.round(cz + uz * 14 + pz * o), B.StoneBrick);
+      else rubble(Math.round(cx + ux * 17 + px * 2), Math.round(cz + uz * 17 + pz * 2), 964 + k);
+    }
+    for (const [dx, dz] of [[-9, -9], [9, 9], [-9, 9], [9, -9]]) P({ t: 'banner', x: cx + dx + 0.5, y: RY + 4.5, z: cz + dz + 0.5, ry: Math.atan2(-dx, -dz), kind: 'crown' } as PropDesc);
+    rect(s, cx - 16, cz - 16, cx + 16, cz + 16);
+
+    // ---- The roads out
+    const K = FKI.FK_PLACES.keep, V = FKI.FK_PLACES.village, W = FKI.FK_PLACES.wall, C = FKI.FK_PLACES.chase, G = FKI.FK_PLACES.bog;
+    path(cx, cz - 15, cx + K.x, cz + K.z + K.d / 2 + 6);
+    path(cx + 15, cz, cx + V.x - 10, cz + V.z);
+    path(cx, cz + 15, cx, cz + W.z - 2);
+    path(cx - 15, cz, cx + C.x + 8, cz + C.z);
+    path(cx + C.x + 2, cz + C.z - 6, cx + G.x + 14, cz + G.z + 14, 0);
+    path(cx + V.x - 6, cz + V.z + 8, cx + 22, cz + W.z - 4, 0);
+
+    // ---- Kingsfall Keep: a hall of two floors on the hill, four turrets, a bailey, the south-east corner fallen in
+    const KY = FKI.FK_KEEP_Y, kx0 = cx + K.x - K.w / 2, kz0 = cz + K.z - K.d / 2, kx1 = kx0 + K.w - 1, kz1 = kz0 + K.d - 1;
+    const F2 = KY + FKI.FK_KEEP_FLOOR2;
+    const fallen = (x: number, z: number) => x - kx0 + (kz1 - z) > K.w + K.d - 14 && x > kx1 - 9 && z > kz1 - 8;
+    for (let z = kz0 - 9; z <= kz1 + 12; z++) for (let x = kx0 - 7; x <= kx1 + 7; x++) level(x, z, KY, hash2(x, z, 965) < 0.25 ? B.MossyCobble : hash2(x, z, 966) < 0.5 ? B.Gravel : B.Cobble);
+    for (let z = kz0; z <= kz1; z++) for (let x = kx0; x <= kx1; x++) {
+      const edge = x === kx0 || x === kx1 || z === kz0 || z === kz1;
+      O.set(x, KY - 1, z, (x + z) % 2 ? B.Flagstone : B.StoneBrick);
+      if (!edge) {
+        // the upper floor: oak boards on beams, holes where they've rotted through
+        if (!fallen(x, z) && hash2(x, z, 967) > 0.12) O.set(x, F2 - 1, z, hash2(x, z, 968) < 0.5 ? B.DarkPlanks : B.Planks);
+        continue;
+      }
+      if (fallen(x, z)) { if (hash2(x, z, 969) < 0.5) O.set(x, KY, z, B.MossyCobble); continue; }
+      const top = KY + 13 - Math.floor(hash2(Math.floor(x / 3), Math.floor(z / 3), 970) * 3);
+      for (let y = KY; y < top; y++) {
+        const door = z === kz1 && Math.abs(x - (cx + K.x)) <= 1 && y < KY + 4;
+        const slit = (y === KY + 2 || y === F2 + 2) && (x - kx0) % 5 === 2 && (z === kz0 || z === kz1);
+        const slit2 = (y === KY + 2 || y === F2 + 2) && (z - kz0) % 5 === 2 && (x === kx0 || x === kx1);
+        O.set(x, y, z, door || slit || slit2 ? B.Air : weathered(x, y, z, 971, 0.3));
+      }
+      if ((x + z) % 2 === 0) O.set(x, top, z, weathered(x, top, z, 972, 0.3)); // crenels
+      if (z === kz0 && hash2(x, 0, 973) < 0.5) for (let y = KY + 3; y < top - 1; y++) if (hash2(x, y, 974) < 0.45) O.set(x, y, z - 1, B.OakLeaves); // ivy on the north face
+    }
+    // the door's arch, and the fallen corner's heap
+    for (let dx = -1; dx <= 1; dx++) O.set(cx + K.x + dx, KY + 4, kz1, B.CarvedStone);
+    for (let i = 0; i < 10; i++) rubble(kx1 - 4 + Math.floor(hash2(i, 1, 975) * 8), kz1 - 3 + Math.floor(hash2(i, 2, 975) * 8), 976 + i);
+    // the stair up, along the west wall inside, a block a step
+    for (let i = 0; i < FKI.FK_KEEP_FLOOR2; i++) {
+      const z = kz1 - 2 - i;
+      for (let y = KY; y <= KY + i; y++) O.set(kx0 + 1, y, z, B.StoneBrick);
+      O.set(kx0 + 2, KY + i, z, B.StoneBrick);
+      for (let y = KY + i + 1; y < KY + i + 4; y++) { O.set(kx0 + 1, y, z, B.Air); O.set(kx0 + 2, y, z, B.Air); }
+    }
+    for (let z = kz1 - 2 - FKI.FK_KEEP_FLOOR2 - 1; z <= kz1 - 2; z++) for (const x of [kx0 + 1, kx0 + 2]) O.set(x, F2 - 1, z, z <= kz1 - 2 - FKI.FK_KEEP_FLOOR2 + 1 ? B.DarkPlanks : B.Air);
+    // turrets at the four corners, a storey over the walls
+    for (const [tx, tz] of [[kx0, kz0], [kx1, kz0], [kx0, kz1]]) {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const x = tx + dx, z = tz + dz;
+        for (let y = KY - 1; y < KY + 17; y++) O.set(x, y, z, Math.abs(dx) + Math.abs(dz) === 0 && y > KY + 13 ? B.Air : weathered(x, y, z, 977, 0.3));
+      }
+    }
+    // the hall: the long table broken in two, the high seat, braziers; the solar above
+    for (let x = kx0 + 6; x < kx1 - 6; x++) if (x !== cx + K.x) P({ t: 'furn', item: 'table', x: x + 0.5, y: KY, z: cz + K.z + 0.5, ry: 0 } as PropDesc);
+    P({ t: 'furn', item: 'throne', x: cx + K.x + 0.5, y: KY, z: kz0 + 1.6, ry: 0 } as PropDesc);
+    for (const dx of [-6, 6]) { P({ t: 'firepit', x: cx + K.x + dx + 0.5, y: KY, z: kz0 + 3.5, ry: 0 } as PropDesc); lit(cx + K.x + dx + 0.5, KY + 1.4, kz0 + 3.5, '#ff9a50', 5); }
+    lit(cx + K.x + 0.5, F2 + 2, cz + K.z + 0.5, '#ffc890', 7);
+    P({ t: 'furn', item: 'bed', x: kx1 - 3.5, y: F2, z: kz0 + 2.5, ry: Math.PI } as PropDesc);
+    P({ t: 'furn', item: 'shelves', x: kx0 + 4.5, y: F2, z: kz0 + 1.1, ry: 0 } as PropDesc);
+    // the bailey's wall, low and broken, and its gate on the road
+    for (let x = kx0 - 7; x <= kx1 + 7; x++) for (const z of [kz1 + 12]) {
+      if (Math.abs(x - (cx + K.x)) <= 2) continue;
+      const h = 2 + Math.floor(hash2(x, z, 978) * 3);
+      for (let y = KY; y < KY + h; y++) O.set(x, y, z, weathered(x, y, z, 979, 0.4));
+    }
+    for (let z = kz0 - 9; z <= kz1 + 12; z++) for (const x of [kx0 - 7, kx1 + 7]) {
+      if (hash2(x, z, 980) < 0.2) continue;
+      const h = 1 + Math.floor(hash2(x, z, 981) * 3);
+      for (let y = KY; y < KY + h; y++) O.set(x, y, z, weathered(x, y, z, 982, 0.4));
+    }
+    rect(s, kx0 - 8, kz0 - 10, kx1 + 8, kz1 + 13);
+
+    // ---- The King's Vault, under the keep: a stair down from the hall's north-east corner, and the old well
+    //      shaft in the bailey for whoever dares the drop
+    const VY = KY + FKI.FK_VAULT_DY, vx0 = cx + K.x - 7, vx1 = cx + K.x + 7, vz0 = cz + K.z - 6, vz1 = cz + K.z + 4;
+    for (let z = vz0 - 1; z <= vz1 + 1; z++) for (let x = vx0 - 1; x <= vx1 + 1; x++) {
+      const wall = x < vx0 || x > vx1 || z < vz0 || z > vz1;
+      for (let y = VY - 1; y < VY + 6; y++) O.set(x, y, z, wall || y === VY - 1 || y === VY + 5 ? (y === VY - 1 && !wall ? ((x + z) % 2 ? B.CarvedStone : B.Blackstone) : B.DeepStone) : B.Air);
+    }
+    // pillars, and the dead king's treasury: niches along the north wall
+    for (const [px, pz] of [[-4, -2], [4, -2], [-4, 2], [4, 2]]) for (let y = VY; y < VY + 5; y++) O.set(cx + K.x + px, y, cz + K.z + pz, B.CarvedStone);
+    for (let x = vx0 + 1; x < vx1; x += 3) O.set(x, VY + 2, vz0 - 1, B.Air);
+    for (const [dx, dz] of [[-6, -5], [6, -5], [-6, 3], [6, 3], [0, -5]]) lit(cx + K.x + dx + 0.5, VY + 3, cz + K.z + dz + 0.5, '#ffb060', 4);
+    for (let k = 0; k < 6; k++) P({ t: 'furn', item: 'candles', x: vx0 + 1.5 + k * 2.4, y: VY, z: vz0 + 0.6, ry: 0 } as PropDesc);
+    P({ t: 'furn', item: 'bones', x: cx + K.x - 2.5, y: VY, z: cz + K.z + 2.5, ry: 0.6 } as PropDesc);
+    // the stair: from the hall's north-east, down eastward then into the vault's east end
+    const sx0 = kx1 - 2, sz = kz0 + 2;
+    for (let i = 0; i <= -FKI.FK_VAULT_DY; i++) {
+      const x = sx0 - i, y = KY - 1 - i;
+      for (let dz = 0; dz <= 1; dz++) {
+        O.set(x, y, sz + dz, B.StoneBrick);
+        for (let yy = y + 1; yy < y + 5; yy++) O.set(x, yy, sz + dz, B.Air);
+      }
+    }
+    // (the stair comes out north of the vault: a short passage south into it)
+    const sxe = sx0 + FKI.FK_VAULT_DY;
+    for (let z = sz; z <= vz0; z++) for (let x = sxe - 1; x <= sxe; x++) { O.set(x, VY - 1, z, B.CarvedStone); for (let y = VY; y < VY + 4; y++) O.set(x, y, z, B.Air); }
+    lit(sx0 - 4, KY - 2, sz + 1, '#ffb060', 3);
+    // the well shaft in the bailey, dropping into the vault's west end (water at the bottom breaks the fall)
+    const wx = cx + K.x - 5, wz = kz1 + 7;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dz === 0) continue;
+      O.set(wx + dx, KY, wz + dz, B.Cobble);
+    }
+    for (let y = VY; y < KY; y++) O.set(wx, y, wz, y < VY + 2 ? B.Water : B.Air);
+    for (let z = vz1 + 1; z <= wz; z++) for (let y = VY; y < VY + 3; y++) for (let dx = 0; dx <= 1; dx++) O.set(wx + dx, y, z, y === VY && z === wz ? B.Water : B.Air);
+    for (let z = vz1 + 1; z <= wz + 1; z++) for (let dx = -1; dx <= 2; dx++) { O.set(wx + dx, VY - 1, z, B.DeepStone); O.set(wx + dx, VY + 3, z, B.DeepStone); }
+
+    // ---- Marrowby: seven houses round a green, roofs fallen, and the chapel with its bell-cote
+    const vxc = cx + V.x, vzc = cz + V.z;
+    const ruinHouse = (x0: number, z0: number, w: number, d: number, door: 'n' | 's' | 'e' | 'w', seed: number, chapel = false) => {
+      const base = Math.round(heightAt(x0 + w / 2, z0 + d / 2));
+      const x1 = x0 + w - 1, z1 = z0 + d - 1;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        level(x, z, base, hash2(x, z, seed) < 0.3 ? B.MossyCobble : B.Planks);
+        const edge = x === x0 || x === x1 || z === z0 || z === z1;
+        if (!edge) continue;
+        const mid = door === 'n' || door === 's' ? Math.round((x0 + x1) / 2) : Math.round((z0 + z1) / 2);
+        const isDoor = (door === 'n' && z === z0 && x === mid) || (door === 's' && z === z1 && x === mid) || (door === 'e' && x === x1 && z === mid) || (door === 'w' && x === x0 && z === mid);
+        const top = base + (chapel ? 7 : 3 + Math.floor(hash2(Math.floor(x / 2), Math.floor(z / 2), seed + 1) * 3));
+        for (let y = base; y < top; y++) {
+          const win = y === base + 1 && !chapel && ((x - x0) % 3 === 1 || (z - z0) % 3 === 1) && hash2(x, z, seed + 2) < 0.5;
+          const lancet = chapel && (y === base + 2 || y === base + 3) && (z - z0) % 3 === 1 && (x === x0 || x === x1);
+          O.set(x, y, z, (isDoor && y < base + 2) || win || lancet ? B.Air : chapel ? weathered(x, y, z, seed + 3, 0.2) : hash2(x, y + z, seed + 4) < 0.7 ? B.Cobble : B.MossyCobble);
+        }
+      }
+      // what's left of the roof: a few blackened rafters
+      const top = base + (chapel ? 7 : 3);
+      for (let x = x0 + 1; x < x1; x++) if (hash2(x, z0, seed + 5) < (chapel ? 0.4 : 0.35)) for (let z = z0; z <= z1; z++) if (hash2(x, z, seed + 6) < 0.8) O.set(x, top, z, B.DarkPlanks);
+      rubble(x0 + Math.floor(hash2(seed, 1, 983) * w), z0 + Math.floor(hash2(seed, 2, 983) * d), seed + 7);
+      rect(s, x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+      return base;
+    };
+    const homes: [number, number, number, number, 'n' | 's' | 'e' | 'w'][] = [
+      [-14, -16, 7, 6, 's'], [-4, -18, 6, 6, 's'], [5, -16, 7, 5, 's'], [14, -8, 6, 7, 'w'], [14, 4, 6, 7, 'w'], [-15, 8, 7, 6, 'n'], [4, 12, 6, 6, 'n'],
+    ];
+    homes.forEach(([dx, dz, w, d, door], i) => ruinHouse(vxc + dx, vzc + dz, w, d, door, 984 + i * 11));
+    const chBase = ruinHouse(vxc - 6, vzc + 9, 8, 13, 'w', 1070, true);
+    for (let y = chBase + 7; y < chBase + 11; y++) for (const dz of [0, 2]) O.set(vxc - 2, y, vzc + 9 + 10 + dz, B.StoneBrick);
+    O.set(vxc - 2, chBase + 11, vzc + 20, B.StoneBrick);
+    P({ t: 'furn', item: 'candles', x: vxc + 0.5, y: chBase, z: vzc + 20.5, ry: 0 } as PropDesc);
+    // the green, the well, a cart without its wheels
+    P({ t: 'well', x: vxc + 0.5, y: Math.round(heightAt(vxc, vzc)), z: vzc + 0.5, ry: 0 } as PropDesc);
+    P({ t: 'cart', x: vxc + 6.5, y: Math.round(heightAt(vxc + 6, vzc - 4)), z: vzc - 3.5, ry: 0.7 } as PropDesc);
+    // (the green's fence, broken in the middle where the cart went through)
+    fence(s, vxc - 10, vzc - 2, vxc - 6, vzc - 2); fence(s, vxc - 3, vzc - 2, vxc + 1, vzc - 2);
+
+    // ---- The Long Wall: the south shore's curtain wall, its gatehouse on the road, two breaches, a tower at each end
+    const wz0 = cz + W.z;
+    let wallTop = 0;
+    for (let x = cx + W.x0; x <= cx + W.x1; x++) {
+      const breach = Math.abs(x - (cx - 24)) <= 2 || Math.abs(x - (cx + 27)) <= 1;
+      const gate = Math.abs(x - cx) <= 1;
+      for (const z of [wz0, wz0 + 1]) {
+        const g = heightAt(x, z);
+        const top = Math.max(g, FKI.FK_RING_Y - 2) + 6;
+        wallTop = Math.max(wallTop, top);
+        for (let y = g - 1; y < top; y++) {
+          if ((breach && y > g - 1 + (Math.abs(x - (cx - 24)) <= 2 ? 1 : 0)) || (gate && y < g + 4)) { O.set(x, y, z, B.Air); continue; }
+          O.set(x, y, z, weathered(x, y, z, 985, 0.35));
+        }
+        if (!breach && z === wz0 + 1 && x % 2 === 0) O.set(x, top, z, weathered(x, top, z, 986, 0.3)); // crenels, sea side
+      }
+    }
+    // the gatehouse: two towers with stairs inside up to the wall's walk
+    for (const side of [-1, 1]) {
+      const tx0 = cx + side * 4 - 2, tz0 = wz0 - 2;
+      const g = Math.round(heightAt(tx0 + 2, tz0 + 2));
+      for (let dz = 0; dz < 5; dz++) for (let dx = 0; dx < 5; dx++) {
+        const x = tx0 + dx, z = tz0 + dz, edge = dx === 0 || dx === 4 || dz === 0 || dz === 4;
+        level(x, z, g, B.Cobble);
+        if (!edge) continue;
+        const door = dz === 0 && dx === 2 && side;
+        for (let y = g; y < g + 9; y++) O.set(x, y, z, door && y < g + 3 ? B.Air : weathered(x, y, z, 987, 0.3));
+        if ((dx + dz) % 2 === 0) O.set(x, g + 9, z, B.StoneBrick);
+      }
+      // a stair round the inside, up to a lookout behind the parapet
+      const steps = [[1, 1], [2, 1], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [1, 2]];
+      for (let i = 0; i < 8; i++) { const [sx, sz2] = steps[i]; for (let y = g; y <= g + i; y++) O.set(tx0 + sx, y, tz0 + sz2, B.StoneBrick); }
+      P({ t: 'banner', x: tx0 + 2.5, y: g + 9, z: tz0 - 0.4, ry: Math.PI, kind: 'crown' } as PropDesc);
+    }
+    for (let dx = -2; dx <= 2; dx++) for (let dz = 0; dz <= 1; dz++) O.set(cx + dx, Math.round(heightAt(cx, wz0)) + 4, wz0 + dz, B.CarvedStone);
+    buildRuinTower(s, cx + W.x0 - 5, wz0 - 3, Math.round(heightAt(cx + W.x0 - 5, wz0 - 3)));
+    buildRuinTower(s, cx + W.x1 + 5, wz0 - 5, Math.round(heightAt(cx + W.x1 + 5, wz0 - 5)));
+    rect(s, cx + W.x0 - 2, wz0 - 4, cx + W.x1 + 2, wz0 + 3);
+
+    // ---- The King's Chase: the royal wood (the land's own trees, and more planted thick), the hunters' lodge in it
+    for (let k = 0; k < 90; k++) {
+      const a = hash2(k, 1, 988) * Math.PI * 2, r = 6 + Math.sqrt(hash2(k, 2, 988)) * 34;
+      const x = Math.round(cx + C.x + Math.cos(a) * r), z = Math.round(cz + C.z + Math.sin(a) * r * 1.4);
+      if (fkDistOk(x, z) && heightAt(x, z) > SEA + 1 && Math.hypot(x - (cx + C.x - 4), z - (cz + C.z + 6)) > 9) plantTree(x, z, heightAt(x, z), 0.6 + hash2(k, 3, 988) * 1.2);
+    }
+    const lx = cx + C.x - 7, lz = cz + C.z + 3, lb = Math.round(heightAt(lx + 3, lz + 3));
+    for (let dz = -3; dz <= 8; dz++) for (let dx = -4; dx <= 10; dx++) level(lx + dx, lz + dz, lb, hash2(dx, dz, 989) < 0.5 ? B.Path : B.Grass);
+    houseInto(O, s, lx, lz, 7, 5, 1, lb, 'thatch', 's', { wall: B.Timber, signs: false, chimney: true });
+    P({ t: 'firepit', x: lx + 3.5, y: lb, z: lz + 8.5, ry: 0 } as PropDesc);
+    P({ t: 'tent', x: lx + 9.5, y: lb, z: lz + 6.5, ry: -0.6 } as PropDesc);
+    P({ t: 'furn', item: 'hayrack', x: lx - 2.5, y: lb, z: lz + 6.5, ry: 0.3 } as PropDesc);
+    lit(lx + 3.5, lb + 1.2, lz + 8.5, '#ff9a50', 4);
+
+    // ---- Brackwater: peat banks round the pools, drowned trees, glowcaps, and the old cairn on its one island
+    const gx = cx + G.x, gz = cz + G.z;
+    for (let dz = -G.r; dz <= G.r; dz++) for (let dx = -G.r; dx <= G.r; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > G.r) continue;
+      const x = gx + dx, z = gz + dz, g = heightAt(x, z);
+      if (g > SEA) O.set(x, g - 1, z, hash2(x, z, 990) < 0.55 ? B.Peat : B.Mycelium);
+      if (g > SEA && hash2(x, z, 991) < 0.03) O.set(x, g, z, B.Glowcap);
+      if (hash2(x, z, 992) < 0.012) for (let y = Math.max(g, SEA); y < Math.max(g, SEA) + 3 + Math.floor(hash2(x, z, 993) * 3); y++) O.set(x, y, z, B.OakLog);
+    }
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz) < 3.5) level(gx + dx, gz + dz, SEA + 1, B.MossyCobble);
+    for (let y = SEA + 1; y < SEA + 4; y++) O.set(gx, y, gz, B.MossyStone);
+    O.set(gx + 1, SEA + 1, gz, B.MossyCobble); O.set(gx, SEA + 1, gz + 1, B.MossyCobble);
+    // stepping stones out to it from the wood's side
+    for (let k = 1; k < 7; k++) { const x = gx + 3 + k * 2, z = gz + 3 + k * 2; if (heightAt(x, z) <= SEA) O.set(x, SEA, z, B.MossyCobble); }
+  }
+  /** On the isle's dry land, a little in from the shore. */
+  function fkDistOk(x: number, z: number): boolean { return FKI.fkDist(x, z) > 6; }
 
   /**
    * A round ruined watchtower: a broken shell with a doorway on the south, a floor's worth of beams
