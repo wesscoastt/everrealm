@@ -75,3 +75,46 @@ export function ostraGround(x: number, z: number, h: number, sea = false): numbe
   if (sea && i < 2) return h;
   return i < 0 ? h : h + (STEPS[i].h - h) * w;
 }
+
+/**
+ * What a house in Ostra has, beyond four limed walls and a door: each family's house is put together from these
+ * to suit the family (world/sites.ts, ostraHouse). court: rooms round an open courtyard. upper: a second storey
+ * over the back. tiles: a low tiled roof (otherwise flat and limed, with a parapet). terrace: an outside stair up to
+ * the flat roof. vine: a pergola over the door. kiln, oven: a domed kiln or a bread oven beside the house. shop: a
+ * counter open onto the lane. garden: a walled yard with an olive. nets, rope, wood: the trade's gear outside. dove:
+ * a dovecote on the roof. cistern: a well-head by the door. shutters: blue shutters. lamp: a lantern by the door.
+ */
+export type HomeHas = 'court' | 'upper' | 'tiles' | 'terrace' | 'vine' | 'kiln' | 'oven' | 'shop' | 'garden' | 'nets' | 'rope' | 'wood' | 'dove' | 'cistern' | 'shutters' | 'lamp' | 'desk' | 'loom';
+/** A family's house: who lives there and what they do, where it stands (x 'back' = against the step above), its size, door paint and what it has. */
+export interface OstraHome { who: string; trade: string; step: number; x: number | 'back'; z: number; w: number; d: number; paint: string; has: HomeHas[] }
+
+const BLUE = '#2c5a92', DEEP = '#1e3f6e', SEAGREEN = '#2f7a6e', OCHRE = '#c08a2e', RED = '#9a3a2a', SKY = '#4a86c0';
+export const OSTRA_HOMES: OstraHome[] = [
+  // ---- The Low Town, the front row over the quay
+  { who: 'Doros', trade: 'potter', step: 1, x: 2968, z: 5944, w: 11, d: 9, paint: BLUE, has: ['kiln', 'shop', 'terrace'] },
+  { who: 'Mela', trade: 'net-mender', step: 1, x: 2967, z: 5961, w: 12, d: 10, paint: SKY, has: ['nets', 'vine', 'shutters', 'cistern'] },
+  { who: 'Pholo', trade: 'fisherman', step: 1, x: 2969, z: 5975, w: 10, d: 8, paint: SEAGREEN, has: ['nets', 'terrace', 'lamp'] },
+  { who: 'Ria and Kassen', trade: 'fullers', step: 1, x: 2967, z: 5986, w: 12, d: 11, paint: DEEP, has: ['court', 'tiles', 'cistern'] },
+  { who: 'Thenos', trade: 'fishmonger', step: 1, x: 2969, z: 6000, w: 10, d: 9, paint: BLUE, has: ['shop', 'upper', 'shutters'] },
+  { who: 'Nesso', trade: 'sponge diver', step: 1, x: 2966, z: 6089, w: 10, d: 8, paint: SKY, has: ['nets', 'terrace', 'shutters'] },
+  // ---- The Low Town, the back row under the Agora's wall
+  { who: 'Ilia', trade: 'weaver', step: 1, x: 'back', z: 5944, w: 12, d: 10, paint: OCHRE, has: ['loom', 'upper', 'vine', 'shutters'] },
+  { who: 'Mikon', trade: 'boatwright', step: 1, x: 'back', z: 5958, w: 11, d: 9, paint: RED, has: ['tiles', 'wood', 'shop'] },
+  { who: 'Sefa', trade: 'midwife', step: 1, x: 'back', z: 5971, w: 12, d: 12, paint: BLUE, has: ['court', 'cistern', 'lamp'] },
+  { who: 'Pamo', trade: 'baker', step: 1, x: 'back', z: 5987, w: 10, d: 8, paint: OCHRE, has: ['oven', 'shop'] },
+  { who: 'Delan and Oreia', trade: 'lamp-oil sellers', step: 1, x: 'back', z: 6001, w: 11, d: 10, paint: DEEP, has: ['shop', 'upper', 'dove'] },
+  { who: 'Kalas', trade: 'goatherd', step: 1, x: 'back', z: 6015, w: 11, d: 8, paint: SEAGREEN, has: ['garden', 'terrace'] },
+  { who: 'Ithe', trade: 'letter-teacher', step: 1, x: 'back', z: 6031, w: 11, d: 10, paint: BLUE, has: ['desk', 'upper', 'vine', 'shutters'] },
+  { who: 'Tamo', trade: 'rope-maker', step: 1, x: 'back', z: 6045, w: 10, d: 9, paint: RED, has: ['rope', 'terrace', 'lamp'] },
+  { who: 'Evra', trade: 'herb-seller', step: 1, x: 'back', z: 6058, w: 10, d: 9, paint: SEAGREEN, has: ['tiles', 'vine', 'shutters'] },
+  { who: 'Dimo', trade: 'quarryman', step: 1, x: 'back', z: 6089, w: 11, d: 9, paint: OCHRE, has: ['upper', 'wood'] },
+  // ---- The High Town: the old families, each round its own courtyard
+  { who: 'the house of Kallo', trade: 'shipowners', step: 4, x: 'back', z: 5944, w: 15, d: 15, paint: DEEP, has: ['court', 'tiles', 'upper', 'lamp', 'cistern'] },
+  { who: 'the house of Asteri', trade: 'keepers of the Lamp in their turn', step: 4, x: 'back', z: 5966, w: 16, d: 16, paint: BLUE, has: ['court', 'tiles', 'lamp', 'shutters'] },
+  { who: 'the house of Menos', trade: 'quarry-owners', step: 4, x: 'back', z: 5990, w: 15, d: 15, paint: RED, has: ['court', 'upper', 'terrace', 'wood'] },
+  { who: 'the house of Vela', trade: 'olive growers', step: 4, x: 'back', z: 6013, w: 16, d: 14, paint: SEAGREEN, has: ['court', 'tiles', 'garden', 'dove'] },
+  { who: 'the house of Orrin', trade: 'archivists', step: 4, x: 'back', z: 6112, w: 15, d: 15, paint: BLUE, has: ['court', 'tiles', 'desk', 'upper', 'shutters'] },
+  { who: 'the house of Siphra', trade: 'wine-shippers', step: 4, x: 'back', z: 6134, w: 16, d: 16, paint: OCHRE, has: ['court', 'tiles', 'vine', 'cistern'] },
+  { who: 'the house of Nerra', trade: 'physicians', step: 4, x: 'back', z: 6158, w: 15, d: 14, paint: SKY, has: ['court', 'upper', 'garden', 'lamp'] },
+  { who: 'the house of Thalla', trade: 'shepherds grown rich', step: 4, x: 'back', z: 6186, w: 15, d: 15, paint: RED, has: ['court', 'tiles', 'terrace', 'dove'] },
+];

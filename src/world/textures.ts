@@ -643,6 +643,16 @@ const painters: Record<number, (p: Px) => void> = {
     for (let y = 17; y < 32; y++) for (let x = 7; x < 22; x++) set(p, x, y, mul(get(p, x, y), 1.03));
     for (let i = 0; i < 40; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); if (y % 16) set(p, x, y, mul(get(p, x, y), 0.93)); }
   },
+  [T.Lime]: (p) => {
+    // Ostra's limewash: brushed on fresh every spring over rough stone, so it is near pure white with the brush
+    // strokes in it, a little thicker in the hollows, and a faint blue where the lime was cut with the wash water
+    base(p, '#eceae4', '#f2f1ec', '#f8f7f3', 741, 0.02);
+    for (let i = 0; i < 26; i++) {
+      const y = Math.floor(p.rnd() * TILE), x0 = Math.floor(p.rnd() * TILE), len = 4 + Math.floor(p.rnd() * 9), f = p.rnd() < 0.5 ? 0.975 : 1.015;
+      for (let k = 0; k < len; k++) set(p, (x0 + k) % TILE, y, mul(get(p, (x0 + k) % TILE, y), f));
+    }
+    for (let i = 0; i < 10; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); set(p, x, y, hex('#e2e6ec')); }
+  },
   [T.BluePlaster]: (p) => {
     base(p, '#8a9cac', '#9cacba', '#aebcc8', 651, 0.06);
     crack(p, '#74869a', 6);

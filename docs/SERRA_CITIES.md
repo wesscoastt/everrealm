@@ -77,8 +77,8 @@ Accounts (an Ambry bank and a family that can't pay).
 
 1. Ostra's ground and the Lamp Stair; the temple on the top step. **Done 2026-12-10**: five terraces and a round harbour with its mole (world/ostra.ts), dressed white ashlar walls, the stair of seven blocks with a flight and two lamps at every edge, the temple of the Lamp (a colonnade of 13 by 6, the cella, the Lamp). New blocks: marble, fluted column, white ashlar.
 2. Ostra's agora and stoa, the council house; the theatre and gymnasium. **Done 2026-12-10**: the Agora north of the stair (white paving, the stoa of two aisles with ten shops, the round council house with three rings of benches, the water clock, the bankers' tables); the theatre south of it (twelve rows in a bowl facing the sea, aisles, the orchestra, the stage and the stage building); the gymnasium on the Theatre step. The Agora and the steps above it now run out over the water where the coast cuts in, walled to the sea.
-3. Ostra's harbour, Low Town and High Town, each house built for its own family.
-4. Ostra's people, the Festival of Plays, the first quests; the road to it from the Ambry Mouth road.
+3. Ostra's harbour, Low Town and High Town, each house built for its own family. **Done 2026-12-10**: a new block, limewash; 24 families in world/ostra.ts (OSTRA_HOMES), sixteen in the Low Town and eight old families round courtyards in the High Town, each house put together from what that family has (kiln, oven, shop, garden, terrace stair, upper storey, dovecote, vine, nets, shutters and so on); on the quay, three bottle kilns with the potters' sheds, the sponge divers' sheds and the customs porch. The Lot hall and the archive go on the empty ground by the stair head in the High Town, with step 4.
+4. Ostra's people, the Lot hall and the archive, the Festival of Plays, the first quests; the road to it from the Ambry Mouth road.
 5. Verrum's ground, grid and walls; the forum and basilica.
 6. The aqueduct, the baths, the arena and its card.
 7. Verrum's streets and villas, people and first quests; the road from Ambry's south gate.

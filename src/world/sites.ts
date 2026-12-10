@@ -19,7 +19,7 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
-import { HARBOUR as OSTRA_HARBOUR, inBasin, moleAt, OSTRA, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, stepAt, stepEast, STEPS } from './ostra';
+import { HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, stepAt, stepEast, STEPS } from './ostra';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -4519,6 +4519,14 @@ function* planBody(): Generator<string, Plan> {
     s.props.push({ t: 'sign', x: X1 + 4.5, y: F + 1, z: SZ + 5.5, ry: Math.PI / 2, text: 'The Temple of the Lamp' });
     ostraAgora(s);
     ostraTheatre(s);
+    ostraHarbour(s);
+    // the lanes of the Low Town and the High Town: grey flags with white ones among them, laid wherever no house stands
+    for (let z = OSTRA_Z0; z <= OSTRA_Z1; z++) for (let x = OSTRA_X0; x <= 2990; x++) {
+      const i = stepAt(x, z);
+      if ((i !== 1 && i !== 4) || inBasin(x, z) || stairCell(z) || heightAt(x, z) < STEPS[i].h - 1) continue;
+      O.set(x, STEPS[i].h - 1, z, hash2(x, z, 1311) < 0.3 ? B.Ashlar : hash2(x, z, 1312) < 0.08 ? B.Lime : B.Flagstone);
+    }
+    for (const hm of OSTRA_HOMES) ostraHouse(s, hm);
   }
 
   /**
@@ -4652,6 +4660,193 @@ function* planBody(): Generator<string, Plan> {
     }
     s.props.push({ t: 'sign', x: GX1 + 1.5, y: T3, z: GD + 2.5, ry: Math.PI / 2, text: 'The Gymnasium' });
     for (const z of [GZ0 + 6, GZ0 + 15, GZ0 + 24]) s.props.push({ t: 'bench', x: GX0 + 1.5, y: T3, z: z + 0.5, ry: Math.PI / 2 });
+  }
+
+  /**
+   * A family's house in Ostra (world/ostra.ts, OSTRA_HOMES): limed walls on an ashlar footing, small high windows, a
+   * painted door facing east to the lane and the sea, and whatever this family's house has (HomeHas) put together
+   * round that, so that no two houses on a terrace are the same house.
+   */
+  function ostraHouse(s: Site, hm: OstraHome) {
+    const g = STEPS[hm.step].h, has = new Set(hm.has);
+    const z0 = hm.z, z1 = hm.z + hm.d - 1, zc = Math.floor((z0 + z1) / 2);
+    let x0 = typeof hm.x === 'number' ? hm.x : 0;
+    if (hm.x === 'back') for (let z = z0 - 2; z <= z1 + 2; z++) x0 = Math.max(x0, Math.ceil(stepEast(hm.step + 1, z)) + 3);
+    const x1 = x0 + hm.w - 1, xc = Math.floor((x0 + x1) / 2);
+    const court = has.has('court'), flat = !has.has('tiles'), H = g + 4;
+    const ring = (x: number, z: number) => Math.min(x - x0, x1 - x, z - z0, z1 - z);
+    const inCourt = (x: number, z: number) => court && ring(x, z) >= 4;
+    // the upper storey: over the back (west) half, or over the court's west range
+    const upX1 = court ? x0 + 3 : x0 + Math.floor(hm.w / 2) - 1;
+    const isUp = (x: number, z: number) => has.has('upper') && x <= upX1;
+    const shop = has.has('shop');
+    rect(s, x0 - 2, z0 - 2, x1 + 2, z1 + 2);
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) clearUp(x, z, g, g + 16);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const e = ring(x, z);
+      for (let y = Math.min(heightAt(x, z), g) - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+      O.set(x, g - 1, z, inCourt(x, z) ? ((x + z) % 2 ? B.Flagstone : B.Ashlar) : (x + z) % 2 ? B.Planks : B.Terrazzo);
+      if (inCourt(x, z)) continue;
+      const inner = court && e === 3;
+      const part = !court && hm.w >= 10 && x === upX1 + 1 && e > 0; // the wall between the front room and the back
+      if (e === 0 || inner || part) for (let y = g; y < H; y++) O.set(x, y, z, B.Lime);
+      // windows: small and high, every third block along the outer walls, clear of the corners and the door
+      if (e === 0 && (x + z) % 3 === 0 && x !== x0 && x !== x1 ? true : e === 0 && (z + x) % 3 === 0 && (z !== z0 && z !== z1)) {
+        const corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+        const atDoor = x === x1 && Math.abs(z - zc) <= (shop ? 2 : 1);
+        if (!corner && !atDoor) {
+          O.set(x, g + 2, z, B.Air);
+          if (has.has('shutters')) {
+            const along = x === x0 || x === x1 ? [[x, z - 1], [x, z + 1]] : [[x - 1, z], [x + 1, z]];
+            for (const [sx, sz] of along) if (ring(sx, sz) === 0 && !(sx === x1 && Math.abs(sz - zc) <= 1)) O.set(sx, g + 2, sz, B.BluePlaster);
+          }
+        }
+      }
+      // inner doorways: through the partition and from every range onto the court
+      if ((part && z === zc) || (inner && (z === zc || x === xc))) for (let y = g; y < g + 3; y++) O.set(x, y, z, B.Air);
+      // the roof
+      if (isUp(x, z)) continue;
+      if (flat) { O.set(x, H, z, B.Lime); if (e === 0 || inner) O.set(x, H + 1, z, B.Lime); }
+      else O.set(x, H + (court ? (e === 1 || e === 2 ? 1 : 0) : Math.min(2, e >> 1)), z, B.TerraOrange);
+    }
+    // ---- The upper storey: its floor on the ground floor's roof, limed walls with windows, a door onto the roof at
+    // the front, and its own roof
+    if (has.has('upper')) {
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= upX1; x++) {
+        const e = Math.min(x - x0, upX1 - x, z - z0, z1 - z);
+        O.set(x, H, z, B.Planks);
+        if (e === 0) for (let y = H + 1; y < H + 5; y++) {
+          const door = x === upX1 && z === zc && y < H + 4;
+          const win = y === H + 3 && (x + z) % 3 === 0 && x !== x0 && x !== upX1 ? true : y === H + 3 && (x + z) % 3 === 0 && z !== z0 && z !== z1;
+          O.set(x, y, z, door || win ? B.Air : B.Lime);
+        }
+        if (flat) { O.set(x, H + 5, z, B.Lime); if (e === 0) O.set(x, H + 6, z, B.Lime); }
+        else O.set(x, H + 5 + Math.min(1, e >> 1), z, B.TerraOrange);
+      }
+      // a ladder of steps up inside the back room, so the upper floor is reached from the ground
+      for (let k = 0; k < 4; k++) { O.set(x0 + 1, g + k, z0 + 1 + k, B.Planks); O.set(x0 + 1, H, z0 + 2 + k, B.Air); }
+    }
+    // ---- The door: painted, onto the lane; a shop's front opens either side of it over a counter
+    for (let y = g; y < g + 3; y++) O.set(x1, y, zc, B.Air);
+    s.props.push({ t: 'door', x: x1 + 0.5 + 0.52, y: g, z: zc + 0.5, ry: Math.PI / 2, doorKind: 'painted', color: hm.paint });
+    if (shop) for (const dz of [-2, 2]) { O.set(x1, g, zc + dz, B.Planks); O.set(x1, g + 1, zc + dz, B.Air); }
+    // ---- The flat roof's outside stair, up the north wall from the lane
+    if (has.has('terrace') && flat && hm.w >= 8) {
+      for (let k = 1; k <= 5; k++) { const x = x1 + 1 - k; for (let y = g; y < g + k; y++) O.set(x, y, z0 - 1, B.Lime); clearUp(x, z0 - 1, g + k, g + k + 4); }
+      O.set(x1 - 4, H + 1, z0, B.Air); O.set(x1 - 5, H + 1, z0, B.Air);
+    }
+    // ---- The rest, each to its family
+    if (has.has('vine')) {
+      // two posts and two beams of pale wood off the wall, the vine thin over them so the light comes through
+      for (const dz of [-2, 2]) { for (let y = g; y < g + 3; y++) O.set(x1 + 3, y, zc + dz, B.Planks); for (let x = x1 + 1; x <= x1 + 3; x++) O.set(x, g + 3, zc + dz, B.Planks); }
+      for (let z = zc - 1; z <= zc + 1; z++) for (let x = x1 + 1; x <= x1 + 3; x++) if (hash2(x, z, 1307) < 0.45) O.set(x, g + 3, z, B.OakLeaves);
+    }
+    const dome = (cx: number, cz: number, r: number, id: number, mouth: boolean) => {
+      for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const d = Math.hypot(x - cx, z - cz);
+        if (d > r) continue;
+        const top = g + Math.round(Math.sqrt(r * r - d * d) * 1.3);
+        for (let y = Math.min(heightAt(x, z), g) - 1; y < g; y++) O.set(x, y, z, B.Ashlar);
+        for (let y = g; y <= top; y++) O.set(x, y, z, (y + x) % 3 === 0 ? B.TerraBrown : id);
+      }
+      if (mouth) { O.set(Math.floor(cx + r), g, Math.floor(cz), B.Air); s.props.push({ t: 'glow', x: Math.floor(cx + r) + 0.5, y: g + 0.6, z: Math.floor(cz) + 0.5, r: 3, color: '#ff8a3a', lit: true } as PropDesc); }
+      s.props.push({ t: 'smoke', x: cx + 0.5, y: g + r * 1.3 + 1.5, z: cz + 0.5 } as PropDesc);
+    };
+    if (has.has('kiln')) dome(xc, z1 + 4, 2.5, B.RedBrick, true);
+    if (has.has('oven')) dome(x0 + 2, z1 + 2.5, 1.5, B.TerraOrange, true);
+    if (has.has('garden')) {
+      for (let z = z1 + 1; z <= z1 + 6; z++) for (let x = x0; x <= x1; x++) {
+        const edge = z === z1 + 6 || x === x0 || x === x1;
+        for (let y = Math.min(heightAt(x, z), g) - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+        O.set(x, g - 1, z, B.FlowerGrass); clearUp(x, z, g, g + 10);
+        if (edge && !(x === x1 && z === z1 + 3)) { O.set(x, g, z, B.Lime); O.set(x, g + 1, z, B.Lime); }
+      }
+      plantTree(xc, z1 + 3, g, 0.6);
+    }
+    if (has.has('dove')) for (let y = H + 1; y < H + 5; y++) for (let z = z1 - 2; z <= z1; z++) for (let x = x1 - 2; x <= x1; x++) {
+      const face = x === x1 - 2 || x === x1 || z === z1 - 2 || z === z1;
+      if (!face) continue;
+      O.set(x, y, z, y === H + 4 ? B.TerraOrange : y === H + 3 && (x === x1 - 1 || z === z1 - 1) ? B.Air : B.Lime);
+    }
+    if (has.has('nets')) {
+      s.props.push({ t: 'washLine', x: x1 + 2.5, y: g, z: zc - 0.5 - Math.floor(hm.d / 4), ry: Math.PI / 2, len: 3 } as PropDesc);
+      s.props.push({ t: 'fishBox', x: x1 + 1.6, y: g, z: zc + 2.5, ry: 0.1 } as PropDesc, { t: 'fishBox', x: x1 + 1.6, y: g, z: zc + 3.6, ry: -0.05 } as PropDesc);
+    }
+    if (has.has('rope')) s.props.push({ t: 'washLine', x: x1 + 2.5, y: g, z: z0 + 1.5, ry: Math.PI / 2, len: 4 } as PropDesc, { t: 'furn', item: 'coil', x: x1 + 1.5, y: g, z: zc + 2.5, ry: 0 });
+    if (has.has('wood')) s.props.push({ t: 'woodpile', x: x1 + 1.6, y: g, z: z1 - 1.5, ry: Math.PI / 2, len: 3 } as PropDesc);
+    if (has.has('cistern')) s.props.push({ t: 'well', x: court ? xc + 0.5 : x1 + 2.5, y: g, z: court ? zc + 0.5 : z1 - 0.5 } as PropDesc);
+    if (has.has('lamp')) s.props.push({ t: 'wallLantern', x: x1 + 1.1, y: g + 3, z: zc + 1.5, ry: Math.PI / 2 } as PropDesc);
+    if (shop || hm.step === 4) s.props.push({ t: 'sign', x: x1 + 1.5, y: g, z: zc - (shop ? 3 : 2) + 0.5, ry: Math.PI / 2, text: hm.step === 4 ? hm.who.replace(/^the h/, 'The H') : `${hm.who}, ${hm.trade}` });
+    // ---- Inside: a bed and a chest at the back, a table, and the trade's things by the door
+    const rx = x0 + 1.5;
+    s.props.push({ t: 'furn', item: 'bed', x: rx + (has.has('upper') ? 1 : 0), y: g, z: z1 - 1.5, ry: 0 }, { t: 'furn', item: 'chest', x: rx + (has.has('upper') ? 1 : 0), y: g, z: z1 - 3.2, ry: Math.PI / 2 });
+    if (!court) s.props.push({ t: 'furn', item: 'table', x: x1 - 2.5, y: g, z: z0 + 2.5, ry: 0 }, { t: 'furn', item: 'stool', x: x1 - 2.5, y: g, z: z0 + 3.6, ry: 0 });
+    else {
+      // the court: a pot of herbs in its corner, and a bench where there's room for one
+      s.props.push({ t: 'planter', x: x0 + 4.5, y: g, z: z0 + 4.5, ry: 0, tint: 1 } as PropDesc);
+      if (hm.w >= 14 && hm.d >= 14) s.props.push({ t: 'bench', x: xc - 1.5, y: g, z: zc + 2.5, ry: 0 });
+    }
+    const trade: Partial<Record<HomeHas, string>> = { kiln: 'crocks', loom: 'shelves', desk: 'desk', shop: 'counter', oven: 'crocks' };
+    for (const [k, item] of Object.entries(trade)) if (has.has(k as HomeHas)) { s.props.push({ t: 'furn', item: item as PropDesc['item'], x: x1 - 1.5, y: g, z: z1 - 1.5, ry: -Math.PI / 2 }); break; }
+  }
+
+  /**
+   * Ostra's working harbour: the potters' kilns along the north quay with their open sheds, the sponge divers' sheds
+   * by the mole, and the customs porch over the basin, where everything that comes in is weighed and written down.
+   */
+  function ostraHarbour(s: Site) {
+    const g = STEPS[0].h;
+    const floor = (x: number, z: number) => { for (let y = Math.min(heightAt(x, z), g) - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar); clearUp(x, z, g, g + 14); };
+    // ---- The kilns: tall bottle kilns of brick with their shed beside each, the shelves of pots drying in it
+    for (const [kx, kz, kr] of [[3012, 5952, 3], [3030, 5960, 2.5], [3020, 5978, 3]] as const) {
+      for (let z = Math.floor(kz - kr); z <= Math.ceil(kz + kr); z++) for (let x = Math.floor(kx - kr); x <= Math.ceil(kx + kr); x++) {
+        const d = Math.hypot(x - kx, z - kz);
+        if (d > kr + 0.3) continue;
+        floor(x, z);
+        const top = g + 4 + Math.round(Math.max(0, kr - d) * 1.6);
+        for (let y = g; y <= top; y++) if (!(d < kr - 1.2 && y > g + 5)) O.set(x, y, z, (y + z) % 4 === 0 ? B.TerraBrown : B.RedBrick);
+      }
+      O.set(Math.floor(kx + kr), g, Math.floor(kz), B.Air); O.set(Math.floor(kx + kr), g + 1, Math.floor(kz), B.Air);
+      s.props.push({ t: 'glow', x: Math.floor(kx + kr) + 0.5, y: g + 0.8, z: Math.floor(kz) + 0.5, r: 4, color: '#ff8030', lit: true } as PropDesc);
+      s.props.push({ t: 'smoke', x: kx + 0.5, y: g + 4 + kr * 1.6 + 1, z: kz + 0.5 } as PropDesc);
+      // the shed: four posts, a roof of boards, the pots on shelves
+      const sx = Math.floor(kx + kr) + 3, sz = Math.floor(kz) - 2;
+      for (let z = sz; z <= sz + 4; z++) for (let x = sx; x <= sx + 5; x++) {
+        floor(x, z);
+        const post = (x === sx || x === sx + 5) && (z === sz || z === sz + 4);
+        if (post) for (let y = g; y < g + 3; y++) O.set(x, y, z, B.Planks);
+        O.set(x, g + 3 + (z === sz + 2 ? 1 : 0), z, B.TerraOrange);
+      }
+      s.props.push({ t: 'furn', item: 'crocks', x: sx + 2.5, y: g, z: sz + 1.5, ry: 0 }, { t: 'furn', item: 'crocks', x: sx + 4.5, y: g, z: sz + 2.5, ry: Math.PI / 2 }, { t: 'furn', item: 'crocks', x: sx + 1.5, y: g, z: sz + 3.5, ry: 0 });
+    }
+    s.props.push({ t: 'sign', x: 3002.5, y: g, z: 5965.5, ry: Math.PI / 2, text: 'The Potters’ Quay' });
+    // ---- The sponge divers' sheds: three-sided, open to the sea, the sponges hung to dry on lines before them
+    for (const sz of [6004, 6014]) {
+      for (let z = sz; z <= sz + 6; z++) for (let x = 3040; x <= 3047; x++) {
+        floor(x, z);
+        const back = x === 3040 || z === sz || z === sz + 6;
+        if (back) for (let y = g; y < g + 3; y++) O.set(x, y, z, x === 3040 && (z + y) % 2 === 0 ? B.Lime : B.Planks);
+        O.set(x, g + 3 + (x < 3044 ? 1 : 0), z, B.Planks);
+      }
+      s.props.push({ t: 'washLine', x: 3050.5, y: g, z: sz + 3.5, ry: Math.PI / 2, len: 5 } as PropDesc, { t: 'barrel', x: 3041.5, y: g, z: sz + 1.6 } as PropDesc, { t: 'fishBox', x: 3042.6, y: g, z: sz + 4.8, ry: 0.2 } as PropDesc);
+    }
+    s.props.push({ t: 'sign', x: 3049.5, y: g, z: 6012.5, ry: Math.PI / 2, text: 'The Divers’ Sheds' });
+    // ---- The customs porch: a back wall of lime with the weighing room behind, a row of columns on the basin side,
+    // a tiled roof, the scales and the clerks' table under it
+    const CX0 = 2996, CX1 = 3014, CZ0 = 6026, CZ1 = 6032;
+    for (let z = CZ0; z <= CZ1; z++) for (let x = CX0; x <= CX1; x++) {
+      floor(x, z);
+      O.set(x, g - 1, z, (x + z) % 2 ? B.Marble : B.Ashlar);
+      const back = z <= CZ0 + 2, edge = x === CX0 || x === CX1 || z === CZ0;
+      if (back && edge) for (let y = g; y < g + 5; y++) O.set(x, y, z, z === CZ0 + 2 && x !== CX0 && x !== CX1 ? B.Lime : B.Lime);
+      if (z === CZ0 + 2 && !(x === CX0 || x === CX1)) for (let y = g; y < g + 5; y++) O.set(x, y, z, Math.abs(x - 3005) <= 0 && y < g + 3 ? B.Air : B.Lime);
+      if (z === CZ1 && (x - CX0) % 3 === 0) { for (let y = g; y < g + 4; y++) O.set(x, y, z, B.Fluted); O.set(x, g + 4, z, B.Marble); }
+      if (z === CZ1) O.set(x, g + 5, z, B.CarvedStone);
+      O.set(x, g + 6 + (z > CZ0 + 1 && z < CZ1 - 1 ? 1 : 0), z, B.TerraOrange);
+      if (z > CZ0 && z < CZ1) O.set(x, g + 5, z, B.Marble);
+    }
+    s.props.push({ t: 'furn', item: 'desk', x: 3008.5, y: g, z: 6029.5, ry: 0 }, { t: 'furn', item: 'letters', x: 3010.5, y: g, z: 6029.5, ry: 0 }, { t: 'crate', x: 2999.5, y: g, z: 6030.5 } as PropDesc, { t: 'barrel', x: 3001.2, y: g, z: 6030.6 } as PropDesc);
+    s.props.push({ t: 'sign', x: 3016.5, y: g, z: 6033.5, ry: Math.PI / 2, text: 'The Customs Porch' });
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */

@@ -46,7 +46,7 @@ open-world endgame.**
    in the Roman manner in the warm south (forum and basilica, the aqueduct, baths, an arena you can fight in, a
    grid of straight streets, villas outside the walls). Each with its own people and quests.
    Done so far: Ostra's ground (five terraces and the harbour), the Lamp Stair, the temple of the Lamp, the Agora with
-   its stoa and council house, the theatre and the gymnasium.
+   its stoa and council house, the theatre and the gymnasium, and the houses of 24 families with the working harbour.
 5. **Serra filled in** (OWED 4z): open-world events, minigames, side quests that start in the open, and hand-placed
    finds in every region, between every place. Walking across Serra should pay.
 6. **Serra's story, Acts VII to IX** (docs/STORY_PLAN.md): the Landfall at Stair, the Long Quiet coming down, the
