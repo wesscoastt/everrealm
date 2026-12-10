@@ -14,7 +14,10 @@ import type { RegionContent } from '../types';
 // BRAKE PIN (short)             Gorse Mill's sheared pin is Tolley-marked, but Nance made it, from scrap with lead in it.
 //                               She signs the new one and asks you to tell Dunstan pins wear. pinTold = 'told' | 'kept'
 //                               (kept: Bram carries the blame).
-// SIX FINGERS (quest)           Noll Bracken salts the Wetlings ditch mouths before the gauge reaches six.
+// SIX FINGERS (quest)           Salting the Wetlings ditch mouths turns up Harrowgate's drain cut into the ditch; Noll's
+//                               gauge book shows the Wend rising twice as fast since, and Maud asked him to keep it quiet.
+//                               gaugeChoice = 'blocked' (he blocks the drain) | 'book' (to Ivy: read at the Moot, and it opens
+//                               the ponds vote) | 'kept'.
 // INITIALS (short)              Tobin Wether dares you up the Lantern to find his father's name. initials = 'told' | 'kept'.
 // THE SUMMER OF THE LOW WATER (short) The creel behind the falls (also findable first), the pike's bones in it: Pole was
 //                               right there was a pike, Pell that he never sold it. creelChoice = 'told' (Agnes wipes the slate,
@@ -146,11 +149,21 @@ const dunstan: DialogueTree = {
   },
 };
 
+const gauge = (g: GameApi) => g.flag('gaugeChoice') as 'blocked' | 'book' | 'kept' | undefined;
+
 const ned: DialogueTree = {
   start: (g) => (at(g, SALT) === 'ned' ? 'n3' : 'main'),
   nodes: {
     main: {
-      text: (g) => (at(g, SALT) === 'done' ? 'Five fingers this morning. The water\'s going where water should go. Not into cows.' : 'Four fingers on the gauge. Six is cows.'),
+      text: (g) => {
+        const c = gauge(g);
+        if (c === 'blocked') return 'Five fingers this morning, and the cut\'s still blocked. Harrowgate sent a man to clear it. I stood on it. He went home.';
+        if (c === 'book') return g.stage('gwMoot3') === 'done'
+          ? 'Five fingers. My book got read out under the Oak. Sixty years, and that\'s the first time anybody\'s asked to hear it.'
+          : 'Five fingers. Ivy Marsh has my book. Tell her it goes back on its nail after.';
+        if (c === 'kept') return 'Five fingers. Book says so. Nobody else reads it.';
+        return at(g, SALT) === 'done' ? 'Five fingers this morning. The water\'s going where water should go. Not into cows.' : 'Four fingers on the gauge. Six is cows.';
+      },
       options: [{ text: 'What happens at six?', next: 'n1', cond: (g) => !at(g, SALT) }, { text: 'Bye.' }],
     },
     n1: { text: 'At six the Wetlings go under, and every cow in the low fields wants to be in somebody\'s kitchen.', next: 'n1b' },
@@ -159,10 +172,33 @@ const ned: DialogueTree = {
       text: 'Gauge is rising early. I want the mouths salted now. Salt\'s in Joss Wether\'s barn. He\'ll have told you. He tells everyone.',
       options: [{ text: 'I\'ll salt them.', effect: (g) => g.setStage(SALT, 'salt') }, { text: 'Bye.' }],
     },
-    n3: { text: 'Salted?', next: 'n4' },
-    n4: {
-      text: 'Good. If it gets to six now, the water goes somewhere other than the cows. Here. Don\'t spend it on Gil Saxby.',
-      effect: (g) => { g.addMarks(15); g.setStage(SALT, 'done'); },
+    n3: { text: 'Salted?', options: [{ text: 'Both mouths. And there\'s a new cut coming down into the ditch from the Pit, running orange.', next: 'n4' }] },
+    n4: { text: 'Harrowgate\'s drain. They dug it in the spring, from the lower gallery straight into my ditch. That\'s what the jellies like. Orange water, and nobody minding it.', next: 'n5' },
+    n5: { speaker: 'narrator', text: 'He takes a small book out of his coat, swollen with damp, and opens it at a page of pencil marks.', next: 'n6' },
+    n6: { text: 'Sixty years of the Wend, my father\'s and mine. Look at this spring. Two fingers a day after rain, where it used to be one. The cut fills the ditch, the ditch backs up, and the Wend has nowhere to go but under the bridge.', next: 'n7' },
+    n7: { text: 'I showed Maud in April. She said the bridge needs the rent, and the rent needs the drain. Then she asked me to keep the book to myself. So I have.', next: 'n8' },
+    n8: {
+      text: 'I could block that cut. A morning with a spade. The lower gallery floods, the Pit stands idle a week, and the rent comes late. Or the book goes to somebody who\'ll read it out. Which?',
+      options: [
+        { text: 'Block the cut. The Wetlings can\'t wait for a moot.', next: 'nB' },
+        { text: 'Give the book to Ivy Marsh. The moot should see it.', next: 'nI', cond: (g) => g.stage('gwMoot3') !== 'done' },
+        { text: 'Keep the book, and keep marking it.', next: 'nK' },
+      ],
+    },
+    nB: { speaker: 'narrator', text: 'Noll fetches a spade from the hedge, where it has plainly been waiting since April.', next: 'nB2' },
+    nB2: {
+      text: 'Harrowgate will send a man to clear it. I\'ll be standing on it. Here, for the salt. Don\'t spend it on Gil Saxby.',
+      effect: (g) => { g.setFlag('gaugeChoice', 'blocked'); g.addMarks(15); g.setStage(SALT, 'done'); },
+    },
+    nI: { text: 'Ivy. Course. She\'s been wanting something to read out under the Oak for forty years.', next: 'nI2' },
+    nI2: { speaker: 'narrator', text: 'He hands you the book, and then holds on to it a moment longer.', next: 'nI3' },
+    nI3: {
+      text: 'It comes back after. I\'ll need it at six. Here, for the salt. Don\'t spend it on Gil Saxby.',
+      effect: (g) => { g.give('gauge_book'); g.setFlag('gaugeChoice', 'book'); g.addMarks(15); g.setStage(SALT, 'done'); },
+    },
+    nK: {
+      text: 'Then I\'ll keep marking it, and Maud will keep not reading it. Here, for the salt. Don\'t spend it on Gil Saxby.',
+      effect: (g) => { g.setFlag('gaugeChoice', 'kept'); g.addMarks(15); g.setStage(SALT, 'done'); },
     },
   },
 };
@@ -226,6 +262,7 @@ export const GW_VALE: RegionContent = {
     { id: 'rock_salt', name: 'Rock salt', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'ore', a: '#e8e4dc', b: '#c8c0b0' }, desc: 'A sack of it, from Joss Wether\'s barn. For the ditch mouths, not for supper.' },
     { id: 'pell_supper', name: 'Pell\'s supper', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#e8dcc0' }, desc: 'Trout and the heel of a loaf on a Low Water plate, under a cloth. Still warm.' },
     { id: 'pell_creel', name: 'Pell\'s creel', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'fish', a: '#a8844a' }, desc: 'Old wicker, P.G. burned crooked into the lid. Inside, the long jaw and comb of spine of a pike as long as a man\'s leg.' },
+    { id: 'gauge_book', name: 'Noll\'s gauge book', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#8a7a5a' }, desc: 'Sixty years of the Wend in pencil, two hands, swollen with damp. Every spring since the Pit opened, the marks climb twice as fast.' },
     { id: 'corrie_letter', name: 'Letter for H. Dunmore', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#e8dcc0' }, desc: 'Addressed to the Pit, in a hand that presses hard. Sealed with candle wax and a thumbprint.' },
     { id: 'moot_hinges', name: 'Moot hall hinges', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bar', a: '#c08a42' }, desc: 'A pair of bronze hinges, filed smooth. Not a mark on them that Nance didn\'t mean.' },
   ],
@@ -245,7 +282,7 @@ export const GW_VALE: RegionContent = {
     ...(['ditchA', 'ditchB'] as const).map((id, i) => ({
       id, x: i === 0 ? 194.5 : 206.5, z: i === 0 ? 244.5 : 250.5, label: 'Salt the ditch mouth', radius: 2.6,
       when: (g: GameApi) => at(g, SALT) === 'ditches' && !g.flag(id) && killed(g, 'ditch') >= 3 && g.has('rock_salt'),
-      use: (g: GameApi) => { g.take('rock_salt'); g.setFlag(id); g.toast('You work the salt into the mud where the ditch meets the field.'); if (salted(g) >= 2) g.setStage(SALT, 'ned'); },
+      use: (g: GameApi) => { g.take('rock_salt'); g.setFlag(id); g.toast(salted(g) >= 2 ? 'You work the salt into the second mouth. Up the ditch, a new cut runs straight down from the Pit\'s hill, ruled like a ledger line, and the water in it is orange.' : 'You work the salt into the mud where the ditch meets the field.'); if (salted(g) >= 2) g.setStage(SALT, 'ned'); },
     })),
     { id: 'lanternStones', x: 68.5, z: 254.5, label: 'Read the names cut in the top stones', radius: 2.6, read: 'lanternStones', when: (g) => !!at(g, INIT) },
     {
@@ -304,7 +341,11 @@ export const GW_VALE: RegionContent = {
       notes: (g, s) => {
         if (s === 'salt') return 'The rain gauge is at four fingers and rising early. At six the Wetlings flood and the cows have to move. Noll Bracken wants the ditch mouths salted now, to keep the mire jellies down so the water drains. The salt is in Joss Wether\'s barn.';
         if (s === 'ditches') return 'I have the salt. Noll says to kill the jellies first, or they sit in the salt and sulk.';
-        if (s === 'ned') return 'Both ditch mouths are salted.';
+        if (s === 'ned') return 'Both ditch mouths are salted. Up the Wetlings ditch, a new cut comes straight down from the Pit, running orange.';
+        const c = g.flag('gaugeChoice');
+        if (c === 'blocked') return 'Harrowgate cut a drain from the Pit\'s lower gallery into the Wetlings ditch, and the Wend has been rising twice as fast since. Noll Bracken blocked it with a spade. The lower gallery will flood for a week.';
+        if (c === 'book') return 'Noll\'s gauge book shows the Wend rising twice as fast since Harrowgate cut its drain into the Wetlings ditch. He showed Maud in April, and she asked him to keep it quiet. I\'m to take it to Ivy Marsh, for the moot.';
+        if (c === 'kept') return 'Noll\'s gauge book shows the Wend rising twice as fast since Harrowgate\'s drain. Maud has seen it. Noll keeps marking it.';
         return 'The Wetlings ditch mouths are salted. Noll Bracken says the water will go somewhere other than the cows.';
       },
       objectives: (g, s) => {

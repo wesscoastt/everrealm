@@ -60,20 +60,37 @@ const ivy: DialogueTree = {
     mo2: { speaker: 'narrator', text: 'Ivy rings her handbell. The village takes twenty minutes to gather under the Oak, most of it Joss Wether looking for his other boot.', next: 'mo3' },
     mo3: { text: 'The moot sits. Third item: the Pit lease. Maud?', next: 'mo4' },
     mo4: { speaker: 'narrator', text: 'Maud says it in short sentences: the piles, the mason, a hundred and twenty marks, thirty-one in the box, forty a quarter from Harrowgate. Nobody interrupts. A first.', next: 'mo5' },
-    mo5: { speaker: 'narrator', text: 'Pell Garrow says, to nobody in particular, "Penny water\'s what\'s eating them piles."', next: 'mo6' },
+    mo5: {
+      speaker: 'narrator',
+      text: (g) => {
+        const pell = 'Pell Garrow says, to nobody in particular, "Penny water\'s what\'s eating them piles."';
+        if (g.flag('gaugeChoice') === 'book' && g.has('gauge_book')) return `${pell} Then you open Noll Bracken\'s gauge book on the stone at April, and Noll reads it out himself, finger by finger. Maud looks at her hands.`;
+        if (g.flag('gaugeChoice') === 'blocked') return `${pell} Hesk Dunmore, at the back, says the lower gallery stood a foot under water for a week, and looks at you.`;
+        return pell;
+      },
+      effect: (g) => { if (g.flag('gaugeChoice') === 'book') g.take('gauge_book'); },
+      next: 'mo6',
+    },
     mo6: {
       text: 'You did the walking. The moot will hear you first.',
       options: [
         { text: 'Keep the lease. The bridge can\'t wait.', next: 'keep' },
         { text: 'Give Harrowgate notice. The Pit is what\'s breaking the bridge.', next: 'end' },
-        { text: 'Keep it on a condition: Harrowgate digs the settling ponds Hesk asked for.', next: 'ponds', cond: (g) => !!g.flag('heskLetters') },
+        { text: 'Keep it on a condition: Harrowgate digs the settling ponds Hesk asked for.', next: 'ponds', cond: (g) => !!g.flag('heskLetters') || g.flag('gaugeChoice') === 'book' },
       ],
     },
     keep: { speaker: 'narrator', text: 'The moot keeps the lease, on a show of hands that takes three counts because Joss keeps putting his down to scratch.', effect: (g) => g.setFlag('mootChoice', 'keep'), next: 'keep2' },
     keep2: { text: 'Kept. Maud keeps her chain. The Wend keeps its penny water. Everybody keeps something.', next: 'close' },
     end: { speaker: 'narrator', text: 'Notice is given, to run out at the quarter. The bridge fund goes back to thirty-one marks. Maud doesn\'t argue. She writes it down.', effect: (g) => g.setFlag('mootChoice', 'end'), next: 'end2' },
     end2: { text: 'Ended. The water will clear, slowly. The piles won\'t wait for it to.', next: 'close' },
-    ponds: { speaker: 'narrator', text: 'You read out Hesk Dunmore\'s letters to the company, both of them, and both answers, which are about output. Somebody laughs. Hesk, at the back, doesn\'t.', effect: (g) => g.setFlag('mootChoice', 'ponds'), next: 'ponds2' },
+    ponds: {
+      speaker: 'narrator',
+      text: (g) => (g.flag('heskLetters')
+        ? 'You read out Hesk Dunmore\'s letters to the company, both of them, and both answers, which are about output. Somebody laughs. Hesk, at the back, doesn\'t.'
+        : 'You turn Noll\'s book back to April and ask what the Pit\'s water would do if it had somewhere to settle before the ditch. Hesk, at the back, says he asked the company for settling ponds in the spring. Twice.'),
+      effect: (g) => g.setFlag('mootChoice', 'ponds'),
+      next: 'ponds2',
+    },
     ponds2: { speaker: 'narrator', text: 'The moot votes: the lease stands if the ponds are dug by spring. Hesk says his crew will start on firstday, company or no company.', next: 'ponds3' },
     ponds3: { text: 'A condition. I like a condition. It gives people something to watch.', next: 'close' },
     close: {
