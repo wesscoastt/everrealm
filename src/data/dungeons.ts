@@ -93,8 +93,9 @@ export interface DungeonDef {
   chest: { xp: number; marks: number; items: string[] };
   /** A heist's setups (docs/HEIST.md): what each flag from the planning board changes in the run. */
   heist?: Heist;
-  /** What the first clear gives, once (a heist's looks). */
+  /** What the first clear gives, once (a heist's looks); and the first clear on veteran (its mount). */
   firstClear?: string[];
+  firstVet?: string[];
   /** The room the run ends with: cleared only when it's done, as well as every boss (a heist's getaway). */
   finish?: string;
   /** Packs and bosses shut behind a room's gate (data/rooms.ts): out of the run, unable to see you through it, till the room is done. */
@@ -205,6 +206,7 @@ export const DUNGEONS: DungeonDef[] = [
     behind: { room: 'vaultlock', packs: [4], bosses: [2] },
     finish: 'watergate',
     firstClear: ['costume_vaultkeeper', 'costume_lookout'],
+    firstVet: ['halter_corvodray'],
     heist: {
       key: 'cj:key', plans: 'cj:plans', rota: 'cj:rota', cloth: 'cj:cloth', boat: 'cj:boat',
       prize: { item: 'cj_chart', settled: 'cj:end' },

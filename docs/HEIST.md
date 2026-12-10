@@ -107,7 +107,8 @@ own choice is written in their own book of deeds):
   House company); the feat **Rats on the Stair** and the title **Quiet as a Clerk** for the quiet way with no alarm
   raised; a hidden feat for each way the chart goes (Thursday's Gazette, Across the Square, Still Warm). Done.
 - Veteran: the same with more of it, and a mount: a black counting-house dray horse with the Corvo's brass on its
-  harness.
+  harness (the first veteran clear). The Warden drops a trophy helm, the Warden's door; its shoulders, the Warden's
+  strongboxes, are the Lamp Company's. The Corvo key opens a corrupted run. Done.
 
 ## What has to be built
 

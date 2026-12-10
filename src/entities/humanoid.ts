@@ -202,9 +202,9 @@ export interface Appearance {
 }
 
 /** The trophy sets' own shoulders and helms (data/trophies.ts): each made from what it was cut from. */
-export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 'pelt';
-export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt';
-const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt']);
+export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 'pelt' | 'strongbox';
+export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor';
+const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox']);
 
 export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'hammer' | 'tongs' | 'cards';
 
@@ -317,7 +317,7 @@ export function outlineGeometry(pts: [number, number][], thick: number, key: str
   return geo;
 }
 type Part = (p: THREE.Object3D, g: THREE.BufferGeometry, c: string | THREE.Material, x: number, y: number, z: number) => THREE.Mesh;
-const TROPHY_HELMS = new Set<string>(['carapace', 'shardcrown', 'clockwork', 'kingly', 'stepped', 'wolfpelt']);
+const TROPHY_HELMS = new Set<string>(['carapace', 'shardcrown', 'clockwork', 'kingly', 'stepped', 'wolfpelt', 'vaultdoor']);
 /** A colour that gives its own light (a costume's runes and eyes), shared like lam()'s. */
 function glowMat(color: string, k = 1.3): THREE.MeshLambertMaterial {
   const key = color + '*' + k;
@@ -1527,7 +1527,8 @@ export class Humanoid {
    * A trophy set's shoulders (data/trophies.ts): Verdigris's shell in three flaring plates with a ridge of
    * spines; the Glim's crystal grown through a dark mantle; a coil of the Mainspring with a gear on the
    * outside; the Old King's black plate with its upswept gold-edged flange and the barrow's cloth behind;
-   * the Long Stair's plates laid like treads; Whitehair's long white pelt with a grey hood fallen behind.
+   * the Long Stair's plates laid like treads; Whitehair's long white pelt with a grey hood fallen behind; the
+   * Warden's two little strongboxes, gold at every corner, a keyhole plate on the outside of each.
    */
   private trophyShoulders(part: Part, sh: NonNullable<Appearance['shoulders']>, chestW: number, build: number): void {
     const T = this.torso, c = sh.color, t = sh.trim ?? shade(c, 0.78), lit = shade(c, 1.2), deep = shade(c, 0.72);
@@ -1594,6 +1595,18 @@ export class Humanoid {
             part(arm, rbox(w + 0.01, 0.02, 0.04, 0.006), t, side * (0.07 - k * 0.045), 0.02 + k * 0.075, 0.15 - k * 0.01); // each tread's gold lip
           }
           break;
+        case 'strongbox': {
+          part(arm, rbox(0.32, 0.17, 0.35, 0.03), c, side * 0.04, 0.07, 0);
+          part(arm, rbox(0.33, 0.025, 0.36, 0.006), t, side * 0.04, 0.13, 0); // the lid's gold seam
+          for (const dx of [-0.15, 0.15]) for (const dz of [-0.165, 0.165]) for (const dy of [-0.005, 0.145]) part(arm, rbox(0.045, 0.045, 0.045, 0.008), t, side * 0.04 + dx, dy, dz);
+          // the keyhole plate on the outside, and the strap under the box
+          part(arm, rbox(0.012, 0.09, 0.08, 0.004), t, side * 0.205, 0.07, 0);
+          part(arm, rbox(0.006, 0.04, 0.018, 0.002), '#0c0c10', side * 0.213, 0.065, 0);
+          const lame = part(arm, rbox(0.3, 0.07, 0.33, 0.03), deep, side * 0.08, -0.05, 0); lame.rotation.z = side * 0.25;
+          part(arm, rbox(0.31, 0.018, 0.34, 0.006), t, side * 0.09, -0.085, 0).rotation.z = side * 0.25;
+          if (glow) part(arm, rbox(0.006, 0.02, 0.01, 0.002), glow, side * 0.214, 0.065, 0);
+          break;
+        }
         case 'pelt':
           part(arm, rbox(0.32, 0.16, 0.36, 0.08), c, side * 0.03, 0.06, 0);
           for (const [x, z, h] of [[0.12, 0.1, 0.16], [0.15, -0.06, 0.2], [0.1, -0.15, 0.14]]) part(arm, rbox(0.07, h, 0.07, 0.03), lit, side * x, 0.02 - h / 2, z);
@@ -1734,6 +1747,19 @@ export class Humanoid {
           part(H, rbox(0.05, 0.05, 0.02, 0.01), glow, 0, 0.5, 0.272); // the stone in the crown
         }
         break;
+      case 'vaultdoor': {
+        // A closed black helm whose face is a little vault door: a gold ring, six spokes and a hub, a sight above it
+        part(H, rbox(0.55, 0.53, 0.5, 0.1), c, 0, 0.3, 0.012);
+        part(H, rbox(0.57, 0.04, 0.52, 0.01), t, 0, 0.5, 0.012);
+        part(H, rbox(0.06, 0.1, 0.44, 0.02), t, 0, 0.6, 0); // the ridge, gold
+        part(H, rbox(0.3, 0.026, 0.012, 0.004), dark, 0, 0.43, 0.264);
+        const door = part(H, new THREE.CylinderGeometry(0.16, 0.16, 0.025, 20), deep, 0, 0.25, 0.268); door.rotation.x = Math.PI / 2;
+        const ring = part(H, new THREE.TorusGeometry(0.16, 0.022, 6, 22), t, 0, 0.25, 0.28); ring.rotation.z = 0;
+        for (let k = 0; k < 6; k++) { const s = part(H, rbox(0.018, 0.28, 0.012, 0.004), t, 0, 0.25, 0.282); s.rotation.z = (k / 6) * Math.PI; }
+        part(H, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), lit, 0, 0.25, 0.29).rotation.x = Math.PI / 2;
+        if (glow) for (const sd of [1, -1]) part(H, rbox(0.06, 0.016, 0.006, 0.004), glow, sd * 0.07, 0.43, 0.27);
+        break;
+      }
       case 'stepped':
         part(H, rbox(0.5, 0.26, 0.48, 0.12), c, 0, 0.48, 0);
         part(H, rbox(0.52, 0.04, 0.5, 0.012), t, 0, 0.37, 0);

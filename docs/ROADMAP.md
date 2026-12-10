@@ -31,8 +31,8 @@ open-world endgame.**
 
 1. **The Corvo Job** (OWED 4x; docs/HEIST.md). Done: the safe house, the five setup jobs, the counting house's
    halls, the loud way, the quiet way, the vault lock, the getaway and the boat, the end choice over
-   the chart, the feats and titles, the heist's looks and gear. Still to build: the veteran version
-   and its dray horse, the Corvo's key, and a group play-through.
+   the chart, the feats and titles, the heist's looks and gear, the veteran version, its dray horse and
+   the corrupted key. Still to do: a full group play-through before it's called finished.
 2. **Act VI without a companion's death** (OWED 4l): the Old Tower rewritten to the owner's rule, and anyone who
    already lost Wenna or Tam gets them back.
 3. **The race system** (OWED 4ω): a second body in the creator and the doll, armour that fits it, first-person

@@ -5066,6 +5066,16 @@ export class Game implements GameApi {
       this.chaining = false;
       this.floatAt(e.pos, e.model.plateHeight + 1.1, 'Starfall', 'crit');
       this.sfx('crit', 0.5);
+    } else if (tr === 'warden' && e.alive && e.state === 'windup' && ready(10)) {
+      // Shut the door: the blow you caught it winding up for doesn't come
+      this.trophyAt[tr] = this.elapsed;
+      e.stun = 1.5;
+      this.chaining = true;
+      this.dealDamage(e, raw * 0.5, false, true);
+      this.chaining = false;
+      this.particles.sparks(tmpV2.copy(e.pos).setY(e.pos.y + 1), 14, '#d8b050');
+      this.floatAt(e.pos, e.model.plateHeight + 1.1, 'Shut!', 'crit');
+      this.sfx('hitHeavy', 0.8);
     } else if (tr === 'oldking' && ready(8)) {
       this.trophyAt[tr] = this.elapsed;
       const yaw = this.player.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);

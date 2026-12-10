@@ -1166,7 +1166,7 @@ export class Dungeons {
     if (r.vet) {
       const vk = 'gdVetClears:' + r.def.id, vn = Number(this.host.flag(vk) ?? 0) + 1;
       this.host.setFlag(vk, vn);
-      if (vn === 1) this.host.reward(0, 0, ['cape_laurel'], `${r.def.name}: cleared on veteran`);
+      if (vn === 1) this.host.reward(0, 0, ['cape_laurel', ...(r.def.firstVet ?? [])], `${r.def.name}: cleared on veteran`);
     }
     if (r.cor) {
       const ck = 'gdCorClears:' + r.def.id, cn = Number(this.host.flag(ck) ?? 0) + 1;

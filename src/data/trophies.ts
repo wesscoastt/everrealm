@@ -12,7 +12,7 @@ import type { ItemDef } from './items';
 // - The Endless Tower: Annot Crowle sells both pieces for tower tokens, once you have climbed far enough.
 // The moves themselves are in game/Game.ts (trophy, and the hooks in dealDamage and hitPlayer).
 
-export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'longstair' | 'whitehair';
+export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'warden' | 'longstair' | 'whitehair';
 
 export interface TrophySet {
   id: TrophyId;
@@ -80,6 +80,17 @@ export const TROPHY_SETS: Record<TrophyId, TrophySet> = {
       { helm: { style: 'kingly', color: '#24242c', trim: '#d8b050', glow: '#9fe8ff' } }],
     shoulders: ['The Old King\'s mantle', 'Black plate edged in gold, with the barrow\'s cloth hanging behind. The Held says whoever wears it is owed a kingdom and won\'t get one.',
       { shoulders: { style: 'regal', color: '#24242c', trim: '#d8b050', glow: '#9fe8ff' } }],
+  },
+  warden: {
+    id: 'warden', name: 'The Warden', from: 'the Warden of the Vault, under the Corvo counting house', weight: 'heavy', rarity: 'legendary',
+    where: 'The Corvo Job on veteran: the helm from the Warden of the Vault; the shoulders from the Lamp Company',
+    one: { text: 'Maximum health +70.', vigor: 70 },
+    two: 'Shut the door: once every 10 seconds, a blow of yours on a foe that is winding up to strike stops the blow, stuns it for a second and a half, and lands half as hard again.',
+    dungeon: 'gd-corvo', colour: '#1e1e24', trim: '#d8b050',
+    helm: ['The Warden’s door', 'A closed black helm with a little vault door for a face: a gold ring, six spokes and a hub. The Warden had it made in his first year and never took it off on duty. The sight is a slit above the door.',
+      { helm: { style: 'vaultdoor', color: '#1e1e24', trim: '#d8b050' } }],
+    shoulders: ['The Warden’s strongboxes', 'Two black iron boxes riveted to a harness, gold at every corner, a keyhole on the outside of each. The Lamp Company had them made from the Corvo’s own pattern. They are empty. Probably.',
+      { shoulders: { style: 'strongbox', color: '#1e1e24', trim: '#d8b050' } }],
   },
   longstair: {
     id: 'longstair', name: 'The Long Stair', from: 'the Endless Tower', weight: 'medium', rarity: 'epic', floor: 20,
