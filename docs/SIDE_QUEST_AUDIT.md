@@ -543,13 +543,13 @@ The same few things come up again and again:
 | gwHands | Hands Wanted | src/data/content/greenwake/village.ts:126 | short | rewritten 2026-12-10, to regrade | Mine five copper for three marks; a tutorial posting. |
 | gwRust | Upper Gallery | src/data/content/greenwake/village.ts:144 | short | rewritten 2026-12-10, to regrade | Kill three rustbacks; Hesk's joke about Gil's lucky fourth is the only story. |
 | gwCopper | Under the Counter | src/data/content/greenwake/village.ts:155 | quest | A | Works: the "G.S., 1m" tally under Tamsin's onions leads to Gil paying a debt in the Pit's copper. You choose between Hesk, silence and Tamsin, and `copperChoice` changes Gil's own line ("Tamsin. I'm frightened."). |
-| festShrove | The Pancake Bell | src/data/content/seasons.ts:43 (QuestDef built at :231) | quest | C | The festival template: fetch three pans, kill Jack-a-Lent, take a hat; no turn and no choice. |
-| festLambing | Three Ewes | src/data/content/seasons.ts:62 | quest | C | The festival template: check three ewes, drive off the fox, take a hat. |
-| festMidsummer | Fern Seed | src/data/content/seasons.ts:81 | quest | C | The festival template; the Hob laughing in the hedge is a nice touch but leads only to a boss kill. |
-| festHarvest | The Last Sheaf | src/data/content/seasons.ts:120 | quest | C | The festival template: cut, plait, hang, kill the Corn Wolf. |
-| festLantern | The Lantern Man | src/data/content/seasons.ts:139 | quest | C | The festival template: light three candles, kill the Lantern Man; Absalom has no stake of his own. |
-| festGoose | Jack's Wives | src/data/content/seasons.ts:158 | quest | C | The festival template: catch three geese, catch the gander. |
-| festFrost | Thin Ice | src/data/content/seasons.ts:177 | quest | C | The festival template: test three spots, kill Old Rime. |
+| festShrove | The Pancake Bell | src/data/content/seasons.ts:43 (QuestDef built at :231) | quest | rewritten 2026-12-10, to regrade | The festival template: fetch three pans, kill Jack-a-Lent, take a hat; no turn and no choice. |
+| festLambing | Three Ewes | src/data/content/seasons.ts:62 | quest | rewritten 2026-12-10, to regrade | The festival template: check three ewes, drive off the fox, take a hat. |
+| festMidsummer | Fern Seed | src/data/content/seasons.ts:81 | quest | rewritten 2026-12-10, to regrade | The festival template; the Hob laughing in the hedge is a nice touch but leads only to a boss kill. |
+| festHarvest | The Last Sheaf | src/data/content/seasons.ts:120 | quest | rewritten 2026-12-10, to regrade | The festival template: cut, plait, hang, kill the Corn Wolf. |
+| festLantern | The Lantern Man | src/data/content/seasons.ts:139 | quest | rewritten 2026-12-10, to regrade | The festival template: light three candles, kill the Lantern Man; Absalom has no stake of his own. |
+| festGoose | Jack's Wives | src/data/content/seasons.ts:158 | quest | rewritten 2026-12-10, to regrade | The festival template: catch three geese, catch the gander. |
+| festFrost | Thin Ice | src/data/content/seasons.ts:177 | quest | rewritten 2026-12-10, to regrade | The festival template: test three spots, kill Old Rime. |
 
 ### crownroad
 
@@ -673,7 +673,7 @@ The same few things come up again and again:
 | vsCook | Cold Key | src/data/content/vikingCity.ts:497 | storyline | B | `vsDolors` lands in the Holm, but after a kill-three Dolors Mir explains the glim trade in four long speeches instead of you finding it. |
 | vsNight | Sundown | src/data/content/vikingCity.ts:512 | storyline | C | Kill four on the north bridge with no option, and the beat that matters (Ketil gone to the Holm) is told to you afterwards. |
 | vsHolm | The Holm | src/data/content/vikingCity.ts:523 | storyline | B | `shiverEnd` changes four people's lines, but it is one conversation, and the Jarl ending promises monthly hall money that nothing pays. |
-| festSundown | The Twelfth Boat | src/data/content/seasons.ts:100 | quest | B | The only festival story with clues in the world (the wide wet prints, too many notches, the LOST slip) and a turn ("Nobody ever told him he lost"), but it ends on a boss kill with no choice. |
+| festSundown | The Twelfth Boat | src/data/content/seasons.ts:100 | quest | rewritten 2026-12-10, to regrade | The only festival story with clues in the world (the wide wet prints, too many notches, the LOST slip) and a turn ("Nobody ever told him he lost"), but it ends on a boss kill with no choice. |
 
 ### sunder
 
