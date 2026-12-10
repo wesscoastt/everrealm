@@ -8,7 +8,7 @@ import type { RegionContent } from './types';
 //
 // otEggs, ONE IN THREE (Loveday Tonkin, egg-gatherer, Cragsby): the village takes one egg in three from
 // the gannet ledges, always has. The north ledge was stripped bare. In the egg store, a basket kept cool
-// for the Ansbury cart with a tally slip in it: "W.K. 14 doz. @ 1 mark". Jenkin Kemp, the climmer, owes
+// for the Ansbury cart with a tally slip in it: "J.K. 14 doz. @ 1 mark". Jenkin Kemp, the climmer, owes
 // Morwen eleven marks on the slate, and nobody has hired a climmer since the road came. 'store' -> 'wat'
 // -> 'loveday' -> done. Choice otEggs = 'village' (the village takes his rope-share) | 'store' (he pays
 // the egg store from the egg money, and stops) | 'paid' (you clear his slate yourself).
@@ -34,7 +34,7 @@ const OLD_BED: [number, number] = [-917.5, 1014.5], DRAIN_BANK: [number, number]
 const BARROW_MOUTH: [number, number] = [465.5, 3046.5];
 
 const items: ItemDef[] = [
-  { id: 'egg_slip', name: 'A tally slip', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'letter', a: '#e8e0cc', b: '#3a2a20' }, desc: 'From the Ansbury egg cart, in pencil: "W.K. 14 doz. @ 1 mark. Paid." Smells of the sea.' },
+  { id: 'egg_slip', name: 'A tally slip', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'letter', a: '#e8e0cc', b: '#3a2a20' }, desc: 'From the Ansbury egg cart, in pencil: "J.K. 14 doz. @ 1 mark. Paid." Smells of the sea.' },
   { id: 'old_reed', name: 'A reed from the old bed', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'log', a: '#c8b070', b: '#8a7040' }, desc: 'Grey at the root and brittle all the way up. It snaps if you look at it hard.' },
   { id: 'drain_reed', name: 'A reed from the drain bank', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'log', a: '#7a9a4a', b: '#4a6a2a' }, desc: 'Green to the tip. It bends double and springs back.' },
   { id: 'bitter_moss', name: 'Bitter-moss', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#5a7a3a', b: '#2a3a1a' }, desc: 'A fistful of grey-green moss from the barrow\'s mouth. It smells like a wet dog in a church.' },
@@ -52,8 +52,8 @@ const lovedayNodes: Record<string, DNode> = {
   },
   egWait: { text: (g) => (at(g, EGGS) === 'wat' ? 'Whose initials? Go and ask him, then.' : 'The egg store, past the last house. Cool and dark.'), options: [{ text: 'Going.' }] },
   egBack: {
-    text: (g) => (g.flag('otEggs') === 'village' ? 'Wat. They took his rope-share off him at the meeting. Fair, by the rule. I\'ll miss him on the north ledge.'
-      : g.flag('otEggs') === 'store' ? 'Wat put three marks in the egg store and gave his word. He\'s never broken it. Yet.'
+    text: (g) => (g.flag('otEggs') === 'village' ? 'Jenkin. They took his rope-share off him at the meeting. Fair, by the rule. I\'ll miss him on the north ledge.'
+      : g.flag('otEggs') === 'store' ? 'Jenkin put three marks in the egg store and gave his word. He\'s never broken it. Yet.'
       : 'You paid his slate? Then he\'s no reason to go back down. That\'s a kind thing, or a daft one.'),
     options: [{ text: 'Look after the ledges.', effect: (g) => { g.addMarks(g.flag('otEggs') === 'paid' ? 90 : g.flag('otEggs') === 'store' ? 80 : 60); g.setStage(EGGS, 'done'); } }],
   },
@@ -78,7 +78,7 @@ const watNodes: Record<string, DNode> = {
   },
   wkVillage: {
     text: 'Then tell them. I\'ll stand up at the meeting. They\'ll have my rope-share, and they\'ll be right to.',
-    options: [{ text: 'I\'m sorry, Wat.', effect: (g) => { g.take('egg_slip'); g.setFlag('otEggs', 'village'); g.setStage(EGGS, 'loveday'); } }],
+    options: [{ text: 'I\'m sorry, Jenkin.', effect: (g) => { g.take('egg_slip'); g.setFlag('otEggs', 'village'); g.setStage(EGGS, 'loveday'); } }],
   },
   wkStore: {
     text: 'Eleven to Morwen and three to the store. That\'s all of it. Fine. My word on the ledges. Tell Loveday.',
@@ -197,10 +197,10 @@ const quests: Record<string, QuestDef> = {
     id: EGGS, name: 'One in Three', region: 'gannet', depth: 'quest',
     notes: (g, s) => {
       if (s === 'store') return 'Cragsby takes one egg in three from the gannet ledges. Somebody stripped the north ledge bare. Loveday Tonkin thinks they keep the eggs cool in the egg store before the Ansbury cart.';
-      if (s === 'wat') return 'In the egg store, a basket kept for the Ansbury cart and a tally slip: "W.K. 14 doz. @ 1 mark." Jenkin Kemp is a climmer.';
+      if (s === 'wat') return 'In the egg store, a basket kept for the Ansbury cart and a tally slip: "J.K. 14 doz. @ 1 mark." Jenkin Kemp is a climmer.';
       if (s === 'loveday') return 'Jenkin Kemp stripped the ledge to pay his slate at the Coiled Rope. Loveday should hear what\'s been settled.';
       const c = g.flag('otEggs');
-      return c === 'village' ? 'The village took Wat\'s rope-share at the meeting.' : c === 'store' ? 'Wat paid the egg store from the egg money, and gave his word.' : 'I paid Wat\'s slate. He\'ll only go down for the village now.';
+      return c === 'village' ? 'The village took Jenkin\'s rope-share at the meeting.' : c === 'store' ? 'Jenkin paid the egg store from the egg money, and gave his word.' : 'I paid Jenkin\'s slate. He\'ll only go down for the village now.';
     },
     objectives: (_g, s) => (s === 'store' ? [{ text: 'Look in Cragsby\'s egg store', marker: 'otEggStore' }]
       : s === 'wat' ? [{ text: 'Ask Jenkin Kemp about the slip', marker: 'watkemp' }]

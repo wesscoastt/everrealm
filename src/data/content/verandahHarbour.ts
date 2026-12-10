@@ -69,12 +69,14 @@ const hugh: DialogueTree = {
     hello: {
       text: (g) => (at(g, CASK) === 'gauge' ? `Dip each cask at the bung. A full one wets the rod to the top mark. ${gauged(g)} of three done.`
         : at(g, CASK) === 'clemency' ? 'Clemency Hart, at the Winery. Ask her how a cask of hers comes to be a hand short.'
+        // dismissed at the King's Council (silentWaters4.ts): he clears his desk, and starts no more customs business
+        : g.flag('swHugh') === 'dismissed' ? 'I’m clearing the desk. The new Collector starts on Monday. She gauges by eye, and the king will be robbed blind, and it won’t be my name on the ledger. I find I don’t mind as much as I thought.'
         : 'Something to declare? No? Then you\'re the first today.'),
       options: [
         { text: 'What does the Customs do?', next: 'cust' },
         { text: 'Who runs the harbour?', next: 'board' },
         { text: 'Ships go missing out there, I hear.', next: 'lost' },
-        { text: 'You look like a man with a problem.', cond: (g) => !at(g, CASK), next: 'q1' },
+        { text: 'You look like a man with a problem.', cond: (g) => !at(g, CASK) && g.flag('swHugh') !== 'dismissed', next: 'q1' },
         { text: 'Good day.' },
       ],
     },

@@ -88,6 +88,28 @@ const dialogue: Record<string, DialogueTree> = Object.fromEntries(KEEPERS.map((k
   },
 } as DialogueTree]));
 
+
+// Short Measure (verandahHarbour.ts): told to the Collector, Josh is fined and loses his place at the Winery, and Wat
+// takes him on at the Boatman's Tail, as Clemency says. He stands behind Wat's bar from then on.
+const lawed = (g: import('../../game/api').GameApi) => g.flag('vhCask') === 'law';
+const josh = npcs.find((n) => n.id === 'ver_josh');
+if (josh) josh.when = (g) => !lawed(g);
+const tail = KEEPERS.find((k) => k.id === 'ver_wat');
+if (josh && tail) {
+  npcs.push({ id: 'ver_josh_tail', name: 'Josh Teague', title: 'Pot boy, the Boatman’s Tail', look: josh.look, when: lawed,
+    schedule: [{ from: 0, to: 24, at: [tail.at[0], tail.at[2] + 2], face: tail.face, anim: 'idle', y: tail.at[1] }],
+    barks: ['Mind the step.', 'Wat says I wash glasses like a man defusing them.'] });
+  dialogue.ver_josh_tail = {
+    start: () => 'hello',
+    nodes: {
+      hello: {
+        text: 'You told the Collector. I know. I’d probably have done the same, in your boots. I’d still rather you hadn’t.',
+        options: [{ text: 'How is your mother?', next: 'mother' }, { text: 'Good day, Josh.' }],
+      },
+      mother: { text: 'On the draught still. The fine comes out of it, a mark a week till next summer. Wat pays less than Clemency and pours more, so it comes out about even.', options: [{ text: 'Good day, Josh.' }] },
+    },
+  };
+}
 const shops: Record<string, ShopDef> = Object.fromEntries(KEEPERS.filter((k) => k.stock.length).map((k) => [k.id, { id: k.id, name: k.shop, owner: k.id, stock: k.stock, buyRate: () => 0.3, footer: () => 'Verandah prices.' } as ShopDef]));
 
 export const VERANDAH_STAFF: RegionContent = { id: 'verandahStaff', items, npcs, dialogue, shops };

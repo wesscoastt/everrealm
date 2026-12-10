@@ -178,7 +178,10 @@ const quests: Record<string, QuestDef> = {
 
 const bramNodes: Record<string, DNode> = {
   alf1: {
-    text: 'Alf, my brother. Through the ice off the west horn, two winters back, harpoon in his hand. There\'s a wight walks that shore now with iron in its fist. I can\'t go up there. You could.',
+    // The bell (sickle.ts) settles the drowned, but not Alf: Bram says why, so the wight on the horn doesn't contradict it
+    text: (g) => (at(g, 'sickleBell') === 'done'
+      ? 'Alf, my brother. Through the ice off the west horn, two winters back, harpoon in his hand. The bell’s quiet now and the rest of the drowned stayed down. Not him. There’s a wight walks that shore with iron in its fist. Alf never could leave a thing where it lay. I can’t go up there. You could.'
+      : 'Alf, my brother. Through the ice off the west horn, two winters back, harpoon in his hand. There\'s a wight walks that shore now with iron in its fist. I can\'t go up there. You could.'),
     options: [
       { text: 'I\'ll go.', effect: (g) => g.setStage(ALF, 'find') },
       { text: 'Not now, Bram.' },

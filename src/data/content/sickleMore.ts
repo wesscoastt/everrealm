@@ -66,6 +66,7 @@ const annisNodes: Record<string, DNode> = {
       if (f === 'taken') return 'The try-works smoked all winter. The Grice boy\'s well. That\'s what it was for.';
       return 'Nothing to say to you.';
     },
+    options: [{ text: 'Good day, Annis.', effect: (g) => g.setFlag('skCalfAfter', 1) }],
   },
 };
 
@@ -164,7 +165,8 @@ export const SICKLE_MORE: RegionContent = {
       return s === 'hole' || s === 'look' || s === 'annis' ? 'ecWait' : undefined;
     }, elsieNodes);
     addOption(D, 'elsie_fenwick', 'hello', { text: 'You keep looking out at the bay. What is it?', cond: (g) => !at(g, CALF), next: 'ec1' });
-    hook(D, 'annis', (g) => (at(g, CALF) === 'annis' ? 'ac1' : undefined), annisNodes);
+    // Annis looks back on the calf once, after the Derby has come round (a winter on): then her other business comes first again
+    hook(D, 'annis', (g) => (at(g, CALF) === 'annis' ? 'ac1' : at(g, CALF) === 'done' && at(g, DERBY) === 'done' && !g.flag('skCalfAfter') ? 'acAfter' : undefined), annisNodes);
     hook(D, 'robin_grice', (g) => {
       const s = at(g, DERBY);
       if (s === 'fish') return 'rdWait';

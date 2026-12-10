@@ -190,7 +190,7 @@ export const CR_ROAD: RegionContent = {
     { id: 'lamp_oil', name: 'Lamp oil', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'gel', a: '#d8b860' }, desc: 'A pint in a stoppered tin. Aud Merrow buys it herself.' },
     { id: 'tower_book', name: 'The tower\'s toll book', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bread', a: '#8a6a3a' }, desc: 'Forty years old. The last entry is ruled off: "Road paved. Tolls to the gates. Tower closed."' },
     { id: 'post_letter', name: 'Charter Post letter', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'Damp, muddy, and addressed. Hetty Brannock sorts the Post at the Waystation.' },
-    { id: 'strake_letter', name: 'Letter for E. Strake', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'For Hulda Strake, South Gate, Ansbury. Readdressed twice, in two different hands.' },
+    { id: 'strake_letter', name: 'Letter for H. Strake', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'For Hulda Strake, South Gate, Ansbury. Readdressed twice, in two different hands.' },
   ],
   readables: {
     watCamp: {

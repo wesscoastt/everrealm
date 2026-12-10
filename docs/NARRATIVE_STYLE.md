@@ -34,6 +34,39 @@ The owner's standing rule is no AI tropes: it should read as authentic. So these
 
 Every line has to make sense where it is: who says it, why they say it, and what the player does next.
 
+
+## Side quests: their own stories
+
+The owner, 2026-12-10: "sidequests in the game need to be on the level a some witcher 3 storylines how they feel
+like their own engaging story and can be long or short it depends." The model is the best of The Witcher 3's
+side quests, in our own world and our own words. A side quest is a story that happens to have a quest in it, not a
+job with a story painted on. Every side quest is held to this, new or old:
+
+1. **It turns.** It starts as something ordinary (a missing goat, an unpaid debt, a noise in a cellar) and becomes
+   something else once you look: the goat was sold to pay a debt nobody admits to, and the debt is why a marriage
+   is ending. The first ask is never the whole story.
+2. **Everyone wants something, the giver included.** The person who asks for help usually has a part in the
+   trouble, and hides it, plays it down, or doesn't see it. Nobody is only a quest dispenser.
+3. **You find things out.** By looking, reading, asking the right person and noticing what doesn't fit, not by
+   being told the answer at the start. Clues are in the world: a letter, a footprint, a lie that two people tell
+   differently.
+4. **It belongs where it is.** It couldn't happen anywhere else: it uses the place's trade, history, ground, faith
+   and people. The Shelvers' quest is about the Lot and the Lamp, a Reedwater quest is about reed and water.
+5. **Choices without a right answer, and they land.** At least one decision between reasonable people, with a cost
+   either way (rule 7 above). What you chose shows later: a line in another quest, a changed house, a person who
+   is gone or still there, a letter weeks on. Sometimes the cost lands out of sight and you only hear of it.
+6. **The length is the story's.** Some are ten minutes with one sharp turn; some run five or six parts across a
+   region, picked up and left again over days. Nothing is padded: no "bring ten" unless the ten matter to the
+   story, no walking back and forth for its own sake.
+7. **The last beat is human.** The reward is plain and fair, but the quest ends on a person: what they say, what
+   they do now, what they can't say. Not on a loot window.
+8. **Variety in what you do.** Tracking, talking someone down, a hunt prepared for, a trial, a heist, a play, a
+   search in the dark, a race, a deal; and combat when the story comes to blows, not as the default verb.
+9. **Not all grim.** Some are funny, some are kind, some are strange. A region needs all three.
+10. **The world remembers.** People from one side quest turn up in others, and the place changes with what you did.
+
+Grade on review: **A**, already at the bar; **B**, good bones but missing a turn, a choice that lands, or a human last
+beat; **C**, an errand with a story painted on, to rewrite or fold into a bigger story with others like it.
 ## Names
 
 Every name in the game, items included, has to be its own and not the kind AI writing reaches for. No made-up compounds like Stormreach, Ironhold or Shadowfall, and no Elara, Kael, Lyra or Thorne. Follow the vale instead: surnames from trades and places (Tolley, Garrow, Pargeter, Ashby) and places named for what's there (Gullmouth, the Spill, Sallow Pit, the Low Water). Renamed to fit: the Great Starfall is the Kettle, Cinderhorn and its pit are Old Clinker and Clinker Bottom (clinker is the smelter's slag), the Tidewright and its sands are Blind Jenny and Jenny's Strand, and the Ashcaller calling is the Kindler (its code id stays `ashcaller`). Ebba Thorne at Kingsbarrow is Ebba Platt. The Gravecaller keeps its name by the owner's choice (2026-10-29): it reads as the fantasy calling it is, and the alternatives either read badly (Sexton) or said less.

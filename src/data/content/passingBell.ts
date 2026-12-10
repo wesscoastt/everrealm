@@ -141,7 +141,7 @@ const constable: DialogueTree = {
     idle: { text: 'Constable of the Tor. If it\'s sheep, see the reeve. If it\'s anything else, see me, and I hope it\'s sheep.' },
     c1: { speaker: 'narrator', text: 'He looks at the ring for a long time, and then at the page in his book where he wrote "accident" in March.', next: 'c2' },
     c2: { text: 'Where did you get this? No. Don\'t tell me. I\'ll say it was handed in.', next: 'c3' },
-    c3: { text: 'Joby Treen swore Hal was at the Tor that night. Joby owes Hal eleven pounds. I\'ll have Joby in, and I\'ll have Hal off the Ansbury coach on Thursday. I should have done it in March.', effect: (g) => { g.take('bell_ring', 1); g.setStage(PRICE, 'back'); } },
+    c3: { text: 'Crispin Vellan swore Hal was at the Tor that night. Crispin owes Hal eleven marks. I\'ll have Crispin in, and I\'ll have Hal off the Ansbury coach on Thursday. I should have done it in March.', effect: (g) => { g.take('bell_ring', 1); g.setStage(PRICE, 'back'); } },
   },
 };
 

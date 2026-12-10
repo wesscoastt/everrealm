@@ -160,7 +160,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'joan') return 'Andreu Sabater, an Assembly customs clerk, is in the cell on Gallows Key. Merrick took her off a prize three months ago, and nobody in Callis has paid her ransom. Merrick wants two hundred marks.';
       return 'Andreu Sabater went home to Callis. She says the customs house owes me a favour, and that she\'ll be the one to decide when.';
     },
-    objectives: (_g, s) => (s === 'joan' ? [{ text: 'Get Andreu Sabater out of the cell', marker: 'hob_merrick' }] : []),
+    objectives: (g, s) => (s === 'joan' ? [{ text: 'Get Andreu Sabater out of the cell', marker: end(g) === 'table' ? 'joan_sabater' : 'hob_merrick' }] : []),
     marks: (_g, s): Marks => (s === undefined ? { joan_sabater: '!' } : {}),
     walk: { cast: ['joan_sabater', 'hob_merrick'] },
   },
@@ -305,8 +305,20 @@ const dinahNodes: Record<string, DNode> = {
 };
 
 const joan: DialogueTree = {
-  start: () => 'hello',
+  // With Merrick gone before the Table, his crews have scattered and nobody is left to bargain with: you break the lock yourself
+  start: (g) => (end(g) === 'table' ? 'gone' : 'hello'),
   nodes: {
+    gone: {
+      text: 'They went in the night, all of them, and took the keys. Nobody thought to open this door on the way out. There’s an iron bar by the fire they used for the pots. The lock is older than I am.',
+      options: [
+        { text: 'Stand back from the door.', next: 'goneOpen' },
+        { text: 'Hold on. I’ll be back.', cond: (g) => !at(g, CLERK), effect: (g) => g.setStage(CLERK, 'joan') },
+      ],
+    },
+    goneOpen: {
+      text: 'Three months, and it took four blows. I counted. I’m going home to tell the customs house what a clerk costs, and what it cost them not to pay it.',
+      options: [{ text: 'Go home, Andreu.', effect: (g) => { if (!at(g, CLERK)) g.setStage(CLERK, 'joan'); g.setStage(CLERK, 'done'); } }],
+    },
     hello: {
       text: 'Andreu Sabater, Assembly customs, Callis. Three months in here. Merrick says two hundred marks. The customs house says it has no line in its books for clerks taken by pirates.',
       options: [{ text: 'I\'ll talk to Merrick.', cond: (g) => !at(g, CLERK), effect: (g) => g.setStage(CLERK, 'joan') }, { text: 'Hold on.' }],
