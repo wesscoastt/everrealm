@@ -1,4 +1,5 @@
-import { HAIR_STYLES } from '../data/hairStyles';
+import { hairChoices } from '../data/hairStyles';
+import type { Race } from '../data/peoples';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
 import { HELP } from '../data/help';
 import { Input } from '../systems/Input';
@@ -369,7 +370,7 @@ export interface UiCtx {
   gearDyes(): Record<DyeSlot, { main?: string; trim?: string }>;
   /** The wardrobe in the world (owner 2026-11-12: "add a way to equip and unequip outfits in game"): costumes, hats, saved outfits. */
   wardrobe(): {
-    costumes: { id: string; name: string }[]; costume: string | null; hats: { id: string; name: string }[]; hat: string; hairStyle: number;
+    costumes: { id: string; name: string }[]; costume: string | null; hats: { id: string; name: string }[]; hat: string; hairStyle: number; race?: Race;
     /** The five outfits (null: empty), and the one being worn, which keeps what's changed. */
     outfits: ({ name: string } | null)[]; tab: number | null;
     /** Each outfit slot: what's worn, the outfit's piece there (null: empty, the gear shows), hidden, and the looks collected (data/looks.ts). */
@@ -2259,7 +2260,7 @@ export class Hud {
     if (w.costumes.length) box.append(chips('Costume', [{ id: '', name: 'None' }, ...w.costumes], w.costume ?? '', (id) => this.ctx.wearCostume(id || null)));
     else box.append(el('p', 'of-none', 'No costumes yet: the festival stalls, the store, the puzzles and the road all have them.'));
     box.append(chips('Hat', w.hats, w.hat, (id) => this.ctx.wearHat(id)));
-    box.append(chips('Hair', HAIR_STYLES.map((name, i) => ({ id: String(i), name })), String(w.hairStyle), (id) => this.ctx.restyleHair(Number(id))));
+    box.append(chips('Hair', hairChoices(w.race).map(([name, i]) => ({ id: String(i), name })), String(w.hairStyle), (id) => this.ctx.restyleHair(Number(id))));
     box.append(this.looksPart(w));
     return box;
   }

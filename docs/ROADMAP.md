@@ -38,6 +38,8 @@ open-world endgame.**
    already lost Wenna or Tam gets them back.
 3. **The race system** (OWED 4ω): a second body in the creator and the doll, armour that fits it, first-person
    hands, built once for every race to come. Elves first. Name change and race change tokens in the store.
+   Done so far: the elf body, face and hair, the creator's race choice (open with Serra), the looking glass in
+   their colours, armour that fits, and their hands in first person. Next: the tokens.
 4. **Serra's two other cities** (OWED 4y): the white city on the Shelves in the Greek manner (the temple on the top
    step, the theatre cut into the slope, the agora and its stoa, a festival of plays you can heckle), and the city
    in the Roman manner in the warm south (forum and basilica, the aqueduct, baths, an arena you can fight in, a

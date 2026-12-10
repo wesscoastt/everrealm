@@ -1,6 +1,7 @@
 import type { Appearance } from '../entities/humanoid';
-import { HAIR_STYLES } from '../data/hairStyles';
+import { hairChoices } from '../data/hairStyles';
 import { AGES, BROWS, EYE_SHAPES, FACIAL, OPT } from '../data/lookOptions';
+import { RACES, raceOf } from '../data/peoples';
 
 // The looking glass (owner 2026-12-04: "let players change it in game with a cosmetic person like a special mirror",
 // rather than selling an appearance change in the store). Someone in each big town keeps a tall glass; stand in
@@ -67,7 +68,9 @@ export class LookingGlass {
     el.querySelectorAll<HTMLElement>('[data-lt]').forEach((b) => b.classList.toggle('sel', b.dataset.lt === this.tab));
     const pane = el.querySelector<HTMLElement>('.lg-pane')!;
     const L = this.ctx.look();
-    const sw = (k: keyof typeof OPT, cur: string | null | undefined) => `<div class="swatches">${OPT[k].map((v) => `<button class="sw ${(cur ?? 'none') === v ? 'sel' : ''}" style="background:${v === 'none' ? 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)' : v}" data-k="${k}" data-v="${v}" title="${v === 'none' ? 'None' : ''}"></button>`).join('')}</div>`;
+    // (an elf's skin, hair and eyes come from the elves' own colours, data/peoples.ts)
+    const own = raceOf(L) === 'elf' ? ({ skin: RACES.elf.skins, hair: RACES.elf.hairs, eyes: RACES.elf.eyes } as Partial<Record<keyof typeof OPT, string[]>>) : {};
+    const sw = (k: keyof typeof OPT, cur: string | null | undefined) => `<div class="swatches">${(own[k] ?? OPT[k]).map((v) => `<button class="sw ${(cur ?? 'none') === v ? 'sel' : ''}" style="background:${v === 'none' ? 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)' : v}" data-k="${k}" data-v="${v}" title="${v === 'none' ? 'None' : ''}"></button>`).join('')}</div>`;
     const chips = (attr: string, items: [string, unknown][], cur: unknown) => `<div class="chips">${items.map(([t, v], i) => `<button class="chip ${cur === v ? 'sel' : ''}" data-${attr}="${i}">${esc(t)}</button>`).join('')}</div>`;
     const slider = (k: 'build' | 'height', label: string, min: number, max: number, lo: string, hi: string) => `<label>${label}</label><div class="slide"><small>${lo}</small><input type="range" min="${min}" max="${max}" step="0.01" value="${L[k] ?? 1}" data-s="${k}"><small>${hi}</small></div>`;
     if (this.tab === 'body') {
@@ -76,7 +79,7 @@ export class LookingGlass {
         ${slider('build', 'BUILD', 0.86, 1.16, 'Slight', 'Broad')}${slider('height', 'HEIGHT', 0.9, 1.08, 'Short', 'Tall')}
         <label>AGE</label>${chips('age', AGES, L.age)}`;
     } else if (this.tab === 'face') {
-      pane.innerHTML = `<label>EYES</label>${sw('eyes', L.eyes)}
+      pane.innerHTML = `<label>EYES</label>${sw('eyes', L.eyes)}${raceOf(L) === 'elf' ? `<label>SHIP-MARKS</label><div class="swatches">${['none', ...RACES.elf.marks!].map((v) => `<button class="sw ${(L.marks ?? 'none') === v ? 'sel' : ''}" style="background:${v === 'none' ? 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)' : v}" data-k="marks" data-v="${v}"></button>`).join('')}</div>` : ''}
         <label>EYE SHAPE</label>${chips('eyesh', EYE_SHAPES.map((t, i) => [t, i]), L.eyeShape ?? 0)}
         <label>BROWS</label>${chips('brows', BROWS.map((t, i) => [t, i]), L.brows ?? 0)}
         <label>LIPS</label>${sw('lips', L.lips)}
@@ -85,7 +88,7 @@ export class LookingGlass {
         <label>EARRING</label>${sw('earring', L.earring)}
         <label>CHOKER</label>${sw('choker', L.choker)}`;
     } else {
-      pane.innerHTML = `<label>STYLE</label>${chips('hs', HAIR_STYLES.map((t, i) => [t, i]), L.hairStyle)}<label>COLOUR</label>${sw('hair', L.hair)}${L.hairStyle === 13 ? `<label>ROOTS</label>${sw('hairRoots', L.hairRoots ?? '#7fe05a')}` : ''}
+      pane.innerHTML = `<label>STYLE</label>${chips('hs', hairChoices(L.race), L.hairStyle)}<label>COLOUR</label>${sw('hair', L.hair)}${L.hairStyle === 13 ? `<label>ROOTS</label>${sw('hairRoots', L.hairRoots ?? '#7fe05a')}` : ''}
         <label>FACIAL HAIR</label>${chips('facial', FACIAL.map((t, i) => [t, i]), L.facial ?? (L.beard ? 1 : 0))}
         ${L.hat && L.hat !== 'none' ? '<p class="lg-note">Your hat is on. Take it off under Outfits in your pack to see all of your hair.</p>' : ''}`;
     }

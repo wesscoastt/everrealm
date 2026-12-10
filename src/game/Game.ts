@@ -2494,7 +2494,7 @@ export class Game implements GameApi {
     const cloak = { has: !!L.cape, hidden: !!f.hideCape, design: L.capeDesign ?? null, designs };
     const tab = typeof f.outfitTab === 'number' && saved[f.outfitTab] ? f.outfitTab : null;
     return {
-      costumes, costume: L.costume ?? null, hats, hat: String(L.hat ?? 'none'), hairStyle: L.hairStyle ?? 0, looks, cloak,
+      costumes, costume: L.costume ?? null, hats, hat: String(L.hat ?? 'none'), hairStyle: L.hairStyle ?? 0, race: L.race, looks, cloak,
       gearShown: !!f.outfitOff, matchChest: !!f.matchChest, tab, outfits: [0, 1, 2, 3, 4].map((i) => (saved[i] ? { name: saved[i]!.name } : null)),
     };
   }

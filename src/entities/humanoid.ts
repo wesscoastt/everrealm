@@ -118,6 +118,11 @@ export interface Appearance {
   petDress?: { name?: string; collar?: string; neck?: string; head?: string; back?: string; neckCol?: string; headCol?: string; backCol?: string; low?: boolean } | null;
   /** Body shape: the broader-shouldered frame, or the narrower one with a fuller chest and hips. */
   frame?: 'm' | 'f';
+  /** The race (data/races.ts): an elf is taller and longer in the leg, long-eared, high in the cheek, with eyes that
+   *  catch the light. None is human. */
+  race?: 'human' | 'elf';
+  /** An elf's ship-marks: fine lines at the temples, in this colour, or none. */
+  marks?: string | null;
   /** 0 none, 1 full beard, 2 stubble, 3 moustache, 4 goatee, 5 chinstrap, 6 long beard, 7 mutton chops, 8 forked beard. Old saves use `beard`. */
   facial?: number;
   /** 0 straight, 1 heavy, 2 arched, 3 fine. */
@@ -341,11 +346,33 @@ function shade(hex: string, f: number): string {
  *  browser had no more to give). */
 const FACES = new Map<string, THREE.CanvasTexture>();
 function faceTexture(a: Appearance): THREE.CanvasTexture {
-  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0].join('|');
+  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0, a.race ?? '', a.marks ?? ''].join('|');
   const had = FACES.get(key);
   if (had) return had;
   const t = paintFace(a);
   FACES.set(key, t);
+  return t;
+}
+/** An elf's eyes catch the light: the irises alone, for the face's emissive map, so they show in the dark. */
+const GLOWS = new Map<string, THREE.CanvasTexture>();
+function eyeGlowTexture(a: Appearance): THREE.CanvasTexture {
+  const es = a.eyeShape ?? 0, key = `${a.eyes}|${es}`;
+  const had = GLOWS.get(key);
+  if (had) return had;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64);
+  const top = es === 1 ? 24 : es === 2 ? 26 : 25, ih = es === 1 ? 7 : es === 2 ? 4 : 6;
+  for (const cx of [19, 45]) {
+    x.fillStyle = shade(a.eyes, 1.15); x.fillRect(cx - 2, top + 1, 5, ih - 1);
+    x.fillStyle = '#000'; x.fillRect(cx - 1, top + 1, 3, es === 2 ? 2 : 3);
+    x.fillStyle = '#fff'; x.fillRect(cx + 1, top + 1, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  GLOWS.set(key, t);
   return t;
 }
 function paintFace(a: Appearance): THREE.CanvasTexture {
@@ -362,6 +389,14 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
   // Cheeks
   x.fillStyle = fem ? 'rgba(214,96,96,0.22)' : 'rgba(200,100,90,0.13)';
   x.fillRect(9, 36, 9, 5); x.fillRect(46, 36, 9, 5);
+  const elf = a.race === 'elf';
+  if (elf) {
+    // High cheekbones: lit along the top, a hollow under them running in toward the mouth
+    for (const [cx, d] of [[12, 1], [52, -1]] as const) {
+      px(shade(a.skin, 1.07), cx - 4, 32, 9, 2);
+      for (let k = 0; k < 6; k++) px(shade(a.skin, 0.88), cx + d * k - (d < 0 ? 1 : 0), 37 + Math.floor(k / 2), 2, 1);
+    }
+  }
   // Brows, in four shapes
   const brow = a.browColor ?? (age > 0.6 ? '#cfcac0' : shade(a.hair, 0.78));
   switch (a.brows ?? 0) {
@@ -384,6 +419,8 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
     px(shade(a.eyes, 0.6), cx - 2, top, 5, 1);
     px('#120c08', cx - 1, top + 1, 3, es === 2 ? 2 : 3);
     px('#ffffff', cx + 1, top + 1, 1, 1);
+    // an elf's eyes: a pale ring round the iris, and a second catch of light low on the other side
+    if (elf) { px(shade(a.eyes, 1.35), cx - 2, top + ih - 1, 5, 1); px('#ffffff', cx - 2, top + ih - 2, 1, 1); }
     px(shade(a.skin, 0.55), cx - 5, top - 1, 10, 1); px(shade(a.skin, 0.55), cx - 6, top, 1, 1);
     // hooded: the lid comes down over the top of the eye
     if (es === 3) { px(shade(a.skin, 0.9), cx - 5, 24, 10, 2); px(shade(a.skin, 0.62), cx - 5, 26, 10, 1); }
@@ -419,6 +456,12 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
   const fh = facialOf(a), hc = shade(a.hair, 0.9);
   if (fh === 2) { x.fillStyle = 'rgba(40,28,20,0.3)'; x.fillRect(6, 43, 52, 21); x.fillRect(22, 41, 20, 3); }
   if (fh === 1 || fh === 6 || fh === 8 || fh === 5 || fh === 7) { px(hc, 4, 52, 56, 12); }
+  // An elf's ship-marks: three fine lines at each temple, from beside the brow back toward the ear, the middle longest
+  if (elf && a.marks) for (const d of [1, -1]) {
+    const ox = d > 0 ? 1 : 62;
+    for (const [y, n] of [[16, 3], [19, 5], [22, 3]] as const) for (let k = 0; k < n; k++) px(a.marks, ox + d * k, y + Math.floor(k / 2), 1, 1);
+    px(a.marks, d > 0 ? 6 : 57, 18, 1, 1);
+  }
   const t = new THREE.CanvasTexture(c);
   t.magFilter = THREE.NearestFilter;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -1110,7 +1153,9 @@ export class Humanoid {
     // A costume goes on over the clothes and armour; the figure is built from what shows
     this.look = look = wearing(look);
     const build = look.build ?? 1;
-    const s = (look.height ?? 1) * FIGURE;
+    // An elf stands a little taller, most of it in the leg (still under a two-high door at the tallest)
+    const elf = look.race === 'elf', legK = elf ? 1.06 : 1;
+    const s = (look.height ?? 1) * FIGURE * (elf ? 1.03 : 1);
     this.root.add(this.body);
     this.body.scale.setScalar(s);
 
@@ -1128,7 +1173,7 @@ export class Humanoid {
     const top = look.top ?? 0, legs = look.legs ?? 0, shoes = look.shoes ?? 0;
     const shirt = look.shirt ?? shade(look.trim, 0.9), hose = look.hose ?? shade(look.trousers, 0.8), belt = look.belt ?? '#3b2618';
     const long = top === 2 || top === 5; // robe and gown reach the shins
-    this.hips.position.y = 0.86;
+    this.hips.position.y = 0.04 + 0.82 * legK;
     this.body.add(this.hips);
     // (up under the belt, so there's never daylight between the trousers and the shirt)
     part(this.hips, rbox((fem ? 0.54 : 0.5) * build, 0.36, 0.3, 0.05), look.trousers, 0, 0.07, 0);
@@ -1138,6 +1183,7 @@ export class Humanoid {
     const net = look.fishnet ? fishnet(look.fishnet) : null;
     for (const [leg, shin, side] of [[this.legL, this.shinL, 1], [this.legR, this.shinR, -1]] as const) {
       leg.position.set(0.13 * side * build, -0.04, 0);
+      leg.scale.y = legK;
       this.hips.add(leg);
       const thigh = legs === 3 ? 0.26 : 0.22;
       part(leg, rbox(thigh, 0.42, thigh + 0.02, 0.05), legs === 2 ? hose : legs === 4 ? bare : look.trousers, 0, -0.2, 0);
@@ -1245,7 +1291,7 @@ export class Humanoid {
     this.head.position.set(0, 0.76, 0);
     this.torso.add(this.head);
     part(this.head, rbox(0.14, 0.08, 0.14, 0.03), look.skin, 0, 0.02, 0);
-    const faceMat = new THREE.MeshLambertMaterial({ map: faceTexture(look) });
+    const faceMat = new THREE.MeshLambertMaterial({ map: faceTexture(look), ...(elf ? { emissiveMap: eyeGlowTexture(look), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1.3 } : {}) });
     const skinMat = lam(look.skin);
     const headGeo = rbox(0.44, 0.46, 0.42, 0.07);
     const headMesh = new THREE.Mesh(headGeo, skinMat);
@@ -1275,7 +1321,24 @@ export class Humanoid {
       for (let i = 0; i < 4; i++) part(this.torso, rbox(chestW * (0.76 - i * 0.07), 0.04, 0.02, 0.01), bone, 0, 0.64 - i * 0.1, 0.182);
     }
     // Ears, and an earring
-    for (const side of [1, -1]) part(this.head, rbox(0.06, 0.12, 0.08, 0.02), look.skin, side * 0.23, 0.27, 0);
+    if (!elf) for (const side of [1, -1]) part(this.head, rbox(0.06, 0.12, 0.08, 0.02), look.skin, side * 0.23, 0.27, 0);
+    else {
+      // An elf's: long, swept up and back to a point past the crown's height, the inside a shade darker;
+      // under a helm or a close hood only the root shows
+      const hid = !!look.helm || ['hood', 'coif', 'cowl', 'sealhood', 'sabrehood', 'sheet', 'sack', 'skull', 'turnip', 'pumpkin'].includes(look.hat ?? 'none');
+      for (const side of [1, -1]) {
+        part(this.head, rbox(0.055, 0.13, 0.09, 0.02), look.skin, side * 0.232, 0.26, -0.005);
+        if (hid) continue;
+        const ear = new THREE.Group();
+        ear.position.set(side * 0.24, 0.29, -0.03);
+        ear.rotation.set(-0.95, 0, -side * 0.6);
+        this.head.add(ear);
+        part(ear, rbox(0.045, 0.17, 0.085, 0.02), look.skin, 0, 0.08, 0);
+        part(ear, rbox(0.035, 0.1, 0.055, 0.015), look.skin, 0, 0.19, -0.005);
+        part(ear, rbox(0.022, 0.06, 0.03, 0.008), look.skin, 0, 0.26, -0.01);
+        part(ear, rbox(0.012, 0.14, 0.045, 0.006), shade(look.skin, 0.8), side * 0.018, 0.09, 0.012);
+      }
+    }
     if (look.earring) part(this.head, rbox(0.03, 0.06, 0.03, 0.01), look.earring, 0.25, 0.18, 0.01);
     if (look.choker) {
       // close round the neck, under the jaw, with a small drop at the front
@@ -2147,6 +2210,7 @@ export class Humanoid {
       case 8: for (const [x, y] of [[-0.14, 0.49], [0.0, 0.5], [0.14, 0.49]]) p(0.12, 0.1, 0.08, x, y, 0.21, 1.04, 0.04); break;
       case 10: fringe([[0.04, 0.32, 0.06]]); p(0.13, 0.15, 0.05, 0.14, 0.45, Z, 1.04, 0.015); break;
       case 12: fringe([[-0.16, 0.12, 0.12], [-0.03, 0.12, 0.09], [0.1, 0.12, 0.13], [0.2, 0.06, 0.08]]); break;
+      case 16: case 17: p(0.4, 0.05, 0.1, 0, 0.555, 0.17, 1.1, 0.015); break; // swept straight back off the brow
       default: if (!shaved) p(0.42, 0.035, 0.04, 0, 0.51, 0.222, 1, 0.01);
     }
     // What hangs down, by style
@@ -2233,6 +2297,15 @@ export class Humanoid {
         band(h, 0.2, 0.06, 0.12);
         break;
       }
+      case 16: // the ship braid: one long braid from the crown down the back, bound in silver three times
+        for (let k = 0; k < 9; k++) p(0.1, 0.1, 0.1, k % 2 ? 0.014 : -0.014, 0.4 - k * 0.095, -0.25 - Math.min(k, 3) * 0.012, k % 2 ? 0.92 : 1.03, 0.03);
+        for (const y of [0.35, 0.07, -0.21]) part(this.head, rbox(0.115, 0.035, 0.115, 0.012), '#d8dce4', 0, y, -0.285);
+        p(0.06, 0.09, 0.06, 0, -0.47, -0.29, 0.88, 0.02);
+        break;
+      case 17: // the crest: swept up off the brow into a ridge, front to back, then straight down to the shoulder blades
+        [[0.15, 0.08], [0.05, 0.14], [-0.06, 0.17], [-0.17, 0.12]].forEach(([z, ht], i) => p(0.17 - i * 0.012, ht, 0.12, 0, 0.6 + ht / 2, z, i % 2 ? 0.96 : 1.08, 0.03));
+        locks(-0.22, 0.22, 0.5, -0.14, -0.225, 0.1, 0.92, 0.06);
+        break;
       case 15: // curls to the shoulders, all round (Walter White's)
         p(0.56, 0.16, 0.54, 0, 0.57, -0.02, 1.02, 0.06);
         for (const [cx, cy, cz] of [[-0.27, 0.42, 0.04], [0.27, 0.42, 0.04], [-0.28, 0.27, -0.02], [0.28, 0.27, -0.02], [-0.27, 0.12, -0.06], [0.27, 0.12, -0.06], [-0.18, 0.42, -0.24], [0.18, 0.42, -0.24], [0, 0.4, -0.27], [-0.2, 0.22, -0.25], [0.2, 0.22, -0.25], [0, 0.18, -0.27], [-0.12, 0.05, -0.25], [0.12, 0.05, -0.25]]) p(0.15, 0.15, 0.15, cx, cy, cz, (cx + cy) % 0.2 > 0.1 ? 1.06 : 0.94, 0.06);

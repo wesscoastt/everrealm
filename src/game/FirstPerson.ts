@@ -268,6 +268,10 @@ export class FirstPerson {
       h.closed.add(...parts.closed.children);
       h.open.add(...parts.open.children);
       h.open.visible = false;
+      // an elf's: a slimmer forearm, the hand narrower and longer in the finger (data/peoples.ts)
+      const elf = s.look.race === 'elf';
+      parts.arm.scale.set(elf ? 0.88 : 1, 1, elf ? 0.88 : 1);
+      for (const g of [h.closed, h.open]) g.scale.set(elf ? 0.92 : 1, elf ? 1.07 : 1, elf ? 0.92 : 1);
       // the glow in the palm, and (the left) a ward's disc of light in front of it
       const core = new THREE.Mesh(GLOW_CORE, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
       const halo = new THREE.Mesh(GLOW_HALO, new THREE.MeshBasicMaterial({ color: '#ffd080', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
