@@ -35,7 +35,7 @@ open-world endgame.**
    the corrupted key, and a group play-through (two players, loud, by boat and the quiet way), which
    also made room creatures and boss adds shared between members in every group dungeon. Finished.
 2. **Act VI without a companion's death** (OWED 4l): the Old Tower rewritten to the owner's rule, and anyone who
-   already lost Wenna or Tam gets them back.
+   already lost Wenna or Tam gets them back. Finished.
 3. **The race system** (OWED 4ω): a second body in the creator and the doll, armour that fits it, first-person
    hands, built once for every race to come. Elves first. Name change and race change tokens in the store.
    Done so far: the elf body, face and hair, the creator's race choice (open with Serra), the looking glass in
@@ -45,6 +45,7 @@ open-world endgame.**
    step, the theatre cut into the slope, the agora and its stoa, a festival of plays you can heckle), and the city
    in the Roman manner in the warm south (forum and basilica, the aqueduct, baths, an arena you can fight in, a
    grid of straight streets, villas outside the walls). Each with its own people and quests.
+   Done so far: Ostra's ground (five terraces and the harbour), the Lamp Stair and the temple of the Lamp.
 5. **Serra filled in** (OWED 4z): open-world events, minigames, side quests that start in the open, and hand-placed
    finds in every region, between every place. Walking across Serra should pay.
 6. **Serra's story, Acts VII to IX** (docs/STORY_PLAN.md): the Landfall at Stair, the Long Quiet coming down, the

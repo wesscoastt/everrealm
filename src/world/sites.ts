@@ -19,6 +19,7 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
+import { HARBOUR as OSTRA_HARBOUR, inBasin, moleAt, OSTRA, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, stepAt, stepEast, STEPS } from './ostra';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1344,6 +1345,8 @@ function* planBody(): Generator<string, Plan> {
       // Ambry follows its Hill: nothing levelled wholesale, only its squares cut as terraces (docs/AMBRY.md)
       { id: 'ambry', name: 'Ambry', x: AX, z: AZ, r0: 0, r1: 0, build: (st) => buildAmbry(st) },
       // The Corvo Job (data/dungeons.ts gd-corvo): the counting house's strongrooms, deep under the Hill
+      // Ostra, the white city on the Shelves (docs/SERRA_CITIES.md): its terraces are its own ground (world/ostra.ts)
+      { id: 'ostra', name: 'Ostra', x: OSTRA.x, z: OSTRA.z, r0: 0, r1: 0, build: (st) => buildOstra(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
   }
@@ -4393,6 +4396,122 @@ function* planBody(): Generator<string, Plan> {
       { t: 'cart', x: PX + 6, y: fy(PX + 6, AZ - 26), z: AZ - 25.5, ry: 0.4 },
       { t: 'sign', x: PX + 3.5, y: fy(PX + 3, AZ - 24), z: AZ - 23.5, ry: 0, text: 'The Sallow Gardens\nGreens for the city, carted in every morning before the first bell\nTenants only past the gate. Buy at the stall' },
     );
+  }
+
+  // ================================================================ Ostra (docs/SERRA_CITIES.md, world/ostra.ts)
+  /**
+   * Ostra, the white city on the Shelves: five terraces stepping down east to a harbour, walled in dressed white
+   * stone; the Lamp Stair straight up the middle from the quay to the top step; and on the top step the temple of
+   * the Lamp, facing east over the sea. (The agora, the theatre and the houses come next, in that order.)
+   */
+  function buildOstra(s: Site) {
+    s.r = 300;
+    rect(s, OSTRA_X0 - 4, OSTRA_Z0 - 4, 3070, OSTRA_Z1 + 4);
+    const SZ = OSTRA.z; // the stair's line
+    const top = STEPS.length - 1, T = STEPS[top].h;
+    const stairCell = (z: number) => Math.abs(z - SZ) <= 3;
+    // ---- The terrace walls: the face of every step dressed in ashlar where it drops to the step below, a low
+    // parapet along its edge with a gap every so often, and a sea wall where a step runs out to the water
+    for (let z = OSTRA_Z0; z <= OSTRA_Z1; z++) for (let x = OSTRA_X0; x <= 3066; x++) {
+      const i = stepAt(x, z);
+      if (i < 0 || inBasin(x, z) || moleAt(x, z)) continue;
+      const g = STEPS[i].h, ne = stepAt(x + 1, z);
+      const sea = ne < 0 || inBasin(x + 1, z);
+      if (!(ne < i || sea)) continue;
+      const foot = sea ? SEA - 3 : STEPS[ne].h;
+      for (let y = foot - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+      O.set(x, g - 1, z, B.Marble); // the coping
+      if (!stairCell(z) && i > 0) O.set(x, g, z, B.Marble); // a plain marble rail along the edge
+    }
+    // ---- The harbour: the quay paved in ashlar slabs round the basin, its edge walled down into the water; the mole
+    // a broad wall of white blocks with a light at its head
+    for (let z = OSTRA_Z0; z <= OSTRA_Z1; z++) for (let x = 2960; x <= 3070; x++) {
+      const mole = moleAt(x, z), quay = stepAt(x, z) === 0 && !inBasin(x, z);
+      if (!mole && !quay) continue;
+      const nearBasin = Math.hypot(x - OSTRA_HARBOUR.x, z - OSTRA_HARBOUR.z) < OSTRA_HARBOUR.r + 1.5;
+      for (let y = SEA - 4; y < SEA + 1; y++) O.set(x, y, z, nearBasin || mole ? B.Ashlar : B.Whitestone);
+      O.set(x, SEA + 1, z, mole ? ((x + z) % 3 ? B.Ashlar : B.Whitestone) : (x + z) % 5 === 0 ? B.Whitestone : B.Flagstone);
+      clearUp(x, z, SEA + 2, SEA + 14);
+    }
+    {
+      const a = 0.12, hx = OSTRA_HARBOUR.x + Math.cos(a) * (OSTRA_HARBOUR.r + 3), hz = OSTRA_HARBOUR.z + Math.sin(a) * (OSTRA_HARBOUR.r + 3);
+      for (let y = SEA + 2; y < SEA + 6; y++) O.set(Math.floor(hx), y, Math.floor(hz), B.Ashlar);
+      s.props.push({ t: 'lantern', x: Math.floor(hx) + 0.5, y: SEA + 6, z: Math.floor(hz) + 0.5, ry: 0 });
+      s.props.push({ t: 'glow', x: Math.floor(hx) + 0.5, y: SEA + 7, z: Math.floor(hz) + 0.5, r: 9, color: '#ffc070', lit: true } as PropDesc);
+      for (const [bx, bz, ry] of [[OSTRA_HARBOUR.x - 6, OSTRA_HARBOUR.z - 10, 0.4], [OSTRA_HARBOUR.x + 4, OSTRA_HARBOUR.z + 6, 2.1], [OSTRA_HARBOUR.x - 10, OSTRA_HARBOUR.z + 8, 1.2]] as const) s.props.push({ t: 'boat', x: bx, y: SEA - 0.55, z: bz, ry });
+    }
+    // ---- The Lamp Stair: seven blocks wide, straight up from the quay to the temple, a flight of six at every
+    // terrace edge (built out over the step below), white landings between, a balustrade along each flight and a
+    // lamp at the head of each one
+    const stairEast = 2996, stairWest = Math.floor(stepEast(top, SZ)) - 2;
+    const edges = STEPS.map((_, i) => Math.floor(stepEast(i, SZ)));
+    const lvl = (x: number) => {
+      for (let i = top; i >= 1; i--) {
+        const e = edges[i];
+        if (x <= e) return STEPS[i].h;
+        if (x <= e + 6) return STEPS[i].h - (x - e);
+      }
+      return STEPS[0].h;
+    };
+    for (let x = stairWest; x <= stairEast; x++) for (let z = SZ - 4; z <= SZ + 4; z++) {
+      const y = lvl(x), side = Math.abs(z - SZ) === 4, flight = lvl(x + 1) !== y || lvl(x - 1) !== y;
+      for (let yy = Math.min(heightAt(x, z), y) - 3; yy < y - 1; yy++) O.set(x, yy, z, B.Ashlar);
+      clearUp(x, z, y, Math.max(y, heightAt(x, z)) + 12);
+      if (side) { O.set(x, y - 1, z, B.Ashlar); if (flight || x % 4 === 0) O.set(x, y, z, B.Marble); continue; }
+      O.set(x, y - 1, z, flight ? B.Marble : (x + z) % 4 === 0 ? B.Ashlar : B.Flagstone);
+    }
+    for (let i = 1; i <= top; i++) for (const dz of [-4, 4]) {
+      const x = edges[i] - 1;
+      O.set(x, STEPS[i].h, SZ + dz, B.Ashlar); O.set(x, STEPS[i].h + 1, SZ + dz, B.Ashlar);
+      s.props.push({ t: 'lantern', x: x + 0.5, y: STEPS[i].h + 2, z: SZ + dz + 0.5, ry: 0 });
+    }
+    // ---- The temple of the Lamp on the top step: a precinct paved and walled, a platform of three steps, thirteen
+    // columns down each side and six across each end, the beams and a carved band over them, a tiled roof with a
+    // pediment at each end, and inside the walls of the cella the Lamp itself, burning in a bronze bowl
+    const PX0 = OSTRA_X0 + 6, PX1 = edges[top] - 2, PZ0 = SZ - 30, PZ1 = SZ + 30;
+    for (let z = PZ0; z <= PZ1; z++) for (let x = PX0; x <= PX1; x++) {
+      if (stepAt(x, z) !== top) continue;
+      const edge = z === PZ0 || z === PZ1 || x === PX0;
+      O.set(x, T - 1, z, (x + z) % 7 === 0 ? B.Whitestone : B.Ashlar);
+      clearUp(x, z, T, T + 26);
+      if (edge && !stairCell(z)) { O.set(x, T, z, B.Ashlar); if ((x + z) % 2 === 0) O.set(x, T + 1, z, B.Marble); }
+    }
+    const X0 = PX0 + 10, X1 = X0 + 36, Z0 = SZ - 10, Z1 = SZ + 10; // the stylobate (the platform's top)
+    for (let k = 0; k < 3; k++) for (let z = Z0 - 2 + k; z <= Z1 + 2 - k; z++) for (let x = X0 - 2 + k; x <= X1 + 2 - k; x++) O.set(x, T + k, z, k === 2 ? ((x + z) % 2 ? B.Marble : B.Ashlar) : B.Marble);
+    const F = T + 3, CH = 10; // the floor the columns stand on, and how tall they are
+    // thirteen down each long side, six across each end, so the middle of each end is open on the door's line
+    const colAt = (x: number, z: number) => (z === Z0 || z === Z1) ? (x - X0) % 3 === 0 : (x === X0 || x === X1) && (z - Z0) % 4 === 0;
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+      if (colAt(x, z)) { O.set(x, F, z, B.Ashlar); for (let y = F + 1; y < F + CH - 1; y++) O.set(x, y, z, B.Fluted); O.set(x, F + CH - 1, z, B.Marble); }
+      const rim = z === Z0 || z === Z1 || x === X0 || x === X1;
+      if (rim) { O.set(x, F + CH, z, B.Marble); O.set(x, F + CH + 1, z, B.CarvedStone); }
+      O.set(x, F + CH + 2, z, B.Marble); // the cornice, and the ceiling over the colonnade
+    }
+    for (let x = X0 - 1; x <= X1 + 1; x++) for (const z of [Z0 - 1, Z1 + 1]) O.set(x, F + CH + 2, z, B.Marble);
+    // The roof: a ridge running east to west, the tiles falling to each side; the pediments filled in marble
+    const HW = (Z1 - Z0) / 2 + 1, RZ = SZ;
+    for (let x = X0 - 1; x <= X1 + 1; x++) for (let z = Z0 - 1; z <= Z1 + 1; z++) {
+      const rise = Math.floor((HW - Math.abs(z - RZ)) / 2);
+      O.set(x, F + CH + 3 + rise, z, B.TerraOrange);
+      if (x === X0 - 1 || x === X1 + 1) for (let y = F + CH + 3; y < F + CH + 3 + rise; y++) O.set(x, y, z, B.Marble);
+    }
+    // The cella: walls of marble with the door in the east end, facing the stair, and a pair of columns in its porch
+    const CX0 = X0 + 4, CX1 = X1 - 6, CZ0 = Z0 + 3, CZ1 = Z1 - 3;
+    for (let z = CZ0; z <= CZ1; z++) for (let x = CX0; x <= CX1; x++) {
+      const wall = z === CZ0 || z === CZ1 || x === CX0 || x === CX1;
+      if (!wall) continue;
+      const door = x === CX1 && Math.abs(z - SZ) <= 1;
+      for (let y = F; y < F + CH; y++) if (!(door && y < F + 6)) O.set(x, y, z, (y - F) % 4 === 3 ? B.Ashlar : B.Marble);
+    }
+    for (const z of [SZ - 3, SZ + 3]) { for (let y = F; y < F + CH - 1; y++) O.set(CX1 + 3, y, z, B.Fluted); O.set(CX1 + 3, F + CH - 1, z, B.Marble); }
+    // The Lamp: a bronze bowl on a stepped base of marble, its flame never out
+    const LX = Math.floor((CX0 + CX1) / 2) - 2;
+    O.set(LX, F, SZ, B.Marble); O.set(LX, F + 1, SZ, B.Brass);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) O.set(LX + dx, F + 1, SZ + dz, B.Brass);
+    s.props.push({ t: 'firepit', x: LX + 0.5, y: F + 2, z: SZ + 0.5 });
+    s.props.push({ t: 'glow', x: LX + 0.5, y: F + 3.5, z: SZ + 0.5, r: 12, color: '#ffb050', lit: true } as PropDesc);
+    s.props.push({ t: 'smoke', x: LX + 0.5, y: F + 3, z: SZ + 0.5 } as PropDesc);
+    s.props.push({ t: 'sign', x: X1 + 4.5, y: F + 1, z: SZ + 5.5, ry: Math.PI / 2, text: 'The Temple of the Lamp' });
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */

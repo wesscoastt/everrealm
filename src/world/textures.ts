@@ -614,6 +614,35 @@ const painters: Record<number, (p: Px) => void> = {
     const chips = ['#c88a8a', '#8aa890', '#9a9a9e', '#d8b06a', '#7a8aa8'];
     for (let i = 0; i < 46; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE), c = hex(chips[i % chips.length]); set(p, x, y, c); if (i % 3 === 0) set(p, (x + 1) % TILE, y, mul(c, 0.9)); }
   },
+  [T.Marble]: (p) => {
+    // Ostra's marble: warm white, near polished, a soft grey vein wandering through it and a fainter one beside it
+    base(p, '#e6e2d8', '#eeebe3', '#f6f4ee', 721, 0.025);
+    for (const [shade, a, seed] of [['#a8a49c', 0.55, 1], ['#c4c0b6', 0.4, 2]] as const) {
+      let x = Math.floor(p.rnd() * TILE), y = 0;
+      while (y < TILE) { set(p, x, y, mix(get(p, x, y), hex(shade), a)); if (p.rnd() < 0.5) set(p, (x + 1) % TILE, y, mix(get(p, (x + 1) % TILE, y), hex(shade), a * 0.5)); x = (x + Math.floor(p.rnd() * 3) - 1 + TILE + seed - 1) % TILE; y++; }
+    }
+  },
+  [T.FlutedSide]: (p) => {
+    // A column drum seen from the side: twelve shallow flutes running up it, each lit on one side and shaded on the
+    // other, the arrises between them catching the light
+    painters[T.Marble](p);
+    for (let x = 0; x < TILE; x++) {
+      const k = (x % 8) / 8, f = k < 0.12 ? 1.1 : 0.88 + Math.sin(k * Math.PI) * 0.12 - (k > 0.5 ? 0.05 : 0);
+      for (let y = 0; y < TILE; y++) set(p, x, y, mul(get(p, x, y), f));
+    }
+  },
+  [T.Ashlar]: (p) => {
+    // Dressed limestone, the Shelves' own: big squared blocks two to a course, fine joints, the faces tooled and a
+    // little warm, one block in each course a shade apart from its neighbour
+    base(p, '#d4ccb6', '#ddd6c2', '#e6e0ce', 731, 0.04);
+    const joint = hex('#b2a88e');
+    for (let x = 0; x < TILE; x++) { set(p, x, 0, joint); set(p, x, 16, joint); }
+    for (let y = 1; y < 16; y++) set(p, 20, y, joint);
+    for (let y = 17; y < 32; y++) set(p, 6, y, joint);
+    for (let y = 1; y < 16; y++) for (let x = 21; x < TILE; x++) set(p, x, y, mul(get(p, x, y), 0.95));
+    for (let y = 17; y < 32; y++) for (let x = 7; x < 22; x++) set(p, x, y, mul(get(p, x, y), 1.03));
+    for (let i = 0; i < 40; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); if (y % 16) set(p, x, y, mul(get(p, x, y), 0.93)); }
+  },
   [T.BluePlaster]: (p) => {
     base(p, '#8a9cac', '#9cacba', '#aebcc8', 651, 0.06);
     crack(p, '#74869a', 6);

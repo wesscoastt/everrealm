@@ -25,6 +25,8 @@ export enum T {
   // Viking City (docs/VIKING_CITY.md): its four washes, mint, lilac, peach and flamingo; neon tubes, pink and blue, that
   // light up after dark; and terrazzo, chips of stone in a pale floor
   MintPlaster, LilacPlaster, PeachPlaster, FlamingoPlaster, NeonPink, NeonCyan, Terrazzo,
+  // Ostra (docs/SERRA_CITIES.md): marble with a grey vein, a fluted column drum, dressed white ashlar for the terraces
+  Marble, FlutedSide, Ashlar,
   Count,
 }
 
@@ -57,6 +59,8 @@ export enum B {
   Prismarine, PrismarineBricks, DarkPrismarine,
   // Viking City's washes, its neon, and its terrazzo floors
   MintPlaster, LilacPlaster, PeachPlaster, FlamingoPlaster, NeonPink, NeonCyan, Terrazzo,
+  // Ostra's: marble, a fluted column drum (marble on its ends), and the dressed white ashlar of its terrace walls
+  Marble, Fluted, Ashlar,
   Count,
 }
 
@@ -163,6 +167,9 @@ BLOCKS[B.FlamingoPlaster] = D('flamingo wash', T.FlamingoPlaster, T.FlamingoPlas
 BLOCKS[B.NeonPink] = D('pink neon', T.NeonPink, T.NeonPink, T.NeonPink, { jitter: 0 });
 BLOCKS[B.NeonCyan] = D('blue neon', T.NeonCyan, T.NeonCyan, T.NeonCyan, { jitter: 0 });
 BLOCKS[B.Terrazzo] = D('terrazzo', T.Terrazzo, T.Terrazzo, T.Terrazzo, { jitter: 0.02 });
+BLOCKS[B.Marble] = D('marble', T.Marble, T.Marble, T.Marble, { jitter: 0.015 });
+BLOCKS[B.Fluted] = D('fluted column', T.Marble, T.FlutedSide, T.Marble, { jitter: 0 });
+BLOCKS[B.Ashlar] = D('white ashlar', T.Ashlar, T.Ashlar, T.Ashlar, { jitter: 0.02 });
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });

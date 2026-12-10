@@ -1,6 +1,7 @@
 import { B } from './blocks';
 import { fbm2, hash2, smoothstep } from './noise';
 import { WATER_LEVEL } from './VoxelWorld';
+import { ostraGround } from './ostra';
 
 // SERRA, the third continent (docs/CONTINENT3.md), south of the Counties across the open sea. Unlike Morrow
 // it is drawn in the world's own frame: everything here is in world coordinates. Its square is the band of
@@ -168,7 +169,7 @@ export function serraHeight(x: number, z: number): number {
   const L = serraLandDist(x, z);
   if (L < 0) {
     const n = fbm2(x / 55, z / 55, 3, 12);
-    return Math.max(3, SEA - 3 - Math.min(9, -L * 0.12) - n * 3);
+    return ostraGround(x, z, Math.max(3, SEA - 3 - Math.min(9, -L * 0.12) - n * 3), true); // (Ostra's mole runs out over the sea)
   }
   const n1 = fbm2(x / 160, z / 160, 4, 941), n2 = fbm2(x / 40, z / 40, 3, 942);
   const ds = regionDists(x, z);
@@ -239,6 +240,8 @@ function serraFinish(h0: number, x: number, z: number, L: number, reg: SerraRegi
     const cliffs = (reg === 'shingle' && fbm2(x / 120, z / 120, 2, 982) > 0.42 && Math.hypot(x - STAIR.x, z - STAIR.z) > 180) || (reg === 'burnt' && fbm2(x / 90, z / 90, 2, 983) > 0.5);
     h = Math.min(h, cliffs ? SEA + 3 + L * 1.3 : SEA + 0.6 + L * 0.34);
   }
+  // Ostra's terraces and harbour, over the shore (world/ostra.ts)
+  h = ostraGround(x, z, h);
   return Math.min(90, h);
 }
 
