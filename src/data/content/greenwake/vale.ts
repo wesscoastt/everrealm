@@ -3,31 +3,44 @@ import { addOption, at, hook, killed, type Marks } from '../kit';
 import type { RegionContent } from '../types';
 
 // Around the vale: the inn, the wood, the mill, the ditches, the Lantern, the falls, the post road.
-// FOURTHDAY SUPPER (short)      Agnes Pole needs cooked trout for thirty plates.
+// THE LOW WATER (one story in two quests; side quest bar, 2026-12-10). Sixty years ago old Pole barred Pell Garrow
+// from his new inn over a pike: Pole said it slipped his line first, Pell landed it and hid it behind Spill Falls, then
+// lost the ledge. Pole told the vale Pell sold it. His daughter Agnes keeps the bar and sends Pell a plate.
+// FOURTHDAY SUPPER (short)      Three trout for Agnes's thirty plates, and a thirty-first out to Pell on the bridge, where
+//                               the story comes out. Sets gwCreel to 'find'.
 // THE CLAMP (quest)             Cass Pudney's charcoal: Bram's old price or Harrowgate's new one. charcoalTo = 'bram' | 'harrowgate'.
 // BRAKE PIN (short)             Gorse Mill can't hold its sails; Nance turns a pin and signs it.
 // SIX FINGERS (quest)           Noll Bracken salts the Wetlings ditch mouths before the gauge reaches six.
 // INITIALS (short)              Tobin Wether dares you up the Lantern to find his father's name. initials = 'told' | 'kept'.
-// THE SUMMER OF THE LOW WATER (hidden)  Pell's old creel, behind Spill Falls.
+// THE SUMMER OF THE LOW WATER (short) The creel behind the falls (also findable first), the pike's bones in it: Pole was
+//                               right there was a pike, Pell that he never sold it. creelChoice = 'told' (Agnes wipes the slate,
+//                               Pell eats inside) | 'kept' (Pell keeps his name as a thief, you keep the creel).
 // LETTER FOR THE FOREMAN (short) Bess Tull's post: Corrie Dunmore writes to her brother that a weigh-clerk comes at quarter day (it raises the stakes of Under the Counter, village.ts).
 // HINGES (quest)                After the Ford Bell, Nance makes the moot hall hinges Bram never started.
 
 const SUP = 'gwSupper', CLAMP = 'gwClamp', PIN = 'gwPin', SALT = 'gwSalt', INIT = 'gwInitials', CREEL = 'gwCreel', LETTER = 'gwLetter', HINGE = 'gwHinges';
 const salted = (g: GameApi) => ['ditchA', 'ditchB'].filter((f) => g.flag(f)).length;
 
+const creel = (g: GameApi) => g.flag('creelChoice') as 'told' | 'kept' | undefined;
+
 const agnes: DialogueTree = {
-  start: (g) => (at(g, SUP) === 'agnes' ? 's3' : 'main'),
+  start: (g) => (at(g, SUP) === 'agnes' ? 's3' : at(g, CREEL) === 'agnes' ? 'k1' : 'main'),
   nodes: {
     main: {
-      text: 'Low Water. Bed\'s four marks, supper\'s two, the hearth\'s free, and advice costs less than that and is worth it.',
+      text: (g) => {
+        if (creel(g) === 'told') return 'Low Water. Pell Garrow eats at the third table now, and complains about the draught from a door he wouldn\'t come through for sixty years.';
+        if (creel(g) === 'kept') return 'Low Water. Pell\'s plate came back from the bridge with a trout in the cloth, cleaned and gutted. Sixty years, and that\'s the first thing he\'s said to me.';
+        if (at(g, SUP) === 'done') return 'Low Water. Pell\'s plate went out to the bridge again. It came back clean. It always comes back clean.';
+        return 'Low Water. Bed\'s four marks, supper\'s two, the hearth\'s free, and advice costs less than that and is worth it.';
+      },
       options: [
         { text: 'Why is it called the Low Water?', next: 'lw1' },
         { text: 'Need a hand?', next: 's1', cond: (g) => !at(g, SUP) },
-        { text: 'Pell says your father wanted his pike.', next: 'pike', cond: (g) => at(g, CREEL) === 'done' },
+        { text: 'Pell says your father wanted his pike.', next: 'pike', cond: (g) => at(g, CREEL) === 'done' && !creel(g) },
         { text: 'Bye.' },
       ],
     },
-    lw1: { text: 'When my father was a boy, you could walk the Wend without wetting your knees. He opened the inn that autumn. He knew a good name.' },
+    lw1: { text: 'The summer before I was born, you could walk the Wend without wetting your knees. My father opened the inn that autumn and painted a pike on the sign. Ask Pell Garrow whose pike, if you\'ve an hour.' },
     pike: { text: 'My father said Pell Garrow stole his pike. He said it at Pell\'s wedding. He said it at his own funeral, nearly. Pell hid it, did he? Behind the falls?', next: 'pike2' },
     pike2: { text: 'I\'ll tell my sister. She owes me a mark.' },
     s1: { text: 'Fourthday. Thirty plates, and my cook\'s gone to her sister\'s to have a baby, which is a poor excuse but a real one.', next: 's2' },
@@ -36,9 +49,26 @@ const agnes: DialogueTree = {
       options: [{ text: 'Three trout. Done.', effect: (g) => g.setStage(SUP, 'cook') }, { text: 'Not tonight.' }],
     },
     s3: { text: 'Three? Show me.', options: [{ text: 'Hand over the trout.', next: 's4' }] },
-    s4: {
-      text: 'That\'s thirty plates, if nobody\'s honest about their portion. Nobody ever is. Here: supper\'s on the house, and so\'s the money.',
-      effect: (g) => { g.take('cooked_trout', 3); g.give('bread', 2); g.addMarks(18); g.setStage(SUP, 'done'); },
+    s4: { text: 'That\'s thirty plates, if nobody\'s honest about their portion. Nobody ever is.', next: 's5' },
+    s5: { speaker: 'narrator', text: 'She fills a thirty-first plate with the best of the trout and the heel of the loaf, covers it with a cloth, and holds it out to you.', next: 's6' },
+    s6: {
+      text: 'Pell Garrow\'s. He\'s on the bridge, where he always is. He won\'t come in. My father barred him from this room over a fish, the summer before I was born, and Pell\'s kept to it longer than Father did.',
+      options: [{ text: 'Why don\'t you lift the bar?', next: 's7' }, { text: 'I\'ll take it out to him.', next: 's8' }],
+    },
+    s7: { text: 'Because it was Father\'s, and his sign\'s over the door. If I lift it, that\'s me saying he lied, in his own house. And Pell won\'t ask. So the plate goes out every fourthday, and comes back clean, and nobody says anything. It works. Mostly.', next: 's8' },
+    s8: {
+      text: 'Your supper\'s on the house, and so\'s the money. Mind the cloth. He likes it warm.',
+      effect: (g) => { g.take('cooked_trout', 3); g.give('bread', 2); g.give('pell_supper'); g.addMarks(18); g.setStage(SUP, 'bridge'); },
+    },
+    // The creel, brought back to the inn
+    k1: { text: 'That\'s a Garrow creel. They burn their letters in crooked.', options: [{ text: 'Open it.', next: 'k2' }] },
+    k2: { speaker: 'narrator', text: 'Agnes lifts the lid, and looks at the jaw inside for a long moment, and puts both hands flat on the bar.', next: 'k3' },
+    k3: { text: 'There was a pike. Father said there was, and half the vale said he\'d made it up to spite Pell. And Pell had it all along, behind the falls, and never sold it.', next: 'k4' },
+    k4: { text: 'So they were both right. That\'s the worst thing you could have brought me.', next: 'k5' },
+    k5: { speaker: 'narrator', text: 'She goes to the slate by the door where the barred are chalked. One name is in her father\'s hand, gone over every spring for sixty years. She wipes it off with her sleeve.', next: 'k6' },
+    k6: {
+      text: 'The creel goes over the hearth, under the sign. Tell Pell his supper\'s inside from now on. If he wants it on the bridge, he can carry it out himself.',
+      effect: (g) => { g.take('pell_creel'); g.addMarks(15); g.setFlag('creelChoice', 'told'); g.setStage(CREEL, 'done'); },
     },
   },
 };
@@ -175,7 +205,8 @@ export const GW_VALE: RegionContent = {
   items: [
     { id: 'mill_pin', name: 'Brake pin', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bar', a: '#c08a42' }, desc: 'Bronze, still faintly warm. A small W is stamped in the head.' },
     { id: 'rock_salt', name: 'Rock salt', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'ore', a: '#e8e4dc', b: '#c8c0b0' }, desc: 'A sack of it, from Joss Wether\'s barn. For the ditch mouths, not for supper.' },
-    { id: 'pell_creel', name: 'Pell\'s creel', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'fish', a: '#a8844a' }, desc: 'Old wicker, P.G. burned into the lid. Empty. It has been empty for about sixty years.' },
+    { id: 'pell_supper', name: 'Pell\'s supper', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#e8dcc0' }, desc: 'Trout and the heel of a loaf on a Low Water plate, under a cloth. Still warm.' },
+    { id: 'pell_creel', name: 'Pell\'s creel', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'fish', a: '#a8844a' }, desc: 'Old wicker, P.G. burned crooked into the lid. Inside, the long jaw and comb of spine of a pike as long as a man\'s leg.' },
     { id: 'corrie_letter', name: 'Letter for H. Dunmore', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#e8dcc0' }, desc: 'Addressed to the Pit, in a hand that presses hard. Sealed with candle wax and a thumbprint.' },
     { id: 'moot_hinges', name: 'Moot hall hinges', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bar', a: '#c08a42' }, desc: 'A pair of bronze hinges, filed smooth. Not a mark on them that Nance didn\'t mean.' },
   ],
@@ -200,7 +231,7 @@ export const GW_VALE: RegionContent = {
     { id: 'lanternStones', x: 68.5, z: 254.5, label: 'Read the names cut in the top stones', radius: 2.6, read: 'lanternStones', when: (g) => !!at(g, INIT) },
     {
       // y: the floor of the hollow behind the falls (measuring from above finds the cliff)
-      id: 'oldCreel', x: 94.5, z: 88.5, y: 17, label: 'Look at the ledge at the back', radius: 2.4, when: (g) => !at(g, CREEL),
+      id: 'oldCreel', x: 94.5, z: 88.5, y: 17, label: 'Look at the ledge at the back', radius: 2.4, when: (g) => !at(g, CREEL) || at(g, CREEL) === 'find',
       use: (g) => { if (g.give('pell_creel')) { g.toast('On a ledge at the back of the hollow, under a skin of dried weed: an old wicker creel with P.G. burned into the lid.'); g.setStage(CREEL, 'pell'); } },
     },
   ],
@@ -209,14 +240,18 @@ export const GW_VALE: RegionContent = {
   ],
   quests: {
     [SUP]: {
-      id: SUP, name: 'Fourthday Supper', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => (s === 'done' ? 'Agnes Pole stretched three trout to thirty plates at the Low Water.' : 'Agnes Pole at the Low Water has thirty plates on fourthday and no cook. She wants three cooked brown trout. Trout need Fishing 5; the inn\'s hearth is free to use.'),
+      id: SUP, name: 'Fourthday Supper', region: 'greenwake', depth: 'short', next: [CREEL, 'find'], walk: { cast: ['agnes', 'pell'], obtain: { cook: [['cooked_trout', 3]] } },
+      notes: (_g, s) => {
+        if (s === 'bridge') return 'Agnes filled a thirty-first plate for Pell Garrow, who eats his fourthday supper on the bridge. Her father barred him from the Low Water over a fish, sixty years ago.';
+        if (s === 'done') return 'Pell Garrow ate his supper on the bridge and told me about the pike: caught in the Spill the summer the Wend went low, hidden behind the falls from Agnes\'s father, and lost there.';
+        return 'Agnes Pole at the Low Water has thirty plates on fourthday and no cook. She wants three cooked brown trout. Trout need Fishing 5; the inn\'s hearth is free to use.';
+      },
       objectives: (g, s) => (s === 'cook'
         ? [{ text: `Cook brown trout (${Math.min(3, g.count('cooked_trout'))}/3)`, done: g.count('cooked_trout') >= 3, marker: 'dock' }]
-        : s === 'agnes' ? [{ text: 'Bring the trout to Agnes Pole', marker: 'agnes' }] : []),
+        : s === 'agnes' ? [{ text: 'Bring the trout to Agnes Pole', marker: 'agnes' }]
+          : s === 'bridge' ? [{ text: 'Take the supper to Pell Garrow on the bridge', marker: 'pell' }] : []),
       advance: (g, s) => (s === 'cook' && g.count('cooked_trout') >= 3 ? 'agnes' : s === 'agnes' && g.count('cooked_trout') < 3 ? 'cook' : null),
-      marks: (_g, s): Marks => (!s ? { agnes: '!' } : s === 'agnes' ? { agnes: '?' } : {}),
-      walk: { obtain: { cook: [['cooked_trout', 3]] } },
+      marks: (_g, s): Marks => (!s ? { agnes: '!' } : s === 'agnes' ? { agnes: '?' } : s === 'bridge' ? { pell: '?' } : {}),
     },
     [CLAMP]: {
       id: CLAMP, name: 'The Clamp', region: 'greenwake', depth: 'quest',
@@ -273,10 +308,20 @@ export const GW_VALE: RegionContent = {
       marks: (_g, s): Marks => (!s ? { tobin: '!' } : s === 'tobin' ? { tobin: '?' } : {}),
     },
     [CREEL]: {
-      id: CREEL, name: 'The Summer of the Low Water', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => (s === 'pell' ? 'Behind Spill Falls, on a ledge, an old creel with P.G. burned into the lid. Pell Garrow\'s.' : 'Sixty years ago Pell hid a pike behind Spill Falls to keep it from Agnes Pole\'s father, then forgot which ledge. The pike is long gone. Pell let me keep the creel.'),
-      objectives: (_g, s) => (s === 'pell' ? [{ text: 'Show the creel to Pell Garrow', marker: 'pell' }] : []),
-      marks: (_g, s): Marks => (s === 'pell' ? { pell: '?' } : {}),
+      id: CREEL, name: 'The Summer of the Low Water', region: 'greenwake', depth: 'short', walk: { cast: ['agnes', 'pell'] },
+      notes: (g, s) => {
+        if (s === 'find') return 'Sixty years ago Pell Garrow hid a pike behind Spill Falls, in his creel, to keep it from Agnes\'s father, and never found the ledge again. Her father told the vale Pell had sold it, and barred him from the Low Water.';
+        if (s === 'pell') return 'Behind Spill Falls, on a ledge, an old creel with P.G. burned into the lid. Pell Garrow\'s.';
+        if (s === 'agnes') return 'There were pike bones in the creel. Agnes\'s father was right that there was a pike, and Pell was right that he never sold it. Pell let me take it to Agnes.';
+        const c = g.flag('creelChoice');
+        if (c === 'told') return 'Agnes wiped Pell\'s name off the barred slate, in her father\'s hand. The creel hangs over the Low Water\'s hearth, under the sign.';
+        if (c === 'kept') return 'Pell kept it quiet: the vale still thinks he sold the Poles\' pike. He asked me to keep the creel, so he wouldn\'t open it every night.';
+        return 'Sixty years ago Pell hid a pike behind Spill Falls to keep it from Agnes Pole\'s father, then forgot which ledge. The pike is long gone. Pell let me keep the creel.';
+      },
+      objectives: (_g, s) => (s === 'find' ? [{ text: 'Search the ledges behind Spill Falls', marker: 'oldCreel' }]
+        : s === 'pell' ? [{ text: 'Show the creel to Pell Garrow', marker: 'pell' }]
+          : s === 'agnes' ? [{ text: 'Take the creel to Agnes Pole', marker: 'agnes' }] : []),
+      marks: (_g, s): Marks => (s === 'pell' ? { pell: '?' } : s === 'agnes' ? { agnes: '?' } : {}),
     },
     [LETTER]: {
       id: LETTER, name: 'Letter for the Foreman', region: 'greenwake', depth: 'short',
@@ -353,16 +398,61 @@ export const GW_VALE: RegionContent = {
       },
     });
 
-    // ---- Pell: the creel
-    hook(D, 'pell', (g) => (at(g, CREEL) === 'pell' ? 'gwCr1' : undefined), {
+    // ---- Pell: the supper on the bridge, and the creel
+    hook(D, 'pell', (g) => {
+      if (at(g, SUP) === 'bridge') return 'gwS1';
+      if (at(g, CREEL) === 'pell') return 'gwCr1';
+      if (g.flag('creelChoice') && !g.flag('gwPellCreel')) return 'gwCr20';
+      return undefined;
+    }, {
+      gwS1: { speaker: 'narrator', text: 'Pell sees the cloth before he sees you.', next: 'gwS2' },
+      gwS2: { text: 'Fourthday. She sends it every week. Her father never sent so much as a crust.', next: 'gwS3' },
+      gwS3: { speaker: 'narrator', text: 'He eats sitting on the parapet with the plate on his knees, slowly, the way old fishermen eat, as if somebody might take it off him.', options: [{ text: 'What happened with her father?', next: 'gwS4' }] },
+      gwS4: { text: 'The summer the Wend went low, you could walk it without wetting your knees. The fish all went down into the pool under Spill Falls to keep cool. And in the Spill there was a pike as long as my leg. My leg then.', next: 'gwS5' },
+      gwS5: { text: 'Old Pole had a line in for that pike all summer. I took it in an afternoon, with a frog and some patience. He said it had been on his line first and slipped off, so it was his. He wanted it for his new inn sign.', next: 'gwS6' },
+      gwS6: { text: 'So I hid it. Behind the falls, in my creel, in the cold, till he stopped asking. Then the rain came back, and the falls with it, and I couldn\'t get behind them for a month. When I could, I didn\'t know which ledge.', next: 'gwS7' },
+      gwS7: { text: 'Old Pole told the vale I\'d sold his pike to a carter off the Crown Road for six marks. He painted one on his sign anyway, twice the size, out of spite. And he chalked me on his slate.', options: [{ text: 'Did you ever look for the creel?', next: 'gwS8' }] },
+      gwS8: {
+        text: (g) => (at(g, CREEL) === 'done'
+          ? 'You found it already, and showed me, empty. So that\'s that. She still sends the plate, and I still eat it out here. We\'re both too old to stop.'
+          : 'Every summer for ten years. Then I stopped. If I found it empty, I\'d have to stop looking.'),
+        effect: (g) => { g.take('pell_supper'); g.setStage(SUP, 'done'); if (!at(g, CREEL)) g.setStage(CREEL, 'find'); },
+        options: [
+          { text: 'I found it. It\'s in my pack.', next: 'gwCr1', cond: (g) => at(g, CREEL) === 'pell' },
+          { text: 'I\'ll look behind the falls.', cond: (g) => at(g, CREEL) === 'find' },
+          { text: 'Enjoy your supper.', cond: (g) => at(g, CREEL) !== 'pell' && at(g, CREEL) !== 'find' },
+        ],
+      },
       gwCr1: { text: 'That\'s my creel.', next: 'gwCr2' },
       gwCr2: { speaker: 'narrator', text: 'He holds it the way people hold babies they\'re afraid of dropping.', next: 'gwCr3' },
-      gwCr3: { text: 'The summer the Wend went low, I caught a pike in the Spill as long as my leg. My leg then. Agnes Pole\'s father wanted it for the inn sign.', next: 'gwCr4' },
-      gwCr4: { text: 'So I hid it behind the falls, in the creel, in the cold, till he gave up asking. Then I forgot which ledge.', next: 'gwCr5' },
-      gwCr5: { speaker: 'narrator', text: 'He opens the lid anyway, and looks in.', next: 'gwCr6' },
-      gwCr6: {
-        text: 'Gone. Course it\'s gone. Sixty years. Keep the creel. No, give it here. No. Keep it.',
-        effect: (g) => { g.addMarks(8); g.setStage(CREEL, 'done'); },
+      gwCr3: { speaker: 'narrator', text: 'He opens the lid. Under sixty years of dust and dried weed lies a long jaw, all teeth, and a spine like a comb, from one end of the creel to the other.', next: 'gwCr4' },
+      gwCr4: { text: 'Look at the jaw on it. Old Pole always said it was as long as his arm. It was longer.', next: 'gwCr5' },
+      gwCr5: { speaker: 'narrator', text: 'He laughs, and then he stops.', next: 'gwCr6' },
+      gwCr6: { text: 'So Old Pole was right. There was a pike, and I kept it from him. And I was right: I never sold it. Sixty years, and we were both right, and one of us is dead and the other\'s nearly.', next: 'gwCr7' },
+      gwCr7: {
+        text: 'Don\'t take it to Agnes. If the vale knows, I\'m not the man who sold Old Pole\'s pike any more. I\'m the old fool who forgot where he put it. A thief gets more respect on a bridge.',
+        options: [
+          { text: 'Agnes should see it. She\'s been sending you a plate for sixty years.', next: 'gwCrT' },
+          { text: 'It\'s yours. Nobody else needs to know.', next: 'gwCrK' },
+        ],
+      },
+      gwCrT: { text: 'She has, hasn\'t she. Every fourthday.', next: 'gwCrT2' },
+      gwCrT2: { speaker: 'narrator', text: 'He closes the lid and pushes the creel back across his knees to you, and doesn\'t let go of it straight away.', next: 'gwCrT3' },
+      gwCrT3: {
+        text: 'Go on, then. Tell her it was longer than her father\'s arm.',
+        effect: (g) => { g.addMarks(8); g.setStage(CREEL, 'agnes'); },
+      },
+      gwCrK: { text: 'Good. Good.', next: 'gwCrK2' },
+      gwCrK2: { speaker: 'narrator', text: 'He sits with the creel on his knees and looks across the water at the Low Water\'s sign for a while.', next: 'gwCrK3' },
+      gwCrK3: {
+        text: 'Keep it for me. No, give it here. No. Keep it. If it\'s in my house, I\'ll open it every night.',
+        effect: (g) => { g.addMarks(8); g.setFlag('creelChoice', 'kept'); g.setStage(CREEL, 'done'); },
+      },
+      gwCr20: {
+        text: (g) => (g.flag('creelChoice') === 'told'
+          ? 'Agnes put my creel over her hearth, under the sign. Her father\'s pike on that sign is twice the size of mine, and I tell everyone so, every fourthday, at the third table.'
+          : 'I sent Agnes\'s plate back with a trout in the cloth. Don\'t say anything. She\'ll think she\'s won.'),
+        effect: (g) => g.setFlag('gwPellCreel'),
       },
     });
 
