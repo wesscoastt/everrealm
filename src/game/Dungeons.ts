@@ -106,7 +106,7 @@ export interface DungeonHost {
 }
 
 type Key = string; // 'me', 'a<bubble id>' for a henchman, 'r<player id>' for another player
-interface LiveBoss { plan: BossPlan; enemy: Enemy; crew: Enemy[]; calls: number; nextHazard: number; engaged: boolean; done: boolean; next: number[]; busy: number; turned: boolean }
+interface LiveBoss { plan: BossPlan; enemy: Enemy; crew: Enemy[]; calls: number; nextHazard: number; engaged: boolean; done: boolean; next: number[]; busy: number; turned: boolean; /** Adds called so far (never reset: their numbers stay unique). */ added: number }
 /**
  * Something marked on the floor that lands when its wind-up ends: a circle (thrown, or a boss's nova
  * round it), a cone, a lane, or a shared circle that follows its mark. yaw: the cone's or lane's way.
@@ -137,6 +137,10 @@ interface Run {
   packOf: Map<Enemy, Enemy[]>;
   bosses: LiveBoss[];
   adds: Enemy[];
+  /** An add's number for the realm (ADD up: a room's; BOSS_ADD up: a boss's call), both ways, and the numbers already dead (word of a kill can come before the add does). */
+  addKey: Map<Enemy, number>;
+  addBy: Map<number, Enemy>;
+  addDead: Set<number>;
   threat: Map<Enemy, Map<Key, number>>;
   spawned: boolean;
   seen: Set<number>;
@@ -184,6 +188,11 @@ const LANTERN_RING = new THREE.RingGeometry(LANTERN - 0.22, LANTERN, 48).rotateX
 const LANTERN_DISC = new THREE.CircleGeometry(LANTERN, 48).rotateX(-Math.PI / 2);
 /** The room relay's numbers past the rooms' own, for a heist: its setups, its alarm or slip, its talk. */
 const EV_SETUP = 300, EV_QUIET = 301, EV_TALK = 302;
+// The realm's numbers for creatures: the halls' own from 0 (r.mobs), a room's adds from ADD (room * 60 + its count), a boss's
+// called adds from BOSS_ADD (boss * 60 + its count), so a blow on an add lands in every member's game (server/finder.mjs takes up to 2000)
+const ADD = 500, BOSS_ADD = 1500, ADD_TOP = 2000;
+/** What a boss called in (as against a room's creatures): gone back into the walls when the boss falls or resets. */
+const CALLED = new WeakSet<Enemy>();
 
 export interface FinderView {
   online: boolean;
@@ -425,9 +434,9 @@ export class Dungeons {
     const r = this.run;
     if (!r) return;
     if (!r.spawned) { r.pending = st; return; }
-    for (const i of st.dead) { const e = r.mobs[i]; if (e?.alive) e.takeDamage(e.hp + 1, e.pos, this.clock); }
+    for (const i of st.dead) { const e = this.mobAt(i); if (!e && i >= ADD) r.addDead.add(i); if (e?.alive) e.takeDamage(e.hp + 1, e.pos, this.clock); }
     for (const [i, share] of st.hits) {
-      const e = r.mobs[i];
+      const e = this.mobAt(i);
       if (!e?.alive) continue;
       const left = Math.max(1, Math.round(e.def.hp * (1 - share / SHARE)));
       if (e.hp > left) e.takeDamage(e.hp - left, e.pos, this.clock);
@@ -453,7 +462,8 @@ export class Dungeons {
   onEvent(from: number, k: 'hit' | 'kill' | 'room', i: number, dmg: number): void {
     const r = this.run;
     if (k === 'room') { if (i >= EV_SETUP) this.heistEvent(i, dmg); else r?.rooms?.remote(i, dmg); return; }
-    const e = r?.mobs[i];
+    const e = this.mobAt(i);
+    if (r && !e && k === 'kill' && i >= ADD) r.addDead.add(i);
     if (!r || !e || !e.alive) return;
     const at = this.host.remote(from) ?? e.pos;
     if (k === 'kill') { e.takeDamage(e.hp + 1, at, this.clock); this.host.killed(e); return; }
@@ -493,7 +503,7 @@ export class Dungeons {
       allies[k >= 0 ? k : allies.length - 1] = new Ally(comp, lvl, this.host.voxels);
     }
     this.run = {
-      def, vet: vet || cor, cor, act, site, id, role: this.role, allies, others, mobs: [], packOf: new Map(), bosses: [], adds: [], threat: new Map(),
+      def, vet: vet || cor, cor, act, site, id, role: this.role, allies, others, mobs: [], packOf: new Map(), bosses: [], adds: [], addKey: new Map(), addBy: new Map(), addDead: new Set(), threat: new Map(),
       spawned: false, seen: new Set(), hazards: [], done: false, chest: false, trail: [], calm: 0, raiseIn: -1, wipeIn: -1,
       hits: new Map(), sendT: 0, rowsT: 0, random: this.randomPick === def.id, rooms: null,
       arrive: act.arrive, packs: [], setup: -1, setupDone: false, asking: false, quiet: null, talked: false, leaving: null, behind: null,
@@ -535,7 +545,7 @@ export class Dungeons {
     (a.bosses ?? []).forEach((b, i) => {
       const e = make(b.at[0], b.at[1], b.at[2], b.type);
       r.mobs.push(e);
-      r.bosses.push({ plan: r.def.bosses[i], enemy: e, crew: [], calls: 0, nextHazard: 0, engaged: false, done: false, next: [], busy: 0, turned: false });
+      r.bosses.push({ plan: r.def.bosses[i], enemy: e, crew: [], calls: 0, nextHazard: 0, engaged: false, done: false, next: [], busy: 0, turned: false, added: 0 });
     });
     (a.bosses ?? []).forEach((b, i) => {
       const crew = (b.crew ?? []).map(([x, y, z, t]) => make(x, y, z, t));
@@ -572,7 +582,7 @@ export class Dungeons {
       hp: () => h.hp().hp, ground: (a, rm) => h.ground(a, rm),
       hard: r.cor, chestItems: () => (r.cor ? Array<string>(CORRUPTED.roomShards).fill(CORRUPT_SHARD) : []),
       // A room's creature is one of the run's adds; a named one (a keeper) is tougher than the rest of its kind
-      spawn: (type, x, y, z, name) => {
+      spawn: (type, x, y, z, name, key) => {
         const d = this.vetDef(type);
         const e = new Enemy(name ? { ...d, name, hp: Math.round(d.hp * 1.8), xp: Math.round(d.xp * 2) } : d, Math.floor(x), Math.floor(z), h.voxels);
         e.home.set(Math.floor(x) + 0.5, y, Math.floor(z) + 0.5);
@@ -581,6 +591,7 @@ export class Dungeons {
         if (!name) e.state = 'chase';
         h.addEnemy(e);
         r.adds.push(e);
+        if (key !== undefined && ADD + key < BOSS_ADD) this.keyAdd(e, ADD + key);
         h.particles.burst(e.pos.clone().setY(e.pos.y + 0.5), '#c8b090', 10);
         return e;
       },
@@ -635,15 +646,30 @@ export class Dungeons {
     this.addThreat(e, 'me', dmg * (r.role === 'tank' ? 3 : 1));
     // A healer's blows mend: six tenths of each, to whoever near is most hurt (you too)
     if (r.role === 'healer') this.mendFromBlow(dmg * 0.6);
-    const i = r.mobs.indexOf(e);
+    const i = this.syncId(e);
     if (r.id && i >= 0) r.hits.set(i, (r.hits.get(i) ?? 0) + dmg);
+  }
+
+  /** The realm's number for a creature of the run: a hall's own, or a numbered add (-1: only in this game). */
+  private syncId(e: Enemy): number {
+    const r = this.run!, i = r.mobs.indexOf(e);
+    return i >= 0 && i < ADD ? i : r.addKey.get(e) ?? -1;
+  }
+  private mobAt(i: number): Enemy | undefined { const r = this.run; return !r ? undefined : i < ADD ? r.mobs[i] : r.addBy.get(i); }
+  private bossAdd(e: Enemy): boolean { return CALLED.has(e); }
+  private bossAdds(): Enemy[] { return this.run!.adds.filter((a) => CALLED.has(a)); }
+  /** An add numbered for the realm; one already dead in another member's game goes at once. */
+  private keyAdd(e: Enemy, n: number): void {
+    const r = this.run!;
+    r.addKey.set(e, n); r.addBy.set(n, e);
+    if (r.addDead.has(n)) { e.state = 'dead'; e.respawnIn = Infinity; this.host.removeEnemy(e); }
   }
 
   /** A creature of the run fell (from Game's kill handling, whoever's blow it was). */
   onKilled(e: Enemy): void {
     const r = this.run;
     if (!r || !this.owns(e)) return;
-    const i = r.mobs.indexOf(e);
+    const i = this.syncId(e);
     if (r.id && i >= 0) { r.hits.delete(i); this.host.net.event(r.id, 'kill', i, 0); }
     e.respawnIn = Infinity;
     r.threat.delete(e);
@@ -821,7 +847,7 @@ export class Dungeons {
     r.sendT -= dt;
     if (r.id && r.sendT <= 0) {
       r.sendT = 0.25;
-      for (const [i, dmg] of r.hits) { const e = r.mobs[i]; if (e) this.host.net.event(r.id, 'hit', i, Math.max(1, Math.round((dmg / e.def.hp) * SHARE))); }
+      for (const [i, dmg] of r.hits) { const e = this.mobAt(i); if (e) this.host.net.event(r.id, 'hit', i, Math.max(1, Math.round((dmg / e.def.hp) * SHARE))); }
       r.hits.clear();
     }
     r.rowsT -= dt;
@@ -1005,6 +1031,9 @@ export class Dungeons {
           add.state = 'chase';
           this.host.addEnemy(add);
           r.adds.push(add);
+          CALLED.add(add);
+          const n = BOSS_ADD + r.bosses.indexOf(b) * 60 + b.added++;
+          if (b.added <= 60 && n < ADD_TOP) this.keyAdd(add, n);
           this.host.particles.burst(add.pos.clone().setY(add.pos.y + 0.5), '#c8b090', 12);
         });
       }
@@ -1127,8 +1156,9 @@ export class Dungeons {
     b.calls = 0;
     b.turned = false;
     b.enemy.hold = 0;
-    for (const a of r.adds) this.host.removeEnemy(a);
-    r.adds = [];
+    // (a boss's own calls only: a room's creatures stay till the room is done with them, or it would wait on them for ever)
+    for (const a of this.bossAdds()) this.host.removeEnemy(a);
+    r.adds = r.adds.filter((a) => !this.bossAdd(a));
     for (const h of r.hazards) this.host.scene.remove(h.mesh);
     r.hazards = [];
   }
@@ -1138,8 +1168,8 @@ export class Dungeons {
     b.done = true;
     this.host.say(b.plan.fall[0], b.plan.fall[1]);
     // What it called in goes back into the walls
-    for (const a of r.adds) { if (a.alive) this.host.particles.burst(a.pos.clone().setY(a.pos.y + 0.4), '#c8b090', 8); this.host.removeEnemy(a); }
-    r.adds = [];
+    for (const a of this.bossAdds()) { if (a.alive) this.host.particles.burst(a.pos.clone().setY(a.pos.y + 0.4), '#c8b090', 8); this.host.removeEnemy(a); }
+    r.adds = r.adds.filter((a) => !this.bossAdd(a));
     for (const h of r.hazards) this.host.scene.remove(h.mesh);
     r.hazards = [];
     const last = r.bosses.every((x) => x.done);

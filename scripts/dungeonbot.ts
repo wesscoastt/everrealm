@@ -6,6 +6,9 @@
 //                                         straight at the patrols, so the quiet way's alarm goes up
 //   ... --all                             the whole log, with what's said
 //   ... --sneak                           on a heist's quiet way, slip past the counting floor at once (the unseen way)
+//   ... --pair                            two players: the bot leads, a second player (a tank) trails it a second
+//                                         behind in a game of their own, and the two pass their blows, kills, rooms
+//                                         and heist calls through a stand-in for the realm server, as online
 //
 // The halls are the planner's own blocks (Overrides, as the site check reads them), so the creatures walk the real
 // floors and walls and so does the bot: it goes in with henchmen (game/Dungeons.ts), walks the shortest way over the
@@ -19,7 +22,7 @@ import * as THREE from 'three';
 import { Enemy, EnemyContext } from '../src/entities/Enemy';
 import { B, BLOCKS } from '../src/world/blocks';
 import { Dungeons, DungeonHost } from '../src/game/Dungeons';
-import { DUNGEONS } from '../src/data/dungeons';
+import { DUNGEONS, henchmenFor, missingRoles } from '../src/data/dungeons';
 import { Overrides, plan } from '../src/world/sites';
 import { heightAt } from '../src/world/terrain';
 
@@ -74,6 +77,10 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   for (const k of (process.argv.find((a) => a.startsWith('--flags='))?.slice(8) ?? '').split(',').filter(Boolean)) flags[k] = true;
   const sneak = process.argv.includes('--sneak'), all = process.argv.includes('--all');
   let told = false, sneakStep = 0, lockAt = 0;
+  // --pair: the other player, and the realm server between the two (each word arrives on the next tick)
+  const pair = process.argv.includes('--pair');
+  const P2 = new THREE.Vector3(...act.arrive!);
+  const toB: ['hit' | 'kill' | 'room', number, number][] = [], toA: typeof toB = [];
   const host = {
     scene, voxels: world as never, particles: new Proxy({}, { get: () => () => {} }) as never,
     player: () => P, dead: () => dead, invulnerable: () => iframes > 0, swimming: () => false, level: () => L,
@@ -91,14 +98,20 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     system: (t: string) => { if (all) log.push(`${stamp()} ${t}`); }, say: (w: string, t: string) => { if (all) log.push(`${stamp()} ${w}: ${t}`); }, float: () => {}, sound: () => {}, sfx: () => {}, ask: (_t: string, yes: () => void) => yes(),
     flag: (k: string) => flags[k], setFlag: (k: string, v: unknown) => { flags[k] = v; }, persist: () => {}, standing: () => {},
     count: () => 0, take: () => false, read: () => {},
-    net: { on: () => false, queue() {}, unqueue() {}, queueNow() {}, groupGo() {}, answer() {}, event() {}, rejoin() {}, leaveRun() {} },
-    remote: () => null, group: () => null, refresh: () => {},
+    net: { on: () => pair, queue() {}, unqueue() {}, queueNow() {}, groupGo() {}, answer() {}, event: (_r: number, k: 'hit' | 'kill' | 'room', i: number, v: number) => { if (pair) toB.push([k, i, v]); }, rejoin() {}, leaveRun() {} },
+    remote: (o: number) => (pair && o === 2 ? P2 : null), group: () => (pair ? { leader: true, size: 2 } : null), refresh: () => {},
   } as unknown as DungeonHost;
   if (process.env.BOTLIVE) live('host ready');
   const dungeons = new Dungeons(host);
   dungeons.setRole('damage');
   P.set(...act.arrive!);
-  const why = dungeons.goWithHenchmen(id);
+  const B = pair ? follower() : null;
+  const why = pair ? null : dungeons.goWithHenchmen(id);
+  if (pair) {
+    const hench = henchmenFor(missingRoles(['damage', 'tank'])).map((h) => h.id);
+    dungeons.onStart(7, id, [{ id: 2, name: 'Wren', role: 'tank' }], hench);
+    B!.d.onStart(7, id, [{ id: 1, name: 'Ash', role: 'damage' }], hench);
+  }
   if (process.env.BOTLIVE) live('gone in', why);
   if (why) { failed++; return `!! ${id}: refused: ${why}`; }
 
@@ -150,6 +163,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   };
   for (let step = 0; step < 30 * 60 * 30 && phase !== 'done'; step++) {
     clock += dt;
+    B?.pre();
     if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${enemies.filter((e) => e.alive && dungeons.owns(e)).length}`);
     iframes = Math.max(0, iframes - dt);
     repathIn -= dt;
@@ -232,6 +246,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
       e.update(dt, dungeons.ctxFor(e, base) ?? base);
     }
     dungeons.update(dt);
+    B?.post();
     // A heist's quiet way: where the patrols have got to, and (--sneak) straight off the far end of the counting floor
     const run = dungeons.run as unknown as { quiet: { state: number; patrols: { e: Enemy }[] } | null } | null;
     if (run?.quiet && !told && clock > 5) { told = true; log.push(`${stamp()} quiet way: ${run.quiet.patrols.length} patrols, state ${run.quiet.state}, at ${run.quiet.patrols.map((p) => p.e.pos.x.toFixed(0) + '/' + p.e.pos.z.toFixed(0)).join(' ')}`); }
@@ -244,8 +259,99 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     const bs = (dungeons.run as unknown as { bosses: { done: boolean }[] } | null)?.bosses ?? [];
     bs.forEach((b, i) => { if (b.done && bossAt[i] === undefined) { bossAt[i] = clock; log.push(`${stamp()} boss ${i + 1} down`); } });
   }
-  const ok = phase === 'done';
+  let ok = phase === 'done';
+  const pairOut = B ? B.finish() : '';
+  if (B && !B.ok) ok = false;
   if (!ok) failed++;
   const total = site.breakables?.length ?? 0;
-  return `${ok ? 'ok' : '!!'} ${id} (level ${L}): ${ok ? 'CLEARED' : 'NOT CLEARED'} in ${stamp()}, bosses at ${bossAt.map((t) => Math.round(t) + 's').join(', ') || '-'}, ${deaths} deaths, ${smashed}/${total} smashed on the way\n     ${log.slice(all ? 0 : -9).join('\n     ')}`;
+  return `${ok ? 'ok' : '!!'} ${id} (level ${L}): ${ok ? 'CLEARED' : 'NOT CLEARED'} in ${stamp()}, bosses at ${bossAt.map((t) => Math.round(t) + 's').join(', ') || '-'}, ${deaths} deaths, ${smashed}/${total} smashed on the way\n     ${log.slice(all ? 0 : -9).join('\n     ')}${pairOut}`;
+
+  /** --pair: the second player's own game. A tank a second behind the bot, hitting what's in reach; out the same way. */
+  function follower() {
+    const logB: string[] = [];
+    const flagsB: Record<string, unknown> = {};
+    const items: string[] = [];
+    let hpB = maxHp, deadB = false, deadForB = 0, deathsB = 0, swingB = 0, hitAtB = -99, iB = 0, seen = -2;
+    let mine: Enemy[] = [];
+    const trail: THREE.Vector3[] = [];
+    const say = (t: string) => logB.push(`${stamp()} ${t}`);
+    const hostB = {
+      scene: new THREE.Scene(), voxels: world as never, particles: new Proxy({}, { get: () => () => {} }) as never,
+      player: () => P2, dead: () => deadB, invulnerable: () => iB > 0, swimming: () => false, level: () => L,
+      hp: () => ({ hp: hpB, max: maxHp }), calling: () => 'warden', inCombat: () => clock - hitAtB < 6,
+      hurtPlayer: (d: number) => { if (deadB) return; hpB -= Math.round(d * (1 - 30 / 55)); hitAtB = clock; if (hpB <= 0) { hpB = 0; deadB = true; deadForB = 0; deathsB++; } },
+      ground: () => {}, healPlayer: (n: number) => { if (!deadB) hpB = Math.min(maxHp, hpB + n); },
+      raise: (share: number) => { deadB = false; hpB = Math.round(maxHp * share); iB = 1.2; },
+      addEnemy: (e: Enemy) => { mine.push(e); }, removeEnemy: (e: Enemy) => { mine = mine.filter((x) => x !== e); },
+      killed: (e: Enemy) => { dB.onKilled(e); }, target: () => null,
+      travel: (at: [number, number, number], _y: number, t: string, sub: string) => { P2.set(at[0], at[1], at[2]); say(`travel: ${t} · ${sub}`); },
+      reward: (_xp: number, _m: number, it: string[], why: string) => { items.push(...it); say(`reward: ${why} ${it.join(',')}`); },
+      banner: (t: string, s2: string) => say(`${t} · ${s2}`),
+      system: (t: string) => { if (all) say(t); }, say: (w: string, t: string) => { if (all) say(`${w}: ${t}`); }, float: () => {}, sound: () => {}, sfx: () => {}, ask: (_t: string, yes: () => void) => yes(),
+      flag: (k: string) => flagsB[k], setFlag: (k: string, v: unknown) => { flagsB[k] = v; }, persist: () => {}, standing: () => {},
+      count: (it: string) => items.filter((x) => x === it).length, take: () => false, read: () => {},
+      net: { on: () => true, queue() {}, unqueue() {}, queueNow() {}, groupGo() {}, answer() {}, event: (_r: number, k: 'hit' | 'kill' | 'room', i: number, v: number) => { toA.push([k, i, v]); }, rejoin() {}, leaveRun() {} },
+      remote: (o: number) => (o === 1 ? P : null), group: () => ({ leader: false, size: 2 }), refresh: () => {},
+    } as unknown as DungeonHost;
+    const dB = new Dungeons(hostB);
+    dB.setRole('tank');
+    const baseB: EnemyContext = { player: P2, playerAlive: true, playerInvulnerable: false, playerSwimming: false, level: L, hitPlayer: (d, from) => hostB.hurtPlayer(d, from), sound: () => {} };
+    type RunB = { setup: number; done: boolean; mobs: Enemy[]; adds: Enemy[]; bosses: { done: boolean }[]; rooms: { rooms: { def: { id: string }; state: number; skipped: boolean; barge: unknown }[] } | null };
+    const runB = () => dB.run as unknown as RunB | null;
+    let last: RunB | null = null;
+    const out = {
+      d: dB, ok: false,
+      /** The realm's words, a tick late, both ways. */
+      pre() {
+        for (const [k, i, v] of toB.splice(0)) dB.onEvent(1, k, i, v);
+        for (const [k, i, v] of toA.splice(0)) dungeons.onEvent(2, k, i, v);
+      },
+      /** A second behind the bot, hitting what's in reach. */
+      post() {
+        trail.push(P.clone());
+        if (trail.length > 30) P2.copy(trail.shift()!);
+        iB = Math.max(0, iB - dt);
+        if (deadB) { deadForB += dt; if (deadForB > (dB.raising ? 9 : 3.5)) { deadB = false; hpB = Math.round(maxHp * 0.6); } }
+        else {
+          swingB -= dt;
+          const t = mine.filter((e) => e.alive && dB.owns(e) && e.pos.distanceTo(P2) < 2.9).sort((a, b) => a.pos.distanceTo(P2) - b.pos.distanceTo(P2))[0];
+          if (t && swingB <= 0) {
+            swingB = 1;
+            const dmg = Math.max(1, Math.round(power * 0.7));
+            t.takeDamage(dmg, P2, clock);
+            dB.onPlayerHit(t, dmg);
+            if (t.justDied) hostB.killed(t);
+          }
+          if (clock - hitAtB > 6) hpB = Math.min(maxHp, hpB + maxHp * 0.08 * dt);
+        }
+        baseB.playerAlive = !deadB; baseB.playerInvulnerable = iB > 0;
+        for (const e of [...mine]) { if (e.pos.distanceTo(P2) > 90 && e.state !== 'dead') continue; e.update(dt, dB.ctxFor(e, baseB) ?? baseB); }
+        dB.update(dt);
+        const r = runB();
+        if (r) last = r;
+        if (r && r.setup !== seen) { seen = r.setup; say(`setup: ${r.setup}`); }
+      },
+      /** The bot is out: the follower opens their own chest, takes the same way out, and says how their game stood. */
+      finish(): string {
+        const r = runB();
+        const standing = mine.filter((e) => e.alive && dB.owns(e)), left = `${standing.length}${standing.length ? ` (${standing.map((e) => e.def.type + (last?.adds.includes(e) ? " add" : "")).join(", ")})` : ""}`;
+        const roomLine = (r?.rooms?.rooms ?? []).map((x) => `${x.def.id}:${x.state}${x.skipped ? ' skipped' : ''}${x.barge ? ' barge' : ''}`).join(' ');
+        const bosses = r?.bosses.map((b) => (b.done ? 'down' : 'UP')).join(' ') ?? '-';
+        if (r?.done && act.chest) {
+          P2.set(...act.chest);
+          const c = dB.candidates(P2, () => {}).find((x) => x.label === 'Open the chest');
+          c?.use(); say(`chest ${c ? 'opened' : 'not offered'}`);
+          const e = act.away ?? act.exit!;
+          P2.set(e[0], e[1], e[2]);
+          const way = dB.candidates(P2, () => {}).find((x) => !/^(Open the chest|Take up|Read )/.test(x.label));
+          say(`at the way out: ${way?.label ?? '(nothing)'}`);
+          way?.use();
+        }
+        out.ok = !!r?.done && !dB.run;
+        const halls = last?.mobs.length ?? 0;
+        return `\n  -- the second player (tank): ${out.ok ? 'out, run cleared' : 'NOT DONE'}; ${deathsB} deaths; ${left} creatures still standing in their game; bosses ${bosses}; ${halls} hall creatures\n     rooms: ${roomLine || '-'}\n     items: ${items.join(',') || '-'}\n     ${logB.slice(all ? 0 : -14).join('\n     ')}`;
+      },
+    };
+    return out;
+  }
 }

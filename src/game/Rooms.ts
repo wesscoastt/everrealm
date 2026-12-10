@@ -17,7 +17,7 @@ export interface RoomsHost {
   voxels: VoxelWorld;
   player(): THREE.Vector3;
   /** A creature for the room (a lever's punishment, a keeper and their crew), counted with the run's. */
-  spawn(type: string, x: number, y: number, z: number, name?: string): Enemy;
+  spawn(type: string, x: number, y: number, z: number, name?: string, key?: number): Enemy;
   system(text: string): void;
   banner(title: string, sub: string): void;
   sound(name: 'click' | 'open' | 'bell' | 'discover' | 'levelUp' | 'heal', vol?: number): void;
@@ -77,6 +77,8 @@ interface Live {
   /** Skipped by a setup (skipWith): what the done line says instead, and the barge waiting. */
   skipped: boolean;
   barge: THREE.Group | null;
+  /** How many creatures the room has put down: each one's number, the same in every member's game (their blows are shared by it). */
+  spawns: number;
 }
 
 const iron = new THREE.MeshLambertMaterial({ color: '#3a3e46' });
@@ -112,7 +114,7 @@ export class Rooms {
       const gate = this.portcullis(def);
       host.scene.add(gate);
       gate.visible = false;
-      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0, skipped: false, barge: null };
+      const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0, skipped: false, barge: null, spawns: 0 };
       if (def.carry) live.thing = (def.carry.look === 'bowl' ? this.bowl.bind(this) : def.carry.look === 'case' ? this.chartCase.bind(this) : this.firePot.bind(this))(this.at(def.carry.from[0], def.carry.from[1], 0, this.fl(def) + (def.carry.fromF ?? 0)));
       if (def.gauntlet) live.chain = this.chainAt(def.gauntlet.chain, this.fl(def));
       for (const l of def.levers ?? []) { const m = def.leverStyle === 'glass' ? this.pillar(l.at, l.h ?? 2, this.fl(def)) : def.leverStyle === 'slab' ? this.slab(l.at, this.fl(def)) : this.hook(l.at, this.fl(def)); live.lamps.push(m); }
@@ -331,8 +333,8 @@ export class Rooms {
       if (r.def.gauntlet) this.host.ground(this.stones(r, i), []);
       if (r.def.keeper) {
         const k = r.def.keeper, f = this.fl(r.def), p = this.at(k.at[0], k.at[1], 0, f);
-        r.keeper = this.host.spawn(k.type, p.x, p.y, p.z, k.name);
-        for (const [x, z, t] of k.crew) { const q = this.at(x, z, 0, f); this.host.spawn(t, q.x, q.y, q.z); }
+        r.keeper = this.mk(r, k.type, p.x, p.y, p.z, k.name);
+        for (const [x, z, t] of k.crew) { const q = this.at(x, z, 0, f); this.mk(r, t, q.x, q.y, q.z); }
       }
     } else {
       // (skipped by the run's setup: here, or for another member, whose word comes first)
@@ -351,12 +353,17 @@ export class Rooms {
     if (local) this.host.share(i, s);
   }
 
+  /** A creature of the room's own, numbered by room and by how many came before it, so the group's games agree which is which. */
+  private mk(r: Live, t: string, x: number, y: number, z: number, name?: string): Enemy {
+    return this.host.spawn(t, x, y, z, name, this.rooms.indexOf(r) * 60 + r.spawns++);
+  }
+
   /** A wave of a waves room comes in. */
   private wave(r: Live, n: number): void {
     r.wave = n; r.waveT = 0;
     if (n > 0 && r.def.waveSays?.[n - 1]) this.host.system(r.def.waveSays[n - 1]);
     const f = this.fl(r.def);
-    r.waveMobs = (r.def.waves?.[n] ?? []).map(([x, z, t]) => { const q = this.at(x, z, 0, f); return this.host.spawn(t, q.x, q.y, q.z); });
+    r.waveMobs = (r.def.waves?.[n] ?? []).map(([x, z, t]) => { const q = this.at(x, z, 0, f); return this.mk(r, t, q.x, q.y, q.z); });
   }
 
   /** A gauntlet's stones, for the ground's hazards. */
@@ -453,7 +460,7 @@ export class Rooms {
         if (r.harryT >= L.every * (this.host.hard ? CORRUPTED.harry : 1) && r.harried.filter((e) => e.alive).length < 3) {
           r.harryT = 0;
           const [x, z, t] = L.harry[r.harried.length % L.harry.length], q = this.at(x, z, 0, this.fl(r.def));
-          r.harried.push(this.host.spawn(t, q.x, q.y, q.z));
+          r.harried.push(this.mk(r, t, q.x, q.y, q.z));
         }
       }
       // Carry: the thing goes with you, and down if you're struck; harriers come for it; set it down where it goes
@@ -475,7 +482,7 @@ export class Rooms {
         if (r.harryT >= C.every * (this.host.hard ? CORRUPTED.harry : 1) && r.harried.filter((e) => e.alive).length < 3) {
           r.harryT = 0;
           const [x, z, t] = C.harry[r.harried.length % C.harry.length], q = this.at(x, z, 0, f);
-          r.harried.push(this.host.spawn(t, q.x, q.y, q.z));
+          r.harried.push(this.mk(r, t, q.x, q.y, q.z));
         }
       }
       // Gauntlet: the gate drops again when the weight's down, counted out; through it while it's up, and you're done

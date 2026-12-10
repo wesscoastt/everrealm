@@ -124,6 +124,7 @@ own choice is written in their own book of deeds):
 | The four-wheel lock | data/rooms.ts and game/Rooms.ts, a room of kind `lock` | done (step 5) |
 | The getaway: the drain, the cistern and the water gate, a way out by bridge or barge | data/rooms.ts, game/Rooms.ts (skipWith), game/Dungeons.ts (finish, away) | done (step 5) |
 | The end choice | data/content/corvoJob.ts (cjChart), ambryPiazza.ts (Fenna Vos buys for the Bassa) | done (step 6) |
+| The group play-through: two members, loud, by boat and the quiet way; room creatures and boss adds shared | scripts/dungeonbot.ts --pair, game/Dungeons.ts (ADD, BOSS_ADD), game/Rooms.ts (mk), server/finder.mjs | done (step 6) |
 | What's New, Help, OWED | data/whatsNew.ts, data/help.ts, docs/OWED.md | every drop |
 
 ## Build order

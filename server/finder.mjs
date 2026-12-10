@@ -184,7 +184,8 @@ export function finderInit(ctx) {
         if (!r || !r.started || !r.members.has(me.id)) return true;
         const k = msg.k === 'kill' || msg.k === 'hit' || msg.k === 'room' ? msg.k : null; // room: a room started (dmg 1) or done (2)
         const i = Number(msg.i), dmg = Number(msg.dmg);
-        if (!k || !Number.isInteger(i) || i < 0 || i > 400 || !Number.isFinite(dmg) || dmg < 0 || dmg > 5000) return true;
+        // (i: a creature, its number in the halls or a numbered add up to 2000 (game/Dungeons.ts ADD); a room, or a heist call from 300)
+        if (!k || !Number.isInteger(i) || i < 0 || i > (k === 'room' ? 400 : 2000) || !Number.isFinite(dmg) || dmg < 0 || dmg > 5000) return true;
         const now = Date.now();
         if (!me.dWindow || now - me.dWindow.at > 1000) me.dWindow = { at: now, n: 0 };
         if (++me.dWindow.n > EVENTS_PER_SEC) return true;
