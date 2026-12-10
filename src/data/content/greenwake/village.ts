@@ -32,7 +32,8 @@ const gil: DialogueTree = {
         if (c === 'quiet') return 'I\'ve stopped. I\'ve really stopped. Don\'t look at me like Hesk looks at a pump.';
         const b = g.flag('benchChoice');
         if (b === 'second') return 'Two good benches now. Joss says the new one\'s mine. Nobody\'s ever given me a bench.';
-        if (b === 'moved') return 'Knot bench. Gets you in the back. I deserve it.';
+        if (b === 'moved') return 'Knot bench. Gets you in the back. The key\'s still under the good one. Every week.';
+        if (b === 'home') return 'Mag hangs the key on the hook now. We haven\'t said a word about it. Best week we\'ve had.';
         return 'Mm. Is it fifthday?';
       },
     },
@@ -40,19 +41,22 @@ const gil: DialogueTree = {
     g1: { text: 'Mm. Is it fifthday? It\'s fifthday.', options: [{ text: 'That\'s Joss Wether\'s bench.', next: 'g2' }] },
     g2: { text: 'I know. It\'s the good one. The others have a knot in the seat that gets you in the back.', options: [{ text: 'Why sleep out here at all?', next: 'g3' }] },
     g3: { text: 'Fourthday\'s pay. I take it to the Low Water, and Mag locks our door at midnight, and the Oak doesn\'t.', next: 'g4' },
-    g4: { speaker: 'narrator', text: 'He says it cheerfully, which is worse.', next: 'g5' },
+    g4: { speaker: 'narrator', text: 'He says it cheerfully, which is worse. When he sits up, something swings under the seat where his head was: a door key, tied to the slats with a green hair ribbon.', next: 'g4b' },
+    g4b: { text: 'That\'s our key. That\'s Mag\'s ribbon.', next: 'g4c' },
+    g4c: { speaker: 'narrator', text: 'The ribbon is faded on the outside and bright where the knot hides it. It has been tied there a long time, and retied, every week.', next: 'g4d' },
+    g4d: { text: 'She locks the door at midnight. And then she walks down here in the dark and ties the key under the bench she knows I\'ll be on. Every fourthday. I\'ve been lying on it.', next: 'g5' },
     g5: {
       text: 'You\'re going to tell me to move, aren\'t you.',
       options: [
         { text: 'Find another bench, Gil.', next: 'gMove' },
-        { text: 'Go home before midnight.', next: 'gHome' },
+        { text: 'She\'s been leaving you the key. Go home.', next: 'gHome' },
         { text: 'I\'ll ask Joss to make a second good bench.', next: 'gSecond' },
       ],
     },
-    gMove: { text: 'Fair. I\'ll try the one with the knot. It\'s what I deserve, the knot.', effect: (g) => { g.setFlag('benchChoice', 'moved'); g.setStage(BENCH, 'joss2'); } },
-    gHome: { text: 'Before midnight.', next: 'gHome2' },
-    gHome2: { speaker: 'narrator', text: 'He thinks about it as if nobody has ever put it to him before.', next: 'gHome3' },
-    gHome3: { text: 'I\'ll try. I won\'t manage it, but I\'ll try.', effect: (g) => { g.setFlag('benchChoice', 'home'); g.setStage(BENCH, 'joss2'); } },
+    gMove: { text: 'Fair. I\'ll try the one with the knot. I\'ll leave the key where it is. If it\'s gone she\'ll know I found it, and then we\'d have to talk about it.', effect: (g) => { g.setFlag('benchChoice', 'moved'); g.setStage(BENCH, 'joss2'); } },
+    gHome: { text: 'Go home.', next: 'gHome2' },
+    gHome2: { speaker: 'narrator', text: 'He unties the ribbon carefully, the way you would untie something somebody else tied, and winds it round two fingers.', next: 'gHome3' },
+    gHome3: { text: 'I\'ll walk it back up and let myself in, and put the kettle on before she\'s down. She\'ll know what it means. I\'m better at kettles than at talking.', effect: (g) => { g.setFlag('benchChoice', 'home'); g.setStage(BENCH, 'joss2'); } },
     gSecond: { text: 'You\'d do that? For me? I\'ll help carry it. I won\'t help carve it.', effect: (g) => { g.setFlag('benchChoice', 'second'); g.setStage(BENCH, 'logs'); } },
     // Under the counter
     gc1: { text: 'Ah.', next: 'gc2' },
@@ -124,8 +128,8 @@ export const GW_VILLAGE: RegionContent = {
         if (s === 'joss2') return 'It\'s Gil Saxby, sleeping off fourthday\'s wages. Joss should know.';
         const b = g.flag('benchChoice');
         if (b === 'second') return 'Joss made a second good bench from the oak I cut, for Gil. His father carved the first for a man who couldn\'t get home either: his own brother.';
-        if (b === 'home') return 'Gil says he\'ll try to get home before midnight. Joss will believe it when Gil\'s wife does.';
-        return 'Gil moved to the bench with the knot in it. Joss hopes it gets him in the back.';
+        if (b === 'home') return 'Gil Saxby\'s wife Mag locks the door at midnight on fourthday, then ties the key under the bench he sleeps on. He never knew. He took it home and let himself in.';
+        return 'Gil moved to the bench with the knot in it, and left the key his wife Mag ties under the good bench every fourthday where it hangs. He would rather not have to talk about it.';
       },
       objectives: (g, s) => {
         if (s === 'joss') return [{ text: 'Ask Joss Wether about his bench', marker: 'joss' }];
@@ -208,8 +212,8 @@ export const GW_VILLAGE: RegionContent = {
       gwB3: { text: 'Find out who. I won\'t do anything. I\'ll just know, and they\'ll know I know.', effect: (g) => g.setStage(BENCH, 'gil') },
       gwB4: {
         text: (g) => (g.flag('benchChoice') === 'home'
-          ? 'Gil Saxby. Going home before midnight, is he. I\'ll believe it when Mag does.'
-          : 'Gil Saxby. Should have guessed. Moved to the knot bench, has he. I hope it gets him in the back.'),
+          ? 'Gil Saxby. And Mag tying her key under my bench every week. Twenty years I\'ve known her and never thought she had it in her. Good. He can have the bench back any time he likes.'
+          : 'Gil Saxby. Should have guessed. Moved to the knot bench, has he, and left his own key hanging under mine. I hope the knot gets him in the back.'),
         effect: (g) => { g.addMarks(8); g.setStage(BENCH, 'done'); },
       },
       gwB5: { text: 'Oak. Three good logs. I\'m not carving a bench out of kindling for Gil Saxby.' },

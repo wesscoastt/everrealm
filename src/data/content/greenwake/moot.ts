@@ -23,7 +23,9 @@ const ivy: DialogueTree = {
   },
   nodes: {
     main: {
-      text: (g) => (at(g, M3) === 'done' ? afterMoot(g) : 'First item: the bell. Second item: the bell. Maud writes a notice as if she\'s paying by the letter.'),
+      text: (g) => (at(g, M3) === 'done' ? afterMoot(g)
+        : g.flag('fordPost') === 'rope' ? 'First item: the bell. Second item: a rope through Father\'s post, for when the bridge is shut. Maud wrote that one herself.'
+          : 'First item: the bell. Second item: the bell. Maud writes a notice as if she\'s paying by the letter.'),
       options: [
         { text: 'What should the third item be?', next: 't1', cond: (g) => !at(g, M1) },
         { text: 'Tell me about the ford, before the bridge.', next: 'f1', cond: (g) => !at(g, FORD) },
@@ -107,7 +109,19 @@ const ivy: DialogueTree = {
     },
     f4: { text: 'Well?', options: [{ text: 'It\'s still there. The ring is worn bright on one side.', next: 'f5' }] },
     f5: { speaker: 'narrator', text: 'She doesn\'t say anything for a while.', next: 'f6' },
-    f6: { text: 'They said they pulled it out. Forty-one years I\'ve believed them.', next: 'f7' },
+    f6: {
+      text: 'They said they pulled it out. Forty-one years I\'ve believed them.',
+      options: [
+        { text: 'The bridge piles are failing. That post could carry a rope again.', next: 'fR' },
+        { text: 'Leave it be. It\'s your father\'s.', next: 'fL' },
+      ],
+    },
+    fR: {
+      text: 'It could. When they shut the bridge to mend it, that\'s the only way over for a month. Father would like that. I\'ll tell Maud. She won\'t like it coming from me. She\'ll do it anyway.',
+      effect: (g) => g.setFlag('fordPost', 'rope'),
+      next: 'f7',
+    },
+    fL: { text: 'Aye. Leave it. Some things should just stand there being right.', effect: (g) => g.setFlag('fordPost', 'left'), next: 'f7' },
     f7: {
       text: 'Here. My father\'s ferry token. It got you across for nothing, once.',
       effect: (g) => { g.give('ford_token'); g.setStage(FORD, 'done'); },
@@ -117,9 +131,10 @@ const ivy: DialogueTree = {
 
 function afterMoot(g: GameApi): string {
   const c = moot(g);
-  if (c === 'ponds') return 'Hesk\'s crew are digging. I walk up on fine days to watch. It\'s the best thing on in the vale.';
-  if (c === 'end') return 'Notice is given. The water\'s still orange. Give it a year. I\'ve given worse things longer.';
-  return 'The lease stands. I lost. I don\'t mind losing. I minded not being asked.';
+  const rope = g.flag('fordPost') === 'rope' ? ' And there\'s a rope through Father\'s post again, for when they shut the bridge. Maud didn\'t say whose idea it was.' : '';
+  if (c === 'ponds') return `Hesk's crew are digging. I walk up on fine days to watch. It's the best thing on in the vale.${rope}`;
+  if (c === 'end') return `Notice is given. The water's still orange. Give it a year. I've given worse things longer.${rope}`;
+  return `The lease stands. I lost. I don't mind losing. I minded not being asked.${rope}`;
 }
 
 export const GW_MOOT: RegionContent = {
@@ -205,8 +220,10 @@ export const GW_MOOT: RegionContent = {
     },
     [FORD]: {
       id: FORD, name: 'The Ford Post', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => (s === 'done'
-        ? 'The iron post from the old ford is still standing in the shallows below the bridge. Ivy gave me her father\'s ferry token.'
+      notes: (g, s) => (s === 'done'
+        ? (g.flag('fordPost') === 'rope'
+          ? 'The iron post from the old ford is still standing in the shallows below the bridge, and Ivy will have Maud put a rope through it for when the bridge is shut for the piles. Ivy gave me her father\'s ferry token.'
+          : 'The iron post from the old ford is still standing in the shallows below the bridge. Ivy gave me her father\'s ferry token.')
         : 'Before the bridge, Ivy Marsh\'s father ran the ford with a rope through an iron ring on a post. They said they pulled the post out when the bridge opened. Ivy wants to know if it\'s still there, on the far bank below the bridge.'),
       objectives: (_g, s) => (s === 'post' ? [{ text: 'Find the old ford post in the shallows below the bridge', marker: 'fordPost' }] : s === 'ivy' ? [{ text: 'Tell Ivy Marsh', marker: 'ivy' }] : []),
       marks: (_g, s): Marks => (!s ? { ivy: '!' } : s === 'ivy' ? { ivy: '?' } : {}),

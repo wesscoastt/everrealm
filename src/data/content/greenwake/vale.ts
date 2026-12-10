@@ -102,16 +102,19 @@ const cass: DialogueTree = {
       options: [{ text: 'I\'ll cut them.', effect: (g) => g.setStage(CLAMP, 'logs') }, { text: 'Not today.' }],
     },
     c3: { text: 'Good wood.', next: 'c3b' },
-    c3b: { speaker: 'narrator', text: 'She stacks the logs into the clamp the way other people handle eggs.', next: 'c4' },
+    c3b: { speaker: 'narrator', text: 'She stacks the logs into the clamp the way other people handle eggs, and fires it, and while it catches she takes a folded paper out of her apron.', next: 'c3c' },
+    c3c: { text: 'The Harrowgate man left me this to put my mark on. He says it\'s the same as last year. Read it me? I never had my letters.', options: [{ text: 'Read it to her.', next: 'c3d' }] },
+    c3d: { speaker: 'narrator', text: 'It is not the same as last year. Twice the price, for the whole of her burn, "and none to be sold to any other buyer in the vale". There is only one other buyer in the vale.', next: 'c3e' },
+    c3e: { text: 'None to any other. That\'s Bram. That\'s only Bram. They don\'t want my charcoal. They want his forge cold, so the vale buys Harrowgate nails.', next: 'c4' },
     c4: {
-      text: 'Now. Bram\'s three sacks at the old price, or Harrowgate\'s at the new. Bram\'s a friend. Harrowgate pays my rent. You choose. I\'m tired of choosing.',
+      text: 'So. Bram\'s three sacks at the old price, and no mark on their paper. Or I make my mark and pay my rent, and Bram can whistle for charcoal. You choose. I\'m tired of choosing.',
       options: [
-        { text: 'Bram\'s, at the old price.', next: 'cBram' },
-        { text: 'Harrowgate\'s. Pay your rent.', next: 'cHarrow' },
+        { text: 'Bram\'s, at the old price. Don\'t sign.', next: 'cBram' },
+        { text: 'Sign it. Pay your rent. Bram can buy from Ansbury.', next: 'cHarrow' },
       ],
     },
-    cBram: { text: 'Bram\'s, then. I\'ll be short at the quarter, and I\'ll blame you for it.', effect: (g) => { g.take('oak_logs', 4); g.addMarks(10); g.setFlag('charcoalTo', 'bram'); g.setStage(CLAMP, 'done'); } },
-    cHarrow: { text: 'Harrowgate\'s. Bram will understand. He knows about rent better than anyone in the vale.', effect: (g) => { g.take('oak_logs', 4); g.addMarks(20); g.setFlag('charcoalTo', 'harrowgate'); g.setStage(CLAMP, 'done'); } },
+    cBram: { text: 'Bram\'s, then, and the paper goes in the clamp. I\'ll be short at the quarter, and I\'ll blame you for it.', effect: (g) => { g.take('oak_logs', 4); g.addMarks(10); g.setFlag('charcoalTo', 'bram'); g.setStage(CLAMP, 'done'); } },
+    cHarrow: { text: 'Harrowgate\'s. Bram will understand. He knows about rent better than anyone in the vale. He\'ll pay double for Ansbury charcoal and say nothing, which is worse.', effect: (g) => { g.take('oak_logs', 4); g.addMarks(20); g.setFlag('charcoalTo', 'harrowgate'); g.setStage(CLAMP, 'done'); } },
   },
 };
 
@@ -314,8 +317,8 @@ export const GW_VALE: RegionContent = {
       notes: (g, s) => {
         if (s === 'logs') return 'Cass Pudney burns charcoal in Haverwood. Harrowgate buys everything she makes for the smelter at twice what Bram Tolley can pay, and Bram is three sacks behind. She needs four oak logs to burn his.';
         return g.flag('charcoalTo') === 'bram'
-          ? 'Cass burned Bram\'s three sacks at the old price. She\'ll be short at the quarter, and she blames me.'
-          : 'Cass sold the burn to Harrowgate and paid her rent. Bram understood. Bram knows about rent.';
+          ? 'Harrowgate\'s paper would have bought Cass\'s whole burn so that none went to Bram. She burned the paper and Bram\'s three sacks at the old price. She\'ll be short at the quarter, and she blames me.'
+          : 'Cass made her mark on Harrowgate\'s paper, which buys her whole burn so that Bram\'s forge gets none, and paid her rent. Bram understood. Bram knows about rent.';
       },
       objectives: (g, s) => (s === 'logs' ? [{ text: `Bring Cass oak logs (${Math.min(4, g.count('oak_logs'))}/4)`, done: g.count('oak_logs') >= 4, marker: 'cass' }] : []),
       marks: (g, s): Marks => (!s ? { cass: '!' } : s === 'logs' && g.count('oak_logs') >= 4 ? { cass: '?' } : {}),
