@@ -9,14 +9,19 @@ import type { RegionContent } from '../types';
 // FOURTHDAY SUPPER (short)      Three trout for Agnes's thirty plates, and a thirty-first out to Pell on the bridge, where
 //                               the story comes out. Sets gwCreel to 'find'.
 // THE CLAMP (quest)             Cass Pudney's charcoal: Bram's old price or Harrowgate's new one. charcoalTo = 'bram' | 'harrowgate'.
-// BRAKE PIN (short)             Gorse Mill can't hold its sails; Nance turns a pin and signs it.
+// NANCE'S MARK (one story in two quests; side quest bar, 2026-12-10): Nance Tolley has made half of what leaves Bram's
+// forge for two years under his mark, the hammer over a wave. Her own mark is a W, for Wren, what her mother called her.
+// BRAKE PIN (short)             Gorse Mill's sheared pin is Tolley-marked, but Nance made it, from scrap with lead in it.
+//                               She signs the new one and asks you to tell Dunstan pins wear. pinTold = 'told' | 'kept'
+//                               (kept: Bram carries the blame).
 // SIX FINGERS (quest)           Noll Bracken salts the Wetlings ditch mouths before the gauge reaches six.
 // INITIALS (short)              Tobin Wether dares you up the Lantern to find his father's name. initials = 'told' | 'kept'.
 // THE SUMMER OF THE LOW WATER (short) The creel behind the falls (also findable first), the pike's bones in it: Pole was
 //                               right there was a pike, Pell that he never sold it. creelChoice = 'told' (Agnes wipes the slate,
 //                               Pell eats inside) | 'kept' (Pell keeps his name as a thief, you keep the creel).
 // LETTER FOR THE FOREMAN (short) Bess Tull's post: Corrie Dunmore writes to her brother that a weigh-clerk comes at quarter day (it raises the stakes of Under the Counter, village.ts).
-// HINGES (quest)                After the Ford Bell, Nance makes the moot hall hinges Bram never started.
+// HINGES (quest)                After the Ford Bell, Nance makes the moot hall hinges Bram never started, and asks you
+//                               whose mark goes on the door. hingeMark = 'w' | 'tolley' | 'both'; Maud and Bram answer it.
 
 const SUP = 'gwSupper', CLAMP = 'gwClamp', PIN = 'gwPin', SALT = 'gwSalt', INIT = 'gwInitials', CREEL = 'gwCreel', LETTER = 'gwLetter', HINGE = 'gwHinges';
 const salted = (g: GameApi) => ['ditchA', 'ditchB'].filter((f) => g.flag(f)).length;
@@ -111,20 +116,33 @@ const dunstan: DialogueTree = {
   start: (g) => (at(g, PIN) === 'dunstan' ? 'p3' : 'main'),
   nodes: {
     main: {
-      text: (g) => (at(g, PIN) === 'done' ? 'Blew a gale on fifthday and I held her. Held her with a pin with a W on it.' : 'Wind\'s backing. Wind is always backing or veering. It never just stays where it is.'),
+      text: (g) => {
+        const t = g.flag('pinTold');
+        if (t === 'told') return 'Blew a gale on fifthday and I held her, on a pin with a W on it. The girl owns her mistakes. Her uncle could learn.';
+        if (t === 'kept' || at(g, PIN) === 'done') return 'Blew a gale on fifthday and I held her, on a pin with a W on it. Bram\'s slipping. Shame. Good smith, once.';
+        return 'Wind\'s backing. Wind is always backing or veering. It never just stays where it is.';
+      },
       options: [{ text: 'Is something wrong?', next: 'p1', cond: (g) => !at(g, PIN) }, { text: 'Bye.' }],
     },
-    p1: { text: 'Brake pin\'s sheared. If it blows up hard I can\'t hold the sails, and a mill that can\'t stop is a mill that takes itself apart.', next: 'p2' },
+    p1: { text: 'Brake pin\'s sheared. If it blows up hard I can\'t hold the sails, and a mill that can\'t stop is a mill that takes itself apart.', next: 'p1b' },
+    p1b: { speaker: 'narrator', text: 'He shows you the two halves. The break is grey and grainy, not gold. On the head is the Tolley mark, a hammer over a wave.', next: 'p2' },
     p2: {
-      text: 'Nance Tolley turns a good pin. Bram turns a better one, slower. Take her a bronze bar and say it\'s for me.',
-      options: [{ text: 'I\'ll get you a pin.', effect: (g) => g.setStage(PIN, 'bar') }, { text: 'Bye.' }],
+      text: 'Bram\'s, from the spring. Thirty years, and a Tolley pin\'s never sheared on me. Take Nance a bronze bar and ask her for one. Nance turns a good pin. Bram turns a better one, slower. Usually.',
+      options: [{ text: 'I\'ll get you a pin.', effect: (g) => { g.give('sheared_pin'); g.setStage(PIN, 'bar'); } }, { text: 'Bye.' }],
     },
     p3: { text: 'That\'s a good pin.', next: 'p4' },
     p4: { speaker: 'narrator', text: 'He turns it over and finds the small W stamped in the head.', next: 'p5' },
     p5: {
-      text: 'Bram\'s apprentice is signing her work now, is she. Good. Here, for the walking. The flour\'s for Agnes; she\'ll pay you for that too.',
-      effect: (g) => { g.take('mill_pin'); g.addMarks(15); g.setStage(PIN, 'done'); },
+      text: 'Bram\'s apprentice is signing her work now, is she. And the old one? A Tolley pin, sheared in a breeze. What happened there?',
+      options: [
+        { text: 'Nance made it, out of the scrap box, the spring Bram was short of metal. She knows. That\'s why the W.', next: 'pT' },
+        { text: 'Pins wear.', next: 'pK' },
+      ],
     },
+    pT: { text: 'So I\'ve been paying Bram for her pins, and the one bad one was hers as well. She owned it, mind. More than he would have. Tell her the mill\'s pins are hers from now on, W and all.', next: 'pEnd', effect: (g) => g.setFlag('pinTold', 'told') },
+    pK: { text: 'They don\'t. Not Tolley pins. Bram\'s getting old, then. I\'ll have Nance\'s from now on.', next: 'pK2', effect: (g) => g.setFlag('pinTold', 'kept') },
+    pK2: { speaker: 'narrator', text: 'He says it kindly, which is worse.', next: 'pEnd' },
+    pEnd: { text: 'Here, for the walking.', effect: (g) => { g.take('mill_pin'); g.take('sheared_pin'); g.addMarks(15); g.setStage(PIN, 'done'); } },
   },
 };
 
@@ -204,6 +222,7 @@ export const GW_VALE: RegionContent = {
   id: 'greenwake-vale',
   items: [
     { id: 'mill_pin', name: 'Brake pin', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bar', a: '#c08a42' }, desc: 'Bronze, still faintly warm. A small W is stamped in the head.' },
+    { id: 'sheared_pin', name: 'Sheared brake pin', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bar', a: '#9a8a70' }, desc: 'Two halves of a mill brake pin. The break is grey and grainy, not gold. The head carries the Tolley mark, a hammer over a wave.' },
     { id: 'rock_salt', name: 'Rock salt', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'ore', a: '#e8e4dc', b: '#c8c0b0' }, desc: 'A sack of it, from Joss Wether\'s barn. For the ditch mouths, not for supper.' },
     { id: 'pell_supper', name: 'Pell\'s supper', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#e8dcc0' }, desc: 'Trout and the heel of a loaf on a Low Water plate, under a cloth. Still warm.' },
     { id: 'pell_creel', name: 'Pell\'s creel', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'fish', a: '#a8844a' }, desc: 'Old wicker, P.G. burned crooked into the lid. Inside, the long jaw and comb of spine of a pike as long as a man\'s leg.' },
@@ -267,9 +286,11 @@ export const GW_VALE: RegionContent = {
     },
     [PIN]: {
       id: PIN, name: 'Brake Pin', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => {
-        if (s === 'bar') return 'Gorse Mill\'s brake pin has sheared, and Dunstan Hay can\'t hold the sails in a wind. Nance Tolley can turn a new pin from a bronze bar.';
-        if (s === 'dunstan') return 'Nance made the pin and stamped a W in the head.';
+      notes: (g, s) => {
+        if (s === 'bar') return 'Gorse Mill\'s brake pin has sheared, and Dunstan Hay can\'t hold the sails in a wind. The break is grey, and the head has the Tolley mark. He wants a new pin from Nance Tolley, out of a bronze bar.';
+        if (s === 'dunstan') return 'Nance made the sheared pin herself, under Bram\'s mark, out of scrap with lead in it. She made the new one and struck a W into the head. She asked me to tell Dunstan that pins wear.';
+        if (g.flag('pinTold') === 'told') return 'I told Dunstan the bad pin was Nance\'s. He\'s giving her the mill\'s work, W and all.';
+        if (g.flag('pinTold') === 'kept') return 'I told Dunstan pins wear. He thinks Bram is slipping, and the mill\'s work goes to Nance.';
         return 'Gorse Mill can hold its sails again, with Nance Tolley\'s pin.';
       },
       objectives: (g, s) => (s === 'bar'
@@ -332,8 +353,13 @@ export const GW_VALE: RegionContent = {
     [HINGE]: {
       id: HINGE, name: 'Hinges', region: 'greenwake', depth: 'quest',
       notes: (g, s) => {
+        const m = g.flag('hingeMark');
+        const how = m === 'w' ? 'with her own W struck into both' : m === 'both' ? 'the Tolley wave on one and her W on the other' : 'with the Tolley wave on both';
         if (s === 'bars') return 'Bram\'s ledger has said "Moot hall hinges for M.A. Not started." since spring. Nance wants to make them herself, from two bronze bars.';
-        if (s === 'maud') return 'Nance made a pair of moot hall hinges, without a mark on them she didn\'t mean. Maud should have them, and know who made them.';
+        if (s === 'maud') return `Nance made a pair of moot hall hinges, ${how}. Maud should have them, and know who made them.`;
+        if (m === 'w') return 'The moot hall door hangs on Nance\'s hinges, with her W on them. Bram went and looked at them, and said "Wren. Well."';
+        if (m === 'tolley') return 'The moot hall door hangs on Nance\'s hinges, with the Tolley wave on them. Bram said she could have put her own mark on. She knows.';
+        if (m === 'both') return 'The moot hall door hangs on Nance\'s hinges, a wave on one and a W on the other. Maud says they\'re straight. Bram said "well".';
         return 'Maud says Nance\'s hinges are straight, which from Maud is high praise. Bram said "well".';
       },
       objectives: (g, s) => (s === 'bars'
@@ -356,24 +382,64 @@ export const GW_VALE: RegionContent = {
     // ---- Nance: the mill pin, and her hinges
     hook(D, 'wren', (g) => {
       if (at(g, PIN) === 'bar') return g.has('bronze_bar') ? 'gwP1' : 'gwP0';
+      if (at(g, PIN) === 'done' && g.flag('pinTold') && !g.flag('gwWrenPin')) return 'gwP9';
       if (at(g, HINGE) === 'bars' && g.count('bronze_bar') >= 2) return 'gwH5';
       if (at(g, HINGE) === 'done' && !g.flag('gwWrenHinge')) return 'gwH9';
       return undefined;
     }, {
       gwP0: { text: 'A pin? For Dunstan? Bring me a bronze bar. Copper and tin, one each, at the furnace. I don\'t make pins out of nothing. I\'m not Uncle Bram.' },
-      gwP1: { text: 'A brake pin? For Dunstan? I can do that. I can do that. Uncle Bram, I\'m doing a pin.', next: 'gwP2' },
-      gwP2: { speaker: 'narrator', text: 'Bram, at the furnace, says nothing in a way that means yes.', next: 'gwP3' },
-      gwP3: { speaker: 'narrator', text: 'Twenty minutes later there\'s a pin on the anvil, still warm, with a small W stamped in the head.', next: 'gwP4' },
-      gwP4: { text: 'Don\'t tell him about the W. He\'ll see it. Let him see it.', effect: (g) => { g.take('bronze_bar'); g.give('mill_pin'); g.setStage(PIN, 'dunstan'); } },
+      gwP1: { text: 'A brake pin? For Dunstan? I can do that. Let\'s see the old one.', next: 'gwP2' },
+      gwP2: { speaker: 'narrator', text: 'She looks at the grey break for a long time, and then over at Bram at the furnace, and lowers her voice.', next: 'gwP3' },
+      gwP3: { text: 'That\'s mine. I turned it. He stamps everything that goes out of here, and I make half of it.', next: 'gwP4' },
+      gwP4: { text: 'It was the spring he was short of metal. I made it up out of the scrap box, and there was lead in the scrap. I knew there was.', next: 'gwP5' },
+      gwP5: { speaker: 'narrator', text: 'Twenty minutes later there\'s a new pin on the anvil, still warm. She takes a small punch from her apron pocket and strikes a W into the head.', next: 'gwP6' },
+      gwP6: { text: 'If this one breaks, it breaks with my name on it.', next: 'gwP7' },
+      gwP7: {
+        text: 'Don\'t tell Dunstan the old one was mine. Tell him pins wear. Please.',
+        effect: (g) => { g.take('bronze_bar'); g.give('mill_pin'); g.setStage(PIN, 'dunstan'); },
+      },
+      gwP9: {
+        text: (g) => (g.flag('pinTold') === 'told'
+          ? 'Dunstan came in and ordered six pins. From me. He said the one who owns up gets the work. Uncle Bram heard. He hasn\'t said anything yet. He\'s going to.'
+          : 'Dunstan came in and ordered six pins from me, and looked at Uncle Bram like a sick dog. Uncle Bram doesn\'t know why. I do. I\'ve been sick twice.'),
+        effect: (g) => g.setFlag('gwWrenPin'),
+      },
       gwH1: { text: 'The moot hall hinges. They\'ve been in his ledger since spring: "Not started." I want to start them. Me. On my own.', next: 'gwH2' },
       gwH2: { text: 'Two bronze bars. I\'ll do the rest. I\'ve been doing the rest for two years, and he signs it.', options: [{ text: 'Two bars. I\'ll bring them.', effect: (g) => g.setStage(HINGE, 'bars') }, { text: 'Not now.' }] },
       gwH5: { text: 'Two. Right. Watch. No, don\'t watch.', next: 'gwH6' },
-      gwH6: { speaker: 'narrator', text: 'It takes her the afternoon. Bram comes over twice, and both times she says "I know" before he can speak, and both times she\'s right.', next: 'gwH7' },
+      gwH6: { speaker: 'narrator', text: 'It takes her the afternoon. Bram comes over twice, and both times she says "I know" before he can speak, and both times she\'s right.', next: 'gwH6b' },
+      gwH6b: { speaker: 'narrator', text: 'When the pair is filed smooth she picks up a punch, and stops with it over the first hinge.', next: 'gwH6c' },
+      gwH6c: { text: 'These go on the moot hall door. The whole vale walks through it. They\'ll still be there when I\'m dead.', next: 'gwH6d' },
+      gwH6d: {
+        text: (g) => {
+          const pin = g.flag('pinTold') === 'kept' ? ' Dunstan thinks Uncle Bram\'s slipping because of my pin. That\'s his mark on my mistake already.' : g.flag('pinTold') === 'told' ? ' Dunstan knows about the pin, and gave me the work anyway.' : '';
+          return `The forge mark's the hammer and the wave. His. The W's for Wren. It's what my mam called me, because I whistled at everything.${pin} What goes on them?`;
+        },
+        options: [
+          { text: 'Your W. You made them.', next: 'gwHw' },
+          { text: 'The hammer and the wave. It\'s the forge\'s work, and you\'re the forge too.', next: 'gwHt' },
+          { text: 'Both. The wave on one, the W on the other.', next: 'gwHb' },
+        ],
+      },
+      gwHw: { speaker: 'narrator', text: 'She strikes the W into both, hard. Across the forge, Bram stops at the bellows and doesn\'t start again for a while.', next: 'gwH7', effect: (g) => g.setFlag('hingeMark', 'w') },
+      gwHt: { speaker: 'narrator', text: 'She strikes the hammer and the wave into both, and puts the W punch back in her apron pocket.', next: 'gwH7t', effect: (g) => g.setFlag('hingeMark', 'tolley') },
+      gwH7t: { text: 'It\'s his forge. One day it won\'t be.', next: 'gwH7' },
+      gwHb: { speaker: 'narrator', text: 'She strikes the wave on one and the W on the other, and laughs at herself for how pleased she is.', next: 'gwH7b', effect: (g) => g.setFlag('hingeMark', 'both') },
+      gwH7b: { text: 'One for him and one for me. A door needs two.', next: 'gwH7' },
       gwH7: {
-        text: 'Hinges. A pair. Take them to Maud. Tell her who made them. Tell her who made them twice.',
+        text: 'Take them to Maud. Tell her who made them. Tell her who made them twice.',
         effect: (g) => { g.take('bronze_bar', 2); g.give('moot_hinges'); g.setStage(HINGE, 'maud'); },
       },
-      gwH9: { text: 'Maud said they\'re straight. Straight! Uncle Bram said "well". From him that\'s a parade.', effect: (g) => g.setFlag('gwWrenHinge') },
+      gwH9: {
+        text: (g) => {
+          const m = g.flag('hingeMark');
+          if (m === 'w') return 'Maud said they\'re straight. Straight! And Uncle Bram went and stood at the moot hall door this morning, looking at the W, for a long time. Then he said "Wren. Well." From him that\'s a parade.';
+          if (m === 'tolley') return 'Maud said they\'re straight. Uncle Bram saw his wave on the moot hall door and said "well", and then "you could have put your own on". I said I know. Next ones.';
+          if (m === 'both') return 'Maud said they\'re straight. Uncle Bram looked at the door and said "well". Then he said the wave\'s on the side that sticks. It doesn\'t stick. He wanted the last word.';
+          return 'Maud said they\'re straight. Straight! Uncle Bram said "well". From him that\'s a parade.';
+        },
+        effect: (g) => g.setFlag('gwWrenHinge'),
+      },
     });
     addOption(D, 'wren', 'main', { text: 'Anything you want to make yourself?', next: 'gwH1', cond: (g) => g.stage('fordBell') === 'done' && !at(g, HINGE) });
 
@@ -381,9 +447,14 @@ export const GW_VALE: RegionContent = {
     hook(D, 'maud', (g) => (at(g, HINGE) === 'maud' ? 'gwMh1' : undefined), {
       gwMh1: { text: 'Hinges. For the moot hall. Bram\'s been promising me those since Lady Day.', options: [{ text: 'Nance made them. On her own.', next: 'gwMh2' }] },
       gwMh2: {
-        text: (g) => (['report', 'confess'].includes(String(g.flag('bellChoice')))
-          ? 'Nance made these? Then they\'re the first thing out of that forge this year I didn\'t have to ask about twice.'
-          : 'Nance made these? Tell her the reeve says they\'re straight. That\'s high praise. Ask anyone.'),
+        text: (g) => {
+          const m = g.flag('hingeMark');
+          if (m === 'w') return 'A W, not the Tolley wave. Then they\'re Nance\'s, and the moot will know it every time somebody opens the door. They\'re straight. That\'s high praise. Ask anyone.';
+          if (m === 'both') return 'A wave on one and a W on the other. Two sides to the door, like every moot I\'ve ever sat through. They\'re straight. Tell her I said so.';
+          return (['report', 'confess'].includes(String(g.flag('bellChoice')))
+            ? 'The Tolley wave, and Nance made them? Then they\'re the first thing out of that forge this year I didn\'t have to ask about twice.'
+            : 'The Tolley wave, and Nance made them? Tell her the reeve says they\'re straight. That\'s high praise. Ask anyone.');
+        },
         effect: (g) => { g.take('moot_hinges'); g.addMarks(15); g.setStage(HINGE, 'done'); },
       },
     });
