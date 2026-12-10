@@ -50,6 +50,10 @@ export const CATALOG = {
   piglet: { cat: 'pets', name: 'Truffle piglet', price: 399, items: ['pet_piglet'], blurb: 'A small pink piglet, certain there\'s something buried under every tree you stop by. Looks only.' },
   petpack: { cat: 'bundles', name: 'The whole litter', price: 1299, items: ['pet_kitten', 'pet_pup', 'pet_duckling', 'pet_hare', 'pet_piglet'], blurb: 'All five store pets at once, for less than four of them. Change which one follows you any time.' },
   founders: { cat: 'bundles', name: 'Founder\'s pack', price: 2499, items: ['mount_store_starstag', 'mount_store_lanterncat', 'mount_store_gildgriffin', 'cape_founder'], blurb: 'All three store mounts and the Founder\'s cloak, a lamp with its light round it, to say you were here early and helped keep the lights on.' },
+  // Tokens: not an item but a use, counted on the account and spent on any of its characters (owner 2026-12-05:
+  // "name change and race change tokens, $5.99 each"; the look itself changes for nothing at the looking glasses)
+  namechange: { cat: 'services', name: 'Name change', price: 599, items: [], tokens: { name: 1 }, blurb: 'A new name for one of your characters. Friends, guild, mail, house and trades all follow the new name, and the old one is kept so nobody else can take it for a month. Spend it from the character list.' },
+  racechange: { cat: 'services', name: 'Race change', price: 599, items: [], tokens: { race: 1 }, soon: 'Comes with Serra, when the elves open.', blurb: 'A character of yours becomes one of another people, at the creator, keeping everything they have done and own. A race is looks only: nobody is stronger for it.' },
 };
 
 const SKEY = () => process.env.STRIPE_SECRET_KEY ?? '';
@@ -70,6 +74,7 @@ export function storeInit({ loadAccount, storeAccount, log }) {
     if (acc.store.orders[order]) return true; // already granted (Stripe repeats itself)
     acc.store.orders[order] = { sku, at: Date.now(), ...(pi ? { pi } : {}) };
     for (const id of item.items) if (!acc.store.owned.includes(id)) acc.store.owned.push(id);
+    for (const [k, n] of Object.entries(item.tokens ?? {})) { acc.store.tokens ??= {}; acc.store.tokens[k] = (acc.store.tokens[k] ?? 0) + n; }
     storeAccount(acc);
     log(`store: ${user} bought ${sku} (${order})`);
     return true;
@@ -88,6 +93,12 @@ export function storeInit({ loadAccount, storeAccount, log }) {
     const keep = new Set();
     for (const r of Object.values(acc.store.orders)) if (!r.revoked) for (const id of CATALOG[r.sku]?.items ?? []) keep.add(id);
     acc.store.owned = [...keep];
+    // tokens: what is still unspent comes back off the count (a spent one can't be, and is noted); a dispute won returns them
+    for (const [k, n] of Object.entries(CATALOG[o.sku]?.tokens ?? {})) {
+      acc.store.tokens ??= {};
+      if (revoked) { const take = Math.min(n, acc.store.tokens[k] ?? 0); acc.store.tokens[k] = (acc.store.tokens[k] ?? 0) - take; o.tokensTaken = take; if (take < n) log(`store: ${user}'s ${o.sku} (${order}) was already spent`); }
+      else { acc.store.tokens[k] = (acc.store.tokens[k] ?? 0) + (o.tokensTaken ?? n); delete o.tokensTaken; }
+    }
     storeAccount(acc);
     log(`store: ${user}'s ${o.sku} (${order}) ${revoked ? 'taken back: ' + why : 'given back: ' + why}`);
   }
@@ -157,7 +168,16 @@ export function storeInit({ loadAccount, storeAccount, log }) {
   return {
     /** The goods, for the store page (no account needed to look). */
     catalog() {
-      return { open: !!(SKEY() && WHSEC() && RETURN()), items: Object.entries(CATALOG).map(([id, c]) => ({ id, cat: c.cat ?? 'other', name: c.name, price: c.price, blurb: c.blurb, items: c.items })) };
+      return { open: !!(SKEY() && WHSEC() && RETURN()), items: Object.entries(CATALOG).map(([id, c]) => ({ id, cat: c.cat ?? 'other', name: c.name, price: c.price, blurb: c.blurb, items: c.items, ...(c.tokens ? { tokens: c.tokens } : {}), ...(c.soon ? { soon: c.soon } : {}) })) };
+    },
+    /** The account's unspent tokens ({ name: 1, race: 0 }). */
+    tokens(acc) { return { ...(acc.store?.tokens ?? {}) }; },
+    /** Spends one token of a kind, if the account has one (the caller stores the account). */
+    spend(acc, kind) {
+      const n = acc.store?.tokens?.[kind] ?? 0;
+      if (n < 1) return false;
+      acc.store.tokens[kind] = n - 1;
+      return true;
     },
     /** What an account owns, for the game to hand out. */
     owned(acc) { return acc.store?.owned ?? []; },
@@ -176,6 +196,7 @@ export function storeInit({ loadAccount, storeAccount, log }) {
     async checkout(user, sku) {
       if (!CATALOG[sku]) return { status: 400, body: { error: 'Nothing like that for sale.' } };
       if (CATALOG[sku].price === 0) return { status: 400, body: { error: 'That one\'s free: claim it instead.' } };
+      if (CATALOG[sku].soon) return { status: 400, body: { error: CATALOG[sku].soon } };
       if (!SKEY() || !RETURN()) return { status: 503, body: { error: 'The store isn\'t open yet.' } };
       const url = await checkout(user, sku);
       return url ? { status: 200, body: { url } } : { status: 502, body: { error: 'The payment page couldn\'t be opened just now. Nothing was charged.' } };

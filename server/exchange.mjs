@@ -75,6 +75,13 @@ export function exchangeInit(ctx) {
 
   return {
     join(p) { settle(p); },
+    /** A trader renamed (server/rename.mjs): their stacks, standing orders and takings follow them. */
+    rename(oldKey, newKey, newName) {
+      for (const l of book.list) if (l.seller === oldKey) { l.seller = newKey; l.sellerName = newName; }
+      for (const w of book.wants) if (w.buyer === oldKey) { w.buyer = newKey; w.buyerName = newName; }
+      if (book.owed[oldKey]) { (book.owed[newKey] ??= []).push(...book.owed[oldKey]); delete book.owed[oldKey]; }
+      store();
+    },
     /** A lot given up, or its lease lapsed: everything on its stall goes home. */
     closeStall(key, shop) {
       const now = Date.now(), on = book.list.filter((l) => l.shop === shop && l.seller === key);

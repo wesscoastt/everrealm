@@ -55,6 +55,12 @@ export function pitchesInit(ctx) {
       for (const h of Object.values(book)) if (h.key === p.key) h.owner = p.name;
       send(p.ws, { t: 'pitches', list: Object.fromEntries(Object.entries(book).map(([id, h]) => [id, pub(h)])), mine: mineOf(p.key) });
     },
+    /** A holder renamed (server/rename.mjs): the pitch follows them. */
+    rename(oldKey, newKey, newName) {
+      const id = mineOf(oldKey);
+      if (!id) return;
+      book[id].key = newKey; book[id].owner = newName; store(); tell(id);
+    },
     /** A character deleted: their pitch goes. */
     forget(key) {
       const id = mineOf(key);

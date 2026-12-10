@@ -190,7 +190,7 @@ export async function deleteRemote(name: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------- The store (server/store.mjs)
-export interface StoreItem { id: string; cat?: string; name: string; price: number; blurb: string; items: string[] }
+export interface StoreItem { id: string; cat?: string; name: string; price: number; blurb: string; items: string[]; /** A token (a name or race change), counted on the account rather than owned. */ tokens?: Record<string, number>; /** Not on sale yet, and why. */ soon?: string }
 /** What the store sells, and whether it's open for payments yet. */
 export async function storeCatalog(): Promise<{ open: boolean; items: StoreItem[] } | null> {
   const r = await call('GET', '/api/store/catalog');
@@ -210,5 +210,25 @@ export async function storeClaim(sku: string): Promise<{ ok: boolean; again?: bo
 export async function storeOwned(): Promise<string[] | null> {
   if (!currentAccount()) return null;
   const r = await call('GET', '/api/store/owned');
+  if (r.status === 200 && r.data.tokens && typeof r.data.tokens === 'object') { tokensHeld = r.data.tokens as Record<string, number>; keeperFree = !!r.data.keeper; }
   return r.status === 200 && Array.isArray(r.data.owned) ? (r.data.owned as string[]) : null;
+}
+
+// ---------------------------------------------------------------- Name changes (server.mjs /api/rename)
+let tokensHeld: Record<string, number> = {};
+let keeperFree = false;
+/** The account's unspent store tokens ({ name, race }), as the realm last said (storeOwned asks). */
+export const storeTokens = (): Record<string, number> => tokensHeld;
+/** The realm's keeper changes names without a token. */
+export const renamesFree = (): boolean => keeperFree;
+/** Spends a name change token: the character on the realm, and all that knows them, takes the new name. */
+export async function renameCharacter(from: string, to: string): Promise<{ ok: boolean; name?: string; error?: string }> {
+  const r = await call('POST', '/api/rename', { from, to });
+  if (r.status === 200) { if (r.data.tokens) tokensHeld = r.data.tokens as Record<string, number>; return { ok: true, name: String(r.data.name) }; }
+  return { ok: false, error: String(r.data.error ?? 'The realm couldn\'t be reached.') };
+}
+/** Names changed on the realm lately, old to new (public). */
+export async function fetchRenames(): Promise<Record<string, string> | null> {
+  const r = await call('GET', '/api/renames');
+  return r.status === 200 && r.data.renames && typeof r.data.renames === 'object' ? (r.data.renames as Record<string, string>) : null;
 }

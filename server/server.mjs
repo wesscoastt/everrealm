@@ -165,7 +165,19 @@ const HIDDEN_TRAVELLERS = new Set(['wes', 'claude', 'test', 'jadetester']);
 const PLACES_FILE = path.join(DATA, 'boardplaces.json');
 const boardPlaces = () => readJson(PLACES_FILE) ?? {};
 /** Is a name held for another account's player (released for them to make again)? */
-const heldFrom = (key, user) => { const p = boardPlaces()[key]; return !!p?.for && p.for !== (user ? accKey(user) : null); };
+const heldFrom = (key, user) => { const p = boardPlaces()[key]; return (!!p?.for && p.for !== (user ? accKey(user) : null)) || !!renamedTo(key); };
+/**
+ * Names given up by a name change (a store token): old name key to { from, to, toKey, owner, at }. For a month the old
+ * name can't be made again by anyone, so a browser still holding the old save can't bring it back as a new character,
+ * and friends' lists, ignore lists and Pledges in other saves are carried over by the game itself (GET /api/renames).
+ */
+const RENAMES_FILE = path.join(DATA, 'renames.json');
+const RENAME_HOLD_MS = 30 * 86_400_000;
+const renames = () => readJson(RENAMES_FILE) ?? {};
+/** What a name changed to, if it was given up lately. */
+const renamedTo = (key) => { const r = renames()[key]; return r && Date.now() - r.at < RENAME_HOLD_MS ? r.to : null; };
+/** The name rules, as at the creator (src/ui/Frontend.ts nameProblem). */
+const nameRule = (n) => (n.length < 2 ? 'At least two letters.' : n.length > 16 ? 'Sixteen characters at most.' : /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(n) ? null : 'Letters only, with single spaces, hyphens or apostrophes between them.');
 let travellersCache = { at: 0, names: [] };
 function travellers() {
   if (Date.now() - travellersCache.at < 5 * 60_000) return travellersCache.names;
@@ -457,6 +469,12 @@ async function api(req, res) {
     return reply(res, r.status, r.body);
   }
 
+  // Names changed lately, old to new (public; character names only): the game carries friends, ignores and Pledges over
+  if (req.method === 'GET' && url.pathname === '/api/renames') {
+    const out = {};
+    for (const r of Object.values(renames())) if (Date.now() - r.at < 90 * 86_400_000) out[r.from] = r.to;
+    return reply(res, 200, { renames: out });
+  }
   const user = sessionUser(bearer(req));
   if (url.pathname.startsWith('/api/') && !user) return reply(res, 401, { error: 'Sign in again.' });
   const acc = user && loadAccount(user);
@@ -474,7 +492,7 @@ async function api(req, res) {
     const r = store.claim(acc.user, String(body?.sku ?? ''));
     return reply(res, r.status, r.body);
   }
-  if (req.method === 'GET' && url.pathname === '/api/store/owned') return reply(res, 200, { owned: DEV_ACCOUNTS.has(accKey(acc.user)) ? [...new Set([...store.owned(acc), ...store.everything()])] : store.owned(acc) });
+  if (req.method === 'GET' && url.pathname === '/api/store/owned') return reply(res, 200, { owned: DEV_ACCOUNTS.has(accKey(acc.user)) ? [...new Set([...store.owned(acc), ...store.everything()])] : store.owned(acc), tokens: store.tokens(acc), ...(DEV_ACCOUNTS.has(accKey(acc.user)) ? { keeper: true } : {}) });
   if (req.method === 'POST' && url.pathname === '/api/logout') {
     sessions.delete(hash(bearer(req)));
     saveSessions();
@@ -593,6 +611,45 @@ async function api(req, res) {
       return reply(res, 200, { ok: true, ver: acc.vaultVer });
     }
   }
+  // A name change, for a token from the store (the keeper's own accounts for nothing): the character takes the new
+  // name, and so does everything on the realm that knows them by it (guild, mail sent and kept, trades, house, pitch,
+  // plot, garden, named finds, prizes waiting). The old name is held for a month (renamedTo).
+  if (req.method === 'POST' && url.pathname === '/api/rename') {
+    if (limited(ip)) return reply(res, 429, { error: 'Too many tries. Wait a minute.' });
+    const body = (await readBody(req)) ?? {};
+    const from = String(body.from ?? '').trim().slice(0, 20), to = String(body.to ?? '').trim().replace(/\s+/g, ' ');
+    const oldKey = keyFor(from), newKey = keyFor(to);
+    const rec = oldKey && loadChar(oldKey);
+    if (!rec || rec.owner !== acc.user) return reply(res, 404, { error: `You have no character called ${from}.` });
+    const bad = nameRule(to);
+    if (bad) return reply(res, 400, { error: bad });
+    if (to === rec.name) return reply(res, 400, { error: `${to} is already their name.` });
+    if (newKey !== oldKey && (loadChar(newKey) || heldFrom(newKey, acc.user))) return reply(res, 409, { error: `The name ${to} is taken.` });
+    if ([...players.values()].some((p) => p.key === oldKey)) return reply(res, 409, { error: `${rec.name} is in the world right now. Leave the world first.` });
+    const free = DEV_ACCOUNTS.has(accKey(acc.user));
+    if (!free && !store.spend(acc, 'name')) return reply(res, 402, { error: 'You have no name change token. There is one in the store.' });
+    const oldName = rec.name;
+    rec.name = to;
+    if (rec.save) rec.save.name = to;
+    rec.renamed = [...(rec.renamed ?? []), { from: oldName, at: Date.now() }];
+    storeChar(newKey, rec);
+    if (newKey !== oldKey) {
+      fs.rmSync(path.join(CHAR_DIR, oldKey + '.json'), { force: true }); mirror(path.join(CHAR_DIR, oldKey + '.json'), null);
+      acc.chars = acc.chars.map((k) => (k === oldKey ? newKey : k));
+      const book = renames();
+      for (const r of Object.values(book)) if (r.toKey === oldKey) { r.to = to; r.toKey = newKey; } // an older name of theirs points at the newest
+      delete book[newKey];
+      book[oldKey] = { from: oldName, to, toKey: newKey, owner: accKey(acc.user), at: Date.now() };
+      writeJson(RENAMES_FILE, book);
+    }
+    storeAccount(acc);
+    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling]]) {
+      try { mod.rename(oldKey, newKey, to, oldName); } catch (e) { log(`rename ${oldName} -> ${to}: the ${what} couldn't follow:`, e?.message ?? e); }
+    }
+    travellersCache.at = 0; climbersCache.at = 0;
+    log(`${acc.user} renamed ${oldName} to ${to}${free ? ' (keeper)' : ''}`);
+    return reply(res, 200, { ok: true, name: to, tokens: store.tokens(acc) });
+  }
   const m = url.pathname.match(/^\/api\/characters\/(.+)$/);
   if (m) {
     const name = decodeURIComponent(m[1]).trim().slice(0, 20), key = keyFor(name);
@@ -613,7 +670,7 @@ async function api(req, res) {
       const bad = validSave(body?.save, body?.save?.name);
       if (bad || keyFor(body.save.name) !== key) return reply(res, 400, { error: 'That save was refused: ' + (bad ?? 'name mismatch') });
       if (!rec) {
-        if (heldFrom(key, acc.user)) return reply(res, 403, { error: `The name ${body.save.name} is held for its player.` });
+        if (heldFrom(key, acc.user)) { const now = renamedTo(key); return reply(res, now ? 409 : 403, now ? { error: `${body.save.name} goes by ${now} now.`, renamed: now } : { error: `The name ${body.save.name} is held for its player.` }); }
         if (acc.chars.length >= MAX_CHARS) return reply(res, 403, { error: `An account keeps at most ${MAX_CHARS} characters.` });
         rec = { name: body.save.name, owner: acc.user, created: Date.now(), save: null };
         log(`${acc.user} claimed ${rec.name}`);
@@ -693,7 +750,7 @@ const naval = navalInit({ players, send });
 // (the market pitches sell through the Exchange the same way: server/pitches.mjs)
 const pitches = pitchesInit({ players, send, readJson, writeJson, dataDir: DATA, log, onVacate: (key, id) => exchange?.closeStall(key, id) });
 exchange = exchangeInit({ players, send, readJson, writeJson, dataDir: DATA, log, homeOf: (key) => homes.mineOf(key), holds: (key, shop) => homes.mineAll(key).includes(shop) || pitches.holds(key, shop) });
-const mail = mailInit({ players, send, readJson, writeJson, dataDir: DATA, keyFor, nameOf: (key) => loadChar(key)?.name ?? null, log });
+const mail = mailInit({ players, send, readJson, writeJson, dataDir: DATA, keyFor, nameOf: (key) => loadChar(key)?.name ?? null, mirrorDelete: (file) => mirror(file, null), log });
 const finder = finderInit({ players, send, log, social });
 const uniques = uniquesInit({ players, send, readJson, writeJson, dataDir: DATA, log });
 const signs = signsInit({ players, send, readJson, writeJson, dataDir: DATA, log });
@@ -752,7 +809,7 @@ wss.on('connection', (ws, req) => {
           log(`${user} brought the guest character ${rec.name} into the account`);
         }
         if (rec && rec.owner !== user) { send(ws, { t: 'denied', reason: `The name ${name} belongs to someone else on this server.` }); ws.close(); return; }
-        if (!rec && heldFrom(key, user)) { send(ws, { t: 'denied', reason: `The name ${name} is held for its player.` }); ws.close(); return; }
+        if (!rec && heldFrom(key, user)) { const now = renamedTo(key); send(ws, { t: 'denied', reason: now ? `${name} goes by ${now} now.` : `The name ${name} is held for its player.`, ...(now ? { renamed: now } : {}) }); ws.close(); return; }
         if (!rec) {
           const acc = loadAccount(user);
           rec = { name, owner: user, created: Date.now(), save: null };

@@ -158,6 +158,12 @@ export function homesInit(ctx) {
       if (q) this.join(q);
       return null;
     },
+    /** A holder renamed (server/rename.mjs): the house and any lapsed-lease notice follow them. */
+    rename(oldKey, newKey, newName) {
+      for (const id of mineAll(oldKey)) { homes[id].key = newKey; homes[id].owner = newName; tell(id); }
+      if (lapsed[oldKey]) { lapsed[newKey] = lapsed[oldKey]; delete lapsed[oldKey]; }
+      store();
+    },
     /** A character deleted: their home goes back on sale. */
     forget(key) {
       for (const id of mineAll(key)) { delete homes[id]; store(); tell(id); onVacate?.(key, id); }

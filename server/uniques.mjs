@@ -43,6 +43,12 @@ export function uniquesInit(ctx) {
   const ledger = () => Object.fromEntries(Object.entries(NAMED).map(([id, [cap]]) => [id, { cap, found: (book[id] ?? []).map((c) => ({ n: c.n, name: c.name })) }]));
 
   return {
+    /** A finder renamed (server/rename.mjs): the ledger shows the new name against what they found. */
+    rename(oldKey, newKey, newName) {
+      let changed = false;
+      for (const list of Object.values(book)) for (const c of list) if (c.key === oldKey) { c.key = newKey; c.name = newName; changed = true; }
+      if (changed) writeJson(FILE, book);
+    },
     handle(p, msg) {
       switch (msg.t) {
         case 'uClaim': {

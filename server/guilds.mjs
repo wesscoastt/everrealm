@@ -484,5 +484,19 @@ export function guildsInit(ctx) {
     return false;
   }
 
-  return { handle, join, leave };
+  /** A member renamed (a name change token, server/rename.mjs): the place in the guild, the week's tally and the vault day move with them. */
+  function rename(oldKey, newKey, newName, oldName) {
+    const gk = memberOf.get(oldKey), g = gk && guilds.get(gk);
+    if (!g) return;
+    const m = g.members[oldKey];
+    if (m) { delete g.members[oldKey]; m.name = newName; g.members[newKey] = m; }
+    const by = g.mission?.by;
+    if (by && oldName in by) { by[newName] = (by[newName] ?? 0) + by[oldName]; delete by[oldName]; }
+    const day = g.vault?.day;
+    if (day?.[oldKey]) { day[newKey] = day[oldKey]; delete day[oldKey]; }
+    memberOf.delete(oldKey); memberOf.set(newKey, gk);
+    note(g, `${oldName} goes by ${newName} now`);
+    store(g);
+  }
+  return { handle, join, leave, rename };
 }

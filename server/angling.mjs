@@ -75,6 +75,11 @@ export function anglingInit(ctx) {
   }, 5000);
 
   return {
+    /** An angler renamed (server/rename.mjs): prizes still waiting follow them. */
+    rename(oldKey, newKey) {
+      if (!owed[oldKey]) return;
+      (owed[newKey] ??= []).push(...owed[oldKey]); delete owed[oldKey]; store();
+    },
     join(p) {
       if (p.key && owed[p.key]?.length) { for (const o of owed[p.key]) send(p.ws, { t: 'anglPrize', ...o }); delete owed[p.key]; store(); }
       if (match >= 0 && p.key && entries.has(p.key)) board(p);

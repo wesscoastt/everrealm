@@ -233,7 +233,8 @@ import { BETTER } from '../data/quality';
 import { judge, PLACE_PAY, placeOf, SHOW_CLASSES, showEntries, showSeason, type ShowClass } from '../data/farmingFive';
 import { WallWatch } from './WallWatch';
 import { serverUrl } from '../net/Online';
-import { climbers, restoreGuest, releaseCharacter, currentAccount, deleteRemote, isDevAccount, loadClimbers, loadTravellers, recoverAccount, remoteCharacters, signIn, signOut, uploadSave , storeOwned } from '../net/Account';
+import { climbers, restoreGuest, releaseCharacter, currentAccount, deleteRemote, isDevAccount, loadClimbers, loadTravellers, recoverAccount, remoteCharacters, signIn, signOut, uploadSave , storeOwned, fetchRenames, renameCharacter } from '../net/Account';
+import { carryRenames } from './renames';
 import { DevPanel, type DevHost } from '../ui/DevPanel';
 
 type Mode = 'loading' | 'title' | 'creator' | 'intro' | 'play';
@@ -5459,6 +5460,23 @@ export class Game implements GameApi {
         deleteCharacter(id);
         if (id === g.charId) g.selectCharacter(listCharacters()[0]?.id ?? null);
       },
+      renameCharacter: async (id, to) => {
+        // A name change token spent: the realm gets this browser's latest copy first, then renames it and everything
+        // that knows it; this copy takes the new name after (server.mjs /api/rename)
+        const c = listCharacters().find((x) => x.id === id);
+        if (!c) return 'That character isn’t in this browser.';
+        await uploadSave(c.save, true);
+        // (the character list keeps a connection to the realm as this character: it closes first, so the realm sees
+        // them out of the world, and opens again under the new name when they go in)
+        g.online.disconnect();
+        let r = await renameCharacter(c.save.name, to);
+        if (!r.ok && /in the world/.test(r.error ?? '')) { await new Promise((ok) => setTimeout(ok, 1500)); r = await renameCharacter(c.save.name, to); }
+        if (!r.ok) return r.error ?? 'The realm couldn’t be reached.';
+        c.save.name = r.name!;
+        writeSave(c.save, saveKeyFor(id));
+        if (id === g.charId) { g.charId = null; g.selectCharacter(id); }
+        return null;
+      },
       create: (name, look, origin, calling) => g.newGame(name, look, origin, calling),
       restyle: (id, look) => {
         // A new look for a character already made: saved here and sent up to the account
@@ -5512,6 +5530,10 @@ export class Game implements GameApi {
   async syncAccount(): Promise<void> {
     const remote = await remoteCharacters();
     if (!remote) return;
+    // Names changed lately (a store token, maybe from another browser): this browser's copies take the new names, and
+    // the friends, ignores and Pledges kept in them follow, before anything is matched or sent up (server.mjs renamedTo)
+    const renamed = await fetchRenames();
+    if (renamed) for (const c of listCharacters()) if (carryRenames(c.save, renamed, remote.map((r) => r.name))) writeSave(c.save, saveKeyFor(c.id));
     const local = listCharacters();
     for (const r of remote) {
       if (!r.save) continue;

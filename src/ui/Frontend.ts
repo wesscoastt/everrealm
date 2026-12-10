@@ -12,7 +12,7 @@ import { callingCard } from './callingCard';
 import { drawFace } from './skin';
 import { PROLOGUE } from '../data/prologue';
 import './frontend.css';
-import { accountSafety, changePassword, currentAccount, isDevAccount, makeRecoveryCodes, NEED_CODE, signOutOthers, storeCatalog, storeCheckout, storeClaim, storeOwned, twoStepKey, twoStepOff, twoStepOn, type StoreItem } from '../net/Account';
+import { accountSafety, changePassword, currentAccount, isDevAccount, makeRecoveryCodes, NEED_CODE, signOutOthers, storeCatalog, storeCheckout, storeClaim, storeOwned, storeTokens, renamesFree, twoStepKey, twoStepOff, twoStepOn, type StoreItem } from '../net/Account';
 import { ITEMS } from '../data/items';
 import { newsHtml } from '../data/whatsNew';
 
@@ -57,6 +57,8 @@ export interface FrontCtx {
   select(id: string | null): void;
   enter(id: string): void;
   deleteCharacter(id: string): void;
+  /** Spends a name change token on a character: null when done, or why not. */
+  renameCharacter(id: string, to: string): Promise<string | null>;
   create(name: string, look: Appearance, origin: string, calling: CallingId): void;
   /** Save a new look for an existing character. */
   restyle(id: string, look: Appearance): void;
@@ -259,16 +261,22 @@ export class Frontend {
     const kind = (id: string) => (ITEMS[id]?.mount ? 'Mount' : ITEMS[id]?.pet ? 'Pet' : ITEMS[id]?.costume ? 'Costume' : ITEMS[id]?.capeDesign ? 'Cloak' : 'Item');
     const owned = new Set((signed ? await storeOwned() : null) ?? []);
     if (this.homeTab !== 'store' || !box.isConnected) return;
-    const has = (it: StoreItem) => it.items.every((id) => owned.has(id));
+    const has = (it: StoreItem) => !it.tokens && it.items.every((id) => owned.has(id));
+    const tokens = storeTokens();
+    // A token's card (a name or race change): a use, not a thing, so a sign in place of the model, and how many you hold
+    const tokenCard = (it: StoreItem, i: number) => { const k = Object.keys(it.tokens!)[0], n = signed ? tokens[k] ?? 0 : 0; return `<div class="st-card st-token" ${data(it, i)}><div class="st-view st-sign"><b>${k === 'name' ? 'Aa' : '    const has = (it: StoreItem) => it.items.every((id) => owned.has(id));#10022;'}</b></div><div class="st-h"><b>${esc(it.name)}</b>${n ? `<span class="st-own">You have ${n}</span>` : ''}<span class="st-price">US$${(it.price / 100).toFixed(2)}</span></div>
+      <p>${esc(it.blurb)}</p>
+      <small class="st-kind">A token · ${it.soon ? esc(it.soon) : 'spent from the character list, on any of your characters'}</small>
+      <button class="btn" data-buy="${it.id}"${cat.open && !it.soon ? '' : ' disabled'}>${it.soon ? 'With Serra' : cat.open ? (signed ? 'Buy' : 'Sign in to buy') : 'Opening soon'}</button></div>`; };
     const data = (it: StoreItem, i: number) => `data-sku="${esc(it.id)}" data-cat="${esc(it.cat ?? '')}" data-i="${i}"${has(it) ? ' data-owned="1"' : ''}`;
     const mine = (it: StoreItem) => (has(it) ? '<span class="st-own">Yours</span>' : '');
-    const card = (it: StoreItem, i: number) => it.price === 0 ? `<div class="st-card st-free" ${data(it, i)}>${view(it)}<div class="st-h"><b>${esc(it.name)}</b>${mine(it)}<span class="st-price">Free</span></div>
+    const card = (it: StoreItem, i: number) => it.tokens ? tokenCard(it, i) : it.price === 0 ? `<div class="st-card st-free" ${data(it, i)}>${view(it)}<div class="st-h"><b>${esc(it.name)}</b>${mine(it)}<span class="st-price">Free</span></div>
       <p>${esc(it.blurb)}</p>
       <button class="btn" data-claim="${it.id}"${has(it) ? ' disabled' : ''}>${has(it) ? 'Already yours' : signed ? 'Claim for free' : 'Sign in to claim'}</button></div>` : `<div class="st-card" ${data(it, i)}>${view(it)}<div class="st-h"><b>${esc(it.name)}</b>${mine(it)}<span class="st-price">US$${(it.price / 100).toFixed(2)}</span></div>
       <p>${esc(it.blurb)}</p>
       ${it.items.length > 1 ? `<ul>${it.items.map((id) => `<li><i>${kind(id)}</i> ${esc(ITEMS[id]?.name ?? id)}</li>`).join('')}</ul>` : `<small class="st-kind">${kind(it.items[0])} · yours on every character</small>`}
       <button class="btn" data-buy="${it.id}"${cat.open && !has(it) ? '' : ' disabled'}>${has(it) ? 'Already yours' : cat.open ? (signed ? 'Buy' : 'Sign in to buy') : 'Opening soon'}</button></div>`;
-    const sections: [string, string][] = [['all', 'Everything'], ['costumes', 'Costumes'], ['mounts', 'Mounts'], ['pets', 'Pets'], ['bundles', 'Bundles']];
+    const sections: [string, string][] = [['all', 'Everything'], ['costumes', 'Costumes'], ['mounts', 'Mounts'], ['pets', 'Pets'], ['bundles', 'Bundles'], ['services', 'Name and race']];
     const count = (k: string) => cat.items.filter((i) => k === 'all' || i.cat === k).length;
     const tabs = `<div class="st-tabs">${sections.filter(([k]) => k === 'all' || count(k)).map(([k, t]) => `<button class="st-tab${k === this.storeCat ? ' on' : ''}" data-scat="${k}">${t} <span>${count(k)}</span></button>`).join('')}</div>`;
     const sorts: [StoreSort, string][] = [['featured', 'Featured'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['new', 'Newest'], ['name', 'Name']];
@@ -280,7 +288,7 @@ export class Frontend {
     this.showcase?.clear();
     box.innerHTML = tabs + tools + (this.storeNote ? `<div class="st-note">${esc(this.storeNote)}</div>` : '') + cat.items.map(card).join('') + '<p class="st-none" hidden>Nothing in the store matches that.</p>' + (cat.open ? '' : '<p class="st-wait">The store isn\'t taking payments yet. Everything here is what it will sell.</p>');
     // Featured: free first, then the bundles (the best value), the costumes, the mounts, the pets, the rest; dearest first in each
-    const rank: Record<string, number> = { bundles: 1, costumes: 2, mounts: 3, pets: 4 };
+    const rank: Record<string, number> = { bundles: 1, costumes: 2, mounts: 3, pets: 4, services: 5 };
     const byId = new Map(cat.items.map((it, i) => [it.id, { it, i }]));
     const order = () => {
       const cards = [...box.querySelectorAll<HTMLElement>('.st-card')];
@@ -386,7 +394,7 @@ export class Frontend {
           return `<button class="card ${c.id === sel ? 'sel' : ''}" data-id="${c.id}"><canvas data-face="${c.id}"></canvas><span class="t"><b>${esc(c.name)}</b><small><em class="clv">Level ${c.level}</em> ${esc(c.calling)}${o ? ' · ' + esc(o.title) : ''}</small><small>${esc(c.place)} · ${playTime(c.playTime)}</small></span></button>`;
         }).join('') : '<p class="empty">No characters in this browser yet.</p>'}</div>
         <div class="row"><button class="btn ghost" data-a="new" ${full ? 'disabled' : ''}>${full ? 'All six slots are used' : 'Create new character'}</button></div>
-        ${cur ? '<div class="row2"><button class="link" data-a="restyle">Change look</button><button class="link danger" data-a="delete">Delete character</button></div>' : ''}
+        ${cur ? `<div class="row2"><button class="link" data-a="restyle">Change look</button>${currentAccount() ? '<button class="link" data-a="rename">Change name</button>' : ''}<button class="link danger" data-a="delete">Delete character</button></div>` : ''}
       </aside>
       <div class="fe-enter">${cur
         ? `<div class="who"><h2>${esc(cur.name)}</h2><p><b class="clv">Level ${cur.level} ${esc(cur.calling)}</b> · ${cur.origin ? `${esc(originById(cur.origin).title)} from ${esc(originById(cur.origin).place)} · ` : ''}${esc(cur.place)} · skills ${cur.total}</p></div><button class="btn big" data-a="enter">Enter world</button><small class="hint">Enter to play · arrows to choose</small>`
@@ -411,6 +419,7 @@ export class Frontend {
     else if (a === 'new') this.showCreator();
     else if (a === 'restyle' && cur) this.showCreator(cur);
     else if (a === 'delete' && cur) this.confirmDelete(cur);
+    else if (a === 'rename' && cur) void this.renameWindow(cur);
     else if (a === 'settings') this.ctx.openSettings();
     else if (a === 'home') this.showHome();
     else if (a === 'credits') this.credits();
@@ -439,6 +448,41 @@ export class Frontend {
     m.addEventListener('pointerdown', (e) => { if (e.target === m) close(); });
     wire(m, close);
     this.ctx.sfx('open');
+  }
+
+  /** A name change, for a token from the store: one of the account's characters takes a new name, and their friends,
+   *  guild, mail, house and trades follow it (server.mjs /api/rename). */
+  private async renameWindow(c: CharSummary): Promise<void> {
+    await storeOwned(); // (what tokens the account has)
+    const free = renamesFree(), have = storeTokens().name ?? 0;
+    const can = free || have > 0;
+    this.modal(`<header><h3>A new name for ${esc(c.name)}</h3></header><div class="body">
+      <p>${esc(c.name)} keeps everything they have done and own. Their friends, guild, mail, house and trades follow the new name, and the old one is held for a month so nobody else can take it.</p>
+      <p class="fe-tokens">${free ? 'As the realm’s keeper, you need no token.' : have ? `You have ${have} name change token${have === 1 ? '' : 's'}. This uses one.` : 'You have no name change token. There is one in the store.'}</p>
+      <label>New name</label><input type="text" class="nn" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(c.name)}"${can ? '' : ' disabled'}>
+      <p class="fe-err" hidden></p>
+      <div class="actions"><button class="btn ghost no">Keep the name</button>${can ? '<button class="btn yes" disabled>Change name</button>' : '<button class="btn shop">Go to the store</button>'}</div></div>`, (m, close) => {
+      const inp = m.querySelector<HTMLInputElement>('.nn')!, err = m.querySelector<HTMLElement>('.fe-err')!;
+      const yes = m.querySelector<HTMLButtonElement>('.yes');
+      const taken = () => this.ctx.characters().filter((x) => x.id !== c.id).map((x) => x.name);
+      const check = () => {
+        const n = inp.value.trim().replace(/\s+/g, ' ');
+        const problem = n === c.name ? null : nameProblem(n, taken());
+        err.hidden = !problem; err.textContent = problem ?? '';
+        if (yes) yes.disabled = !!problem || n === c.name;
+      };
+      inp.addEventListener('input', check);
+      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && yes && !yes.disabled) yes.click(); if (e.key === 'Escape') close(); });
+      m.querySelector('.no')!.addEventListener('click', close);
+      m.querySelector('.shop')?.addEventListener('click', () => { close(); this.storeCat = 'services'; this.showHome('store'); });
+      yes?.addEventListener('click', async () => {
+        yes.disabled = true; yes.textContent = 'Changing…';
+        const why = await this.ctx.renameCharacter(c.id, inp.value.trim().replace(/\s+/g, ' '));
+        if (!why) { close(); this.ctx.sfx('click'); this.showSelect(); return; }
+        err.hidden = false; err.textContent = why; yes.textContent = 'Change name'; yes.disabled = false;
+      });
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    });
   }
 
   private confirmDelete(c: CharSummary): void {

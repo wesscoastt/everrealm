@@ -56,5 +56,10 @@ export function plotsInit(ctx) {
     return false;
   }
   log(`plots: ${Object.keys(plots).length} group plots`);
-  return { handle };
+  /** A leader renamed (server/rename.mjs): the plot follows them. */
+  function rename(oldKey, newKey, newName) {
+    if (!plots[oldKey]) return;
+    plots[newKey] = { ...plots[oldKey], owner: newName }; delete plots[oldKey]; dirty = true;
+  }
+  return { handle, rename };
 }

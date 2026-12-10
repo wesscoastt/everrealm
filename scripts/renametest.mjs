@@ -1,0 +1,56 @@
+// The name change (server.mjs /api/rename), end to end on a throwaway local server: a character with a guild place,
+// letters, market stacks, a house, a pitch, a plot, a garden, a named find and a prize waiting is renamed, and each
+// follows the new name; the old name is held. Run: node scripts/renametest.mjs (never touches the live realm).
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
+const D = path.join(os.tmpdir(), 'everrealm-renametest'), P = 8799, B = `http://127.0.0.1:${P}`;
+fs.rmSync(D, { recursive: true, force: true });
+for (const d of ['guilds', 'mail', 'characters', 'accounts']) fs.mkdirSync(path.join(D, d), { recursive: true });
+const W = (f, o) => fs.writeFileSync(path.join(D, f), JSON.stringify(o));
+const R = (f) => { try { return JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); } catch { return null; } };
+W('guilds/test_guild.json', { key: 'test_guild', name: 'Test Guild', members: { wren: { name: 'Wren', rank: 'leader', joined: 1 }, ash: { name: 'Ash', rank: 'member', joined: 1 } }, mission: { week: 1, kind: 'quests', target: 9, progress: 3, done: false, by: { Wren: 3 }, reward: 900 }, vault: { items: {}, marks: 0, log: [], day: { wren: { day: 1, items: 1, marks: 0 } } } });
+W('mail/ash.json', { next: 2, letters: [{ id: 1, from: 'Wren', fromKey: 'wren', toName: 'Ash', subject: 'hi', body: 'x', items: [], marks: 0, at: Date.now(), read: false }] });
+W('mail/wren.json', { next: 2, letters: [{ id: 1, from: 'Ash', fromKey: 'ash', toName: 'Wren', subject: 'yo', body: 'x', items: [], marks: 0, at: Date.now(), read: false }] });
+W('exchange.json', { next: 3, list: [{ id: 1, seller: 'wren', sellerName: 'Wren', item: 'bread', n: 1, price: 5, at: Date.now() }], owed: { wren: [{ kind: 'sold', marks: 5 }] }, wants: [{ id: 2, buyer: 'wren', buyerName: 'Wren', item: 'ore', n: 1, price: 3, at: Date.now() }] });
+W('homes.json', { homes: { h1: { key: 'wren', owner: 'Wren', since: Date.now(), seen: Date.now(), until: Date.now() + 1e9 } }, lapsed: {} });
+W('pitches.json', { pitches: { p1: { key: 'wren', owner: 'Wren', until: Date.now() + 1e9 } } });
+W('plots.json', { wren: { owner: 'Wren', tiles: {}, at: 1 } });
+W('gardens.json', { ash: { owner: 'Ash', tiles: {}, names: ['wren'], open: 'names' }, wren: { owner: 'Wren', tiles: {}, names: [] } });
+W('uniques.json', { blade: [{ n: 1, name: 'Wren', key: 'wren', at: 1 }] });
+W('angling.json', { owed: { wren: [{ marks: 10, why: 'won' }] } });
+const env = { ...process.env, EVERREALM_DATA: D, PORT: String(P), HOST: '127.0.0.1', DEV_ACCOUNTS: 'nobodyhere' };
+delete env.UPSTASH_REDIS_REST_URL; delete env.UPSTASH_REDIS_REST_TOKEN; delete env.STRIPE_SECRET_KEY;
+const srv = spawn(process.execPath, ['server/server.mjs'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+let out = ''; srv.stdout.on('data', (d) => (out += d)); srv.stderr.on('data', (d) => (out += d));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 60; i++) { await sleep(250); try { await fetch(B + '/api/travellers'); break; } catch {} }
+let tok = '';
+const api = async (m, u, body) => { const r = await fetch(B + u, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); return [r.status, await r.json().catch(() => null)]; };
+const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
+let [s, j] = await api('POST', '/api/register', { user: 'tester1', pass: 'password123' }); tok = j?.token ?? j?.session ?? ''; ok(s === 200 && tok, 'register ' + s + ' ' + JSON.stringify(j).slice(0, 80));
+const save = (name) => ({ save: { name, inv: [], marks: 0, xp: {}, playTime: 10, flags: {}, settings: {} } });
+[s, j] = await api('PUT', '/api/characters/Wren', save('Wren')); ok(s === 200, 'upload Wren ' + s + ' ' + JSON.stringify(j));
+[s, j] = await api('POST', '/api/rename', { from: 'Wren', to: 'Rowan Hale' }); ok(s === 402, 'no token refused ' + s);
+[s, j] = await api('POST', '/api/rename', { from: 'Wren', to: 'R0wan' }); ok(s === 400, 'bad name refused ' + s + ' ' + j?.error);
+const a = R('accounts/tester1.json'); a.store = { owned: [], orders: {}, tokens: { name: 1 } }; W('accounts/tester1.json', a);
+[s, j] = await api('GET', '/api/store/owned'); ok(j?.tokens?.name === 1, 'owned shows token ' + JSON.stringify(j));
+[s, j] = await api('POST', '/api/rename', { from: 'Wren', to: 'Rowan Hale' }); ok(s === 200 && j.tokens.name === 0, 'renamed ' + s + ' ' + JSON.stringify(j));
+await sleep(16000);
+const c = R('characters/rowan_hale.json'); ok(c?.name === 'Rowan Hale' && c.save.name === 'Rowan Hale' && !R('characters/wren.json'), 'character file moved');
+ok(R('accounts/tester1.json').chars.join() === 'rowan_hale', 'account chars ' + R('accounts/tester1.json').chars);
+const g = R('guilds/test_guild.json'); ok(g.members.rowan_hale?.name === 'Rowan Hale' && g.members.rowan_hale.rank === 'leader' && !g.members.wren && g.mission.by['Rowan Hale'] === 3 && g.vault.day.rowan_hale, 'guild');
+ok(R('mail/ash.json').letters[0].fromKey === 'rowan_hale' && R('mail/ash.json').letters[0].from === 'Rowan Hale', 'mail sent');
+ok(R('mail/rowan_hale.json')?.letters[0].toName === 'Rowan Hale' && !R('mail/wren.json'), 'mailbox moved');
+const x = R('exchange.json'); ok(x.list[0].seller === 'rowan_hale' && x.list[0].sellerName === 'Rowan Hale' && x.wants[0].buyer === 'rowan_hale' && x.owed.rowan_hale && !x.owed.wren, 'exchange');
+ok(R('homes.json').homes.h1.key === 'rowan_hale' && R('homes.json').homes.h1.owner === 'Rowan Hale', 'house');
+ok(R('pitches.json').pitches.p1.key === 'rowan_hale', 'pitch');
+ok(R('plots.json').rowan_hale?.owner === 'Rowan Hale' && !R('plots.json').wren, 'plot');
+const gd = R('gardens.json'); ok(gd.rowan_hale?.owner === 'Rowan Hale' && gd.ash.names[0] === 'rowan hale', 'gardens');
+ok(R('uniques.json').blade[0].name === 'Rowan Hale', 'named finds');
+ok(R('angling.json').owed.rowan_hale && !R('angling.json').owed.wren, 'angling');
+[s, j] = await api('GET', '/api/renames'); ok(j?.renames?.Wren === 'Rowan Hale', 'renames list ' + JSON.stringify(j));
+[s, j] = await api('PUT', '/api/characters/Wren', save('Wren')); ok(s === 409 && j.renamed === 'Rowan Hale', 'old browser upload refused ' + s + ' ' + JSON.stringify(j));
+[s, j] = await api('PUT', '/api/characters/Rowan%20Hale', save('Rowan Hale')); ok(s === 200, 'new name uploads ' + s + ' ' + JSON.stringify(j));
+[s, j] = await api('POST', '/api/rename', { from: 'Rowan Hale', to: 'Wren' }); ok(s === 409, 'old name held ' + s + ' ' + j?.error);
+[s, j] = await api('POST', '/api/rename', { from: 'Rowan Hale', to: 'Linden' }); ok(s === 402, 'second rename needs a token ' + s);
+srv.kill(); await sleep(300); fs.rmSync(D, { recursive: true, force: true });
+console.log('--- server log'); console.log(out.split('\n').filter((l) => /rename|store|error/i.test(l)).join('\n'));

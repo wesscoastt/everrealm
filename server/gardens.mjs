@@ -89,5 +89,12 @@ export function gardensInit(ctx) {
     return false;
   }
   log(`gardens: ${Object.keys(gardens).length} open to farm hands`);
-  return { handle };
+  /** A gardener renamed (server/rename.mjs): their garden follows them, and other gardens that let them in by name still do. */
+  function rename(oldKey, newKey, newName, oldName) {
+    if (gardens[oldKey]) { gardens[newKey] = { ...gardens[oldKey], owner: newName }; delete gardens[oldKey]; }
+    const was = oldName.toLowerCase(), now = newName.toLowerCase();
+    for (const g of Object.values(gardens)) if (g.names?.includes(was)) g.names = g.names.map((n) => (n === was ? now : n));
+    dirty = true;
+  }
+  return { handle, rename };
 }

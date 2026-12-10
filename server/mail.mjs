@@ -19,7 +19,7 @@ const KEEP_MS = 30 * 24 * 3600_000;
 const PER_HOUR = 20;          // letters a character may post in an hour
 
 export function mailInit(ctx) {
-  const { players, send, readJson, writeJson, dataDir, keyFor, nameOf, log } = ctx;
+  const { players, send, readJson, writeJson, dataDir, keyFor, nameOf, mirrorDelete, log } = ctx;
   const DIR = path.join(dataDir, 'mail');
   fs.mkdirSync(DIR, { recursive: true });
   const fileOf = (key) => path.join(DIR, key + '.json');
@@ -69,6 +69,21 @@ export function mailInit(ctx) {
   }
 
   return {
+    /** A reader renamed (server/rename.mjs): the box moves to the new name, and every letter they sent, in anyone's box, is from the new name. */
+    rename(oldKey, newKey, newName, oldName) {
+      const mine = box(oldKey);
+      for (const l of mine.letters) if (l.toName === oldName) l.toName = newName;
+      boxes.delete(oldKey); boxes.set(newKey, mine); store(newKey);
+      fs.rmSync(fileOf(oldKey), { force: true }); mirrorDelete?.(fileOf(oldKey));
+      for (const f of fs.readdirSync(DIR)) {
+        if (!f.endsWith('.json')) continue;
+        const k = f.slice(0, -5), b = box(k);
+        let changed = false;
+        for (const l of b.letters) if (l.fromKey === oldKey) { l.fromKey = newKey; l.from = newName; changed = true; }
+        if (changed) store(k);
+      }
+      posted.delete(oldKey);
+    },
     join(p) {
       lapse(p.key);
       const n = unread(p.key);
