@@ -4,9 +4,15 @@ import type { RegionContent } from '../types';
 
 // Hollin Ford's square and Sallow Pit.
 // THE GOOD BENCH (posting): who sleeps on Joss Wether's bench. benchChoice = 'moved' | 'home' | 'second'.
-// HANDS WANTED (posting): a shift in the upper gallery, at the posted rate.
-// UPPER GALLERY (short): rustbacks in the pump housing.
-// UNDER THE COUNTER (quest): Pit copper going out in a coat. copperChoice = 'hesk' | 'quiet' | 'tamsin'.
+// The light carts (one story in three parts, with Letter for the Foreman in vale.ts; side quest bar, 2026-12-10):
+// HANDS WANTED (posting): a shift in the upper gallery. Your sack goes on the steelyard with the rest, and the
+//   day's carts weigh a sack light. Hesk blames the rustbacks before anyone asks.
+// UPPER GALLERY (short): clear the rustbacks' nest, and search it: lamp brass and a pump fitting, not a crumb of
+//   ore. Rustbacks eat worked metal, not rock. It isn't the rustbacks, and Hesk liked it being the rustbacks.
+// UNDER THE COUNTER (quest): Pit copper going out in a coat, to Tamsin's onions, from Gil Saxby, who owes her.
+//   Corrie's letter (gwLetter) says the Works sends a weigh-clerk at quarter day and a foreman short on his count
+//   goes, and his gallery with him: so whatever you choose, Hesk pays for it. copperChoice = 'hesk' | 'quiet' |
+//   'tamsin'; heskCovers is set when you keep quiet after seeing the nest, and Hesk makes up the sack himself.
 
 const BENCH = 'gwBench', HANDS = 'gwHands', RUST = 'gwRust', COPPER = 'gwCopper';
 const MOOT3 = 'gwMoot3';
@@ -78,6 +84,15 @@ export const GW_VILLAGE: RegionContent = {
   },
   things: [
     { id: 'tamsinCrate', x: 159.2, z: 193.2, label: 'Look in the crate behind the stall', radius: 2.2, read: 'tamsinCrate', when: (g) => at(g, COPPER) === 'look' },
+    {
+      // Upper Gallery: what the rustbacks actually eat
+      id: 'pitNest', x: 238, z: 96, label: 'Search the rustbacks\' nest', radius: 2.4, when: (g) => at(g, RUST) === 'nest',
+      use: (g) => {
+        g.setFlag('pitNest', 1);
+        g.setStage(RUST, 'hesk');
+        g.toast('A heap in the pump housing, chewed smooth: the brass of two lamps, the green stub of a pump fitting, rivets, a buckle. You go through it twice. There isn\'t a crumb of ore in it. Rustbacks eat worked metal, not rock.');
+      },
+    },
   ],
   spawns: [
     { tag: 'gallery', type: 'rustback', at: [[236, 94], [240, 98], [234, 99]], when: (g) => at(g, RUST) === 'kill' },
@@ -128,7 +143,7 @@ export const GW_VILLAGE: RegionContent = {
         if (s === 'hesk') return 'Harrowgate & Daughters want hands for the upper gallery at Sallow Pit: three marks a shift, bring your own lamp. The foreman is Hesk Dunmore.';
         if (s === 'mine') return 'Hesk lent me a lamp off the hook and wants five copper ore for the company carts. The upper gallery is straight in and to the right.';
         if (s === 'deliver') return 'I have five copper ore for Hesk.';
-        return 'One shift at Sallow Pit: five copper ore for three marks. Hesk didn\'t charge for the lamp.';
+        return 'One shift at Sallow Pit: five copper ore for three marks. The day\'s sacks weighed one light on Hesk\'s steelyard, and he blamed the rustbacks before I\'d said a word.';
       },
       objectives: (g, s) => {
         if (s === 'hesk') return [{ text: 'Talk to Hesk Dunmore at Sallow Pit', marker: 'hesk' }];
@@ -142,26 +157,30 @@ export const GW_VILLAGE: RegionContent = {
     },
     [RUST]: {
       id: RUST, walk: { cast: ['hesk'], from: { quests: { gwHands: 'done' } } }, name: 'Upper Gallery', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => (s === 'kill'
-        ? 'Rustbacks have eaten two of Hesk\'s lamps and a pump fitting this month, and now they\'re nesting in the pump housing in the back chamber of the Pit.'
-        : s === 'hesk' ? 'The back chamber is clear. Hesk will want to know.' : 'I cleared the rustbacks out of the Pit\'s pump housing. Hesk says there\'s always a fourth, and Gil Saxby keeps it in a box for luck.'),
+      notes: (g, s) => (s === 'kill'
+        ? 'Rustbacks have eaten two of Hesk\'s lamps and a pump fitting this month, and they\'re nesting in the pump housing in the back chamber of the Pit. Hesk says they\'re in his sacks too.'
+        : s === 'nest' ? 'The back chamber is clear. If the rustbacks are eating Hesk\'s copper, the nest will be full of it.'
+        : s === 'hesk' ? (g.flag('pitNest') ? 'The rustbacks\' nest was lamp brass and a pump fitting. Not a crumb of ore. They eat worked metal, not rock. Whatever is taking Hesk\'s sacks, it isn\'t them.' : 'The back chamber is clear. Hesk will want to know.')
+        : 'I cleared the rustbacks out of the Pit\'s pump housing. Their nest had no ore in it, so they aren\'t what\'s taking Hesk\'s sacks, and Hesk liked it better when they were.'),
       objectives: (g, s) => (s === 'kill'
         ? [{ text: `Clear the rustbacks from the back chamber (${Math.min(3, Number(g.flag('kills:gallery') ?? 0))}/3)`, marker: 'pitChamber' }]
+        : s === 'nest' ? [{ text: 'Search the rustbacks\' nest in the pump housing', marker: 'pitNest' }]
         : s === 'hesk' ? [{ text: 'Tell Hesk Dunmore', marker: 'hesk' }] : []),
-      advance: (g, s) => (s === 'kill' && Number(g.flag('kills:gallery') ?? 0) >= 3 ? 'hesk' : null),
+      advance: (g, s) => (s === 'kill' && Number(g.flag('kills:gallery') ?? 0) >= 3 ? 'nest' : null),
       marks: (g, s): Marks => (!s && at(g, HANDS) === 'done' ? { hesk: '!' } : s === 'hesk' ? { hesk: '?' } : {}),
     },
     [COPPER]: {
       id: COPPER, name: 'Under the Counter', region: 'greenwake', depth: 'quest',
       notes: (g, s) => {
-        if (s === 'look') return 'Sallow Pit\'s carts are coming up a sack light every week. Hesk counts sacks for the company. Somebody is carrying copper out in a coat, and Hesk needs to know who.';
+        if (s === 'look') return `Sallow Pit's carts are coming up a sack light every week. Hesk counts sacks for the company. Somebody is carrying copper out in a coat, and Hesk needs to know who.${at(g, 'gwLetter') === 'done' ? ' The Works\' weigh-clerk comes at quarter day.' : ''} Copper that leaves the Pit has to be sold somewhere in the village.`;
         if (s === 'gil') return 'Tamsin has a stone of copper ore in a company sack under her onions, and a tally: "G.S., 1m", eight times. G.S. is Gil Saxby.';
         if (s === 'hesk') return 'Gil owes Tamsin eleven marks and pays her in the Pit\'s copper, a mark a sack. I said I\'d tell Hesk.';
         if (s === 'hesk2') return 'Gil owes Tamsin eleven marks and was paying her in the Pit\'s copper. He says he\'ll stop. I said I\'d say nothing.';
         if (s === 'tamsin') return 'Gil owes Tamsin eleven marks and pays her in the Pit\'s copper. Tamsin is the one buying it.';
         const c = g.flag('copperChoice');
-        if (c === 'hesk') return 'I told Hesk. Gil is off the Pit, and rolling barrels for Agnes at the Low Water.';
+        if (c === 'hesk') return 'I told Hesk. Gil is off the Pit, and rolling barrels for Agnes at the Low Water. Hesk told him himself.';
         if (c === 'tamsin') return 'Tamsin forgave Gil the eleven marks and stopped buying Pit copper. She says I owe her a favour she\'ll never collect.';
+        if (g.flag('heskCovers')) return 'Gil stopped. I told Hesk I found nothing, and he knew I was lying, because he\'d seen me find the nest. He\'s making up the missing sack himself, off shift, until the weigh-clerk has been.';
         return 'Gil stopped. I told Hesk I found nothing. Hesk thinks it\'s the rustbacks.';
       },
       objectives: (_g, s) => {
@@ -214,26 +233,57 @@ export const GW_VILLAGE: RegionContent = {
       gwH1: { text: 'Notice says bring your own lamp. Have you got a lamp? No. Nobody has a lamp.', next: 'gwH2' },
       gwH2: { text: 'Take one off the hook. Five copper ore for the carts is a shift. Upper gallery, straight in and to the right.', next: 'gwH3' },
       gwH3: { text: 'Anything past five, on your own time, is yours. Just not out of my carts.', effect: (g) => g.setStage(HANDS, 'mine') },
-      gwH4: { text: 'Five. That\'s a shift.', options: [{ text: 'Hand over the ore.', next: 'gwH5' }] },
+      gwH4: { text: 'Five. That\'s a shift.', options: [{ text: 'Hand over the ore.', next: 'gwH4b' }] },
+      gwH4b: { speaker: 'narrator', text: 'He tips your ore into a sack, hooks it on the steelyard with the rest of the day\'s, and slides the weight along the beam. Fourteen sacks went into the carts today, by the chalk on the post. The beam settles at thirteen. He reads it twice.', next: 'gwH4c' },
+      gwH4c: { text: 'Rustbacks. They get in the sacks. Little devils eat anything with copper in it.', next: 'gwH5' },
       gwH5: {
         text: 'Three marks, as posted. Lamp\'s free. Don\'t tell the company. They\'d want it back with interest.',
         effect: (g) => { g.take('copper_ore', 5); g.addMarks(3); g.setStage(HANDS, 'done'); },
       },
-      gwR1: { text: 'Two lamps and a pump fitting this month. Now there\'s a nest of them in the pump housing in the back chamber.', next: 'gwR2' },
+      gwR1: { text: 'The rustbacks. Two lamps and a pump fitting this month, and the sacks, you saw the sacks. There\'s a nest of them in the pump housing in the back chamber.', next: 'gwR2' },
       gwR2: { text: 'Clear them out and I\'ll pay you what the fitting cost me, which is more than you\'d think a bit of copper could cost.', effect: (g) => g.setStage(RUST, 'kill') },
-      gwR3: { text: 'Three? There\'s always a fourth.', next: 'gwR4' },
+      gwR3: {
+        text: 'Three? There\'s always a fourth.',
+        options: [
+          { text: 'I went through their nest. Lamp brass and your fitting. No ore. Not a crumb.', cond: (g) => !!g.flag('pitNest'), next: 'gwR3b' },
+          { text: 'Three. The chamber\'s clear.', next: 'gwR4' },
+        ],
+      },
+      gwR3b: { speaker: 'narrator', text: 'He looks over at the steelyard for a long moment, as if it might change its mind.', next: 'gwR3c' },
+      gwR3c: { text: 'They eat what\'s been worked. Brass, fittings. Not rock. I knew that. I\'ve known it twenty years.', next: 'gwR3d' },
+      gwR3d: { text: 'I liked it being the rustbacks. Rustbacks don\'t have names.', next: 'gwR4' },
       gwR4: {
         text: 'Gil Saxby keeps one in a box under his bunk for luck. If you see him, tell him the box is company property now.',
         effect: (g) => { g.addMarks(20); g.setStage(RUST, 'done'); },
       },
-      gwC1: { text: 'Carts are coming up light. Not much. A sack a week. The company counts sacks, and the sacks are mine.', next: 'gwC2' },
+      gwC1: {
+        text: (g) => (g.flag('pitNest')
+          ? 'You were right about the nest. A sack a week, going out of here, and not in anything with six legs. The company counts sacks, and the sacks are mine.'
+          : 'Carts are coming up light. Not much. A sack a week. The company counts sacks, and the sacks are mine.'),
+        options: [
+          { text: 'Go on.', cond: (g) => at(g, 'gwLetter') === 'done', next: 'gwC1b' },
+          { text: 'Go on.', cond: (g) => at(g, 'gwLetter') !== 'done', next: 'gwC2' },
+        ],
+      },
+      gwC1b: { text: 'And you carried Corrie\'s letter, so you know. Quarter day, the weigh-clerk. A foreman short on his count is out, and the gallery shut behind him. Twelve men, that gallery.', next: 'gwC2' },
       gwC2: { text: 'Somebody\'s carrying copper out of here in a coat. I don\'t want to know who. I need to know who.', effect: (g) => g.setStage(COPPER, 'look') },
       gwC5: { text: 'Well?', options: [{ text: 'It\'s Gil Saxby. He owes Tamsin, and pays her in your copper.', next: 'gwC6' }] },
       gwC6: { text: 'Gil. Course it\'s Gil.', next: 'gwC7' },
       gwC7: { speaker: 'narrator', text: 'He doesn\'t look pleased to be right. He looks like a man who\'d hoped to be wrong.', next: 'gwC7b' },
-      gwC7b: { text: 'He\'s off the Pit. I\'ll tell him myself. He should hear it from me, not from a notice.', effect: (g) => { g.addMarks(20); g.setStage(COPPER, 'done'); } },
-      gwC8: { text: 'Well?', options: [{ text: 'I didn\'t find anything.', next: 'gwC9' }] },
+      gwC7b: {
+        text: (g) => (at(g, 'gwLetter') === 'done'
+          ? 'He\'s off the Pit. If I kept him on, the clerk would have the both of us at quarter day, and the gallery with us. I\'ll tell him myself. He should hear it from me, not from a notice.'
+          : 'He\'s off the Pit. I\'ll tell him myself. He should hear it from me, not from a notice.'),
+        effect: (g) => { g.addMarks(20); g.setStage(COPPER, 'done'); },
+      },
+      gwC8: { text: 'Well?', options: [{ text: 'I didn\'t find anything.', cond: (g) => !!g.flag('pitNest'), next: 'gwC9b' }, { text: 'I didn\'t find anything.', cond: (g) => !g.flag('pitNest'), next: 'gwC9' }] },
       gwC9: { text: 'Then it\'s the rustbacks. They\'ll eat anything with a bit of copper in it. Thanks for looking.', effect: (g) => { g.addMarks(10); g.setStage(COPPER, 'done'); } },
+      // He saw you find the nest: he knows it isn't the rustbacks, and that you know who it is
+      gwC9b: { speaker: 'narrator', text: 'He waits. When you don\'t say any more, he nods slowly, the way he nods at a cart he isn\'t going to argue with.', next: 'gwC9c' },
+      gwC9c: {
+        text: 'Nothing. Right. Then I\'ll chip a sack a week off shift and put it in the carts myself, till the clerk\'s been and gone. My arms, not his neck. Whoever he is.',
+        effect: (g) => { g.setFlag('heskCovers', 1); g.addMarks(10); g.setStage(COPPER, 'done'); },
+      },
     });
     addOption(D, 'hesk', 'main', { text: 'Rustbacks again?', next: 'gwR1', cond: (g) => at(g, HANDS) === 'done' && !at(g, RUST) });
     addOption(D, 'hesk', 'main', { text: 'You look worried.', next: 'gwC1', cond: (g) => at(g, HANDS) === 'done' && !at(g, COPPER) });

@@ -4,13 +4,22 @@ import { at, hook, killed, type Marks } from '../kit';
 import type { RegionContent } from '../types';
 
 // The Ashcroft farm and the sheep pen.
-// THREE WINTERS (storyline, two quests): track Old Notch to his den, kill him, and decide what
-//   happens to the fang. Outcome flag notchFang = 'ruth' | 'kept' | 'sold'.
+// Ruth and Elspeth (one quarrel in three quests; side quest bar, 2026-12-10): Ruth Ashcroft has lost three ewes
+// and blames Old Notch. Elspeth Cole on the next farm lost one, and blames the Ashcrofts' three winters of not
+// catching him. They haven't spoken in forty years.
+// THREE WINTERS (storyline): track Old Notch to his den. The den holds one ewe's bones, not three, and the bell
+//   is a Cole bell. So where are Ruth's three?
+// THIRTY SHEEP (short): drive Elspeth's strays home. Three of them are Ruth's, under fresh Cole raddle: they came
+//   through the fence Notch broke, and Elspeth kept them, one for her ewe, one for her dog, one for the bother.
+//   strayChoice = 'back' (all three walked home) | 'one' (one kept, for the ewe Notch took) | 'told' (Ruth counts
+//   them herself).
+// THE TORN EAR (storyline): kill Notch; the fang goes over Ruth's barn door, or to Elspeth, whose ewe it was, or
+//   stays with you. notchFang = 'ruth' | 'elspeth' | 'kept' | 'sold'. Both women's lines read both flags.
 // DUCHESS (posting): the lost hen. Dilly hid her from the pot. Outcome duchessChoice = 'truth' | 'spare';
 //   in 'spare' Dilly isn't in trouble and Duchess goes in the pot.
-// THIRTY SHEEP (short): Elspeth Cole's strays, and one that isn't hers.
 
 const N1 = 'gwNotch1', N2 = 'gwNotch2', DUCH = 'gwDuchess', STRAYS = 'gwStrays';
+const strays = (g: GameApi) => g.flag('strayChoice') as 'back' | 'one' | 'told' | undefined;
 const signs = (g: GameApi) => ['notchFleece', 'notchPrints', 'notchDen'].filter((f) => g.flag(f)).length;
 
 const ruth: DialogueTree = {
@@ -24,8 +33,15 @@ const ruth: DialogueTree = {
   nodes: {
     main: {
       text: (g) => {
-        if (at(g, N2) === 'done') return g.flag('notchFang') === 'ruth' ? 'Fang\'s over the barn door. My grandmother had four. I\'ve got one. It\'s a start.' : 'Fifteen ewes again, near enough. Elspeth sold me two. She charged me for three.';
-        return 'Twelve ewes. Was fifteen.';
+        const f = g.flag('notchFang');
+        const fang = at(g, N2) !== 'done' ? ''
+          : f === 'ruth' ? 'Fang\'s over the barn door. My grandmother had four. I\'ve got one. '
+            : f === 'elspeth' ? 'The fang\'s on Elspeth\'s door, not mine. It was her ewe. I keep telling myself that. ' : '';
+        const s = strays(g);
+        if (s === 'back') return `${fang}Fifteen again. Elspeth walked my three back down the lane at noon, slow as a funeral, so the whole vale saw. I've never been so grateful to be so angry.`;
+        if (s === 'one') return `${fang}Fourteen. Elspeth kept one, for the ewe Notch had off her. I'd have done the same. I'd not have said so.`;
+        if (s === 'told') return `${fang}I went up and counted them myself. Three, in her blue. We said things. I've my three back and I'm not speaking to her, which is how we both like it.`;
+        return `${fang}Twelve ewes. Was fifteen.`;
       },
       options: [
         { text: 'What happened to the other three?', next: 'n1', cond: (g) => !at(g, N1) },
@@ -42,10 +58,14 @@ const ruth: DialogueTree = {
       text: 'Start at my pen. He comes over the fence by the far post. Then follow your nose. He doesn\'t smell of roses.',
       effect: (g) => g.setStage(N1, 'signs'),
     },
-    n4: { text: 'Well?', options: [{ text: 'He dens under the Lantern. He\'s missing a toe on the front left.', next: 'n5' }] },
-    n5: { text: 'The Lantern. Course he does. The young ones go up there to kiss each other and he lies underneath and listens.', next: 'n6' },
+    n4: { text: 'Well?', options: [{ text: 'He dens under the Lantern, and he\'s missing a toe. There\'s one ewe\'s bones in the den, not three. Her bell has a C burned in the strap.', next: 'n5' }] },
+    n5: { text: 'The Lantern. Course he does. The young ones go up there to kiss each other and he lies underneath and listens.', next: 'n5b' },
+    n5b: { text: 'Missing a toe. That\'ll be my brother\'s trap. So it did something.', next: 'n5c' },
+    n5c: { speaker: 'narrator', text: 'Then she gets to the bell, and stops.', next: 'n6' },
     n6: {
-      text: 'Missing a toe. That\'ll be my brother\'s trap, then. So it did something.',
+      text: (g) => (strays(g)
+        ? 'C. Cole. So in three winters he\'s had one ewe, and it was Elspeth\'s, and mine were in her pen in her blue the whole time. I don\'t know who I\'m angrier with. I\'ll have him anyway.'
+        : 'C. That\'s a Cole bell. Elspeth\'s ewe, the one she mentions. One ewe. Then where are my three? Elspeth Cole counts her own flock twice a day. She\'s never once counted mine.'),
       effect: (g) => { g.addMarks(10); g.setStage(N1, 'done'); },
     },
     // The torn ear
@@ -62,8 +82,14 @@ const ruth: DialogueTree = {
       text: 'Ashcrofts nail a fang over the barn door when they\'ve had a wolf. My grandmother had four. I\'d like this one up there. It\'s yours to give, though.',
       options: [
         { text: 'Nail it over the barn door.', next: 'give' },
+        { text: 'It should go to Elspeth Cole. It was her ewe he took.', next: 'toEls' },
         { text: 'I\'ll keep it.', next: 'keep' },
       ],
+    },
+    toEls: { speaker: 'narrator', text: 'Ruth looks at the fang, and at the barn door, and across the field at the Cole roof, for a long time.', next: 'toEls2' },
+    toEls2: {
+      text: 'It was her ewe. Fair. Fair\'s fair. Take it up to her. Tell her it\'s from you. Don\'t tell her I said fair.',
+      effect: (g) => { g.take('notch_fang'); g.addMarks(25); g.setFlag('notchFang', 'elspeth'); g.setStage(N2, 'done'); },
     },
     give: {
       text: 'I\'ll tell people you did it. They\'ll say I paid you. Let them. Here: two hams, smoked over the old wood.',
@@ -110,7 +136,14 @@ const elspeth: DialogueTree = {
   start: (g) => (at(g, STRAYS) === 'elspeth' ? 'e3' : at(g, STRAYS) === 'find' ? 'ewait' : 'main'),
   nodes: {
     main: {
-      text: (g) => (at(g, STRAYS) === 'done' ? 'Thirty. I counted twice. I always count twice.' : 'Twenty-seven. I count thirty in the morning and twenty-seven by noon, and I count twice.'),
+      text: (g) => {
+        const fang = g.flag('notchFang') === 'elspeth' ? 'There\'s a wolf\'s fang on my door. You say it\'s from you. Ruth Ashcroft sent it. I know her hand on a nail. ' : '';
+        const s = strays(g);
+        if (s === 'back') return `${fang}Twenty-seven, and every one of them mine. I count twice. I always count twice.`;
+        if (s === 'one') return `${fang}Twenty-eight. One of them was an Ashcroft ewe once. She's a Cole now. She settled in quicker than I did.`;
+        if (s === 'told') return `${fang}Ruth came up and counted. First time in forty years she's been through my gate. She didn't shut it after her.`;
+        return 'Twenty-seven. I count thirty in the morning and twenty-seven by noon, and I count twice.';
+      },
       options: [{ text: 'Where do they go?', next: 'e1', cond: (g) => !at(g, STRAYS) }, { text: 'Bye.' }],
     },
     e1: { text: 'Through the fence. One always goes to the mill, for the spilled grain. One goes to the Wetlings, because she\'s stupid. One goes to the wood, because she\'s clever.', next: 'e2' },
@@ -120,11 +153,40 @@ const elspeth: DialogueTree = {
     },
     ewait: { text: 'Mill, Wetlings, wood. The clever one hides behind the stupid one if she can.' },
     e3: { text: 'Thirty.', next: 'e4' },
-    e4: { speaker: 'narrator', text: 'She counts them again, under her breath.', next: 'e5' },
-    e5: { text: 'Thirty-one.', next: 'e6' },
-    e6: {
-      text: 'That one\'s an Ashcroft ewe. Got in with mine. Don\'t tell Ruth I counted it. I\'ll walk it back myself, in daylight, slowly, so she sees.',
-      effect: (g) => { g.addMarks(12); g.setStage(STRAYS, 'done'); },
+    e4: { speaker: 'narrator', text: 'She counts them again, under her breath. You look at the three you drove in. Fresh Cole blue on the shoulder of each, and underneath, where the wool has grown out since, a stripe of red. Ashcroft red.', next: 'e5' },
+    e5: {
+      text: 'Thirty. I count twice.',
+      options: [
+        { text: 'Those three are Ruth Ashcroft\'s. The red\'s under your blue.', next: 'e6' },
+        { text: 'Thirty, then.', next: 'eQuiet' },
+      ],
+    },
+    eQuiet: {
+      text: 'Thirty. Good. You can go now. You\'re looking at the wool.',
+      options: [{ text: 'Those three are Ruth Ashcroft\'s.', next: 'e6' }],
+    },
+    e6: { text: 'They came through her far fence. The one her wolf goes over. Ashcrofts have been "after" that wolf three winters, and in November he had my best ewe out of my own field.', next: 'e7' },
+    e7: { text: 'So. One for my ewe. One for my dog, the winter before, that went after him and didn\'t come back. And one for the bother.', next: 'e8' },
+    e8: { speaker: 'narrator', text: 'She says it as if she\'d rehearsed it, and then looks as if she wishes she hadn\'t.', next: 'e9' },
+    e9: {
+      text: 'Well? You\'re going to tell me what\'s fair. Everyone does.',
+      options: [
+        { text: 'Walk all three back to Ruth. Today.', next: 'eBack' },
+        { text: 'Keep one, for the ewe the wolf took. The other two go back.', next: 'eOne' },
+        { text: 'That\'s between you and Ruth. I\'ll tell her, and she can come and count.', next: 'eTold' },
+      ],
+    },
+    eBack: {
+      text: 'All three. You\'re as bad as she is. Very well. I\'ll walk them back myself, in daylight, slowly, so she sees.',
+      effect: (g) => { g.setFlag('strayChoice', 'back'); g.addMarks(12); g.setStage(STRAYS, 'done'); },
+    },
+    eOne: {
+      text: 'One for one. That\'s sums, not sense, but I\'ll take it. She\'ll want paying for the other two\'s grazing. She\'ll not get it.',
+      effect: (g) => { g.setFlag('strayChoice', 'one'); g.addMarks(12); g.setStage(STRAYS, 'done'); },
+    },
+    eTold: {
+      text: 'Go on, then. Forty years we\'ve not spoken. Might as well be about sheep.',
+      effect: (g) => { g.setFlag('strayChoice', 'told'); g.addMarks(12); g.setStage(STRAYS, 'done'); },
     },
   },
 };
@@ -159,7 +221,7 @@ export const GW_ASHCROFT: RegionContent = {
   things: [
     sign('notchFleece', 116.5, 230.5, 'Look at the far fence post', 'Tufts of fleece on the top rail, and a smear on the post: something went over here carrying weight.'),
     sign('notchPrints', 204.5, 246.5, 'Look at the ditch mud', 'Prints in the ditch mud, broad as your palm. The front left is missing a toe.'),
-    sign('notchDen', 64.5, 259.5, 'Look under the fallen stones', 'Under the fallen stones at the Lantern\'s foot: a hollow scraped smooth, rank with wolf, and a ewe\'s bell with the clapper chewed off.'),
+    sign('notchDen', 64.5, 259.5, 'Look under the fallen stones', 'Under the fallen stones at the Lantern\'s foot: a hollow scraped smooth, rank with wolf. The bones of one ewe, not three, and her bell, with the clapper chewed off and a C burned into the strap.'),
     {
       id: 'duchessReeds', x: 209.5, z: 233.5, label: 'Search the reeds', radius: 2.6, when: (g) => at(g, DUCH) === 'reeds',
       use: (g) => { if (g.give('duchess')) { g.toast('In a basket in the reeds, on a nest of stolen corn: a brown speckled hen, who looks at you with enormous disapproval.'); g.setStage(DUCH, 'ruth'); } },
@@ -174,7 +236,7 @@ export const GW_ASHCROFT: RegionContent = {
       notes: (g, s) => {
         if (s === 'signs') return `Old Notch, a big grey wolf with a torn ear, has taken three of Ruth Ashcroft's ewes since harvest. The Ashcrofts have been after him for three winters. Ruth wants to know where he dens. He comes over her pen fence by the far post. (${signs(g)}/3 signs found.)`;
         if (s === 'ruth') return 'Old Notch dens under the fallen stones at the foot of the Lantern. His front left foot is missing a toe. Ruth should know.';
-        return 'Old Notch dens under the Lantern. The missing toe is from Ruth\'s brother\'s trap.';
+        return 'Old Notch dens under the Lantern, and the missing toe is from Ruth\'s brother\'s trap. But the den held one ewe, not three, and her bell was a Cole bell: Elspeth\'s. So where are Ruth\'s three?';
       },
       objectives: (g, s) => {
         if (s === 'signs') return [
@@ -194,6 +256,7 @@ export const GW_ASHCROFT: RegionContent = {
         if (s === 'ruth') return 'Old Notch is dead. Ruth should hear it from me.';
         const f = g.flag('notchFang');
         if (f === 'ruth') return 'I gave Ruth Notch\'s fang, and she nailed it over the Ashcroft barn door. Her grandmother had four.';
+        if (f === 'elspeth') return 'I took Notch\'s fang to Elspeth Cole, whose ewe it was. Ruth said it was fair, and told me not to tell Elspeth she said so.';
         if (f === 'kept') return 'I kept Notch\'s fang. Ruth told me to make Tamsin offer forty for it.';
         return 'I\'d already sold Notch\'s fang. Ruth said the fang was only for the door.';
       },
@@ -224,7 +287,9 @@ export const GW_ASHCROFT: RegionContent = {
     [STRAYS]: {
       id: STRAYS, name: 'Thirty Sheep', region: 'greenwake', depth: 'short',
       notes: (g, s) => (s === 'done'
-        ? 'Elspeth Cole\'s three strays are home. So is a fourth, which belongs to Ruth Ashcroft. Elspeth will walk it back herself, slowly, so Ruth sees.'
+        ? (strays(g) === 'back' ? 'Elspeth Cole\'s three strays were Ruth Ashcroft\'s ewes under fresh Cole raddle: one for the ewe Notch took, one for her dog, one for the bother. She\'s walking all three back, slowly, so Ruth sees.'
+          : strays(g) === 'one' ? 'Elspeth Cole\'s three strays were Ruth Ashcroft\'s ewes under fresh Cole raddle. She keeps one, for the ewe Notch took from her, and the other two go back.'
+            : 'Elspeth Cole\'s three strays were Ruth Ashcroft\'s ewes under fresh Cole raddle. I said I\'d tell Ruth, and she can come and count them herself.')
         : 'Elspeth Cole, the shepherd, counts thirty sheep in the morning and twenty-seven by noon. One goes to the mill for spilled grain, one to the Wetlings, one into the wood.'),
       objectives: (g, s) => (s === 'find'
         ? [

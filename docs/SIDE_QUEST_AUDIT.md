@@ -523,10 +523,10 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gwNotch1 | Three Winters | src/data/content/greenwake/ashcroft.ts:173 | storyline | B | The tracking is real (fleece on the post, the toeless print, the chewed ewe bell), but it doesn't turn, and the missing toe from her brother's trap is the only surprise. |
-| gwNotch2 | The Torn Ear | src/data/content/greenwake/ashcroft.ts:191 | storyline | C | Kill one wolf and hand in the fang; the door-or-keep choice changes only Ruth's idle line. |
+| gwNotch1 | Three Winters | src/data/content/greenwake/ashcroft.ts:173 | storyline | rewritten 2026-12-10, to regrade | The tracking is real (fleece on the post, the toeless print, the chewed ewe bell), but it doesn't turn, and the missing toe from her brother's trap is the only surprise. |
+| gwNotch2 | The Torn Ear | src/data/content/greenwake/ashcroft.ts:191 | storyline | rewritten 2026-12-10, to regrade | Kill one wolf and hand in the fang; the door-or-keep choice changes only Ruth's idle line. |
 | gwDuchess | Duchess | src/data/content/greenwake/ashcroft.ts:205 | quest | A | Works: the lost hen turns out to be Dilly hiding her from the pot. Telling the truth saves the hen but costs Dilly a chore, and lying saves Dilly but costs the hen. It ends on Dilly: "You said you'd find her and you did, and then she went in the pot." |
-| gwStrays | Thirty Sheep | src/data/content/greenwake/ashcroft.ts:225 | short | B | The thirty-first ewe (Ruth's, which Elspeth will walk back "slowly, so she sees") is a good small turn, but it is fetch-three with no choice. |
+| gwStrays | Thirty Sheep | src/data/content/greenwake/ashcroft.ts:225 | short | rewritten 2026-12-10, to regrade | The thirty-first ewe (Ruth's, which Elspeth will walk back "slowly, so she sees") is a good small turn, but it is fetch-three with no choice. |
 | gwMoot1 | The Third Item | src/data/content/greenwake/moot.ts:136 | storyline | B | Reading the lease yourself is good, but on its own the part is a relay to Hesk and back; it is setup for Matter of Urgency. |
 | gwMoot2 | Matter of Urgency | src/data/content/greenwake/moot.ts:152 | storyline | B | Strong turn and finding-out (Maud's straightened peg, Pell's "like sugar", the orange-stained piles), but the decision waits for the next part. |
 | gwMoot3 | The Moot | src/data/content/greenwake/moot.ts:170 | storyline | A | Works: a three-way vote between people who are each right. The 'ponds' option is earned through Hesk's letters, and `mootChoice` changes the Hollin Ford notice board, Hesk, Pell and Ivy. |
@@ -537,11 +537,11 @@ The same few things come up again and again:
 | gwSalt | Six Fingers | src/data/content/greenwake/vale.ts:247 | quest | C | Fetch salt, kill three jellies, salt two ditches; Noll has no stake beyond the cows and the gauge never matters again. |
 | gwInitials | Initials | src/data/content/greenwake/vale.ts:266 | short | A | Works: a boy's dare turns up "J.W. + R.A." in a heart. The tell-or-keep choice lands on Tobin, Joss and Ruth, who "looks at you for exactly as long as it takes to know you do". |
 | gwCreel | The Summer of the Low Water | src/data/content/greenwake/vale.ts:276 | short | B | A good hidden find with a human end (Pell's "Keep it. No, give it here. No. Keep it."), and Agnes picks it up, but there is no choice. |
-| gwLetter | Letter for the Foreman | src/data/content/greenwake/vale.ts:282 | short | C | A delivery; Corrie's letter reads `fairPrice`, but nothing turns and there is nothing to decide. |
+| gwLetter | Letter for the Foreman | src/data/content/greenwake/vale.ts:282 | short | rewritten 2026-12-10, to regrade | A delivery; Corrie's letter reads `fairPrice`, but nothing turns and there is nothing to decide. |
 | gwHinges | Hinges | src/data/content/greenwake/vale.ts:288 | quest | B | Nance stepping out from under Bram's name is a real arc with a good last beat ("From him that's a parade"), but the quest is fetch-two-bars with no turn or choice. |
 | gwBench | The Good Bench | src/data/content/greenwake/village.ts:104 | quest | B | Gil's locked door and Joss's father carving the first bench for his own brother are lovely, but there is nothing to find (Gil is simply under the Oak) and the kind branch is fetch-three-oak. |
-| gwHands | Hands Wanted | src/data/content/greenwake/village.ts:126 | short | C | Mine five copper for three marks; a tutorial posting. |
-| gwRust | Upper Gallery | src/data/content/greenwake/village.ts:144 | short | C | Kill three rustbacks; Hesk's joke about Gil's lucky fourth is the only story. |
+| gwHands | Hands Wanted | src/data/content/greenwake/village.ts:126 | short | rewritten 2026-12-10, to regrade | Mine five copper for three marks; a tutorial posting. |
+| gwRust | Upper Gallery | src/data/content/greenwake/village.ts:144 | short | rewritten 2026-12-10, to regrade | Kill three rustbacks; Hesk's joke about Gil's lucky fourth is the only story. |
 | gwCopper | Under the Counter | src/data/content/greenwake/village.ts:155 | quest | A | Works: the "G.S., 1m" tally under Tamsin's onions leads to Gil paying a debt in the Pit's copper. You choose between Hesk, silence and Tamsin, and `copperChoice` changes Gil's own line ("Tamsin. I'm frightened."). |
 | festShrove | The Pancake Bell | src/data/content/seasons.ts:43 (QuestDef built at :231) | quest | C | The festival template: fetch three pans, kill Jack-a-Lent, take a hat; no turn and no choice. |
 | festLambing | Three Ewes | src/data/content/seasons.ts:62 | quest | C | The festival template: check three ewes, drive off the fox, take a hat. |

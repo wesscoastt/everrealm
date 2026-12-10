@@ -9,7 +9,7 @@ import type { RegionContent } from '../types';
 // SIX FINGERS (quest)           Noll Bracken salts the Wetlings ditch mouths before the gauge reaches six.
 // INITIALS (short)              Tobin Wether dares you up the Lantern to find his father's name. initials = 'told' | 'kept'.
 // THE SUMMER OF THE LOW WATER (hidden)  Pell's old creel, behind Spill Falls.
-// LETTER FOR THE FOREMAN (short) Bess Tull's post: Corrie Dunmore writes to her brother.
+// LETTER FOR THE FOREMAN (short) Bess Tull's post: Corrie Dunmore writes to her brother that a weigh-clerk comes at quarter day (it raises the stakes of Under the Counter, village.ts).
 // HINGES (quest)                After the Ford Bell, Nance makes the moot hall hinges Bram never started.
 
 const SUP = 'gwSupper', CLAMP = 'gwClamp', PIN = 'gwPin', SALT = 'gwSalt', INIT = 'gwInitials', CREEL = 'gwCreel', LETTER = 'gwLetter', HINGE = 'gwHinges';
@@ -280,7 +280,7 @@ export const GW_VALE: RegionContent = {
     },
     [LETTER]: {
       id: LETTER, name: 'Letter for the Foreman', region: 'greenwake', depth: 'short',
-      notes: (_g, s) => (s === 'deliver' ? 'Bess Tull, who drives the Charter Post, has a letter from Harrowgate Works for H. Dunmore at Sallow Pit. Her horse won\'t do the Pit road.' : 'The letter was from Corrie Dunmore, Hesk\'s sister, at Harrowgate Works.'),
+      notes: (_g, s) => (s === 'deliver' ? 'Bess Tull, who drives the Charter Post, has a letter from Harrowgate Works for H. Dunmore at Sallow Pit. Her horse won\'t do the Pit road.' : 'The letter was from Corrie Dunmore, Hesk\'s sister, at Harrowgate Works. The Works are sending a weigh-clerk to every pit at quarter day, and a foreman short on his count loses his place, and his gallery is shut.'),
       objectives: (_g, s) => (s === 'deliver' ? [{ text: 'Take the letter to Hesk Dunmore at Sallow Pit', marker: 'hesk' }] : []),
       marks: (_g, s): Marks => (!s ? { bess: '!' } : s === 'deliver' ? { hesk: '?' } : {}),
     },
@@ -373,7 +373,14 @@ export const GW_VALE: RegionContent = {
       gwL3: {
         text: (g) => (g.stage('fairPrice') === 'done'
           ? 'Corrie. My sister. She says somebody got one of her lads his pick back, and to tell whoever it was they\'ve a friend at the drift.'
-          : 'Corrie. My sister. Roof\'s holding, she says, and they\'re getting props from Hagworm Wood. She says I worry about the village too much. She says it every letter.'),
+          : 'Corrie. My sister. Roof\'s holding, she says, and they\'re getting props from Hagworm Wood.'),
+        next: 'gwL3b',
+      },
+      gwL3b: { speaker: 'narrator', text: 'He turns the page over, reads the back, and folds it smaller than it needs to be folded.', next: 'gwL3c' },
+      gwL3c: {
+        text: (g) => (at(g, 'gwCopper') === 'done'
+          ? 'And the Works are sending a weigh-clerk round every pit at quarter day. Any foreman short on his count goes. She says don\'t be soft. Well. That\'s seen to, one way or another.'
+          : 'And the Works are sending a weigh-clerk round every pit at quarter day. Any foreman short on his count goes, and his gallery\'s shut behind him. She says don\'t be soft. She says it every letter.'),
         next: 'gwL4',
       },
       gwL4: { text: 'Thank you. Bess could bring them up herself. Bess never brings them up.', effect: (g) => { g.take('corrie_letter'); g.addMarks(6); g.setStage(LETTER, 'done'); } },
