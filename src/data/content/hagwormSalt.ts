@@ -1,5 +1,5 @@
-import type { DialogueTree, GameApi } from '../../game/api';
-import { at, bandIs, killed, moral, type Marks } from './kit';
+import type { DialogueTree, DNode, GameApi } from '../../game/api';
+import { at, bandIs, hook, killed, moral, type Marks } from './kit';
 import type { RegionContent } from './types';
 import type { QuestDef } from '../quests';
 import type { NpcDef } from '../npcs';
@@ -20,7 +20,10 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // crCart = 'free' | 'fair' | 'paid' | 'name' | 'robbed' | 'sold'.
 //
 // crAmends, SALT BACK (Ada, home in Hollin Ford, if you robbed her or sold her out): a redemption. Bring back what
-// the salt was worth, and tell her the truth or don't. crAmends = 'truth' | 'excuse'.
+// the salt was worth. Rewritten 2026-12-10 (docs/SIDE_QUEST_AUDIT.md): Ada won\'t take it. The Wethers went shortest
+// that winter: Joss salted their pig thin, it turned before the frost, and he sold the boar for flour. Give it to Ada
+// for the reeve\'s chest, or carry it to Joss Wether yourself and tell him the truth or don\'t. Joss keeps the moot\'s
+// ditch salt in his barn and never touched a grain of it for his own pig. crAmends = 'truth' | 'excuse' | 'chest'.
 
 const CART = 'crCart', AMENDS = 'crAmends';
 /** The cart, on the woods road from Fellers' Camp down to Hollin Ford, where there's nobody for a mile; Ada beside it; the coppice across the road. */
@@ -125,6 +128,7 @@ const adaHome: DialogueTree = {
   start: (g) => {
     const a = at(g, AMENDS);
     if (a === 'pay') return 'p1';
+    if (a === 'joss') return 'pJ';
     if (a === 'done') return 'mended';
     // (she remembers: whatever the realm thinks of you since, Ada's own feeling decides how she opens)
     if (wronged(g)) return moral(g).feel.cr_ada <= -30 ? 'cold1' : 'cool';
@@ -145,15 +149,54 @@ const adaHome: DialogueTree = {
     p1: {
       text: 'Well?',
       options: [
-        { text: 'Here. A hundred marks for the chest. I robbed you, and I\'m sorry.', cond: (g) => g.marks >= 100, moral: { id: 'crAmends:truth', a: 16, tr: { honesty: 6, compassion: 3 }, npc: { cr_ada: 45 }, rep: { hollinford: 15 }, note: 'Went back to Ada Penrose in Hollin Ford with a hundred marks for the village chest, and said sorry to her face.', major: true, fame: 'came back and paid for the salt they took', spread: 'local' }, effect: (g) => { g.addMarks(-100); g.take('cr_salt', 1); g.setFlag(AMENDS, 'truth'); g.setStage(AMENDS, 'done'); }, next: 'truth' },
-        { text: 'Here. A hundred marks. Times were hard; you know how it is.', cond: (g) => g.marks >= 100, moral: { id: 'crAmends:excuse', a: 8, tr: { deception: 2 }, npc: { cr_ada: 20 }, rep: { hollinford: 8 }, note: 'Paid Hollin Ford a hundred marks for the salt you took from Ada Penrose.' }, effect: (g) => { g.addMarks(-100); g.take('cr_salt', 1); g.setFlag(AMENDS, 'excuse'); g.setStage(AMENDS, 'done'); }, next: 'excuse' },
+        { text: 'Here\'s the hundred. I robbed you, and I\'m sorry.', cond: (g) => g.marks >= 100, effect: (g) => g.setFlag('crSorry', 1), next: 'truth' },
+        { text: 'Here\'s the hundred. Times were hard; you know how it is.', cond: (g) => g.marks >= 100, next: 'excuse' },
         { text: (g) => (g.marks >= 100 ? 'Not yet.' : 'I haven\'t got it yet.') },
       ],
     },
-    truth: { text: 'Sorry. Well. Nobody\'s said that word to me since my husband, and he was lying. I\'ll put it in the chest. I don\'t forgive you yet. Come by at Christmas and I\'ll see how I feel.' },
-    excuse: { text: 'Times were hard. They were hard for the village too. I\'ll put it in the chest. Don\'t expect me to wave.' },
-    mended: { text: (g) => (g.flag(AMENDS) === 'truth' ? 'Christmas came and you came by. I suppose that\'s that, then. Sit down, you\'re letting the cold in.' : 'The chest\'s a hundred marks heavier. That\'s all I\'ll say.') },
+    truth: { text: 'Sorry. Well. Nobody\'s said that word to me since my husband, and he was lying.', next: 'p2' },
+    excuse: { text: 'Times were hard. They were hard for the village too.', next: 'p2' },
+    p2: { speaker: 'narrator', text: 'She doesn\'t put out her hand for it.', next: 'p3' },
+    p3: { text: 'Not to me. I only drove the cart. And not to the chest, either, if I can help it: Maud would put it to the bell, and nobody would ever know what it was for.', next: 'p4' },
+    p4: { text: 'The Wethers went shortest. Joss salted their pig thin to make it go round, and it turned before the frost. He sold the boar for flour. Tobin still talks about that boar.', next: 'p5' },
+    p5: {
+      text: 'Take it to Joss yourself, and tell him why. Or give it to me for the chest, and go. I won\'t think worse of you. I won\'t think better, either.',
+      options: [
+        { text: 'I\'ll take it to Joss.', effect: (g) => g.setStage(AMENDS, 'joss'), next: 'p6' },
+        { text: 'Put it in the chest. Please.', moral: { id: 'crAmends:chest', a: 6, tr: { compassion: 1 }, npc: { cr_ada: 10 }, rep: { hollinford: 6 }, note: 'Paid a hundred marks into Hollin Ford\'s chest for the salt you took from Ada Penrose, and didn\'t face the family it cost.' }, effect: (g) => { g.addMarks(-100); g.take('cr_salt', 1); g.setFlag(AMENDS, 'chest'); g.setStage(AMENDS, 'done'); }, next: 'pC' },
+      ],
+    },
+    p6: { text: 'His farm\'s up the lane from the green. He\'ll be in the wheat, telling somebody to mind it.' },
+    pC: { text: 'The chest, then. Don\'t expect me to wave.' },
+    pJ: { text: 'Joss is up the lane, in the wheat. You know what you\'re carrying.' },
+    mended: {
+      text: (g) => {
+        const a = g.flag(AMENDS);
+        if (a === 'truth') return 'Joss Wether came by with a cut of ham. He said it was from you, in a way. I suppose that\'s that, then. Sit down, you\'re letting the cold in.';
+        if (a === 'excuse') return 'Joss came round asking where I\'d found a hundred marks to give away. I told him. He went quiet. Don\'t expect me to wave.';
+        return 'The chest\'s a hundred marks heavier. That\'s all I\'ll say.';
+      },
+    },
   },
+};
+
+// ================================================================ Joss Wether (dialogue.ts), where the hundred goes
+
+const jossNodes: Record<string, DNode> = {
+  sbJ1: { text: 'Mind the wheat. If you\'re after the ditch salt, it\'s in the barn, and it\'s the moot\'s, so you sign for it.', options: [{ text: 'I\'ve brought you something. Ada Penrose sent me.', next: 'sbJ2' }] },
+  sbJ2: {
+    text: 'Ada? What would Ada be sending me?',
+    options: [
+      { text: 'A hundred marks. I\'m the one who took Hollin Ford\'s salt on the woods road. I\'m sorry.', cond: (g) => g.marks >= 100, moral: { id: 'crAmends:truth', a: 16, tr: { honesty: 6, compassion: 3 }, npc: { cr_ada: 45 }, rep: { hollinford: 15 }, note: 'Took a hundred marks to Joss Wether, whose pig turned for want of the salt you stole, and told him to his face it was you.', major: true, fame: 'came back and paid for the salt they took', spread: 'local' }, effect: (g) => { g.addMarks(-100); g.take('cr_salt', 1); g.setFlag(AMENDS, 'truth'); g.setStage(AMENDS, 'done'); }, next: 'sbT1' },
+      { text: 'A hundred marks, from the village, for the winter the salt didn\'t come.', cond: (g) => g.marks >= 100, moral: { id: 'crAmends:excuse', a: 8, tr: { deception: 2 }, npc: { cr_ada: 20 }, rep: { hollinford: 8 }, note: 'Paid Joss Wether a hundred marks for the salt you took, and let him think it came from the village.' }, effect: (g) => { g.addMarks(-100); g.take('cr_salt', 1); g.setFlag(AMENDS, 'excuse'); g.setStage(AMENDS, 'done'); }, next: 'sbE1' },
+      { text: 'I\'ll come back when I have it all.' },
+    ],
+  },
+  sbT1: { speaker: 'narrator', text: 'He takes the purse and weighs it in his hand, and doesn\'t open it. Then he shouts over his shoulder for Tobin.', next: 'sbT2' },
+  sbT2: { text: 'Tobin! Here. This is who took our salt. Look at them. Now look at what they brought.', next: 'sbT3' },
+  sbT3: { text: 'That barn\'s had the moot\'s ditch salt in it all winter, and I never took a grain of it for our pig, because it wasn\'t mine. You took ours. And then you came back. I don\'t know which of those I\'ll remember. We\'ll have a boar again by spring.' },
+  sbE1: { speaker: 'narrator', text: 'He takes the purse and opens it, and counts it, slowly, twice.', next: 'sbE2' },
+  sbE2: { text: 'From the village. The village hasn\'t had a hundred marks together since the bridge. Somebody\'s sorry for something. Thank them for me, whoever they are. We\'ll have a boar again by spring.' },
 };
 
 // ================================================================ Quests
@@ -178,11 +221,18 @@ const quests: Record<string, QuestDef> = {
   },
   [AMENDS]: {
     id: AMENDS, name: 'Salt Back', region: 'greenwake', depth: 'short',
-    notes: (g, s) => (s === 'pay' ? 'Ada Penrose wants a hundred marks for Hollin Ford\'s chest, brought by me, for the salt I cost the village on the woods road.'
-      : g.flag(AMENDS) === 'truth' ? 'I paid Hollin Ford back for the salt, and told Ada the truth to her face.' : 'I paid Hollin Ford back for the salt.'),
-    objectives: (g, s) => (s === 'pay' ? [{ text: `Bring Ada Penrose a hundred marks for the village chest (${Math.min(100, g.marks)}/100)`, marker: 'cr_ada_home' }] : []),
-    marks: (g, s): Marks => (!s && at(g, CART) === 'done' && wronged(g) ? { cr_ada_home: '!' } : s === 'pay' ? { cr_ada_home: '?' } : {}),
-    walk: { cast: ['cr_ada_home'], from: { quests: { [CART]: 'done' }, flags: { [CART]: 'robbed' } } },
+    notes: (g, s) => {
+      if (s === 'pay') return 'Ada Penrose wants a hundred marks, brought by me, for the salt I cost Hollin Ford on the woods road.';
+      if (s === 'joss') return 'Ada wouldn\'t take the hundred marks. The Wethers went shortest that winter: Joss salted their pig thin, it turned before the frost, and he sold the boar for flour. I\'m taking it to Joss myself.';
+      const a = g.flag(AMENDS);
+      return a === 'truth' ? 'I took a hundred marks to Joss Wether, whose pig turned for want of the salt I stole, and told him it was me. He called Tobin out to look at me.'
+        : a === 'excuse' ? 'I took a hundred marks to Joss Wether and let him think it came from the village. Ada told him where it came from.'
+        : 'I gave Ada a hundred marks for Hollin Ford\'s chest. The Wethers went shortest that winter. I didn\'t go up the lane.';
+    },
+    objectives: (g, s) => (s === 'pay' ? [{ text: `Bring Ada Penrose a hundred marks (${Math.min(100, g.marks)}/100)`, marker: 'cr_ada_home' }]
+      : s === 'joss' ? [{ text: `Take the hundred marks to Joss Wether, up the lane from the green (${Math.min(100, g.marks)}/100)`, marker: 'joss' }] : []),
+    marks: (g, s): Marks => (!s && at(g, CART) === 'done' && wronged(g) ? { cr_ada_home: '!' } : s === 'pay' ? { cr_ada_home: '?' } : s === 'joss' ? { joss: '?' } : {}),
+    walk: { cast: ['cr_ada_home', 'joss'], from: { quests: { [CART]: 'done' }, flags: { [CART]: 'robbed' } } },
   },
 };
 
@@ -229,4 +279,7 @@ export const HAGWORM_SALT: RegionContent = {
   quests,
   spawns,
   things,
+  hooks: (D) => {
+    hook(D, 'joss', (g) => (at(g, AMENDS) === 'joss' ? 'sbJ1' : undefined), jossNodes);
+  },
 };

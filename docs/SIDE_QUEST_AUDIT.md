@@ -153,9 +153,9 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| cpRoad | Why the Cockerel Crossed | cockyRoad.ts:82 | quest | B | A delightful minigame with a funny ending (the chicks sent by carter), but nothing to decide. |
-| firstDay | First Day in Hollin Ford | firstDay.ts:125 | quest | C | A tutorial checklist by design; Davy has charm. Grade it as exempt, or give it one small turn rather than rewriting it. |
-| crAmends | Salt Back | hagwormSalt.ts:180 | short | B | It is the right coda for crCart, and Ada's "since my husband, and he was lying" is the best line in it, but the task is just to bring a hundred marks. |
+| cpRoad | Why the Cockerel Crossed | cockyRoad.ts:82 | quest | rewritten 2026-12-10, to regrade | A delightful minigame with a funny ending (the chicks sent by carter), but nothing to decide. |
+| firstDay | First Day in Hollin Ford | firstDay.ts:125 | quest | rewritten 2026-12-10, to regrade | A tutorial checklist by design; Davy has charm. Grade it as exempt, or give it one small turn rather than rewriting it. |
+| crAmends | Salt Back | hagwormSalt.ts:180 | short | rewritten 2026-12-10, to regrade | It is the right coda for crCart, and Ada's "since my husband, and he was lying" is the best line in it, but the task is just to bring a hundred marks. |
 
 ### Greywaste (`greywaste`)
 

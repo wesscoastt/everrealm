@@ -15,6 +15,9 @@ import { COCKY_GOALS, HENWIFE } from '../cockyRoad';
 // ('curse'), past halfway ('half'), and to the far gate ('gate'). Through it: Old Brass, very old, very fat, with eleven
 // hens and a pond. Tell her ('brass'). She laughs until she has to sit down, and gives you one of his chicks. After that
 // the curse is yours whenever you like, to beat your best.
+// The choice (docs/SIDE_QUEST_AUDIT.md, 2026-12-10): what you tell her. The truth (fat, happy, eleven hens) and she laughs
+// and lets him go; or something kinder (old, by the gate, looking back at the road), and she puts corn out by the road
+// every evening, waiting. Flag cpTold = 'truth' | 'kind'.
 
 const Q = 'cpRoad';
 const DORCAS = { x: HENWIFE.x + 4.5, z: HENWIFE.z + 2.5 };
@@ -60,15 +63,32 @@ const dorcas: DialogueTree = {
       ],
     },
     b1: { text: 'You went through the far gate? You saw what\'s there? Tell me. Tell me all of it, and don\'t spare me.', next: 'b2' },
-    b2: { speaker: 'narrator', text: 'You tell her: a meadow past the gate, a pond, a coop somebody built and forgot, and in it Old Brass, white about the comb now and very fat, with eleven hens round him who think he hung the moon.', next: 'b3' },
+    b2: { speaker: 'narrator', text: 'Past the gate there was a meadow, a pond, a coop somebody built and forgot, and in it Old Brass, white about the comb now and very fat, with eleven hens round him who think he hung the moon. He didn\'t look at the road once.', next: 'b2b' },
+    b2b: {
+      text: 'She has both hands in her shawls, holding on to something. Eleven years she has waited to hear this.',
+      speaker: 'narrator',
+      options: [
+        { text: 'Tell her the truth: fat, happy, eleven hens, and never a look back.', effect: (g) => g.setFlag('cpTold', 'truth'), next: 'b3' },
+        { text: 'Tell her something kinder: he\'s old now, and he sits by the far gate, looking back across the road.', moral: { id: 'cpRoad:kind', a: 2, tr: { compassion: 3, deception: 2 }, npc: { cp_dorcas: 10 }, note: 'Told the Henwife her old cockerel sits by the far gate looking back across the road. He doesn\'t.' }, effect: (g) => g.setFlag('cpTold', 'kind'), next: 'k3' },
+      ],
+    },
     b3: { text: 'Eleven hens! Eleven! The old devil. I gave him three and a heated coop. Well. Well, you can\'t blame him. I\'d have crossed for eleven.', next: 'b4' },
     b4: { speaker: 'narrator', text: 'She laughs until she has to hold on to the crate, and wipes her eyes on a shawl, and then she reaches into another shawl and brings out a chick, gold with a dark tail, that looks exactly as pleased with itself as a chick can.', next: 'b5' },
     b5: {
-      text: 'One of his. He sent me a clutch the year after, over the road, by a carter. I never knew. Have it. And come back whenever you like: the curse is yours, any time. Beat your own best. Nobody else will.',
+      text: 'One of his, from a clutch a carter brought me the year after. I never knew whose. Have it. Eleven years I\'ve sat on this crate, and he never thought of me once, and do you know, that\'s a weight off. Come back whenever you like: the curse is yours. Beat your own best. Nobody else will.',
+      options: [{ text: 'Thank you, Dorcas.', effect: (g) => { g.give('pet_brass_chick', 1); g.addMarks(150); g.setStage(Q, 'done'); } }],
+    },
+    k3: { speaker: 'narrator', text: 'She doesn\'t laugh. She looks across the drove road for a long time, at the far hedge, as if she could see through it.', next: 'k4' },
+    k4: { text: 'Looking back. I knew he would. I always said he would.', next: 'k5' },
+    k5: { speaker: 'narrator', text: 'She brings out a chick from somewhere in the shawls, gold with a dark tail, and puts it in your hands without looking away from the road.', next: 'k6' },
+    k6: {
+      text: 'One of his, from a clutch a carter brought me the year after. Have it. I\'ll put some corn out by the verge of an evening. In case he decides. Come back whenever you like: the curse is yours.',
       options: [{ text: 'Thank you, Dorcas.', effect: (g) => { g.give('pet_brass_chick', 1); g.addMarks(150); g.setStage(Q, 'done'); } }],
     },
     again: {
-      text: (g) => `Back for another go? Your best is ${best(g)}. Old Brass made it in one, mind. He had reasons.`,
+      text: (g) => (g.flag('cpTold') === 'kind'
+        ? `Back for another go? Your best is ${best(g)}. If you see him by the gate, tell him the corn\'s out. I put it out every evening. The rooks get most of it.`
+        : `Back for another go? Your best is ${best(g)}. Old Brass made it in one, mind. He had eleven reasons.`),
       options: [
         { text: 'Turn me into a cockerel.', effect: (g) => g.cockyRoad() },
         { text: 'Not today.' },
@@ -85,7 +105,9 @@ const quests: Record<string, QuestDef> = {
       if (s === 'half') return `I got as far as the river. Now past halfway: lane ${COCKY_GOALS.half}. Best so far: ${best(g)}.`;
       if (s === 'gate') return `Halfway and more. Now all the way to the far gate: lane ${COCKY_GOALS.gate}. Best so far: ${best(g)}.`;
       if (s === 'brass') return 'Through the far gate: a meadow, a pond, a forgotten coop, and Old Brass with eleven hens. Dorcas will want to hear it.';
-      return `Old Brass crossed for eleven hens. Dorcas gave me one of his chicks, and the curse is mine whenever I want to beat my best: ${best(g)}.`;
+      return g.flag('cpTold') === 'kind'
+        ? `I told Dorcas that Old Brass sits by the far gate looking back across the road. He doesn\'t. She puts corn out for him every evening now. She gave me one of his chicks, and the curse is mine whenever I want to beat my best: ${best(g)}.`
+        : `Old Brass crossed for eleven hens and never looked back, and I told Dorcas so. She laughed, and said it was a weight off. She gave me one of his chicks, and the curse is mine whenever I want to beat my best: ${best(g)}.`;
     },
     objectives: (g, s) => (s === 'curse' || s === 'half' || s === 'gate'
       ? [{ text: `Reach lane ${s === 'curse' ? COCKY_GOALS.first : s === 'half' ? COCKY_GOALS.half : COCKY_GOALS.gate} of Cocky Road as a cockerel (best: ${best(g)})`, done: false, marker: 'cp_dorcas' }]

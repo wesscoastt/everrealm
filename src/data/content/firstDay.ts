@@ -1,5 +1,5 @@
-import type { DialogueTree, GameApi } from '../../game/api';
-import { at, killed, type Marks } from './kit';
+import type { DialogueTree, DNode, GameApi } from '../../game/api';
+import { at, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 import type { QuestDef } from '../quests';
 import type { NpcDef } from '../npcs';
@@ -23,6 +23,10 @@ import type { QuestSpawn } from '../places_regional';
 //   grow    your skills (K) and talents (T), where levels go
 //   people  hello in the chat (Enter), and the Group Finder (P)
 //   davy    back to Davy, who sends you to his mother: Maud Ashby and the Ford Bell, the story's first chapter.
+// The small turn (docs/SIDE_QUEST_AUDIT.md, 2026-12-10): ask him whether his mam really sent him, and nobody did. He
+// waits by the road because his father went up it in the spring to work the Pit, after Maud signed its lease (the Moot
+// chain, greenwake/moot.ts), and the marks are from his own tin. Keep it from her, keep it and give him the marks back,
+// or say she ought to know. Flag fdDavy = 'kept' | 'told'; fdMarksBack. Maud answers 'told' once the bell has started.
 
 const Q = 'firstDay';
 const DAVY = { x: 153.5, z: 184.5 };
@@ -90,6 +94,9 @@ const WAIT: Record<string, string> = {
   people: 'Say hello! Press Enter and type. Everyone can hear. And P finds you people to go about with. Mam says nobody goes up the Pit alone.',
 };
 
+/** Davy\'s parting gift, and the hint about Help. */
+const finish = (g: GameApi, marks: number) => { if (marks) g.addMarks(marks); g.give('bread', 4); g.setStage(Q, 'done'); g.toast('If you\'re ever stuck, the Help button on the menu answers most things, and What\'s New says what has changed.'); };
+
 const davy: DialogueTree = {
   start: (g) => {
     const s = at(g, Q);
@@ -114,16 +121,49 @@ const davy: DialogueTree = {
     e2: { text: 'Here. Mam gives everyone a few marks to start, so they don\'t go poaching. And some bread, because you\'ll forget to eat. Everyone does.', next: 'e3' },
     e3: {
       text: 'Now go and see Mam, by the bridge. The Ford Bell\'s cracked, and she\'s been waiting on someone to sort it since April. That\'s where your story starts. Mine starts when I\'m thirteen.',
-      options: [{ text: 'Thank you, Davy.', effect: (g) => { g.addMarks(25); g.give('bread', 4); g.setStage(Q, 'done'); g.toast('If you\'re ever stuck, the Help button on the menu answers most things, and What\'s New says what has changed.'); } }],
+      options: [
+        { text: 'Thank you, Davy.', effect: (g) => finish(g, 25) },
+        { text: 'Did your mam really send you to wait by the road?', next: 'e4' },
+      ],
     },
-    after: { text: (g) => (at(g, 'fordBell') === 'done' ? 'You fixed the bell! I heard it from the meadow. Mam says you\'ll do.' : 'Mam\'s by the bridge. The bell won\'t fix itself. I asked it.') },
+    e4: { speaker: 'narrator', text: 'He looks at the road, not at you, and hits a nettle with the hazel switch.', next: 'e5' },
+    e5: { text: 'Not exactly. Mam thinks I\'m minding the geese. The geese mind themselves.', next: 'e6' },
+    e6: { text: 'Dad went up that road in the spring, to work the Pit for the company, after Mam signed the paper for it. He comes home on rest days. Some rest days. I like to be the first to see him. And while I\'m waiting I might as well be useful.', next: 'e7' },
+    e7: {
+      text: 'That jerkin was his. The company gives them coats now, with letters on the back. And the marks are out of my tin. Don\'t tell Mam. She goes quiet when anybody says Dad, and she\'s been quiet since the spring.',
+      options: [
+        { text: 'I won\'t tell her.', effect: (g) => { g.setFlag('fdDavy', 'kept'); finish(g, 25); }, next: 'e9' },
+        { text: 'I won\'t tell her. And keep your marks, Davy.', effect: (g) => { g.setFlag('fdDavy', 'kept'); g.setFlag('fdMarksBack', 1); finish(g, 0); }, next: 'e10' },
+        { text: 'She ought to know where you are.', effect: (g) => { g.setFlag('fdDavy', 'told'); finish(g, 25); }, next: 'e8' },
+      ],
+    },
+    e8: { text: 'She\'ll only shout a bit. Then she\'ll go quiet. Go on, then, tell her. She\'s by the bridge, and the bell\'s still cracked.' },
+    e9: { text: 'Good. Mam\'s by the bridge. Mind the Wend.' },
+    e10: { speaker: 'narrator', text: 'He looks at the marks, and at you, and puts them back in his pocket very quickly before either of you can change your mind. "Mam\'s by the bridge," he says. "Mind the Wend."' },
+    after: {
+      text: (g) => {
+        const a = at(g, 'fordBell') === 'done' ? 'You fixed the bell! I heard it from the meadow. Mam says you\'ll do.' : 'Mam\'s by the bridge. The bell won\'t fix itself. I asked it.';
+        const b = g.flag('fdDavy') === 'told' ? (g.flag('fdMaudTold') ? ' Mam came and waited by the road with me on the rest day. She didn\'t say anything. She held my hand, which was embarrassing.' : '')
+          : g.flag('fdMarksBack') ? ' The marks went back in the tin. Dad says I\'m soft. He said it nicely.'
+          : g.flag('fdDavy') === 'kept' ? ' Dad came home on the rest day. I saw him first.' : '';
+        return a + b;
+      },
+    },
   },
 };
 
 const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'First Day in Hollin Ford', region: 'greenwake', depth: 'quest',
-    notes: (g, s) => (s === 'done' ? (g.flag('firstDaySkipped') ? 'I told Davy Ashby I knew my way. His mother, Maud Ashby the reeve, is on the green by the bridge.' : 'Davy Ashby showed me round Hollin Ford, and sent me to his mother, Maud Ashby the reeve, about the Ford Bell.') : NOTES[s] ?? ''),
+    notes: (g, s) => {
+      if (s !== 'done') return NOTES[s] ?? '';
+      if (g.flag('firstDaySkipped')) return 'I told Davy Ashby I knew my way. His mother, Maud Ashby the reeve, is on the green by the bridge.';
+      const base = 'Davy Ashby showed me round Hollin Ford, and sent me to his mother, Maud Ashby the reeve, about the Ford Bell.';
+      const d = g.flag('fdDavy');
+      return d === 'told' ? `${base} Nobody sent him to meet me: he waits by the road for his father, who works the Pit, and paid me out of his own tin. I said his mother ought to know.`
+        : d === 'kept' ? `${base} Nobody sent him to meet me: he waits by the road for his father, who works the Pit. I said I wouldn\'t tell his mother${g.flag('fdMarksBack') ? ', and gave him back his marks' : ''}.`
+        : base;
+    },
     objectives: (g, s) => (STEPS[s] ? STEPS[s](g) : []),
     advance: (g, s) => {
       const i = ORDER.indexOf(s);
@@ -156,6 +196,12 @@ const ITEMS: ItemDef[] = [
     armor: { slot: 'chest', defense: 1, weight: 'light', look: { top: 6, tunic: '#7a5a3a', trim: '#4a3a2a' } } },
 ];
 
+/** Maud, once you\'ve told her and she has given you the bell. */
+const maudNodes: Record<string, DNode> = {
+  fdM1: { text: 'Davy waits by the road for his father, and pays strangers out of his own tin. You came and told me. Nobody else in this village has had the nerve.', next: 'fdM2' },
+  fdM2: { text: 'His father is up the Pit because I signed a paper. I know that. I don\'t need my son standing in the road to remind me. I\'ll stop pretending about the geese, and on rest days I\'ll stand there with him.', effect: (g) => g.setFlag('fdMaudTold', 1) },
+};
+
 export const FIRST_DAY: RegionContent = {
   id: 'firstDay',
   items: ITEMS,
@@ -163,4 +209,7 @@ export const FIRST_DAY: RegionContent = {
   dialogue: { fd_davy: davy },
   quests,
   spawns,
+  hooks: (D) => {
+    hook(D, 'maud', (g) => (g.flag('fdDavy') === 'told' && !g.flag('fdMaudTold') && !!at(g, 'fordBell') ? 'fdM1' : undefined), maudNodes);
+  },
 };
