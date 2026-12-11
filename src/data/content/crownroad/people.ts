@@ -22,7 +22,7 @@ export const CR_PEOPLE: NpcDef[] = [
   },
   {
     // His daughter, late twenties. The better founder. Dry, quick, keeps the books. Calls him "Dad" only when angry.
-    id: 'linnet', name: 'Dorcas Gisborne', title: 'Founder, Tanners\' Row',
+    id: 'linnet', name: 'Linnet Gisborne', title: 'Founder, Tanners\' Row',
     look: { skin: '#d8a07a', hair: '#3a2418', hairStyle: 4, eyes: '#4a3a2a', tunic: '#4a4a52', trim: '#a88a5a', trousers: '#3a3430', boots: '#2a1e14', apron: true, lashes: true, build: 0.96, age: 0.3 },
     schedule: [{ from: 0, to: 24, at: [778.5, 316.2], face: [780.5, 319], anim: 'idle' }],
   },

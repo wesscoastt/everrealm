@@ -27,6 +27,7 @@ const linnet: DialogueTree = {
     if (at(g, GIS3) === 'linnet') return 'u1';
     if (at(g, GIS3) === 'maren') return 'uWait';
     if (at(g, GIS3) === 'linnet2') return 'u6';
+    if (at(g, STONE) === 'done' && g.flag('hwChoice') === 'quiet' && at(g, GIS2) === 'done' && !g.flag('crLinnetGrains')) return 'gr1';
     return 'main';
   },
   nodes: {
@@ -67,7 +68,19 @@ const linnet: DialogueTree = {
     mYard: { text: 'Round the back. Mind the clamp. It bites.' },
     mGo: { text: 'You\'ve found something. You\'ve got the face. Go and say it to him first.' },
     // Under whose mark
-    u1: { text: 'He told me. Or you did. Somebody told me, and now I know where my wages came from.', next: 'u2' },
+    u1: {
+      text: (g) => {
+        const t = g.flag('ringsTold');
+        if (t === 'you') return 'You told me. Rings at night, under our mark, out of scrap, to pay my wages. Now I know where my wages came from.';
+        if (t === 'kept') return 'Nobody told me. I counted the scrap. Forty pounds gone, and Perrin\'s rings snapping all over the market with our mark on. Now I know where my wages came from.';
+        return 'He told me. On the step, not looking at me. Now I know where my wages came from.';
+      },
+      next: 'u2',
+    },
+    // After the Ansbury stone (hwChoice 'quiet'): where the purse went in the first place
+    gr1: { text: 'Tallis Dorn\'s been in. Penhallow\'s new set tried two grains heavy in the pound. Father cast that set.', next: 'gr2' },
+    gr2: { text: 'At his own cost, slow, and a grain over, so they\'d never read light against a carter again. That\'s where the purse went. Not bad debts. A summer\'s worth of short sacks, paid back the only way he could without saying so.', next: 'gr3' },
+    gr3: { text: 'Then he poured rings at night to put my wages back. I\'d have done the same. I\'d never have told him either.', effect: (g) => g.setFlag('crLinnetGrains') },
     u2: { text: 'There\'s a letter on the bench from Hilda Harrowgate. She\'ll take the lease, clear his debts, and pay me to pour under her mark.', next: 'u3' },
     u3: { text: 'Or I put my own mark on the door and he works under me. He\'d hate it. He\'d be good at it.', next: 'u4' },
     u4: {
@@ -140,14 +153,23 @@ const gisborne: DialogueTree = {
     gm4: {
       text: (g) => (g.flag('hwChoice') === 'quiet'
         ? 'I recast Penhallow\'s weights at my own cost. Slow, and a grain heavy, so they\'d never read light again. That emptied the purse.'
-        : 'There\'s no order book. There hasn\'t been since July. Nobody wants a Gisborne casting after the weights.'),
+        : g.flag('hwChoice') === 'refund'
+          ? 'I cast Penhallow\'s light weights. When he paid the carters back, I paid him back for the casting. Every mark. That emptied the purse.'
+          : 'There\'s no order book. There hasn\'t been since July. Nobody wants a Gisborne casting after the weights.'),
       next: 'gm5',
     },
     gm5: { text: 'I\'ve paid her wages out of those rings. She thinks it\'s old debts coming in. Old debts don\'t come in. That\'s why they\'re old.', next: 'gm6' },
     gm6: {
-      text: 'Give Perrin his money back. Tell her or don\'t. She\'ll know by your face either way.',
-      effect: (g) => { g.take('snapped_ring'); g.addMarks(10); g.setStage(GIS2, 'done'); },
+      text: 'Give Perrin his money back. And her. Will you tell her, or do I?',
+      options: [
+        { text: 'You tell her. It\'s yours to tell.', next: 'gmH' },
+        { text: 'I\'ll tell her. You won\'t.', next: 'gmY' },
+        { text: 'Nobody tells her. Stop pouring, and she need never know.', next: 'gmK' },
+      ],
     },
+    gmH: { text: 'Mine to tell. Aye. I\'ll do it on the step, so I don\'t have to look at her. That\'s the coward\'s way, and I\'m taking it.', effect: (g) => { g.setFlag('ringsTold', 'him'); g.take('snapped_ring'); g.addMarks(10); g.setStage(GIS2, 'done'); } },
+    gmY: { text: 'You will, too. Go on. She\'ll be kinder to you than to me, and she\'ll be right.', effect: (g) => { g.setFlag('ringsTold', 'you'); g.take('snapped_ring'); g.addMarks(10); g.setStage(GIS2, 'done'); } },
+    gmK: { speaker: 'narrator', text: 'He looks at you as if you\'ve offered him a drink he gave up years ago. Then he nods. She counts the scrap every morning. He doesn\'t say so.', effect: (g) => { g.setFlag('ringsTold', 'kept'); g.take('snapped_ring'); g.addMarks(10); g.setStage(GIS2, 'done'); } },
   },
 };
 
@@ -175,10 +197,17 @@ const dorn: DialogueTree = {
     dWait: { text: 'Penhallow\'s set. In its box. Level.' },
     d5: { text: 'At last.', options: [{ text: 'Hand over the set.', next: 'd6' }] },
     d6: { speaker: 'narrator', text: 'He breaks the seal on a small door in the keep wall, lifts out a dark weight, and tries Penhallow\'s pound against it.', next: 'd7' },
-    d7: { text: 'Heavy. Two grains in the pound.', next: 'd8' },
-    d8: { text: 'Not light. Heavy. In the carters\' favour. You don\'t get two grains by accident. Somebody cast these heavy on purpose.', next: 'd9' },
+    d7: { text: (g) => (g.flag('hwChoice') === 'quiet' ? 'Heavy. Two grains in the pound.' : 'True. To the grain.'), next: 'd8' },
+    d8: {
+      text: (g) => (g.flag('hwChoice') === 'quiet'
+        ? 'Not light. Heavy. In the carters\' favour. You don\'t get two grains by accident. Somebody cast these heavy on purpose, and paid for the metal.'
+        : 'Poured slow, and sound. Gisborne\'s work. After the summer this city has had, I expected to find them light. I\'m almost disappointed.'),
+      next: 'd9',
+    },
     d9: {
-      text: 'I\'ll pass them. Tell Penhallow it\'s two grains. He will pretend to be annoyed.',
+      text: (g) => (g.flag('hwChoice') === 'quiet'
+        ? 'I\'ll pass them. Tell Penhallow it\'s two grains. He will pretend to be annoyed.'
+        : 'I\'ll pass them. Tell Penhallow they\'re true. He will pretend he never doubted it.'),
       effect: (g) => { g.take('weighhouse_set'); g.addMarks(15); g.setStage(STONE, 'done'); },
     },
   },
@@ -254,13 +283,13 @@ export const CR_CITY: RegionContent = {
       id: GIS1, name: 'Cold Furnace', region: 'crownroad', depth: 'storyline', next: [GIS2, 'perrin'],
       notes: (_g, s) => {
         if (s === 'linnet') return 'L. Gisborne wants oak, any quantity, on Tanners\' Row. The yard with the cold chimney.';
-        if (s === 'logs') return 'The Gisborne foundry has been cold since Lammas: Harrowgate buys every burn of charcoal on the road. Dorcas Gisborne will burn her own. She needs six oak logs.';
-        if (s === 'gisborne') return 'Dorcas\'s charcoal clamp is lit. She wants her father told. He won\'t come out for her.';
-        return 'Dorcas Gisborne is burning her own charcoal. Her father paid me for the oak and told me not to tell her. Nobody has ordered a casting from them in months.';
+        if (s === 'logs') return 'The Gisborne foundry has been cold since Lammas: Harrowgate buys every burn of charcoal on the road. Linnet Gisborne will burn her own. She needs six oak logs.';
+        if (s === 'gisborne') return 'Linnet\'s charcoal clamp is lit. She wants her father told. He won\'t come out for her.';
+        return 'Linnet Gisborne is burning her own charcoal. Her father paid me for the oak and told me not to tell her. Nobody has ordered a casting from them in months.';
       },
       objectives: (g, s) => {
         if (s === 'linnet') return [{ text: 'Find L. Gisborne on Tanners\' Row', marker: 'linnet' }];
-        if (s === 'logs') return [{ text: `Bring Dorcas oak logs (${Math.min(6, g.count('oak_logs'))}/6)`, marker: 'linnet', done: g.count('oak_logs') >= 6 }];
+        if (s === 'logs') return [{ text: `Bring Linnet oak logs (${Math.min(6, g.count('oak_logs'))}/6)`, marker: 'linnet', done: g.count('oak_logs') >= 6 }];
         if (s === 'gisborne') return [{ text: 'Tell Gisborne the clamp is lit', marker: 'gisborne' }];
         return [];
       },
@@ -269,16 +298,18 @@ export const CR_CITY: RegionContent = {
     },
     [GIS2]: {
       id: GIS2, name: 'The Founder\'s Mark', region: 'crownroad', depth: 'storyline', next: [GIS3, 'linnet'],
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'perrin') return 'Perrin Gale on the Charter Market has been asking after the Gisbornes. Gisborne told me to say he was out.';
         if (s === 'linnet') return 'Perrin Gale bought a box of harness rings stamped with Gisborne\'s mark, cheap, at night. Three have snapped. One nearly cost Garth Mallow a wheel on the Weighhouse hill.';
-        if (s === 'yard') return 'Dorcas says the ring is their mark but not their work: poured hot and fast. She says nobody at the foundry has poured anything. She told me to look in the yard.';
+        if (s === 'yard') return 'Linnet says the ring is their mark but not their work: poured hot and fast. She says nobody at the foundry has poured anything. She told me to look in the yard.';
         if (s === 'gisborne') return 'Behind the foundry: a ring mould, the sand still damp, and scrap half melted down. Somebody has been pouring at night.';
-        return 'Gisborne has been pouring rings at night out of scrap, to pay Dorcas\'s wages from an empty order book. She thought the money was old debts coming in.';
+        const t = g.flag('ringsTold');
+        const base = 'Gisborne has been pouring rings at night out of scrap, to pay Linnet\'s wages from an empty order book. She thought the money was old debts coming in.';
+        return t === 'you' ? `${base} I said I'd tell her.` : t === 'kept' ? `${base} I told him to stop and say nothing. She counts the scrap every morning.` : `${base} He says he'll tell her himself.`;
       },
       objectives: (_g, s) => {
         if (s === 'perrin') return [{ text: 'Find out what Perrin Gale wants with the Gisbornes', marker: 'perrin' }];
-        if (s === 'linnet') return [{ text: 'Show Dorcas Gisborne the ring', marker: 'linnet' }];
+        if (s === 'linnet') return [{ text: 'Show Linnet Gisborne the ring', marker: 'linnet' }];
         if (s === 'yard') return [{ text: 'Search the yard behind the foundry', marker: 'gisYard' }];
         if (s === 'gisborne') return [{ text: 'Talk to Gisborne', marker: 'gisborne' }];
         return [];
@@ -289,15 +320,15 @@ export const CR_CITY: RegionContent = {
     [GIS3]: {
       id: GIS3, name: 'Under Whose Mark', region: 'crownroad', depth: 'storyline',
       notes: (g, s) => {
-        if (s === 'linnet' || s === 'linnet2') return 'Hilda Harrowgate has offered to take the foundry\'s lease, clear Gisborne\'s debts and pay Dorcas to pour under the company\'s mark. Dorcas wants to know what I\'d do.';
-        if (s === 'maren') return 'Dorcas sent me to ask Hilda Harrowgate what she is really offering for the foundry.';
+        if (s === 'linnet' || s === 'linnet2') return 'Hilda Harrowgate has offered to take the foundry\'s lease, clear Gisborne\'s debts and pay Linnet to pour under the company\'s mark. Linnet wants to know what I\'d do.';
+        if (s === 'maren') return 'Linnet sent me to ask Hilda Harrowgate what she is really offering for the foundry.';
         const c = g.flag('foundryChoice');
-        if (c === 'linnet') return 'Dorcas put her own mark on the foundry door. Gisborne pours what she checks.';
-        if (c === 'maren') return 'The Gisborne foundry is Harrowgate\'s now. Dorcas pours for wages under the company mark. Gisborne kept the step.';
-        return 'Gisborne keeps his mark and has promised no more pouring at night. Dorcas stayed. She expects to be cold by Martinmas.';
+        if (c === 'linnet') return 'Linnet put her own mark on the foundry door. Gisborne pours what she checks.';
+        if (c === 'maren') return 'The Gisborne foundry is Harrowgate\'s now. Linnet pours for wages under the company mark. Gisborne kept the step.';
+        return 'Gisborne keeps his mark and has promised no more pouring at night. Linnet stayed. She expects to be cold by Martinmas.';
       },
       objectives: (_g, s) => {
-        if (s === 'linnet' || s === 'linnet2') return [{ text: 'Advise Dorcas Gisborne', marker: 'linnet' }];
+        if (s === 'linnet' || s === 'linnet2') return [{ text: 'Advise Linnet Gisborne', marker: 'linnet' }];
         if (s === 'maren') return [{ text: 'Ask Hilda Harrowgate about her offer', marker: 'maren' }];
         return [];
       },
@@ -306,10 +337,10 @@ export const CR_CITY: RegionContent = {
     },
     [STONE]: {
       id: STONE, name: 'The Ansbury Stone', region: 'crownroad', depth: 'quest',
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'osric') return 'Tallis Dorn, Keeper of the Standards, tries every set of weights in the city against the Ansbury stone at Michaelmas. Osric Penhallow\'s set is late, for the first time in thirty years.';
         if (s === 'dorn') return 'Osric gave me the Weighhouse set for Dorn. He says he wasn\'t late, he was dreading it.';
-        return 'The Weighhouse\'s new set is two grains heavy in the pound, in the carters\' favour. Dorn says nobody gets two grains by accident.';
+        return g.flag('hwChoice') === 'quiet' ? 'The Weighhouse\'s new set is two grains heavy in the pound, in the carters\' favour. Dorn says nobody gets two grains by accident: Gisborne cast it at his own cost.' : 'The Weighhouse\'s new set is true to the grain. Gisborne cast it, slow and sound.';
       },
       objectives: (_g, s) => {
         if (s === 'osric') return [{ text: 'Fetch the Weighhouse set from Osric Penhallow', marker: 'osric' }];

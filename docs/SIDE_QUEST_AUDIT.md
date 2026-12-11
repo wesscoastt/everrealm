@@ -563,9 +563,9 @@ The same few things come up again and again:
 | ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | B | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
 | ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | C | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
 | crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | C | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
-| crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | B | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
+| crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | rewritten 2026-12-10, to regrade | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
 | crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | B | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
-| crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | C | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
+| crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | rewritten 2026-12-10, to regrade | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
 | crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | rewritten 2026-12-10, to regrade | Bring four trout to Dory Pask; one joke. |
 | crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | rewritten 2026-12-10, to regrade | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
 | crTan1 | A Letter for Davy | src/data/content/crownroad/cotters.ts:206 | storyline | C | Deliver a letter; Bel's "His dad isn't fine. Tell him anyway." is the only story. |
