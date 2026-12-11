@@ -5,7 +5,8 @@ import type { RegionContent } from '../types';
 // Cotter's End, the carters' hamlet west of Ansbury, and Davy Tannet at the Waystation.
 // THE COMPANY CART (storyline, three quests): Bel Tannet's letter, Davy's cracked axle, and his
 //   thirty-four marks on the company slate. davyChoice = 'cart' | 'stay' | 'walk'.
-// HARNESS LEATHER (short): boar hides for Bel.
+// HARNESS LEATHER (short): boar hides for Bel. If you've killed Pru Askew's boars (crNotch), one hide carries the
+//   Tannets' ear-mark, and Bel learns Hob turned their pigs out rather than say he couldn't feed them (belNotch).
 // SPOKES (short): birch for the Charter Post's new wheels.
 
 const TAN1 = 'crTan1', TAN2 = 'crTan2', TAN3 = 'crTan3', HIDES = 'crHides', SPOKES = 'crSpokes';
@@ -23,6 +24,12 @@ const bel: DialogueTree = {
   nodes: {
     main: {
       text: (g) => {
+        if (g.flag('belNotch') && !g.flag('davyChoice')) {
+          const s = g.flag('sowChoice');
+          if (s === 'cotters') return 'Hob walked the sow home from Askew\'s with eight behind her. He told me in the lane, in front of the pigs. Easier than in front of me.';
+          if (s === 'fenced') return 'Pru Askew fenced her side of the beck. Eight wild pigs with our notch in their ears, and next year they come west. Hob is mending our rails. He hasn\'t said why. I haven\'t asked.';
+          if (s === 'killed') return 'Pru killed the sow. Hob says it doesn\'t matter, she wasn\'t ours any more. He\'s said it four times.';
+        }
         const c = g.flag('davyChoice');
         if (c === 'cart') return 'One cart, two Tannets, and Hob talking the whole road. Garth gloats about the other cart. Let him.';
         if (c === 'stay') return 'A letter every firstday. Twenty marks to go on the slate. He spells "slate" with two Ts.';
@@ -73,11 +80,20 @@ const bel: DialogueTree = {
       options: [{ text: 'Three hides. All right.', next: 'h2b' }, { text: 'Not now.' }],
     },
     h2b: { text: 'Not hacked about, if you can help it. I\'m making harness, not a quilt.', effect: (g) => g.setStage(HIDES, 'hides') },
-    h3: { text: 'Three hides.', options: [{ text: 'Hand them over.', next: 'h4' }] },
+    h3: { text: 'Three hides.', options: [{ text: 'Hand them over.', next: 'h4', cond: (g) => !g.flag('crNotch') }, { text: 'Hand them over.', next: 'h4n', cond: (g) => !!g.flag('crNotch') }] },
     h4: {
       text: 'Good ones. Here. When Hob\'s harness doesn\'t snap on the Weighhouse hill, I\'ll take the credit.',
       effect: (g) => { g.take('boar_hide', 3); g.addMarks(15); g.setStage(HIDES, 'done'); },
     },
+    h4n: {
+      text: 'Good ones. Here. When Hob\'s harness doesn\'t snap on the Weighhouse hill, I\'ll take the credit.',
+      effect: (g) => { g.take('boar_hide', 3); g.addMarks(15); g.setStage(HIDES, 'done'); },
+      next: 'h5',
+    },
+    h5: { speaker: 'narrator', text: 'She spreads the last hide on the bench to look at the grain, and stops. In the ear flap: two nicks and a slit.', next: 'h6' },
+    h6: { text: 'That\'s our mark. These came off Askew\'s boars? Then they\'re our pigs. Hob told me he sold our pigs in spring, at Ansbury, for a fair price.', next: 'h7' },
+    h7: { text: 'He didn\'t sell them. He couldn\'t feed them, not with Davy\'s slate, and he turned them out on the beck rather than tell me. I\'ve been buying leather off my own pigs.', next: 'h8' },
+    h8: { text: 'Don\'t say anything to him. I\'ll say it. I\'ll pick my moment. It\'ll be a bad one.', effect: (g) => g.setFlag('belNotch') },
   },
 };
 
@@ -250,9 +266,11 @@ export const CR_COTTERS: RegionContent = {
     },
     [HIDES]: {
       id: HIDES, name: 'Harness Leather', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => (s === 'hides'
+      notes: (g, s) => (s === 'hides'
         ? 'Bel Tannet will cure her own harness leather rather than pay Tanners\' Row a mark a strap. She wants three boar hides.'
-        : 'Bel Tannet has her boar hides. She says she\'ll take the credit when the harness holds.'),
+        : g.flag('belNotch')
+          ? 'Bel Tannet has her boar hides. One carried her own ear-mark: Hob told her he sold their pigs in spring, but he turned them out on the beck because he couldn\'t feed them.'
+          : 'Bel Tannet has her boar hides. She says she\'ll take the credit when the harness holds.'),
       objectives: (g, s) => (s === 'hides' ? [{ text: `Bring Bel Tannet boar hides (${Math.min(3, g.count('boar_hide'))}/3)`, marker: 'bel', done: g.count('boar_hide') >= 3 }] : []),
       marks: (g, s): Marks => (!s && at(g, TAN1) ? { bel: '!' } : s === 'hides' && g.count('boar_hide') >= 3 ? { bel: '?' } : {}),
       walk: { obtain: { hides: [['boar_hide', 3]] }, from: { quests: { crTan1: 'davy' } } },

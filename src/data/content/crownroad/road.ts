@@ -8,7 +8,9 @@ import type { RegionContent } from '../types';
 // THE LAST PAGE (hidden): the old toll tower's book, signed C.H.: Caleb Hollis wrote three for Hob's father's three, and
 //   Ansbury's gate writes four. tollsChoice = 'kept' | 'met' (Hob takes the book to Caleb). Side quest bar, 2026-12-10.
 // DROPPED POST (quest): Bess Tull's split mailbag on the south road.
-// THE ASKEW BARLEY (quest): boars, and a sow in the hedge. sowChoice = 'killed' | 'fenced'.
+// THE ASKEW BARLEY (quest): boars, and a sow in the hedge. The boars carry a Cotter's End ear-mark (crNotch): Hob
+//   Tannet turned his pigs out in spring rather than say he couldn't feed them (Bel reads it in Harness Leather).
+//   sowChoice = 'killed' | 'fenced' | 'cotters'. Side quest bar, 2026-12-10.
 
 const LAMP1 = 'crLamp1', LAMP2 = 'crLamp2', TOLLS = 'crTolls', POST = 'crPost', BARLEY = 'crAskew';
 const kills = (g: GameApi, tag: string) => Number(g.flag('kills:' + tag) ?? 0);
@@ -145,8 +147,10 @@ const pru: DialogueTree = {
   nodes: {
     main: {
       text: (g) => (g.flag('sowChoice') === 'fenced'
-        ? 'Eight stripes by the beck. They watch me over the rails like I owe them barley.'
-        : 'Barley\'s standing. The hedge is quiet. I don\'t look at it.'),
+        ? 'Eight stripes by the beck. They watch me over the rails like I owe them barley. Next year they\'ll go west along the beck. Not my barley.'
+        : g.flag('sowChoice') === 'cotters'
+          ? 'Hob Tannet walked the sow home himself, eight stripes behind her. He\'s paying for my barley a sack a month. He didn\'t argue. That\'s how I knew he was ashamed.'
+          : 'Barley\'s standing. The hedge is quiet. I don\'t look at it.'),
     },
     k1: { text: 'Boars. Every night. They\'ve had a third of the barley and all of my temper.', next: 'k2' },
     k2: {
@@ -155,13 +159,16 @@ const pru: DialogueTree = {
     },
     k3: { text: 'They\'re in the bottom field. Don\'t chase them through the standing crop. That\'s the whole point.', effect: (g) => g.setStage(BARLEY, 'kill') },
     kWait: { text: (g) => `${Math.min(3, kills(g, 'barley'))} of three. The bottom field, by the beck.` },
-    k5: { text: 'Three. Good.', next: 'k6' },
-    k6: { text: 'There\'s a sow as well. She\'s farrowed in the hedge by the beck. Eight striped ones.', next: 'k7' },
+    k5: { text: 'Three. Good.', next: 'k5b' },
+    k5b: { speaker: 'narrator', text: 'She turns the biggest over with her boot. Its left ear has been cut, long ago and neatly: two nicks and a slit.', effect: (g) => g.setFlag('crNotch'), next: 'k5c' },
+    k5c: { text: 'That\'s a carter\'s ear-mark. Cotter\'s End. Somebody out west turned their pigs out on the beck in spring and let them go wild, and they\'ve walked east eating my barley the whole way.', next: 'k6' },
+    k6: { text: 'There\'s a sow as well, with the same notch. She\'s farrowed in the hedge by the beck. Eight striped ones.', next: 'k7' },
     k7: {
       text: 'I kill her and the litter\'s dead in a week. Or I fence the bottom field, and she raises eight more boars on my doorstep.',
       options: [
         { text: 'Kill the sow.', next: 'kS' },
         { text: 'Fence the field. I\'ll bring the oak.', next: 'kF' },
+        { text: 'She\'s marked. Send to Cotter\'s End and make them fetch her.', next: 'kC' },
       ],
     },
     kS: { text: 'That\'s farming. She\'ll be in the hedge by the beck.', effect: (g) => g.setStage(BARLEY, 'sow') },
@@ -173,6 +180,11 @@ const pru: DialogueTree = {
       effect: (g) => { g.setFlag('sowChoice', 'killed'); g.addMarks(25); g.setStage(BARLEY, 'done'); },
     },
     kF: { text: 'Six oak logs, then. Rails don\'t grow.', effect: (g) => g.setStage(BARLEY, 'fence') },
+    kC: { text: 'Make them fetch her. And pay for my barley while they\'re here. If they could feed a sow, they\'d not have turned her out, mind.', next: 'kC2' },
+    kC2: {
+      text: 'Two nicks and a slit. That\'s Tannet\'s mark, I think. I\'ll send the boy. Here, for the three.',
+      effect: (g) => { g.setFlag('sowChoice', 'cotters'); g.addMarks(20); g.setStage(BARLEY, 'done'); },
+    },
     kF1: { text: 'Six oak. For rails.' },
     kF2: { text: 'Six. Straight enough for rails.', options: [{ text: 'Hand over the logs.', next: 'kF3' }] },
     kF3: { text: 'Rails up by tomorrow. She can raise her eight on the other side of them.', next: 'kF4' },
@@ -305,6 +317,7 @@ export const CR_ROAD: RegionContent = {
         if (s === 'pru') return 'The three boars are dead. Pru Askew will want to know.';
         if (s === 'sow') return 'There\'s a sow farrowed in the hedge by the beck with eight young. Pru will kill her, and the litter will die.';
         if (s === 'pru2') return 'The sow is dead.';
+        if (s === 'done' && g.flag('sowChoice') === 'cotters') return 'The boars in Pru Askew\'s barley carried a Cotter\'s End ear-mark: pigs turned out on the beck in spring and gone wild. Pru sent to Hob Tannet to fetch his sow and her eight, and pay for the barley.';
         if (s === 'fence') return 'Pru will fence the bottom field instead of killing the sow. She needs six oak logs for rails.';
         return g.flag('sowChoice') === 'fenced'
           ? 'Pru Askew fenced the bottom field. The sow raises her eight by the beck, on the other side of the rails.'
