@@ -6,8 +6,10 @@ import type { RegionContent } from '../types';
 // TANNERS' ROW (storyline, three quests): the Gisborne foundry. Cold furnace, rings poured at night
 //   with Gisborne's mark, and who the foundry belongs to. foundryChoice = 'linnet' | 'maren' | 'gisborne'.
 // THE ALDERMERE STONE (quest): the Michaelmas trial of the Weighhouse's new set. Needs Honest Weight done.
-// WEIGHHOUSE PIES (posting): trout for Dory Pask.
-// WORD TO HOLLIN FORD (short): Perrin Gale's prices, carried to Tamsin Pargeter and back.
+// WEIGHHOUSE PIES (posting): trout for Dory Pask, because Perrin next door has stopped buying in.
+// WORD TO HOLLIN FORD (short): Perrin Gale's prices, carried to Tamsin Pargeter and back. Everything at cost and his
+//   pitch to let (the market rents doubled with the Weighhouse business); Tamsin offers half the rent. Perrin asks
+//   you: her half, or Harrowgate's company-store counter. pitchChoice = 'halves' | 'company'. Side quest bar, 2026-12-10.
 
 const GIS1 = 'crGis1', GIS2 = 'crGis2', GIS3 = 'crGis3', STONE = 'crStone', PIE = 'crPie', NOTE = 'crPerrin';
 const HW = 'honestWeight';
@@ -189,18 +191,25 @@ const dory: DialogueTree = {
   },
   nodes: {
     main: {
-      text: (g) => (at(g, PIE) === 'done'
-        ? 'Trout pies sold out by noon. Penhallow had two. He says they\'re too heavy, and buys two.'
-        : 'Pies. Mutton, eel, and Weighhouse. Weighhouse is the heavy one.'),
+      text: (g) => {
+        const p = g.flag('pitchChoice');
+        if (p === 'halves') return 'Perrin\'s stocked up again. Trout every morning, and Tamsin Pargeter on his pitch two days a week telling me my crust\'s too thick. It\'s meant to be thick.';
+        if (p === 'company') return 'Perrin gives up the pitch at quarter day, and I get my second oven. I\'d rather have had Perrin.';
+        return at(g, PIE) === 'done'
+          ? 'Trout pies sold out by noon. Penhallow had two. He says they\'re too heavy, and buys two.'
+          : 'Pies. Mutton, eel, and Weighhouse. Weighhouse is the heavy one.';
+      },
       options: [{ text: 'Why "Weighhouse"?', next: 'why' }, { text: 'Bye.' }],
     },
     why: { text: 'Because it\'s heavy. Penhallow took it personally. I sell twice as many now.' },
-    p1: { text: 'Trout. Four, and fresh. The Wend\'s good for trout, if you can stand Pell Garrow telling you how it used to be.' },
+    p1: { text: 'Trout. Four, and fresh. Perrin Gale next door used to bring me fish. He\'s stopped buying in. Fish, flour, anything. He sells what he\'s got and doesn\'t restock. The Wend\'s good for trout, if you can stand Pell Garrow telling you how it used to be.' },
     p3: { text: 'Four trout. Give them here before they turn.', options: [{ text: 'Hand over the trout.', next: 'p4' }] },
     p4: {
       text: 'Four marks a fish, and the first pie out of them is yours. Don\'t eat it walking. It isn\'t that kind of pie.',
       effect: (g) => { g.take('raw_trout', 4); g.addMarks(16); g.give('weighhouse_pie'); g.setStage(PIE, 'done'); },
+      next: 'p5',
     },
+    p5: { text: 'A man doesn\'t run his stall down unless he\'s leaving it. Perrin won\'t say. Ask him, if you\'re the asking kind. I\'m not. I\'m the pie kind.' },
   },
 };
 
@@ -211,8 +220,8 @@ export const CR_CITY: RegionContent = {
     { id: 'snapped_ring', name: 'Snapped harness ring', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'coin', a: '#b8873a' }, desc: 'Bronze, stamped with a G over a bell. Broken clean across, and full of pinholes.' },
     { id: 'weighhouse_set', name: 'The Weighhouse set', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'bar', a: '#b8873a' }, desc: 'Bronze weights in a fitted box, from the pound down to the twelfth. Cast in the summer, slowly.' },
     { id: 'weighhouse_pie', name: 'Weighhouse pie', kind: 'food', rarity: 'uncommon', stack: true, value: 8, icon: { shape: 'cooked', a: '#c8904a' }, desc: 'Trout, leek and a crust you could stand on. Dory Pask\'s.', heal: 60, stats: 'Restores 60 health.' },
-    { id: 'perrin_list', name: 'Perrin\'s price list', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'Prices on the Charter Market this week, in a round, cheerful hand. Folded small.' },
-    { id: 'tamsin_list', name: 'Tamsin\'s reply', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'Written on the back of an onion bill. Mostly numbers, one of them underlined.' },
+    { id: 'perrin_list', name: 'Perrin\'s price list', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'Prices on the Charter Market this week, in a round, cheerful hand. Everything at cost. At the bottom, smaller: "Pitch to let from quarter day."' },
+    { id: 'tamsin_list', name: 'Tamsin\'s reply', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'Written on the back of an onion bill. Mostly numbers. At the bottom, underlined twice: "Half the pitch rent. Market days mine. T."' },
   ],
   readables: {
     gisYard: {
@@ -321,9 +330,11 @@ export const CR_CITY: RegionContent = {
     },
     [NOTE]: {
       id: NOTE, name: 'Word to Hollin Ford', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'tamsin') return 'Perrin Gale wants his price list taken to Tamsin Pargeter at Hollin Ford. He says to watch what she does with her hands.';
-        if (s === 'perrin') return 'Tamsin said she didn\'t want Perrin\'s list, read it twice, and wrote back on an onion bill.';
+        if (s === 'perrin') return 'Perrin\'s list has everything at cost and his pitch to let: the Charter Market\'s rents have doubled since the Weighhouse business. Tamsin said she didn\'t want it, read it twice, and wrote back on an onion bill: she\'ll pay half his rent.';
+        if (g.flag('pitchChoice') === 'halves') return 'Perrin and Tamsin were apprenticed to the same trader. Now they share his pitch on the Charter Market, half the rent each, and argue about where the bread goes.';
+        if (g.flag('pitchChoice') === 'company') return 'Perrin gave up his pitch for Harrowgate\'s counter at the Waystation company store, writing the carters\' slates. Dory Pask gets the pitch for a second oven.';
         return 'Perrin and Tamsin were apprenticed to the same trader. They\'ve been sending each other prices ever since.';
       },
       objectives: (_g, s) => {
@@ -337,7 +348,7 @@ export const CR_CITY: RegionContent = {
   },
   hooks: (D) => {
     // ---- Perrin: the rings, the list
-    hook(D, 'perrin', (g) => (at(g, GIS2) === 'perrin' ? 'crF1' : at(g, NOTE) === 'perrin' ? 'crP3' : undefined), {
+    hook(D, 'perrin', (g) => (at(g, GIS2) === 'perrin' ? 'crF1' : at(g, NOTE) === 'perrin' ? 'crP3' : g.flag('pitchChoice') && !g.flag('crPerrinAfter') ? 'crP20' : undefined), {
       crF1: { text: 'Gisborne\'s out, is he. Course he is. I\'ve been sold a box of harness rings with his mark on, at half anybody else\'s price.', next: 'crF2' },
       crF2: { text: 'Bought them off a lad at the back gate of Tanners\' Row, at night. Should have known by the night.', next: 'crF3' },
       crF3: { text: 'Three snapped this week. One on the Weighhouse hill, with a full load behind it. Garth Mallow nearly lost a wheel.', next: 'crF4' },
@@ -350,12 +361,30 @@ export const CR_CITY: RegionContent = {
         text: 'It\'s my prices. She\'ll say she doesn\'t want them. Watch what she does with her hands.',
         effect: (g) => { g.give('perrin_list'); g.setStage(NOTE, 'tamsin'); },
       },
-      crP3: { text: 'Well? What did she do with her hands?', options: [{ text: 'Read it twice and put it in her apron.', next: 'crP4' }] },
-      crP4: { text: 'Twice. Ha.', next: 'crP5' },
-      crP5: { text: 'We were apprenticed to the same trader on this market. She got the better pitch. I got the better trader.', next: 'crP6' },
-      crP6: {
-        text: 'Here, for your feet. Don\'t tell her I paid the carriage.',
-        effect: (g) => { g.take('tamsin_list'); g.addMarks(8); g.setStage(NOTE, 'done'); },
+      crP3: { text: 'Well? What did she do with her hands?', options: [{ text: 'Read it twice, stopped at the last line, and underlined something on her reply.', next: 'crP4' }] },
+      crP4: { speaker: 'narrator', text: 'He turns the onion bill over and finds it at once: "Half the pitch rent. Market days mine. T." Underlined twice.', next: 'crP5' },
+      crP5: { text: 'Half. She\'d come in from Hollin Ford two days a week and pay half my rent, and never once call it charity.', next: 'crP5b' },
+      crP5b: { text: 'Pitch rent\'s doubled since the Weighhouse business. I can\'t make it on bread. Harrowgate\'s offered me the counter at the company store at the Waystation. A wage, every week. I\'d be writing the carters\' slates.', next: 'crP5c' },
+      crP5c: {
+        text: 'We were apprenticed to the same trader on this market. She got the better pitch. I got the better trader. So. Which do I take?',
+        options: [
+          { text: 'Take her half. Keep the pitch.', next: 'crPH' },
+          { text: 'Take the company counter. A wage is a wage.', next: 'crPC' },
+        ],
+      },
+      crPH: {
+        text: 'Her half. She\'ll never let me forget it. Good. I\'ll restock tomorrow. Tell Dory her trout\'s coming back. Here, for your feet. Don\'t tell Tamsin I paid the carriage.',
+        effect: (g) => { g.take('tamsin_list'); g.setFlag('pitchChoice', 'halves'); g.addMarks(8); g.setStage(NOTE, 'done'); },
+      },
+      crPC: {
+        text: 'A wage is a wage. I\'ll give the pitch up at quarter day. Dory Pask can have it for her second oven. I\'ll write to Tamsin. I won\'t send it. Here, for your feet.',
+        effect: (g) => { g.take('tamsin_list'); g.setFlag('pitchChoice', 'company'); g.addMarks(8); g.setStage(NOTE, 'done'); },
+      },
+      crP20: {
+        text: (g) => (g.flag('pitchChoice') === 'halves'
+          ? 'Tamsin\'s on my pitch firstday and fifthday. She moves my bread to where she likes it and I move it back. Best trade I\'ve had in years.'
+          : 'Last weeks on the pitch. Then the Waystation counter. I\'ve been practising my slate hand. It\'s a mean little hand. It\'ll do.'),
+        effect: (g) => g.setFlag('crPerrinAfter'),
       },
       crF9: {
         text: (g) => (g.flag('foundryChoice') === 'maren'
@@ -367,12 +396,20 @@ export const CR_CITY: RegionContent = {
     addOption(D, 'perrin', 'main', { text: 'Did the Gisbornes pay you back?', next: 'crF9', cond: (g) => at(g, GIS3) === 'done' });
 
     // ---- Tamsin: the list
-    hook(D, 'tamsin', (g) => (at(g, NOTE) === 'tamsin' ? 'crT1' : undefined), {
+    hook(D, 'tamsin', (g) => (at(g, NOTE) === 'tamsin' ? 'crT1' : g.flag('pitchChoice') && !g.flag('crTamsinAfter') ? 'crT20' : undefined), {
       crT1: { text: 'From Perrin Gale? I don\'t want it.', next: 'crT2' },
-      crT2: { speaker: 'narrator', text: 'She reads it twice, folds it into her apron, and writes something on the back of an onion bill.', next: 'crT3' },
+      crT2: { speaker: 'narrator', text: 'She reads it twice. The second time, her finger stops at the bottom line.', next: 'crT2b' },
+      crT2b: { text: 'Pitch to let. He\'s never once said he was in trouble. He\'d sooner send me prices. Everything at cost: that\'s a man selling his stall down to the boards.', next: 'crT2c' },
+      crT2c: { speaker: 'narrator', text: 'She folds the list into her apron, writes something on the back of an onion bill, and underlines it twice, hard enough to tear it.', next: 'crT3' },
       crT3: {
-        text: 'Take him that. Tell him eel\'s a mark dearer than he thinks.',
+        text: 'Take him that. Tell him eel\'s a mark dearer than he thinks. He\'ll know that isn\'t what it says.',
         effect: (g) => { g.take('perrin_list'); g.give('tamsin_list'); g.setStage(NOTE, 'perrin'); },
+      },
+      crT20: {
+        text: (g) => (g.flag('pitchChoice') === 'halves'
+          ? 'Market days in Ansbury now. Perrin moves my onions. I move his bread. Most fun either of us has had since we were apprenticed.'
+          : 'Perrin\'s taken Harrowgate\'s counter at the Waystation. Dory Pask told me. He didn\'t.'),
+        effect: (g) => g.setFlag('crTamsinAfter'),
       },
     });
 

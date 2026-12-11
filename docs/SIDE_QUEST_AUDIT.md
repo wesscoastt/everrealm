@@ -566,8 +566,8 @@ The same few things come up again and again:
 | crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | B | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
 | crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | B | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
 | crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | C | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
-| crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | C | Bring four trout to Dory Pask; one joke. |
-| crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | C | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
+| crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | rewritten 2026-12-10, to regrade | Bring four trout to Dory Pask; one joke. |
+| crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | rewritten 2026-12-10, to regrade | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
 | crTan1 | A Letter for Davy | src/data/content/crownroad/cotters.ts:206 | storyline | C | Deliver a letter; Bel's "His dad isn't fine. Tell him anyway." is the only story. |
 | crTan2 | Cracked Axle | src/data/content/crownroad/cotters.ts:214 | storyline | C | Bring Garth four oak and carry the axle, only to reach Davy's thirty-four marks on the company slate. |
 | crTan3 | Company Time | src/data/content/crownroad/cotters.ts:229 | storyline | B | A real choice (sell the cart, work off the slate, or walk) that lands in people.ts, but nobody hides anything and nothing turns. |
