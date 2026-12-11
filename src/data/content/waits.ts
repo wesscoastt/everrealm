@@ -19,6 +19,12 @@ import type { ShopDef } from '../shops';
 // waitsSitting (Senior Wait: the Charter means to cut the wage; play Amos Hollis's ballad on the keep
 // steps, or the Speaker's March) and waitsHours (Wait of the Hours: play the hours at dawn on the Green).
 // Ending flag: waitsEnd = 'ballad' (the wage is cut; the town sings it) | 'march' (the wage stands).
+// Rewritten 2026-12-10 (docs/SIDE_QUEST_AUDIT.md): the Audition and the Hours are the chain\'s first and last scenes.
+// The audition whistle is scratched A.H.: Amos Hollis was the sixth Wait until he sang a verse about a Speaker on the
+// keep steps, and he and Tabitha haven\'t spoken in ten years. Keep it, or take it back to him (waitsWhistle = 'kept' |
+// 'amos'); Amos and the sitting read it. At the Hours, what the sitting cost comes due: with the wage gone the bakers
+// offer the Waits a penny a house (waitsHours = 'town' | 'free'); with the wage kept, the Speaker wants her March at
+// dawn in place of The Hours (waitsHours = 'march' | 'hours').
 // Tunes learnt are flags "tune:<id>"; a tune played through sets "played:<tune>" and
 // "played:<tune>@<spot>" (game/Stage.ts SPOTS), and at dawn "played:<tune>@<spot>:dawn".
 
@@ -42,6 +48,8 @@ const GULL_X = 1744.5; // Bet Polglase, on the quay street (GULL.coast - 40: con
 const done = (g: GameApi, q: string) => at(g, q) === 'done';
 const has = (g: GameApi, k: string) => !!g.flag(k);
 const end = (g: GameApi) => g.flag('waitsEnd') as 'ballad' | 'march' | undefined;
+const whistle = (g: GameApi) => g.flag('waitsWhistle') as 'kept' | 'amos' | undefined;
+const hours = (g: GameApi) => g.flag('waitsHours') as 'town' | 'free' | 'march' | 'hours' | undefined;
 const rank = (g: GameApi, r: number) => { const cur = g.flag('fac:waits'); if (typeof cur !== 'number' || cur < r) g.setFlag('fac:waits', r); };
 
 // ================================================================ Tabitha Gant, Master of the Waits
@@ -51,7 +59,14 @@ const tabithaNodes: DialogueTree['nodes'] = {
     text: (g) => {
       const r = g.flag('fac:waits');
       if (typeof r !== 'number') return 'If you\'re here for the gurdy, Roley\'s in the cupboard. If you\'re here for me, I\'m busy.';
-      if (r >= 4) return 'You were on the steps this morning? Good. The bakers noticed.';
+      if (r >= 4) {
+        const h = hours(g);
+        if (h === 'town') return 'The bakers\' hat came round again. Eleven pennies and a bun. We\'re the town\'s Waits now. I find I like it.';
+        if (h === 'free') return 'Dawn again. Nobody paid us, nobody can stop us. Roley says it\'s the most expensive thing we\'ve ever done for nothing.';
+        if (h === 'march') return 'The March at dawn. The bakers get up to it. They grumble. So do I, on the second bar.';
+        if (h === 'hours') return 'The Hours at dawn, and no wage. The Speaker sends Kellet to listen some mornings. He taps his foot. He thinks we can\'t see.';
+        return 'You were on the steps this morning? Good. The bakers noticed.';
+      }
       return 'Practise. Then practise the bit you think you know.';
     },
   },
@@ -59,7 +74,7 @@ const tabithaNodes: DialogueTree['nodes'] = {
   a1: { text: 'An apprentice? Sit. No, the other bench. That one\'s Roley\'s, and he\'s particular about it.', next: 'a2' },
   a2: { text: 'The Charter pays six Waits to play the hours on the Green, walk in front of the Speaker, and play whatever else the town needs played.', next: 'a2b' },
   a2b: { text: 'We\'re five. You\'d be the sixth, if you can do it.', next: 'a3' },
-  a3: { speaker: 'narrator', text: 'She takes a tin whistle down off a nail and wipes the mouthpiece on her sleeve.', next: 'a4' },
+  a3: { speaker: 'narrator', text: 'She takes a tin whistle down off a nail and wipes the mouthpiece on her sleeve. Two letters are scratched into it near the fipple, worn nearly smooth: A.H.', next: 'a4' },
   a4: { text: 'This is "Lady Day". Every apprentice learns it first, because a wrong note in it stands out like a cow in church. Listen.', next: 'a5' },
   a5: { speaker: 'narrator', text: 'She plays it through once, eight bars, without looking at her fingers.', next: 'a6' },
   a6: {
@@ -76,8 +91,22 @@ const tabithaNodes: DialogueTree['nodes'] = {
   aBack2: { text: 'You\'re an apprentice of the Waits of Ansbury. It pays nothing yet, and you carry the bench.', next: 'aBack3' },
   aBack3: {
     text: 'Roley keeps the instrument cupboard. Tell him I said you could look in it, and don\'t let him sell you the gurdy.',
-    effect: (g) => { rank(g, 0); g.setStage(A, 'done'); },
+    options: [
+      { text: 'Who was A.H.? It\'s scratched on the whistle.', next: 'aW1' },
+      { text: 'Thank you, Tabitha.', effect: (g) => { rank(g, 0); g.setStage(A, 'done'); } },
+    ],
   },
+  aW1: { speaker: 'narrator', text: 'She takes a while to answer, and when she does she\'s looking at the sixth bench, the one nobody sits on.', next: 'aW2' },
+  aW2: { text: 'Amos Hollis. The sixth Wait, before you. Nine years. Then he put a verse about a Speaker into "Lady Day", of all the tunes he could have spoiled, and sang it on the keep steps. The Charter gave his wage to the March.', next: 'aW3' },
+  aW3: {
+    text: 'He prints broadsides in the Charter Market now. He hasn\'t played a note in eleven years, and he and I haven\'t spoken in ten. It\'s your whistle now. Do what you like with it.',
+    options: [
+      { text: 'Then I\'ll keep it.', effect: (g) => { g.setFlag('waitsWhistle', 'kept'); rank(g, 0); g.setStage(A, 'done'); }, next: 'aWK' },
+      { text: 'It ought to go back to him.', effect: (g) => { g.setFlag('waitsWhistle', 'amos'); rank(g, 0); g.setStage(A, 'done'); }, next: 'aWA' },
+    ],
+  },
+  aWK: { text: 'Good. It plays better than it looks. So did he.' },
+  aWA: { text: 'Then take it to him. He won\'t thank you. He might play it, which would be worse for everybody, and I\'d still like to hear it.' },
   // II. The Missing Pages
   b1: { text: 'Come and look at this. Gently.', next: 'b2' },
   b2: { speaker: 'narrator', text: 'A book the size of a gravestone lies open on the lectern. Close to the spine, someone has cut a thick block of pages out with a good knife.', next: 'b3' },
@@ -129,7 +158,9 @@ const tabithaNodes: DialogueTree['nodes'] = {
   // IV. Three Marks in Ten
   s1: { text: 'Sit down. You\'ve earned the bad news along with the rest of us.', next: 's2' },
   s2: { text: 'At the next sitting the Charter means to stop the Waits\' wage. Six Waits at three marks a quarter. They need it for the debt, they say.', next: 's3' },
-  s3: { text: 'Amos Hollis, the printer, has written a ballad about that debt. He wanted a tune for it, so I wrote one. My first in twenty years. Don\'t make that face.', next: 's4' },
+  s3: { text: (g) => (whistle(g) === 'amos'
+    ? 'Amos Hollis has written a ballad about that debt. He came to the door with it, and with that whistle in his pocket, and asked me for a tune. First time in ten years. So I wrote one. Don\'t make that face.'
+    : 'Amos Hollis, the printer, has written a ballad about that debt. He wanted a tune for it, so I wrote one. My first in twenty years. Don\'t make that face.'), next: 's4' },
   s4: {
     text: 'Go and see Amos. He sells his sheets in the Charter Market. He\'ll want to read you the words. Let him.',
     options: [
@@ -155,14 +186,14 @@ const tabithaNodes: DialogueTree['nodes'] = {
   dSteps: { text: (g) => (end(g) === 'ballad' ? 'The keep steps, "Three Marks in Ten". Don\'t rush the last verse.' : 'The keep steps, the March. Keep it steady. She walks slowly.') },
   e1: {
     text: (g) => (end(g) === 'ballad'
-      ? 'The whole square was singing the last verse before we\'d finished it. Amos has sold four hundred sheets and he\'s run out of paper.'
+      ? `The whole square was singing the last verse before we\'d finished it.${whistle(g) === 'amos' ? ' Amos stood on the steps with us, with his old whistle, and came in a beat early on the second line, as he always did.' : ''} Amos has sold four hundred sheets and he\'s run out of paper.`
       : 'She nodded to us on her way in. Kellet nodded to us. Everyone nodded.'),
     next: 'e2',
   },
   e2: {
     text: (g) => (end(g) === 'ballad'
       ? 'The Charter stopped the wage this morning. Six Waits, nothing a quarter. We\'ll busk. We\'ve done it before.'
-      : 'The wage stands. Amos sang his ballad outside the Weighhouse on his own last night, and the watch moved him on.'),
+      : `The wage stands. Amos sang his ballad outside the Weighhouse on his own last night, and the watch moved him on.${whistle(g) === 'amos' ? ' He played the tune between the verses on that whistle. Mine. I heard it from here.' : ''}`),
     next: 'e3',
   },
   e3: {
@@ -170,8 +201,13 @@ const tabithaNodes: DialogueTree['nodes'] = {
     effect: (g) => { rank(g, 3); g.setFlag('tune:threemarks', true); g.setStage(SIT, 'done'); },
   },
   // V. The Hours
-  h1: { text: 'One thing left. A Wait plays the hours.', next: 'h2' },
-  h2: { text: 'At dawn we play "The Hours" from the bandstand, and Ansbury gets up. The town sets its day by it. If we\'re late, the bakers are late.', next: 'h3' },
+  h1: { text: 'One thing left. A Wait plays the hours. At dawn we play "The Hours" from the bandstand, and Ansbury gets up. If we\'re late, the bakers are late.', next: 'h2' },
+  h2: {
+    text: (g) => (end(g) === 'ballad'
+      ? 'Nobody pays us for it now. Jenet fiddles at the Charter Arms for her supper, and Perran carts for Harrowgate three days in seven, which he says is only keeping time with a horse. But somebody has to be on the bandstand at dawn.'
+      : 'The wage stands. And this came with it, from the Speaker\'s office: "From the next quarter, the Waits to play the Speaker\'s March at dawn in place of The Hours, as a mark of the Charter\'s favour." Two hundred years Ansbury has got up to The Hours. Now it\'s to get up to her.'),
+    next: 'h3',
+  },
   h3: {
     text: 'Learn it. Then be on the bandstand at first light, with the rest of us or with a band of your own, and play it through.',
     options: [
@@ -180,7 +216,29 @@ const tabithaNodes: DialogueTree['nodes'] = {
     ],
   },
   hWait: { text: 'The bandstand, at first light. Don\'t be early either. Early is just a different way of being wrong.' },
-  hBack: { text: 'You were on time, and so were the bakers. That\'s the whole job.', next: 'hBack2' },
+  hBack: { text: 'You were on time, and so were the bakers. That\'s the whole job.', next: 'hT1' },
+  hT1: {
+    speaker: 'narrator',
+    text: (g) => (end(g) === 'ballad'
+      ? 'While you were playing, the bakers\' wives came across the Green with a hat. There\'s a penny in it from every bakehouse on the square, and the chandler, and the Charter Arms, and a bun.'
+      : 'While you were playing, Hugh Kellet was standing at the edge of the Green in his good coat, listening. He tipped his hat at the last bar and went back to the keep.'),
+    next: 'hT2',
+  },
+  hT2: {
+    text: (g) => (end(g) === 'ballad'
+      ? 'The Charter stopped our wage. The bakers want to start one: a penny a house, every quarter. It\'s less than the Charter paid, and it\'s theirs. Or we play for nothing, and nobody can ever stop us again. You found the tunes. You choose.'
+      : 'Kellet will tell her we played The Hours. From next quarter it\'s her March at dawn, or it\'s our wage. We kept the wage by playing her March once. I didn\'t think it would cost us the mornings. You chose the March on the steps. You choose this.'),
+    options: [
+      { text: 'Take the bakers\' penny. Be the town\'s Waits.', cond: (g) => end(g) === 'ballad', effect: (g) => g.setFlag('waitsHours', 'town'), next: 'hTown' },
+      { text: 'Play for nothing. Then nobody can stop it.', cond: (g) => end(g) === 'ballad', effect: (g) => g.setFlag('waitsHours', 'free'), next: 'hFree' },
+      { text: 'Play her March at dawn. Five Waits need feeding.', cond: (g) => end(g) !== 'ballad', effect: (g) => g.setFlag('waitsHours', 'march'), next: 'hMarch' },
+      { text: 'Keep The Hours, and let the wage go.', cond: (g) => end(g) !== 'ballad', effect: (g) => g.setFlag('waitsHours', 'hours'), next: 'hHours' },
+    ],
+  },
+  hTown: { text: 'The town\'s Waits. I\'ll write it in the front of the Great Book, under the Charter\'s name, a little bigger.', next: 'hBack2' },
+  hFree: { text: 'For nothing, then. Roley will say we\'ve gone mad. Roley has said that about everything we\'ve ever done.', next: 'hBack2' },
+  hMarch: { text: 'Her March, then. It\'s a good tune. It just isn\'t the time. The bakers will learn to get up to it. I\'m not sure I will.', next: 'hBack2' },
+  hHours: { text: 'The Hours, and no wage. Well. We were poor before. We\'ll be poor on time.', next: 'hBack2' },
   hBack2: { speaker: 'narrator', text: 'She takes a small harp down from its peg, dark with handling, and puts it in your hands.', next: 'hBack3' },
   hBack3: { text: 'The Waits\' harp. It goes to whoever plays the hours. That\'s you now, on the mornings I don\'t get up.', next: 'hBack4' },
   hBack4: {
@@ -238,12 +296,12 @@ const roley: DialogueTree = {
   },
 };
 
-// ================================================================ Dorcas Pym and Perran Truscott
+// ================================================================ Jenet Pym and Perran Truscott (renamed from Dorcas 2026-12-10: the Henwife is Dorcas)
 
 const dorcas: DialogueTree = {
   start: () => 'd1',
   nodes: {
-    d1: { text: (g) => (typeof g.flag('fac:waits') === 'number' ? 'You\'re rushing the second line. Everyone does.' : 'Dorcas. Fiddle.'), next: 'd2' },
+    d1: { text: (g) => (typeof g.flag('fac:waits') === 'number' ? 'You\'re rushing the second line. Everyone does.' : 'Jenet. Fiddle.'), next: 'd2' },
     d2: { speaker: 'narrator', text: 'She goes back to tuning, one ear to the string.', options: [{ text: 'You don\'t say much.', next: 'd3' }, { text: 'Bye.' }] },
     d3: { text: 'I play. That\'s my talking.' },
   },
@@ -260,14 +318,18 @@ const hal: DialogueTree = {
 // ================================================================ Amos Hollis, printer
 
 const amos: DialogueTree = {
-  start: (g) => (at(g, SIT) === 'amos' ? 'p1' : at(g, SIT) === 'usher' || at(g, SIT) === 'decide' ? 'pWait' : 'pIdle'),
+  start: (g) => (whistle(g) === 'amos' && !has(g, 'waitsWhistleBack') ? 'wh1' : at(g, SIT) === 'amos' ? 'p1' : at(g, SIT) === 'usher' || at(g, SIT) === 'decide' ? 'pWait' : 'pIdle'),
   nodes: {
     pIdle: {
       text: (g) => (end(g) === 'ballad'
         ? 'Four hundred sheets. I\'ve had to buy paper from the Collegium, which is the worst thing that\'s happened to me all year.'
         : end(g) === 'march' ? 'They moved me on from the Weighhouse. I\'ve moved on to the market. I\'ll be moved on from here by Friday.' : 'Broadsides, a penny each. True ones cost the same as the other kind.'),
     },
-    p1: { text: 'You\'re the Waits\' new one. Good. Stand there. No, I\'ll read it, you\'ll read it wrong.', next: 'p2' },
+    wh1: { speaker: 'narrator', text: 'He looks at the whistle in your hand, and then at the letters scratched in it, and wipes his fingers on his apron before he takes it.', next: 'wh2' },
+    wh2: { text: 'Tabitha sent you? No. Tabitha would sooner eat it. You brought it.', next: 'wh3' },
+    wh3: { speaker: 'narrator', text: 'He plays the first line of "Lady Day", comes in a beat early on the second, and stops.', next: 'wh4' },
+    wh4: { text: 'Eleven years. Keep it, it\'s a Wait\'s whistle and I\'m a printer. But tell her I still can. Don\'t tell her the rest.', effect: (g) => g.setFlag('waitsWhistleBack', 1) },
+    p1: { text: (g) => (whistle(g) === 'amos' ? 'You\'re the one who brought my whistle. Good. Stand there. No, I\'ll read it, you\'ll read it wrong.' : whistle(g) === 'kept' ? 'That\'s my whistle in your belt. She gave it you, did she? Of course she did. Stand there. No, I\'ll read it, you\'ll read it wrong.' : 'You\'re the Waits\' new one. Good. Stand there. No, I\'ll read it, you\'ll read it wrong.'), next: 'p2' },
     p2: { speaker: 'narrator', text: 'He reads it standing, one inky hand flat on the stall. Four verses, about a road debt bought at three marks in ten and paid back at ten in ten. The last verse names Mr Pryce.', next: 'p3' },
     p3: { text: 'Forty thousand marks of road, bought for twelve. Every toll on the Turnpike goes to men who paid three for ten. It isn\'t a song, it\'s arithmetic. The song is so people do the sum.', next: 'p4' },
     p4: { text: 'Tabitha\'s tune is good. It\'s better than my words, which I\'ll deny if you repeat it. Learn it, and play it on the keep steps when the Speaker goes in to the sitting.', next: 'p5' },
@@ -364,7 +426,10 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'tabitha') return 'The Waits of Ansbury, the town\'s musicians, want one apprentice. Tabitha Gant, the Master, is at the Waits\' House on the north side of the Charter Green.';
       if (s === 'play') return 'Tabitha gave me a tin whistle and taught me "Lady Day". I\'m to play it through at the bandstand on the Charter Green, where she can hear.';
-      return 'I\'m an apprentice of the Waits of Ansbury.';
+      const w = whistle(g);
+      return w === 'amos' ? 'I\'m an apprentice of the Waits of Ansbury. The whistle Tabitha gave me was Amos Hollis\'s, the sixth Wait before me, until he sang about a Speaker on the keep steps. I said it ought to go back to him; he\'s in the Charter Market.'
+        : w === 'kept' ? 'I\'m an apprentice of the Waits of Ansbury. The whistle Tabitha gave me was Amos Hollis\'s, the sixth Wait before me, until he sang about a Speaker on the keep steps. I\'ve kept it.'
+        : 'I\'m an apprentice of the Waits of Ansbury.';
     },
     objectives: (g, s) => {
       if (s === 'tabitha') return [{ text: 'Talk to Tabitha Gant at the Waits\' House, Ansbury', marker: 'tabitha' }];
@@ -453,9 +518,17 @@ const quests: Record<string, QuestDef> = {
   },
   [HOURS]: {
     id: HOURS, name: 'The Hours', region: 'crownroad', depth: 'storyline',
-    notes: (g, s) => (s === 'dawn'
-      ? 'A Wait plays the hours. Tabitha taught me "The Hours"; I\'m to play it through on the bandstand on the Charter Green at first light, with the Waits or a band of my own.'
-      : 'I played the hours at dawn. Tabitha gave me the Waits\' harp. I\'m a Wait of Ansbury.'),
+    notes: (g, s) => {
+      if (s === 'dawn') return end(g) === 'ballad'
+        ? 'A Wait plays the hours. Nobody pays the Waits for it since the sitting, but Tabitha wants me on the bandstand on the Charter Green at first light, playing "The Hours".'
+        : 'A Wait plays the hours. The Speaker\'s office wants her March at dawn from next quarter, in place of "The Hours". Tabitha wants me on the bandstand on the Charter Green at first light, playing "The Hours" anyway.';
+      const h = hours(g);
+      const t = h === 'town' ? 'The bakers took up a penny a house, and the Waits are the town\'s now, not the Charter\'s.'
+        : h === 'free' ? 'The bakers offered a penny a house. I said we\'d play the hours for nothing, so nobody can stop it.'
+        : h === 'march' ? 'From next quarter the Waits play the Speaker\'s March at dawn, and keep the wage.'
+        : h === 'hours' ? 'The Waits keep "The Hours" at dawn, and the Charter takes the wage after all.' : '';
+      return `I played the hours at dawn. ${t} Tabitha gave me the Waits\' harp. I\'m a Wait of Ansbury.`;
+    },
     objectives: (g, s) => {
       if (s !== 'dawn') return [];
       return has(g, 'played:hours@green:dawn')
@@ -463,7 +536,7 @@ const quests: Record<string, QuestDef> = {
         : [{ text: 'Play "The Hours" through on the bandstand at first light (5 to 8 in the morning)', marker: 'bandstand' }];
     },
     marks: (g, s): Marks => (!s ? (done(g, SIT) ? { tabitha: '!' } : {}) : s === 'dawn' && has(g, 'played:hours@green:dawn') ? { tabitha: '?' } : {}),
-    walk: { from: { quests: { [A]: 'done', [BOOK]: 'done', [MOOR]: 'done', [SIT]: 'done' }, flags: { 'fac:waits': 3, 'played:hours@green:dawn': true } } },
+    walk: { from: { quests: { [A]: 'done', [BOOK]: 'done', [MOOR]: 'done', [SIT]: 'done' }, flags: { 'fac:waits': 3, waitsEnd: 'march', 'played:hours@green:dawn': true } } },
   },
 };
 
@@ -515,7 +588,7 @@ function waitDay(item: string, part: 'lead' | 'harmony' | 'bass' | 'drum', band:
 const NPCS_W: NpcDef[] = [
   { id: 'tabitha', name: 'Tabitha Gant', title: 'Master of the Waits', look: LOOK_TABITHA, schedule: waitDay('inst_harp', 'lead', [0, -1.4], [STAGE.x, STAGE.z], [STAGE.x, STAGE.z + 6]), barks: ['A beat early.', 'Again, from the top.'] },
   { id: 'roley', name: 'Roley Spence', title: 'Horn, the Waits', look: LOOK_ROLEY, schedule: waitDay('inst_horn', 'bass', [2.2, 0.2], [CUPBOARD.x - 1.6, CUPBOARD.z - 0.4], [CUPBOARD.x, CUPBOARD.z - 0.4]), barks: ['Mind the gurdy.', 'Flat? Me?'] },
-  { id: 'dorcas', name: 'Dorcas Pym', title: 'Fiddle, the Waits', look: LOOK_DORCAS, schedule: waitDay('inst_fiddle', 'harmony', [-2.2, 0.2], [W.x0 + 5.5, W.z0 + 4], [W.x0 + 5.5, W.z0 + 1]), barks: ['Hm.'] },
+  { id: 'dorcas', name: 'Jenet Pym', title: 'Fiddle, the Waits', look: LOOK_DORCAS, schedule: waitDay('inst_fiddle', 'harmony', [-2.2, 0.2], [W.x0 + 5.5, W.z0 + 4], [W.x0 + 5.5, W.z0 + 1]), barks: ['Hm.'] },
   { id: 'hal', name: 'Perran Truscott', title: 'Drum, the Waits', look: LOOK_HAL, schedule: waitDay('inst_drum', 'drum', [0, 1.4], [W.x0 + 9.5, W.z0 + 4], [W.x0 + 9.5, W.z0 + 1]), barks: ['One, two.'] },
   {
     id: 'amos', name: 'Amos Hollis', title: 'Printer of broadsides',

@@ -555,10 +555,10 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| waitsAudition | The Audition | src/data/content/waits.ts:363 | storyline | C | A songbook tutorial: play "Lady Day" at the bandstand and come back; Tabitha Gant wants nothing beyond a sixth Wait. |
+| waitsAudition | The Audition | src/data/content/waits.ts:363 | storyline | rewritten 2026-12-10, to regrade | A songbook tutorial: play "Lady Day" at the bandstand and come back; Tabitha Gant wants nothing beyond a sixth Wait. |
 | waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | B | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
 | waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | B | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
-| waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | C | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
+| waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | rewritten 2026-12-10, to regrade | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
 | ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
 | ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | rewritten 2026-12-10, to regrade | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
 | ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | rewritten 2026-12-10, to regrade | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
@@ -838,6 +838,7 @@ Close behind: The Morning Post (crElope), Wade's Map (gfMap), Two Captains (swTw
 - **Name clashes:**
   - Liftwick has two Martas: Marta Puig the goatherd, and Pol and Rosa's mother in Callis.
   - Under Whose Mark has Dorcas Gisborne sign "L. Gisborne".
+  - Three Dorcases (Gisborne, Wimble the Henwife, Pym of the Waits): fixed 2026-12-10, Gisborne is Linnet and Pym is Jenet.
   - Strake is "Hulda" in npcs.ts but "E. Strake" on the board.
   - The Last Page is signed "W.H.", not Caleb Hollis.
   - Tobin is both Tobin Wether (Greenwake) and Tobin Briar (Branchley).
