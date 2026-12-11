@@ -2,13 +2,18 @@
 // turns you into a cockerel and sets you on it. Shared by the world's builder (world/sites.ts buildCockyRoad: the lanes
 // are real ground) and the minigame (game/CockyRoad.ts: the traffic on them, drawn only while someone plays).
 //
-// The road runs east from START. Each lane is one block across in x and spans the road's width in z (HALF either side
-// of Z). Lane 0 is the first grass you're set down on; lane LANES - 1 is the far gate.
+// The road runs east from X. Each lane is one block across in x and spans the road's width in z (HALF either side of
+// Z); Y is its surface, where the bird stands. Lane 0 is the first grass you're set down on; lane LANES - 1 is the far gate.
+//
+// It lies on the level ground north of Hollindale's rim, outside the valley's grid (x and z under world/terrain.ts GW):
+// the valley's chunks are copied from its own authored grid, which never takes the planner's sites, and its ground
+// there is hill and copse. (Until 2026-12-11 the road stood at x 141, z 100 and its lanes never showed: the carts ran
+// over meadow.) The north road to the Halfway passes the far gate.
 
-export const COCKY = { x: 141, z: 100, half: 6, lanes: 150 };
+export const COCKY = { x: 72, z: -148, y: 22, half: 6, lanes: 150 };
 /** Where the Henwife's cottage stands, west of the road's start, and where you're set down when the curse lifts. */
-export const HENWIFE = { x: 128, z: 108 };
-export const COCKY_BACK = { x: 134.5, z: 100.5 };
+export const HENWIFE = { x: 59, z: -140 };
+export const COCKY_BACK = { x: 65.5, z: -147.5 };
 
 export type LaneKind = 'grass' | 'road' | 'river';
 export interface Lane {

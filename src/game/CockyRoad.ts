@@ -25,7 +25,7 @@ export interface CockyHost {
 
 interface Mover { lane: number; z: number; len: number; v: number; mesh: THREE.Object3D }
 
-const Y = 20; // the road's surface: where the bird stands
+const Y = COCKY.y; // the road's surface: where the bird stands
 const HOP = 0.16; // seconds a hop takes
 
 const mat = (c: string) => new THREE.MeshLambertMaterial({ color: c });

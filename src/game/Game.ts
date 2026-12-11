@@ -88,7 +88,7 @@ import { ISLAND_COURSES } from '../data/islandCourses';
 import { MASTERY, MASTERY_BY_ID, masteryEarned, readMastery, type MasteryId } from '../data/mastery';
 import { CockyRoad } from './CockyRoad';
 import { FirstPerson, moveFor } from './FirstPerson';
-import { COCKY_BACK } from '../data/cockyRoad';
+import { COCKY, COCKY_BACK } from '../data/cockyRoad';
 import { Sailing, type ShipState } from './Sailing';
 import { BERTHS, HULL_PAINTS, HULLS, SAIL_CLOTHS, SALVAGE, WALE_PAINTS, type HullId, type Livery } from '../data/naval';
 import { buildShip, decodeDesign, PARTS, slotsOf } from '../data/shipParts';
@@ -1189,7 +1189,7 @@ export class Game implements GameApi {
       follow: (x, y, z) => this.player.teleport(x, y, z),
       ended: (score, best, how) => {
         this.player.locked = false;
-        this.player.teleport(COCKY_BACK.x, 20.05, COCKY_BACK.z);
+        this.player.teleport(COCKY_BACK.x, COCKY.y + 0.05, COCKY_BACK.z);
         const line = how === 'through the far gate' ? `Through the far gate! ${score} lanes, the whole of Cocky Road.` : how === 'gave up' ? `You give up at lane ${score}.` : `${how === 'squashed' ? 'Squashed by a cart' : how === 'drowned' ? 'Drowned in the river' : 'Swept away down the river'} at lane ${score}.`;
         this.hud.banner(how === 'through the far gate' ? 'The far gate!' : 'The curse lifts', `${line} Best: ${best}.`, true);
         this.hud.system(`Cocky Road: ${line} Your best is ${best}. The Henwife will put the curse on you again any time.`);

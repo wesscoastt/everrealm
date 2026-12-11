@@ -1036,7 +1036,7 @@ function* planBody(): Generator<string, Plan> {
     { id: 'delve-tinner', name: 'Tinner\'s Adit', x: 826, z: 1274, r0: 20, r1: 30, h: 28, build: (s, b) => buildUnderworks(s, b, 'tinner') },
     { id: 'delve-seep', name: 'The Cold Seep', x: 700, z: 1560, r0: 20, r1: 30, build: (s, b) => buildUnderworks(s, b, 'seep') },
     // Cocky Road (data/cockyRoad.ts): the Henwife's cottage, and the old drove road east of it, lane by lane
-    { id: 'henwife', name: 'The Henwife\'s', x: HENWIFE.x, z: HENWIFE.z, r0: 9, r1: 16, h: 20, build: (s, b) => buildHenwife(s, b) },
+    { id: 'henwife', name: 'The Henwife\'s', x: HENWIFE.x, z: HENWIFE.z, r0: 9, r1: 16, h: COCKY.y, build: (s, b) => buildHenwife(s, b) },
     { id: 'cocky-road', name: 'Cocky Road', x: COCKY.x + COCKY.lanes / 2, z: COCKY.z, r0: 0, r1: 0, build: (s) => buildCockyRoad(s) },
     { id: 'delve-hob', name: 'Hob\'s Barrow', x: 150, z: 760, r0: 20, r1: 30, h: 33, build: (s, b) => buildUnderworks(s, b, 'hob') },
     { id: 'vista-northhead', name: 'Vista: Gannet Head', x: 1050, z: -200, r0: 0, r1: 0, build: (s) => buildVista(s) },
@@ -7730,7 +7730,7 @@ function* planBody(): Generator<string, Plan> {
    * the road's height whatever the meadow does under it. The carts, logs and punts are the minigame's (game/CockyRoad.ts).
    */
   function buildCockyRoad(s: Site) {
-    const Y = 20, Z = COCKY.z, H = COCKY.half;
+    const Y = COCKY.y, Z = COCKY.z, H = COCKY.half;
     rect(s, COCKY.x - 4, Z - H - 2, COCKY.x + COCKY.lanes + 2, Z + H + 2);
     const ground = (x: number, z: number, top: number) => {
       const g = heightAt(x, z);
