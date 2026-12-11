@@ -5,7 +5,8 @@ import type { RegionContent } from '../types';
 // The Waystation, the old drove road's shrines, and the farms off the Turnpike.
 // THE LAMP ROUND (storyline, two quests): Aud Merrow's shrine lamps, and who drinks the oil at the
 //   Downs shrine. lampChoice = 'strake' | 'round' | 'leave'.
-// THE LAST PAGE (hidden): the old toll tower's book, and a name in it.
+// THE LAST PAGE (hidden): the old toll tower's book, signed C.H.: Caleb Hollis wrote three for Hob's father's three, and
+//   Ansbury's gate writes four. tollsChoice = 'kept' | 'met' (Hob takes the book to Caleb). Side quest bar, 2026-12-10.
 // DROPPED POST (quest): Bess Tull's split mailbag on the south road.
 // THE ASKEW BARLEY (quest): boars, and a sow in the hedge. sowChoice = 'killed' | 'fenced'.
 
@@ -52,8 +53,8 @@ const aud: DialogueTree = {
     aw1: {
       text: 'Well? Who\'s at my oil?',
       options: [
-        { text: 'Caleb Hollis, the old toll-keeper. He lives in the tower. Tell Strake.', next: 'aS' },
-        { text: 'Caleb Hollis. He has the legs you haven\'t. Let him keep the north lamps.', next: 'aR' },
+        { text: 'Caleb Hollis, the old toll-keeper. He burns it in the tower window. Tell Strake.', next: 'aS' },
+        { text: 'Caleb Hollis. The Downs lamp can\'t be seen from the road now. He burns your oil where it can. Let him keep the north lamps.', next: 'aR' },
         { text: 'I didn\'t find out who.', next: 'aL' },
       ],
     },
@@ -62,7 +63,7 @@ const aud: DialogueTree = {
     aR: { text: 'Give a thief my oil, and my round.', next: 'aR2' },
     aR2: { speaker: 'narrator', text: 'She looks at her knees, and then north, in the direction of the Downs.', next: 'aR3' },
     aR3: {
-      text: 'He\'d keep them better than I can now. Tell him it\'s a pint a lamp, and I\'ll know if it\'s less.',
+      text: 'He\'d keep them better than I can now. Tell him the tower can be the fourth lamp on my round. A pint a lamp, and I\'ll know if it\'s less.',
       effect: (g) => { g.setFlag('lampChoice', 'round'); g.addMarks(15); g.setStage(LAMP2, 'done'); },
     },
     aL: { text: 'Didn\'t you.', next: 'aL2' },
@@ -79,7 +80,8 @@ const wat: DialogueTree = {
     main: {
       text: (g) => {
         const c = g.flag('lampChoice');
-        if (c === 'round') return 'A pint a lamp. She measures it with a stick when she thinks I can\'t see. I can see. I let her.';
+        if (g.flag('tollsChoice') === 'met') return 'Hob Tannet brought me my own book. Forty years, and my last page was kept by the son of the man on it. Ansbury\'s gate writes four for his three now. I wrote three.';
+        if (c === 'round') return 'A pint a lamp, and the tower\'s the fourth lamp on her round. She measures it with a stick when she thinks I can\'t see. I can see. I let her.';
         if (c === 'leave') return 'The Downs lamp\'s dark. So I keep this one lit, so somebody on the road has a light.';
         return 'This was a toll tower, before the Turnpike was paved. I kept it.';
       },
@@ -89,10 +91,16 @@ const wat: DialogueTree = {
     hist2: { text: 'Then the road had to be paid for, and the pensions were the first thing it ate.' },
     w1: { text: 'You\'ve come from the Downs shrine. You\'ve got lamp oil on your sleeve. So have I.', next: 'w2' },
     w2: { text: 'Caleb Hollis. Toll-keeper of this tower, when it was a tower.', next: 'w3' },
-    w3: { text: 'My pension stopped two winters ago. Same winter the Charter stopped buying Aud Merrow\'s oil. We were both economies.', next: 'w4' },
+    w3: { text: 'My pension stopped two winters ago. Same winter the Charter stopped buying Aud Merrow\'s oil. We were both economies. The Charter sold the road\'s debt at three marks in ten and pays it back at ten. Something has to give. We gave.', next: 'w3b' },
+    w3b: {
+      text: 'You\'ll want to know why I didn\'t just drink it, like she thinks.',
+      options: [{ text: 'The lamp in the slit. It faces the road.', next: 'w3c' }, { text: 'Why didn\'t you?', next: 'w3c' }],
+    },
+    w3c: { text: 'When they cut the Turnpike through the hill, the Downs shrine ended up in a hollow. You can\'t see it from the road any more. I\'ve watched carters lose the old way at night for two winters, looking for a light that\'s behind a hill.', next: 'w3d' },
+    w3d: { text: 'You can see this tower from the road for three miles. So her oil burns here, where somebody can steer by it. It\'s still her lamp. It\'s just in my window.', next: 'w4' },
     w4: { speaker: 'narrator', text: 'He doesn\'t apologise. He folds his hands in his lap like a man at a hearing.', next: 'w5' },
     w5: {
-      text: 'Tell her. I\'d rather she knew it was me than thought it was wolves. Wolves don\'t use a lever.',
+      text: 'Tell her. I\'d rather she knew it was me than thought it was wolves. Wolves don\'t use a lever. Or lose buttons.',
       effect: (g) => g.setStage(LAMP2, 'aud'),
     },
   },
@@ -100,7 +108,9 @@ const wat: DialogueTree = {
 
 const watCity: DialogueTree = {
   start: () => 'main',
-  nodes: { main: { text: 'Gatehouse stove. Ferris brings soup. I sweep. I\'ve been kept worse, and by the same Charter.' } },
+  nodes: { main: { text: (g) => (g.flag('tollsChoice') === 'met'
+    ? 'Hob Tannet brought me my old toll book, here, by the stove. I wrote three for his father\'s three. The gate outside this window writes four. I sweep, and I listen to it.'
+    : 'Gatehouse stove. Ferris brings soup. I sweep. I\'ve been kept worse, and by the same Charter. The tower\'s dark now. Somebody will miss the road tonight.') } },
 };
 
 const hetty: DialogueTree = {
@@ -195,21 +205,21 @@ export const CR_ROAD: RegionContent = {
   readables: {
     watCamp: {
       title: 'Inside the tower',
-      body: 'Inside the tower, out of the wind: a bed of bracken, a tin lamp burning with a clean, steady flame, and a pint pot that smells of lamp oil.\n\nA coat hangs on a nail in the wall, brushed. There are brass buttons on it, the old Charter pattern.',
+      body: 'Inside the tower, out of the wind: a bed of bracken, a pint pot that smells of lamp oil, and a tin lamp burning with a clean, steady flame. It stands in the arrow slit that faces the old drove road, turned to the road, not to the room.\n\nA coat hangs on a nail in the wall, brushed. There are brass buttons on it, the old Charter pattern, and one is missing.',
       effect: (g) => { if (at(g, LAMP2) === 'look') g.setStage(LAMP2, 'wat'); },
     },
     towerBook: {
       title: 'The tower\'s toll book',
-      body: 'Wedged between two stones of the inner wall, wrapped in oilcloth: a ledger forty years old, the last the tower kept. On the final page:\n\n"Tannet, Cotter\'s End. Barley, 3 sacks. Toll paid in full. W.H."\n\nRuled off under it, in the same hand: "Road paved. Tolls to the gates. Tower closed."',
+      body: 'Wedged between two stones of the inner wall, wrapped in oilcloth: a ledger forty years old, the last the tower kept. On the final page:\n\n"Tannet, Cotter\'s End. Barley, 3 sacks. Toll paid in full. C.H."\n\nRuled off under it, in the same hand: "Road paved. Tolls to the gates. Tower closed."',
       effect: (g) => { if (!at(g, TOLLS) && g.give('tower_book')) g.setStage(TOLLS, 'hob'); },
     },
   },
   things: [
     { id: 'crLampWithy', x: 590.5, z: 452.2, label: 'Light the shrine lamp', radius: 2.4, when: (g) => at(g, LAMP1) === 'round' && !g.flag('crLampWithy'), use: shrine('crLampWithy', 'The wick takes on the second strike.') },
-    { id: 'crLampWall', x: 739.5, z: 232.2, label: 'Light the shrine lamp', radius: 2.4, when: (g) => at(g, LAMP1) === 'round' && !g.flag('crLampWall'), use: shrine('crLampWall', 'The lamp has been out a while. A spider has to move house.') },
+    { id: 'crLampWall', x: 739.5, z: 232.2, label: 'Light the shrine lamp', radius: 2.4, when: (g) => at(g, LAMP1) === 'round' && !g.flag('crLampWall'), use: shrine('crLampWall', 'The lamp has been out a while. A spider has to move house. Nailed to the shrine post is a Charter notice, two winters old: "Oil allowance for the drove-road lamps withdrawn. Economies, by order, for the Turnpike account."') },
     {
       id: 'crLampDowns', x: 794.5, z: 114.2, label: 'Light the shrine lamp', radius: 2.4, when: (g) => at(g, LAMP1) === 'round' && !g.flag('crLampDowns'),
-      use: shrine('crLampDowns', 'The reservoir has been levered open and scraped dry. You fill it and light it. Boot prints in the mud lead north-east.'),
+      use: shrine('crLampDowns', 'The reservoir has been levered open and scraped dry. You fill it and light it. Boot prints in the mud lead north-east, and trodden into one of them is a brass button, the old Charter pattern.'),
     },
     { id: 'watCamp', x: 929.5, z: 135.6, y: 23, label: 'Look around inside the tower', radius: 2.6, read: 'watCamp', when: (g) => at(g, LAMP2) === 'look' },
     { id: 'towerBook', x: 928.2, z: 133.2, y: 23, label: 'Look at the bundle in the wall', radius: 2.2, read: 'towerBook', when: (g) => !at(g, TOLLS) },
@@ -228,7 +238,7 @@ export const CR_ROAD: RegionContent = {
       id: LAMP1, name: 'Unlit', region: 'crownroad', depth: 'storyline', next: [LAMP2, 'look'],
       notes: (g, s) => {
         if (s === 'round') return 'Aud Merrow keeps the lamps at three shrines on the old drove road, and buys the oil herself since the Charter stopped paying. Her knees won\'t take her north. She gave me three pints.';
-        if (s === 'aud') return g.flag('crLampDowns') ? 'All three lamps are lit. The Downs lamp had been levered open and scraped dry, and boot prints led north-east.' : 'All three lamps are lit.';
+        if (s === 'aud') return g.flag('crLampDowns') ? 'All three lamps are lit. The Charter withdrew the lamps\' oil money for the Turnpike account. The Downs lamp had been levered open and scraped dry; boot prints led north-east, with an old Charter brass button trodden into one.' : 'All three lamps are lit.';
         return 'Someone has been draining the Downs lamp: three times since harvest, Aud says. Boot prints led north-east from the shrine.';
       },
       objectives: (g, s) => (s === 'round'
@@ -241,12 +251,12 @@ export const CR_ROAD: RegionContent = {
       id: LAMP2, name: 'The Toll Tower', region: 'crownroad', depth: 'storyline',
       notes: (g, s) => {
         if (s === 'look') return 'The boot prints from the Downs shrine lead north-east. There\'s a ruined tower that way.';
-        if (s === 'wat') return 'Someone is living in the ruined tower, burning shrine oil in a tin lamp. There\'s a Charter coat on the wall with the old brass buttons.';
-        if (s === 'aud') return 'Caleb Hollis kept the tower when it took tolls. His pension stopped the same winter as Aud\'s oil money. He wants her to know it was him.';
+        if (s === 'wat') return 'Someone is living in the ruined tower, burning shrine oil in a tin lamp set in the slit that faces the road. There\'s a Charter coat on the wall with the old brass buttons, one missing.';
+        if (s === 'aud') return 'Caleb Hollis kept the tower when it took tolls. His pension stopped the same winter as Aud\'s oil money, both for the Turnpike debt. The Downs lamp can\'t be seen from the road since the cutting, so he burns her oil in the tower window, where carters can steer by it. He wants her to know it was him.';
         if (s === 'strake') return 'Aud wants Strake told about Caleb Hollis. Theft from a Charter lamp is a Charter matter.';
         const c = g.flag('lampChoice');
         if (c === 'strake') return 'Caleb Hollis is in the cell by the gatehouse stove until the spring sessions. Strake says it\'s warmer than a tower. Aud\'s lamps are hers again.';
-        if (c === 'round') return 'Caleb Hollis keeps the north lamps for Aud now: a pint a lamp, measured.';
+        if (c === 'round') return 'Caleb Hollis keeps the north lamps for Aud now, and the tower window is the fourth lamp on her round: a pint a lamp, measured.';
         return 'I told Aud I didn\'t know who it was. The Downs lamp stays dark.';
       },
       objectives: (_g, s) => {
@@ -261,9 +271,11 @@ export const CR_ROAD: RegionContent = {
     },
     [TOLLS]: {
       id: TOLLS, name: 'The Last Page', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => (s === 'hob'
-        ? 'The old toll tower\'s last entry, forty years ago: "Tannet, Cotter\'s End. Barley, 3 sacks. Toll paid in full." Hob Tannet carts out of Cotter\'s End.'
-        : 'The last toll the tower took was Hob Tannet\'s father\'s: three sacks of barley, paid in full. Hob kept the book.'),
+      notes: (g, s) => (s === 'hob'
+        ? 'The old toll tower\'s last entry, forty years ago: "Tannet, Cotter\'s End. Barley, 3 sacks. Toll paid in full. C.H." Hob Tannet carts out of Cotter\'s End.'
+        : g.flag('tollsChoice') === 'met'
+          ? 'The last toll the tower took was Hob Tannet\'s father\'s: three sacks, written as three, by Caleb Hollis. Ansbury\'s gate scale writes Hob\'s three as four. Hob took the book to Caleb.'
+          : 'The last toll the tower took was Hob Tannet\'s father\'s: three sacks, written as three. Ansbury\'s gate scale writes Hob\'s three as four. Hob kept the book.'),
       objectives: (_g, s) => (s === 'hob' ? [{ text: 'Show Hob Tannet the toll book', marker: 'hob' }] : []),
       marks: (_g, s): Marks => (s === 'hob' ? { hob: '?' } : {}),
       walk: { cast: ['hob'] },
@@ -333,14 +345,31 @@ export const CR_ROAD: RegionContent = {
     });
 
     // ---- Hob: the last page
-    hook(D, 'hob', (g) => (at(g, TOLLS) === 'hob' ? 'crH1' : undefined), {
+    hook(D, 'hob', (g) => (at(g, TOLLS) === 'hob' ? 'crH1' : g.flag('tollsChoice') === 'met' && !g.flag('crHobCaleb') ? 'crH20' : undefined), {
       crH1: { text: 'What\'s that? A toll book?', options: [{ text: 'Show him the last page.', next: 'crH2' }] },
       crH2: { speaker: 'narrator', text: 'He reads with his finger, the way carters do, and stops at his own name.', next: 'crH3' },
-      crH3: { text: 'Tannet. That\'s my dad. Three sacks. He brought three and they wrote three.', next: 'crH4' },
+      crH3: { text: 'Tannet. That\'s my dad. Three sacks. He brought three and they wrote three.', next: 'crH3b' },
+      crH3b: { text: 'You know what the gate scale at Ansbury writes when I bring three? Four. Every time. A sack\'s toll for the Turnpike account, the clerk says, and the scale\'s the scale.', next: 'crH3c' },
+      crH3c: { text: 'C.H. Whoever C.H. was, he wrote what he saw.', options: [
+        { text: 'Caleb Hollis. He kept the tower. He\'s still on the road.', next: 'crH5', cond: (g) => ['aud', 'strake', 'done'].includes(at(g, LAMP2) ?? '') },
+        { text: 'Keep the book. It\'s your father\'s page.', next: 'crH4' },
+      ] },
       crH4: {
         text: 'Can I keep it? Here. It\'s worth more than that. I haven\'t got more than that.',
-        effect: (g) => { g.take('tower_book'); g.addMarks(6); g.setStage(TOLLS, 'done'); },
+        effect: (g) => { g.take('tower_book'); g.setFlag('tollsChoice', 'kept'); g.addMarks(6); g.setStage(TOLLS, 'done'); },
       },
+      crH5: { text: 'Still on the road? I\'d have said he\'d be dead. Everyone from the tower days is dead or in Ansbury, and that\'s the same thing.', next: 'crH6' },
+      crH6: {
+        text: (g) => (g.flag('lampChoice') === 'strake'
+          ? 'In the cell by the gatehouse stove. Right. I go past that gate twice a day. I\'ll take him the book. It\'s his hand. He should see what he wrote was kept.'
+          : 'In the old tower. I pass under it every night and steer by the light in it. I never knew there was a man behind it. I\'ll take him the book. It\'s his hand.'),
+        effect: (g) => { g.take('tower_book'); g.setFlag('tollsChoice', 'met'); g.addMarks(6); g.setStage(TOLLS, 'done'); },
+      },
+      crH20: {
+        text: 'I took the book to Caleb Hollis. He remembered Dad. Said he was the only carter who never argued the count, because he never needed to.',
+        next: 'crH21',
+      },
+      crH21: { text: 'Then he asked me what the gate scale writes now, and I told him, and he went quiet for a long time.', effect: (g) => g.setFlag('crHobCaleb') },
     });
 
     // ---- Bess: the dropped post

@@ -577,9 +577,9 @@ The same few things come up again and again:
 | crChalk | The Chalk Hand | src/data/content/crownroad/gate.ts:202 | short | B | Short, kind and solved by looking (the misspelled chalk leads to Tansy Wade), but there is no choice. |
 | crWolves | The Hollin Ford Road | src/data/content/crownroad/gate.ts:223 | short | C | Kill four wolves for the bounty. |
 | crElope | The Morning Post | src/data/content/crownroad/gate.ts:234 | quest | A | Works: Osric sends you to bring Rosie home with a sealed letter that tells her to go. The giver's hidden stake is the turn, and `rosieChoice` moves Rosie and Jem in people.ts and ropewalk.ts. |
-| crLamp1 | Unlit | src/data/content/crownroad/road.ts:228 | storyline | C | Light three lamps; the drained Downs lamp and boot prints are only the hook. |
+| crLamp1 | Unlit | src/data/content/crownroad/road.ts:228 | storyline | rewritten 2026-12-10, to regrade | Light three lamps; the drained Downs lamp and boot prints are only the hook. |
 | crLamp2 | The Toll Tower | src/data/content/crownroad/road.ts:241 | storyline | A | Works: boot prints and a brass-buttoned Charter coat lead to Caleb Hollis, whose pension stopped the same winter as Aud's oil money. `lampChoice` puts him in a cell or on the lamp round. |
-| crTolls | The Last Page | src/data/content/crownroad/road.ts:263 | short | B | The tower's last entry, Hob's father's three sacks "paid in full", is a hidden grace note, but there is no turn or choice, and it is signed "W.H.", not Caleb Hollis. |
+| crTolls | The Last Page | src/data/content/crownroad/road.ts:263 | short | rewritten 2026-12-10, to regrade | The tower's last entry, Hob's father's three sacks "paid in full", is a hidden grace note, but there is no turn or choice, and it is signed "W.H.", not Caleb Hollis. |
 | crPost | Dropped Post | src/data/content/crownroad/road.ts:272 | quest | C | Pick up four letters; the payoff is a joke. |
 | crAskew | The Askew Barley | src/data/content/crownroad/road.ts:290 | quest | C | Kill three boars, then kill the sow or fetch six oak; `sowChoice` is read only by Pru Askew's idle line. |
 
