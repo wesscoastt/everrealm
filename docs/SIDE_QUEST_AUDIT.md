@@ -572,7 +572,7 @@ The same few things come up again and again:
 | crTan2 | Cracked Axle | src/data/content/crownroad/cotters.ts:214 | storyline | C | Bring Garth four oak and carry the axle, only to reach Davy's thirty-four marks on the company slate. |
 | crTan3 | Company Time | src/data/content/crownroad/cotters.ts:229 | storyline | B | A real choice (sell the cart, work off the slate, or walk) that lands in people.ts, but nobody hides anything and nothing turns. |
 | crHides | Harness Leather | src/data/content/crownroad/cotters.ts:252 | short | rewritten 2026-12-10, to regrade | Three boar hides for Bel. |
-| crSpokes | Spokes | src/data/content/crownroad/cotters.ts:261 | short | C | Four birch for Garth. |
+| crSpokes | Spokes | src/data/content/crownroad/cotters.ts:261 | short | rewritten 2026-12-10, to regrade | Four birch for Garth. |
 | crPage | Page One Hundred and Twelve | src/data/content/crownroad/gate.ts:177 | quest | A | Works: you decode "empty cart, second bell" from the marks pressed into page 113 with Strake's key, and Ferris lies about the wind. The cut page hides a mercy (Bee Mallow's croup), and each of the three endings costs someone. |
 | crChalk | The Chalk Hand | src/data/content/crownroad/gate.ts:202 | short | B | Short, kind and solved by looking (the misspelled chalk leads to Tansy Wade), but there is no choice. |
 | crWolves | The Hollin Ford Road | src/data/content/crownroad/gate.ts:223 | short | C | Kill four wolves for the bounty. |
@@ -580,7 +580,7 @@ The same few things come up again and again:
 | crLamp1 | Unlit | src/data/content/crownroad/road.ts:228 | storyline | rewritten 2026-12-10, to regrade | Light three lamps; the drained Downs lamp and boot prints are only the hook. |
 | crLamp2 | The Toll Tower | src/data/content/crownroad/road.ts:241 | storyline | A | Works: boot prints and a brass-buttoned Charter coat lead to Caleb Hollis, whose pension stopped the same winter as Aud's oil money. `lampChoice` puts him in a cell or on the lamp round. |
 | crTolls | The Last Page | src/data/content/crownroad/road.ts:263 | short | rewritten 2026-12-10, to regrade | The tower's last entry, Hob's father's three sacks "paid in full", is a hidden grace note, but there is no turn or choice, and it is signed "W.H.", not Caleb Hollis. |
-| crPost | Dropped Post | src/data/content/crownroad/road.ts:272 | quest | C | Pick up four letters; the payoff is a joke. |
+| crPost | Dropped Post | src/data/content/crownroad/road.ts:272 | quest | rewritten 2026-12-10, to regrade | Pick up four letters; the payoff is a joke. |
 | crAskew | The Askew Barley | src/data/content/crownroad/road.ts:290 | quest | rewritten 2026-12-10, to regrade | Kill three boars, then kill the sow or fetch six oak; `sowChoice` is read only by Pru Askew's idle line. |
 
 ### tolmen

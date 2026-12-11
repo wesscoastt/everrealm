@@ -7,7 +7,8 @@ import type { RegionContent } from '../types';
 //   Downs shrine. lampChoice = 'strake' | 'round' | 'leave'.
 // THE LAST PAGE (hidden): the old toll tower's book, signed C.H.: Caleb Hollis wrote three for Hob's father's three, and
 //   Ansbury's gate writes four. tollsChoice = 'kept' | 'met' (Hob takes the book to Caleb). Side quest bar, 2026-12-10.
-// DROPPED POST (quest): Bess Tull's split mailbag on the south road.
+// DROPPED POST (quest): Bess Tull's split mailbag on the south road. The letters lie where her cart left the road:
+//   she can't see after dark (crBessEyes), and Garth's scraped rims say so too. bessChoice = 'strake' | 'morning' | 'kept'.
 // THE ASKEW BARLEY (quest): boars, and a sow in the hedge. The boars carry a Cotter's End ear-mark (crNotch): Hob
 //   Tannet turned his pigs out in spring rather than say he couldn't feed them (Bel reads it in Harness Leather).
 //   sowChoice = 'killed' | 'fenced' | 'cotters'. Side quest bar, 2026-12-10.
@@ -201,8 +202,16 @@ const shrine = (flag: string, toast: string, extra?: (g: GameApi) => void) => (g
   extra?.(g);
   g.toast(toast);
 };
+// Dropped Post: the third and fourth letters lie where Bess's cart left the road, which is how you learn she can't
+// see after dark (crBessEyes).
+const LETTER_TOASTS: Record<string, string> = {
+  crPost1: 'A letter, damp, and stepped on by something with claws.',
+  crPost2: 'A letter in the verge. There are wolf prints here, but they cross the road well behind the wheel ruts, not in front of them.',
+  crPost3: 'A letter at the foot of a milestone. Across the milestone\'s near face, at the height of a cart hub, is a long scrape of grey wheel paint. Fresh.',
+  crPost4: 'A letter in the ditch. The wheel ruts leave the road here and run along the ditch for twenty yards before they find it again. Whoever was driving couldn\'t see the road.',
+};
 const letter = (flag: string) => (g: GameApi) => {
-  if (g.give('post_letter')) { g.setFlag(flag); g.toast('A letter, damp, and stepped on by something with claws.'); }
+  if (g.give('post_letter')) { g.setFlag(flag); if (flag === 'crPost3' || flag === 'crPost4') g.setFlag('crBessEyes'); g.toast(LETTER_TOASTS[flag]); }
 };
 
 export const CR_ROAD: RegionContent = {
@@ -294,20 +303,28 @@ export const CR_ROAD: RegionContent = {
     },
     [POST]: {
       id: POST, name: 'Dropped Post', region: 'crownroad', depth: 'quest',
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'letters') return 'Wolves spooked Bess Tull\'s horse on the south road below Ansbury, and her mailbag split on the tailboard. Six letters, scattered towards the Waystation. Hetty Brannock sorts the Post there.';
         if (s === 'hetty') return 'I\'ve found four of Bess\'s letters. Hetty Brannock sorts the Post at the Waystation.';
         if (s === 'strake') return 'Hetty sorted the letters. Two are in a wolf. One is for Corporal Strake at the south gate, sent for the third time.';
+        if (s === 'bess') return g.flag('crBessEyes')
+          ? 'Strake has her letter. Bess Tull should hear the Post got through. Her cart left the road at a milestone, and the wolves crossed behind her ruts, not in front.'
+          : 'Strake has her letter. Bess Tull should hear the Post got through.';
+        const b = g.flag('bessChoice');
+        if (b === 'strake') return 'Bess Tull can\'t see the road after dark. She told Strake herself, and gave up the dusk Post.';
+        if (b === 'morning') return 'Bess Tull can\'t see the road after dark. She swapped to the morning Post run, and nobody needs to know why.';
+        if (b === 'kept') return 'Bess Tull can\'t see the road after dark, and still drives the dusk Post. It\'s hers to tell.';
         return 'Strake\'s letter was from her sister: a boy, eleven pounds. Strake wants to know on whose scale.';
       },
       objectives: (g, s) => {
         if (s === 'letters') return [{ text: `Find Bess's letters on the south road (${Math.min(4, g.count('post_letter'))}/4)`, marker: LETTERS.find((f) => !g.flag(f)) ?? 'hetty', done: g.count('post_letter') >= 4 }];
         if (s === 'hetty') return [{ text: 'Take the letters to Hetty Brannock at the Waystation', marker: 'hetty' }];
         if (s === 'strake') return [{ text: 'Take the letter to Corporal Strake', marker: 'strake' }];
+        if (s === 'bess') return [{ text: 'Tell Bess Tull the Post got through', marker: 'bess' }];
         return [];
       },
       advance: (g, s) => (s === 'letters' && g.count('post_letter') >= 4 ? 'hetty' : null),
-      marks: (_g, s): Marks => (!s ? { bess: '!' } : s === 'hetty' ? { hetty: '?' } : s === 'strake' ? { strake: '?' } : {}),
+      marks: (_g, s): Marks => (!s ? { bess: '!' } : s === 'hetty' ? { hetty: '?' } : s === 'strake' ? { strake: '?' } : s === 'bess' ? { bess: '?' } : {}),
       walk: { cast: ['bess', 'strake'] },
     },
     [BARLEY]: {
@@ -353,7 +370,7 @@ export const CR_ROAD: RegionContent = {
       crL3: { text: 'My sister\'s had a boy. Eleven pounds.', next: 'crL4' },
       crL4: {
         text: 'On whose scale, I\'d like to know.',
-        effect: (g) => { g.take('strake_letter'); g.addMarks(12); g.setStage(POST, 'done'); },
+        effect: (g) => { g.take('strake_letter'); g.addMarks(12); g.setStage(POST, 'bess'); },
       },
     });
 
@@ -386,7 +403,11 @@ export const CR_ROAD: RegionContent = {
     });
 
     // ---- Bess: the dropped post
-    hook(D, 'bess', (g) => (at(g, POST) === 'done' && !g.flag('crPostTold') ? 'crB9' : undefined), {
+    hook(D, 'bess', (g) => {
+      if (at(g, POST) === 'bess' || (at(g, POST) === 'done' && !g.flag('crPostTold'))) return 'crB9';
+      if (g.flag('bessChoice') && !g.flag('crBessAfter')) return 'crB30';
+      return undefined;
+    }, {
       crB1: { text: 'A bag. Me. Eleven years on the Post, and I\'ve never lost a bag.', next: 'crB2' },
       crB2: { text: 'Wolves came out of the bracken below Ansbury and the grey bolted. The bag split on the tailboard.', next: 'crB3' },
       crB3: {
@@ -396,6 +417,36 @@ export const CR_ROAD: RegionContent = {
       crB9: {
         text: 'Hetty says you found four. Four\'s good. Four\'s very good. Don\'t tell anyone it was six.',
         effect: (g) => g.setFlag('crPostTold'),
+        options: [
+          { text: 'The wolves crossed behind your ruts. Your wheel hit the milestone. Did you see them at all?', next: 'crB10', cond: (g) => !!g.flag('crBessEyes') },
+          { text: 'I won\'t.', next: 'crB9x' },
+        ],
+      },
+      crB9x: { text: 'Good. Strake\'s letter got there. That\'s the Post. The rest is wolves.', effect: (g) => g.setStage(POST, 'done') },
+      crB10: { speaker: 'narrator', text: 'She starts to say "wolves", and doesn\'t.', next: 'crB11' },
+      crB11: { text: 'No. I heard them. I can\'t see past the leaders once the sun\'s down. Not for a year now. Garth\'s had my near-side rim off twice and I told him it was wolves both times.', next: 'crB12' },
+      crB12: { text: 'The Post runs at dusk. If the Charter knows, they give the run to somebody young, and I sit at home for the rest of my life listening to somebody else\'s wheels.', next: 'crB13' },
+      crB13: {
+        text: 'Eleven years. What would you do?',
+        options: [
+          { text: 'Tell Strake yourself, before it\'s a child under the wheels and not a milestone.', next: 'crBS' },
+          { text: 'Ask Hetty to give you the morning run. Daylight. Nobody needs to know why.', next: 'crBM' },
+          { text: 'It\'s yours to tell. I won\'t.', next: 'crBK' },
+        ],
+      },
+      crBS: { text: 'A child. Aye. I\'d thought of that, and then not thought of it, every night for a year.', next: 'crBS2' },
+      crBS2: { text: 'I\'ll go to the gate tomorrow. Tonight I\'m driving the Post. Last time. I\'ll take it slow.', effect: (g) => { g.setFlag('bessChoice', 'strake'); g.addMarks(6); g.setStage(POST, 'done'); } },
+      crBM: { text: 'The morning run. That\'s Kit Lumb\'s, and Kit\'s wanted the dusk for years, for the overtime.', next: 'crBM2' },
+      crBM2: { text: 'He\'ll swap. He\'ll think he\'s robbed me. Let him. Hetty sorts the rota, and Hetty owes me for a horse.', effect: (g) => { g.setFlag('bessChoice', 'morning'); g.addMarks(6); g.setStage(POST, 'done'); } },
+      crBK: { speaker: 'narrator', text: 'She nods, once, and climbs up onto the box, and sits there with the reins in her lap, not going anywhere yet.', effect: (g) => { g.setFlag('bessChoice', 'kept'); g.addMarks(6); g.setStage(POST, 'done'); } },
+      crB30: {
+        text: (g) => {
+          const c = g.flag('bessChoice');
+          if (c === 'strake') return 'Strake gave the dusk run to Kit Lumb. She asked me to show him the road. I can show him every milestone on it. I know them by the sound.';
+          if (c === 'morning') return 'Morning run. I can see every rut. I\'d forgotten what the road looks like. It looks worse than I remembered.';
+          return 'Still the dusk run. I go slow at the milestones. I count them. Eleven years, and I\'ve started counting milestones.';
+        },
+        effect: (g) => g.setFlag('crBessAfter'),
       },
     });
     addOption(D, 'bess', 'main', { text: 'You look like you\'ve lost something.', next: 'crB1', cond: (g) => !at(g, POST) });

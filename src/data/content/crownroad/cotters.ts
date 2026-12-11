@@ -107,6 +107,10 @@ const garth: DialogueTree = {
     main: {
       text: (g) => {
         if (g.flag('davyChoice') === 'cart') return 'Thirty-four marks for the Tannets\' spare cart. Robbery. I\'d have paid forty.';
+        const b = g.flag('bessChoice');
+        if (b === 'morning') return 'Bess Tull\'s wheels come back clean now she drives the morning run. Not a mark on the near side. I\'ve no idea what changed. I\'ve every idea.';
+        if (b === 'strake') return 'Bess is off the Post. She comes in to complain about my wheels anyway, for something to do. I let her.';
+        if (b === 'kept') return 'Bess Tull\'s new near-side rim is scored already. Milestones. I\'ve said nothing. She\'d only say I make soft rims.';
         if (at(g, SPOKES) === 'done') return 'Bess Tull\'s new wheels. She\'ll complain about them. That\'s how I\'ll know she\'s using them.';
         return 'Wheels, axles, felloes. Straight grain or nothing.';
       },
@@ -123,7 +127,8 @@ const garth: DialogueTree = {
       text: 'There. It\'s a company cart, so it\'s a company axle. I\'ve charged the company twice.',
       effect: (g) => { g.take('oak_logs', 4); g.give('cart_axle'); g.setStage(TAN2, 'axle'); },
     },
-    s1: { text: 'The Charter Post wants new wheels by Michaelmas. Bess Tull\'s. She drives like the road owes her money.', next: 's2' },
+    s1: { text: 'The Charter Post wants new wheels by Michaelmas. Bess Tull\'s. That\'s her near-side rim twice this year, scraped to the wood on the outside face.', next: 's1b' },
+    s1b: { text: 'She says it\'s wolves. Wolves don\'t scrape paint at the height of a hub. Something she\'s not seeing is. None of my business. I just make the wheels.', next: 's2' },
     s2: {
       text: 'Spokes are birch. Four logs. I can\'t leave the bench to cut them.',
       options: [{ text: 'I\'ll bring four.', next: 's2b' }, { text: 'Not now.' }],
