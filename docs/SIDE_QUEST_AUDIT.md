@@ -559,9 +559,9 @@ The same few things come up again and again:
 | waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | B | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
 | waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | B | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
 | waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | C | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
-| ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | C | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
-| ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | B | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
-| ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | C | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
+| ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
+| ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | rewritten 2026-12-10, to regrade | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
+| ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | rewritten 2026-12-10, to regrade | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
 | crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | C | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
 | crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | rewritten 2026-12-10, to regrade | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
 | crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | B | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
@@ -834,7 +834,7 @@ Close behind: The Morning Post (crElope), Wade's Map (gfMap), Two Captains (swTw
 - **The King's Council** (silentWaters4.ts): vh_hugh has no `when`, so a dismissed Hugh still says "Something to declare?"
 - **Iron for Alf** (sickleSide.ts): the `alfwight` spawn has no bell gate, which contradicts the bell's "They don't come up the shore now."
 - **The Calf in the Bay** (sickleMore.ts): `acAfter` has no option leading to it.
-- **Under Seal** (ushers.ts): the 'amos' stage is never set.
+- **Under Seal** (ushers.ts): the 'amos' stage is never set. Fixed 2026-12-10 in the rewrite.
 - **Name clashes:**
   - Liftwick has two Martas: Marta Puig the goatherd, and Pol and Rosa's mother in Callis.
   - Under Whose Mark has Dorcas Gisborne sign "L. Gisborne".
