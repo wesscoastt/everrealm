@@ -26,6 +26,10 @@ import { ENCHANTS } from '../gear';
 //   mgSlow     THE SLOW TEACHING (Magister): Peder copies the lifting mark, and the reading room\'s floor rises an
 //              inch and hums. Burn the copy and keep the slow way, or keep it and teach it, carefully, to the
 //              Guild. mgEnd = 'burn' | 'teach'.
+// Rewritten 2026-12-11: Selina reads the jump in your rubbing's line and asks if the stone hummed; tell her, or say
+// no (mgHum = 'truth' | 'lie'), and she remembers it. At the end of the Sinking, the stone will die out of the ground
+// and the fold settle into a pond, or go back under the turf and hold Kestle's fold up a few years more while the
+// Guild keeps only a drawing (mgStone = 'case' | 'back'). Peder's copy in The Slow Teaching follows from it.
 
 const HUM = 'mgHum', PETITION = 'mgPetition', SINK = 'mgSink', SLOW = 'mgSlow';
 
@@ -51,7 +55,16 @@ const selinaNodes: DialogueTree['nodes'] = {
   mj3: { text: 'Bring me a rubbing. Any ring, any stone, charcoal on paper, flat against the mark. If your hand shakes, the line shakes, and I\'ll see it.', next: 'mj4' },
   mj4: { text: 'And touch nothing that hums.', effect: (g) => g.setStage(HUM, 'rub') },
   mjBack: { speaker: 'narrator', text: 'She lays your rubbing on the table under the window and looks at it for a long time, not at the mark, at the edges, where the charcoal thins.', next: 'mjBack2' },
-  mjBack2: { text: 'Steady. Good. Most people press too hard at the start and give up at the end. You kept on to the edge of the stone.', next: 'mjBack3' },
+  mjBack2: { text: 'Steady. Good. Most people press too hard at the start and give up at the end. You kept on to the edge of the stone.', next: 'mjBack2b' },
+  mjBack2b: {
+    text: 'Except here. The line jumps, just once, a hair\'s width. Did it hum?',
+    options: [
+      { text: 'Yes. I kept going.', next: 'mjT', moral: { id: 'mgHum:truth', tr: { honesty: 1, courage: 1 }, npc: { ver_pendarves: 10 } } },
+      { text: 'No. My hand slipped.', next: 'mjL', moral: { id: 'mgHum:lie', tr: { deception: 1 }, npc: { ver_pendarves: -5 } } },
+    ],
+  },
+  mjT: { text: 'Good. Everyone\'s does, once. Most people stop, and the rest lie to me about it. You did neither.', next: 'mjBack3', effect: (g) => g.setFlag('mgHum', 'truth') },
+  mjL: { speaker: 'narrator', text: 'She looks at the jump in the line, and then at you, and says nothing about it at all, which is worse.', next: 'mjBack3', effect: (g) => g.setFlag('mgHum', 'lie') },
   mjBack3: { text: 'Novice of the Mages Guild. You may read upstairs, if Lowdy lets you, and she will, because she\'s lost a page and thinks everyone new might have it.', effect: (g) => { g.setStage(HUM, 'done'); rank(g, 0); g.addMarks(40); } },
   // II. The Collegium\'s Petition
   mp1: { text: 'Read this. It came on the Gullmouth packet.', next: 'mp2' },
@@ -68,11 +81,22 @@ const selinaNodes: DialogueTree['nodes'] = {
   ms2: { text: 'She thinks the rings aren\'t separate. She thinks each ring carries one piece of a longer mark, and if you lay the pieces side by side the line goes on from stone to stone, ring to ring, across the country.', next: 'ms3' },
   ms3: { text: 'Bring her three rubbings of three different marks, from three rings. Then we\'ll see if she\'s mad or right. With Lowdy it\'s usually both.', effect: (g) => g.setStage(SINK, 'rubs') },
   msBack: { speaker: 'narrator', text: 'Selina turns the stone over in her hands. The mark cut into it is deep and old, and where your thumb crosses it the stone goes faintly warm.', next: 'msBack2' },
-  msBack2: { text: 'The lifting mark. The old kingdom raised its halls on stones like this one, and when the marks failed, the halls came down. The Kestle ground was sinking because the stone under it was dying.', next: 'msBack3' },
-  msBack3: { text: 'Scribe of the Guild: you\'ve found something we\'ve only ever argued about. Lock it in the case. Don\'t tell Peder.', effect: (g) => { g.take('mg_lift_stone', 1); g.setStage(SINK, 'done'); rank(g, 2); g.addMarks(120); } },
+  msBack2: { text: 'The lifting mark. The old kingdom raised its halls on stones like this one, and when the marks failed, the halls came down. The Kestle ground was sinking because the stone under it was dying.', next: 'msBack2b' },
+  msBack2b: { text: (g) => (g.flag('mgHum') === 'truth' ? 'You told me the truth about the hum, the first day, so I\'ll believe you about this one.' : 'It hums. Don\'t tell me it doesn\'t. I know about you and humming.') + ' Out of the ground it\'ll die in a month, and the fold will settle into a pond. Under the turf it holds the fold up a few years yet, while it dies.', next: 'msBack2c' },
+  msBack2c: {
+    text: 'We\'ve argued about this mark for two hundred years without one to hold. Kestle has sheep on that fold. Which?',
+    options: [
+      { text: 'Keep it. Lock it in the case.', next: 'msBack3', moral: { id: 'mgSink:case', tr: { greed: 1 }, npc: { ver_bunt: 10 } } },
+      { text: 'It goes back under the turf. Lowdy can draw it first.', next: 'msBackR', moral: { id: 'mgSink:back', tr: { compassion: 1 }, npc: { ver_bunt: -5 } } },
+    ],
+  },
+  msBack3: { text: 'Scribe of the Guild: you\'ve found something we\'ve only ever argued about. Lock it in the case. Don\'t tell Peder.', effect: (g) => { g.take('mg_lift_stone', 1); g.setFlag('mgStone', 'case'); g.setStage(SINK, 'done'); rank(g, 2); g.addMarks(120); } },
+  msBackR: { text: 'Lowdy will draw it all night and cry in the morning. Take it back to the hollow, and put it face down, the way it lay.', effect: (g) => { g.setFlag('mgStone', 'back'); g.setStage(SINK, 'replace'); } },
+  msRWait: { text: 'Face down, in the hollow at the Kestle Folds, the way it lay.' },
+  msRDone: { text: 'Back under the turf. Scribe of the Guild: you found something we\'ve only ever argued about, and you put it back. I\'m not sure I could have. Don\'t tell Peder.', effect: (g) => { g.setStage(SINK, 'done'); rank(g, 2); g.addMarks(120); } },
   // IV. The Slow Teaching
   sl1: { text: 'Someone told Peder.', next: 'sl2' },
-  sl2: { text: 'He copied the mark off the stone while Lowdy was at dinner, onto a blank, and set it in the reading-room floor to see what it did. Now the floor is an inch higher than it was this morning, and humming, and he\'s sitting in the middle of it looking very pleased and very frightened.', next: 'sl3' },
+  sl2: { text: (g) => (g.flag('mgStone') === 'back' ? 'He copied the mark off Lowdy\'s drawing while she was at dinner, onto a blank,' : 'He copied the mark off the stone while Lowdy was at dinner, onto a blank,') + ' and set it in the reading-room floor to see what it did. Now the floor is an inch higher than it was this morning, and humming, and he\'s sitting in the middle of it looking very pleased and very frightened.', next: 'sl3' },
   sl3: { text: 'Go up and look. Then tell me what we do. I\'ve decided to let you decide. It\'s the cruellest thing I\'ve ever done to anyone.', effect: (g) => g.setStage(SLOW, 'floor') },
   slEnd: {
     text: (g) => (g.flag('mgEnd') === 'burn'
@@ -89,6 +113,8 @@ const selinaStart = (g: GameApi): string | null => {
   if (p === 'back') return g.flag('mgPage') === 'share' ? 'mpShare' : 'mpExpose';
   if (p === 'done' && !s) return 'ms1';
   if (s === 'back') return 'msBack';
+  if (s === 'replace') return 'msRWait';
+  if (s === 'replaced') return 'msRDone';
   if (s === 'done' && !w) return 'sl1';
   if (w === 'back') return 'slEnd';
   return null;
@@ -156,7 +182,8 @@ const gilby: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [HUM]: {
     id: HUM, name: 'Touch Nothing That Hums', region: 'verandah', depth: 'storyline',
-    notes: (g, s) => (s === 'rub' ? 'Selina Pendarves, Warden of the Mages Guild, wants a rubbing from a ring of standing stones, any ring, before she\'ll take me in.' : s === 'back' ? 'I have a rubbing. Back to Selina.' : s === 'done' ? 'Selina took me into the Mages Guild as a Novice. I may read upstairs.' : ''),
+    notes: (g, s) => (s === 'rub' ? 'Selina Pendarves, Warden of the Mages Guild, wants a rubbing from a ring of standing stones, any ring, before she\'ll take me in.' : s === 'back' ? 'I have a rubbing. Back to Selina.'
+      : s === 'done' ? (g.flag('mgHum') === 'lie' ? 'Selina took me into the Mages Guild as a Novice. She saw the jump in my rubbing where the stone hummed, and I told her my hand slipped.' : 'Selina took me into the Mages Guild as a Novice. I told her the stone hummed, and that I kept going.') : ''),
     objectives: (g, s) => (s === 'rub' ? [{ text: 'Take a rubbing from a ring of standing stones', done: marks(g) > 0 }] : s === 'back' ? [{ text: 'Bring it to Selina Pendarves', marker: 'ver_pendarves' }] : []),
     advance: (g, s) => (s === 'rub' && marks(g) > 0 ? 'back' : null),
     marks: (g, s): Marks => (!s ? { ver_pendarves: '!' } : s === 'back' ? { ver_pendarves: '?' } : {}),
@@ -179,7 +206,9 @@ const quests: Record<string, QuestDef> = {
       hollow: 'Laid edge to edge, the rubbings make one line, and it points to the folds above Kestle, where the turf has been sinking all year.',
       search: 'The hollow at the Kestle Folds is clear. Something lies at its bottom.',
       back: 'At the bottom of the hollow, a stone cut with the old kingdom\'s lifting mark, warm under the thumb. For Selina.',
-      done: 'The lifting mark is locked in the Guild\'s case. I\'m a Scribe of the Mages Guild.',
+      replace: 'The lifting stone holds the Kestle fold up while it dies. I\'m putting it back under the turf, face down, the way it lay. Lowdy has drawn it.',
+      replaced: 'The stone is back under the Kestle turf. Selina is waiting.',
+      done: g.flag('mgStone') === 'back' ? 'The lifting stone is back under the Kestle Folds, holding the turf up a few years more. The Guild has Lowdy\'s drawing of it. I\'m a Scribe of the Mages Guild.' : 'The lifting mark is locked in the Guild\'s case, and the Kestle fold is settling into a pond. I\'m a Scribe of the Mages Guild.',
     } as Record<string, string>)[s ?? ''] ?? '',
     objectives: (g, s) => {
       if (s === 'rubs') return [{ text: `Take rubbings of three different marks (${Math.min(3, marks(g))}/3)`, done: marks(g) >= 3 }];
@@ -187,10 +216,12 @@ const quests: Record<string, QuestDef> = {
       if (s === 'hollow') return [{ text: `Clear the shard jellies from the hollow at the Kestle Folds (${Math.min(3, kills(g, 'mgShard'))}/3)`, marker: 'mgHollowSpot' }];
       if (s === 'search') return [{ text: 'Search the bottom of the hollow', marker: 'mgStone' }];
       if (s === 'back') return [{ text: 'Bring the stone to Selina Pendarves', marker: 'ver_pendarves' }];
+      if (s === 'replace') return [{ text: 'Put the stone back in the hollow at the Kestle Folds', marker: 'mgReplace' }];
+      if (s === 'replaced') return [{ text: 'Tell Selina Pendarves', marker: 'ver_pendarves' }];
       return [];
     },
     advance: (g, s) => (s === 'rubs' && marks(g) >= 3 ? 'lowdy' : s === 'hollow' && kills(g, 'mgShard') >= SHARDS.length ? 'search' : null),
-    marks: (g, s): Marks => (!s ? (done(g, PETITION) ? { ver_pendarves: '!' } : {}) : s === 'lowdy' ? { ver_bunt: '?' } : s === 'back' ? { ver_pendarves: '?' } : {}),
+    marks: (g, s): Marks => (!s ? (done(g, PETITION) ? { ver_pendarves: '!' } : {}) : s === 'lowdy' ? { ver_bunt: '?' } : s === 'back' || s === 'replaced' ? { ver_pendarves: '?' } : {}),
     walk: { from: { quests: { [HUM]: 'done', [PETITION]: 'done' }, flags: { 'fac:mages': 1 } }, cast: ['ver_bunt'], auto: { rubs: 'lowdy', hollow: 'search' } },
   },
   [SLOW]: {
@@ -218,6 +249,11 @@ const things: WorldThing[] = [
       g.setStage(SINK, 'back');
       g.toast('Under the sunk turf, a flat stone the size of a loaf, cut deep with a mark that matches the end of Lowdy\'s line. Where your thumb crosses it, it is warm, and very faintly, it hums.');
     },
+  },
+  {
+    id: 'mgReplace', x: HOLLOW.x, z: HOLLOW.z, label: 'Put the stone back', radius: 2.6, look: 'trampled',
+    when: (g) => at(g, SINK) === 'replace',
+    use: (g) => { g.take('mg_lift_stone', 1); g.setStage(SINK, 'replaced'); g.toast('You lay it face down in the wet hollow and press the turf back over it. Under your hands the ground gives a little, and then, slowly, it stops giving.'); },
   },
 ];
 

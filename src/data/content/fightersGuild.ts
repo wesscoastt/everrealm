@@ -1,5 +1,5 @@
 import type { DialogueTree, GameApi } from '../../game/api';
-import { addOption, at, type Marks } from './kit';
+import { addOption, at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
 import type { QuestDef } from '../quests';
 import type { NpcDef } from '../npcs';
@@ -15,6 +15,8 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 //
 // Chapters (each a rank):
 //   fgFeet     FEET FIRST (Initiate): Hob\'s floor, then a first contract: run the footpads off the Port Sands.
+//              Rewritten 2026-12-11: their lookout is Wyn, twelve, left behind under the upturned boat. Hand him to
+//              the dock, let him go, or bring him to Hob (Ancrum held the gate at nine). fgLad = 'dock' | 'go' | 'hob'.
 //   fgChapter  THE GULLMOUTH CHAPTER (Sword): the chapter house has gone quiet. Its master, Hamon Kessell, has taken
 //              Harrowgate\'s money to clear striking porters off the quay. Talk him round (he tears up the contract)
 //              or bring his letter to Ancrum (he\'s struck off and the chapter is yours to hold). fgJory = 'round' | 'off'.
@@ -23,6 +25,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 //              left on his coat. 'jory' -> 'quay' -> 'knot' -> 'back' -> done. (Jory Kessell renamed Hamon: four Jorys.)
 //   fgLights   WRECKERS' LIGHTS (Shieldbearer): the King\'s Dock hires the Guild against the wreckers on Awschitz Head.
 //              On their leader, a note of the tides, in a Verandah clerk\'s hand. Ancrum sends it to the king.
+//              Rewritten 2026-12-11: Ancrum wants the hand named first. Hugh Carne at the Customs house knows it:
+//              Treweek, his under-clerk, gone on Tuesday's packet with a quarter's wages in advance. Hugh asks to
+//              take it to the king himself; or Ancrum sends it sealed. fgTides = 'hugh' | 'ancrum'.
 //   fgWord     THE GUILD\'S WORD (Captain): Commander Joan Ellery of the King\'s Guard comes with the king\'s offer: the
 //              Guild under the Guard\'s colours, the king\'s pay and the king\'s orders. Ancrum is retiring and leaves it
 //              to you. Take the commission, or keep the Guild free. fgEnd = 'king' | 'free'.
@@ -58,7 +63,18 @@ const ancrumNodes: DialogueTree['nodes'] = {
   },
   fjWhy: { text: 'Because those are the two jobs that pay best and leave the worst marks. The old kingdom\'s guild took both. The second raid came through a gate nobody would hold for them.', next: 'fj4' },
   fj5: { text: 'Good. Go and let Hob knock you down.' },
-  fjBack: { text: 'Four footpads off the Port Sands, and the cargo landed. Hob says you fall over properly, which is rarer than you\'d think.', next: 'fjBack2' },
+  fjBack: {
+    text: (g) => (g.flag('fgLad') === 'hob' ? 'Four footpads off the Port Sands, and you came back with a fifth, twelve years old, who\'s eaten two of Hob\'s dinners already. Hob says he falls over properly. So do you.'
+      : g.flag('fgLad') === 'dock' ? 'Four footpads off the Port Sands, and their lookout in the dock lock-up. The dock pays for that too. Hob says you fall over properly, which is rarer than you\'d think.'
+      : 'Four footpads off the Port Sands, and the cargo landed. Hob says you fall over properly, which is rarer than you\'d think.'),
+    next: 'fjBack1b',
+  },
+  fjBack1b: {
+    text: (g) => (g.flag('fgLad') === 'hob' ? 'I was nine when I held the gate. Somebody gave me a gaff and didn\'t ask whose I was. We\'ll feed him.'
+      : g.flag('fgLad') === 'go' ? 'And the lookout ran. Good. A boy who runs from the Guild remembers that the Guild let him.'
+      : 'He\'s twelve. The dock will keep him a week and let him out hungrier. That\'s the dock\'s business. It was your contract.'),
+    next: 'fjBack2',
+  },
   fjBack2: {
     text: 'Initiate of the Fighters Guild. Wear it like you mean it.',
     effect: (g) => { g.setStage(FEET, 'done'); rank(g, 0); g.addMarks(40); g.give('fg_badge', 1); },
@@ -79,7 +95,15 @@ const ancrumNodes: DialogueTree['nodes'] = {
   fl2: { text: 'The harbour wants them gone. Go up the Head, clear them off, and bring me anything they had on them. Wreckers don\'t think of themselves. Someone tells them when a ship\'s due.', effect: (g) => g.setStage(LIGHTS, 'head') },
   flBack: { speaker: 'narrator', text: 'Ancrum reads the slip of tides, then holds it up to the window, then reads it again.', next: 'flBack2' },
   flBack2: { text: 'That\'s a harbour clerk\'s hand. The ships, the days, the tides they\'d come in on. Somebody in the king\'s own harbour office has been selling his ships to the rocks.', next: 'flBack3' },
-  flBack3: { text: 'This goes to the king, sealed, by me. Not to the harbour office. You did well. Shieldbearer: it means when the Guild goes out, you\'re the one at the front.', effect: (g) => { g.take('fg_tides', 1); g.setStage(LIGHTS, 'done'); rank(g, 2); g.addMarks(120); } },
+  flBack3: { text: 'Before I send the king a slip of paper, I want a name on it. Hugh Carne at the Customs house knows every clerk\'s hand on that quay. Show him.', effect: (g) => g.setStage(LIGHTS, 'hand') },
+  flHand: { text: 'Hugh Carne, at the Customs house on the quay. He knows every clerk\'s hand.' },
+  flEnd1: {
+    text: (g) => (g.flag('fgTides') === 'hugh'
+      ? 'Carne\'s taking it to the king himself? His own office, his own clerk. That\'s either the bravest thing I\'ve heard this year or the cleverest. I\'ll find out which.'
+      : 'Treweek. Gone on the packet, with a quarter\'s wages in advance from somebody. Give me the slip. This goes to the king, sealed, by me. Not to the harbour office.'),
+    next: 'flEnd2',
+  },
+  flEnd2: { text: 'You did well. Shieldbearer: it means when the Guild goes out, you\'re the one at the front.', effect: (g) => { g.take('fg_tides', 1); g.setStage(LIGHTS, 'done'); rank(g, 2); g.addMarks(120); } },
   // IV. The Guild\'s Word
   fw1: { text: 'The king read the slip. The clerk\'s gone, and the king is grateful, and when a king is grateful he wants something.', next: 'fw2' },
   fw2: { text: 'Commander Ellery of the Guard is coming with an offer. And I\'m sixty-one, and my knee has an opinion about every stair in this building. I\'m done after this.', next: 'fw3' },
@@ -88,8 +112,18 @@ const ancrumNodes: DialogueTree['nodes'] = {
     text: (g) => (g.flag('fgEnd') === 'king'
       ? 'The king\'s colours, then. Better pay, better steel, and the king\'s orders. I hope he\'s a good king for a long time. Captain of the Fighters Guild: the badge is yours.'
       : 'Free. Poor, and free. They\'ll put the Guard\'s rates up to take our caravans, and we\'ll be leaner for a winter. The word holds. Captain of the Fighters Guild: the badge is yours.'),
-    effect: (g) => { g.setStage(WORD, 'done'); rank(g, 3); g.addMarks(200); g.give('fg_captain_blade', 1); },
+    next: 'fwEnd2',
   },
+  fwEnd2: { speaker: 'narrator', text: 'He reaches up over the door and takes down the fishing gaff that has hung there for fifty years, its hook gone brown. He weighs it in his hand, the way he must have at nine.', next: 'fwEnd3' },
+  fwEnd3: {
+    text: (g) => {
+      const bits = [g.flag('fgLad') === 'hob' ? 'Wyn swept this floor this morning without being asked. Keep him.' : '',
+        g.flag('fgJory') === 'round' ? 'Write to Hamon Kessell on the first of the month. He\'ll write back about the roof.' : g.flag('fgJory') === 'off' ? 'Hamon Kessell still sweeps the Gullmouth house. Go and see him once. Struck off isn\'t dead.' : ''].filter(Boolean);
+      return (bits.length ? bits.join(' ') + ' ' : '') + 'I\'m taking this home. The sword stays. The gaff was always mine.';
+    },
+    next: 'fwEnd4',
+  },
+  fwEnd4: { text: 'Don\'t walk me to the door. I know where it is. I held it.', effect: (g) => { g.setStage(WORD, 'done'); rank(g, 3); g.addMarks(200); g.give('fg_captain_blade', 1); } },
 };
 
 const ancrumStart = (g: GameApi): string | null => {
@@ -99,6 +133,8 @@ const ancrumStart = (g: GameApi): string | null => {
   if (c === 'back') return jory(g) === 'off' ? 'fcOff' : 'fcRound';
   if (c === 'done' && !l) return 'fl1';
   if (l === 'back') return 'flBack';
+  if (l === 'hand') return 'flHand';
+  if (l === 'back2') return 'flEnd1';
   if (l === 'done' && !w) return 'fw1';
   if (w === 'back') return 'fwEnd';
   return null;
@@ -146,6 +182,32 @@ const joryTree: DialogueTree = {
     r2: { text: 'The roof can leak. Tell Treneer I\'ll write. Tell him I\'m sorry. No. I\'ll tell him that myself.' },
     o1: { text: 'He will. Take it. I\'d rather he heard it from somebody who keeps the word than from me.', next: 'o2' },
     o2: { speaker: 'narrator', text: 'He takes his sword off the back of the door, looks at it, and hangs it back up.' },
+  },
+};
+
+// ================================================================ Wyn, the footpads' lookout
+
+const lad: DialogueTree = {
+  start: (g) => (at(g, FEET) === 'lad' ? 'w1' : 'w0'),
+  nodes: {
+    w0: { text: (g) => (g.flag('fgLad') === 'hob' ? 'Hob says I fall over properly. I fall over a lot.' : 'Go away.') },
+    w1: { speaker: 'narrator', text: 'Under the upturned boat, knees to his chin, a boy of about twelve with a whistle on a string round his neck. The lookout\'s whistle. He didn\'t blow it.', next: 'w2' },
+    w2: { text: 'I didn\'t blow it. I saw you coming and I didn\'t blow it. They\'d have hit you with the oar.', next: 'w3' },
+    w3: { text: 'I\'m Wyn. They give me a share for watching. My mam\'s in the Vanguard Hospital with her chest, and the share is soup.', next: 'w4' },
+    w4: {
+      text: 'Are you taking me to the dock? They lock you in with the drunk sailors.',
+      options: [
+        { text: 'The dock. You were their lookout.', next: 'wD',
+          moral: { id: 'fgFeet:dock', tr: { loyalty: 1 }, npc: { fg_lad: -15 }, note: 'Handed a twelve-year-old lookout to the dock lock-up.' } },
+        { text: 'Go on. Run. Don\'t let me see you on the Sands again.', next: 'wG',
+          moral: { id: 'fgFeet:go', tr: { compassion: 1 }, npc: { fg_lad: 10 } } },
+        { text: 'Come up to the Guild. Hob will feed you, and you\'ll earn it.', next: 'wH',
+          moral: { id: 'fgFeet:hob', tr: { compassion: 2, generosity: 1 }, npc: { fg_lad: 20, ver_tresidder: 5 }, note: 'Brought the footpads\' twelve-year-old lookout to the Fighters Guild instead of the lock-up.' } },
+      ],
+    },
+    wD: { text: 'Course. Course you are.', effect: (g) => { g.setFlag('fgLad', 'dock'); g.setStage(FEET, 'back'); } },
+    wG: { speaker: 'narrator', text: 'He\'s gone before you finish the sentence, up the dunes, the whistle bouncing on his chest.', effect: (g) => { g.setFlag('fgLad', 'go'); g.setStage(FEET, 'back'); } },
+    wH: { text: 'Feed me? What do I have to do? I don\'t mind. I\'ll do it.', effect: (g) => { g.setFlag('fgLad', 'hob'); g.setStage(FEET, 'back'); } },
   },
 };
 
@@ -199,15 +261,18 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => ({
       floor: 'Ancrum Treneer will take me into the Fighters Guild if Hob Tresidder, the trainer, says I\'ll do.',
       sands: 'Hob gave me a first contract: run the footpads off the Port Sands, where Verandah\'s cargo comes ashore.',
+      lad: 'The footpads are gone from the Port Sands. Somebody is still under the upturned boat by the tideline.',
       back: 'The Port Sands are clear. Back to Ancrum Treneer.',
-      done: 'I\'m an Initiate of the Fighters Guild, and I gave my word: never to collect a debt, never to break a strike.',
+      done: 'I\'m an Initiate of the Fighters Guild, and I gave my word: never to collect a debt, never to break a strike.'
+        + (g.flag('fgLad') === 'hob' ? ' The footpads\' lookout, Wyn, is on Hob\'s floor now.' : g.flag('fgLad') === 'dock' ? ' The footpads\' lookout, Wyn, went to the dock lock-up.' : g.flag('fgLad') === 'go' ? ' I let the footpads\' lookout, Wyn, run.' : ''),
     } as Record<string, string>)[s ?? ''] ?? '',
     objectives: (g, s) => (s === 'floor' ? [{ text: 'Let Hob Tresidder try you on the floor', marker: 'ver_tresidder' }]
       : s === 'sands' ? [{ text: `Run the footpads off the Port Sands (${Math.min(4, kills(g, 'fgSands'))}/4)`, marker: 'fgSandsSpot' }]
+      : s === 'lad' ? [{ text: 'Look under the upturned boat on the Port Sands', marker: 'fg_lad' }]
       : s === 'back' ? [{ text: 'Go back to Ancrum Treneer', marker: 'ver_treneer' }] : []),
-    advance: (g, s) => (s === 'sands' && kills(g, 'fgSands') >= SANDS.length ? 'back' : null),
-    marks: (g, s): Marks => (!s ? { ver_treneer: '!' } : s === 'floor' ? { ver_tresidder: '?' } : s === 'back' ? { ver_treneer: '?' } : {}),
-    walk: { cast: ['ver_treneer', 'ver_tresidder'], auto: { sands: 'back' } },
+    advance: (g, s) => (s === 'sands' && kills(g, 'fgSands') >= SANDS.length ? 'lad' : null),
+    marks: (g, s): Marks => (!s ? { ver_treneer: '!' } : s === 'floor' ? { ver_tresidder: '?' } : s === 'lad' ? { fg_lad: '?' } : s === 'back' ? { ver_treneer: '?' } : {}),
+    walk: { cast: ['ver_treneer', 'ver_tresidder', 'fg_lad'], auto: { sands: 'lad' } },
   },
   [CHAPTER]: {
     id: CHAPTER, name: 'The Gullmouth Chapter', region: 'saltwind', depth: 'storyline',
@@ -229,13 +294,19 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => (s === 'head' ? 'The King\'s Dock has hired the Guild against the wreckers lighting false lamps on Awschitz Head. Clear them off, and bring Ancrum whatever they carried.'
       : s === 'search' ? 'The wreckers on the Head are gone. Their leader dropped something by the lamp.'
       : s === 'back' ? 'On the wreckers\' leader, a slip of ships and tides, in a clerk\'s hand. For Ancrum.'
-      : s === 'done' ? 'The tide slip went to the king, sealed, by Ancrum\'s hand. I\'m a Shieldbearer of the Guild.' : ''),
+      : s === 'hand' ? 'Ancrum wants a name on the tide slip before it goes to the king. Hugh Carne at the Customs house knows every clerk\'s hand on the quay.'
+      : s === 'back2' ? 'The hand is Treweek\'s, Hugh Carne\'s under-clerk, who left on Tuesday\'s packet with a quarter\'s wages in advance. Back to Ancrum.'
+      : s === 'done' ? (g.flag('fgTides') === 'hugh'
+        ? 'The tide slip was in Treweek\'s hand, Hugh Carne\'s under-clerk, gone on the packet. Hugh took it to the king himself. I\'m a Shieldbearer of the Guild.'
+        : 'The tide slip was in Treweek\'s hand, Hugh Carne\'s under-clerk, gone on the packet. Ancrum sent it to the king, sealed. I\'m a Shieldbearer of the Guild.') : ''),
     objectives: (g, s) => (s === 'head' ? [{ text: `Clear the wreckers off Awschitz Head (${Math.min(4, kills(g, 'fgWreck'))}/4)`, marker: 'fgHeadSpot' }]
       : s === 'search' ? [{ text: 'Search by the wreckers\' lamp', marker: 'fgNote' }]
+      : s === 'hand' ? [{ text: 'Show the slip to Hugh Carne at the Customs house', marker: 'vh_hugh' }]
+      : s === 'back2' ? [{ text: 'Go back to Ancrum Treneer', marker: 'ver_treneer' }]
       : s === 'back' ? [{ text: 'Bring the slip to Ancrum Treneer', marker: 'ver_treneer' }] : []),
     advance: (g, s) => (s === 'head' && kills(g, 'fgWreck') >= HEAD.length ? 'search' : null),
-    marks: (g, s): Marks => (!s ? (done(g, CHAPTER) ? { ver_treneer: '!' } : {}) : s === 'back' ? { ver_treneer: '?' } : {}),
-    walk: { from: { quests: { [FEET]: 'done', [CHAPTER]: 'done' }, flags: { 'fac:fighters': 1 } }, auto: { head: 'search' } },
+    marks: (g, s): Marks => (!s ? (done(g, CHAPTER) ? { ver_treneer: '!' } : {}) : s === 'back' || s === 'back2' ? { ver_treneer: '?' } : s === 'hand' ? { vh_hugh: '?' } : {}),
+    walk: { from: { quests: { [FEET]: 'done', [CHAPTER]: 'done' }, flags: { 'fac:fighters': 1 } }, auto: { head: 'search' }, cast: ['ver_treneer', 'vh_hugh'] },
   },
   [WORD]: {
     id: WORD, name: 'The Guild\'s Word', region: 'verandah', depth: 'storyline',
@@ -274,6 +345,8 @@ const LOOK_ELLERY = { frame: 'f' as const, skin: '#c88a62', hair: '#2a1e16', hai
 
 const NPCS_F: NpcDef[] = [
   { id: 'fg_jory', name: 'Hamon Kessell', title: 'Master of the Gullmouth chapter, the Fighters Guild', look: LOOK_JORY, schedule: [{ from: 0, to: 24, at: [JORY.x, JORY.z], face: [JORY.x, JORY.z - 3], anim: 'idle' }], barks: ['The roof leaks.', 'Sit, if you\'ve trouble.'] },
+  { id: 'fg_lad', name: 'Wyn', title: 'The footpads\' lookout', look: { skin: '#e0b090', hair: '#8a5a2a', hairStyle: 2, eyes: '#4a5a6a', tunic: '#5a4a3a', trim: '#3a2a1c', trousers: '#3a3430', boots: '#2a1e14', build: 0.7, age: 0.1 },
+    schedule: [{ from: 0, to: 24, at: [SANDS[0][0] + 3, SANDS[0][1] - 2], face: [SANDS[0][0], SANDS[0][1]], anim: 'crouch' }], when: (g) => at(g, FEET) === 'lad' },
   { id: 'fg_ellery', name: 'Commander Joan Ellery', title: 'The King\'s Guard', look: LOOK_ELLERY, schedule: [{ from: 0, to: 24, at: [HALL.x + 2, HALL.z + 1.5], face: [HALL.x, HALL.z], anim: 'idle' }], when: (g) => at(g, WORD) === 'ellery' },
 ];
 
@@ -293,11 +366,28 @@ export const FIGHTERS_GUILD: RegionContent = {
   id: 'fightersGuild',
   items: ITEMS_F,
   npcs: NPCS_F,
-  dialogue: { fg_jory: joryTree, fg_ellery: ellery, gq_porter1: porter },
+  dialogue: { fg_jory: joryTree, fg_ellery: ellery, gq_porter1: porter, fg_lad: lad },
   quests,
   spawns,
   things,
   hooks: (D) => {
+    // Hugh Carne names the hand on the wreckers' tide slip
+    hook(D, 'vh_hugh', (g) => (at(g, LIGHTS) === 'hand' ? 'fgH1' : undefined), {
+      fgH1: { speaker: 'narrator', text: 'Hugh Carne reads the slip once, and sits down on a cask, which you suspect he has never done in front of anybody.', next: 'fgH2' },
+      fgH2: { text: 'Treweek. My under-clerk. He makes his sevens with a bar through them, like an Ansbury man. He left on Tuesday\'s packet. He asked for a quarter\'s wages in advance, for his mother.', next: 'fgH3' },
+      fgH3: { text: 'He wrote every clearance on this quay for three years, and I signed them. If this goes to the king in the Guild\'s seal, it\'s my office the Guild caught.', next: 'fgH4' },
+      fgH4: {
+        text: 'Let me take it to the king myself. Or take it back to Treneer, and let him seal it. I won\'t blame you for that.',
+        options: [
+          { text: 'Take it yourself. It\'s your office.', next: 'fgHH',
+            moral: { id: 'fgLights:hugh', tr: { compassion: 1, loyalty: 1 }, npc: { vh_hugh: 15 } } },
+          { text: 'Treneer seals it.', next: 'fgHA',
+            moral: { id: 'fgLights:ancrum', tr: { honesty: 1 }, npc: { vh_hugh: -5, ver_treneer: 5 } } },
+        ],
+      },
+      fgHH: { text: 'Thank you. I\'ll copy it fair, and give the king the original, and the copy to Treneer. I keep two of everything now. I should have started sooner.', effect: (g) => { g.setFlag('fgTides', 'hugh'); g.setStage(LIGHTS, 'back2'); } },
+      fgHA: { text: 'Fair. If I were Treneer, I wouldn\'t trust me either, this week.', effect: (g) => { g.setFlag('fgTides', 'ancrum'); g.setStage(LIGHTS, 'back2'); } },
+    });
     // (Hob has had only his barks till now: he gets a word of his own)
     D.ver_tresidder ??= { start: () => 'idle', nodes: { idle: { text: 'Feet first. The sword follows the feet. Come back when you\'ve joined, and I\'ll show you.' } } };
     const a = D.ver_treneer, h = D.ver_tresidder;

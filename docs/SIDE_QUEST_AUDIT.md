@@ -79,9 +79,9 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 |---|---|---|---|---|---|
 | awKegs | Two Kegs Short | awschitzMore.ts:99 | quest | rewritten 2026-12-11, to regrade | An inventory errand (the gunner borrowed powder for drill) with terse notes ("Pellow was reported."), and it ends on a docket, not a person. |
 | awHours | The Cutter's Hours | awschitzMore.ts:118 | quest | B | Looking over the boat and the Grace Vyvyan choice are good, but it only sets up the Ambrose Garland plot, never lands, and ends on "Here, for your eyes". |
-| fgFeet | Feet First | fightersGuild.ts:172 | storyline | C | Kill four footpads and report. |
-| fgLights | Wreckers' Lights | fightersGuild.ts:196 | storyline | C | Kill four wreckers and find a note about a clerk you never meet ("The clerk's gone"). It repeats the wreckers of the same headland in awHours and dlQuest. |
-| fgWord | The Guild's Word | fightersGuild.ts:209 | storyline | B | The king/free choice is real, but it all happens in one conversation, and Ancrum's retirement gets no scene. |
+| fgFeet | Feet First | fightersGuild.ts:172 | storyline | rewritten 2026-12-11, to regrade | Kill four footpads and report. |
+| fgLights | Wreckers' Lights | fightersGuild.ts:196 | storyline | rewritten 2026-12-11, to regrade | Kill four wreckers and find a note about a clerk you never meet ("The clerk's gone"). It repeats the wreckers of the same headland in awHours and dlQuest. |
+| fgWord | The Guild's Word | fightersGuild.ts:209 | storyline | rewritten 2026-12-11, to regrade | The king/free choice is real, but it all happens in one conversation, and Ancrum's retirement gets no scene. |
 | gorDrew | The Grandson | gorranMore.ts:91 | quest | rewritten 2026-12-11, to regrade | The turn is good (Drew bet his grandmother's rent on himself), and Agnes's "I put the beef on his eye" is the right last beat. But it is a chain of people who tell you where to go next, with nothing to look at, and the choice is heard only in Agnes's after-line. |
 | gorGlass | Fight Night Glass | gorranMore.ts:104 | quest | rewritten 2026-12-11, to regrade | Pick up four lots of glass and hand them to the reeve. The soaked betting slip for Saturday is a thread to Drew that the quest never pulls. |
 | vhRope | The Rope on the Step | hangmansHouse.ts:87 | quest | A | The knot (seven turns, not thirteen) and the prints tell you who did it before anyone says. Both men are reasonable, the Honest path makes Thomas say what he never said, and the king strikes Will Angove's name from the roll. |
@@ -325,8 +325,8 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | kBeacon | The Quarter Hour | kestle.ts:170 | quest | A | The jackdaw nest is a red herring before Kensa's practice fire; her uncle at Carn Hold gives the stake, and naming the pony "Quarter" ends it. |
 | kFolds | Bad Ground | kestle.ts:185 | quest | A | The offal sack and pony tracks lead to the butcher buying fallen stock, and Thirza's "I'll sell him lambs in the spring" ends on a person. |
-| mgHum | Touch Nothing That Hums | magesGuild.ts:158 | storyline | B | An induction rubbing; Selina reading the edges is nice, but nothing turns. |
-| mgSink | Where the Ground Sinks | magesGuild.ts:175 | storyline | B | Three rubbings joining into one line is a great idea, but it is buried under kill three and fetch, with no choice; Kestle never mentions its sinking turf. |
+| mgHum | Touch Nothing That Hums | magesGuild.ts:158 | storyline | rewritten 2026-12-11, to regrade | An induction rubbing; Selina reading the edges is nice, but nothing turns. |
+| mgSink | Where the Ground Sinks | magesGuild.ts:175 | storyline | rewritten 2026-12-11, to regrade | Three rubbings joining into one line is a great idea, but it is buried under kill three and fetch, with no choice; Kestle never mentions its sinking turf. |
 | mgSlow | The Slow Teaching | magesGuild.ts:197 | storyline | A | Peder's floor; burn or teach is a real dilemma ("cruellest thing I've ever done"). |
 
 ### Keys
