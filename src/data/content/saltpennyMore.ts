@@ -68,6 +68,16 @@ const sam: DialogueTree = {
     s2: { text: 'Sam Bowden. The Margery, out of Gullmouth. The Hen took us off the Mewstones in February and sold the six of us to the Long Meg for her oars. I worked the pin loose a month ago. I go up to the Mast at night and take one bowl, and we share it, and I wash it so she\'ll not know.', next: 's3' },
     s3: {
       text: 'I could have run any night. Where to? It\'s a Key. And the other five are still chained. Tell her I\'m sorry about the chowder. Tell her it was very good.',
+      next: 's4',
+    },
+    s4: {
+      text: (g) => {
+        const t = g.flag('margeryTold');
+        if (t === 'quay') return 'You\'ve been to Gullmouth? Then they know. Nessa will have said it from the steps; she says everything from the steps. Good. Mam will have stopped laying my place.';
+        if (t === 'families') return 'You\'ve been to Gullmouth. Does Mam know? Only Mam? Good. If the whole quay knew, my cousins would come, and the Long Meg would have twelve.';
+        if (t === 'kept') return 'You\'ve been to Gullmouth, and they still think we took to the boat? Then Mam\'s laying my place for a dead man. I don\'t know whether to thank you.';
+        return 'Does anybody in Gullmouth know? No. They\'ll think we took to the boat. Mam will be laying my place.';
+      },
       options: [{ text: 'I\'ll tell her.', effect: (g) => g.setStage(BOWDEN, 'back') }],
     },
   },

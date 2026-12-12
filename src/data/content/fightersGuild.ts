@@ -15,9 +15,12 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 //
 // Chapters (each a rank):
 //   fgFeet     FEET FIRST (Initiate): Hob\'s floor, then a first contract: run the footpads off the Port Sands.
-//   fgChapter  THE GULLMOUTH CHAPTER (Sword): the chapter house has gone quiet. Its master, Jory Kessell, has taken
+//   fgChapter  THE GULLMOUTH CHAPTER (Sword): the chapter house has gone quiet. Its master, Hamon Kessell, has taken
 //              Harrowgate\'s money to clear striking porters off the quay. Talk him round (he tears up the contract)
 //              or bring his letter to Ancrum (he\'s struck off and the chapter is yours to hold). fgJory = 'round' | 'off'.
+//              Rewritten 2026-12-11: Ancrum only knows Hamon has stopped writing. Hamon says nothing is wrong; a crane
+//              porter tells you about Tuesday on the crane steps, and gives you the grey sword-knot Hamon's own son
+//              left on his coat. 'jory' -> 'quay' -> 'knot' -> 'back' -> done. (Jory Kessell renamed Hamon: four Jorys.)
 //   fgLights   WRECKERS' LIGHTS (Shieldbearer): the King\'s Dock hires the Guild against the wreckers on Awschitz Head.
 //              On their leader, a note of the tides, in a Verandah clerk\'s hand. Ancrum sends it to the king.
 //   fgWord     THE GUILD\'S WORD (Captain): Commander Joan Ellery of the King\'s Guard comes with the king\'s offer: the
@@ -61,12 +64,12 @@ const ancrumNodes: DialogueTree['nodes'] = {
     effect: (g) => { g.setStage(FEET, 'done'); rank(g, 0); g.addMarks(40); g.give('fg_badge', 1); },
   },
   // II. The Gullmouth Chapter
-  fc1: { text: 'The Guild has a chapter house in Gullmouth, over the water. Jory Kessell keeps it. Good man. Was a good man. He hasn\'t written in two months.', next: 'fc2' },
-  fc2: { text: 'Gullmouth\'s porters have stopped work on the quay. They want the Counting House\'s rate, and Harrowgate\'s factor wants the quay cleared. Somebody with swords has been clearing it.', next: 'fc3' },
-  fc3: { text: 'Go and find out if it\'s Jory. I hope it isn\'t. If it is, I want to know why before I want to know anything else.', effect: (g) => g.setStage(CHAPTER, 'jory') },
+  fc1: { text: 'The Guild has a chapter house in Gullmouth, over the water. Hamon Kessell keeps it. Good man. Was a good man. He hasn\'t written in two months.', next: 'fc2' },
+  fc2: { text: 'Twenty years he\'s written on the first of the month. Complaints about the roof, mostly, and his boy\'s sword arm. Two months, nothing.', next: 'fc3' },
+  fc3: { text: 'Go over and see him. If something\'s wrong, I want to know why before I want to know anything else.', effect: (g) => g.setStage(CHAPTER, 'jory') },
   fcRound: { text: 'He tore it up? Hm. Then the chapter\'s poorer and the Guild\'s word is still the Guild\'s word. I\'ll send him a barrel and a letter. The letter will be shorter than the barrel.', next: 'fcDone' },
   fcOff: { speaker: 'narrator', text: 'Ancrum reads the factor\'s letter twice, then folds it very small and puts it in his pocket, as if it might get out.', next: 'fcOff2' },
-  fcOff2: { text: 'Twenty years I\'ve known Jory. He held the north stair at the second raid when he was fourteen. Struck off. I\'ll write it myself. And the Gullmouth chapter wants a sword in it who keeps the word: that\'s you, when you\'re over there.', next: 'fcDone' },
+  fcOff2: { text: 'Twenty years I\'ve known Hamon. He held the north stair at the second raid when he was fourteen. Struck off. I\'ll write it myself. And the Gullmouth chapter wants a sword in it who keeps the word: that\'s you, when you\'re over there.', next: 'fcDone' },
   fcDone: {
     text: 'You\'re a Sword of the Guild. The badge doesn\'t change. The trouble does.',
     effect: (g) => { g.setStage(CHAPTER, 'done'); rank(g, 1); g.addMarks(80); },
@@ -110,36 +113,59 @@ const hobNodes: DialogueTree['nodes'] = {
   fh4: { text: 'Contract for you. The footpads on the Port Sands have been robbing the cargo as it comes ashore. Four of them, last count. Run them off and the dock pays the Guild, and the Guild pays you.', effect: (g) => g.setStage(FEET, 'sands') },
 };
 
-// ================================================================ Jory Kessell, the Gullmouth chapter house
+// ================================================================ Hamon Kessell, the Gullmouth chapter house
 
 const joryTree: DialogueTree = {
-  start: (g) => (at(g, CHAPTER) === 'jory' ? 'j1' : at(g, CHAPTER) === 'done' && jory(g) === 'round' ? 'after' : 'idle'),
+  start: (g) => (at(g, CHAPTER) === 'jory' ? 'j1' : at(g, CHAPTER) === 'quay' ? 'jq' : at(g, CHAPTER) === 'knot' ? 'jk1' : at(g, CHAPTER) === 'done' && jory(g) === 'round' ? 'after' : at(g, CHAPTER) === 'done' && jory(g) === 'off' ? 'afterOff' : 'idle'),
   nodes: {
     idle: { text: 'Chapter house. If you\'ve trouble, sit down. If you are trouble, stand up.' },
+    afterOff: { text: 'Struck off. Treneer wrote it himself, in a good hand. My boy\'s gone to sea.', next: 'afterOff2' },
+    afterOff2: { text: 'I keep the house till the new sword comes, and I sweep it. It\'s never been so clean.' },
     after: { text: 'The porters got their rate in the end. One of them bought me a drink. I didn\'t deserve it, and I drank it.' },
     j1: { speaker: 'narrator', text: 'A heavy man with a beard going grey, at a table with a ledger open in front of him and his sword hung on the back of the door, the way you hang a coat.', next: 'j2' },
     j2: { text: 'Treneer sent you. Two months I haven\'t written, so he sends someone. He always did hate a silence.', next: 'j3' },
     j3: {
-      text: 'You\'ll want to know about the quay.',
-      options: [
-        { text: 'Is it the chapter clearing the porters?', next: 'j4' },
-        { text: 'I want to know why you stopped writing.', next: 'j4' },
-      ],
+      text: 'Nothing\'s wrong. The roof leaks, there\'s no work, and I\'d nothing to say. Tell him I\'ll write.',
+      options: [{ text: 'All right.', effect: (g) => g.setStage(CHAPTER, 'quay') }],
     },
+    jq: { text: 'Still here? I said I\'ll write.' },
+    jk1: { text: 'Back again. What now?', options: [{ text: 'This came off one of your swords. On the crane steps, last Tuesday.', next: 'jk2', cond: (g) => g.has('fg_knot') }] },
+    jk2: { speaker: 'narrator', text: 'He looks at the grey knot in your hand and doesn\'t take it. He knows whose it is. You can see him know.', next: 'jk3' },
+    jk3: { text: 'That\'s my boy\'s. I tied it on his hilt myself, the day he swore the word. He wanted to go out with us. I let him.', next: 'j4' },
     j4: { text: 'Same answer. Harrowgate\'s factor came in with a purse and a letter. The chapter\'s roof leaks, I\'ve four swords and no contracts, and the porters were blocking a quay the whole town eats from.', next: 'j5' },
     j5: { speaker: 'narrator', text: 'He pushes the letter across the table. Harrowgate & Daughters\' seal; "for the keeping of the quay clear of obstruction", forty marks a week.', next: 'j6' },
     j6: { text: 'I told myself it wasn\'t breaking a strike. It was keeping a quay. You can tell yourself most things on forty marks a week.', next: 'j7' },
     j7: {
       text: 'So. What are you going to tell Treneer?',
       options: [
-        { text: 'Nothing yet. Tear it up, Jory. Give it back to them in pieces.', effect: (g) => { g.setFlag('fgJory', 'round'); g.setStage(CHAPTER, 'back'); }, next: 'r1' },
-        { text: 'The truth. He\'ll want this letter.', effect: (g) => { g.setFlag('fgJory', 'off'); g.give('fg_factor_letter', 1); g.setStage(CHAPTER, 'back'); }, next: 'o1' },
+        { text: 'Nothing yet. Tear it up, Hamon. Give it back to them in pieces.', effect: (g) => { g.take('fg_knot'); g.setFlag('fgJory', 'round'); g.setStage(CHAPTER, 'back'); }, next: 'r1' },
+        { text: 'The truth. He\'ll want this letter.', effect: (g) => { g.take('fg_knot'); g.setFlag('fgJory', 'off'); g.give('fg_factor_letter', 1); g.setStage(CHAPTER, 'back'); }, next: 'o1' },
       ],
     },
     r1: { speaker: 'narrator', text: 'He looks at you a long while. Then he tears the letter across, and across again, and puts the pieces in an envelope addressed to the factor.', next: 'r2' },
     r2: { text: 'The roof can leak. Tell Treneer I\'ll write. Tell him I\'m sorry. No. I\'ll tell him that myself.' },
     o1: { text: 'He will. Take it. I\'d rather he heard it from somebody who keeps the word than from me.', next: 'o2' },
     o2: { speaker: 'narrator', text: 'He takes his sword off the back of the door, looks at it, and hangs it back up.' },
+  },
+};
+
+// ================================================================ A crane porter on the Gullmouth quay
+
+const porter: DialogueTree = {
+  start: (g) => (at(g, CHAPTER) === 'quay' ? 'q1' : 'idle'),
+  nodes: {
+    idle: {
+      text: (g) => (jory(g) === 'round' ? 'We got the Counting House rate in the end. Kessell bought the first round. Didn\'t drink his own.'
+        : jory(g) === 'off' ? 'The Guild sent somebody over to strike Kessell off. Nobody asked us. We got our rate anyway.'
+        : 'Lift with your legs, they said. My legs have opinions.'),
+    },
+    q1: { text: 'The Guild? Ask him about Tuesday.', next: 'q2' },
+    q2: { text: 'We sat down on the crane steps for the Counting House rate. Four men in Guild grey came down at first light and stood us up again.', next: 'q3' },
+    q3: { text: 'Didn\'t draw. Didn\'t need to. Kessell wasn\'t with them. His lad was. Nineteen, and frightened of us, which I didn\'t expect.', next: 'q4' },
+    q4: {
+      text: 'This came off his hilt in the shoving. Caught on my coat. Give it back to his father. Tell him I said so.',
+      options: [{ text: 'I will.', effect: (g) => { g.give('fg_knot'); g.setStage(CHAPTER, 'knot'); } }],
+    },
   },
 };
 
@@ -185,12 +211,18 @@ const quests: Record<string, QuestDef> = {
   },
   [CHAPTER]: {
     id: CHAPTER, name: 'The Gullmouth Chapter', region: 'saltwind', depth: 'storyline',
-    notes: (g, s) => (s === 'jory' ? 'The Guild\'s chapter house at Gullmouth has been silent two months, and swords have been clearing striking porters off the quay. Ancrum wants to know if it\'s Jory Kessell, and why.'
-      : s === 'back' ? (jory(g) === 'off' ? 'Jory took Harrowgate\'s money to keep the quay clear. I\'m taking the factor\'s letter to Ancrum.' : 'Jory took Harrowgate\'s money, and tore up their contract when I asked him to. I should tell Ancrum.')
-      : s === 'done' ? 'The Gullmouth chapter keeps the Guild\'s word again. I\'m a Sword of the Guild.' : ''),
-    objectives: (g, s) => (s === 'jory' ? [{ text: 'Find Jory Kessell at the chapter house, on the Gullmouth quay', marker: 'fg_jory' }] : s === 'back' ? [{ text: 'Go back to Ancrum Treneer in Verandah', marker: 'ver_treneer' }] : []),
-    marks: (g, s): Marks => (!s ? (done(g, FEET) ? { ver_treneer: '!' } : {}) : s === 'jory' ? { fg_jory: '?' } : s === 'back' ? { ver_treneer: '?' } : {}),
-    walk: { from: { quests: { [FEET]: 'done' }, flags: { 'fac:fighters': 0 } }, cast: ['ver_treneer', 'fg_jory'] },
+    notes: (g, s) => (s === 'jory' ? 'Hamon Kessell, master of the Guild\'s chapter house at Gullmouth, has written to Ancrum every month for twenty years, and hasn\'t for two. Ancrum wants to know why.'
+      : s === 'quay' ? 'Hamon Kessell says nothing is wrong, and won\'t look at me while he says it. The chapter house is on the quay. Somebody on the quay will know what the chapter has been doing.'
+      : s === 'knot' ? 'The crane porters stopped work for the Counting House\'s rate. Last Tuesday four men in Guild grey stood them up off the crane steps at first light. One left his sword-knot on a porter\'s coat: Hamon\'s son. I\'m taking it back to Hamon.'
+      : s === 'back' ? (jory(g) === 'off' ? 'Hamon took Harrowgate\'s money to keep the quay clear. I\'m taking the factor\'s letter to Ancrum.' : 'Hamon took Harrowgate\'s money, and tore up their contract when I asked him to. I should tell Ancrum.')
+      : s === 'done' ? (jory(g) === 'off'
+        ? 'Hamon Kessell took Harrowgate\'s money to clear striking porters off the Gullmouth quay, and sent his own son out with the swords. Ancrum struck him off. I\'m a Sword of the Guild, and the Gullmouth chapter is mine to hold when I\'m there.'
+        : 'Hamon Kessell took Harrowgate\'s money to clear striking porters off the Gullmouth quay, and sent his own son out with the swords. He tore the contract up. The chapter keeps the Guild\'s word again, and I\'m a Sword of the Guild.') : ''),
+    objectives: (g, s) => (s === 'jory' ? [{ text: 'Find Hamon Kessell at the chapter house, on the Gullmouth quay', marker: 'fg_jory' }]
+      : s === 'quay' ? [{ text: 'Ask the crane porters on the quay about the chapter', marker: 'gq_porter1' }]
+      : s === 'knot' ? [{ text: 'Show Hamon Kessell the sword-knot', marker: 'fg_jory' }] : s === 'back' ? [{ text: 'Go back to Ancrum Treneer in Verandah', marker: 'ver_treneer' }] : []),
+    marks: (g, s): Marks => (!s ? (done(g, FEET) ? { ver_treneer: '!' } : {}) : s === 'jory' || s === 'knot' ? { fg_jory: '?' } : s === 'quay' ? { gq_porter1: '?' } : s === 'back' ? { ver_treneer: '?' } : {}),
+    walk: { from: { quests: { [FEET]: 'done' }, flags: { 'fac:fighters': 0 } }, cast: ['ver_treneer', 'fg_jory', 'gq_porter1'] },
   },
   [LIGHTS]: {
     id: LIGHTS, name: 'Wreckers\' Lights', region: 'verandah', depth: 'storyline',
@@ -241,13 +273,14 @@ const LOOK_JORY = { skin: '#d8a07a', hair: '#7a7268', hairStyle: 0, beard: true,
 const LOOK_ELLERY = { frame: 'f' as const, skin: '#c88a62', hair: '#2a1e16', hairStyle: 4, eyes: '#3a2a1e', tunic: '#7a2a24', trim: '#d8b04a', trousers: '#2a2620', boots: '#1e1a16', cape: '#7a2a24', lashes: true, build: 1.05, age: 0.45, scar: true };
 
 const NPCS_F: NpcDef[] = [
-  { id: 'fg_jory', name: 'Jory Kessell', title: 'Master of the Gullmouth chapter, the Fighters Guild', look: LOOK_JORY, schedule: [{ from: 0, to: 24, at: [JORY.x, JORY.z], face: [JORY.x, JORY.z - 3], anim: 'idle' }], barks: ['The roof leaks.', 'Sit, if you\'ve trouble.'] },
+  { id: 'fg_jory', name: 'Hamon Kessell', title: 'Master of the Gullmouth chapter, the Fighters Guild', look: LOOK_JORY, schedule: [{ from: 0, to: 24, at: [JORY.x, JORY.z], face: [JORY.x, JORY.z - 3], anim: 'idle' }], barks: ['The roof leaks.', 'Sit, if you\'ve trouble.'] },
   { id: 'fg_ellery', name: 'Commander Joan Ellery', title: 'The King\'s Guard', look: LOOK_ELLERY, schedule: [{ from: 0, to: 24, at: [HALL.x + 2, HALL.z + 1.5], face: [HALL.x, HALL.z], anim: 'idle' }], when: (g) => at(g, WORD) === 'ellery' },
 ];
 
 const ITEMS_F: ItemDef[] = [
   { id: 'fg_badge', name: 'Fighters Guild badge', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'coin', a: '#8a8a7a', b: '#5a2a24' }, desc: 'Pewter, a crossed sword and gaff, worn smooth on the back where it sits against the coat. Every Initiate is given one, and the word that goes with it.' },
-  { id: 'fg_factor_letter', name: 'Harrowgate\'s letter to Jory Kessell', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'scroll', a: '#e8dcc0' }, desc: 'Harrowgate & Daughters\' seal: "for the keeping of the quay clear of obstruction", forty marks a week, to the Gullmouth chapter.' },
+  { id: 'fg_factor_letter', name: 'Harrowgate\'s letter to Hamon Kessell', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'scroll', a: '#e8dcc0' }, desc: 'Harrowgate & Daughters\' seal: "for the keeping of the quay clear of obstruction", forty marks a week, to the Gullmouth chapter.' },
+  { id: 'fg_knot', name: 'A grey sword-knot', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#8a8a7a', b: '#5a2a24' }, desc: 'Grey cord, Guild-tied, torn off a sword hilt. A crane porter on the Gullmouth quay found it caught on his coat.' },
   { id: 'fg_tides', name: 'A slip of tides', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'scroll', a: '#e8dcc0' }, desc: 'Ships, dates and the tides they would come in on, in a neat clerk\'s hand, from a wrecker on Awschitz Head.' },
   {
     id: 'fg_captain_blade', name: 'The Guild captain\'s sword', kind: 'weapon', rarity: 'epic', stack: false, value: 400, icon: { shape: 'sword', a: '#c8ccd0', b: '#5a2a24' },
@@ -260,7 +293,7 @@ export const FIGHTERS_GUILD: RegionContent = {
   id: 'fightersGuild',
   items: ITEMS_F,
   npcs: NPCS_F,
-  dialogue: { fg_jory: joryTree, fg_ellery: ellery },
+  dialogue: { fg_jory: joryTree, fg_ellery: ellery, gq_porter1: porter },
   quests,
   spawns,
   things,

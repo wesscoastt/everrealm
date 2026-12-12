@@ -3,7 +3,7 @@ import type { ItemDef } from '../items';
 import type { NpcDef } from '../npcs';
 import type { QuestDef } from '../quests';
 import { cellOf, CELLHOUSE, LANDING, SHED, TOP, WARDEN, YARD } from '../skua';
-import { at, type Marks } from './kit';
+import { at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
 
 // Skua Rock's people (the place: data/skua.ts; the routine and the way off: game/Rock.ts). By day the
@@ -14,7 +14,10 @@ import type { RegionContent } from './types';
 // rockPapers, which game/Rock.ts honours). Saul Brack was a Brethren captain and wants you to know it.
 //
 // rockLetter, A LETTER FOR GULLMOUTH (Dory Penhale): the boy who came out on the Tern with you asks you
-// to carry a letter to his mother, Jenna, at the fish quay, when you get off the Rock. 'carry' -> done.
+// to carry a letter to his mother, Jenna, at the fish quay, when you get off the Rock. 'carry' -> done. On the back
+// of the page: he didn't take the Merchants' Hall's money; his uncle Josiah, the Hall's clerk, sent him with a purse
+// for the Saltpenny boat, and let him go to the Rock for it. Jenna asks what to do with it. dorysLetter = 'hall'
+// (read it out at the Hall) | 'bought' (make Josiah pay Dory's fine and keep quiet) | 'burnt' (as Dory asked).
 
 const LETTER = 'rockLetter';
 const jailed = (g: GameApi) => { const j = g.flag('jail') as { rock?: boolean; escaped?: boolean } | null; return !!j?.rock && !j.escaped; };
@@ -135,7 +138,10 @@ const dory: DialogueTree = {
   start: (g) => (jailed(g) && !at(g, LETTER) ? 'in' : at(g, LETTER) === 'carry' ? 'wait' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (at(g, LETTER) === 'done' ? 'You gave it her? What did she say? No, don\'t tell me. Yes, tell me.' : 'Dory Penhale. I was on the boat with you. Or someone like you, they all look the same in irons.'),
+      text: (g) => (g.flag('dorysLetter') === 'hall' ? 'Mam read it out at the Hall? At the long table? The watch has written to the warden. I\'m to go home at the quarter. I\'m not a thief in the book any more. Uncle Josiah is.'
+        : g.flag('dorysLetter') === 'bought' ? 'Uncle Josiah paid my fine. I\'m out at the quarter. He sent a note with it: "Not a word." I\'ve carried enough for him.'
+        : g.flag('dorysLetter') === 'burnt' ? 'She burnt it? Good. Uncle Josiah sends her money every week now. I count the weeks. It\'s something to count.'
+        : at(g, LETTER) === 'done' ? 'You gave it her? What did she say? No, don\'t tell me. Yes, tell me.' : 'Dory Penhale. I was on the boat with you. Or someone like you, they all look the same in irons.'),
       options: [{ text: 'Keep your head down, Dory.' }],
     },
     in: {
@@ -153,12 +159,39 @@ const jenna: DialogueTree = {
   start: (g) => (at(g, LETTER) === 'carry' && g.count('dorys_letter') > 0 ? 'letter' : 'hello'),
   nodes: {
     hello: {
-      text: 'Mackerel, herring, a bit of skate if you\'re brave. Jenna Penhale. Everyone on the quay knows me, and the ones that don\'t can hear me.',
+      text: (g) => (g.flag('dorysLetter') === 'hall' ? 'They gave Josiah till Monday to clear his desk. My husband\'s brother. I\'ve not slept. Dory\'s coming home at the quarter. Mackerel?'
+        : g.flag('dorysLetter') === 'bought' ? 'Josiah paid. Two hundred marks, counted out on my stall, not looking at me. Dory\'s home at the quarter. Mackerel?'
+        : g.flag('dorysLetter') === 'burnt' ? 'Josiah\'s money comes on a Friday, in an envelope with no name on it. I put it in a jar. I\'ve not decided what the jar is for yet. Mackerel?'
+        : 'Mackerel, herring, a bit of skate if you\'re brave. Jenna Penhale. Everyone on the quay knows me, and the ones that don\'t can hear me.'),
       options: [{ text: 'Good day, Jenna.' }],
     },
     letter: {
       text: 'From the Rock? That\'s his hand. That\'s Dory\'s hand, he never could keep a line straight. He says the food\'s all right. He\'s lying, he always says the food\'s all right. He says there\'s an old man next door who tells him stories. How does he look? Don\'t answer that.',
-      options: [{ text: 'He looks like he misses you.', effect: (g) => { g.take('dorys_letter'); g.give('cooked_mackerel', 3); g.addMarks(60); g.setStage(LETTER, 'done'); } }],
+      options: [{ text: 'He looks like he misses you.', next: 'l2' }],
+    },
+    l2: { speaker: 'narrator', text: 'She turns the page over. There\'s more on the back. She reads it twice, and her mouth goes thin.', next: 'l3' },
+    l3: { text: 'Did you read this?', options: [{ text: 'No. What does it say?', next: 'l4' }] },
+    l4: { text: '"Mam. I didn\'t take the Hall\'s money. Uncle Josiah gave me a purse to carry to a man on the Saltpenny boat."', next: 'l4b' },
+    l4b: { text: '"The watch stopped me on the quay and called it theft."', next: 'l5' },
+    l5: { text: '"Uncle says if I keep quiet he\'ll see you right. Burn this."', next: 'l6' },
+    l6: { text: 'Josiah. My husband\'s own brother. Clerk of the Merchants\' Hall, pen behind his ear, and my boy on the Rock for his errand.', next: 'l7' },
+    l7: {
+      text: 'Dory says burn it. I could. Or walk up to the Hall with it. Or put it in front of Josiah, and make him buy my boy off the Rock.',
+      options: [
+        { text: 'Take it to the Hall. Read it at the long table.', next: 'lH',
+          moral: { id: 'rockLetter:hall', tr: { honesty: 2, courage: 1 }, npc: { jenna_penhale: 10, dory_penhale: 5, hall_josiah: -20 }, note: 'Had Jenna Penhale read out at the Merchants\' Hall that Josiah Penhale let her son go to the Rock for his errand.' } },
+        { text: 'Make Josiah pay Dory\'s fine, and keep his secret.', next: 'lB',
+          moral: { id: 'rockLetter:bought', tr: { deception: 1 }, npc: { jenna_penhale: 5, dory_penhale: 10 } } },
+        { text: 'Do what Dory asked. Burn it.', next: 'lU',
+          moral: { id: 'rockLetter:burnt', tr: { loyalty: 2 }, npc: { dory_penhale: 5 } } },
+      ],
+    },
+    lH: { text: 'At noon, then, when they\'re all at the long table arguing about pilchards. Let them argue about this.', next: 'lEnd', effect: (g) => g.setFlag('dorysLetter', 'hall') },
+    lB: { text: 'Two hundred marks, the fine is. He\'ll find it. He finds everything else.', next: 'lEnd', effect: (g) => g.setFlag('dorysLetter', 'bought') },
+    lU: { speaker: 'narrator', text: 'She holds it over the brazier on the fish stall until it catches, and drops it, and watches it go.', next: 'lEnd', effect: (g) => g.setFlag('dorysLetter', 'burnt') },
+    lEnd: {
+      text: 'Here. Three mackerel, and the carrying money. Don\'t argue. Everybody gets a fish.',
+      options: [{ text: 'Thank you, Jenna.', effect: (g) => { g.take('dorys_letter'); g.give('cooked_mackerel', 3); g.addMarks(60); g.setStage(LETTER, 'done'); } }],
     },
   },
 };
@@ -221,7 +254,15 @@ const will: DialogueTree = { start: () => 'hello', nodes: { hello: { text: (g) =
 const quests: Record<string, QuestDef> = {
   [LETTER]: {
     id: LETTER, name: 'A Letter for Gullmouth', region: 'saltwind', depth: 'quest',
-    notes: (_g, s) => (s === 'carry' ? 'Dory Penhale, a boy on Skua Rock, doesn\'t want the warden reading his letter to his mother. He asked me to carry it to Jenna Penhale, on the fish quay at Gullmouth, when I get off the Rock.' : 'I gave Jenna Penhale her son\'s letter. She says he always lies about the food.'),
+    notes: (g, s) => {
+      if (s === 'carry') return 'Dory Penhale, a boy on Skua Rock, doesn\'t want the warden reading his letter to his mother. He asked me to carry it to Jenna Penhale, on the fish quay at Gullmouth, when I get off the Rock.';
+      const d = g.flag('dorysLetter');
+      const why = 'Dory is on the Rock for his uncle Josiah, the Merchants\' Hall clerk, who sent him with a purse for the Saltpenny boat.';
+      if (d === 'hall') return `${why} Jenna read the letter out at the Hall. Josiah is finished there, and Dory comes home at the quarter.`;
+      if (d === 'bought') return `${why} Josiah paid Dory\'s fine to keep it quiet. Dory comes home at the quarter.`;
+      if (d === 'burnt') return `${why} Jenna burnt the letter, as Dory asked. Josiah sends her money every Friday.`;
+      return 'I gave Jenna Penhale her son\'s letter. She says he always lies about the food.';
+    },
     objectives: (_g, s) => (s === 'carry' ? [{ text: 'Carry Dory\'s letter to Jenna Penhale on Gullmouth\'s fish quay', marker: 'jenna_penhale' }] : []),
     marks: (_g, s): Marks => (s === 'carry' ? { jenna_penhale: '?' } : {}),
     walk: { cast: ['dory_penhale', 'jenna_penhale'], from: { flags: { jail: { gaol: 'gaol-skua', until: 9e15, town: 'gullmouth', bounty: 1500, rock: true } } } },
@@ -231,5 +272,18 @@ const quests: Record<string, QuestDef> = {
 export const SKUA_CONTENT: RegionContent = {
   id: 'skua', items, npcs, quests,
   dialogue: { amos_kitto: amos, dory_penhale: dory, jenna_penhale: jenna, saul_brack: saul, mags_tregear: mags, ruth_ashdown: ruth, nance_pollard: nance, will_yelland: will },
+  hooks: (D) => {
+    // Josiah Penhale at the Merchants' Hall, once, after Jenna has done something with Dory's letter
+    hook(D, 'hall_josiah', (g) => {
+      if (g.flag('jpSeen') || g.stage('coHen') === 'josiah') return undefined;
+      const d = g.flag('dorysLetter');
+      return d === 'hall' ? 'jpH1' : d === 'bought' ? 'jpB1' : undefined;
+    }, {
+      jpH1: { text: 'You carried Dory\'s letter. Jenna read it out at the long table, in front of Varcoe and the pilchard men.', next: 'jpH2', effect: (g) => g.setFlag('jpSeen', true) },
+      jpH2: { text: 'The Hall has a new clerk from Monday. Until then I\'m to sit here and copy what I\'m given. I\'ve had practice.' },
+      jpB1: { text: 'You carried Dory\'s letter. Two hundred marks, and my sister-in-law counting it on a fish stall.', next: 'jpB2', effect: (g) => g.setFlag('jpSeen', true) },
+      jpB2: { text: 'I\'d have paid it anyway, you know. Eventually. I tell myself that most days.' },
+    });
+  },
 };
 

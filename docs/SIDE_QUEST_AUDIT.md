@@ -90,14 +90,14 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| fgChapter | The Gullmouth Chapter | fightersGuild.ts:187 | storyline | B | Ancrum gives the turn away before you sail, and Jory confesses the moment he is asked. The human beat at the end is good. |
+| fgChapter | The Gullmouth Chapter | fightersGuild.ts:187 | storyline | rewritten 2026-12-11, to regrade | Ancrum gives the turn away before you sail, and Jory confesses the moment he is asked. The human beat at the end is good. |
 | dlQuest | The Red Lamp | daejon.ts:250 | storyline | A | Twelve parts that build on each other: the red glass, Morvah's bind, the fish-basket file, the escape, the reeve, and a companion at the end. Two weak spots: the wait of eight quests is close to padding, and the 'law' and 'his' endings read almost the same. |
 | coDues | Dues | company.ts:338 | storyline | B | A chain of informants (Varcoe, then Teague, then Osmund) tells you each next step. The choice does land, in coReckoning. |
-| coHen | The Black Hen's Other Owner | company.ts:422 | storyline | C | Two stops that confirm C.F., which the chapter has already implied. The Black Hen is also the raider you sink in gullMargery, and neither quest knows about the other. |
+| coHen | The Black Hen's Other Owner | company.ts:422 | storyline | rewritten 2026-12-11, to regrade | Two stops that confirm C.F., which the chapter has already implied. The Black Hen is also the raider you sink in gullMargery, and neither quest knows about the other. |
 | fdQuest | Fisherman Dave | fishermanDave.ts:456 | storyline | B | It ends on two people, and Walter's bread-and-minnows scene is good comedy. But it has no choice, fifteen kills and five fish "anywhere" are padding, and the Cursekeeper has no setup before he is on the road. It is written to the owner's brief (docs/briefs/fisherman-dave.md), so changes need the owner. |
 | rwPage | A Page Goes Missing | gullmouthRopewalk.ts:81 | quest | A | The "easy" test is carrying a boy's theft record so it can be used to blackmail his mother, and Silas will read it to you if you ask. Nell/burn/watch each cost something, and the watch choice shuts the Cellar's door for good. |
 | gullNell | Nell's Father | gullmouthSide.ts:94 | quest | A | Amos turns out to be Nell's father, and he asks you to tell her he is dead. All three answers are reasonable, and each ends on Nell; the 'asked' answer pays for honesty "Nobody does that down here." |
-| gullMargery | The Margery's Bell | gullmouthSide.ts:106 | quest | B | The log and the polished bell are real clues, and Nessa's "Bowden's mother still sets a place" lands. But there is no choice, and six men known to be alive in Saltpenny are left there. |
+| gullMargery | The Margery's Bell | gullmouthSide.ts:106 | quest | rewritten 2026-12-11, to regrade | The log and the polished bell are real clues, and Nessa's "Bowden's mother still sets a place" lands. But there is no choice, and six men known to be alive in Saltpenny are left there. |
 
 ### Crown Road (`crownroad`)
 
@@ -434,7 +434,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| navalFirst | First Command | naval.ts:186 | quest | C | A sailing tutorial: sink a raider; "she handled well". |
+| navalFirst | First Command | naval.ts:186 | quest | rewritten 2026-12-11, to regrade | A sailing tutorial: sink a raider; "she handled well". |
 
 ---
 
@@ -642,7 +642,7 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| rockLetter | A Letter for Gullmouth | src/data/content/skua.ts:223 | quest | C | A delivery with no turn or choice, though Jenna Penhale reading Dory's letter is a lovely last beat. |
+| rockLetter | A Letter for Gullmouth | src/data/content/skua.ts:223 | quest | rewritten 2026-12-11, to regrade | A delivery with no turn or choice, though Jenna Penhale reading Dory's letter is a lovely last beat. |
 
 ### keys
 
@@ -839,6 +839,7 @@ Close behind: The Morning Post (crElope), Wade's Map (gfMap), Two Captains (swTw
   - Liftwick has two Martas: Marta Puig the goatherd, and Pol and Rosa's mother in Callis.
   - Under Whose Mark has Dorcas Gisborne sign "L. Gisborne".
   - Three Dorcases (Gisborne, Wimble the Henwife, Pym of the Waits): fixed 2026-12-10, Gisborne is Linnet and Pym is Jenet.
+  - Four Jorys (Kessell of the Fighters Guild, Pascoe the Verandah smith, Jory of Gannet's harbour, and others): Kessell renamed Hamon 2026-12-11.
   - Six Davys (Ashby, Rowe, Tannet, Hosking, Rescorla, Treen, plus Davy Fenn in Reedwater): Tannet renamed Linus 2026-12-10; the rest still to sort as their regions come up. Also two Josses (Wether, Fenn) and two Jems (Mallow, Sallow).
   - Strake is "Hulda" in npcs.ts but "E. Strake" on the board.
   - The Last Page is signed "W.H.", not Caleb Hollis.

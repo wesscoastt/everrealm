@@ -16,6 +16,9 @@ import type { RegionContent } from './types';
 // navalFirst, FIRST COMMAND (Hal Treloar): take a ship out into the lanes east of the Mewstones and
 // sink a Brethren raider, then come back and tell Hal how she handled. 'sail' -> 'hal' -> done.
 
+// The raider you sink has a T in a ring cut in her sternpost: Hal's mark. He built her as the Pennant for a Kell
+// pilchard man, bought her back, and sold her refitted to a buyer paying in Saltpenny silver. halMark =
+// 'unsaid' | 'nessa' (he tells the harbourmaster) | 'kept' (between you) | 'paid' (both shares to the Kell boats).
 const FIRST = 'navalFirst';
 /** Hal on the low quay by Gullmouth's berth, facing the water. */
 const HAL: [number, number] = [1788.5, 606.5];
@@ -155,7 +158,10 @@ const hal: DialogueTree = {
   start: (g) => (at(g, FIRST) === 'hal' ? 'firstBack' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (g.flag('metHal') ? 'Back for a ship?' : 'Hal Treloar. I build them, I hire them, and when they come back holed I fix them and say I told you so. You\'ll be wanting one.'),
+      text: (g) => (g.flag('halMark') === 'nessa' ? 'Nessa had me up in front of the harbour board. Two Kell orders cancelled. Back for a ship? I\'ve still got some to hire.'
+        : g.flag('halMark') === 'kept' ? 'Back for a ship? I turned away a man with Saltpenny silver this month. I thought you\'d want to know.'
+        : g.flag('halMark') === 'paid' ? 'The Kell boats\' box got its money. They don\'t know whose. Back for a ship?'
+        : g.flag('metHal') ? 'Back for a ship?' : 'Hal Treloar. I build them, I hire them, and when they come back holed I fix them and say I told you so. You\'ll be wanting one.'),
       effect: (g) => g.setFlag('metHal', true),
       options: [
         { text: 'Ships.', next: 'h_yard' },
@@ -175,7 +181,37 @@ const hal: DialogueTree = {
     },
     firstBack: {
       text: 'You put one down. I heard the guns from the quay. Well? Did she point? Did she come about when you asked? Here: the yard\'s share, and a bolt of sailcloth for when you build your own.',
-      options: [{ text: 'She handled well.', effect: (g) => { g.addMarks(220); g.give('sailcloth', 4); g.setStage(FIRST, 'done'); } }],
+      options: [
+        { text: 'She handled well.', effect: (g) => { g.addMarks(220); g.give('sailcloth', 4); g.setFlag('halMark', 'unsaid'); g.setStage(FIRST, 'done'); } },
+        { text: 'The raider had your mark on her sternpost. A T in a ring.', next: 'fm1' },
+      ],
+    },
+    fm1: { speaker: 'narrator', text: 'He goes on planing the plank in front of him for three more strokes before he stops.', next: 'fm2' },
+    fm2: { text: 'The Pennant. I built her nine years ago for a Kell pilchard man. He sold her on. They all sell them on.', next: 'fm3' },
+    fm3: { text: 'That isn\'t true. I bought her back last spring and refitted her, and sold her to a man who paid in Saltpenny silver and didn\'t give a name.', next: 'fm4' },
+    fm4: { text: 'The yard was three months behind on the timber bill. I cut the gunports myself. I knew what they were for.', next: 'fm5' },
+    fm5: {
+      text: 'She\'s been taking Kell boats all summer, and I hired you a ship to sink her. So. What happens now?',
+      options: [
+        { text: 'Tell Nessa yourself. And no more buyers without names.', next: 'fmN',
+          moral: { id: 'navalFirst:nessa', tr: { honesty: 2 }, npc: { hal_treloar: -5, nessa: 5 }, note: 'Made Hal Treloar tell the harbourmaster he sold the Pennant to the Brethren.' } },
+        { text: 'It stays between us. Don\'t do it again.', next: 'fmK',
+          moral: { id: 'navalFirst:kept', tr: { loyalty: 1, deception: 1 }, npc: { hal_treloar: 10 } } },
+        { text: 'Put my share and yours in the Kell boats\' box.', next: 'fmP',
+          moral: { id: 'navalFirst:paid', tr: { generosity: 2, compassion: 1 }, npc: { hal_treloar: 5 }, note: 'Gave up the pay for sinking the Pennant to the Kell boats she raided, and made Hal Treloar match it.' } },
+      ],
+    },
+    fmN: {
+      text: 'Today, then, before I find a reason not to. I\'ll lose the Kell trade by Friday. That\'s fair. Here\'s your pay. You earned it.',
+      effect: (g) => { g.addMarks(220); g.give('sailcloth', 4); g.setFlag('halMark', 'nessa'); g.setStage(FIRST, 'done'); },
+    },
+    fmK: {
+      text: 'It won\'t happen again. I know what that\'s worth, coming from me. Your pay, and the sailcloth, for when you build your own.',
+      effect: (g) => { g.addMarks(220); g.give('sailcloth', 4); g.setFlag('halMark', 'kept'); g.setStage(FIRST, 'done'); },
+    },
+    fmP: {
+      text: 'Yours and mine. Four hundred and forty marks, near enough what the Pennant fetched. I\'ll carry it to the Kell boats\' box myself. Take the sailcloth.',
+      effect: (g) => { g.give('sailcloth', 4); g.setFlag('halMark', 'paid'); g.setStage(FIRST, 'done'); },
     },
     ...yard('h_', 'Hal'),
   },
@@ -184,7 +220,15 @@ const hal: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [FIRST]: {
     id: FIRST, name: 'First Command', region: 'saltwind', depth: 'quest',
-    notes: (_g, s) => (s === 'sail' ? 'Hal Treloar, the shipwright on Gullmouth\'s quay, wants a Brethren raider put on the bottom in the lanes out past the Mewstones, to the east. Any ship will do: hire one from him by the hour.' : s === 'hal' ? 'I sank a Brethren raider. Hal will want to hear how she handled.' : 'Hal Treloar paid me, and gave me sailcloth toward a ship of my own.'),
+    notes: (g, s) => {
+      if (s === 'sail') return 'Hal Treloar, the shipwright on Gullmouth\'s quay, wants a Brethren raider put on the bottom in the lanes out past the Mewstones, to the east. Any ship will do: hire one from him by the hour.';
+      if (s === 'hal') return 'I sank a Brethren raider. As she rolled over I saw a yard mark cut in her sternpost: a T in a ring. It\'s the mark over Hal Treloar\'s yard gate. Hal will want to hear how she handled.';
+      const m = g.flag('halMark');
+      if (m === 'nessa') return 'The raider was the Pennant, Hal\'s own build, which he sold to the Brethren when the yard was short. He\'s told Nessa Crane himself.';
+      if (m === 'kept') return 'The raider was the Pennant, Hal\'s own build, which he sold to the Brethren when the yard was short. It stays between him and me.';
+      if (m === 'paid') return 'The raider was the Pennant, Hal\'s own build, which he sold to the Brethren when the yard was short. His share of the pay and mine went to the Kell boats she raided.';
+      return 'Hal Treloar paid me, and gave me sailcloth toward a ship of my own. I didn\'t mention the mark on the raider\'s sternpost.';
+    },
     objectives: (g, s) => (s === 'sail' ? [{ text: `Sink a Brethren raider (${Math.min(1, Number(g.flag('raidersSunk') ?? 0) - Number(g.flag('firstBase') ?? 0))}/1)`, marker: 'navalLane' }] : s === 'hal' ? [{ text: 'Tell Hal Treloar on Gullmouth\'s quay', marker: 'hal_treloar' }] : []),
     advance: (g, s) => (s === 'sail' && Number(g.flag('raidersSunk') ?? 0) > Number(g.flag('firstBase') ?? 0) ? 'hal' : null),
     marks: (_g, s): Marks => (s === undefined ? { hal_treloar: '!' } : s === 'hal' ? { hal_treloar: '?' } : {}),

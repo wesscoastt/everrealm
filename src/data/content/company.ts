@@ -408,6 +408,8 @@ const sw2Hooks = (D: Record<string, DialogueTree>) => {
 // 'governor' | 'hall' | 'kept'. Makes you a factor.
 
 const SW3 = 'coHen';
+// Sunk for Nessa Crane in The Margery's Bell (gullmouthSide.ts): the claim was paid to C. F. the next day.
+const henSunk = (g: GameApi) => g.stage('gullMargery') === 'done' || g.stage('gullMargery') === 'nessa';
 const sw3 = (g: GameApi) => g.stage(SW3);
 const hen = (g: GameApi, choice: 'governor' | 'hall' | 'kept', why: string) => {
   g.setFlag('coHen', choice);
@@ -422,7 +424,8 @@ QUESTS[SW3] = {
   id: SW3, name: 'The Black Hen\'s Other Owner', region: 'saltwind', depth: 'storyline',
   notes: (g, s) => {
     if (s === 'josiah') return 'Avis Spurr says the Black Hen has taken three Company hulls this year, and the cargoes turn up in Saltpenny, where someone buys them back for the Company at a tenth of their worth. Josiah Penhale keeps the Exchange book at the Merchants\' Hall, and the underwriting is in it.';
-    if (s === 'avis') return 'The Exchange book has the Black Hen insured against loss, with the owner\'s share "for the account of C. F., Ansbury". Constance Ferrars is factor at Ansbury. Avis Spurr should hear it.';
+    if (s === 'avis') return 'The Exchange book has the Black Hen insured against loss, with the owner\'s share "for the account of C. F., Ansbury". Constance Ferrars is factor at Ansbury. Avis Spurr should hear it.'
+      + (henSunk(g) ? ' The Hen is on the bottom, and the claim for her was paid to C. F. the day after I sank her.' : '');
     const c = g.flag('coHen');
     return c === 'governor' ? 'Avis Spurr wrote to the Governor with the page from the Exchange book. Whatever comes back will come back sealed.'
       : c === 'hall' ? 'The Merchants\' Hall has the page. Thomas Varcoe has two knives for the Company\'s back now.'
@@ -452,7 +455,9 @@ hook(dialogue, 'co_avis', (g) => {
   dh_c: { text: 'Josiah Penhale at the Merchants\' Hall keeps the Exchange book, and the Exchange book keeps the underwriting. If anyone insures a pirate, it\'s written there.',
     options: [{ text: 'I\'ll look.', effect: (g) => g.setStage(SW3, 'josiah') }] },
   dh_r1: { text: 'Well? Who insures a pirate?', options: [{ text: '"For the account of C. F., Ansbury."', next: 'dh_r2' }] },
-  dh_r2: { text: 'C. F. There\'s one C. F. in the Company, and she keeps the key to the weight box too, doesn\'t she.', next: 'dh_r3' },
+  dh_r2: { text: 'C. F. There\'s one C. F. in the Company, and she keeps the key to the weight box too, doesn\'t she.', options: [{ text: 'It\'s worse than that.', cond: (g) => henSunk(g), next: 'dh_rS' }, { text: 'Go on.', cond: (g) => !henSunk(g), next: 'dh_r3' }] },
+  dh_rS: { text: 'And you sank the Hen for Nessa Crane, and C. F. was paid for that too. She wins when the Hen takes our hulls, and she wins when the Hen goes down.', next: 'dh_rS2' },
+  dh_rS2: { text: 'Remember that, the next time somebody asks you to sink something.', next: 'dh_r3' },
   dh_r3: { text: 'I can write to the Governor with it. Or you can sell it across the street to people who\'ll pay. Or you can keep it in your coat until it\'s worth more.',
     options: [
       { text: 'Write to the Governor.', next: 'dh_gov' },
@@ -470,7 +475,9 @@ hook(dialogue, 'co_avis', (g) => {
 const sw3Hooks = (D: Record<string, DialogueTree>) => {
   hook(D, 'hall_josiah', (g) => (sw3(g) === 'josiah' ? 'dh_j1' : undefined), {
     dh_j1: { text: 'The Black Hen? She\'s in the book. Of course she is. Everything that floats is in the book.', next: 'dh_j2' },
-    dh_j2: { text: 'Insured against loss: hull, guns and cargo. Premiums paid on the day. The owner\'s share is written "for the account of C. F., Ansbury".', next: 'dh_j3' },
+    dh_j2: { text: 'Insured against loss: hull, guns and cargo. Premiums paid on the day. The owner\'s share is written "for the account of C. F., Ansbury".', options: [{ text: 'Go on.', cond: (g) => henSunk(g), next: 'dh_jS' }, { text: 'Go on.', cond: (g) => !henSunk(g), next: 'dh_j3' }] },
+    dh_jS: { text: 'And she\'s on the bottom now, east of the Mewstones. The claim came in on the next tide. Hull, guns and cargo, paid in full, to the same account.', next: 'dh_jS2' },
+    dh_jS2: { speaker: 'narrator', text: 'He turns the book so you can read the date of the claim, and watches you work out that it is the day after you sank her.', next: 'dh_j3' },
     dh_j3: { text: 'I copy what I\'m given. I don\'t ask who C. F. is. If you\'re going to, do it outside.',
       options: [{ text: 'Thank you.', effect: (g) => g.setStage(SW3, 'avis') }] },
   });
