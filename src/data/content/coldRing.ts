@@ -16,6 +16,11 @@ import { COLD_SHED, MORROW_OX } from '../../world/morrow';
 // carrying back up to the barrows a cart at a time. Take it up, hold the gap with Jos while it's raked in, then: close
 // the ring and leave them their sheep, talk them down to the Kittiwake and the black back to Wat, or tell Wat and let
 // him bring a cart up and do it properly, and take back whatever's over. gwRing = 'ring' | 'south' | 'wat'.
+//
+// Rewritten 2026-12-12 (side quest bar): no kill-three. You hold the gap with Jos at dusk and the Held stand and
+// look and go (a thing, gwGap). The turn: the cart didn't tip. It was Pryce's cart ("A.P."), running black down in the
+// dark the night before the diggers stopped, to sell. Jos put his crook through the spokes. The three choices now
+// weigh that: the black was stolen twice, and Wat is carrying it back up the fell not knowing Pryce sold any.
 
 const RING = 'gwRing';
 const ELLEN = { x: COLD_SHED.x + COLD_SHED.w + 2.5, y: 18, z: COLD_SHED.z - 2.5 };
@@ -23,7 +28,7 @@ const HEAP = { x: COLD_SHED.x - 2.5, y: 18, z: COLD_SHED.z + 3.5 };
 const JOS = { x: 2100.5 + MORROW_OX, y: 30, z: -1135.5 };
 const GAP = { x: 2100.5 + MORROW_OX, y: 30, z: -1145.5 };
 const HELD: [number, number][] = [[2096 + MORROW_OX, -1154], [2104 + MORROW_OX, -1156], [2100 + MORROW_OX, -1160]];
-const heldDown = (g: GameApi) => killed(g, 'gwRingHeld') >= HELD.length;
+const heldDown = (g: GameApi) => !!g.flag('gwRingHeld') || killed(g, 'gwRingHeld') >= HELD.length;
 
 const ellen: DialogueTree = {
   start: (g) => (g.flag('gwMetEllen') ? 'hello' : 'e0'),
@@ -47,7 +52,7 @@ const ellen: DialogueTree = {
       text: (g) => (g.flag(RING) === 'south'
         ? 'Callis has sheep. Not like ours. Jos says the grass tastes of salt. He sleeps through the night, though. First time since the spring.'
         : g.flag(RING) === 'wat'
-          ? 'Wat came up with a cart and a rake and did it in an afternoon, a ring you could set a wheel on. Then he took the rest back up the fell. He wouldn\'t take a penny. He took a cheese.'
+          ? 'Wat raked a ring you could set a wheel on. Jos told him about Pryce\'s cart, and Wat sat on the bucket a long while. He took a cheese.'
           : 'The ring\'s closed. Jos sleeps in the house now. I can hear the dead on the moor some nights, walking round and round it, looking for the door.'),
     },
   },
@@ -65,7 +70,10 @@ const jos: DialogueTree = {
       text: 'Ellen sent you. Course she did. Rake it in while I hold the gap. They come at dusk, three or four. They stand in the gap and look at me. Tonight they\'ll look at you as well.',
       options: [{ text: 'Then let them look.', effect: (g) => g.setFlag('gwHold', 1) }],
     },
-    j4: { text: 'Gone back up the moor. That\'s the first night they\'ve gone back without me having to get up off the bucket. Now. What do we do with it? You\'ve a sack of Wat\'s black, and there\'s a gap.', next: 'j5' },
+    j4: { text: 'Gone back up the moor. That\'s the first night they\'ve gone back without me having to get up off the bucket.', next: 'j4b' },
+    j4b: { text: 'You looked at the cart. I saw you. You saw the spokes. That cart didn\'t tip. I put my crook through the wheel.', next: 'j4c' },
+    j4c: { text: 'It came down with no lamp, the night before the diggers stopped. Pryce\'s cart, Pryce\'s man. Black, going to Callis to be sold.', next: 'j4d' },
+    j4d: { text: 'The man ran. I kept the black. Stolen off thieves, Ellen says. Wat doesn\'t know Pryce sold any. Now. You\'ve a sack, and there\'s a gap.', next: 'j5' },
     j5: {
       text: 'Ellen wants it closed. Ellen\'s right, mostly. Mostly.',
       options: [
@@ -76,7 +84,7 @@ const jos: DialogueTree = {
     },
     jR: { speaker: 'narrator', text: 'Jos rakes the black into the gap himself, slowly, the way a man smooths a bed, then stands back and looks at the ring for a long time. Then he picks up the bucket and walks back to the house without a word, and you hear the door bar go across. Ellen will want paying you. She\'ll want it to come from her.' },
     jS: { text: 'Leave the flock. Well. I\'ve thought it. Every night on that bucket I\'ve thought it. The Brethren\'ll buy the sheep, at their price. Tell Ellen yes. Tell her before I change my mind.' },
-    jW: { text: 'Wat. He\'d come, wouldn\'t he. He\'s been up and down that track every day since spring with a barrow, putting it back. I\'ve watched him. Leave the sack at the gap. I\'ll tell him myself, when he comes by.' },
+    jW: { text: 'Wat. He\'s been carrying it back up all spring. I\'ll tell him myself, and about Pryce\'s cart. He ought to know what he\'s carrying.' },
   },
 };
 
@@ -85,23 +93,22 @@ const quests: Record<string, QuestDef> = {
     id: RING, name: 'The Ring of Black', region: 'greywaste', depth: 'quest',
     notes: (g, s) => {
       if (s === 'heap') return 'Jos Dacre keeps his flock on the moor above Cold Harbour inside a ring of spilled black, and the Held won\'t cross it, but there\'s a gap. Ellen Dacre wants a sack off the heaps by the diggers\' shed taken up to close it.';
-      if (s === 'up') return heldDown(g) ? 'The Held have gone back up the moor. Talk to Jos.' : 'Take the sack up to Jos Dacre in the gap, and hold it with him when the Held come.';
+      if (s === 'up') return heldDown(g) ? 'The Held have gone back up the moor. Talk to Jos.' : 'Take the sack up to Jos Dacre in the gap, and hold it with him when the Held come. The tipped cart is by the gap.';
       const f = g.flag(RING);
-      return f === 'south' ? 'The Dacres sold their flock and took the Kittiwake south.' : f === 'wat' ? 'Wat Aske closed the Dacres\' ring with a cart, and took the rest of the black back up the fell.' : 'The Dacres\' ring is closed.';
+      const p = ' The cart never tipped: Jos stopped Pryce\'s man running black down to Callis to sell.';
+      return (f === 'south' ? 'The Dacres sold their flock and took the Kittiwake south.' : f === 'wat' ? 'Wat Aske closed the Dacres\' ring with a cart, and heard about Pryce\'s cart from Jos.' : 'The Dacres\' ring is closed.') + p;
     },
     objectives: (g, s) => (s === 'heap' ? [{ text: 'Take a sack from the heaps of black by the diggers\' shed', marker: 'gwHeap' }]
       : s === 'up' ? [
         { text: 'Take the sack up to Jos Dacre', marker: 'gw_jos', done: !!g.flag('gwHold') },
-        ...(g.flag('gwHold') ? [{ text: `Hold the gap (${Math.min(HELD.length, killed(g, 'gwRingHeld'))}/${HELD.length})`, done: heldDown(g) }] : []),
+        ...(g.flag('gwHold') ? [{ text: 'Hold the gap with Jos at dusk', marker: 'gwGap', done: heldDown(g) }] : []),
       ] : []),
     marks: (g, s): Marks => (!s && at(g, 'tdHeld') === 'done' ? { gw_ellen: '!' } : s === 'up' && (heldDown(g) || !g.flag('gwHold')) ? { gw_jos: '?' } : {}),
-    walk: { cast: ['gw_ellen', 'gw_jos'], kill: { up: [['risen', 3]] }, from: { quests: { tdHeld: 'done' } } },
+    walk: { cast: ['gw_ellen', 'gw_jos'], from: { quests: { tdHeld: 'done' } } },
   },
 };
 
-const spawns: QuestSpawn[] = [
-  { land: 'morrow', tag: 'gwRingHeld', type: 'risen', at: HELD, when: (g) => at(g, RING) === 'up' && !!g.flag('gwHold') },
-];
+const spawns: QuestSpawn[] = [];
 
 const things: WorldThing[] = [
   {
@@ -112,7 +119,12 @@ const things: WorldThing[] = [
   {
     land: 'morrow', id: 'gwGapCart', x: GAP.x - 2, z: GAP.z, y: GAP.y, label: 'The tipped cart', radius: 2, look: 'saltcart',
     when: (g) => at(g, RING) === 'up',
-    use: (g) => { g.toast('The cart that tipped coming down off the fell, still on its side where it went over, its bed scraped clean. "A.P." is chalked on the tailboard.'); },
+    use: (g) => { g.toast('The cart on its side, its bed scraped clean. "A.P." is chalked on the tailboard. Three spokes of the near wheel are snapped, and the break is too clean for a rut.'); },
+  },
+  {
+    land: 'morrow', id: 'gwGap', x: GAP.x, z: GAP.z - 1.5, y: GAP.y, label: 'Hold the gap with Jos', radius: 2.4,
+    when: (g) => at(g, RING) === 'up' && !!g.flag('gwHold') && !heldDown(g),
+    use: (g) => { g.setFlag('gwRingHeld', 1); g.toast('Dusk. Three of the Held come down off the moor and stand in the gap, a door\'s width from you. Nobody moves. You rake the black in behind you. After a long time they turn and walk back up.'); },
   },
 ];
 

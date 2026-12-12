@@ -161,8 +161,8 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| gwRing | The Ring of Black | coldRing.ts:85 | quest | B | A strong image and three reasonable choices, but no turn: "A.P." on the cart points at Pryce and nothing follows it. It also has a kill-three of the Held, and Wat Aske never appears. |
-| gwGround | Grey Ground | greyGround.ts:80 | quest | B | The plot/dug-ground choice is between two good ideas, and the seed jar ("Somebody meant to come back for it") is the right detail. But it is a fetch of three items plus three damps, with no turn. |
+| gwRing | The Ring of Black | coldRing.ts:85 | quest | rewritten 2026-12-12, to regrade | A strong image and three reasonable choices, but no turn: "A.P." on the cart points at Pryce and nothing follows it. It also has a kill-three of the Held, and Wat Aske never appears. |
+| gwGround | Grey Ground | greyGround.ts:80 | quest | rewritten 2026-12-12, to regrade | The plot/dug-ground choice is between two good ideas, and the seed jar ("Somebody meant to come back for it") is the right detail. But it is a fetch of three items plus three damps, with no turn. |
 | gwFen | Will-Lights on Wyke Fen | greywasteMore.ts:130 | quest | A | You follow Hob's chalk to find him ("lights ahead, keep left"), and he isn't lost: he won't leave. Home, map or lamp are all fair, and Meg's after-lines ("half a son is worse than none") land each one. |
 | gwPost | To Be Called For | greywasteMore.ts:146 | quest | A | A mail round that turns into writing to a dead digger's mother for a man who can't read. The truth/north/tag choice is between kindnesses, and Wat's "Put that he sang. He couldn't sing. Put it anyway." is the bar. |
 
@@ -358,10 +358,10 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| glLantern | The Lantern Pool | lanternPool.ts:83 | quest | B | The signs are good (sacks stamped WORKS LIFTWICK), and rest-or-sell lands, but four glims are filler, Liftwick never answers, and Nan hides nothing. |
-| mwFlood | Flood Marks | morrowSide.ts:164 | quest | B | Reading three flood-stones is real looking, but Orla hides nothing and nothing turns. |
-| reedLizards | Sawgrass | morrowTowns.ts:53 | quest | C | Cull six. |
-| rwRoofs | The Reed Roofs | reedRoofs.ts:72 | quest | B | A strong fire set piece whose loss persists (eastwalkburnt), but there is no turn or choice, and nobody asks why the reed was cut late. |
+| glLantern | The Lantern Pool | lanternPool.ts:83 | quest | rewritten 2026-12-12, to regrade | The signs are good (sacks stamped WORKS LIFTWICK), and rest-or-sell lands, but four glims are filler, Liftwick never answers, and Nan hides nothing. |
+| mwFlood | Flood Marks | morrowSide.ts:164 | quest | rewritten 2026-12-12, to regrade | Reading three flood-stones is real looking, but Orla hides nothing and nothing turns. |
+| reedLizards | Sawgrass | morrowTowns.ts:53 | quest | rewritten 2026-12-12, to regrade | Cull six. |
+| rwRoofs | The Reed Roofs | reedRoofs.ts:72 | quest | rewritten 2026-12-12, to regrade | A strong fire set piece whose loss persists (eastwalkburnt), but there is no turn or choice, and nobody asks why the reed was cut late. |
 | rwNails | The Bright Nails | reedwaterMore.ts:69 | quest | A | The pincer bruises and lamp-oil drips lead to Hessie; kept, back and waiting are all fair, and it feeds The Fenn Boys. |
 | rwSons | The Fenn Boys | reedwaterSons.ts:70 | quest | A | Joss at the trough tells why the letters stopped, and the letter, spared and home endings each land on Hessie ("You pressed too hard. Come home at Lammas."). |
 
@@ -369,33 +369,33 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| gfCaravan | The Late Caravan | lateCaravan.ts:77 | quest | B | Sam volunteers the turn instead of you finding it, both choices leave the drovers paid, and kill three glassbacks is filler. |
-| mwSalt | The Fourth Well | morrowSide.ts:191 | quest | B | Tasting the brine and the white-hand sacks are good looking, but the reavers are faceless kill-three targets. |
-| tenReavers | Salt and Glass | morrowTowns.ts:96 | quest | C | Cull six. |
+| gfCaravan | The Late Caravan | lateCaravan.ts:77 | quest | rewritten 2026-12-12, to regrade | Sam volunteers the turn instead of you finding it, both choices leave the drovers paid, and kill three glassbacks is filler. |
+| mwSalt | The Fourth Well | morrowSide.ts:191 | quest | rewritten 2026-12-12, to regrade | Tasting the brine and the white-hand sacks are good looking, but the reavers are faceless kill-three targets. |
+| tenReavers | Salt and Glass | morrowTowns.ts:96 | quest | rewritten 2026-12-12, to regrade | Cull six. |
 
 ### Amberwold
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | abOats | Off Her Oats | offOats.ts:71 | quest | A | The bitter powder, the yard's own key and Quick's board point to Jenna's own lad; stewards or keep each change where Salt Lick finishes. |
-| mwNights | The Long Nights | morrowSide.ts:176 | quest | C | Paint three posts and get a brush; the widow Fenn's curtain is the only human touch. |
-| woldLamps | Lampwick | morrowTowns.ts:65 | quest | C | Collect six moth dust. |
+| mwNights | The Long Nights | morrowSide.ts:176 | quest | rewritten 2026-12-12, to regrade | Paint three posts and get a brush; the widow Fenn's curtain is the only human touch. |
+| woldLamps | Lampwick | morrowTowns.ts:65 | quest | rewritten 2026-12-12, to regrade | Collect six moth dust. |
 
 ### Bright
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| miradorLight | Someone on the Bench | mirador.ts:242 | quest | B | Find the sleeper and fetch the tin; choosing quiet has no cost, the box is never opened, and Clara Ferrer is never tied to the harbourmaster Pau Ferrer. |
+| miradorLight | Someone on the Bench | mirador.ts:242 | quest | rewritten 2026-12-12, to regrade | Find the sleeper and fetch the tin; choosing quiet has no cost, the box is never opened, and Clara Ferrer is never tied to the harbourmaster Pau Ferrer. |
 | miradorShip | The Bona Sort | mirador.ts:256 | quest | A | Short, with one sharp turn (he wasn't lost five years ago, he signed on): "Or he's decided to." |
-| calaJackals | The Racks | morrowTowns.ts:87 | quest | C | Cull six. |
+| calaJackals | The Racks | morrowTowns.ts:87 | quest | rewritten 2026-12-12, to regrade | Cull six. |
 | cbBrand | The Roja Brand | rojaBrand.ts:82 | quest | A | The R is cut backwards from a print, and Quim knows the young hand on the tally before he reads it; guild or family is fair. (It has the same three-finds-then-two-choices skeleton as Off Her Oats, and Biel never appears.) |
 
 ### Sunder
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| lwKitchen | Neus's Kitchen | liftwickKitchen.ts:77 | quest | B | A lovely single scene with a pins clue and three choices, but it never turns: she is exactly where and why Roser says. |
-| liftSlabs | Higher This Summer | morrowTowns.ts:121 | quest | C | Read three plumb marks with no one involved. |
+| lwKitchen | Neus's Kitchen | liftwickKitchen.ts:77 | quest | rewritten 2026-12-12, to regrade | A lovely single scene with a pins clue and three choices, but it never turns: she is exactly where and why Roser says. |
+| liftSlabs | Higher This Summer | morrowTowns.ts:121 | quest | rewritten 2026-12-12, to regrade | Read three plumb marks with no one involved. |
 
 ### Greywaste
 
@@ -679,25 +679,25 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| lfFlock | The Slab Flock | src/data/content/slabFlock.ts:78 | quest | C | Fetch three goats and kill three crawlers, then a slab-or-rim choice that only Marta's after-line reads; Marta has no part in the trouble. |
-| lfRopes | Frayed Ropes | src/data/content/sunderSide.ts:158 | quest | B | The clean-cut anchor and Pol's horn button make a real turn and a hard choice, recorded in morality.ts, but it opens on a kill-six and Pol himself never speaks of it. |
-| lfDrop | What the Rift Keeps | src/data/content/sunderSide.ts:173 | quest | B | Joan Vidal's book and unsent letter give a human end and a fair read/send choice, but a kill-four comes first, and nothing outside Rosa's after-line reads `lfDrop`. |
-| slHives | Hives on the Hanging Stone | src/data/content/wastesSide.ts:160 | quest | C | Smoke three hives and kill five moths, then a ground-or-stone choice that lands only in Ada's after-line. |
+| lfFlock | The Slab Flock | src/data/content/slabFlock.ts:78 | quest | rewritten 2026-12-12, to regrade | Fetch three goats and kill three crawlers, then a slab-or-rim choice that only Marta's after-line reads; Marta has no part in the trouble. |
+| lfRopes | Frayed Ropes | src/data/content/sunderSide.ts:158 | quest | rewritten 2026-12-12, to regrade | The clean-cut anchor and Pol's horn button make a real turn and a hard choice, recorded in morality.ts, but it opens on a kill-six and Pol himself never speaks of it. |
+| lfDrop | What the Rift Keeps | src/data/content/sunderSide.ts:173 | quest | rewritten 2026-12-12, to regrade | Joan Vidal's book and unsent letter give a human end and a fair read/send choice, but a kill-four comes first, and nothing outside Rosa's after-line reads `lfDrop`. |
+| slHives | Hives on the Hanging Stone | src/data/content/wastesSide.ts:160 | quest | rewritten 2026-12-12, to regrade | Smoke three hives and kill five moths, then a ground-or-stone choice that lands only in Ada's after-line. |
 
 ### glassflats
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gfStruck | Struck Glass | src/data/content/struckGlass.ts:79 | quest | C | Find three glass and kill three glassbacks, then an east-or-north choice; Lark has no stake and nothing turns. |
+| gfStruck | Struck Glass | src/data/content/struckGlass.ts:79 | quest | rewritten 2026-12-12, to regrade | Find three glass and kill three glassbacks, then an east-or-north choice; Lark has no stake and nothing turns. |
 | twFirst | Drinks First | src/data/content/tenwellsMore.ts:62 | quest | A | Works: the reaver drinking at the salted well is the man who salted it, and the water law on the stone sets Ennis against Cass. All three endings cost something, and Dace stays to keep the eleventh well if you let him dig. |
 | gfMap | Wade's Map | src/data/content/wadeMap.ts:83 | quest | A | Works: Ivo's own W on cairns thirty paces off the road turns into "the glass moved, not my cairns", and the Sorrels' lost caravan was on his road. The name-or-quiet choice costs his pension or his honesty. |
-| gfGlare | Out in the Glare | src/data/content/woldSide.ts:164 | quest | B | Following Bel's skin, harness and salt cairn is real tracking and Cass's ride-or-wells choice is fair, but nothing turns and only Cass's after-line remembers. |
+| gfGlare | Out in the Glare | src/data/content/woldSide.ts:164 | quest | rewritten 2026-12-12, to regrade | Following Bel's skin, harness and salt cairn is real tracking and Cass's ride-or-wells choice is fair, but nothing turns and only Cass's after-line remembers. |
 
 ### greywaste
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gwNames | Eleven Names | src/data/content/wastesSide.ts:148 | quest | B | Finding CALLIS scratched under PROUT is a fine find and Wat's last line lands, but the quest is three posts and a harbour-or-fell choice only Wat remembers. |
+| gwNames | Eleven Names | src/data/content/wastesSide.ts:148 | quest | rewritten 2026-12-12, to regrade | Finding CALLIS scratched under PROUT is a fine find and Wat's last line lands, but the quest is three posts and a harbour-or-fell choice only Wat remembers. |
 
 ### held
 
@@ -709,7 +709,7 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| awAcorns | One for Each | src/data/content/woldSide.ts:150 | quest | C | The acorn-per-child custom is great material, but the quest is plant-three, kill-four and a fence-or-two choice only Mags remembers. |
+| awAcorns | One for Each | src/data/content/woldSide.ts:150 | quest | rewritten 2026-12-12, to regrade | The acorn-per-child custom is great material, but the quest is plant-three, kill-four and a fence-or-two choice only Mags remembers. |
 
 ### Fold together
 

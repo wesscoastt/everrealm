@@ -2,7 +2,7 @@ import type { DNode, DialogueTree, GameApi } from '../../game/api';
 import type { QuestDef } from '../quests';
 import type { NpcDef } from '../npcs';
 import type { ItemDef } from '../items';
-import { at, killed, type Marks } from './kit';
+import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { COLD_HARBOUR } from '../../world/morrow';
 
@@ -22,6 +22,11 @@ import { COLD_HARBOUR } from '../../world/morrow';
 //                       it proves the grey can heal, and nobody will be fed by it this year.
 //
 // Northern names are short and old: Brack, Aske, Dacre.
+//
+// Rewritten 2026-12-12 (side quest bar): no fen-damp kill (damps still drift; nothing counts them). The turn: the seed
+// jar has M BRACK scratched in it. The empty village was Nell's, bought out by Pryce for the digging thirty years ago,
+// and her mother hid the seed the day they left. "At my age" was not why Nell sent you. The plot-or-dug-ground choice
+// now carries her mother's seed. Moral tags added.
 
 const Q = 'gwGround';
 const C = COLD_HARBOUR;
@@ -29,10 +34,9 @@ const NELL = { x: C.x + 8.5, z: C.z + 6.5 };
 const FINDS: [string, number, number, string][] = [
   ['ggMoss', C.x - 68.5, C.z + 28.5, 'Moss on the frozen fen\'s edge, grey-green under the frost, thick as a fleece. You cut a square of it with Nell\'s knife and roll it up like a rug. It is heavy with water and cold to the bone.'],
   ['ggMould', C.x + 58.5, C.z - 46.5, 'Under the burnt wood the leaves of a hundred autumns have rotted black and soft. You dig your hands into it to the wrist, and fill her sack. It smells alive, the only thing out here that does.'],
-  ['ggSeed', C.x + 88.5, C.z + 38.5, 'An empty village, its roofs in, and behind the nearest house the ghost of a garden: stone edging, a fallen bean pole, and in the wall a niche with a clay jar, waxed shut. Seed. Somebody meant to come back for it.'],
+  ['ggSeed', C.x + 88.5, C.z + 38.5, 'An empty village, its roofs in, and behind the nearest house the ghost of a garden. In the wall, a niche with a clay jar, waxed shut. M BRACK is scratched in the clay.'],
 ];
 const found = (g: GameApi) => FINDS.filter(([id]) => g.flag(id)).length;
-const damps = (g: GameApi) => Math.min(3, killed(g, 'type:fendamp') - Number(g.flag(Q + ':base') ?? 0));
 
 const nellNodes: Record<string, DNode> = {
   gg1: { speaker: 'narrator', text: 'A thin woman in a man\'s coat with a hoe over her shoulder, standing at a gate behind her house. Through it is the only green you have seen in a day: rows of kale, small and stubborn, in black soil.', next: 'gg2' },
@@ -41,32 +45,36 @@ const nellNodes: Record<string, DNode> = {
   gg4: {
     text: 'I need three things I can\'t fetch at my age. Moss off the fen to hold the wet. Mould from under the burnt wood. And seed from before the digging: there\'s an empty village east of here that had gardens. Will you?',
     options: [
-      { text: 'I\'ll bring you all three.', effect: (g) => { g.setFlag(Q + ':base', killed(g, 'type:fendamp')); g.setStage(Q, 'gather'); } },
+      { text: 'I\'ll bring you all three.', effect: (g) => g.setStage(Q, 'gather') },
       { text: 'Not now, Nell.' },
     ],
   },
-  ggWait: { text: (g) => `The fen to the west, the burnt wood to the north-east, the empty village east. Mind the damps on the fen. ${found(g)} of three, and damps seen off: ${damps(g)} of three.` },
-  ggB1: { speaker: 'narrator', text: 'Nell unrolls the moss, opens the sack and turns the mould through her fingers, and then holds the seed jar for a long time before she breaks the wax.', next: 'ggB2' },
+  ggWait: { text: (g) => `The fen to the west, the burnt wood to the north-east, the empty village east. Mind the damps on the fen. ${found(g)} of three.` },
+  ggB1: { speaker: 'narrator', text: 'Nell unrolls the moss and turns the mould through her fingers. Then she takes the seed jar and runs her thumb over the name in the clay, and doesn\'t open it.', next: 'ggB1b' },
+  ggB1b: { text: 'My mother. That was our house, with the bean poles. Pryce bought the village for the digging, thirty years back, and paid her in chits.', next: 'ggB1c' },
+  ggB1c: { text: 'She hid the seed the morning we left. "We\'ll be back for it when they\'re done." She died at the harbour, waiting for them to be done.', next: 'ggB1d' },
+  ggB1d: { text: 'I said at my age. It isn\'t my age. I\'ve not been east of the shed in thirty years. I couldn\'t look at it.', next: 'ggB1e' },
+  ggB1e: { speaker: 'narrator', text: 'She breaks the wax.', next: 'ggB2' },
   ggB2: { text: 'Kale, beans, and something I don\'t know. Good seed, kept dry. Enough for one bed, done properly. One.', next: 'ggB3' },
   ggB3: {
-    text: 'So. My own plot, behind the house, and the harbour eats kale by spring. Or out on the dug ground by the tally shed, where nothing has grown in thirty years. If it takes there, it proves the grey can come back. Nobody eats from it this year. Where would you put it?',
+    text: 'So. My plot, and the harbour eats her kale by spring. Or the dug ground by the tally shed. If it takes there, the grey can come back.',
     options: [
-      { text: 'Your plot. People here need to eat this winter.', next: 'ggPlot' },
-      { text: 'The dug ground. Show them it can come back.', next: 'ggDug' },
+      { text: 'Your plot. Feed the harbour with it. She\'d want that.', moral: { id: 'gwGround:plot', tr: { compassion: 2 }, npc: { gw_nell: 10 } }, next: 'ggPlot' },
+      { text: 'The dug ground. Plant her seed where they took it from her.', moral: { id: 'gwGround:dug', tr: { courage: 2 }, npc: { gw_nell: 15 } }, next: 'ggDug' },
     ],
   },
   ggPlot: {
-    text: 'The plot. That\'s sense, and my mother would have said so. I\'ll double the rows. Here. And take some of the first picking when it comes.',
+    text: 'The plot. That\'s sense, and she\'d have said so, and then told me to plant it closer. I\'ll double the rows. Here. And take some of the first picking.',
     options: [{ text: 'Good luck with it, Nell.', effect: (g) => { g.setFlag(Q, 'plot'); g.addMarks(430); g.give('grey_kale', 3); g.setStage(Q, 'done'); } }],
   },
   ggDug: {
-    text: 'The dug ground. Wat will say I\'m mad, and he\'ll be out there every morning looking for green. So will I. Here. And take these, from my own rows.',
+    text: 'The dug ground. Wat will say I\'m mad, and he\'ll be out there every morning looking for green. So will I. Here. From my own rows.',
     options: [{ text: 'It\'ll take, Nell.', effect: (g) => { g.setFlag(Q, 'dug'); g.addMarks(430); g.give('grey_kale', 3); g.setStage(Q, 'done'); } }],
   },
   ggAfter: {
     text: (g) => (g.flag(Q) === 'plot'
-      ? 'Twice the rows, and the first picking went round every house in the harbour. Wat had his in a soup. He says it tastes of the fen. It does.'
-      : 'Come and look. There, by the shed. Three leaves. Three green leaves on the dug ground. Wat sat by them all yesterday. He didn\'t say anything.'),
+      ? 'Twice the rows, and the first picking went round every house in the harbour. I told them whose seed it was. Every house. Wat had his in a soup.'
+      : 'Three green leaves on the dug ground. Wat sat by them all yesterday. And I walked east on Sunday. The bean poles are still there. I stood them up.'),
   },
 };
 
@@ -79,16 +87,16 @@ const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'Grey Ground', region: 'greywaste', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'gather') return `Nell Brack of Cold Harbour thinks the grey ground isn't dead, only starved. She wants fen-moss, leaf-mould from the burnt wood, and seed from an empty village's garden. Fen-damps drift on the fen. (${found(g)}/3, damps ${damps(g)}/3)`;
-      if (s === 'nell') return 'I have the moss, the mould and the seed. Nell Brack is at her garden gate.';
-      return g.flag(Q) === 'plot' ? 'Nell Brack planted the old seed in her own plot, and the harbour ate kale by spring.' : 'Nell Brack planted the old seed on the dug ground by the tally shed. Three green leaves came up.';
+      if (s === 'gather') return `Nell Brack of Cold Harbour thinks the grey ground isn't dead, only starved. She wants fen-moss, leaf-mould from the burnt wood, and seed from an empty village's garden. Fen-damps drift on the fen. (${found(g)}/3)`;
+      if (s === 'nell') return 'I have the moss, the mould and the seed. The seed jar has M BRACK scratched in the clay. Nell Brack is at her garden gate.';
+      return g.flag(Q) === 'plot' ? 'The empty village was Nell Brack\'s, bought for the digging. She planted her mother\'s seed in her own plot, and the harbour ate kale by spring.' : 'The empty village was Nell Brack\'s, bought for the digging. She planted her mother\'s seed on the dug ground by the tally shed. Three green leaves came up.';
     },
     objectives: (g, s) => (s === 'gather'
-      ? [...FINDS.map(([id], i) => ({ text: ['Cut moss from the frozen fen, west', 'Dig leaf-mould under the burnt wood, north-east', 'Find seed in the empty village, east'][i], marker: id, done: !!g.flag(id) })), { text: `Kill the fen-damps by the moss (${damps(g)}/3)`, done: damps(g) >= 3 }]
+      ? FINDS.map(([id], i) => ({ text: ['Cut moss from the frozen fen, west', 'Dig leaf-mould under the burnt wood, north-east', 'Find seed in the empty village, east'][i], marker: id, done: !!g.flag(id) }))
       : s === 'nell' ? [{ text: 'Bring it all to Nell Brack at Cold Harbour', marker: 'gw_nell' }] : []),
-    advance: (g, s) => (s === 'gather' && found(g) >= 3 && damps(g) >= 3 ? 'nell' : null),
+    advance: (g, s) => (s === 'gather' && found(g) >= 3 ? 'nell' : null),
     marks: (_g, s): Marks => (!s ? { gw_nell: '!' } : s === 'nell' ? { gw_nell: '?' } : {}),
-    walk: { cast: ['gw_nell'], kill: { gather: [['fendamp', 3]] } },
+    walk: { cast: ['gw_nell'] },
   },
 };
 
@@ -109,6 +117,6 @@ export const GREY_GROUND_CONTENT: RegionContent = {
   things: FINDS.map(([id, x, z, text], i) => ({
     land: 'morrow' as const, id, x, z, label: ['Cut the fen-moss', 'Dig the leaf-mould', 'Take the seed jar'][i], radius: 2.6,
     when: (g: GameApi) => at(g, Q) === 'gather' && !g.flag(id),
-    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3 && damps(g) >= 3) g.setStage(Q, 'nell'); },
+    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3) g.setStage(Q, 'nell'); },
   })),
 };

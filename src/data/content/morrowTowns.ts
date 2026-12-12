@@ -78,8 +78,15 @@ const wold = (() => {
     },
     woldLamps_yes: { text: 'Scrape it off the wings into a twist of paper. Don\'t lick your fingers after. You\'ll glow.' },
     woldLamps_wait: { text: 'Six twists of moth dust. At dusk, in the trees. Don\'t lick your fingers.' },
-    woldLamps_t0: { text: 'That\'s the lot. Every doorpost by tomorrow. You\'ll see the village from the old road, after dark, like a lantern somebody dropped.', next: 'woldLamps_t1', effect: (g) => { g.take('moth_dust', n); } },
-    woldLamps_t1: { text: 'Here. And the platform on the east tree is yours to sleep on, any night. Best view in the Wold.', effect: (g) => { g.addMarks(150); g.setStage(id, 'done'); } },
+    woldLamps_t0: { text: 'That\'s the lot. Every doorpost by tomorrow. You\'ll see the village from the old road, after dark, like a lantern somebody dropped.', next: 'woldLamps_t0b', effect: (g) => { g.take('moth_dust', n); } },
+    woldLamps_t0b: { speaker: 'narrator', text: 'He holds one twist right up to his eye to see the dust in it, the way a man threads a needle.', next: 'woldLamps_t0c' },
+    woldLamps_t0c: { text: 'I wasn\'t short. I couldn\'t find them. I can\'t see at dusk any more. Forty years lighting lamps, and the dusk is the part I can\'t see.', next: 'woldLamps_t0d' },
+    woldLamps_t0d: { text: 'Nobody knows. If Mags knows, the whole Wold knows by supper, and they\'ll take the lamps off me.', options: [
+      { text: 'Tell her. Somebody should be learning the round with you.', moral: { id: 'woldLamps:told', tr: { honesty: 2 }, npc: { ivo_larch: -5, mags_briar: 10 } }, effect: (g) => g.setFlag('woldLampsEyes', 'told'), next: 'woldLamps_tT' },
+      { text: 'It\'s yours to tell. I won\'t.', moral: { id: 'woldLamps:kept', tr: { loyalty: 2 }, npc: { ivo_larch: 15 } }, effect: (g) => g.setFlag('woldLampsEyes', 'kept'), next: 'woldLamps_tK' },
+    ] },
+    woldLamps_tT: { text: 'Somebody learning the round. I suppose. Mags has a girl who climbs like a squirrel. Here. And the east platform\'s yours to sleep on.', effect: (g) => { g.addMarks(150); g.setStage(id, 'done'); } },
+    woldLamps_tK: { text: 'Thank you. Here. And the platform on the east tree is yours to sleep on, any night. Best view in the Wold.', effect: (g) => { g.addMarks(150); g.setStage(id, 'done'); } },
   };
   return { quest, nodes };
 })();
@@ -157,6 +164,52 @@ const conch = (() => {
   return { quest, nodes };
 })();
 
+// Rewritten 2026-12-12 (side quest bar): each cull ends on a turn and a choice.
+//   reedLizards: the biggest lizard wears a brass ring scratched LORNE: Lorne Rush raised it from an egg under the
+//     inn and fed it off the walk, and it brought the rest. reedLorne = 'let' | 'fined'.
+//   calaJackals: the den holds fish in a vintner's cloth. Vicent Sorell up the terraces has been feeding Nuria's
+//     fish to the jackals to keep them off his grapes. calaVicent = 'paid' | 'told'.
+//   tenReavers: a reaver's hood is stitched the Tenwells way. Cass cut the drivers' share at midsummer, and some
+//     went to the reavers. tenDrivers = 'fair' | 'thief'.
+//   woldLamps: Ivo couldn't find the moths because he can't see at dusk any more. woldLampsEyes = 'told' | 'kept'.
+//   liftSlabs: the big slab's plumb line was cut and hung again a hand higher, and the old scratch is still there.
+//     Ada Moss's hives are on that slab. liftAda = 'both' | 'true' | 'line'.
+const lizardsEnd = (f: string) => (g: GameApi) => { g.setFlag('reedLorne', f); g.addMarks(160); g.setStage('reedLizards', 'done'); };
+Object.assign(reed.nodes, {
+  reedLizards_t0: { text: 'Six. You can see the difference already: the boys are fishing off the walks again. What\'s that on your hand?', next: 'reedLizards_t0b' },
+  reedLizards_t0b: { speaker: 'narrator', text: 'You hold it out: a brass ring you cut off the foreleg of the biggest of them. Scratched into it, small: LORNE.', next: 'reedLizards_t0c' },
+  reedLizards_t0c: { text: 'Lorne Rush. He hatched one under the inn three springs back. Called it Grub. Fed it off the walk every night. And it brought its friends.', next: 'reedLizards_t1' },
+  reedLizards_t1: { text: 'Two dogs and a boy\'s arm, nearly. And Lorne crying into his beer for a lizard. What do I do with him?', options: [
+    { text: 'He\'s lost it. Let that be enough.', moral: { id: 'reedLizards:let', tr: { compassion: 2 }, npc: { orla_pike: -5, tam_rush: 15 } }, next: 'reedLizards_tL', effect: lizardsEnd('let') },
+    { text: 'He pays for the dogs, and the boy\'s mending.', moral: { id: 'reedLizards:fined', tr: { honesty: 1, courage: 1 }, npc: { orla_pike: 10, tam_rush: -10 } }, next: 'reedLizards_tF', effect: lizardsEnd('fined') },
+  ] },
+  reedLizards_tL: { text: 'Enough. He\'ll know I know. Here. And there\'s a bed at Lorne\'s whenever you\'re through. He\'ll not charge you. He\'ll not look at you either.' },
+  reedLizards_tF: { text: 'He\'ll pay. He\'ll hate me for a month, and then he\'ll pour me a beer. That\'s Reedwater. Here, for the six.' },
+});
+const calaEnd = (f: string) => (g: GameApi) => { g.setFlag('calaVicent', f); g.addMarks(170); g.setStage('calaJackals', 'done'); };
+Object.assign(cala.nodes, {
+  calaJackals_t0: { text: 'Six. The racks were full this morning, every one. I counted them twice. You look like you\'ve more to say.', next: 'calaJackals_t0b' },
+  calaJackals_t0b: { speaker: 'narrator', text: 'You tell her about the den in the vines: her own split sardines, still salted, wrapped in a cloth printed with a grape-press mark.', next: 'calaJackals_t0c' },
+  calaJackals_t0c: { text: 'That\'s Vicent Sorell\'s press. He\'s been feeding them my fish, down the hill, to keep them off his grapes. My fish. My winter.', next: 'calaJackals_t1' },
+  calaJackals_t1: { text: 'I can go up there and scream at him. Or you can, and he might listen. Which?', options: [
+    { text: 'I\'ll go up. He pays for every rack.', moral: { id: 'calaJackals:paid', tr: { courage: 1, honesty: 1 }, npc: { nuria_pujol: 15 } }, next: 'calaJackals_tP', effect: calaEnd('paid') },
+    { text: 'It\'s your fish. Scream at him.', moral: { id: 'calaJackals:told', tr: { loyalty: 1 }, npc: { nuria_pujol: 5 } }, next: 'calaJackals_tT', effect: calaEnd('told') },
+  ] },
+  calaJackals_tP: { speaker: 'narrator', text: 'Vicent Sorell hears you out at his press, red to the ears, and counts out the price of three weeks\' fish. He sends a barrel of last year\'s wine down after it, for the racks.' },
+  calaJackals_tT: { text: 'Good. I\'ve been saving it up. Eat at Toni\'s. Tell him I said you don\'t pay for the sardines. I\'ll be up the hill a while.' },
+});
+const tenEnd = (f: string, m: number) => (g: GameApi) => { g.setFlag('tenDrivers', f); g.addMarks(m); g.setStage('tenReavers', 'done'); };
+Object.assign(ten.nodes, {
+  tenReavers_t0: { text: 'Six. The next train goes out tomorrow, and I\'ve drivers for it again. What\'s that?', next: 'tenReavers_t0b' },
+  tenReavers_t0b: { speaker: 'narrator', text: 'A reaver\'s white hood. Cass turns the hem over. It is sewn in the Tenwells double stitch, the one the caravan wives use on the tilts.', next: 'tenReavers_t0c' },
+  tenReavers_t0c: { text: 'That\'s Orpah Avery\'s stitch. Her boy drove for me till midsummer. I cut the drivers\' share that month. A mark a run. Some of them walked.', next: 'tenReavers_t1' },
+  tenReavers_t1: { text: 'Walked out onto the Flats and came back in white. What would you have me do?', options: [
+    { text: 'Put the share back. Pay me less if you have to.', moral: { id: 'tenReavers:fair', a: 2, tr: { generosity: 2, compassion: 1 }, npc: { cass_moran: 10 } }, next: 'tenReavers_tF', effect: tenEnd('fair', 100) },
+    { text: 'A share\'s a share. A reaver\'s a reaver.', moral: { id: 'tenReavers:thief', tr: { loyalty: 1, cruelty: 1 }, npc: { cass_moran: 5 } }, next: 'tenReavers_tT', effect: tenEnd('thief', 200) },
+  ] },
+  tenReavers_tF: { text: 'The share goes back. I\'ll tell Orpah myself. The boy can come home if he walks in the gate without his hood. Here. It\'s half. You knew it would be.' },
+  tenReavers_tT: { text: 'A reaver\'s a reaver. I\'ll keep telling myself that. Here. Tenwells doesn\'t forget a favour.' },
+});
 const JOBS = [reed, wold, cala, ten, conch];
 
 // Liftwick: Pol Vidal, Marta's son, reads the slabs' plumb marks for his mother
@@ -181,10 +234,23 @@ const pol: DialogueTree = {
     },
     p4: { text: 'Over the bridge from the rim by the tower. Don\'t look down until you\'re used to it. Nobody gets used to it.' },
     pWait: { text: 'Three marks: the first slab, the big one with the hives, and the one with the falls. Over the bridge by the tower.' },
-    r1: { speaker: 'narrator', text: 'You tell him: a hand and a half on the first and the big one, two hands on the falls slab. All since the spring.', next: 'r2' },
+    r1: { text: 'Well? A hand and a half, two? Tell me it\'s two at most.', next: 'r1b' },
+    r1b: { speaker: 'narrator', text: 'The big slab is the one with the hives on it. Its cord was cut and hung again, and the old scratch under it reads three hands, not one and a half. Ada Moss keeps those hives.', options: [
+      { text: 'Tell him all of it: three hands, and the cord moved.', moral: { id: 'liftSlabs:both', tr: { honesty: 2 }, npc: { pol_vidal: 10, ada_moss: -20 } }, effect: (g) => g.setFlag('liftAda', 'both'), next: 'rB' },
+      { text: 'Tell him three hands. Leave out who moved the cord.', moral: { id: 'liftSlabs:true', tr: { honesty: 1, compassion: 1 }, npc: { pol_vidal: 5 } }, effect: (g) => g.setFlag('liftAda', 'true'), next: 'rT' },
+      { text: 'Tell him a hand and a half, as the cord reads.', moral: { id: 'liftSlabs:line', tr: { deception: 2 }, npc: { ada_moss: 10 } }, effect: (g) => g.setFlag('liftAda', 'line'), next: 'rL' },
+    ] },
+    rB: { text: 'Ada moved it? She\'s got eleven hives on that slab and nowhere else to put them. Three hands. If I write that, they clear the big slab. She knows that.', next: 'r2' },
+    rT: { text: 'Three hands. On the big slab. They\'ll clear it when Mother reads that. Somebody\'s going to lose a lot of bees.', next: 'r2' },
+    rL: { text: 'A hand and a half. Same as the first. Steady, then, near enough. Good. I\'d have hated to tell Ada.', next: 'r2' },
     r2: { text: 'Same as the towers in Callis, near enough. The white in the old walls and the white under these: it\'s all waking up at once.', next: 'r3' },
     r3: { text: 'I\'ll write to her. Here. Honey off the big slab. The bees don\'t know anything\'s wrong.', effect: (g) => { g.addMarks(170); g.give('sky_honey', 3); g.setStage(SLABQ, 'done'); } },
-    pDone: { text: 'Mother wrote back. Two words: "measure again." So I measure again.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('pol_vidal') }, { text: 'Bye.' }] },
+    pDone: { text: (g) => {
+      const a = g.flag('liftAda');
+      const rope = g.flag('lfRopes') === 'assembly' ? ' The stone bridge is going up. They fined me. It was worth it. Josep won\'t look at me.' : g.flag('lfRopes') === 'quiet' ? ' Josep walked me home and said nothing. I\'m buying him tar till one of us dies.' : '';
+      const m = g.flag('callisLetters') === 'told' ? 'Mother wrote back: "Measure again, and come home if it moves." Pau showed her my note. I could kill him. I won\'t.' : 'Mother wrote back. Two words: "measure again." So I measure again.';
+      return rope + (a === 'both' ? `${m} Ada\'s hives are coming off the big slab. She won\'t sell to me now.` : a === 'true' ? `${m} They\'re clearing the big slab. Ada doesn\'t know why. I do.` : a === 'line' ? `${m} The big slab groaned last night. I\'m sure it\'s nothing.` : m);
+    }, options: [{ text: 'What have you got?', effect: (g) => g.openShop('pol_vidal') }, { text: 'Bye.' }] },
   },
 };
 /** A quest-giver's tree: the job on offer, waiting, thanks, and what they say after. */
@@ -231,10 +297,10 @@ export const MORROW_TOWNS: RegionContent = {
     npc({ id: 'sal_mudge', name: 'Sal Mudge', title: 'Turtle-watcher, Conch Key', look: { ...L, skin: '#b07a50', hair: '#d8c8a0', hairStyle: 4, tunic: '#2a6a7a', trim: '#e0d4b0', trousers: '#3a5a6a', boots: '#2a2018', hat: 'straw', lashes: true, freckles: true, age: 0.55 }, at: P('conch', -3, 3), face: P('conch', 1, 3), barks: ['Forty. I counted.'] }),
   ],
   dialogue: {
-    orla_pike: giver('The walks are quiet at night again. I sleep through, mostly.', 'reedLizards'),
-    ivo_larch: giver('Every doorpost in Branchley, glowing. You can see us from the old road.', 'woldLamps', 'ivo_larch'),
-    nuria_pujol: giver('Full racks, every morning. I\'ve stopped counting. No, I haven\'t.', 'calaJackals'),
-    cass_moran: giver('Two trains out this week and both came back. Tenwells remembers.', 'tenReavers', 'cass_moran'),
+    orla_pike: giver((g) => (g.flag('reedLorne') === 'fined' ? 'The walks are quiet at night. Lorne paid for both dogs. He poured me a beer last night. It was warm. On purpose.' : 'The walks are quiet at night. Lorne doesn\'t throw anything off the walk now. He just sits there of an evening.'), 'reedLizards'),
+    ivo_larch: giver((g) => (g.flag('woldLampsEyes') === 'told' ? 'Every doorpost glowing. Mags\'s girl does the high ones. I do the low ones, and tell her she\'s doing it wrong.' : 'Every doorpost in Branchley, glowing. You can see us from the old road. I can\'t, but you can.'), 'woldLamps', 'ivo_larch'),
+    nuria_pujol: giver((g) => (g.flag('calaVicent') === 'paid' ? 'Full racks, and a barrel of Vicent\'s wine on the quay that nobody will drink. He\'s put a fence round his vines. Should have done that first.' : 'Full racks. I went up and had my say. Vicent cried. I didn\'t expect that. He\'s put a fence round his vines.'), 'calaJackals'),
+    cass_moran: giver((g) => (g.flag('tenDrivers') === 'fair' ? 'Two trains out and both came back. Orpah Avery\'s boy drove the second. No hood.' : 'Two trains out this week and both came back. Tenwells remembers. So do the drivers.'), 'tenReavers', 'cass_moran'),
     sal_mudge: giver((g) => (g.flag('conchEggs') === 'told' ? 'Another clutch hatched last night. Thirty-one. Gil Fenner took turtle eggs off his menu. I took my shovel home.' : 'Another clutch hatched last night. Thirty-one. I counted. Not one nest dug since.'), 'conchCrabs', 'sal_mudge'),
     tam_rush: shopkeep('tam_rush', 'Lorne Rush. Reed beer, smoked eel, and a bed over the water. The bed doesn\'t move. The water does.', ['Why stilts?', 'Because the Glades come up every spring and go down every autumn, and we got tired of moving.']),
     mags_briar: shopkeep('mags_briar', 'Mags Briar. Acorn bread, cider, and the gossip of the whole Wold, which is mostly about acorns.', ['Who lives up the trees?', 'Whoever got there first. Ivo, the Larches, the Thornes before them. Nobody\'s fallen off in my lifetime. Nearly, once.']),
@@ -272,7 +338,7 @@ export const MORROW_TOWNS: RegionContent = {
     ...SLAB_MARKS.map((m, i) => ({
       land: 'morrow' as const, id: 'slabMark-' + i, x: m.x, z: m.z, y: m.y, label: 'Read the plumb mark', radius: 2.4,
       when: (g: GameApi) => at(g, SLABQ) === 'read' && !g.flag('slabMark:' + i),
-      use: (g: GameApi) => { g.setFlag('slabMark:' + i, true); g.toast(`The bob hangs ${READS[i]} below the mark scratched on the slate in the spring.`); },
+      use: (g: GameApi) => { g.setFlag('slabMark:' + i, true); g.toast(i === 1 ? 'The bob hangs a hand and a half below the spring mark. But the cord is new, knotted fresh, and a hand lower on the slate is the old scratch, worn: three hands.' : `The bob hangs ${READS[i]} below the mark scratched on the slate in the spring.`); },
     })),
     { land: 'morrow', id: 'fellLetter', x: TOWNS.fellside.x - 4.5, z: TOWNS.fellside.z + 1.5, label: 'Read the letter on the door', radius: 2.2, read: 'fellLetter' },
   ],

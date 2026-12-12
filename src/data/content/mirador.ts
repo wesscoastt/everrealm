@@ -24,6 +24,10 @@ const SHIP = 'miradorShip';
 // comes up from the city to look at it. She asks for her mother's tin box, hidden under the deck boards
 // the night the bailiffs came. 'night' (find who it is, after dark) -> 'box' -> 'clara' -> done. Choice
 // claraTold = 'teresa' (Teresa takes her on to keep the empty houses: she lives in the office) | 'quiet'.
+// Rewritten 2026-12-12 (side quest bar): Clara opens the tin. Her mother's letters, never sent, are to Pau Ferrer
+// the harbourmaster, her father's brother, asking him to take Clara if the worst came. He never knew. Choice
+// claraTold = 'pau' (take the letters to Pau; he comes up the hill for her) | 'teresa' | 'quiet' (winter comes,
+// and the bench is cold: she says so). Pau has a line for 'pau'.
 const LIGHT = 'miradorLight';
 const longDeck = VILLAS.find((v) => v.kind === 'longdeck')!;
 /** Clara at the lookout's rail behind the middle bench; the tin box under the third board from the Long Deck's west end, by the rail. */
@@ -208,7 +212,7 @@ const clara: DialogueTree = {
   start: (g) => (at(g, LIGHT) === 'clara' && g.count('ferrer_tin') > 0 ? 'back' : at(g, LIGHT) === 'night' ? 'c1' : at(g, LIGHT) === 'box' ? 'wait' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (g.flag('claraTold') === 'teresa' ? 'I keep the empty houses now. I air them, I sweep the decks. I sleep in the office, in a bed. Teresa snores.' : 'I\'m only sitting. It\'s a public bench. The Assembly says so on the sign.'),
+      text: (g) => (g.flag('claraTold') === 'pau' ? 'Uncle Pau came up the hill on Sunday. He read them on the bench, all of them. He cried. I sleep over the harbour office now. I still come up to look.' : g.flag('claraTold') === 'teresa' ? 'I keep the empty houses now. I air them, I sweep the decks. I sleep in the office, in a bed. Teresa snores.' : g.flag('claraTold') === 'quiet' ? 'It\'s colder up here at night now. I\'ve a blanket. Nina leaves soup on the wall. It\'s a public bench.' : 'I\'m only sitting. It\'s a public bench. The Assembly says so on the sign.'),
       options: [{ text: 'Good night.' }],
     },
     c1: {
@@ -220,17 +224,23 @@ const clara: DialogueTree = {
       options: [{ text: 'I\'ll get it.', effect: (g) => g.setStage(LIGHT, 'box') }, { text: 'Not tonight.' }],
     },
     wait: { text: 'The west end of the deck, by the rail. The boards lift if you know which. Third from the end.', options: [{ text: 'I\'m going.' }] },
-    back: {
-      text: 'That\'s it. That\'s hers. Letters, and her ring, and forty marks in old coin she kept from him. Thank you. I don\'t know what I\'ll do with it. Nothing. Keep it. Will you tell Teresa I sleep here?',
+    back: { speaker: 'narrator', text: 'She opens it on her knees. A ring, forty marks in old coin, and a bundle of letters, sealed and never sent. She reads the name on the top one twice.', next: 'back2' },
+    back2: { text: 'Pau Ferrer. The harbour. My father\'s brother. They didn\'t speak after the cards. She was writing to him the whole last winter.', next: 'back3' },
+    back3: { text: '"If the worst comes, take Clara." Every one. She never sent them. He never knew. He walked past me on the quay for twenty years.', next: 'back4' },
+    back4: {
+      text: 'Keep the coin, for the boards. What do I do with the rest? And will you tell Teresa I sleep here?',
       options: [
-        { text: 'Teresa needs someone to keep the empty houses. I\'ll speak for you.', effect: (g) => { g.take('ferrer_tin'); g.addMarks(120); g.setFlag('claraTold', 'teresa'); g.setStage(LIGHT, 'done'); } },
-        { text: 'No. It\'s a public bench.', effect: (g) => { g.take('ferrer_tin'); g.addMarks(160); g.setFlag('claraTold', 'quiet'); g.setStage(LIGHT, 'done'); } },
+        { text: 'Take the letters down to Pau. He should read what she asked him.', moral: { id: 'miradorLight:pau', tr: { compassion: 1, courage: 1 }, npc: { clara_ferrer: 15, pau_ferrer: 10 } }, effect: (g) => { g.take('ferrer_tin'); g.addMarks(120); g.setFlag('claraTold', 'pau'); g.setStage(LIGHT, 'done'); }, next: 'cPau' },
+        { text: 'Teresa needs someone to keep the empty houses. I\'ll speak for you.', moral: { id: 'miradorLight:teresa', tr: { generosity: 1 }, npc: { clara_ferrer: 10 } }, effect: (g) => { g.take('ferrer_tin'); g.addMarks(120); g.setFlag('claraTold', 'teresa'); g.setStage(LIGHT, 'done'); } },
+        { text: 'No. It\'s a public bench. Nobody needs to know.', moral: { id: 'miradorLight:quiet', tr: { loyalty: 1 }, npc: { clara_ferrer: 5 } }, effect: (g) => { g.take('ferrer_tin'); g.addMarks(160); g.setFlag('claraTold', 'quiet'); g.setStage(LIGHT, 'done'); } },
       ],
     },
+    cPau: { text: 'Twenty years late. All right. Tomorrow. In daylight. If he shuts the door, I\'ve still got the bench.' },
   },
 };
 
 const pauNodes: Record<string, DNode> = {
+  pClara: { text: 'You found her. On a bench. My brother\'s girl, on a bench, a mile from my door. Twenty years of letters I never got. Thank you. I mean it.', effect: (g) => g.setFlag('pauClaraSaid', 1) },
   roig1: {
     text: 'The Bona Sort? I don\'t need the book. Lost with all hands off the Teeth, five years this summer: a revenue cutter saw her go onto the Chair in a blow. I wrote it in the book myself, and Bernat came down and signed under it. He\'s forgotten that. Or he\'s decided to.',
     options: [{ text: 'I\'ll tell him.', effect: (g) => g.setStage(SHIP, 'bernat') }],
@@ -244,7 +254,8 @@ const quests: Record<string, QuestDef> = {
       if (s === 'night') return 'Nina Vidal has seen someone asleep on the bench at the Mirador\'s lookout, night after night. Whoever it is comes after dark.';
       if (s === 'box') return 'It\'s Clara Ferrer, whose family built the Long Deck and lost it. Her mother hid a tin box under the deck boards at its west end, by the rail, the night the bailiffs came.';
       if (s === 'clara') return 'I have the tin box. Clara will be on the lookout bench after dark.';
-      return g.flag('claraTold') === 'teresa' ? 'Teresa Mas took Clara on to keep the Mirador\'s empty houses. She sleeps in the office now.' : 'Clara still sits on the lookout bench after dark. Nobody else knows.';
+      if (g.flag('claraTold') === 'pau') return 'Clara\'s mother wrote to Pau Ferrer, the harbourmaster, her husband\'s brother, all her last winter, and never sent it. Clara took him the letters. She lives over the harbour office now.';
+      return g.flag('claraTold') === 'teresa' ? 'Clara\'s mother wrote to Pau Ferrer, her husband\'s brother, and never sent it. Teresa Mas took Clara on to keep the Mirador\'s empty houses.' : 'Clara\'s mother wrote to Pau Ferrer, her husband\'s brother, and never sent it. Clara still sits on the lookout bench after dark. Nobody else knows.';
     },
     objectives: (_g, s) => (s === 'night' ? [{ text: 'Find who sleeps on the lookout bench, after dark', marker: 'clara_ferrer' }]
       : s === 'box' ? [{ text: 'Lift the deck boards at the Long Deck\'s west end', marker: 'ferrerTin' }]
@@ -285,6 +296,6 @@ export const MIRADOR_CONTENT: RegionContent = {
     },
   ],
   hooks: (D) => {
-    hook(D, 'pau_ferrer', (g) => (at(g, SHIP) === 'pau' ? 'roig1' : undefined), pauNodes);
+    hook(D, 'pau_ferrer', (g) => (at(g, SHIP) === 'pau' ? 'roig1' : g.flag('claraTold') === 'pau' && !g.flag('pauClaraSaid') ? 'pClara' : undefined), pauNodes);
   },
 };

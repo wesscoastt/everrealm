@@ -21,6 +21,11 @@ import { TOWNS } from '../../world/morrow';
 //              'north'  toward the reaver country, so the watch sees them coming (the watch's wish).
 //
 // Flats names are short and dry: Wade, Moran.
+//
+// Rewritten 2026-12-12 (side quest bar): no glassbacks. The old lens's crack runs out from a struck star: a hammer,
+// not the storm. The tower key has hung in the watch room all month, and Hab Moran of the watch, Cass Moran's brother,
+// has wanted the lamp turned north since spring. East and say nothing, north and say nothing, or east and tell Cass
+// (gfStruck = 'east' | 'north'; gfStruckHab = 'told' when Cass hears it).
 
 const Q = 'gfStruck';
 const T = TOWNS.tenwells;
@@ -44,14 +49,18 @@ const larkNodes: Record<string, DNode> = {
       { text: 'Not now.' },
     ],
   },
-  sgWait: { text: (g) => `East of the fort, where the storm walked. Look for scorched rings in the sand. ${found(g)} of three found, and glassbacks seen to: ${backs(g)} of three.` },
+  sgWait: { text: (g) => `East of the fort, where the storm walked. Look for scorched rings in the sand. ${found(g)} of three found.` },
   sgB1: { speaker: 'narrator', text: 'Lark lays the three pieces on her bench and turns them over one by one, holding each up to the window, and doesn\'t say anything for a long time.', next: 'sgB2' },
-  sgB2: { text: 'These are good. These are better than good. I\'ll have a lens by morning. Now. The lamp.', next: 'sgB3' },
+  sgB2: { text: 'These are good. Better than good. I\'ll have a lens by morning. Look at the old one while I set the mould. Tell me what you see.', next: 'sgB2b' },
+  sgB2b: { speaker: 'narrator', text: 'The crack doesn\'t run from the edge. It runs out from a small white star in the middle, where something hard struck the glass once, square.', next: 'sgB2c' },
+  sgB2c: { text: 'Storms don\'t do that. A hammer does. The tower key\'s hung in the watch room all month. Hab Moran\'s watch room. Cass\'s brother.', next: 'sgB2d' },
+  sgB2d: { text: 'He\'s wanted that lamp turned north since the spring. Broke it so it\'d have to be hung again. Now. The lamp.', next: 'sgB3' },
   sgB3: {
     text: 'Cass wants it turned east, onto the caravan road, so the trains can find the gate in the dark. The watch wants it north, at the reaver country, so they see them coming. It can only face one way. You found the glass. You choose.',
     options: [
-      { text: 'East. Bring the caravans home.', next: 'sgEast' },
-      { text: 'North. Let the watch see what\'s coming.', next: 'sgNorth' },
+      { text: 'East. Bring the caravans home. Say nothing about Hab.', moral: { id: 'gfStruck:east', tr: { loyalty: 1 }, npc: { gf_lark: 5 } }, next: 'sgEast' },
+      { text: 'East. And Cass hears what her brother did.', moral: { id: 'gfStruck:told', tr: { honesty: 2, courage: 1 }, npc: { gf_lark: 5, cass_moran: 10 } }, effect: (g) => g.setFlag('gfStruckHab', 'told'), next: 'sgEast' },
+      { text: 'North. He broke it for a reason. Let the watch see what\'s coming.', moral: { id: 'gfStruck:north', tr: { courage: 1, deception: 1 }, npc: { gf_lark: -5 } }, next: 'sgNorth' },
     ],
   },
   sgEast: {
@@ -64,8 +73,8 @@ const larkNodes: Record<string, DNode> = {
   },
   sgAfter: {
     text: (g) => (g.flag(Q) === 'east'
-      ? 'The Tuesday train came in two hours after dark last week. First time in years. They said they could see the lamp from the cairns.'
-      : 'The watch saw a reaver party out past the north wells three nights ago, by the lamp. They turned round when they saw the gate shut.'),
+      ? (g.flag('gfStruckHab') === 'told' ? 'The Tuesday train came in by the lamp. Cass took the tower key off her brother in front of the whole yard. They eat at separate fires now.' : 'The Tuesday train came in two hours after dark last week. First time in years. Hab Moran watches the lamp every night and says nothing.')
+      : 'The watch saw a reaver party out past the north wells three nights ago, by the lamp. Hab Moran bought me a drink. I didn\'t drink it.'),
   },
 };
 
@@ -78,22 +87,20 @@ const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'Struck Glass', region: 'glassflats', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'glass') return `The storm cracked the lens of Tenwells' tower lamp, which the caravans steer home by. Lark Wade, the glazier, needs three pieces of storm glass from the flats east of the fort to cast a new one. Glassbacks are feeding where the lightning struck. (glass ${found(g)}/3, glassbacks ${backs(g)}/3)`;
+      if (s === 'glass') return `The lens of Tenwells' tower lamp, which the caravans steer home by, is cracked. Lark Wade, the glazier, needs three pieces of storm glass from the flats east of the fort to cast a new one. (${found(g)}/3)`;
       if (s === 'lark') return 'Three pieces of storm glass. Lark Wade is waiting at her bench by the well-house.';
-      return g.flag(Q) === 'east' ? 'Tenwells\' lamp faces east now, onto the caravan road.' : 'Tenwells\' lamp faces north now, toward the reaver country.';
+      return g.flag(Q) === 'east' ? (g.flag('gfStruckHab') === 'told' ? 'Hab Moran of the watch broke the lamp\'s lens to have it turned north. It faces east now, onto the caravan road, and Cass knows what her brother did.' : 'Hab Moran of the watch broke the lamp\'s lens to have it turned north. It faces east now, onto the caravan road. I said nothing.') : 'Hab Moran of the watch broke the lamp\'s lens to have it turned north, and north it faces now, toward the reaver country.';
     },
     objectives: (g, s) => (s === 'glass'
-      ? [...GLASS.map(([id], i) => ({ text: `Dig out the ${['first', 'second', 'third'][i]} piece of storm glass`, marker: id, done: !!g.flag(id) })), { text: `Kill the glassbacks feeding on the struck sand (${backs(g)}/3)`, done: backs(g) >= 3 }]
+      ? GLASS.map(([id], i) => ({ text: `Dig out the ${['first', 'second', 'third'][i]} piece of storm glass`, marker: id, done: !!g.flag(id) }))
       : s === 'lark' ? [{ text: 'Take the storm glass to Lark Wade', marker: 'gf_lark' }] : []),
-    advance: (g, s) => (s === 'glass' && found(g) >= 3 && backs(g) >= 3 ? 'lark' : null),
+    advance: (g, s) => (s === 'glass' && found(g) >= 3 ? 'lark' : null),
     marks: (_g, s): Marks => (!s ? { gf_lark: '!' } : s === 'lark' ? { gf_lark: '?' } : {}),
-    walk: { cast: ['gf_lark'], kill: { glass: [['glassback', 3]] } },
+    walk: { cast: ['gf_lark'] },
   },
 };
 
-const spawns: QuestSpawn[] = [
-  { land: 'morrow', tag: 'sgBack', type: 'glassback', at: [[T.x + 124.5, T.z + 34.5], [T.x + 136.5, T.z + 46.5], [T.x + 126.5, T.z + 48.5]], when: (g) => at(g, Q) === 'glass' },
-];
+const spawns: QuestSpawn[] = [];
 
 const NPCS: NpcDef[] = [
   { id: 'gf_lark', name: 'Lark Wade', title: 'Glazier, Tenwells', land: 'morrow',
@@ -112,6 +119,6 @@ export const STRUCK_GLASS_CONTENT: RegionContent = {
   things: GLASS.map(([id, x, z, text]) => ({
     land: 'morrow' as const, id, x, z, label: 'Dig out the storm glass', radius: 2.6,
     when: (g: GameApi) => at(g, Q) === 'glass' && !g.flag(id),
-    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3 && backs(g) >= 3) g.setStage(Q, 'lark'); },
+    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3) g.setStage(Q, 'lark'); },
   })),
 };

@@ -19,6 +19,11 @@ import { TOWNS } from '../../world/morrow';
 //            black (WORLD_STATES eastwalkburnt) and she pays you anyway, because you came.
 //
 // Glades names are plain and short: Fenn, Pike, Rush, Reddy.
+//
+// Rewritten 2026-12-12 (side quest bar): after the fire Joan says why the reed was cut late. The Assembly's clerk shut
+// the reedbeds until Michaelmas, "pending the move inland" (mwFlood's terraces). She asks you: send Callis the bill
+// for the night ('bill'), or the village cuts its own reed when the reed is ready, and asks nobody ('ours').
+// rwRoofsReed.
 
 const Q = 'rwRoofs';
 const T = TOWNS.reedwater;
@@ -38,21 +43,39 @@ const joanNodes: Record<string, DNode> = {
   },
   jrWait: { text: 'Buckets are at the end of every walk. If a roof catches, don\'t climb it. Throw from the walk and keep throwing. And keep the glims off the ones that haven\'t.' },
   jrWon1: { speaker: 'narrator', text: 'Joan is sitting on the edge of the walk with her boots over the water, black to the elbows, looking at the roofs. All of them are still there.', next: 'jrWon2' },
-  jrWon2: { text: 'Not one. Scorched eaves on the long house and a hole you could put your fist through on mine, and not one roof gone. I\'ve seen glim nights take half a walk.', next: 'jrWon3' },
+  jrWon2: { text: 'Not one. Scorched eaves on the long house and a hole you could put your fist through on mine, and not one roof gone. I\'ve seen glim nights take half a walk.', next: 'jrWhy' },
   jrWon3: {
     text: 'Here. That\'s out of the reed money, and don\'t argue with me. Come back in the spring and I\'ll show you how to lay a roof that doesn\'t catch so quick.',
     options: [{ text: 'Thank you, Joan.', effect: (g) => { g.setFlag(Q, 'saved'); g.addMarks(520); g.setStage(Q, 'done'); } }],
   },
   jrLost1: { speaker: 'narrator', text: 'Three roofs along the east walk are gone to their rafters, black and still smoking. The Rushes are sitting on their bundles on the walk outside the long house, which was theirs.', next: 'jrLost2' },
-  jrLost2: { text: 'Three. The long house and the two by it. Nobody hurt, which is the main thing, and I keep telling myself it\'s the main thing.', next: 'jrLost3' },
+  jrLost2: { text: 'Three. The long house and the two by it. Nobody hurt, which is the main thing, and I keep telling myself it\'s the main thing.', next: 'jrWhy' },
+  jrWhy: { text: 'You\'ll want to know why it was cut late. Everybody\'s too polite to ask. The Assembly\'s clerk shut the reedbeds till Michaelmas.', next: 'jrWhy2' },
+  jrWhy2: { text: '"Pending the move inland." His words. No point roofing a village that\'s moving, he said. We weren\'t moving. We aren\'t. But we waited for his paper.', next: 'jrWhy3' },
+  jrWhy3: {
+    text: 'So. Do I send Callis the bill for tonight? Or next year we cut when the reed\'s ready and ask nobody?',
+    options: [
+      { text: 'Send the bill. Every bucket and every rafter. Make them read it.', moral: { id: 'rwRoofs:bill', tr: { courage: 1, honesty: 1 }, npc: { rw_joan: 10 } }, effect: (g) => g.setFlag('rwRoofsReed', 'bill'), next: 'jrBill' },
+      { text: 'Cut when it\'s ready. It\'s your reed.', moral: { id: 'rwRoofs:ours', tr: { courage: 1 }, npc: { rw_joan: 15 } }, effect: (g) => g.setFlag('rwRoofsReed', 'ours'), next: 'jrOurs' },
+    ],
+  },
+  jrBill: { text: 'The bill, then. Orla will write it. She has the hand for it, and the temper.', next: 'jrEnd' },
+  jrOurs: { text: 'Our reed. Our walk. If the clerk wants it stopped, he can come and stand in the water and stop it.', next: 'jrEnd' },
+  jrEnd: { text: (g) => (result(g) === 'fail' ? 'Either way, I\'ll be cutting all winter for three roofs.' : 'Either way, the walk\'s still standing. That\'s yours as much as mine.'), options: [
+    { text: 'Go on.', cond: (g) => result(g) !== 'fail', next: 'jrWon3' },
+    { text: 'Go on.', cond: (g) => result(g) === 'fail', next: 'jrLost3' },
+  ] },
   jrLost3: {
     text: 'You came, and you stayed till it was done, which is more than most. Take this. I\'ll be cutting reed all winter for those roofs, and I\'ll cut it early.',
     options: [{ text: 'I\'m sorry, Joan.', effect: (g) => { g.setFlag(Q, 'lost'); g.addMarks(360); g.setStage(Q, 'done'); } }],
   },
   jrAfter: {
-    text: (g) => (g.flag(Q) === 'lost'
-      ? 'The Rushes are sleeping in the meeting house till the long house is roofed. I\'ve cut the first of the reed for it. Green, this time. It\'ll smoke for a year and it won\'t burn.'
-      : 'Fist-sized hole in my own roof and I\'ve not mended it yet. I look at it in the mornings. Reminds me.'),
+    text: (g) => {
+      const r = g.flag('rwRoofsReed') === 'bill' ? ' Callis paid half the bill.' : g.flag('rwRoofsReed') === 'ours' ? ' We cut at Lammas. Nobody came.' : '';
+      return (g.flag(Q) === 'lost'
+        ? 'The Rushes sleep in the meeting house till the long house is roofed. I\'ve cut the reed for it. Green, this time.'
+        : 'Fist-sized hole in my own roof, not mended yet. I look at it in the mornings.') + r;
+    },
   },
 };
 

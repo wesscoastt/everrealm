@@ -16,6 +16,10 @@ import { MORROW_OX } from '../../world/morrow';
 // from it, and she'll not be told. Talk her down for Roser's sake; or help her carry what she can't leave, the
 // hearthstone with her mother's initials, down to Roser's house; or ([Brave]) stay out on the slab with her through the
 // night while Pol Vidal and the skyfarmers pin a new bridge. lwKitchen = 'down' | 'hearth' | 'stayed'.
+//
+// Rewritten 2026-12-12 (side quest bar): the turn is why Neus went over today. Roser leased the big slab, hut and
+// all, to the skyfarmers for forty marks a year and didn't tell her; Pol let it slip this morning. Neus isn't cross
+// about the money. She's cross she was let come over for tea in a kitchen that wasn't hers. Roser's after-lines own it.
 
 const KITCHEN = 'lwKitchen';
 const ROSER = { x: 7865.5, y: 45, z: 276.5 };
@@ -41,10 +45,10 @@ const roser: DialogueTree = {
     },
     after: {
       text: (g) => (g.flag(KITCHEN) === 'hearth'
-        ? 'The hearthstone\'s in my kitchen now, by the fire. N.S. and A.S. She sits by it with her tea and tells me I\'ve put it in crooked.'
+        ? 'The hearthstone\'s by my fire now. N.S. and A.S. She knows about the lease. She said nothing, and then said I\'d put the stone in crooked. That\'s her forgiving me.'
         : g.flag(KITCHEN) === 'stayed'
-          ? 'Pol pinned the new bridge by morning. She walks over to her kitchen every day now, and I don\'t mind. Well. I mind less.'
-          : 'She came home. She\'s cross with me. She\'ll get over it. She left the kettle up there, and she\'s asked Pol to fetch it twice.'),
+          ? 'Pol pinned the new bridge by morning. She knows about the lease. She pays the skyfarmers a penny a visit, to be awkward, and they take it.'
+          : 'She came home and let me say it. All of it, the lease, the forty marks. Then she said I should have asked. I should have. She left the kettle up there.'),
     },
   },
 };
@@ -57,12 +61,14 @@ const neus: DialogueTree = {
       options: [{ text: 'Good day.' }],
     },
     n1: { speaker: 'narrator', text: 'A tiny old woman in a black shawl sitting on a stool at the door of the skyfarmers\' hut, with a kettle on a little iron stove behind her and the Sunder falling away past the slab\'s edge. At her feet, a flat stone cut with two sets of initials. She doesn\'t look round.', next: 'n2' },
-    n2: { text: 'Roser sent you. Sit down. There\'s tea. I was born on this floor, and married off it, and I buried my husband from that door, and three springs ago it went up into the sky with my good teapot in it. You don\'t get to tell me where I sit.', next: 'n3' },
+    n2: { text: 'Roser sent you. Sit down. There\'s tea. I was born on this floor, and married off it, and I buried my husband from that door, and three springs ago it went up into the sky with my good teapot in it. You don\'t get to tell me where I sit.', next: 'n2b' },
+    n2b: { text: 'Roser didn\'t tell you why I came today. She doesn\'t know I know. She leased it. My floor. To the skyfarmers, forty marks a year.', next: 'n2c' },
+    n2c: { text: 'Pol let it slip this morning. I\'m not cross about the money. She needs it. I\'m cross she let me come for tea in a kitchen that wasn\'t mine.', next: 'n3' },
     n3: {
       text: 'I know the pins are pulling. I can hear them. I\'m old, not deaf. So. What are you going to say to me?',
       options: [
-        { text: 'Roser\'s sitting on your doorstep waiting for you. Come down, for her.', moral: { id: 'lwKitchen:down', tr: { honesty: 2, loyalty: 1 }, npc: { lw_neus: 5, lw_roser: 15 } }, effect: (g) => { g.setFlag(KITCHEN, 'down'); g.addMarks(70); g.setStage(KITCHEN, 'done'); }, next: 'nD' },
-        { text: 'Then let\'s take the kitchen with us. That hearthstone, for a start.', moral: { id: 'lwKitchen:hearth', tr: { compassion: 2, generosity: 1 }, npc: { lw_neus: 20, lw_roser: 15 } }, effect: (g) => { g.setFlag(KITCHEN, 'hearth'); g.addMarks(70); g.setStage(KITCHEN, 'done'); }, next: 'nH' },
+        { text: 'She was afraid to tell you. She\'s on your doorstep now. Come down and let her say it.', moral: { id: 'lwKitchen:down', tr: { honesty: 2, loyalty: 1 }, npc: { lw_neus: 5, lw_roser: 15 } }, effect: (g) => { g.setFlag(KITCHEN, 'down'); g.addMarks(70); g.setStage(KITCHEN, 'done'); }, next: 'nD' },
+        { text: 'The lease is for the slab, not your mother\'s stone. Let\'s take the hearthstone with us.', moral: { id: 'lwKitchen:hearth', tr: { compassion: 2, generosity: 1 }, npc: { lw_neus: 20, lw_roser: 15 } }, effect: (g) => { g.setFlag(KITCHEN, 'hearth'); g.addMarks(70); g.setStage(KITCHEN, 'done'); }, next: 'nH' },
         { text: 'Then I\'ll sit here with you tonight, and Pol can pin a new bridge by morning.', need: { trait: { courage: [57, 100] } }, moral: { id: 'lwKitchen:stayed', a: 3, tr: { courage: 2, compassion: 1 }, npc: { lw_neus: 25, lw_roser: 10, pol_vidal: 5 } }, effect: (g) => { g.setFlag(KITCHEN, 'stayed'); g.addMarks(70); g.setStage(KITCHEN, 'done'); }, next: 'nS' },
       ],
     },
@@ -78,7 +84,8 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'slab') return 'Neus Soler has gone over to the skyfarmers\' hut on the big slab, which was her kitchen before it rose, and hasn\'t come back. The slab is lifting again and the bridge pins are pulling. Roser, her granddaughter, wants her home.';
       const f = g.flag(KITCHEN);
-      return f === 'hearth' ? 'Neus came down, and her hearthstone with her, to Roser\'s kitchen.' : f === 'stayed' ? 'I sat out the night with Neus on the slab while Pol pinned a new bridge.' : 'Neus came home for Roser\'s sake.';
+      const w = ' Roser had leased the slab to the skyfarmers without telling her.';
+      return (f === 'hearth' ? 'Neus came down, and her hearthstone with her, to Roser\'s kitchen.' : f === 'stayed' ? 'I sat out the night with Neus on the slab while Pol pinned a new bridge.' : 'Neus came home and let Roser say it.') + w;
     },
     objectives: (g, s) => (s === 'slab' ? [
       { text: 'Look at the bridge pins on the near end of the big slab', done: !!g.flag('lwPins'), marker: 'lwPins' },

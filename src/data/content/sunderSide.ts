@@ -19,6 +19,9 @@ import { MORROW_OX, SLABS, TOWNS } from '../../world/morrow';
 // falls' foot: the box is there, his book of how high the slabs stood each year, and a letter to Marta
 // he never sent. 'wolves' -> 'falls' -> 'rosa' -> done. Choice lfDrop = 'rosa' | 'marta' (sent to Callis).
 
+// Rewritten 2026-12-12 (side quest bar): no kills. Josep sends you straight to the anchors ('crawlers' is kept for
+// old saves). The rift wolves stay in the world but nothing asks you to count them ('wolves' is kept for old saves).
+// Pol speaks of the rope in his own after-line (morrowTowns.ts pDone), and Marta Vidal in Callis reads lfDrop.
 const ROPES = 'lfRopes', DROP = 'lfDrop';
 const LW = TOWNS.liftwick, PX = LW.post[0], PZ = LW.post[1];
 const [A, Bs, C, D] = SLABS;
@@ -58,11 +61,11 @@ const josep: DialogueTree = {
       options: [{ text: 'The crawlers chew rope?', next: 'r2' }, { text: 'Good day.' }],
     },
     r2: {
-      text: 'For the tar. There\'s more of them this year, and I\'m one man with one knee. Thin them off the slabs and I\'ll look at the anchors after.',
-      options: [{ text: 'I\'ll thin them out.', effect: (g) => { g.setFlag(ROPES + ':base', killed(g, 'type:slabcrawler')); g.setStage(ROPES, 'crawlers'); } }, { text: 'Not today.' }],
+      text: 'For the tar. But one rope went last week faster than any crawler chews, and I\'m one man with one knee. Look at the three anchors for me?',
+      options: [{ text: 'I\'ll look at the anchors.', effect: (g) => g.setStage(ROPES, 'anchors') }, { text: 'Not today.' }],
     },
     rWait: {
-      text: (g) => (at(g, ROPES) === 'crawlers' ? `Six of them, off the slabs. ${crawlers(g)} so far.` : `Look at the anchors, all three, and tell me how bad. ${anchored(g)} of three.`),
+      text: (g) => `Look at the anchors, all three, and tell me how bad. ${anchored(g)} of three.`,
       options: [{ text: 'Going.' }],
     },
     r6: {
@@ -114,11 +117,11 @@ const rosa: DialogueTree = {
       options: [{ text: 'I\'ll look.', next: 'd3' }, { text: 'Not now.' }],
     },
     d3: {
-      text: 'Clear the wolves first. They come at anyone near their den. Four of them, Pol says, though Pol says a lot of things.',
-      options: [{ text: 'Four wolves, then the falls.', effect: (g) => { g.setFlag(DROP + ':base', killed(g, 'type:riftwolf')); g.setStage(DROP, 'wolves'); } }],
+      text: 'Mind the wolves. They come at anyone near their den. Go quiet, by the spray side, and they may not hear you over the falls.',
+      options: [{ text: 'The falls, then.', effect: (g) => g.setStage(DROP, 'falls') }],
     },
     dWait: {
-      text: (g) => (at(g, DROP) === 'wolves' ? `The wolves first. ${wolves(g)} of four.` : 'The foot of the falls, off the fourth slab. Look in the pool and under the stones.'),
+      text: 'The foot of the falls, off the fourth slab. Look in the pool and under the stones. Quiet, by the spray side.',
       options: [{ text: 'Going.' }],
     },
     d6: {
@@ -157,32 +160,28 @@ const quests: Record<string, QuestDef> = {
   [ROPES]: {
     id: ROPES, name: 'Frayed Ropes', region: 'sunder', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'crawlers') return `The slab-crawlers chew Liftwick's bridge ropes for the tar. Josep Font, the bridge-keeper, wants six of them gone from the slabs. (${crawlers(g)}/6)`;
-      if (s === 'anchors') return `Josep wants all three bridge anchors looked at. (${anchored(g)}/3)`;
+      if (s === 'anchors' || s === 'crawlers') return `The slab-crawlers chew Liftwick's bridge ropes for the tar, but one went faster than they chew. Josep Font, the bridge-keeper, wants all three anchors looked at. (${anchored(g)}/3)`;
       if (s === 'josep') return 'Two anchors chewed. The third was cut with a knife, and a horn button was wedged in the post. Josep should see it.';
       return g.flag(ROPES) === 'assembly' ? 'Pol Vidal cut the rope to force the Assembly\'s hand. The lift clerk heard it; Pol was fined, and the stone bridge is building.' : 'Pol Vidal cut the rope. Josep spliced it and walked him home, and nobody else heard.';
     },
-    objectives: (g, s) => (s === 'crawlers' ? [{ text: `Thin the slab-crawlers (${crawlers(g)}/6)` }]
-      : s === 'anchors' ? ANCHORS.map(([id], i) => ({ text: ['The rim anchor', 'The first slab\'s anchor', 'The second slab\'s anchor'][i], done: !!g.flag(id), marker: id }))
+    objectives: (g, s) => (s === 'anchors' || s === 'crawlers' ? ANCHORS.map(([id], i) => ({ text: ['The rim anchor', 'The first slab\'s anchor', 'The second slab\'s anchor'][i], done: !!g.flag(id), marker: id }))
       : s === 'josep' ? [{ text: 'Show Josep Font the button', marker: 'josep_font' }] : []),
-    advance: (g, s) => (s === 'crawlers' && crawlers(g) >= 6 ? 'anchors' : null),
+    advance: (_g, s) => (s === 'crawlers' ? 'anchors' : null),
     marks: (_g, s): Marks => (s === 'josep' ? { josep_font: '?' } : !s ? { josep_font: '!' } : {}),
-    walk: { cast: ['josep_font'], kill: { crawlers: [['slabcrawler', 6]] } },
+    walk: { cast: ['josep_font'] },
   },
   [DROP]: {
     id: DROP, name: 'What the Rift Keeps', region: 'sunder', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'wolves') return `Rosa Vidal's father went off the old bridge with his tally box eleven years ago. What falls from the slabs washes up at the foot of the falls, where the rift wolves den. Four of them first. (${wolves(g)}/4)`;
-      if (s === 'falls') return 'The wolves are thinned. Look at the foot of the falls off the fourth slab.';
+      if (s === 'falls' || s === 'wolves') return 'Rosa Vidal\'s father went off the old bridge with his tally box eleven years ago. What falls from the slabs washes up at the foot of the falls, where the rift wolves den. Go quiet.';
       if (s === 'rosa') return 'Joan Vidal\'s tally box, under the stones at the falls\' foot. Rosa should have it.';
       return g.flag(DROP) === 'marta' ? 'The box went to Rosa, and the sealed letter to her mother in Callis. Marta is coming up in spring.' : 'Rosa read her father\'s last letter. He was going to leave the slabs that spring.';
     },
-    objectives: (g, s) => (s === 'wolves' ? [{ text: `Thin the rift wolves (${wolves(g)}/4)` }]
-      : s === 'falls' ? [{ text: 'Search the foot of the falls', marker: 'lfFalls' }]
+    objectives: (_g, s) => (s === 'falls' || s === 'wolves' ? [{ text: 'Search the foot of the falls', marker: 'lfFalls' }]
       : s === 'rosa' ? [{ text: 'Bring Rosa her father\'s box', marker: 'rosa_vidal' }] : []),
-    advance: (g, s) => (s === 'wolves' && wolves(g) >= 4 ? 'falls' : null),
+    advance: (_g, s) => (s === 'wolves' ? 'falls' : null),
     marks: (_g, s): Marks => (s === 'rosa' ? { rosa_vidal: '?' } : !s ? { rosa_vidal: '!' } : {}),
-    walk: { cast: ['rosa_vidal'], kill: { wolves: [['riftwolf', 4]] } },
+    walk: { cast: ['rosa_vidal'] },
   },
 };
 

@@ -179,7 +179,13 @@ const marta: DialogueTree = {
   nodes: {
     m0: {
       text: (g) => (at(g, CAL) === 'done' ? 'Two fingers in a summer. I measure every morning now, and every morning I hope I\'ve read it wrong.' : 'Marta Vidal, Warden of the Towers. If you\'re lost, the plaza\'s south. Everyone\'s lost here the first day.'),
-      options: [{ text: 'The griffins in the eyrie?', next: 'mEyrie' }, { text: 'How is your boy?', cond: (g) => at(g, LET) === 'done', next: 'mLetter3' }, { text: 'Bye.' }],
+      options: [{ text: 'The griffins in the eyrie?', next: 'mEyrie' }, { text: 'How is your boy?', cond: (g) => at(g, LET) === 'done', next: 'mLetter3' }, { text: 'Rosa found Joan\'s box.', cond: (g) => at(g, 'lfDrop') === 'done', next: 'mJoan' }, { text: 'Bye.' }],
+    },
+    mJoan: {
+      text: (g) => (g.flag('lfDrop') === 'marta'
+        ? 'His letter came sealed. He was coming down to me that spring. Eleven years I thought he chose the slabs. I\'m going up in the spring.'
+        : 'Rosa wrote. She read his letter, and she won\'t tell me what was in it, only that I\'d have liked it. That girl. She keeps things like her father did.'),
+      options: [{ text: 'Bye.' }],
     },
     mEyrie: { text: 'The Old Tower\'s eyrie. I measure them too. I sell one now and then, to someone the coast thinks well of. Very well of.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('marta_vidal') }, { text: 'Bye.' }] },
     m1: { text: 'Marta Vidal. I keep the towers standing. This year that means keeping them sitting down.', next: 'm2' },

@@ -20,6 +20,10 @@ import { MORROW_OX, SLABS } from '../../world/morrow';
 //              'rim'   bring the flock down to the rim pastures for good: thinner grass, and nobody goes over the edge.
 //
 // Liftwick names are of the old Assembly coast: Puig, Font, Vidal.
+//
+// Rewritten 2026-12-12 (side quest bar): no crawler kill. Josep Font closed the first slab when it began to drift and
+// hung a chain across the bridge. The chain is unhooked at the slab end: Marta crosses at dawn and hooks it again at
+// dusk, because the rim grass is Font grass and Josep charges for it. The slab-or-rim choice is between her and Josep.
 
 const Q = 'lfFlock';
 const A = SLABS[0];
@@ -28,7 +32,7 @@ const MARTA = { x: MORROW_OX + 1462.5, z: 288.5 };
 const GOATS: [string, number, number, string][] = [
   ['lfGoat1', A[0] - A[2] + 3.5, A[1] + 3.5, 'A brown nanny with a split ear, chewing, watching you with her yellow eyes. Round her neck, on a strap, a bell with PUIG scratched on it. She lets you take the strap.'],
   ['lfGoat2', A[0] + A[2] - 8.5, A[1] - 4.5, 'A white kid up on a rock, shouting at the crawlers as if it might see them off by itself. You lift it down and tuck it under your arm. It complains the whole time.'],
-  ['lfGoat3', A[0] + A[2] - 4.5, A[1] - 3.5, 'The old billy, Pere, lying in the grass with his legs folded under him, not interested. He gets up when you rattle the bell, slowly, to show he chose to.'],
+  ['lfGoat3', A[0] + A[2] - 4.5, A[1] - 3.5, 'Old Pere, the billy, lying by the slab end of the bridge. The chain Josep hung across it is unhooked on this side, and the hook is shiny with use.'],
 ];
 const found = (g: GameApi) => GOATS.filter(([id]) => g.flag(id)).length;
 const crawlers = (g: GameApi) => Math.min(3, killed(g, 'type:slabcrawler') - Number(g.flag(Q + ':base') ?? 0));
@@ -44,26 +48,28 @@ const martaNodes: Record<string, DNode> = {
       { text: 'Not now.' },
     ],
   },
-  mfWait: { text: (g) => `Three of them out there: the nanny with the split ear, a white kid, and old Pere. ${found(g)} found, and crawlers seen off: ${crawlers(g)} of three.` },
-  mfB1: { speaker: 'narrator', text: 'The three goats come over the bridge one at a time, the kid last, bleating, and Marta counts them through twice to be sure.', next: 'mfB2' },
+  mfWait: { text: (g) => `Three of them out there: the nanny with the split ear, a white kid, and old Pere. ${found(g)} found.` },
+  mfB1: { speaker: 'narrator', text: 'The three goats come over the bridge one at a time, the kid last, bleating, and Marta counts them through twice to be sure.', next: 'mfB1b' },
+  mfB1b: { text: 'You came back over the chain. It was unhooked on the slab side, wasn\'t it. I unhook it at dawn and hook it again at dusk.', next: 'mfB1c' },
+  mfB1c: { text: 'Josep closed the slab when it started drifting. The rim grass is Font grass, and he charges by the head. I can\'t pay it and I won\'t.', next: 'mfB2' },
   mfB2: {
-    text: 'All of them. Thank you. Now I have to decide. Josep says he\'ll hang a gate on the bridge, and I keep them on the slabs and take the risk. Or I bring the whole flock down to the rim for good. What would you do?',
+    text: 'So. I go on crossing his chain, and one day the slab goes with my goats on it. Or I pay Josep for the rim and the flock eats thin. What would you do?',
     options: [
       { text: 'Keep them on the slabs. That milk is worth the risk.', next: 'mfSlab' },
       { text: 'Bring them down to the rim. The slab could go any day.', next: 'mfRim' },
     ],
   },
   mfSlab: {
-    text: 'The slabs. My grandmother grazed them, and hers. Josep will have his gate up by Sunday, and I\'ll watch the drift. Here. And this, from the morning\'s milking.',
+    text: 'The slabs. My grandmother grazed them, and hers, and no Font ever charged her for it. I\'ll watch the drift. Here. And this, from the morning\'s milking.',
     options: [{ text: 'Watch the drift.', effect: (g) => { g.setFlag(Q, 'slab'); g.addMarks(440); g.give('skyfarm_cheese', 3); g.setStage(Q, 'done'); } }],
   },
   mfRim: {
-    text: 'The rim. The milk won\'t be the same. But I\'ll have the goats to milk. Here. And this, from the morning\'s milking, off the slab, the last of it.',
+    text: 'The rim, and Josep\'s price. The milk won\'t be the same. But I\'ll have the goats to milk. Here. And this, off the slab, the last of it.',
     options: [{ text: 'They\'ll be safe.', effect: (g) => { g.setFlag(Q, 'rim'); g.addMarks(440); g.give('skyfarm_cheese', 3); g.setStage(Q, 'done'); } }],
   },
   mfAfter: {
     text: (g) => (g.flag(Q) === 'slab'
-      ? 'Josep\'s gate is up and the slab has stopped drifting, for now. The kid tried to eat the gate. I don\'t blame him.'
+      ? 'Still on the slab, still unhooking his chain. Josep has started leaving it unhooked for me. Neither of us has said a word about it.'
       : 'They\'re on the rim, grumbling. The milk is thinner. Last night the first slab dropped a full yard. Nobody was on it.'),
   },
 };
@@ -77,16 +83,16 @@ const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'The Slab Flock', region: 'sunder', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'goats') return `Marta Puig's goats graze the first hanging slab off Liftwick's rim. The slab is drifting since the Winding House chains were cut, crawlers have come up its underside, and three goats won't cross back. (goats ${found(g)}/3, crawlers ${crawlers(g)}/3)`;
-      if (s === 'marta') return 'All three goats are coming in. Marta Puig is at the bridge head.';
-      return g.flag(Q) === 'slab' ? 'Marta Puig keeps her flock on the slabs, behind a gate Josep Font hung on the bridge.' : 'Marta Puig brought her flock down to the rim pastures for good.';
+      if (s === 'goats') return `Marta Puig's goats graze the first hanging slab off Liftwick's rim. The slab is drifting since the Winding House chains were cut, and three goats won't cross back. Marta won't go out for them. (${found(g)}/3)`;
+      if (s === 'marta') return 'All three goats are coming in. Josep Font\'s chain across the bridge was unhooked from the slab side. Marta Puig is at the bridge head.';
+      return g.flag(Q) === 'slab' ? 'Marta Puig has been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She keeps her flock on the slabs.' : 'Marta Puig had been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She brought her flock down to the rim, and pays.';
     },
     objectives: (g, s) => (s === 'goats'
-      ? [...GOATS.map(([id], i) => ({ text: ['Find the nanny with the split ear', 'Find the white kid', 'Find old Pere, the billy'][i], marker: id, done: !!g.flag(id) })), { text: `Kill slab-crawlers on the first slab (${crawlers(g)}/3)`, done: crawlers(g) >= 3 }]
+      ? GOATS.map(([id], i) => ({ text: ['Find the nanny with the split ear', 'Find the white kid', 'Find old Pere, the billy'][i], marker: id, done: !!g.flag(id) }))
       : s === 'marta' ? [{ text: 'Go back to Marta Puig at the bridge head', marker: 'lf_marta' }] : []),
-    advance: (g, s) => (s === 'goats' && found(g) >= 3 && crawlers(g) >= 3 ? 'marta' : null),
+    advance: (g, s) => (s === 'goats' && found(g) >= 3 ? 'marta' : null),
     marks: (_g, s): Marks => (!s ? { lf_marta: '!' } : s === 'marta' ? { lf_marta: '?' } : {}),
-    walk: { cast: ['lf_marta'], kill: { goats: [['slabcrawler', 3]] } },
+    walk: { cast: ['lf_marta'] },
   },
 };
 
@@ -107,6 +113,6 @@ export const SLAB_FLOCK_CONTENT: RegionContent = {
   things: GOATS.map(([id, x, z, text], i) => ({
     land: 'morrow' as const, id, x, z, label: ['Take the nanny\'s bell strap', 'Lift the kid back from the edge', 'Rattle the bell at Pere'][i], radius: 2.6,
     when: (g: GameApi) => at(g, Q) === 'goats' && !g.flag(id),
-    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3 && crawlers(g) >= 3) g.setStage(Q, 'marta'); },
+    use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (found(g) >= 3) g.setStage(Q, 'marta'); },
   })),
 };

@@ -28,13 +28,22 @@ import type { RegionContent } from './types';
 // = 'stilts' (Reedwater raises its stilts a block, its own way) | 'masons' (the Assembly sends masons,
 // and a levy with them).
 
+// Rewritten 2026-12-12 (side quest bar):
+//   mwNights: Ivo never paints the widow Fenn's post. Her husband Aled fell from the east tree lighting lamps, with
+//     Ivo on the ladder below. She tells you at her post. Take the brush, or give it back and tell him to paint hers
+//     himself next year (mwNightsBrush = 'took' | 'back'). If you know about his eyes (woldLampsEyes), he says so.
+//   mwSalt: the reavers' tally at their wells reads "six sacks rock salt, E. Wade, midsummer". Ennis salted his own
+//     well to sell water by the skin. Cass asks: the yard hears it ('named'), or Ennis pays for the new well
+//     ('paid'). mwSaltEnnis.
+//   mwFlood: the back of the oldest stone shows Reedwater went inland once and came back. Orla's grandmother kept
+//     it from Callis. Show the front ('stilts') or both sides ('masons').
 const MX = 6400;
 const NIGHTS = 'mwNights', SALT = 'mwSalt', FLOOD = 'mwFlood';
 /** Reedwater's flood-stones out in the sawgrass round the stilts, the oldest farthest out. */
 const STONES: [string, number, number, string][] = [
   ['mwStone1', MX + 1222.5, 2512.5, 'Cut deep and worn soft: a wavy line, and beside it a bundle of reeds. The line is at your knee.'],
   ['mwStone2', MX + 1292.5, 2582.5, 'A wavy line at your waist, and four strokes beside it. Four years, or four days. Nobody wrote which.'],
-  ['mwStone3', MX + 1250.5, 2590.5, 'The oldest. The wavy line is a hand above your head, and under it, small, a stilt house in five lines. Still standing.'],
+  ['mwStone3', MX + 1250.5, 2590.5, 'The oldest. The wavy line is a hand above your head, and under it a stilt house in five lines. On the back, newer cuts: a house on a hill, an arrow, and the stilt house again.'],
 ];
 /** Branchley's old road (sites buildBranchley: the street along x at the town's middle), three doorposts along it. */
 const POSTS: [string, number, number][] = [['mwPostA', MX + 715.5, 1633.5], ['mwPostB', MX + 742.5, 1633.5], ['mwPostC', MX + 758.5, 1626.5]];
@@ -55,7 +64,7 @@ const ivoNodes: Record<string, DNode> = {
     options: [{ text: 'Go on.', next: 'ln2' }, { text: 'Another time.' }],
   },
   ln2: {
-    text: 'My hands shake on the brush. I did the trees, but I can\'t do the doorposts. Three are left: Mags\'s, the Briar end, and the widow Fenn\'s.',
+    text: (g) => (g.flag('woldLampsEyes') ? 'You know about my eyes. I did the trees by feel. I can\'t do the doorposts. Three are left: Mags\'s, the Briar end, and the widow Fenn\'s.' : 'My hands shake on the brush. I did the trees, but I can\'t do the doorposts. Three are left: Mags\'s, the Briar end, and the widow Fenn\'s.'),
     options: [{ text: 'I\'ll paint them.', effect: (g) => g.setStage(NIGHTS, 'paint') }, { text: 'Not tonight.' }],
   },
   lnWait: { text: 'The three posts on the old road. Mags\'s, the Briar end, and the widow Fenn\'s.', options: [{ text: 'Going.' }] },
@@ -65,9 +74,15 @@ const ivoNodes: Record<string, DNode> = {
   },
   ln6: {
     text: 'No. Take the brush. Next year, if you\'re passing. Somebody has to, and you\'ve the hand for it.',
-    options: [{ text: 'I\'ll come back.', effect: (g) => { g.give('ivos_brush'); g.addMarks(150); g.setStage(NIGHTS, 'done'); } }],
+    options: [
+      { text: 'I\'ll come back.', moral: { id: 'mwNights:took', tr: { loyalty: 1 }, npc: { ivo_larch: 10 } }, effect: (g) => { g.give('ivos_brush'); g.addMarks(150); g.setFlag('mwNightsBrush', 'took'); g.setStage(NIGHTS, 'done'); }, next: 'ln7' },
+      { text: 'The widow Fenn told me about Aled. You paint her post next year. Yourself.', moral: { id: 'mwNights:back', tr: { courage: 1, compassion: 1 }, npc: { ivo_larch: 5 } }, effect: (g) => { g.addMarks(150); g.setFlag('mwNightsBrush', 'back'); g.setStage(NIGHTS, 'done'); }, next: 'ln8' },
+    ],
   },
-  lnAfter: { text: 'The road\'s still glowing. Widow Fenn says she came home by it every night this week, and she never goes out.', options: [{ text: 'Good.' }] },
+  ln7: { text: 'Good. It still glows a little. Don\'t let anybody tell you that\'s the dust. It\'s the forty years.' },
+  ln8: { text: 'She told you. Twenty years she hasn\'t said his name to me. I was on the ladder. I had the lamp. He reached for it.', next: 'ln9' },
+  ln9: { text: 'Mine, next year. Hers. All right. If my eyes hold. Somebody can stand by and tell me where the post is.' },
+  lnAfter: { text: (g) => (g.flag('mwNightsBrush') === 'back' ? 'The widow Fenn brought me soup. She didn\'t say anything. She left the bowl on my step. I\'ve not washed it.' : 'The road\'s still glowing. Widow Fenn says she came home by it every night this week, and she never goes out.'), options: [{ text: 'Good.' }] },
 };
 
 
@@ -87,7 +102,7 @@ const ennisNodes: Record<string, DNode> = {
   },
   swWait: { text: 'Taste the fourth well. Then the gully outside the east wall.', options: [{ text: 'Going.' }] },
   swAfter: {
-    text: (g) => (g.flag('mwSalt') === 'ride' ? 'The reavers\' wells are rubble, and the caravans water here again. The fourth well\'s still salt. We\'ll sink another.' : 'New well\'s sweet. Deeper than the old one. The reavers are still waiting for the caravans, and they\'re not coming.'),
+    text: (g) => (g.flag('mwSaltEnnis') === 'named' ? 'They read it out in the yard. Nobody buys my water now. I\'m selling rope. You can\'t drink rope.' : g.flag('mwSaltEnnis') === 'paid' ? 'The new well\'s sweet. I paid for it. Every mark. Don\'t look at me like that. I know.' : 'New well\'s sweet. Deeper than the old one. The reavers are still waiting for the caravans, and they\'re not coming.'),
     options: [{ text: 'Good.' }],
   },
 };
@@ -113,10 +128,14 @@ const cassNodes: Record<string, DNode> = {
     options: [{ text: 'Good luck with the digging.', effect: (g) => { g.take('reaver_sack'); g.addMarks(150); g.setFlag('mwSalt', 'quiet'); g.setStage(SALT, 'done'); } }],
   },
   csWait: { text: (g) => `Their wells, a day north. ${Math.min(3, killed(g, 'mwReavers'))} of three.`, options: [{ text: 'What have you got?', effect: (g) => g.openShop('cass_moran'), cond: (g) => at(g, 'tenReavers') === 'done' }, { text: 'Going.' }] },
-  csBack: {
-    text: 'We filled their wells in with their own salt. The caravans water here again. Here: the company\'s thanks, and mine.',
-    options: [{ text: 'Safe roads, Cass.', effect: (g) => { g.addMarks(260); g.setStage(SALT, 'done'); } }],
-  },
+  csBack: { speaker: 'narrator', text: 'You give Cass the reavers\' tally board from the well-head. She reads the last line aloud: "Six sacks rock salt. E. Wade. Midsummer."', next: 'csBack2' },
+  csBack2: { text: 'Ennis. Ennis sells water by the skin. One salt well, and every train buys twice as many. He sent you to the east gate himself.', next: 'csBack3' },
+  csBack3: { text: 'We filled their wells in. That part\'s done. What about him?', options: [
+    { text: 'Read the tally out in the yard. Let the fort judge him.', moral: { id: 'mwSalt:named', tr: { honesty: 2, courage: 1 }, npc: { cass_moran: 10, ennis_wade: -30 } }, effect: (g) => { g.addMarks(260); g.setFlag('mwSaltEnnis', 'named'); g.setStage(SALT, 'done'); }, next: 'csNamed' },
+    { text: 'He pays for the new well. Every mark. And he knows we know.', moral: { id: 'mwSalt:paid', tr: { compassion: 1, deception: 1 }, npc: { cass_moran: 5, ennis_wade: -5 } }, effect: (g) => { g.addMarks(260); g.setFlag('mwSaltEnnis', 'paid'); g.setStage(SALT, 'done'); }, next: 'csPaid' },
+  ] },
+  csNamed: { text: 'The yard can have him. Three hundred years of wells and he spoiled one for skins. Here: the company\'s thanks, and mine.' },
+  csPaid: { text: 'A new well on his coin, and he keeps his stall. Some would call that soft. I call it a deeper well. Here: the company\'s thanks.' },
 };
 
 // ---------------------------------------------------------------- Flood Marks
@@ -136,13 +155,16 @@ const orlaNodes: Record<string, DNode> = {
   fmWait: { text: 'Three stones, out in the sawgrass round the walks. The oldest is farthest out.', options: [{ text: 'Going.' }] },
   fm4: {
     text: 'A hand above your head, and a stilt house drawn under it, standing. Two hundred years, maybe more.',
-    options: [{ text: 'They stayed.', next: 'fm5' }],
+    options: [{ text: 'They stayed. Then they went inland. Then they came back. It\'s on the back.', next: 'fm4b' }],
   },
+  fm4b: { text: 'You turned it over. Nobody turns it over. My grandmother showed me the back when I was ten and told me never to tell a Callis man.', next: 'fm4c' },
+  fm4c: { text: 'They went up onto the high ground once, after a flood like this. The wells were bitter, the children sickened, and they walked back down and built again.', next: 'fm4d' },
+  fm4d: { text: 'If Callis sees that, they\'ll only read the first half. "You moved before. You can again."', next: 'fm5' },
   fm5: {
-    text: 'They stayed. So what do I tell Callis?',
+    text: 'So what do I tell Callis?',
     options: [
-      { text: 'Tell them no. Raise the stilts a block, Reedwater\'s own way.', next: 'fmStilts' },
-      { text: 'Show them the stone, and ask for masons to raise the stilts.', next: 'fmMasons' },
+      { text: 'Show them the front. Raise the stilts a block, Reedwater\'s own way.', moral: { id: 'mwFlood:stilts', tr: { loyalty: 1, deception: 1 }, npc: { orla_pike: 10 } }, next: 'fmStilts' },
+      { text: 'Show them both sides. The back is the argument: they tried, and it failed.', moral: { id: 'mwFlood:masons', tr: { honesty: 2, courage: 1 }, npc: { orla_pike: 5 } }, next: 'fmMasons' },
     ],
   },
   fmStilts: {
@@ -150,11 +172,11 @@ const orlaNodes: Record<string, DNode> = {
     options: [{ text: 'Good luck with the larch.', effect: (g) => { g.addMarks(140); g.give('reed_beer', 2); g.setFlag('mwFlood', 'stilts'); g.setStage(FLOOD, 'done'); } }],
   },
   fmMasons: {
-    text: 'Masons, then, and a levy behind them. The Assembly never sends anything for nothing. But the walks will be stone at the foot. Here. For the walk.',
+    text: 'Both sides. My grandmother will turn over in the mud. If they read it right, they\'ll send masons, and a levy behind them. Here. For the walk.',
     options: [{ text: 'It\'s a fair trade.', effect: (g) => { g.addMarks(140); g.setFlag('mwFlood', 'masons'); g.setStage(FLOOD, 'done'); } }],
   },
   fmAfter: {
-    text: (g) => (g.flag('mwFlood') === 'stilts' ? 'Half the houses are up a block already. Tam\'s cut more larch than anyone, and won\'t stop telling us.' : 'The masons came with the levy-man a day behind. The walks have stone feet now. We\'ll see what it costs.'),
+    text: (g) => (g.flag('mwFlood') === 'stilts' ? 'Half the houses are up a block already. Tam\'s cut more larch than anyone. The back of the stone stays in the mud, where it belongs.' : 'They read it right. The masons came with the levy-man a day behind. A Callis clerk copied the back of the stone into a book. It feels like being undressed.'),
     options: [{ text: 'Good.' }],
   },
 };
@@ -164,8 +186,8 @@ const quests: Record<string, QuestDef> = {
     id: FLOOD, name: 'Flood Marks', region: 'glades', depth: 'quest',
     notes: (g, s) => {
       if (s === 'stones') return 'This spring\'s flood rose past every mark on Reedwater\'s meeting post, and the Assembly wants the village moved inland. Orla Pike wants the old flood-stones in the sawgrass read: if one stands higher, they\'ve been here before and stayed.';
-      if (s === 'orla') return 'The oldest flood-stone has the water a hand above my head, and a stilt house drawn under it, still standing. Orla should hear it.';
-      return g.flag('mwFlood') === 'stilts' ? 'Reedwater stayed, and raised its stilts a block its own way.' : 'Reedwater stayed. The Assembly sent masons to put stone feet under the walks, and a levy with them.';
+      if (s === 'orla') return 'The oldest flood-stone has the water a hand above my head and a stilt house under it. On the back: a house on a hill, an arrow, and the stilt house again. Orla should hear it.';
+      return g.flag('mwFlood') === 'stilts' ? 'Reedwater once went inland and came back; Orla\'s grandmother kept it from Callis, and so did we. Reedwater raised its stilts a block its own way.' : 'Reedwater once went inland and came back. We showed Callis both sides of the stone, and the Assembly sent masons to put stone feet under the walks, and a levy with them.';
     },
     objectives: (g, s) => (s === 'stones' ? STONES.map(([id], i) => ({ text: ['Read the flood-stone south-west of the walks', 'Read the flood-stone south-east of the walks', 'Read the oldest flood-stone, farthest out'][i], marker: id, done: !!g.flag(id) }))
       : s === 'orla' ? [{ text: 'Go back to Orla Pike', marker: 'orla_pike' }] : []),
@@ -177,7 +199,7 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'paint') return 'The moth dust I brought Ivo Larch is ground and ready, but his hands shake on the brush. He asked me to paint the three doorposts left on the old road.';
       if (s === 'brush') return 'The old road glows. Ivo will want to see it.';
-      return 'Ivo gave me his brush. Next year, if I\'m passing.';
+      return g.flag('mwNightsBrush') === 'back' ? 'The widow Fenn\'s husband Aled fell from the east tree lighting lamps, with Ivo on the ladder below. I gave Ivo his brush back, and told him to paint her post himself next year.' : 'Ivo gave me his brush. Next year, if I\'m passing.';
     },
     objectives: (g, s) => {
       if (s === 'brush') return [{ text: 'Go back to Ivo Larch', marker: 'ivo_larch' }];
@@ -193,7 +215,9 @@ const quests: Record<string, QuestDef> = {
       if (s === 'well') return 'One of Tenwells\' ten wells went salt overnight. Ennis Wade wants me to taste it, then look in the gully outside the east wall.';
       if (s === 'cass') return 'Rock salt in the well, in lumps, and empty sacks outside the east wall stamped with a white hand: the salt reavers. Cass Moran runs the caravans.';
       if (s === 'reavers') return `The reavers salted the well to send the caravans round by their own, a day north, at a mark a skin. Cass will follow me out and fill their wells in. (${Math.min(3, killed(g, 'mwReavers'))}/3)`;
-      if (s === 'cassBack') return 'The reavers at their wells are broken. Cass and the guards will be filling them in.';
+      if (s === 'cassBack') return 'The reavers at their wells are broken, and their tally board says who bought the salt. Cass should see it.';
+      if (g.flag('mwSaltEnnis') === 'named') return 'Ennis Wade bought the salt from the reavers and salted his own well, to sell water by the skin. Cass read the tally out in the yard.';
+      if (g.flag('mwSaltEnnis') === 'paid') return 'Ennis Wade bought the salt from the reavers and salted his own well, to sell water by the skin. He paid for the new well, and keeps his stall.';
       return g.flag('mwSalt') === 'ride' ? 'We broke the reavers at their wells and filled them in with their own salt. The caravans water at Tenwells again.' : 'Ennis sank a new well, deeper, and nobody told the reavers it worked.';
     },
     objectives: (g, s) => {
@@ -235,7 +259,7 @@ export const MORROW_SIDE_CONTENT: RegionContent = {
     })),
     post(POSTS[0], 'Grey dust on grey wood. It doesn\'t look like much until you step back into the shade, and it\'s faintly gold.'),
     post(POSTS[1], 'The post at the Briar end, where the old road leaves the town. You give it two coats. It\'s the one people see first.'),
-    post(POSTS[2], 'The widow Fenn\'s post. A curtain moves in the window while you work, and then stays open.'),
+    post(POSTS[2], 'The widow Fenn\'s post. The door opens while you work. "He never paints mine himself. Not since Aled fell from the east tree, with Ivo on the ladder under him."'),
     {
       id: 'mwWell', x: WELL[0], z: WELL[1], label: 'Taste the fourth well', radius: 2.6,
       when: (g: GameApi) => at(g, SALT) === 'well' && !g.flag('mwTasted'),
