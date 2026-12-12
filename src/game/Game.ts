@@ -1062,6 +1062,9 @@ export class Game implements GameApi {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = createRenderer(canvas);
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The world's meshes keep no copy in the page once on the GPU (ChunkManager), so a context the GPU gives back
+    // can't be refilled from them: save and reload instead, as a context that never comes back does (watchGraphics)
+    canvas.addEventListener('webglcontextrestored', () => { if (this.mode === 'play') this.persist(); location.reload(); });
     this.picture = new PostFX(this.renderer, this.scene, this.camera);
     this.input = new Input(canvas);
     this.pad = new Gamepad(this.input, {

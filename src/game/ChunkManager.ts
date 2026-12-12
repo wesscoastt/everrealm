@@ -5,6 +5,17 @@ import { PAD } from '../world/meshCore';
 import { buildVegMesh } from '../world/Vegetation';
 import { CHUNK, chunkInWorld, chunkKey, keyChunk, MINY, SPAN, SY, VoxelWorld } from '../world/VoxelWorld';
 
+/**
+ * Once a chunk's mesh is on the GPU the page's copy of it is never read again (walking, mining and aiming all go
+ * by the voxels), yet it was kept: a second copy of every mesh, some 250 MB at the default view and over 600 MB at
+ * the furthest, enough to run an 8 GB laptop's browser out of memory. Each array is let go once it's uploaded.
+ */
+function freeOnUpload(g: THREE.BufferGeometry): void {
+  const free = function (this: THREE.BufferAttribute) { (this as unknown as { array: null }).array = null; };
+  for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).onUpload(free);
+  g.index?.onUpload(free);
+}
+
 // Streams the continent around the player: generation and meshing run in workers, chunks
 // beyond the view distance are dropped, and the authored Hollindale chunks are copied from
 // their grid instead of generated.
@@ -195,9 +206,11 @@ export class ChunkManager {
     // Grass only matters close up
     for (const e of this.entries.values()) if (e.veg) e.veg.visible = Math.hypot(e.cx - pcx, e.cz - pcz) < 3.3;
 
-    // Drop chunks well outside the view
+    // Drop chunks well outside the view: a ring one chunk past what's generated (R + 1.5), so stepping back and
+    // forth over a chunk's edge doesn't load it again, and round as the view is (the old square kept its corners,
+    // a third as many chunks again, voxels and meshes both)
     for (const [key, e] of this.entries) {
-      if (Math.max(Math.abs(e.cx - pcx), Math.abs(e.cz - pcz)) > R + 3) this.unload(key, e);
+      if (Math.hypot(e.cx - pcx, e.cz - pcz) > R + 2.5) this.unload(key, e);
     }
   }
 
@@ -305,6 +318,7 @@ export class ChunkManager {
       g.setAttribute('aMeta', new THREE.BufferAttribute(a.meta, 2));
       g.setIndex(new THREE.BufferAttribute(a.idx, 1));
       g.computeBoundingSphere();
+      freeOnUpload(g);
       const m = new THREE.Mesh(g, this.solidMat);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -320,6 +334,7 @@ export class ChunkManager {
       g.setAttribute('aWater', new THREE.BufferAttribute(a.wExtra, 3));
       g.setIndex(new THREE.BufferAttribute(a.wIdx, 1));
       g.computeBoundingSphere();
+      freeOnUpload(g);
       const w = new THREE.Mesh(g, this.waterMat);
       w.renderOrder = 2;
       w.position.y = MINY;
