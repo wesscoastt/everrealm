@@ -25,6 +25,9 @@ import type { RegionContent } from './types';
 // picked over by night with a bucket, and Pryce has sold the slag to a glassworks in Ansbury. Her kiln
 // is cold. Fill her bucket on the quiet ('slag' -> 'dora'), or ask Delia for the right to it ('delia'
 // -> 'paper' -> done: a bucket a week, on paper, the company's gift). Choice hgBlue = 'bucket' | 'paper'.
+// Rewritten 2026-12-12 (side quest bar): the glassworks that bought the heap is Hurst & Son, Ansbury: her son Ozias,
+// who wrote for her recipe and got no answer. You learn it on either path (the barrow tally at the heap, or Delia).
+// Back with Dora: write to him, or leave it (hgBlueSon = 'write' | 'leave'); her later line reads it.
 
 const PROPS = 'hgProps', SPIKES = 'hgSpikes', BLUE = 'hgBlue';
 /** No. 1 Drift runs east from x 1012 at z 1008, a timber set every four blocks (world/sites.ts buildMine). The three new sets, chalked. */
@@ -227,21 +230,43 @@ const doraNodes: Record<string, DNode> = {
   },
   dbWait: { text: (g) => (at(g, BLUE) === 'slag' ? 'The west side of the slag heap, behind the smelter. The blue ones.' : 'Delia\'s in the office, inside the palisade.'), options: [{ text: 'Show me the pots.', effect: (g) => g.openShop('dora') }, { text: 'Going.' }] },
   dbBucket: {
-    text: 'That\'s the blue. Look at it in the light. I\'ll fire tonight. Here: the first jar from the last good firing, and something for the bucket.',
-    options: [{ text: 'Thank you.', next: 'dbBucket2' }],
+    text: 'That\'s the blue. Look at it in the light. I\'ll fire tonight. What\'s that face for?',
+    options: [{ text: 'The glassworks that bought the heap. Hurst and Son.', next: 'dbSon' }],
   },
-  dbBucket2: {
-    text: 'If anyone asks, you bought the jar.',
-    options: [{ text: 'I bought the jar.', effect: (g) => { g.take('blue_slag'); g.give('furn_glazedjars'); g.addMarks(40); g.setFlag('hgBlue', 'bucket'); g.setStage(BLUE, 'done'); } }],
+  dbSon: {
+    text: 'Ozias. My boy. He wrote from Ansbury at Lady Day asking how I got the blue. I didn\'t answer. So he bought the heap instead.',
+    next: 'dbSon2',
   },
+  dbSon2: {
+    text: 'He always did take the long way round to a thing he could have asked for. Like his mother.',
+    options: [
+      { text: 'Write to him. Tell him the blue only comes when the furnace runs hot.', effect: (g) => g.setFlag('hgBlueSon', 'write'), next: 'dbW' },
+      { text: 'Let him find it out himself.', effect: (g) => g.setFlag('hgBlueSon', 'leave'), next: 'dbL' },
+    ],
+  },
+  dbW: {
+    text: (g) => (g.flag('hgBlue') === 'paper' || at(g, BLUE) === 'paper' ? 'Write. Yes. Tonight, after I fire. Here: the first jar out of the kiln. You didn\'t have to buy this one.' : 'Write. Yes. Tonight, after I fire. Here: the first jar from the last good firing. If anyone asks, you bought it.'),
+    options: [{ text: 'Fire a good one.', effect: (g) => finishBlue(g) }],
+  },
+  dbL: {
+    text: (g) => (at(g, BLUE) === 'paper' ? 'Let him. He\'ll get brown glass a year, and then he\'ll write again. Here: the first jar out of the kiln.' : 'Let him. He\'ll get brown glass a year, and then he\'ll write again. Here: a jar. If anyone asks, you bought it.'),
+    options: [{ text: 'Fire a good one.', effect: (g) => finishBlue(g) }],
+  },
+  dbAfter: { text: (g) => (g.flag('hgBlueSon') === 'write' ? 'Ozias wrote back. Three pages, and a drawing of a bottle in our blue. He\'s coming at Michaelmas. I\'ve cleaned the kiln twice.' : 'Hurst and Son sold their first blue glass in Ansbury. Brown at the neck. He\'ll learn. I learned.') },
   dbPaper: {
     text: '"The company\'s gift." With her name under it, and a flourish. I\'ll put it on the wall by the kiln, where Pryce reads it every time he comes for crucibles.',
-    options: [{ text: 'He\'ll love that.', next: 'dbPaper2' }],
+    options: [{ text: 'The glassworks that bought the heap. Delia says it\'s Hurst and Son.', next: 'dbSon' }],
   },
-  dbPaper2: {
-    text: 'Here: the first jar out of the kiln. And you didn\'t have to buy this one.',
-    options: [{ text: 'Fire a good one.', effect: (g) => { g.take('slag_paper'); g.give('furn_glazedjars'); g.addMarks(60); g.setFlag('hgBlue', 'paper'); g.setStage(BLUE, 'done'); } }],
-  },
+};
+
+/** Dora's Blue ends here on either path: the bucket or the paper, then the jar. */
+const finishBlue = (g: GameApi) => {
+  const paper = at(g, BLUE) === 'paper';
+  g.take(paper ? 'slag_paper' : 'blue_slag');
+  g.give('furn_glazedjars');
+  g.addMarks(paper ? 60 : 40);
+  g.setFlag('hgBlue', paper ? 'paper' : 'bucket');
+  g.setStage(BLUE, 'done');
 };
 
 const deliaBlueNodes: Record<string, DNode> = {
@@ -254,7 +279,11 @@ const deliaBlueNodes: Record<string, DNode> = {
     options: [{ text: 'Because she wouldn\'t.', next: 'dbD2' }],
   },
   dbD2: {
-    text: 'That\'s the right answer. Here. A bucket a week, the company\'s gift, and my name under it. Pryce can grumble at the paper.',
+    text: 'That\'s the right answer. Here. A bucket a week, the company\'s gift, and my name under it. And tell her who bought the heap.',
+    next: 'dbD3',
+  },
+  dbD3: {
+    text: 'Hurst and Son, glassmakers, Ansbury. She hasn\'t told you. No. She wouldn\'t.',
     options: [{ text: 'Thank you.', effect: (g) => { g.give('slag_paper'); g.setStage(BLUE, 'paper'); } }],
   },
 };
@@ -299,7 +328,8 @@ const quests: Record<string, QuestDef> = {
       if (s === 'dora') return 'I have a bucket of the blue slag for Dora.';
       if (s === 'delia') return 'Dora Hurst\'s blue glaze comes from the company\'s slag heap, and Pryce has sold the slag. I said I\'d ask Delia Harrowgate for the right to it.';
       if (s === 'paper') return 'Delia wrote Dora a paper: a bucket of slag a week, the company\'s gift. Dora should have it.';
-      return g.flag('hgBlue') === 'paper' ? 'Dora has Delia\'s paper on the wall by her kiln, where Pryce can read it.' : 'I filled Dora\'s bucket from the company heap. She fired that night.';
+      const son = g.flag('hgBlueSon') === 'write' ? ' The glassworks that bought the heap is her son Ozias\'s. She\'s written to him.' : ' The glassworks that bought the heap is her son Ozias\'s. She\'s letting him find the blue out himself.';
+      return (g.flag('hgBlue') === 'paper' ? 'Dora has Delia\'s paper on the wall by her kiln, where Pryce can read it.' : 'I filled Dora\'s bucket from the company heap. She fired that night.') + son;
     },
     objectives: (_g, s) => (s === 'slag' ? [{ text: 'Pick blue slag from the west side of the heap behind the smelter', marker: 'hgSlag' }]
       : s === 'dora' || s === 'paper' ? [{ text: 'Bring it to Dora Hurst at the pottery', marker: 'dora' }]
@@ -334,7 +364,7 @@ export const HARROWGATE_SIDE_CONTENT: RegionContent = {
     {
       id: 'hgSlag', x: SLAG[0], z: SLAG[1], label: 'Pick out the blue slag', radius: 2.6,
       when: (g: GameApi) => at(g, BLUE) === 'slag',
-      use: (g: GameApi) => { if (!g.give('blue_slag')) return; g.setStage(BLUE, 'dora'); g.toast('The blue is easy to find once you\'ve seen one: a jay\'s wing in the grey. A bucket, and a burnt thumb.'); },
+      use: (g: GameApi) => { if (!g.give('blue_slag')) return; g.setStage(BLUE, 'dora'); g.toast('The blue is easy to find once you\'ve seen one: a jay\'s wing in the grey. A bucket, and a burnt thumb. On the glassworks\' barrow by the heap, a tally card: "Hurst & Son, Ansbury. Blue only."'); },
     },
   ],
   hooks: (D) => {
@@ -348,5 +378,6 @@ export const HARROWGATE_SIDE_CONTENT: RegionContent = {
     hook(D, 'stable_harrowgate', (g) => (at(g, SPIKES) === 'walt' && g.count('nail_bag') > 0 ? 'sw1' : undefined), waltNodes);
     hook(D, 'dora', (g) => (at(g, BLUE) === 'dora' ? 'dbBucket' : at(g, BLUE) === 'paper' ? 'dbPaper' : at(g, BLUE) === 'slag' || at(g, BLUE) === 'delia' ? 'dbWait' : undefined), doraNodes);
     addOption(D, 'dora', 'hello', { text: 'That blue on your jars. Where does it come from?', next: 'db1', cond: (g) => !at(g, BLUE) });
+    addOption(D, 'dora', 'hello', { text: 'Any word from Ozias?', next: 'dbAfter', cond: (g) => at(g, BLUE) === 'done' && !!g.flag('hgBlueSon') });
   },
 };

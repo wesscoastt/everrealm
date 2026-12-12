@@ -27,6 +27,10 @@ import { AX, AZ } from '../../world/ambry';
 //   'back'    tell Fiore.
 // The heat itself is the main story's (docs/STORY_PLAN.md, Warm Ground). Nothing here explains it.
 
+// Rewritten 2026-12-12 (side quest bar): the Rose House has a reason. Every smith on the Hill who burns himself soaks
+// there at the first bell, free, in the rested water, and the paying ladies pay for it. Give the cistern back to the
+// Great Bath ('given'), leave it with the burns ('kept'), or split it, half rested for each ('shared'). 'paid' is
+// kept only for old saves.
 const Q = 'baHeat';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
@@ -84,14 +88,22 @@ const fioreNodes: Record<string, DNode> = {
   flWait: { text: (g: GameApi) => (at(g, Q) === 'spring'
     ? 'The spring house, on the east side of the pool, with the lion’s head. Sander will be counting. He’s always counting.'
     : 'The Rose House? What have they to do with my pool? Go on, then. Find out.') },
-  flBack1: { text: (g: GameApi) => (g.flag(Q) === 'shared'
-    ? 'The cistern? Shut off in the spring and sold to the Rose House? And you’ve made her open it again?'
-    : 'Well? What did you find?'), next: 'flBack2' },
-  flBack2: { text: (g: GameApi) => (g.flag(Q) === 'shared'
-    ? 'I felt it change this morning. The water came in soft, the way it used to. I had my feet on the bottom step at the first bell, and I thought, somebody’s done something. Here. It’s from the bath’s box. The bath is free, but the box isn’t empty.'
-    : 'Nothing to be done, then. It’s the springs. I’ll put a rope across the steps till noon, and stand there myself and send the children away. Thank you for looking.'),
-    options: [{ text: 'Good day, Fiore.', effect: (g) => { if (g.flag(Q) === 'shared') g.addMarks(60); g.setStage(Q, 'done'); } }] },
-  flAfter: { text: (g: GameApi) => (g.flag(Q) === 'shared'
+  flBack1: { text: (g: GameApi) => (g.flag(Q) === 'paid'
+    ? 'Well? What did you find?'
+    : 'The cistern? Sold to the Rose House? For burned smiths? And I’ve been cursing her name every morning.'), next: 'flBack2' },
+  flBack2: { text: (g: GameApi) => (g.flag(Q) === 'given'
+    ? 'I felt it change this morning. The water came in soft, the way it used to. And somewhere up the Hill a smith is soaking his arm in vinegar. Here. From the box.'
+    : g.flag(Q) === 'shared'
+      ? 'Half an hour’s rest. The water comes in warm, not scalding. Warm I can manage. Here. It’s from the bath’s box. The bath is free, but the box isn’t empty.'
+      : g.flag(Q) === 'kept'
+        ? 'Then the rope stays across the steps till noon, and I stand there and send the children away. I’ll tell them why, now. That helps, a little.'
+        : 'Nothing to be done, then. It’s the springs. I’ll put a rope across the steps till noon, and stand there myself and send the children away. Thank you for looking.'),
+    options: [{ text: 'Good day, Fiore.', effect: (g) => { if (g.flag(Q) === 'shared' || g.flag(Q) === 'given') g.addMarks(60); g.setStage(Q, 'done'); } }] },
+  flAfter: { text: (g: GameApi) => (g.flag(Q) === 'given'
+    ? 'Cool at the first bell. One of Celestine’s smiths came to bathe here last week, arm in a sling. I let him in first. It seemed the least I could do.'
+    : g.flag(Q) === 'kept'
+      ? 'Rope till noon. The children know why. One of them took a smith’s boy to see the Rose House tubs. Now they argue about who has it worse.'
+      : g.flag(Q) === 'shared'
     ? 'Cool enough at the first bell now. Mostly. Sander says it’s still getting hotter underneath, and the cistern only buys us time. Time’s something. Mind the steps.'
     : 'Rope across the steps till noon. I stand here every morning and send them away. They come back at noon and the water’s still too hot. Sander says it’s the springs.') },
 };
@@ -120,18 +132,26 @@ const sander: DialogueTree = {
 const celestineNodes: Record<string, DNode> = {
   cv1: { text: 'Celestine Vael. Are you here to bathe? We have an hour free before the second bell. The tiled pool, warmed towels, wine extra.', next: 'cv2' },
   cv2: { speaker: 'narrator', text: 'You tell her about the cistern, the new pipe under the street and the child on the steps. She hears you out with a polite face. Then she takes you into the garden, out of earshot of the door.', next: 'cv3' },
-  cv3: { text: 'I bought that water. Honestly, from the Council, with a seal on it. My ladies don’t pay for a bath they could have for nothing across the road. They pay for water that’s been rested. The cistern rests it.', next: 'cv4' },
-  cv4: { text: 'I’m sorry about the child. Truly. Here. That’s for your trouble, and there’s more for Fiore’s box if she stops sending people to my door. The springs are hot. Everyone knows the springs are hot.', options: [
-    { text: 'Take the purse.', next: 'cvPaid' },
-    { text: 'Open the cistern again, or the crier reads your name at noon.', next: 'cvShared' },
+  cv3: { text: 'I bought that water. Honestly, from the Council, with a seal on it. Come and see what for, before you shout.', next: 'cv3b' },
+  cv3b: { speaker: 'narrator', text: 'Behind the garden, a long whitewashed room with six tubs. In them, men and women from the forges, burned up the arms, soaking in cool water while a girl changes their linen.', next: 'cv3c' },
+  cv3c: { text: 'Every smith on the Hill who burns himself comes here at the first bell. No charge. Rested water is the only thing that keeps a burn from going bad.', next: 'cv3d' },
+  cv3d: { text: 'My ladies pay for this room. They don’t know it. I didn’t tell the crier, because nobody asked. I’m sorry about the child. Truly.', next: 'cv4' },
+  cv4: { text: 'There’s one cistern and two kinds of hurt. You’ve seen both. What would you have me do?', options: [
+    { text: 'Give the cistern back to the Great Bath. The children were there first.', moral: { id: 'baHeat:given', tr: { loyalty: 2, honesty: 1 }, npc: { ba_fiore: 20, ba_celestine: -10 } }, next: 'cvGiven' },
+    { text: 'Keep it. A burn going bad kills. A rope across the steps doesn’t.', moral: { id: 'baHeat:kept', tr: { compassion: 2 }, npc: { ba_celestine: 15, ba_fiore: -5 } }, next: 'cvKept' },
+    { text: 'Split it. Half an hour’s rest for each. Neither gets enough, but both get some.', moral: { id: 'baHeat:shared', a: 2, tr: { compassion: 2, generosity: 1 }, npc: { ba_celestine: 5, ba_fiore: 10 } }, next: 'cvShared2' },
   ] },
-  cvPaid: { text: 'Sensible. Tell Fiore it’s the springs. It is, mostly. Good day. And do come back to bathe.', options: [{ text: 'Go back to Fiore.', effect: (g) => { g.setFlag(Q, 'paid'); g.addMarks(150); g.setStage(Q, 'back'); } }] },
-  cvShared: { text: 'Gil Doorn, reading out that the Rose House scalds children for its rested water. In the Piazza. At noon, when the bankers’ wives come out of the Corvo. You would, wouldn’t you.', next: 'cvShared2' },
+  cvGiven: { text: 'Then the smiths go back to cold well water and vinegar, and some of them lose a hand. I’ll send the boy to the valve. You’ll tell Fiore why, I hope. Someone should.', options: [{ text: 'Go back to Fiore.', effect: (g) => { g.setFlag(Q, 'given'); g.setStage(Q, 'back'); } }] },
+  cvKept: { text: 'Thank you. Tell Fiore the truth, please. I’d rather she hated me for the right reason. Here, for the box at the Great Bath. For the rope.', options: [{ text: 'Go back to Fiore.', effect: (g) => { g.setFlag(Q, 'kept'); g.addMarks(80); g.setStage(Q, 'back'); } }] },
   cvShared2: { speaker: 'narrator', text: 'She stands very still for a moment. Then she calls her boy, gives him a key, and sends him down the garden to a little iron door in the wall.', next: 'cvShared3' },
   cvShared3: { text: 'Half. The cistern fills the Great Bath first, and I have what comes after. My ladies will have to make do with water that’s only been resting half an hour. They’ll complain. They complain anyway. Good day.', options: [{ text: 'Go back to Fiore.', effect: (g) => { g.setFlag(Q, 'shared'); g.setStage(Q, 'back'); } }] },
   cvHi: { text: 'Celestine Vael. The Rose House. Private baths by the hour, towels warmed, wine extra. We are full until the second bell.' },
-  cvAfter: { text: (g: GameApi) => (g.flag(Q) === 'shared'
-    ? 'You again. The cistern fills the Great Bath first now. My ladies say the water has gone thin. I tell them it’s the springs.'
+  cvAfter: { text: (g: GameApi) => (g.flag(Q) === 'given'
+    ? 'Vinegar and well water. Two of my smiths lost fingers this month. I don’t say it to blame you. I say it so somebody knows.'
+    : g.flag(Q) === 'kept'
+      ? 'Six tubs, every morning. Fiore came and looked at them. She didn’t say anything. She left a jar of salve on the step.'
+      : g.flag(Q) === 'shared'
+    ? 'Half and half. My ladies say the water has gone thin. The smiths say it’s enough. I tell everyone it’s the springs.'
     : 'Do come in. An hour free before the second bell. The water has been resting. You know where.') },
 };
 const celestine: DialogueTree = {
@@ -201,12 +221,20 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'spring') return 'Fiore Lunn keeps the Great Bath in Ambry, free to all. The water has been too hot to bear before noon since the spring, and children have been scalded on the steps. I should ask Sander Mell at the spring house why.';
       if (s === 'rose') return 'Sander Mell says the springs have been getting hotter since the spring, and something in the pipes knocks like a slow heart. But the pool scalds because the cooling cistern was shut off in the spring and piped under the street to the Rose House. I should ask Celestine Vael there.';
-      if (s === 'back') return g.flag(Q) === 'shared'
-        ? 'Celestine Vael bought the cistern’s water from the Council. I made her open it to the Great Bath again, or have the crier read her name. I should tell Fiore Lunn.'
-        : 'Celestine Vael bought the cistern’s water from the Council, and paid me to let it be. I should go back to Fiore Lunn.';
-      return g.flag(Q) === 'shared'
-        ? 'The cistern fills the Great Bath first again, and the pool is cool enough at the first bell. Sander Mell says the springs are still getting hotter underneath.'
-        : 'I took Celestine Vael’s purse. The cistern still goes to the Rose House, and Fiore Lunn ropes off the steps until noon.';
+      if (s === 'back') return g.flag(Q) === 'given'
+        ? 'Celestine Vael’s cistern water soaks the Hill’s burned smiths, free. I had it given back to the Great Bath. I should tell Fiore Lunn.'
+        : g.flag(Q) === 'kept'
+          ? 'Celestine Vael’s cistern water soaks the Hill’s burned smiths, free. I left it with them. I should tell Fiore Lunn.'
+          : g.flag(Q) === 'shared'
+            ? 'Celestine Vael’s cistern water soaks the Hill’s burned smiths, free. It’s split now, half rested for each. I should tell Fiore Lunn.'
+            : 'Celestine Vael bought the cistern’s water from the Council, and paid me to let it be. I should go back to Fiore Lunn.';
+      return g.flag(Q) === 'given'
+        ? 'The cistern fills the Great Bath again. The Rose House’s burned smiths soak in well water and vinegar.'
+        : g.flag(Q) === 'shared'
+          ? 'The cistern is split between the Great Bath and the Rose House’s burns room. Neither gets enough. Both get some.'
+          : g.flag(Q) === 'kept'
+            ? 'The cistern stays with the Rose House’s burns room. Fiore ropes off the steps till noon, and tells the children why.'
+            : 'I took Celestine Vael’s purse. The cistern still goes to the Rose House, and Fiore Lunn ropes off the steps until noon.';
     },
     objectives: (_g, s) => (s === 'spring' ? [{ text: 'Ask Sander Mell at the spring house', marker: 'ba_sander' }]
       : s === 'rose' ? [{ text: 'Ask Celestine Vael at the Rose House', marker: 'ba_celestine' }]

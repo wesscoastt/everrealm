@@ -26,7 +26,8 @@ import { CALLIS, CALLIS_FLOOR, CALLIS_PACKET, CALLIS_QUAY_X, CALLIS_SPOTS, CALLI
 // knot any more, but they'll show yours how. Fetch the Call hemp from the three rope-sellers' bundles on the river quays,
 // borrow Pere Coll's netting needle from the Market, and sit with Neus while you knot it. The custom is that the knotter
 // ties their own mark into the corner. Tie yours ('mine'), tie Rosa's ('rosa'), or tie the boy's who's at sea ('boy').
-// clNet = 'mine' | 'rosa' | 'boy'.
+// clNet = 'mine' | 'rosa' | 'boy'. Rewritten 2026-12-12: Pere Coll says the Santa Clara is four days overdue, and the
+// net is the old way of bringing the youngest home; she comes in while you tie the last row.
 
 const GAUGE = 'clGauge', NET = 'clNet';
 const P = CALLIS_SPOTS.plaza, M = CALLIS_SPOTS.market, F = CALLIS_FLOOR, QX = CALLIS_QUAY_X;
@@ -121,7 +122,10 @@ const neus: DialogueTree = {
     wait: { text: (g) => (at(g, NET) === 'hemp' ? `The river quays, either side of the Call. ${hemp(g)} bundle${hemp(g) === 1 ? '' : 's'} so far. Then Pere Coll for the needle.` : 'Pere Coll, in the Market. Tell him it\'s for Rosa.') },
     k1: { speaker: 'narrator', text: 'Neus has you sit on an upturned basket beside her stool, and takes your hands in hers, and puts the needle in one and the hemp in the other, and doesn\'t let go.', next: 'k2' },
     k2: { text: 'Over, under, through, and pull. Over, under, through, and pull. No. Pull. You\'re not asking it, you\'re telling it. There.', next: 'k3' },
-    k3: { speaker: 'narrator', text: 'It takes the whole afternoon. Fishermen stop on their way up the quay and stand behind you and tell you you\'re doing it wrong, and then that you\'re doing it right, and then that Rosa did it faster. By the time the light goes the net is the length of the bollard and the boats are all in.', next: 'k4' },
+    k3: { speaker: 'narrator', text: 'It takes the whole afternoon. Fishermen stop on their way up the quay and stand behind you and tell you you\'re doing it wrong, and then that you\'re doing it right, and then that Rosa did it faster. By the time the light goes the net is the length of the bollard, and every boat is in but one.', next: 'k3b' },
+    k3b: { text: 'Pere told you. I can see he did. Don\'t look at the harbour mouth. Look at your knots. Over, under, through, and pull.', next: 'k3c' },
+    k3c: { speaker: 'narrator', text: 'You tie the last row by a lantern somebody brings down. Halfway along, a shout from the mole: a light on the water, and a sail patched in two colours.', next: 'k3d' },
+    k3d: { text: 'That\'s the Santa Clara. That\'s Tonet Mas\'s patch. Don\'t you dare stop. Finish the row.', next: 'k4' },
     k4: {
       text: 'Last thing. The knotter ties their own mark in the corner. Rosa\'s had sixty years of other people\'s. Whose will it be?',
       options: [
@@ -132,9 +136,9 @@ const neus: DialogueTree = {
     },
     kM: { text: 'Good. A stranger\'s mark on Rosa\'s knees. She\'d have liked that. She married two of them.' },
     kR: { text: 'An R in the corner. She never had one of her own on it. Sixty years, and every mark somebody else\'s. Thank you.' },
-    kB: { text: 'Pep\'s. He\'ll come up the quay off the Santa Clara and see his mark on her and not know how it got there. Let him wonder. It\'ll do him good.' },
+    kB: { text: 'Pep\'s. Look, he\'s coming up the quay with a split lip and a fish in each hand. Let him see his mark on her and wonder.' },
     after: {
-      text: (g) => (g.flag(NET) === 'boy' ? 'Pep came home Tuesday. He stood in front of her a long time. He\'s asked me to show him the knots. Two old crabs, teaching.' : 'Every morning I come down and look at her. Good net. Bit loose at the top. Don\'t tell anyone I said so.'),
+      text: (g) => (g.flag(NET) === 'boy' ? 'Pep stood in front of her a long time. They lost the rudder off the Hook, four days drifting. He\'s asked me to show him the knots. Two old crabs, teaching.' : 'Every morning I come down and look at her. Good net. Bit loose at the top. The Santa Clara lost her rudder off the Hook. Four days. Don\'t tell anyone I said the net did it.'),
     },
   },
 };
@@ -185,7 +189,9 @@ const things: WorldThing[] = [
 ];
 
 const pereNodes = {
-  pn1: { text: 'For Rosa? Then it\'s for Neus. Here: her grandmother\'s needle. Boxwood, older than the Market. If you lose it I\'ll put you in a barrel of sardines.', options: [{ text: 'I\'ll guard it with my life.', effect: (g: GameApi) => { g.give('cl_needle', 1); g.setStage(NET, 'knot'); } }] },
+  pn1: { text: 'For Rosa? Then it\'s for Neus. Here: her grandmother\'s needle. Boxwood, older than the Market. If you lose it I\'ll put you in a barrel of sardines.', next: 'pn2' },
+  pn2: { text: 'She told you it\'s for the statue? It is. It\'s also the old way: the youngest\'s net, knotted while he\'s out, brings him home.', next: 'pn3' },
+  pn3: { text: 'The Santa Clara was due Sunday. It\'s Thursday. Don\'t say I said so. Neus counts the boats in every evening, and she knows.', options: [{ text: 'I\'ll guard it with my life.', effect: (g: GameApi) => { g.give('cl_needle', 1); g.setStage(NET, 'knot'); } }] },
 };
 
 const LOOK_CALLIS = { skin: '#c8946a', eyes: '#3a2a1e', boots: '#2a1e14' };

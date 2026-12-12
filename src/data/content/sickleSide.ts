@@ -28,6 +28,18 @@ import { GLIMMER, HOOKNESS, SNOWBARROWS, STEAM_WELLS } from '../sickle';
 //   the last one's. The ringer who isn't there is Ebba Lind.
 // sickleWells, WARM WATER (Ida Coulter): the Grice boy has the lung fever; the old remedy is water from the
 //   Steam Wells, carried down hot. 'wells' -> 'ida' -> done.
+//
+// Rewritten 2026-12-12 (side quest bar):
+// - Alf: the wight wears Bram's smock. It was Bram's turn on the ice; Alf took it for him. Bram has a line after.
+// - Ice: Pip wasn't past the flags. Elsie moved them out past her char hole, onto day-old ice. pipTold 'annis' now
+//   means Elsie answers to Annis; 'quiet' means she moves them back tonight. Annis has a word on it after.
+// - Oil: Tobias pays his debt once (oilPaid) if you squared it; Annis has a word if you told her.
+// - Meg: the missing dogs are alive in the Glimmer with her. At the mouth, her collar: Meg, Annis's father's lead
+//   bitch, who went up the fell after him the night he didn't come down ('collar' stage).
+// - Names: by Brand Lind's barrow, a sixth kerb with a bell half-cut: Ida's mother, Ebba's sister, died before she
+//   finished it. Finish it or leave it (namesStone = 'cut' | 'left').
+// - Wells: Ida tells you the water won't turn the fever; it's for Robin's hands. Tell him or don't
+//   (wellsTold = 'truth' | 'water'); Robin has a line after.
 
 const H = HOOKNESS;
 const ALF = 'sickleAlf', ICE = 'sickleIce', OIL = 'sickleOil', MEG = 'sickleMeg', NAMES = 'sickleNames', WELLS = 'sickleWells';
@@ -49,6 +61,7 @@ const BARROWS: { at: [number, number]; ringer: string; mark: string }[] = [
 const read = (g: GameApi) => BARROWS.filter((_, i) => g.flag('sickleStone:' + i)).length;
 
 const items: ItemDef[] = [
+  { id: 'meg_collar', name: 'Meg\'s collar', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'ring', a: '#6a4a2a', b: '#c8a050' }, desc: 'Old sled-dog leather, worn thin at the buckle. A brass tag: "Kettlewell. Meg."' },
   { id: 'alfs_harpoon', name: 'Alf Ellery\'s harpoon', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'sword', a: '#8a9098', b: '#5a3a20' }, desc: 'Iron gone black with two winters in the ice. An A cut into the shaft, and under it, smaller, a B.' },
   { id: 'hot_water', name: 'Flask of well water', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#c8e0e8', b: '#5a6a72' }, desc: 'From the Steam Wells, stoppered hot. It smells of iron and eggs, which Ida says is the good part.' },
   { id: 'char_hole_map', name: 'Elsie\'s char hole', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#e0e8f0', b: '#4a6a8a' }, desc: 'A scrap of sailcloth with the bay drawn on it in tar, a cross out past the red flags, and "DON\'T TELL PIP" underneath.' },
@@ -76,7 +89,7 @@ const quests: Record<string, QuestDef> = {
     id: ALF, name: 'Iron for Alf', region: 'sickle', depth: 'quest',
     notes: (g, s) => {
       if (s === 'find') return 'Bram Ellery\'s brother Alf went through the ice off the west horn two winters ago with his harpoon in his hand. Bram has seen a wight on the horn\'s shore carrying iron.';
-      if (s === 'iron') return 'The wight on the horn is down. Its iron is lying in the snow where it fell.';
+      if (s === 'iron') return 'The wight on the horn is down. It wore a hookman\'s smock with a B stitched at the collar. Its iron is lying in the snow where it fell.';
       if (s === 'bram') return 'I have Alf\'s harpoon, his initial cut in the shaft. Bram is on the quay at Hookness.';
       return g.flag('alfIron') === 'cairn' ? 'Alf\'s iron is on a cairn on the west horn, with him. Bram goes up there sometimes.' : 'Bram throws his brother\'s iron now. He says it still flies straight.';
     },
@@ -94,9 +107,9 @@ const quests: Record<string, QuestDef> = {
     id: ICE, name: 'Past the Red Flags', region: 'sickle', depth: 'quest',
     notes: (g, s) => {
       if (s === 'pip') return 'Elsie Fenwick\'s cousin Pip has gone out past the red flags on the bay, to the deep hole where the big char are. The ice there is a day old.';
-      if (s === 'bear') return 'Pip went through, and I pulled him out. There\'s an ice bear coming down the shore behind us.';
-      if (s === 'elsie') return 'The bear\'s dead and Pip\'s back at the camp, wet and shaking and alive. Elsie will want to know.';
-      return g.flag('pipTold') === 'annis' ? 'Annis Kettlewell has barred Pip from the bay ice for the winter. Elsie isn\'t speaking to me much.' : 'Nobody told Annis about Pip. Elsie drew me a map to her char hole, and wrote on it, "Don\'t tell Pip."';
+      if (s === 'bear') return 'Pip went through, and I pulled him out. He wasn\'t past the flags: the flag by him was new-cut, moved out from an old hole fifty yards inshore. There\'s an ice bear coming down the shore.';
+      if (s === 'elsie') return 'The bear\'s dead and Pip\'s back at the camp, alive. Somebody moved the red flags out onto the new ice. Elsie will want to know Pip\'s safe. I want to know who moved them.';
+      return g.flag('pipTold') === 'annis' ? 'Elsie moved the flags out past her char hole. Annis has barred her from the bay for the winter.' : 'Elsie moved the flags out past her char hole, and moved them back that night. Nobody told Annis. Elsie gave me the hole.';
     },
     objectives: (g, s) => {
       if (s === 'pip') return [{ text: 'Find Pip on the bay ice', marker: 'pip_fenwick' }];
@@ -129,15 +142,17 @@ const quests: Record<string, QuestDef> = {
     id: MEG, name: 'Grey Meg', region: 'sickle', depth: 'quest',
     notes: (_g, s) => {
       if (s === 'meg') return 'Hookness\'s dogs go missing in the night, one a week. The tracks go up into the fells to the Glimmer, the ice cave to the north-east. Annis says it\'s a she-wolf the size of a pony, and the old men call her Grey Meg.';
-      if (s === 'annis') return 'Grey Meg is dead at the bottom of the Glimmer. Annis Kettlewell will want to hear it.';
-      return 'Grey Meg is dead. The dogs sleep out again.';
+      if (s === 'collar') return 'Grey Meg is dead. The town\'s dogs were down there with her, alive, and they\'ve bolted for home. Something by the cave mouth.';
+      if (s === 'annis') return 'Grey Meg wore a dog\'s collar under the frost in her ruff, tagged "Kettlewell. Meg." Annis will want to hear it.';
+      return 'Grey Meg was Annis\'s father\'s lead bitch, who went up the fell after him the night he didn\'t come down. The dogs sleep out again.';
     },
     objectives: (g, s) => {
       if (s === 'meg') return [{ text: `Kill Grey Meg in the Glimmer (${Math.min(1, killed(g, 'type:greymeg'))}/1)`, marker: 'glimmerMouth' }];
+      if (s === 'collar') return [{ text: 'Look at what lies by the Glimmer\'s mouth', marker: 'megCollar' }];
       if (s === 'annis') return [{ text: 'Tell Annis Kettlewell', marker: 'annis' }];
       return [];
     },
-    advance: (g, s) => (s === 'meg' && killed(g, 'type:greymeg') >= 1 ? 'annis' : null),
+    advance: (g, s) => (s === 'meg' && killed(g, 'type:greymeg') >= 1 ? 'collar' : null),
     marks: (_g, s): Marks => (s === 'annis' ? { annis: '?' } : {}),
     walk: { kill: { meg: [['greymeg', 1]] }, cast: ['annis'], from: { quests: { sickleBell: 'done' }, flags: { sickleBell: 'rung' } } },
   },
@@ -146,7 +161,7 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'stones') return `The Snowbarrows on the crest of the north fells have marks cut in their kerbstones that nobody in Hookness reads any more. Ida Coulter wants them read. (${read(g)} of 5)`;
       if (s === 'ida') return 'Every barrow\'s mark has a bell in it. Ida will know what that means.';
-      return 'The Snowbarrows are the Westhorn ringers\' graves, every one of them but the last. Ebba Lind never came down to be buried.';
+      return g.flag('namesStone') === 'cut' ? 'The Snowbarrows are the Westhorn ringers\' graves. Ebba Lind never came down to be buried, but her bell is cut beside her father\'s now, finished, where Ida\'s mother left it.' : 'The Snowbarrows are the Westhorn ringers\' graves. Beside Brand Lind\'s, a bell half-cut for Ebba, left as Ida\'s mother left it.';
     },
     objectives: (g, s) => {
       if (s === 'stones') return [{ text: `Read the marks on the Snowbarrows (${read(g)}/5)`, marker: 'sickleStone' + Math.max(0, BARROWS.findIndex((_, i) => !g.flag('sickleStone:' + i))) }];
@@ -159,10 +174,10 @@ const quests: Record<string, QuestDef> = {
   },
   [WELLS]: {
     id: WELLS, name: 'Warm Water', region: 'sickle', depth: 'short',
-    notes: (_g, s) => {
+    notes: (g, s) => {
       if (s === 'wells') return 'Robin Grice\'s boy has the lung fever. Ida Coulter wants water from the Steam Wells, in the fold of the north-west fells, carried down while it\'s still warm.';
       if (s === 'ida') return 'I have a flask of well water, still hot. Ida is at the chapel.';
-      return 'The Grice boy is sitting up and complaining about the taste. Ida says that\'s the water working.';
+      return g.flag('wellsTold') === 'truth' ? 'The Grice boy\'s fever turned on the third night. Robin knows the water was for him, not the boy.' : 'The Grice boy is sitting up and complaining about the taste. Robin thinks the water did it.';
     },
     objectives: (_g, s) => {
       if (s === 'wells') return [{ text: 'Fill a flask at the Steam Wells', marker: 'sickleWell' }];
@@ -189,7 +204,15 @@ const bramNodes: Record<string, DNode> = {
   },
   alfWait: { text: 'The west horn. Inside shore. It walks at the water.', options: [{ text: 'I\'m going.' }] },
   alfBack: {
-    text: 'That\'s his. The A, and my B under it. I cut that when we were boys. What do I do with it now?',
+    text: 'That\'s his. The A, and my B under it. I cut that when we were boys. And it had my smock on, didn\'t it.',
+    next: 'alfBack2',
+  },
+  alfBack2: {
+    text: 'It was my turn on the ice that day. I\'d a head on me from the Knife. Alf said, give it here, and took my smock and my turn.',
+    next: 'alfBack3',
+  },
+  alfBack3: {
+    text: 'So it\'s been walking my shift. Two winters. What do I do with his iron now?',
     options: [
       { text: 'Throw it. He\'d want it thrown.', next: 'alfThrow' },
       { text: 'Put it on a cairn on the horn. With him.', next: 'alfCairn' },
@@ -206,6 +229,7 @@ const bramNodes: Record<string, DNode> = {
 };
 
 const elsieNodes: Record<string, DNode> = {
+  iceAfter: { text: (g) => (g.flag('pipTold') === 'annis' ? 'Annis has me off the bay till the thaw. I\'m mending nets. I deserve worse. Pip brings me char from the shallows and won\'t look at me.' : 'The flags are back where my grandfather set them. I go out to the hole alone, before light. You\'re welcome to it.') },
   ice1: {
     text: 'Have you seen Pip? My cousin. He went out after the big char again. Past the flags. There\'s bear tracks on the shore this morning.',
     options: [
@@ -215,18 +239,26 @@ const elsieNodes: Record<string, DNode> = {
   },
   iceWait: { text: 'Out past the flags. Please hurry.', options: [{ text: 'Going.' }] },
   iceBack: {
-    text: 'He\'s back. He\'s soaked through and blue and he\'s back. Thank you. Thank you. Are you going to tell Annis? She\'ll bar him off the ice.',
+    text: 'He\'s back. He\'s soaked through and blue and he\'s back. Thank you. Thank you.',
+    options: [{ text: 'He wasn\'t past the flags, Elsie. Somebody moved them out. The pole by him was new-cut.', next: 'iceBack2' }],
+  },
+  iceBack2: {
+    text: 'I moved them. Last week. Out past my hole, so I could fish it inside the flags and Annis wouldn\'t say a word.',
+    next: 'iceBack3',
+  },
+  iceBack3: {
+    text: 'I tested every yard I walked. I didn\'t test the yards he walked. Are you going to tell Annis?',
     options: [
-      { text: 'She should know. He nearly drowned.', next: 'iceTell' },
-      { text: 'Nobody needs to know.', next: 'iceQuiet' },
+      { text: 'She has to know. The whole town trusts those flags.', next: 'iceTell' },
+      { text: 'Move them back tonight, and nobody needs to know.', next: 'iceQuiet' },
     ],
   },
   iceTell: {
-    text: 'You\'re right. I know you\'re right. I\'ll hate you for a week anyway.',
+    text: 'She\'ll have me off the bay till the thaw. That\'s fair. That\'s less than fair. I\'ll tell her myself, with you there.',
     options: [{ text: 'That\'s fair.', effect: (g) => { g.setFlag('pipTold', 'annis'); g.addMarks(120); g.setStage(ICE, 'done'); } }],
   },
   iceQuiet: {
-    text: 'Then here. My char hole, where the big ones are. Don\'t let Pip see this. That\'s how he found it the first time.',
+    text: 'Tonight. Every one, back in its old hole. Here: my char hole. I can\'t look at it. Don\'t let Pip see this.',
     options: [{ text: 'Your secret\'s kept.', effect: (g) => { g.setFlag('pipTold', 'quiet'); g.give('char_hole_map'); g.give('raw_char', 6); g.setStage(ICE, 'done'); } }],
   },
 };
@@ -247,6 +279,10 @@ const robinNodes: Record<string, DNode> = {
 };
 
 const tobiasNodes: Record<string, DNode> = {
+  oilPay: {
+    text: 'You. Mara Coyle came for her oil last week. I told her there wasn\'t any. She told me where the Kittiwake lands it. Here: that\'s for you, and so\'s the knowing.',
+    options: [{ text: 'We\'re square, Tobias.', effect: (g) => { g.setFlag('oilPaid', 1); g.give('whale_oil', 3); g.addMarks(80); } }],
+  },
   oilT1: {
     text: 'You\'ve been knocking on my casks. Go on, then. Say it.',
     options: [{ text: 'Where does the oil go, Tobias?', next: 'oilT2' }],
@@ -277,8 +313,25 @@ const annisNodes: Record<string, DNode> = {
     ],
   },
   megBack: {
-    text: 'Grey Meg. Dead. The old men will have to find something else to frighten the children with. Here. The town owes you a dog\'s worth. Several dogs\' worth.',
-    options: [{ text: 'Keep your dogs in.', effect: (g) => { g.addMarks(260); g.give('whale_oil', 4); g.setStage(MEG, 'done'); } }],
+    text: 'The Fenwicks\' dog came home at dawn. And the Coulters\'. Fat as butter. Did you find her?',
+    options: [{ text: 'She had this on, under the frost. "Kettlewell. Meg."', next: 'megBack2' }],
+  },
+  megBack2: {
+    text: 'Meg. Father\'s lead bitch. She went up the fell after him the night he didn\'t come down. Nine winters. I thought she was under the snow with him.',
+    next: 'megBack3',
+  },
+  megBack3: {
+    text: 'She was gathering a team. Every dog in Hookness, one a week. Going back for him.',
+    options: [{ text: 'I\'m sorry, Annis.', effect: (g) => { g.take('meg_collar'); g.addMarks(260); g.give('whale_oil', 4); g.setStage(MEG, 'done'); } }],
+  },
+  newsAfter: {
+    text: (g) => {
+      const bits: string[] = [];
+      if (at(g, ICE) === 'done') bits.push(g.flag('pipTold') === 'annis' ? 'Elsie Fenwick moved my flags. She told me herself. She\'s on the nets till the thaw.' : 'Pip Fenwick had a ducking, I hear. Nobody will say where.');
+      if (at(g, OIL) === 'done') bits.push(g.flag('oilTold') === 'annis' ? 'Tobias went south. I miss his hands at the pots. I don\'t miss his false heads.' : 'Robin\'s casks come up full. Tobias works like a man with a debt. I haven\'t asked.');
+      if (at(g, MEG) === 'done') bits.push('Meg\'s collar is on Father\'s nail by the door.');
+      return bits.join(' ') || 'Quiet.';
+    },
   },
 };
 
@@ -291,9 +344,22 @@ const idaNodes: Record<string, DNode> = {
     ],
   },
   namesBack: {
-    text: 'Bells. Every one. Aud, Hallvard, Tora, Ivo, Brand Lind. They\'re in the ringers\' book. They\'re the ringers. Brand Lind was Ebba\'s father. There\'s no barrow for her. She never came down off the tower.',
-    options: [{ text: 'No. She didn\'t.', effect: (g) => { g.addMarks(140); g.setStage(NAMES, 'done'); } }],
+    text: 'Bells. Every one. Aud, Hallvard, Tora, Ivo, Brand Lind. They\'re the ringers. Brand Lind was Ebba\'s father. There\'s no barrow for her. She never came down off the tower.',
+    options: [{ text: 'There\'s a sixth kerb by his. A bell, half-cut. The chisel stops mid-stroke.', next: 'namesBack2' }],
   },
+  namesBack2: {
+    text: 'My mother. She was Ebba\'s little sister. That\'s her hand by Brand\'s bell. She went up every summer with a chisel and never told me what for.',
+    next: 'namesBack3',
+  },
+  namesBack3: {
+    text: 'She died the spring before she finished. I can\'t cut stone. You could. Or it stays the way she left it.',
+    options: [
+      { text: 'I\'ll finish it.', effect: (g) => { g.setFlag('namesStone', 'cut'); g.addMarks(140); g.setStage(NAMES, 'done'); }, next: 'namesCut' },
+      { text: 'Leave it as she left it. It\'s hers too.', effect: (g) => { g.setFlag('namesStone', 'left'); g.addMarks(140); g.setStage(NAMES, 'done'); }, next: 'namesLeft' },
+    ],
+  },
+  namesCut: { speaker: 'narrator', text: 'You go back up with Ida\'s mother\'s chisel. It takes an afternoon to finish the stroke and the bell, and your fingers stop working twice. When you come down, Ida doesn\'t ask. She makes tea.' },
+  namesLeft: { text: 'Half a bell. That\'s about right for Ebba. She never got to finish either.' },
   wells1: {
     text: 'Robin\'s boy has the lung fever. The old remedy is water from the Steam Wells, carried down hot. I\'m too old for the fells. You aren\'t.',
     options: [
@@ -302,14 +368,27 @@ const idaNodes: Record<string, DNode> = {
     ],
   },
   wellsBack: {
-    text: 'Still warm. Good. That\'s iron and egg you can smell, and that\'s the part that works. Go and tell Robin his boy will grumble by morning.',
-    options: [{ text: 'I will.', effect: (g) => { g.take('hot_water'); g.addMarks(90); g.setStage(WELLS, 'done'); } }],
+    text: 'Still warm. Good. I\'ll tell you something now you\'ve walked it. The water won\'t turn his fever. It turns by the third night, or it doesn\'t.',
+    next: 'wellsBack2',
   },
+  wellsBack2: {
+    text: 'The water\'s for Robin. Something to hold. Something to make the boy drink. A father with nothing to do is a terrible thing in a sickroom.',
+    next: 'wellsBack3',
+  },
+  wellsBack3: {
+    text: 'You can tell him that, or you can let it be the water. I\'ve done both, in my time.',
+    options: [
+      { text: 'Tell him. He should know the boy did it himself.', effect: (g) => { g.take('hot_water'); g.setFlag('wellsTold', 'truth'); g.addMarks(90); g.setStage(WELLS, 'done'); } },
+      { text: 'Let it be the water.', effect: (g) => { g.take('hot_water'); g.setFlag('wellsTold', 'water'); g.addMarks(90); g.setStage(WELLS, 'done'); } },
+    ],
+  },
+  wellsAfter: { text: (g) => (g.flag('wellsTold') === 'truth' ? 'Ida says the water was for me, not him. Daft old woman. It was, though. I sat and made him sip it all night.' : 'That water. Iron and eggs. Turned the fever on the third night. I\'ll fetch it myself next winter.') },
+  alfAfter: { text: (g) => (g.flag('alfIron') === 'cairn' ? 'I built the cairn. I see it from the boat, every morning. I lift my oar to it. Daft.' : 'I threw his iron at a bull last week. Flew straight. I said his name when it went.') },
 };
 
 const pip: DialogueTree = {
   start: () => 'hello',
-  nodes: { hello: { text: 'I wasn\'t past the flags. I was nearly past the flags. Don\'t tell Elsie.', options: [{ text: 'Stay still. The ice is thin.' }] } },
+  nodes: { hello: { text: 'I wasn\'t past the flags! I was right by them, look! The ice went anyway!', options: [{ text: 'Stay still. The ice is thin.' }] } },
 };
 
 export const SICKLE_SIDE_CONTENT: RegionContent = {
@@ -326,6 +405,11 @@ export const SICKLE_SIDE_CONTENT: RegionContent = {
     // Marker only: the Glimmer's mouth, for Grey Meg's hunt (nothing to press E on)
     { id: 'glimmerMouth', x: GLIMMER.x + 0.5, z: GLIMMER.z + 0.5, label: '', radius: 0, when: () => false },
     {
+      id: 'megCollar', x: GLIMMER.x + 0.5, z: GLIMMER.z + 0.5, label: 'Look at the collar in the snow', radius: 3, look: 'harness',
+      when: (g: GameApi) => at(g, MEG) === 'collar',
+      use: (g: GameApi) => { if (!g.give('meg_collar')) return; g.setStage(MEG, 'annis'); g.toast('The dogs went past you up the tunnel and out, a dozen of them, fat and whole, and off down the fell for home. In the snow at the mouth lies the collar that came off Meg\'s neck: old leather, a brass tag, "Kettlewell. Meg."'); },
+    },
+    {
       id: 'alfIron', x: ALF_AT[0], z: ALF_AT[1], label: 'Take the harpoon from the snow', radius: 3,
       when: (g: GameApi) => at(g, ALF) === 'iron',
       use: (g: GameApi) => { if (!g.give('alfs_harpoon')) return; g.setStage(ALF, 'bram'); g.toast('The iron is black and the shaft is split, but the head is sound. There\'s an A cut in the wood, and a smaller B under it.'); },
@@ -333,7 +417,7 @@ export const SICKLE_SIDE_CONTENT: RegionContent = {
     {
       id: 'pipPull', x: PIP_AT[0], z: PIP_AT[1], label: 'Pull Pip out', radius: 3,
       when: (g: GameApi) => at(g, ICE) === 'pip',
-      use: (g: GameApi) => { g.setStage(ICE, 'bear'); g.toast('The ice goes under him as you reach him. You get him by the collar and haul. Behind you, up the shore, something big comes down onto the ice.'); },
+      use: (g: GameApi) => { g.setStage(ICE, 'bear'); g.toast('The ice goes under him as you reach him. You haul him out by the collar. The red flag beside him is new-cut, and fifty yards inshore there\'s an old hole where it stood. Up the shore, something big comes down onto the ice.'); },
     },
     {
       id: 'sickleCask', x: CASK_AT[0], z: CASK_AT[1], label: 'Knock on the casks', radius: 2.6,
@@ -343,7 +427,7 @@ export const SICKLE_SIDE_CONTENT: RegionContent = {
     ...BARROWS.map((b, i) => ({
       id: 'sickleStone' + i, x: b.at[0], z: b.at[1], label: 'Read the kerbstone', radius: 2.6,
       when: (g: GameApi) => at(g, NAMES) === 'stones' && !g.flag('sickleStone:' + i),
-      use: (g: GameApi) => { g.setFlag('sickleStone:' + i, true); g.toast(`Under the snow, cut in the stone by the doorway: ${b.mark}. Beside it, worn nearly flat, a name: ${b.ringer}.`); },
+      use: (g: GameApi) => { g.setFlag('sickleStone:' + i, true); g.toast(`Under the snow, cut in the stone by the doorway: ${b.mark}. Beside it, worn nearly flat, a name: ${b.ringer}.` + (i === 4 ? ' And beside this kerb, a newer one: a bell half-cut, the chisel marks stopping mid-stroke.' : '')); },
     })),
     {
       id: 'sickleWell', x: STEAM_WELLS.x - 3.5, z: STEAM_WELLS.z + 1.5, label: 'Fill a flask at the well', radius: 3,
@@ -352,12 +436,16 @@ export const SICKLE_SIDE_CONTENT: RegionContent = {
     },
   ],
   hooks: (D) => {
-    hook(D, 'bram_ellery', (g) => (at(g, ALF) === 'bram' ? 'alfBack' : at(g, ALF) === 'find' || at(g, ALF) === 'iron' ? 'alfWait' : undefined), bramNodes);
+    hook(D, 'bram_ellery', (g) => (at(g, ALF) === 'bram' ? 'alfBack' : at(g, ALF) === 'find' || at(g, ALF) === 'iron' ? 'alfWait' : undefined), { ...bramNodes, alfAfter: idaNodes.alfAfter });
+    addOption(D, 'bram_ellery', 'hello', { text: 'How\'s Alf\'s iron?', next: 'alfAfter', cond: (g) => at(g, ALF) === 'done' });
     addOption(D, 'bram_ellery', 'hello', { text: 'Tell me about Alf.', next: 'alf1', cond: (g) => !at(g, ALF) });
+    addOption(D, 'elsie_fenwick', 'hello', { text: 'How are the flags, Elsie?', next: 'iceAfter', cond: (g) => at(g, ICE) === 'done' });
+    addOption(D, 'robin_grice', 'hello', { text: 'How\'s your lad?', next: 'wellsAfter', cond: (g) => at(g, WELLS) === 'done' });
+    addOption(D, 'annis', 'after', { text: 'Any news in town?', next: 'newsAfter', cond: (g) => at(g, ICE) === 'done' || at(g, OIL) === 'done' || at(g, MEG) === 'done' });
     hook(D, 'elsie_fenwick', (g) => (at(g, ICE) === 'elsie' ? 'iceBack' : at(g, ICE) === 'pip' || at(g, ICE) === 'bear' ? 'iceWait' : !at(g, ICE) ? 'ice1' : undefined), elsieNodes);
-    hook(D, 'robin_grice', (g) => (at(g, OIL) === 'robin' ? 'oilBack' : at(g, OIL) === 'casks' || at(g, OIL) === 'tobias' ? 'oilWait' : undefined), robinNodes);
+    hook(D, 'robin_grice', (g) => (at(g, OIL) === 'robin' ? 'oilBack' : at(g, OIL) === 'casks' || at(g, OIL) === 'tobias' ? 'oilWait' : undefined), { ...robinNodes, wellsAfter: idaNodes.wellsAfter });
     addOption(D, 'robin_grice', 'hello', { text: 'You look worried.', next: 'oil1', cond: (g) => !at(g, OIL) });
-    hook(D, 'tobias_gunn', (g) => (at(g, OIL) === 'tobias' ? 'oilT1' : undefined), tobiasNodes);
+    hook(D, 'tobias_gunn', (g) => (at(g, OIL) === 'tobias' ? 'oilT1' : at(g, OIL) === 'done' && g.flag('oilTold') === 'square' && !g.flag('oilPaid') ? 'oilPay' : undefined), tobiasNodes);
     hook(D, 'annis', (g) => (at(g, MEG) === 'annis' ? 'megBack' : at(g, 'sickleBell') === 'done' && !at(g, MEG) ? 'meg1' : undefined), annisNodes);
     hook(D, 'ida', (g) => (at(g, NAMES) === 'ida' ? 'namesBack' : at(g, WELLS) === 'ida' ? 'wellsBack' : undefined), idaNodes);
     addOption(D, 'ida', 'hello', { text: 'Is there anything I can do?', next: 'names1', cond: (g) => !at(g, NAMES) });

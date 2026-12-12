@@ -129,7 +129,7 @@ const annis: DialogueTree = {
       options: [{ text: 'It\'s done.', effect: (g) => { g.give('whale_oil', 6); g.addMarks(choice(g) === 'rung' ? 220 : 340); g.setStage(BELL, 'done'); } }],
     },
     after: {
-      text: (g) => (choice(g) === 'rung' ? 'Fog last week. Ida rang the boats in. Every one. I paid her for it, and she gave it back.' : 'Quiet nights now. Fog last week. We lost a boat on the horn. We\'d have lost more to the wights.'),
+      text: (g) => (choice(g) === 'rung' ? 'Ida rang the boats in through last week\'s fog. Every one. Her arms shook for a day after. She\'s seventy-three. Who rings when she can\'t?' : 'Quiet nights now. Fog last week. We lost a boat on the horn. We\'d have lost more to the wights.'),
       options: [{ text: 'Good day, Annis.' }],
     },
   },

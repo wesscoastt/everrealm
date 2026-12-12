@@ -14,6 +14,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // redbacks have it. Clear them, and the old cut turns out to be a grave: the first Raddle people buried their dead
 // painted red, and the reddest earth is theirs. Dig it, or close it and take the brown from the open cut. Choice
 // rdOchre = 'grave' | 'brown'.
+// Rewritten 2026-12-12 (side quest bar): no redbacks; Nan sends you straight to the old cut. With the grave red, Nan
+// asks whether Tamar should be told where her red came from (rdOchreTold = 'told' | 'not'); with the brown, Tamar
+// asks why. Nan's last lines read it.
 //
 // rdCisterns, THE KEEPER OF THE THIRSTY MILE (Eli Gaskin, the cisterns): the old man has kept the three cisterns on the
 // dry track for forty years, and wants their depth marks read, because, he says, the light\'s poor. It isn\'t. One of
@@ -42,21 +45,31 @@ const nan: DialogueTree = {
     return 'wait';
   },
   nodes: {
-    after: { text: (g) => (g.flag('rdOchre') === 'grave' ? 'Tamar\'s shawl. Red as a cut lip. Every woman at the wedding asked where I got it, and I said the old cut, and they went quiet.' : 'Fox brown. Tamar cried, and then she put it on and stopped crying, and said it was better. It is better. Don\'t tell her I said so.') },
-    wait: { text: (g) => (at(g, OCHRE) === 'redbacks' ? `The old cut, on the west side. ${Math.min(REDBACKS.length, kills(g, 'rdRed'))} of ${REDBACKS.length} redbacks down.` : 'The old cut, or the open one. Bring me a sack of whichever.') },
+    after: { text: (g) => (g.flag('rdOchre') === 'brown' ? 'Fox brown. Tamar asked why not the old cut. I told her. She went up there the night before the wedding and sat on the grit an hour. Then she wore the brown.' : g.flag('rdOchreTold') === 'told' ? 'Tamar knew. She went up the night before and left a sprig of her wedding heather on the grit, for the three of them. Red as a cut lip, that shawl.' : 'Tamar\'s shawl. Red as a cut lip. Every woman at the wedding asked where I got it, and I said the old cut. Tamar doesn\'t know. She looked happy.') },
+    wait: { text: 'The old cut, on the west side, or the open one. Bring me a sack of whichever.' },
     n1: { speaker: 'narrator', text: 'A broad old woman with red hands, red to the wrist, sitting on an upturned basket by a row of dye pots steaming in the sun.', next: 'n2' },
     n2: { text: 'Nan Ruddock. Don\'t shake my hand, it doesn\'t come off. My granddaughter Tamar is to be married at Lammas.', next: 'n3' },
-    n3: { text: 'Raddle brides marry in red. Ochre red, from the diggings, the way our grandmothers did. And the best red is in the old cut on the west side, where nobody digs, because the redbacks nest there.', next: 'n4' },
+    n3: { text: 'Raddle brides marry in red. Ochre red, from the diggings. The best red is in the old cut on the west side, where nobody digs. My grandmother wouldn\'t say why.', next: 'n4' },
     n4: {
-      text: 'I\'m too old to fight a beetle the size of a cart wheel. Are you?',
+      text: 'My knees won\'t take the old cut\'s bank. Will yours?',
       options: [
-        { text: 'I\'ll clear the old cut.', effect: (g) => g.setStage(OCHRE, 'redbacks'), next: 'n5' },
+        { text: 'I\'ll dig the old cut.', effect: (g) => g.setStage(OCHRE, 'dig'), next: 'n5' },
         { text: 'Not today.' },
       ],
     },
     n5: { text: 'Then dig me a sack of the reddest you can find. A bride only gets one red.' },
     b1: { text: (g) => (g.flag('rdOchre') === 'grave' ? 'Grave earth. Well. My grandmother used to say the old cut was a burying place. I thought she was frightening us off it.' : 'Brown. From the open cut. You didn\'t dig the old cut.'), next: 'b2' },
-    b2: { text: (g) => (g.flag('rdOchre') === 'grave' ? 'They painted their dead red so they\'d be married to the earth. Maybe Tamar is marrying more than a smith. I\'ll dye it. Heaven help me, it\'ll be the best red on the Barrens.' : 'I know why. I\'d have done the same. Fox brown, then. It\'ll suit her: she\'s more fox than bride.'), effect: (g) => { g.take('rd_ochre', 1); g.setStage(OCHRE, 'done'); g.addMarks(55); g.give('dye_russet', 1); } },
+    b2: { text: (g) => (g.flag('rdOchre') === 'grave' ? 'They painted their dead red so they\'d be married to the earth. Maybe Tamar is marrying more than a smith. I\'ll dye it. Heaven help me, it\'ll be the best red on the Barrens.' : 'I know why. I\'d have done the same. Fox brown, then. It\'ll suit her: she\'s more fox than bride.'), next: 'b3' },
+    b3: {
+      text: (g) => (g.flag('rdOchre') === 'grave' ? 'Do I tell Tamar where her red came from? She\'ll wear it all her life.' : 'Here. For your trouble, and your sense.'),
+      options: [
+        { text: 'Tell her. It\'s hers to carry.', cond: (g) => g.flag('rdOchre') === 'grave', effect: (g) => { g.setFlag('rdOchreTold', 'told'); finishOchre(g); }, next: 'bT' },
+        { text: 'Let it be the best red on the Barrens, and nothing more.', cond: (g) => g.flag('rdOchre') === 'grave', effect: (g) => { g.setFlag('rdOchreTold', 'not'); finishOchre(g); }, next: 'bN' },
+        { text: 'Thank you, Nan.', cond: (g) => g.flag('rdOchre') !== 'grave', effect: (g) => finishOchre(g) },
+      ],
+    },
+    bT: { text: 'Then I\'ll tell her tonight, over the pot, with her hands in the dye. That\'s how my grandmother told me things.' },
+    bN: { text: 'Nothing more. A shawl\'s a shawl. I\'ll know. That\'ll have to be enough.' },
   },
 };
 
@@ -116,11 +129,11 @@ const cora: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [OCHRE]: {
     id: OCHRE, name: 'The Reddest Red', region: 'redstone', depth: 'quest',
-    notes: (g, s) => (s === 'redbacks' ? 'Nan Ruddock dyes the Raddle brides\' shawls with ochre. Her granddaughter Tamar marries at Lammas, and the best red is in the old cut on the west side of the diggings, where the redbacks nest.' : s === 'dig' ? 'The old cut is clear. It\'s a grave: bones painted red, a long time ago. The reddest earth is theirs. Or there\'s plain brown in the open cut.' : s === 'back' ? 'Back to Nan with a sack of ochre.' : s === 'done' ? (g.flag('rdOchre') === 'grave' ? 'Tamar marries in grave red.' : 'Tamar marries in fox brown.') : ''),
+    notes: (g, s) => (s === 'redbacks' ? 'Nan Ruddock dyes the Raddle brides\' shawls with ochre. Her granddaughter Tamar marries at Lammas, and the best red is in the old cut on the west side of the diggings, where the redbacks nest.' : s === 'dig' ? 'Nan Ruddock dyes the Raddle brides\' shawls with ochre, and her granddaughter Tamar marries at Lammas. Nan wants the reddest earth, from the old cut on the west side of the diggings, where nobody digs. Or there\'s plain brown in the open cut.' : s === 'back' ? 'Back to Nan with a sack of ochre.' : s === 'done' ? (g.flag('rdOchre') === 'grave' ? 'Tamar marries in grave red.' : 'Tamar marries in fox brown.') : ''),
     objectives: (g, s) => (s === 'redbacks' ? [{ text: `Clear the redbacks from the old cut (${Math.min(REDBACKS.length, kills(g, 'rdRed'))}/${REDBACKS.length})`, marker: 'rdDigSpot' }] : s === 'dig' ? [{ text: 'Dig the old cut\'s red', marker: 'rdOldCut' }, { text: 'Or dig brown from the open cut', marker: 'rdOpenCut' }] : s === 'back' ? [{ text: 'Bring the ochre to Nan Ruddock', marker: 'rd_nan' }] : []),
-    advance: (g, s) => (s === 'redbacks' && kills(g, 'rdRed') >= REDBACKS.length ? 'dig' : null),
+    advance: (_g, s) => (s === 'redbacks' ? 'dig' : null),
     marks: (g, s): Marks => (!s ? { rd_nan: '!' } : s === 'back' ? { rd_nan: '?' } : {}),
-    walk: { cast: ['rd_nan'], auto: { redbacks: 'dig' } },
+    walk: { cast: ['rd_nan'] },
   },
   [CIST]: {
     id: CIST, name: 'The Keeper of the Thirsty Mile', region: 'redstone', depth: 'quest',
@@ -132,7 +145,8 @@ const quests: Record<string, QuestDef> = {
   },
 };
 
-const spawns: QuestSpawn[] = [{ tag: 'rdRed', type: 'redback', at: REDBACKS, when: (g) => at(g, OCHRE) === 'redbacks' }];
+const spawns: QuestSpawn[] = [];
+const finishOchre = (g: GameApi) => { g.take('rd_ochre', 1); g.setStage(OCHRE, 'done'); g.addMarks(55); g.give('dye_russet', 1); };
 
 const things: WorldThing[] = [
   { id: 'rdDigSpot', x: DIG.x, z: DIG.z, label: 'The Ochre Diggings', radius: 0, look: 'none', when: () => false },

@@ -21,10 +21,14 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // auger for his mother, who fishes alone. Weigh in honestly and win, slip your fish back and let him win without knowing,
 // or ([Generous]) win and hand him the purse in front of the whole Knife. skDerby = 'won' | 'slipped' | 'given'.
 
+// Rewritten 2026-12-12 (side quest bar): the calf's net is tied off to a pile with a hookman's hitch: Bram tied it,
+// to keep the calf till Annis said yes. Annis hears it, and Bram has a word after (skCalf). Annis's look back is an
+// option now, so it can be reached. The Derby is one pitch and no bear; if Elsie answered to Annis for the flags,
+// she's barred from the ice, and Pip fishes for the family.
 const CALF = 'skCalf', DERBY = 'skDerby';
 const HOLE = { x: 3256.5, z: -1601.5 };
 const WOLVES: [number, number][] = [[3260, -1606], [3264, -1614]];
-const DERBY_HOLES: [number, number][] = [[3266.5, -1600.5], [3259.5, -1600.5], [3252.5, -1600.5]];
+const DERBY_HOLES: [number, number][] = [[3252.5, -1600.5]];
 const BEAR: [number, number][] = [[3268, -1590]];
 
 const fished = (g: GameApi) => DERBY_HOLES.filter((_, i) => g.flag('skHole' + i)).length;
@@ -42,7 +46,8 @@ const elsieNodes: Record<string, DNode> = {
 };
 
 const annisNodes: Record<string, DNode> = {
-  ac1: { text: 'The calf. Yes. I\'ve had Bram up here already with his iron in his hand and that look on him.', next: 'ac2' },
+  ac1: { text: 'The calf. Yes. I\'ve had Bram up here already with his iron in his hand and that look on him.', options: [{ text: 'The net\'s tied off to a pile. A hookman\'s hitch.', next: 'ac1b' }] },
+  ac1b: { text: 'Tied. Calves don\'t tie hitches. Bram, keeping it fresh till I said yes. He lost his brother to that bay. He thinks it owes him.', next: 'ac2' },
   ac2: { text: 'Let me tell you what a calf is. It\'s three hundred gallons. It\'s the Grice boy\'s medicine and the Coulters\' coal and the try-works kept on all winter, which is twelve men in work. That\'s what a calf is, to the reeve.', next: 'ac3' },
   ac3: { text: 'And to Elsie it\'s a baby in a net, and she\'s not wrong either. You saw it. You\'re not from here. Tell me what you\'d do, and I\'ll tell you if I\'ll do it.', next: 'ac4' },
   ac4: {
@@ -75,11 +80,12 @@ const annisNodes: Record<string, DNode> = {
 const robinNodes: Record<string, DNode> = {
   rd1: { text: 'The Derby! Once a winter, on Sickle Water. Heaviest char by dark takes the purse, and the purse is twenty marks and a free winter of ale. Everybody fishes. Even you.', next: 'rd2' },
   rd2: {
-    text: 'Three pitches each along the quay, drawn by lot. Mind the bear; he comes to see what everyone\'s doing.',
+    text: 'One pitch each along the quay, drawn by lot. You\'ve drawn the end, by the old pens. Lucky. Or not. Fish are like that.',
     options: [{ text: 'I\'ll fish the Derby.', effect: (g) => g.setStage(DERBY, 'fish') }, { text: 'Not this winter.' }],
   },
-  rdWait: { text: (g) => (at(g, DERBY) === 'fish' ? `Your three pitches along the quay. ${fished(g)} fished. Weigh in here by dark.` : 'Well? Put it on the scale.') },
-  rd9: { speaker: 'narrator', text: 'The Knife is full and steaming. On the board behind the bar, chalked: PIP FENWICK, 6 LB 2 OZ. Pip is by the fire, holding his fish like a baby, and his mother has her hand over her mouth. Your char, on your tray, is bigger.', next: 'rd10' },
+  rdWait: { text: (g) => (at(g, DERBY) === 'fish' ? 'Your pitch, at the end of the quay. Weigh in here by dark.' : 'Well? Put it on the scale.') },
+  rd9: { speaker: 'narrator', text: 'The Knife is full and steaming. On the board behind the bar, chalked: PIP FENWICK, 6 LB 2 OZ. Pip is by the fire, holding his fish like a baby, and his mother has her hand over her mouth. Your char, on your tray, is bigger.', next: 'rd9b' },
+  rd9b: { text: (g) => (g.flag('pipTold') === 'annis' ? 'Elsie\'s off the ice this winter, Annis\'s orders, so the lad\'s fished for all three of them. First time he\'s held a rod without her watching.' : 'Elsie taught him on the bay. She\'s been out there with him every morning since the flags went back.'), next: 'rd10' },
   rd10: { text: 'Well, then. Let\'s have it on the scale.', next: 'rd11' },
   rd11: {
     text: '(Pip\'s mother fishes alone with an auger her husband bought. It\'s worn to a stub.)',
@@ -114,16 +120,16 @@ const quests: Record<string, QuestDef> = {
   [DERBY]: {
     id: DERBY, name: 'The Char Derby', region: 'sickle', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'fish') return 'The Flensing Knife\'s Char Derby on Sickle Water: heaviest char by dark takes the purse. My three pitches are along the quay. There\'s a bear.';
+      if (s === 'fish') return 'The Flensing Knife\'s Char Derby on Sickle Water: heaviest char by dark takes the purse. My pitch is at the end of the quay, by the old pens.';
       if (s === 'weigh') return 'I have the best char of the day, by a long way. Weigh in at the Flensing Knife.';
       const f = g.flag(DERBY);
       return f === 'won' ? 'I won the Char Derby.' : f === 'slipped' ? 'My char slipped back out into the snow, and Pip Fenwick won the Derby.' : 'I won the Char Derby and gave Pip the purse.';
     },
-    objectives: (g, s) => (s === 'fish' ? [...DERBY_HOLES.map((_, i) => ({ text: `Fish your ${['first', 'second', 'third'][i]} pitch`, done: !!g.flag('skHole' + i), marker: 'skHole' + i })), { text: `See off the bear (${Math.min(1, killed(g, 'skBear'))}/1)`, done: killed(g, 'skBear') >= 1 }]
+    objectives: (g, s) => (s === 'fish' ? DERBY_HOLES.map((_, i) => ({ text: 'Fish your pitch at the end of the quay', done: !!g.flag('skHole' + i), marker: 'skHole' + i }))
       : s === 'weigh' ? [{ text: 'Weigh in at the Flensing Knife', marker: 'robin_grice' }] : []),
-    advance: (g, s) => (s === 'fish' && fished(g) >= DERBY_HOLES.length && killed(g, 'skBear') >= 1 ? 'weigh' : null),
+    advance: (g, s) => (s === 'fish' && fished(g) >= DERBY_HOLES.length ? 'weigh' : null),
     marks: (_g, s): Marks => (!s ? { robin_grice: '!' } : s === 'weigh' ? { robin_grice: '?' } : {}),
-    walk: { cast: ['robin_grice'], kill: { fish: [['icebear', 1]] } },
+    walk: { cast: ['robin_grice'] },
   },
 };
 
@@ -133,9 +139,7 @@ const spawns: QuestSpawn[] = [
 ];
 
 const HOLE_TOASTS = [
-  'You drop your line off the quay into the green water. A long wait, cold fingers, a nibble, and a char the length of your hand. Not a Derby fish.',
-  'Nothing for an hour. Then something takes the line hard and runs, and you nearly lose it against the quay piles. A good char: three pounds, maybe.',
-  'The light\'s going. The line goes tight, then heavy, then alive, and up over the edge comes a char as long as your arm, red-bellied and furious. Seven pounds if it\'s an ounce.',
+  'A long wait, cold fingers, two small char you put back, and an hour of nothing. The light\'s going. The line goes tight, then heavy, then alive, and up over the edge comes a char as long as your arm, red-bellied and furious. Seven pounds if it\'s an ounce.',
 ];
 
 const things: WorldThing[] = [
@@ -145,7 +149,7 @@ const things: WorldThing[] = [
   ...DERBY_HOLES.map(([x, z], i): WorldThing => ({
     id: 'skHole' + i, x, z, label: 'Fish here', radius: 2.4, look: 'none',
     when: (g) => at(g, DERBY) === 'fish' && !g.flag('skHole' + i),
-    use: (g) => { g.setFlag('skHole' + i, 1); if (i === 2) g.give('sk_char', 1); g.toast(HOLE_TOASTS[i]); },
+    use: (g) => { g.setFlag('skHole' + i, 1); g.give('sk_char', 1); g.toast(HOLE_TOASTS[i]); },
   })),
 ];
 
@@ -166,7 +170,15 @@ export const SICKLE_MORE: RegionContent = {
     }, elsieNodes);
     addOption(D, 'elsie_fenwick', 'hello', { text: 'You keep looking out at the bay. What is it?', cond: (g) => !at(g, CALF), next: 'ec1' });
     // Annis looks back on the calf once, after the Derby has come round (a winter on): then her other business comes first again
-    hook(D, 'annis', (g) => (at(g, CALF) === 'annis' ? 'ac1' : at(g, CALF) === 'done' && at(g, DERBY) === 'done' && !g.flag('skCalfAfter') ? 'acAfter' : undefined), annisNodes);
+    hook(D, 'annis', (g) => (at(g, CALF) === 'annis' ? 'ac1' : undefined), annisNodes);
+    addOption(D, 'annis', 'after', { text: 'How did Hookness do for oil, after the calf?', next: 'acAfter', cond: (g) => at(g, CALF) === 'done' && !g.flag('skCalfAfter') });
+    addOption(D, 'bram_ellery', 'hello', { text: 'About the calf, Bram.', next: 'bcAfter', cond: (g) => at(g, CALF) === 'done' && !g.flag('skCalfBram') });
+    hook(D, 'bram_ellery', () => undefined, {
+      bcAfter: {
+        text: (g) => (g.flag(CALF) === 'taken' ? 'I took it clean. One stroke. I tied it there to keep it, and I\'d do it again. Hookness ate this winter.' : g.flag(CALF) === 'sold' ? 'Mara Coyle\'s boat. Out of our bay. And Annis thinks I\'m the one who wants watching.' : 'I tied that hitch. And then I stood on the quay with a knife and cut it. Funny old life. I saw it in the sound in March. I did.'),
+        effect: (g) => g.setFlag('skCalfBram', 1),
+      },
+    });
     hook(D, 'robin_grice', (g) => {
       const s = at(g, DERBY);
       if (s === 'fish') return 'rdWait';

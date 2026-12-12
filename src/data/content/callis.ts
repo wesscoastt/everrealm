@@ -23,7 +23,9 @@ import { actThreeDone } from './actThree';
 //
 // Quests: tdCrew (XVII, from Nessa Crane at Gullmouth once the Drowned Parish is done), tdCallis
 // (XVIII), tdJoan (Joan Harrowgate pays separately, and wants the towers measured), callisLetters
-// (three letters off the packet, for people up in the city). Flag tdPassage: Delia has paid for the
+// (three letters off the packet; Marta's hides a note for Pau from her son Pol on the skyfarms, asking him to lie to
+// her if a slab falls: callisLetters flag = 'told' | 'kept'; Pol reads it in liftSlabs). tdJoanHow = 'clerks' | 'sennen': the Assembly reads letters to the
+// Counties since spring, unless you hand yours to Hal Sennen. Rewritten 2026-12-12 (side quest bar). Flag tdPassage: Delia has paid for the
 // player's crossings on the Constant (data/content/packet.ts).
 
 const CREW = 'tdCrew', CAL = 'tdCallis', JOANQ = 'tdJoan', LET = 'callisLetters';
@@ -88,7 +90,9 @@ const joanNodes: Record<string, DNode> = {
   td_j4: { text: 'Here. Forty marks, and a plumb bob of mine. Delia\'s paying your passage. This is me. She doesn\'t need to hear about it.', next: 'td_j5', effect: (g) => { g.addMarks(40); g.give('joan_plumb'); g.setStage(JOANQ, 'measure'); } },
   td_j5: { text: 'Find out if their towers are moving. Then write and tell me. Numbers, not adjectives.' },
   td_jWait: { text: 'Numbers, not adjectives. Write when you have them.' },
-  td_jDone: { text: 'Your letter came. Two fingers in a summer. I read it three times and then I went and sat down.' },
+  td_jDone: { text: (g: GameApi) => (g.flag('tdJoanHow') === 'sennen'
+    ? 'Hal Sennen put your letter in my hand himself, seal whole. Two fingers in a summer. I read it three times and then I went and sat down.'
+    : 'Your letter came. Opened and sealed again, badly. Two fingers in a summer. So the Assembly know I\'m asking. I\'ll live.') },
 };
 
 // ================================================================ Chapter XVIII, Callis
@@ -119,10 +123,23 @@ const pau: DialogueTree = {
     p5: { text: 'She sailed two days later, riding high. Whatever she brought, she left here. If anyone wrote it down, it was the Assembly\'s clerks.', effect: (g) => g.setStage(CREW, 'done') },
     p6: { text: 'Loud, white, and older than it looks. The towers are the Assembly\'s. The Market\'s over the river.', next: 'p7' },
     p7: { text: 'Don\'t buy anything from a man who says it fell off a ship. It didn\'t fall.' },
-    pj1: { text: 'Harrowgate? On the Constant tonight, then. Sennen hands them in at Gullmouth himself. He likes to be thanked.', effect: (g) => g.setStage(JOANQ, 'done') },
+    pj1: { text: 'Harrowgate? Everything for the Counties goes up to the Assembly\'s clerks first. They read it, they seal it again, it sails. That\'s the law since spring.', next: 'pj2' },
+    pj2: { text: 'Or you walk down the mole tonight and hand it to Hal Sennen yourself, and I never saw it. He\'ll want a cask of something for his trouble.', options: [
+      { text: 'Send it the lawful way.', effect: (g) => { g.setFlag('tdJoanHow', 'clerks'); g.setStage(JOANQ, 'done'); }, next: 'pjC' },
+      { text: 'Hand it to Sennen. (20 marks)', cond: (g) => g.marks >= 20, moral: { id: 'tdJoan:sennen', tr: { deception: 1, loyalty: 1 } }, effect: (g) => { g.addMarks(-20); g.setFlag('tdJoanHow', 'sennen'); g.setStage(JOANQ, 'done'); }, next: 'pjS' },
+    ] },
+    pjC: { text: 'Then it sails Thursday, after the clerks have had their read. Lifting towers. They\'ll enjoy that.' },
+    pjS: { text: 'Sennen drinks the dark wine from the Wine Guild. Don\'t buy him the cheap one, he can tell.' },
     pl1: { text: 'Three letters came over on the Constant, for people who never come down to the harbour. You\'re going up anyway.', next: 'pl2' },
     pl2: { text: 'Isidre Mas at the Hall of the Two Stones. Jaume Roig in the Market. Marta Vidal in the Old Tower. Come back and I\'ll pay you.', effect: (g) => { g.give('packet_letter', 3); g.setStage(LET, 'deliver'); } },
-    pl3: { text: 'All three? Then the harbour owes you, and the harbour pays.', effect: (g) => { g.addMarks(60); g.setStage(LET, 'done'); } },
+    pl3: { text: (g) => (g.count('cl_pol_note') > 0 ? 'All three? And what\'s that? Inside Marta\'s? My name on it.' : 'All three? Then the harbour owes you, and the harbour pays.'), next: 'pl4' },
+    pl4: { text: (g) => (g.count('cl_pol_note') > 0 ? 'Pol Vidal. I taught him to row. "If a slab goes, don\'t let Mam come up looking. Tell her I went south with the caravans."' : 'Sixty. Don\'t spend it all in the Market.'), options: [
+      { text: 'Show Marta. She has a right to know what he\'s afraid of.', cond: (g) => g.count('cl_pol_note') > 0, moral: { id: 'callisLetters:told', tr: { honesty: 2 }, npc: { marta_vidal: 10, pau_ferrer: -5 } }, effect: (g) => { g.take('cl_pol_note', 1); g.addMarks(60); g.setFlag(LET, 'told'); g.setStage(LET, 'done'); }, next: 'plTold' },
+      { text: 'Keep it. He asked you, not her.', cond: (g) => g.count('cl_pol_note') > 0, moral: { id: 'callisLetters:kept', tr: { loyalty: 2 }, npc: { pau_ferrer: 10 } }, effect: (g) => { g.take('cl_pol_note', 1); g.addMarks(60); g.setFlag(LET, 'kept'); g.setStage(LET, 'done'); }, next: 'plKept' },
+      { text: 'Thank you.', cond: (g) => g.count('cl_pol_note') === 0, effect: (g) => { g.addMarks(60); g.setStage(LET, 'done'); } },
+    ] },
+    plTold: { text: 'Then I\'ll walk it up to the Old Tower myself. She\'ll want to hear it from somebody who knew him small. Here\'s your sixty.' },
+    plKept: { text: 'Kept, then. And if a slab goes, I\'ll be the one telling her about caravans. I hope I\'m a better liar than I think. Sixty.' },
   },
 };
 
@@ -162,7 +179,7 @@ const marta: DialogueTree = {
   nodes: {
     m0: {
       text: (g) => (at(g, CAL) === 'done' ? 'Two fingers in a summer. I measure every morning now, and every morning I hope I\'ve read it wrong.' : 'Marta Vidal, Warden of the Towers. If you\'re lost, the plaza\'s south. Everyone\'s lost here the first day.'),
-      options: [{ text: 'The griffins in the eyrie?', next: 'mEyrie' }, { text: 'Bye.' }],
+      options: [{ text: 'The griffins in the eyrie?', next: 'mEyrie' }, { text: 'How is your boy?', cond: (g) => at(g, LET) === 'done', next: 'mLetter3' }, { text: 'Bye.' }],
     },
     mEyrie: { text: 'The Old Tower\'s eyrie. I measure them too. I sell one now and then, to someone the coast thinks well of. Very well of.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('marta_vidal') }, { text: 'Bye.' }] },
     m1: { text: 'Marta Vidal. I keep the towers standing. This year that means keeping them sitting down.', next: 'm2' },
@@ -180,8 +197,8 @@ const marta: DialogueTree = {
     mm5: { text: 'The Speaker sits in the Hall. Ask him. He\'ll be polite. He\'s very good at polite.', effect: (g) => g.setStage(CAL, 'speaker') },
     mSpeaker: { text: 'Benet Sala. In the Hall, under the dome. Polite. Remember.' },
     mLetter: { text: 'A letter? From the Sunder. That\'s my boy\'s hand.', next: 'mLetter2', effect: hand('marta_vidal') },
-    mLetter2: { speaker: 'narrator', text: 'She reads it standing, then folds it small.', next: 'mLetter3' },
-    mLetter3: { text: 'He\'s on the skyfarms. He says the slabs are higher this summer. He says it like it\'s good news.' },
+    mLetter2: { speaker: 'narrator', text: 'She reads it standing, then folds it small. A second sheet slides out onto the floor unseen. On the outside: "Pau. Not for Mam."', next: 'mLetter3', effect: (g) => g.give('cl_pol_note', 1) },
+    mLetter3: { text: (g: GameApi) => (g.flag(LET) === 'told' ? 'Pau brought me my son\'s note. He thinks I\'d go up looking. I would. I wrote back: measure again, and come home if it moves.' : 'He\'s on the skyfarms. He says the slabs are higher this summer. He says it like it\'s good news.') },
   },
 };
 
@@ -289,9 +306,9 @@ const quests: Record<string, QuestDef> = {
   },
   [JOANQ]: {
     id: JOANQ, name: 'Numbers, Not Adjectives', region: 'bright', depth: 'quest',
-    notes: (_g, s) => (s === 'measure' ? 'Joan Harrowgate gave me forty marks and a plumb bob, without telling Delia. She thinks the towers of Callis stand on settling white, and are lifting. She wants numbers.'
+    notes: (g, s) => (s === 'measure' ? 'Joan Harrowgate gave me forty marks and a plumb bob, without telling Delia. She thinks the towers of Callis stand on settling white, and are lifting. She wants numbers.'
       : s === 'write' ? 'The towers of Callis are lifting: two fingers since midsummer in the Old Tower. Letters for the Counties go out on the packet, through the harbourmaster.'
-        : 'The towers of Callis are lifting: two fingers in a summer, in the Old Tower. My letter to Joan went out on the Constant.'),
+        : g.flag('tdJoanHow') === 'sennen' ? 'The towers of Callis are lifting: two fingers in a summer. I handed my letter to Joan to Hal Sennen myself, past the Assembly\'s clerks.' : 'The towers of Callis are lifting: two fingers in a summer. My letter to Joan went through the Assembly\'s clerks, who read it.'),
     objectives: (g, s) => {
       if (s === 'write') return [{ text: 'Send Joan the numbers on the packet (Pau Ferrer, the harbour)', marker: 'pau_ferrer' }];
       if (s !== 'measure') return [];
@@ -305,7 +322,11 @@ const quests: Record<string, QuestDef> = {
   },
   [LET]: {
     id: LET, name: 'Off the Constant', region: 'bright', depth: 'short',
-    notes: (g, s) => (s === 'deliver' ? `Pau Ferrer, the harbourmaster, gave me three letters off the packet for people up in the city. (${delivered(g)}/3)` : s === 'back' ? 'The letters are delivered. Pau will pay.' : 'I carried three letters up from the harbour. Not one of them was good news.'),
+    notes: (g, s) => (s === 'deliver' ? `Pau Ferrer, the harbourmaster, gave me three letters off the packet for people up in the city. (${delivered(g)}/3)`
+      : s === 'back' ? (g.count('cl_pol_note') > 0 ? 'The letters are delivered. A note fell out of Marta Vidal\'s, for Pau: "Not for Mam." I should take it to him.' : 'The letters are delivered. Pau will pay.')
+        : g.flag(LET) === 'told' ? 'Marta Vidal\'s son Pol asked Pau Ferrer to lie to her if a slab falls. Pau showed her the note.'
+          : g.flag(LET) === 'kept' ? 'Marta Vidal\'s son Pol asked Pau Ferrer to lie to her if a slab falls. Pau is keeping the note.'
+              : 'I carried three letters up from the harbour. Not one of them was good news.'),
     objectives: (g, s) => {
       if (s === 'deliver') return [
         { text: 'Isidre Mas, at the Hall of the Two Stones', done: !!g.flag('letter:isidre_mas'), marker: 'isidre_mas' },
@@ -325,6 +346,7 @@ const quests: Record<string, QuestDef> = {
 const items: ItemDef[] = [
   { id: 'committee_lines', name: 'Three lines from the Committee\'s book', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#f0ece0', b: '#2a2a32' }, desc: 'A clerk\'s copy, in Clara Oms\'s small square hand. Nine hundred weight of the black. A. Pryce, for Harrowgate & Daughters. The Kittiwake.' },
   { id: 'joan_plumb', name: 'Joan\'s plumb bob', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'ore', a: '#8a7a5a', b: '#4a3e2a' }, desc: 'Brass, on a waxed line, with J.H. scratched on the point. It hangs dead straight. Joan says that\'s all it\'s for.' },
+  { id: 'cl_pol_note', name: 'A note inside Marta\'s letter', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'letter', a: '#e8e0d0', b: '#4a4a5a' }, desc: 'A second sheet folded inside Pol Vidal\'s letter to his mother. On the outside: "Pau. Not for Mam."' },
   { id: 'packet_letter', name: 'Letter off the packet', kind: 'quest', rarity: 'common', stack: true, value: 0, icon: { shape: 'letter', a: '#e8dcc0', b: '#8a3a2a' }, desc: 'Folded, sealed, and carried across the sea in a canvas bag with two hundred others.' },
   { id: 'callis_sardines', name: 'Grilled sardines', kind: 'food', rarity: 'uncommon', stack: true, value: 30, icon: { shape: 'fish', a: '#a8b0b8', b: '#5a6a7a' }, desc: 'Six to a stick, off the morning boats, eaten with your fingers on the quay.', heal: 210, stats: 'Restores 210 health.' },
   { id: 'olive_bread', name: 'Olive bread', kind: 'food', rarity: 'common', stack: true, value: 18, icon: { shape: 'bread', a: '#c8a060', b: '#4a5a2a' }, desc: 'Flat, oiled, salted, with black olives pressed into it. Callis eats it at every meal and some in between.', heal: 140, stats: 'Restores 140 health.' },

@@ -27,6 +27,17 @@ import type { ShopDef } from '../shops';
 //            vsDolors 'ask').
 //
 // Names are the north's, kept short three hundred years on: Sund, Tolle, Dahl, Ravn, Vass, Lund, Brekke, Kolb.
+//
+// Rewritten 2026-12-12 (side quest bar):
+// - Crate: Lasse's crate on the quay (a Vass yard tally chalked on the lid), and whether you give Sigrun Ketil's name
+//   (vsCrateKetil = 'told' | 'kept'); Sigrun and Ketil both read it.
+// - Prow: Ketil on the Holm speaks of Arne as you left him (vsArne).
+// - Cold Hands: no fight in the yard; the sacks are open to look at. Back with Aud, name Gudrun to the boathouses or
+//   don't (vsAudName = 'gudrun' | 'quiet'). Sundown reads it.
+// - Cold Key: no fight on the key; you find the jars and the warden's ledger before Dolors speaks, so she says less.
+// - Sundown: Signe Vass leads her mother's crews onto the bridge, and tells you Ketil isn't even at the Prow. Talk
+//   them home (if the boathouses know whose ballast it was), or fight (vsNightHow = 'talked' | 'fought').
+// - Holm: the Jarl's money is real. Bersi pays you once a month (vsJarlMonth).
 
 const CRATE = 'vsCrate', PROW = 'vsProw', AUD = 'vsAud', COOK = 'vsCook', NIGHT = 'vsNight', HOLM = 'vsHolm';
 
@@ -128,6 +139,11 @@ const NPCS: NpcDef[] = [
   { land: 'morrow', id: 'vs_gudrun', name: 'Gudrun Vass', title: 'Of Vass & Daughters, boatbuilders', look: LOOK.gudrun,
     schedule: [{ from: 0, to: 24, at: [YARD.x, YARD.z], face: [YARD.x + 3, YARD.z + 2], anim: 'idle' }],
     barks: ['Mind the slip.', 'If you\'re not buying a boat, you\'re in the way.'] },
+  // Gudrun's youngest, at the head of her crews on the north bridge on race night
+  { land: 'morrow', id: 'vs_signe', name: 'Signe Vass', title: 'Of Vass & Daughters', look: { ...LOOK.gudrun, hair: '#c8a060', build: 1.0, age: 0.25 },
+    schedule: [{ from: 0, to: 24, at: [10036.5, 1190.5], face: [10030, 1190], anim: 'idle' }],
+    when: (g) => at(g, NIGHT) === 'bridge',
+    barks: ['Move.'] },
   { land: 'morrow', id: 'vs_ylva', name: 'Ylva Gren', title: 'Souvenirs, the Strand', look: { frame: 'f', skin: '#e2b894', hair: '#f0d890', hairStyle: 2, eyes: '#3a7a9a', tunic: '#f6e08a', trim: '#ff5fa8', shirt: '#3fe0d0', trousers: '#f4f0e8', boots: '#c8a878', hat: 'wide', hatColor: '#e8d8a0', lashes: true, earring: '#ffc040', build: 1.0, age: 0.4 },
     schedule: [{ from: 0, to: 24, at: [10186.5, 1288.5], face: [10192, 1288.5], anim: 'idle' }],
     barks: ['Souvenirs! Things to take home and explain!', 'Helmets with horns. Everyone asks.', 'Iguanas, fresh in with the oranges.'] },
@@ -157,19 +173,28 @@ const lasse: DialogueTree = {
       text: 'Tell him it wasn\'t me.',
       options: [{ text: 'Somebody get the Watch! There\'s a man hurt here!', next: 'la6', effect: (g) => { g.give('shiver_vial', 1); g.setStage(CRATE, 'sigrun'); } }],
     },
-    la6: { speaker: 'narrator', text: 'People look up at last. By the time two of the Strand Watch come running from the bridge in their white linen, he has stopped breathing. One of them looks at the vial in your hand, and then at you, and tells you the captain will want a word. Across the bay, on the Strand. The white house with the blue light.' },
+    la6: { speaker: 'narrator', text: 'People look up at last. His crate is still on the bollard beside him, lid off. By the time two of the Strand Watch come running from the bridge in their white linen, he has stopped breathing. One of them looks at the vial in your hand, and then at you, and tells you the captain will want a word. Across the bay, on the Strand. The white house with the blue light.' },
   },
 };
 
 const sigrunNodes: Record<string, DNode> = {
   sg1: { speaker: 'narrator', text: 'A woman in white linen with the sleeves pushed up past her elbows, her nose burned pink by the sun. She is reading a report and does not stop reading it when you come in.', next: 'sg2' },
   sg2: { text: 'You\'re the one from the quay. Captain Sigrun Tolle. Sit if you want. Tell me what he said, all of it, and don\'t make it sound better than it was.', next: 'sg3' },
-  sg3: { speaker: 'narrator', text: 'You tell her. When you get to Ketil\'s name she puts the report down.', next: 'sg4' },
+  sg3: {
+    speaker: 'narrator',
+    text: 'You tell her about the quay. Then you come to the name.',
+    options: [
+      { text: '"Tell Ketil the crate was light." Ketil, at the Golden Prow.', effect: (g) => g.setFlag('vsCrateKetil', 'told'), next: 'sg3t' },
+      { text: '"Tell someone the crate was light." (Leave Ketil\'s name out.)', effect: (g) => g.setFlag('vsCrateKetil', 'kept'), next: 'sg3k' },
+    ],
+  },
+  sg3t: { speaker: 'narrator', text: 'When you get to Ketil\'s name she puts the report down.', next: 'sg4' },
+  sg3k: { speaker: 'narrator', text: 'She hears the gap where the name was. She doesn\'t say so. She turns a page of the report she isn\'t reading.', next: 'sg4' },
   sg4: { text: 'Lasse Brekke. Nineteen. Rowed for the Prow\'s second boat last year. Carried crates for Ketil Sund this year, because it pays better than rowing, and now he\'s dead on the quay, and nobody saw a thing, because nobody on Harbour Isle has seen a thing since my grandmother\'s day.', next: 'sg5' },
   sg5: { text: 'That vial is shiver. You\'ll have heard of it, or you will. Keep it, I\'ve got a cupboard full. Now. My advice is free, and it\'s this: get back on the Sundowner and go home. Whatever Lasse wanted Ketil to hear, Ketil will hear it from someone. It doesn\'t have to be you.', next: 'sg6' },
   sg6: { as: 'vs_orm', text: 'Captain. Ketil\'s runner\'s outside. Says Ketil would be honoured, his word, honoured, if the stranger from the quay would come to the Golden Prow. Tonight, or now. He\'s not fussy.', next: 'sg7' },
   sg7: {
-    text: 'Of course he is. News gets over that bay faster than the Watch does. Go, then, if you\'re going. You don\'t owe me anything. But if you see something in that hall that a captain ought to know, I\'d take it kindly.',
+    text: (g) => (g.flag('vsCrateKetil') === 'kept' ? 'And there\'s the name you left out. I\'d have done the same, my first day here. Go, if you\'re going. If you see something a captain ought to know, I\'d take it kindly.' : 'Of course he is. News gets over that bay faster than the Watch does. Go, then, if you\'re going. You don\'t owe me anything. But if you see something in that hall that a captain ought to know, I\'d take it kindly.'),
     options: [{ text: 'I\'ll go and see what Ketil Sund wants.', effect: (g) => g.setStage(CRATE, 'ketil') }],
   },
   sgWait: { text: (g) => {
@@ -187,7 +212,7 @@ const sigrun: DialogueTree = {
     if (done(g, COOK) && !at(g, NIGHT)) return 'sn1';
     const n = at(g, NIGHT);
     if (n === 'night') return 'snWait';
-    if (n === 'bridge') return 'snWait';
+    if (n === 'bridge' || n === 'fight') return 'snWait';
     if (n === 'sigrun') return 'sn5';
     if (at(g, HOLM) === 'done') return 'sgEnd';
     return 'sgWait';
@@ -196,25 +221,26 @@ const sigrun: DialogueTree = {
     ...sigrunNodes,
     // V. Sundown
     sn1: { text: 'You\'re back from Cold Key, and in one piece. Good. Then you\'ll want this before anyone else hears it: Gudrun Vass is coming for the Prow. Tonight. Race night.', next: 'sn2' },
-    sn2: { text: 'Every year the halls race their longships down the Strand at sundown, and every hall on the island is lit pink and blue till morning, and every soul on the isles is on the beach. Gudrun\'s going to send her crews over the north bridge while they\'re all watching the boats, and take the Prow\'s cellar, and Ketil with it if he\'s in the way.', next: 'sn3' },
+    sn2: { text: (g) => (g.flag('vsAudName') === 'gudrun' ? 'The boathouses stopped buying from her the night Aud named her. She\'s going to take it out of Ketil. Her crews come over the north bridge at sundown, while the whole isle watches the boats.' : 'Every hall races its longship down the Strand at sundown, and the whole isle is on the beach. Gudrun\'s crews are coming over the north bridge for the Prow\'s cellar while they watch.'), next: 'sn3' },
     sn3: { text: 'I\'ve six in the Watch. Six, against her yards. I can\'t stop it. You might. Hold the north bridge. If they don\'t get over, they don\'t get the Prow.', next: 'sn4' },
+    snBridge: { text: 'The north bridge, Oar Street end. Gudrun\'s crews. Go.' },
     sn4: {
       text: 'I know whose side that puts you on. I\'m not asking you to like it. I\'m asking you to stop a fight on a beach full of children.',
       options: [{ text: 'I\'ll hold the north bridge.', effect: (g) => g.setStage(NIGHT, 'bridge') }, { text: 'Not yet.' }],
     },
-    snWait: { text: (g) => `The north bridge, Oar Street end. Gudrun's crews. ${heavies(g, 'vsBridge', 4)} of 4 down.` },
+    snWait: { text: (g) => (at(g, NIGHT) === 'fight' ? `The north bridge, Oar Street end. Gudrun's crews. ${heavies(g, 'vsBridge', 4)} of 4 down.` : 'The north bridge, Oar Street end. Gudrun\'s crews. Go.') },
     sn5: { speaker: 'narrator', text: 'Sigrun is on the Watch\'s step, watching the last of the boats come in. The halls are lit up behind her, pink and blue, the whole length of the Strand.', next: 'sn6' },
-    sn6: { text: 'They didn\'t get over. Gudrun\'s sent word she was never anywhere near the bridge and doesn\'t know those men, which is how I know she sent them.', next: 'sn7' },
-    sn7: { text: 'And Ketil wasn\'t in the Prow tonight. He wasn\'t on the beach. He\'s gone over to the Holm, on his own, with every light in the house lit. Bersi says he took a crate of vials with him. Ketil doesn\'t take shiver. He sells it.', next: 'sn8' },
+    sn6: { text: (g) => (g.flag('vsNightHow') === 'talked' ? 'They went home. Signe Vass walked them back over the bridge herself, past her mother\'s office, and didn\'t go in. Nobody hurt. On race night. I\'ll remember that.' : 'They didn\'t get over. Gudrun\'s sent word she was never near the bridge and doesn\'t know those men, which is how I know she sent them.'), next: 'sn7' },
+    sn7: { text: 'And Signe was right: Ketil wasn\'t in the Prow. He\'s on the Holm, every light lit. Bersi says he took a crate of vials. Ketil doesn\'t take shiver. He sells it.', next: 'sn8' },
     sn8: {
       text: 'Somebody has to go over there before morning. Better you than me, he\'ll open the door to you. His launch is at the foot of the beach below the Prow.',
-      options: [{ text: 'I\'ll go to the Holm.', effect: (g) => { g.setStage(NIGHT, 'done'); deed(g, { id: 'vsNight:bridge', a: 2, tr: { courage: 3 }, npc: { vs_sigrun: 10 }, note: 'Held the north bridge on race night, so Gudrun Vass\'s crews never reached the Golden Prow.' }); g.addMarks(820); } }],
+      options: [{ text: 'I\'ll go to the Holm.', effect: (g) => { g.setStage(NIGHT, 'done'); deed(g, g.flag('vsNightHow') === 'talked' ? { id: 'vsNight:bridge', a: 4, tr: { courage: 2, compassion: 2 }, npc: { vs_sigrun: 15 }, note: 'Talked Gudrun Vass\'s crews off the north bridge on race night, with nobody hurt.' } : { id: 'vsNight:bridge', a: 2, tr: { courage: 3 }, npc: { vs_sigrun: 10 }, note: 'Held the north bridge on race night, so Gudrun Vass\'s crews never reached the Golden Prow.' }); g.addMarks(820); } }],
     },
     sgEnd: { text: (g) => {
       const e = g.flag('shiverEnd');
       if (e === 'watch') return 'Ketil\'s in the cells and the Prow\'s shut. Orm gives it a year before someone opens it again under another name. Orm\'s an optimist. Thank you. I mean it.';
       if (e === 'cure') return 'The draught\'s in every boathouse, free, and the ballast men are standing about with sacks nobody wants. Ketil sailed at dawn. I watched him go and did nothing. I\'m not sure what that makes me.';
-      return 'Jarl.';
+      return 'Jarl. Every hall pays you now. Every one of those halls sold the cold to a rower. You know that. Walk on.';
     } },
   },
 };
@@ -222,7 +248,7 @@ const sigrun: DialogueTree = {
 // Ketil at the Prow
 const ketilNodes: Record<string, DNode> = {
   kt1: { speaker: 'narrator', text: 'The biggest hall on the Strand, gold and pink, and in the middle of it a man in a pink silk tunic over white linen, gold at his throat, rings on every finger. He gets up when he sees you. He is shorter than the room makes you expect.', next: 'kt2' },
-  kt2: { text: 'There they are! Sit. Sit, please. Bersi, a drink, the good mead, not the mead you give the Watch. Ketil Sund. You were with Lasse at the end. That was kind. Nobody else on that quay would have done it, and I know every one of them by name.', next: 'kt3' },
+  kt2: { text: (g) => (g.flag('vsCrateKetil') === 'kept' ? 'There they are! The one who sat with Lasse, and then sat with Sigrun Tolle and didn\'t say my name. I heard before you were across the bay. Sit. Ketil Sund.' : 'There they are! Sit. Sit, please. Bersi, a drink, the good mead, not the mead you give the Watch. Ketil Sund. You were with Lasse at the end. That was kind. Nobody else on that quay would have done it, and I know every one of them by name.'), next: 'kt3' },
   kt3: { speaker: 'narrator', text: 'You tell him what Lasse said. The crate was light. Not me. Ketil listens with a smile that doesn\'t move at all, and when you\'ve finished, he turns one of his rings round and round.', next: 'kt4' },
   kt4: { text: 'Light. It\'s been light for two months. A vial short here, two there. I thought it was Lasse. Lasse thought it was me thinking it was him, and so he got nervous, and somebody else got nervous about him being nervous. That\'s how it goes. That\'s how it always goes.', next: 'kt5' },
   kt5: { text: 'Here\'s my trouble. Everyone in this hall works for me, so anyone in this hall could be taking from me, so I can\'t ask anyone in this hall. You, though. You came off a boat yesterday. You don\'t owe anyone here a thing. Find out who\'s skimming my crates. I pay well. Ask anyone. Ask the Watch, they\'ll tell you, with a face like vinegar.', next: 'kt6' },
@@ -254,8 +280,11 @@ const ketil: DialogueTree = {
 
 // ------------------------------------------------------------------ II. The Golden Prow (Bersi, Eirik, the storeroom, Arne)
 
+/** The Jarl's money comes in once a calendar month: Bersi pays on the first visit of each. */
+const jarlMonth = () => new Date().toISOString().slice(0, 7);
+
 const bersi: DialogueTree = {
-  start: (g) => (at(g, PROW) === 'ask' && !g.flag('vsClueBar') ? 'bs1' : 'bsAny'),
+  start: (g) => (at(g, PROW) === 'ask' && !g.flag('vsClueBar') ? 'bs1' : g.flag('shiverEnd') === 'jarl' && g.flag('vsJarlMonth') !== jarlMonth() ? 'bsPay' : 'bsAny'),
   nodes: {
     bs1: { text: 'Ketil sent you. Don\'t look like that, everyone knows. Forty years behind this bar. I\'ve seen his father skimmed and his father\'s partner skimmed, and I\'ll tell you what I told them. It\'s never the one who looks nervous.', next: 'bs2' },
     bs2: { text: 'What I see is glasses. A man drinks mead, he\'s happy. A man drinks rum with a drop of blue in it, he\'s happy for two days. And for two months there\'s been a lot of rum going down that end of the hall, where Arne sits, and it isn\'t Arne paying for it. It\'s his friends. Arne\'s got a lot of new friends.', next: 'bs3' },
@@ -264,6 +293,11 @@ const bersi: DialogueTree = {
       options: [{ text: 'You didn\'t say anything.', effect: (g) => { g.setFlag('vsClueBar', 1); if (clues(g) >= 3) g.setStage(PROW, 'arne'); } }],
     },
     bsAny: { text: 'Mead, rum, or the other. The other\'s not on the board, so don\'t ask for it by name.' },
+    bsPay: {
+      speaker: 'narrator',
+      text: 'Bersi puts a ledger and a fat purse on the bar without a word. Every hall on the Strand, paid in full, the first of the month. He doesn\'t look at your rings.',
+      options: [{ text: '(Take the purse.)', effect: (g) => { g.setFlag('vsJarlMonth', jarlMonth()); g.addMarks(1500); } }],
+    },
   },
 };
 
@@ -337,13 +371,18 @@ const aud: DialogueTree = {
       text: 'The ballast comes in on Gudrun Vass\'s boats, from the Brethren. Her yard\'s on Harbour Isle, south of the quay. Find out what\'s in those sacks. Please. Before somebody else doesn\'t wake up.',
       options: [{ text: 'I\'ll look at Gudrun Vass\'s sacks.', effect: (g) => g.setStage(AUD, 'yard') }, { text: 'Not now.' }],
     },
-    auWait: { text: (g) => (at(g, AUD) === 'yard' ? `Gudrun's yard, south of the quay on Harbour Isle. She keeps men on it. ${heavies(g, 'vsYard', 3)} of 3.` : 'Did she tell you? What did she say?') },
+    auWait: { text: (g) => (at(g, AUD) === 'yard' ? 'Gudrun\'s yard, south of the quay on Harbour Isle. Her men eat at noon. The sacks are by the shed.' : 'Did she tell you? What did she say?') },
     auB1: { speaker: 'narrator', text: 'You tell Aud what Gudrun told you. She sits down on the boathouse step, all at once, as if her knees had decided it.', next: 'auB2' },
     auB2: { text: (g) => `${ballastWhy(g).split('.')[0]}. And she knew. Two rowers, and she knew, and she kept selling it.`, next: 'auB3' },
     auB3: {
-      text: 'Thank you. I mean that. I\'ll tell the boathouses. All of them, tonight. Here. Ketil pays the crew well, and I don\'t spend it.',
-      options: [{ text: 'Tell them all.', effect: (g) => { g.setStage(AUD, 'done'); deed(g, { id: 'vsAud:told', a: 2, tr: { compassion: 3 }, npc: { vs_aud: 15 }, note: 'Found out what was killing the rowers on the Strand, and told Aud Ravn so the boathouses could be warned.' }); g.addMarks(700); } }],
+      text: 'I\'ll tell the boathouses. All of them, tonight. Do I tell them whose boats it came in on? Gudrun has crews. They\'ll know who said it.',
+      options: [
+        { text: 'Tell them it\'s Gudrun\'s. They should know who sold it.', effect: (g) => { g.setFlag('vsAudName', 'gudrun'); g.setStage(AUD, 'done'); deed(g, { id: 'vsAud:told', a: 2, tr: { compassion: 2, courage: 2 }, npc: { vs_aud: 15, vs_gudrun: -15 }, note: 'Found out what was killing the rowers on the Strand, and had Aud Ravn name Gudrun Vass to every boathouse.' }); g.addMarks(700); }, next: 'auB4' },
+        { text: 'Tell them the ballast is bad. Leave the name out, and stay safe.', effect: (g) => { g.setFlag('vsAudName', 'quiet'); g.setStage(AUD, 'done'); deed(g, { id: 'vsAud:told', a: 2, tr: { compassion: 3 }, npc: { vs_aud: 10 }, note: 'Found out what was killing the rowers on the Strand, and told Aud Ravn so the boathouses could be warned.' }); g.addMarks(700); }, next: 'auB5' },
+      ],
     },
+    auB4: { text: 'Gudrun\'s. Out loud, in every boathouse. She\'ll sell nothing on the Strand after tonight. And she\'ll want someone to blame. Here. Ketil pays well. I don\'t spend it.' },
+    auB5: { text: 'Bad ballast. No names. They\'ll stop buying, mostly. Some won\'t. Here. Ketil pays well, and I don\'t spend it.' },
     auC1: { text: 'There\'s something else. The shiver. The ballast was bad, but the shiver\'s what makes us need it. It comes from Cold Key, north-east, in the fog. There\'s a cook out there. Nobody\'s seen her but Ketil\'s boatmen.', next: 'auC2' },
     auC2: { text: 'My crew can find Cold Key in any fog. We\'ve raced round it every Sundown since I was fifteen. If you want to see where it comes from, we\'ll row you. We\'ll wait. We won\'t wait long.', next: 'auC3' },
     auC3: {
@@ -358,7 +397,7 @@ const aud: DialogueTree = {
 const gudrun: DialogueTree = {
   start: (g) => (at(g, AUD) === 'gudrun' ? 'gd1' : 'gdAny'),
   nodes: {
-    gd1: { speaker: 'narrator', text: 'A grey-haired woman in a carpenter\'s apron, with an adze through her belt and a pencil behind her ear. She watched you deal with her men from the office step and didn\'t come down.', next: 'gd2' },
+    gd1: { speaker: 'narrator', text: 'A grey-haired woman in a carpenter\'s apron, with an adze through her belt and a pencil behind her ear. She watched you open her sacks from the office step and didn\'t come down.', next: 'gd2' },
     gd2: { text: 'Gudrun Vass. Vass and Daughters. I build the best boats on the isles, and I bring in what the isles want from the Brethren, because somebody has to and I\'ve got the boats. You\'ve been in my sacks. Well? What did you find?', next: 'gd3' },
     gd3: { text: (g) => ballastWhy(g), next: 'gd4' },
     gd4: { text: 'I didn\'t make it. I didn\'t cut it. I bring it in, the boathouses buy it, and what they do with it is their business. I sold a rower a sack of ballast. The Brethren sold me a sack of ballast. Who do you want to hang?', next: 'gd5' },
@@ -376,11 +415,11 @@ const gudrun: DialogueTree = {
 const dolors: DialogueTree = {
   start: (g) => (at(g, COOK) === 'dolors' ? 'dm1' : at(g, COOK) === 'done' ? 'dmAfter' : 'dmAny'),
   nodes: {
-    dm1: { speaker: 'narrator', text: 'Inside the cookhouse it is colder than the fog outside. Copper pans on low fires, glass jars on every shelf, and in the jars something clear that moves, very slowly, by itself. A thin old woman with white hair and pale eyes is stirring one of the pans. She doesn\'t look round.', next: 'dm2' },
-    dm2: { text: 'You\'ve made a mess of Ketil\'s men. Shut the door. The fog gets in the pans and spoils a week\'s work. Dolors Mir. Once of the Morning Tower, Callis, glim-warden, thirty-one years. You\'ll want to know what this is.', next: 'dm3' },
-    dm3: { text: 'The white in Callis\'s towers grows glim, the way a damp wall grows moss. Jelly. Alive, after its fashion. The Assembly pays wardens to climb the cores at night and scrape it off, before it fills the rooms. We found out a long time ago that a pinch of it in rum keeps you awake on a rope at the top of a tower, and keeps you from being afraid of the drop. We kept that to ourselves. For a hundred years we kept it.', next: 'dm4' },
-    dm4: { text: 'Then the towers began to lift, and the Assembly wanted fewer wardens and more quiet, and they put me out with nothing. So I came here, and I cook what the wardens still scrape, and they sell it to me by the jar because their pay\'s been cut as well. There. The whole trade in a breath.', next: 'dm5' },
-    dm5: { text: 'It lives in you, you know. It settles in a body the way it settles in the white. You can\'t get warm. You can\'t lie down to sleep because you feel you\'d float off the bed. The old builders knew how to hold the white down: they set black in it. A body can be held the same way. In the right measure. Not a spoon of it in milk on a sack-seller\'s say.', next: 'dm6' },
+    dm1: { speaker: 'narrator', text: 'A thin old woman with white hair and pale eyes is stirring one of the pans. She saw you at her shelves. She doesn\'t look round.', next: 'dm2' },
+    dm2: { text: 'Shut the door. The fog spoils the pans. Dolors Mir. Glim-warden of the Morning Tower, thirty-one years. You\'ve read my ledger, so you know the rest.', next: 'dm3' },
+    dm3: { text: 'A pinch of glim in rum keeps a warden awake on a rope at the top of a tower, and not afraid of the drop. We kept that to ourselves a hundred years.', next: 'dm4' },
+    dm4: { text: 'Then the towers began to lift, and the Assembly put me out with nothing. The wardens still scrape. Their pay\'s been cut too. So they sell to me.', next: 'dm5' },
+    dm5: { text: 'It settles in a body like it settles in the white. The builders held the white down with black. A body can be held the same way, in measure.', next: 'dm6' },
     dm6: { text: 'I could make it. A settling draught. A measure of black and a measure of salt-root and a week\'s patience. It would bring a body down off the shiver and keep it down. Nobody would need ballast. Nobody would need much of anything I cook, either.', next: 'dm7' },
     dm7: {
       text: 'So, warden-killer. What will you do with me?',
@@ -407,13 +446,35 @@ const dolors: DialogueTree = {
   },
 };
 
+// ------------------------------------------------------------------ V. Sundown (Signe Vass on the bridge)
+
+const signe: DialogueTree = {
+  start: (g) => (at(g, NIGHT) === 'bridge' ? 'sv1' : 'svNone'),
+  nodes: {
+    svNone: { text: 'Signe Vass. Mother\'s in the office.' },
+    sv1: { speaker: 'narrator', text: 'Four of Gudrun\'s yard crew on the bridge with boathooks, and at their front a young woman in a carpenter\'s apron with her mother\'s jaw.', next: 'sv2' },
+    sv2: { text: 'Signe Vass. You\'re Ketil\'s stranger. Move. We\'re not here for you. We\'re here for a hall with nobody in it.', next: 'sv3' },
+    sv3: { text: 'He\'s not at the Prow. He took his launch to the Holm an hour ago with a crate of vials. Ask anyone on the beach. You\'re guarding an empty hall.', next: 'sv4' },
+    sv4: {
+      text: 'So. Move, or don\'t.',
+      options: [
+        { text: 'Your mother\'s ballast killed Halvar and Inga. Every boathouse knows it. Is an empty hall worth this?', cond: (g) => g.flag('vsAudName') === 'gudrun', effect: (g) => { g.setFlag('vsNightHow', 'talked'); g.setStage(NIGHT, 'sigrun'); }, next: 'svT' },
+        { text: 'I\'m not moving.', effect: (g) => { g.setFlag('vsNightHow', 'fought'); g.setStage(NIGHT, 'fight'); }, next: 'svF' },
+      ],
+    },
+    svT: { speaker: 'narrator', text: 'Signe looks at the crews behind her. One of them rowed with Halvar. He puts his boathook down first. Signe says, "Home," and walks them back over the bridge, past her mother\'s office, and doesn\'t go in.' },
+    svF: { text: 'Then that\'s on you. Lads.' },
+  },
+};
+
 // ------------------------------------------------------------------ VI. The Holm (Ketil)
 
 const ketilH: DialogueTree = {
   start: () => 'kh1',
   nodes: {
     kh1: { speaker: 'narrator', text: 'Every light in the house is lit. The hall goes up two floors to a gallery, and a staircase climbs to it in two flights, and Ketil is sitting on the bottom step in his pink silk with an open crate of blue vials beside him. He hasn\'t opened one. He is turning them over, one at a time, and putting them back.', next: 'kh2' },
-    kh2: { text: 'Look who it is. The one person on the isles who isn\'t frightened of me. Do you know how rare that is? Sigrun\'s frightened of me. Gudrun is. Arne is. I\'m frightened of all of them. Everyone\'s frightened of everyone. That\'s the Strand.', next: 'kh3' },
+    kh2: { text: 'Look who it is. The one person on the isles who isn\'t frightened of me. Sigrun\'s frightened of me. Gudrun is. I\'m frightened of all of them. That\'s the Strand.', next: 'kh2b' },
+    kh2b: { text: (g) => (g.flag('vsArne') === 'watch' ? 'Arne writes from Sigrun\'s cells. Every week. Better letters than he ever talked. I read them here, on the stair.' : g.flag('vsArne') === 'ketil' ? 'Arne\'s on the sand at the Wreck Bar. He sends the takings up every Friday, exact. He used to round them.' : 'Arne stopped skimming. I noticed. I count now. I didn\'t ask who stopped him, because I think I know.'), next: 'kh3' },
     kh3: { text: 'I rowed a skiff for my uncle when I was twelve. Rum in, coin out, never asked what else. By twenty I had my own boat. By thirty I had the Prow. Everything on the Strand is mine now, the halls and the boats and the lights, everything except the weather, and I\'ve been talking to the weather.', next: 'kh4' },
     kh4: { text: 'And Gudrun sent men over the bridge tonight to take it off me, and you stopped them, and I sat here and counted vials, because it came to me that I\'ve never once taken one. Not one. Twenty years. I sell the cold to every rower on the beach and I\'ve never once been cold.', next: 'kh5' },
     kh5: {
@@ -447,7 +508,7 @@ function finish(g: GameApi, e: 'watch' | 'jarl' | 'cure') {
   else if (e === 'jarl') deed(g, { id: 'vsHolm:jarl', a: -6, tr: { greed: 6, cruelty: 2 }, npc: { vs_sigrun: -30, vs_ketil: -20 }, note: 'Took the Strand from Ketil Sund, and the halls\' money with it.' });
   else deed(g, { id: 'vsHolm:cure', a: 6, tr: { compassion: 6, generosity: 2 }, npc: { vs_dolors: 15, vs_aud: 15 }, note: 'Brought Dolors Mir\'s settling draught to the boathouses and let Ketil Sund sail away from the Holm at dawn.' });
   g.addMarks(e === 'jarl' ? 4000 : 1400);
-  if (e === 'jarl') g.toast('Every hall on the Strand pays you on the first of the month now. Bersi keeps the book.');
+  if (e === 'jarl') { g.setFlag('vsJarlMonth', jarlMonth()); g.toast('Every hall on the Strand pays you on the first of the month now. Bersi keeps the book at the Prow.'); }
   g.setStage(HOLM, 'done');
 }
 
@@ -456,10 +517,10 @@ function finish(g: GameApi, e: 'watch' | 'jarl' | 'cure') {
 const quests: Record<string, QuestDef> = {
   [CRATE]: {
     id: CRATE, name: 'A Light Crate', region: 'vikings', depth: 'storyline', next: [PROW, 'ask'],
-    notes: (_g, s) => (s === 'sigrun' ? 'A courier called Lasse Brekke died on the quay at Viking City with a blue vial in my hand. "Tell Ketil the crate was light. Not me." The Strand Watch want a word, across the bay.'
+    notes: (g, s) => (s === 'sigrun' ? 'A courier called Lasse Brekke died on the quay at Viking City with a blue vial in my hand. "Tell Ketil the crate was light. Not me." The Strand Watch want a word, across the bay.'
       : s === 'ketil' ? 'Captain Sigrun Tolle took my word for what I saw on the quay, and told me to go home. Ketil Sund wants to see me at the Golden Prow.'
-      : 'Ketil Sund heard what Lasse said, and asked me to find who has been skimming his crates.'),
-    objectives: (_g, s) => (s === 'sigrun' ? [{ text: 'Find the captain of the Strand Watch, on the Strand', marker: 'vs_sigrun' }]
+      : g.flag('vsCrateKetil') === 'kept' ? 'I kept Ketil\'s name from the Watch. Ketil heard what Lasse said, and asked me to find who has been skimming his crates.' : 'I gave Sigrun Tolle Ketil\'s name. Ketil heard what Lasse said anyway, and asked me to find who has been skimming his crates.'),
+    objectives: (g, s) => (s === 'sigrun' ? [{ text: 'Find the captain of the Strand Watch, on the Strand', marker: 'vs_sigrun' }, { text: 'Look at Lasse\'s crate on the quay (if you like)', marker: 'vsLasseCrate', done: !!g.flag('vsLasseCrate') }]
       : s === 'ketil' ? [{ text: 'Go to Ketil Sund at the Golden Prow', marker: 'vs_ketil' }] : []),
     marks: (g, s): Marks => (!s ? { vs_lasse: '!' } : s === 'sigrun' ? { vs_sigrun: '?' } : s === 'ketil' ? { vs_ketil: '?' } : {}),
     walk: { cast: ['vs_lasse', 'vs_sigrun', 'vs_ketil'] },
@@ -482,42 +543,42 @@ const quests: Record<string, QuestDef> = {
   },
   [AUD]: {
     id: AUD, name: 'Cold Hands', region: 'vikings', depth: 'storyline',
-    notes: (g, s) => (s === 'yard' ? `Two rowers on the Strand have died of their ballast, and Aud Ravn, the Prow's stroke oar, can't get warm. The ballast comes in on Gudrun Vass's boats. Her yard is on Harbour Isle, south of the quay. (${heavies(g, 'vsYard', 3)}/3)`
+    notes: (g, s) => (s === 'yard' ? 'Two rowers on the Strand have died of their ballast, and Aud Ravn, the Prow\'s stroke oar, can\'t get warm. The ballast comes in on Gudrun Vass\'s boats. Her yard is on Harbour Isle, south of the quay.'
       : s === 'gudrun' ? 'I have been in Gudrun Vass\'s sacks. She is on her office step, watching.'
       : s === 'aud2' ? 'Gudrun Vass knew what was in the ballast, and sold it anyway. Aud Ravn should hear.'
-      : 'Aud Ravn is warning every boathouse on the Strand about the ballast.'),
-    objectives: (g, s) => (s === 'yard' ? [
-      { text: `Deal with Gudrun Vass's men in the yard (${heavies(g, 'vsYard', 3)}/3)`, marker: `at:${YARD.x + 10},${YARD.z + 12}`, done: heavies(g, 'vsYard', 3) >= 3 },
-      { text: 'Look in the ballast sacks', marker: 'vsBales', done: false },
+      : g.flag('vsAudName') === 'gudrun' ? 'Aud Ravn is warning every boathouse on the Strand about the ballast, and naming Gudrun Vass.' : 'Aud Ravn is warning every boathouse on the Strand about the ballast, without names.'),
+    objectives: (_g, s) => (s === 'yard' ? [
+      { text: 'Look in the ballast sacks in Gudrun Vass\'s yard', marker: 'vsBales', done: false },
     ] : s === 'gudrun' ? [{ text: 'Talk to Gudrun Vass', marker: 'vs_gudrun' }] : s === 'aud2' ? [{ text: 'Go back to Aud Ravn at the Prow\'s boathouse', marker: 'vs_aud' }] : []),
     marks: (g, s): Marks => (!s && done(g, PROW) ? { vs_aud: '!' } : s === 'gudrun' ? { vs_gudrun: '?' } : s === 'aud2' ? { vs_aud: '?' } : {}),
-    walk: { cast: ['vs_aud', 'vs_gudrun'], kill: { yard: [['strandheavy', 3]] }, from: { quests: { [CRATE]: 'done', [PROW]: 'done' }, flags: { vsArne: 'ketil', tdEnd: 'back' } } },
+    walk: { cast: ['vs_aud', 'vs_gudrun'], from: { quests: { [CRATE]: 'done', [PROW]: 'done' }, flags: { vsArne: 'ketil', tdEnd: 'back' } } },
   },
   [COOK]: {
     id: COOK, name: 'Cold Key', region: 'vikings', depth: 'storyline',
-    notes: (g, s) => (s === 'cold' ? `The shiver is cooked on Cold Key, north-east of the Strand in its own fog. Aud Ravn's crew will row me out from the Prow's boathouse. Ketil keeps men on the key. (${heavies(g, 'vsCold', 3)}/3)`
-      : s === 'dolors' ? 'Ketil\'s men on Cold Key are dealt with. The cook is in the cookhouse.'
+    notes: (g, s) => (s === 'cold' ? 'The shiver is cooked on Cold Key, north-east of the Strand in its own fog. Aud Ravn\'s crew will row me out from the Prow\'s boathouse.'
+      : s === 'dolors' ? 'Jars of living glim on the cookhouse shelves, a Morning Tower warden\'s scraper, and a ledger: bought by the jar from the tower\'s night wardens, whose pay was cut. The cook is at her pans.'
       : g.flag('vsDolors') === 'shut' ? 'I put out Dolors Mir\'s fires on Cold Key and took her to the Strand Watch.'
         : g.flag('vsDolors') === 'ask' ? 'Dolors Mir, once a glim-warden of the Morning Tower, is making a settling draught for the boathouses.'
           : 'I left Dolors Mir to her cooking on Cold Key.'),
-    objectives: (g, s) => (s === 'cold' ? [
+    objectives: (_g, s) => (s === 'cold' ? [
       { text: 'Go to Cold Key in Aud Ravn\'s boat', marker: 'vsRowOut', done: false },
-      { text: `Deal with Ketil's men on Cold Key (${heavies(g, 'vsCold', 3)}/3)`, marker: `at:${COOKHOUSE.x},${COOKHOUSE.z + 10}`, done: heavies(g, 'vsCold', 3) >= 3 },
+      { text: 'Look round the cookhouse', marker: 'vsCookJars', done: false },
     ] : s === 'dolors' ? [{ text: 'Talk to the cook', marker: 'vs_dolors' }] : []),
-    advance: (g, s) => (s === 'cold' && heavies(g, 'vsCold', 3) >= 3 ? 'dolors' : null),
     marks: (_g, s): Marks => (s === 'dolors' ? { vs_dolors: '?' } : {}),
-    walk: { cast: ['vs_aud', 'vs_dolors'], kill: { cold: [['strandheavy', 3]] }, from: { quests: { [CRATE]: 'done', [PROW]: 'done', [AUD]: 'done' } } },
+    walk: { cast: ['vs_aud', 'vs_dolors'], from: { quests: { [CRATE]: 'done', [PROW]: 'done', [AUD]: 'done' } } },
   },
   [NIGHT]: {
     id: NIGHT, name: 'Sundown', region: 'vikings', depth: 'storyline', next: [HOLM, 'holm'],
-    notes: (g, s) => (s === 'bridge' ? `Race night on the Strand. Gudrun Vass is sending her crews over the north bridge for the Golden Prow while everyone watches the boats. Hold the bridge. (${heavies(g, 'vsBridge', 4)}/4)`
-      : s === 'sigrun' ? 'Gudrun\'s crews never got over the north bridge. Sigrun Tolle is on the Watch\'s step.'
-      : 'Ketil Sund has gone over to the Holm, alone, with a crate of vials.'),
-    objectives: (g, s) => (s === 'bridge' ? [{ text: `Hold the north bridge (${heavies(g, 'vsBridge', 4)}/4)`, marker: 'at:10040,1190', done: heavies(g, 'vsBridge', 4) >= 4 }]
+    notes: (g, s) => (s === 'bridge' ? 'Race night on the Strand. Gudrun Vass is sending her crews over the north bridge for the Golden Prow while everyone watches the boats. Hold the bridge.'
+      : s === 'fight' ? `Signe Vass led her mother's crews onto the north bridge, and told me Ketil isn't even at the Prow. They came anyway. (${heavies(g, 'vsBridge', 4)}/4)`
+      : s === 'sigrun' ? (g.flag('vsNightHow') === 'talked' ? 'Signe Vass walked her mother\'s crews home off the north bridge. Ketil is on the Holm, she says. Sigrun Tolle is on the Watch\'s step.' : 'Gudrun\'s crews never got over the north bridge. Ketil is on the Holm, Signe said. Sigrun Tolle is on the Watch\'s step.')
+      : g.flag('vsNightHow') === 'talked' ? 'Signe Vass took her mother\'s crews home off the north bridge. Ketil Sund has gone over to the Holm, alone, with a crate of vials.' : 'I held the north bridge against Gudrun\'s crews. Ketil Sund has gone over to the Holm, alone, with a crate of vials.'),
+    objectives: (g, s) => (s === 'bridge' ? [{ text: 'Go to the north bridge', marker: 'vs_signe' }]
+      : s === 'fight' ? [{ text: `Hold the north bridge (${heavies(g, 'vsBridge', 4)}/4)`, marker: 'at:10040,1190', done: heavies(g, 'vsBridge', 4) >= 4 }]
       : s === 'sigrun' ? [{ text: 'Go back to Sigrun Tolle at the Strand Watch', marker: 'vs_sigrun' }] : []),
-    advance: (g, s) => (s === 'bridge' && heavies(g, 'vsBridge', 4) >= 4 ? 'sigrun' : null),
-    marks: (g, s): Marks => (!s && done(g, COOK) ? { vs_sigrun: '!' } : s === 'sigrun' ? { vs_sigrun: '?' } : {}),
-    walk: { cast: ['vs_sigrun'], kill: { bridge: [['strandheavy', 4]] }, from: { quests: { [CRATE]: 'done', [PROW]: 'done', [AUD]: 'done', [COOK]: 'done' }, flags: { vsDolors: 'ask' } } },
+    advance: (g, s) => (s === 'fight' && heavies(g, 'vsBridge', 4) >= 4 ? 'sigrun' : null),
+    marks: (g, s): Marks => (!s && done(g, COOK) ? { vs_sigrun: '!' } : s === 'bridge' ? { vs_signe: '?' } : s === 'sigrun' ? { vs_sigrun: '?' } : {}),
+    walk: { cast: ['vs_sigrun', 'vs_signe'], kill: { fight: [['strandheavy', 4]] }, from: { quests: { [CRATE]: 'done', [PROW]: 'done', [AUD]: 'done', [COOK]: 'done' }, flags: { vsDolors: 'ask' } } },
   },
   [HOLM]: {
     id: HOLM, name: 'The Holm', region: 'vikings', depth: 'storyline',
@@ -557,8 +618,14 @@ const THINGS: NonNullable<RegionContent['things']> = [
       g.toast('Crates of blue vials packed in straw. You hold a few up to the lamp. Most are full of the slow clear stuff. One in every crate is paler, thinner, and the wax on its stopper is a fresher colour than the rest. Somebody has been drawing them off and topping them up with rum.');
       if (clues(g) >= 3) g.setStage(PROW, 'arne');
     } },
+  { land: 'morrow', id: 'vsLasseCrate', x: QUAY.x + 1.5, z: QUAY.z + 1.5, label: 'Look at Lasse\'s crate', radius: 2.4, look: 'crate',
+    when: (g) => (at(g, CRATE) === 'sigrun' || at(g, CRATE) === 'ketil') && !g.flag('vsLasseCrate'),
+    use: (g) => { g.setFlag('vsLasseCrate', 1); g.toast('Twenty-four places in the straw, twenty-three vials. Chalked on the inside of the lid, half rubbed out: a yard tally, and the letters V & D.'); } },
+  { land: 'morrow', id: 'vsCookJars', x: COOKHOUSE.x, z: COOKHOUSE.z, y: COLD.y, label: 'Look along the shelves', radius: 2.6,
+    when: (g) => at(g, COOK) === 'cold',
+    use: (g) => { g.setStage(COOK, 'dolors'); g.toast('Jars of something clear that moves, very slowly, by itself. A warden\'s scraper stamped with the Morning Tower\'s sun. A ledger: "Bought of the night wardens, by the jar. Their pay cut again at Lady Day."'); } },
   { land: 'morrow', id: 'vsBales', x: BALES.x, z: BALES.z, label: 'Open a ballast sack', radius: 2.4,
-    when: (g) => at(g, AUD) === 'yard' && heavies(g, 'vsYard', 3) >= 3,
+    when: (g) => at(g, AUD) === 'yard',
     use: (g) => {
       g.toast(end(g) === 'hold' ? 'The sacks are stamped with Harrowgate\'s mark and the Assembly\'s licence. The black inside is fine and dense and clean, nothing like the gritty stuff the boathouses used to get. It is much, much stronger.'
         : end(g) === 'sink' ? 'The black in the sacks is crusted white. You touch a pinch of it to your tongue: salt, enough to make your eyes water. It never saw fresh water after it came up from the sea floor.'
@@ -607,14 +674,13 @@ export const VIKING_CITY_CONTENT: RegionContent = {
       y2: { text: 'No. But the people getting off the Sundowner think they did, and they\'ve come a long way to be right about something. I sell them the horns. They go home happy. Who\'s hurt?',
         options: [{ text: 'Show me what you have.', effect: (g) => g.openShop('vs_ylva') }, { text: 'Goodbye.' }] },
     } },
+    vs_signe: signe,
     vs_lasse: lasse, vs_sigrun: sigrun, vs_ketil: ketil, vs_ketilH: ketilH, vs_bersi: bersi, vs_eirik: eirik, vs_arne: arne, vs_aud: aud, vs_gudrun: gudrun, vs_dolors: dolors,
     vs_orm: { start: () => 'om1', nodes: { om1: { text: (g) => (at(g, HOLM) === 'done'
       ? 'The captain\'s been smiling. Not much. Round the eyes. Sweetness has noticed and doesn\'t like it.'
       : 'Orm Dahl. This is Sweetness. She\'s a lizard. She was in a crate of oranges off a Brethren hull, and the oranges were evidence, and she wasn\'t, so now she\'s mine. Don\'t put your finger near her.') } } } },
   spawns: [
-    { land: 'morrow', tag: 'vsYard', type: 'strandheavy', at: [[YARD.x + 13, YARD.z - 1], [YARD.x + 3, YARD.z + 22], [YARD.x + 18, YARD.z + 22]], when: (g) => at(g, AUD) === 'yard' },
-    { land: 'morrow', tag: 'vsCold', type: 'strandheavy', at: [[COOKHOUSE.x - 9, COOKHOUSE.z - 6], [COOKHOUSE.x + 12, COOKHOUSE.z - 3], [COOKHOUSE.x + 4, COOKHOUSE.z + 12]], when: (g) => at(g, COOK) === 'cold' },
-    { land: 'morrow', tag: 'vsBridge', type: 'strandheavy', at: [[10030, 1190], [10045, 1189], [10060, 1191], [10075, 1190]], when: (g) => at(g, NIGHT) === 'bridge' },
+    { land: 'morrow', tag: 'vsBridge', type: 'strandheavy', at: [[10030, 1190], [10045, 1189], [10060, 1191], [10075, 1190]], when: (g) => at(g, NIGHT) === 'fight' },
   ],
   things: THINGS,
   // Ylva's stall: a pink awning and her crates on the sand

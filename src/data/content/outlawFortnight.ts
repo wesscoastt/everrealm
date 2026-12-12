@@ -30,6 +30,10 @@ import { outlawDay, outlawsOn } from '../outlaws';
 //     take Hob in ('hob'), let him go and give the coachmaster Ruby ('ruby'), or bring them both in ('both'). Each way,
 //     Hob's coat or Ruby's, and the horse that goes with it.
 
+// Rewritten 2026-12-12 (side quest bar): Ruby tells you Leah Dunstan rode with them once: she knew which nights her
+// own coaches ran. Under the coin in the strongbox, Ruby's pardon, already signed by Leah: give it back with the box or
+// keep it (owPardon = 'ruby' | 'kept'). Hunting them, two of the gang stay to fight, and on the deck Ruby's dropped
+// note to Leah says where she'll be. Hob reads what you know.
 const WANTED = 'owWanted', JOB = 'owJob', HUNT = 'owHunt', LAST = 'owLast';
 // (Viking City, world/sites.ts buildVikingCity and buildMangroves: Leah outside the counting-house on Oar Street, the
 // stilt house's deck in the Mangroves, the pay cart on the coast road south of the old town)
@@ -37,7 +41,7 @@ const LEAH = { x: 9843.5, z: 1186.5 };
 const CAMP = { x: 9676.5, y: 19, z: 1690.5 };
 const HOB = { x: 9680.5, y: 19, z: 1692.5 };
 const COACH = { x: 9850.5, z: 1455.5 };
-const GANG: [number, number][] = [[9672, 1684], [9688, 1697], [9668, 1698], [9694, 1691]];
+const GANG: [number, number][] = [[9672, 1684], [9688, 1697]];
 const BOARDS: [string, number, number][] = [['owBoardQuay', 9706.5, 1192.5], ['owBoardStrand', 10191.5, 1272.5]];
 
 const side = (g: GameApi) => g.flag('owSide') as 'outlaw' | 'charter' | undefined;
@@ -62,7 +66,7 @@ const leah: DialogueTree = {
   start: (g) => (at(g, WANTED) === 'coach' ? 'l1' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (end(g) ? 'The island\'s coaches run on time again. Mostly. Nobody on this island knows what on time means.' : 'Leah Dunstan. I was the Charter\'s coachmaster, and now I run the coaches on Harbour Isle, because I followed Garret and Calloway here and the pay was better than going home. If you\'ve come about them, so has everybody else.'),
+      text: (g) => (end(g) && g.flag('owLeahRode') ? 'You know about the Counties. Ruby tells everybody, in the end. Two summers I rode with them. I\'ve been paying it back since, one coach at a time.' : end(g) ? 'The island\'s coaches run on time again. Mostly. Nobody on this island knows what on time means.' : 'Leah Dunstan. I was the Charter\'s coachmaster, and now I run the coaches on Harbour Isle, because I followed Garret and Calloway here and the pay was better than going home. If you\'ve come about them, so has everybody else.'),
       options: [{ text: 'Good day.' }],
     },
     l1: { text: 'You\'ve read the Crier. Everybody\'s read the Crier. Garret and Calloway robbed four of my coaches in the Counties, and I chased them all the way here, and now they\'re robbing the counting-house\'s pay cart instead, and the Crier draws them as a fox and a hound and the whole Strand laughs. My guards don\'t laugh. One of them has a broken arm.', next: 'l2' },
@@ -89,7 +93,9 @@ const ruby: DialogueTree = {
       options: [{ text: 'Good day, Ruby.' }],
     },
     r1: { speaker: 'narrator', text: 'A woman in a scarlet coat sitting on an upturned strongbox with her boots crossed, a feather in her hat as long as your arm, cleaning a pistol she doesn\'t seem to need. She looks you up and down as if she\'s pricing you.', next: 'r2' },
-    r2: { text: 'Ruby Garret. You\'ve seen the cartoons. I\'m the fox. I\'m better looking than that. Hob\'s the hound, over by the horses, and he\'s exactly like that. Leah Dunstan sent you, didn\'t she. Three hundred marks a head.', options: [{ text: 'I\'ll hear you out.', effect: (g) => g.setStage(WANTED, 'done'), next: 'r2b' }] },
+    r2: { text: 'Ruby Garret. You\'ve seen the cartoons. I\'m the fox. I\'m better looking than that. Hob\'s the hound, over by the horses, and he\'s exactly like that. Leah Dunstan sent you, didn\'t she. Three hundred marks a head.', next: 'r2c' },
+    r2c: { text: 'Did she tell you she rode with us? Four coaches in the Counties, every one hers, and she knew which nights. Then the Charter counted.', next: 'r2d' },
+    r2d: { text: 'So Leah turned hunter, and followed us here to make sure nobody ever asks us about the Counties. Funny old world.', options: [{ text: 'I\'ll hear you out.', effect: (g) => { g.setFlag('owLeahRode', 1); g.setStage(WANTED, 'done'); }, next: 'r2b' }] },
     r2b: { speaker: 'narrator', text: 'Ruby pats the lid of the strongbox beside her. "Then sit down, sweetheart," she says, "and I\'ll give you a better number than three hundred."' },
     r3: {
       text: 'Here\'s a better number. The counting-house\'s pay cart comes round the coast road the day after tomorrow, and it\'s heavier than Leah Dunstan will ever be. A share of it for anyone with the nerve. Well? Are you the Charter\'s, or are you ours?',
@@ -100,7 +106,16 @@ const ruby: DialogueTree = {
     },
     r4: { text: 'The counting-house\'s pay cart threw a wheel on the coast road south of the old town this morning. Bless the island\'s carpenters. Cut a horse out of the traces, or take one off anybody riding by, and bring me the strongbox. The Watch will come. Lose them. Change your coat if you have to. We\'ll be here.' },
     r5: { speaker: 'narrator', text: 'Ruby laughs, and whistles, short and sharp. Men come up out of the roots on every side, in pastel linen with axes. "Quietly," she says, "is not one of the things I do." She\'s over the rail and into a skiff before you can move, and Hob after her, and the deck is full of people who want you dead.' },
-    j1: { text: 'You brought it. You actually brought it. Hob owes me a shilling. Put it down there, sweetheart, and go and see Hob. He wants a word. He always wants a word.', effect: (g) => { g.take('ow_strongbox', 1); g.setStage(JOB, 'done'); g.setStage(LAST, 'split'); } },
+    j1: {
+      text: 'You brought it. You actually brought it. Hob owes me a shilling. Put it down there, sweetheart.',
+      options: [
+        { text: '(Put down the box, and the paper that was under the coin.) Your pardon, Ruby. Leah signed it last week.', cond: (g) => g.has('ow_pardon'), effect: (g) => { g.take('ow_pardon', 1); g.setFlag('owPardon', 'ruby'); }, next: 'jP' },
+        { text: '(Put down the box. Keep the paper.)', cond: (g) => g.has('ow_pardon'), effect: (g) => g.setFlag('owPardon', 'kept'), next: 'jK' },
+        { text: '(Put down the box.)', cond: (g) => !g.has('ow_pardon'), next: 'jK' },
+      ],
+    },
+    jP: { text: 'You read it. Good. Then you know I always tell people what I\'m going to do. They just never believe me. Go and see Hob.', effect: (g) => { g.take('ow_strongbox', 1); g.setStage(JOB, 'done'); g.setStage(LAST, 'split'); } },
+    jK: { text: 'Go and see Hob. He wants a word. He always wants a word.', effect: (g) => { g.take('ow_strongbox', 1); g.setStage(JOB, 'done'); g.setStage(LAST, 'split'); } },
   },
 };
 
@@ -111,8 +126,8 @@ const hob: DialogueTree = {
       text: (g) => (end(g) === 'hob' ? 'Never did learn to ride alone. I\'m learning.' : 'Ruby does the talking. I do the horses.'),
       options: [{ text: 'Good day, Hob.' }],
     },
-    h1: { speaker: 'narrator', text: 'A big, sad-eyed man in a tricorn sitting against a tree with his hands open on his knees, and no knife in either of them. The gang is gone. Ruby is gone. One horse is left tethered at the foot of the boardwalk, and it\'s his.', effect: (g) => { g.setStage(HUNT, 'done'); g.setStage(LAST, 'split'); }, next: 's1' },
-    s1: { text: 'She\'s gone to Leah Dunstan. Ruby. To sell me for the three hundred and a pardon for herself. She told me this morning, kissed me, and went. That\'s Ruby. She always tells you. You just never believe her.', next: 's2' },
+    h1: { speaker: 'narrator', text: 'A big, sad-eyed man in a tricorn sitting against a tree with his hands open on his knees. The gang is gone. Ruby is gone. One horse is left at the foot of the boardwalk, and it\'s his.', effect: (g) => { g.setStage(HUNT, 'done'); g.setStage(LAST, 'split'); }, next: 's1' },
+    s1: { text: (g) => (g.flag('owPardon') === 'kept' ? 'You\'ve got a paper in your coat you keep touching. I know what it is. She\'s gone to Leah Dunstan with the other copy.' : g.flag('owNote') ? 'You\'ve read her note. She drops them. She wants them found. She\'s gone to Leah Dunstan, to sell me for the three hundred and a pardon.' : 'She\'s gone to Leah Dunstan. Ruby. To sell me for the three hundred and a pardon for herself. She told me this morning, kissed me, and went. That\'s Ruby. She always tells you. You just never believe her.'), next: 's2' },
     s2: {
       text: (g) => (side(g) === 'charter' ? 'So. You\'re the Charter\'s. I\'m sitting here. What happens now?' : 'So. You\'re one of us now, and there\'s only two of us left. What do we do?'),
       options: [
@@ -180,16 +195,18 @@ const quests: Record<string, QuestDef> = {
   [HUNT]: {
     id: HUNT, name: 'The Charter\'s Business', region: 'vikings', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'gang') return `Ruby Garret set her gang on me in the Mangroves and ran. Drive them off. (${Math.min(GANG.length, killed(g, 'owGang'))}/${GANG.length})`;
-      if (s === 'hob') return 'The gang is gone. Somebody is still on the deck.';
+      if (s === 'gang') return `Ruby Garret set her gang on me in the Mangroves and ran. Most of them ran after her. Two stayed. (${Math.min(GANG.length, killed(g, 'owGang'))}/${GANG.length})`;
+      if (s === 'note') return 'The gang is gone. Something white on the deck where Ruby was sitting.';
+      if (s === 'hob') return 'Ruby dropped a note on the deck, to Leah Dunstan: noon on Oar Street, and bring the pardon. Somebody is still on the deck.';
       return 'Hob Calloway was left behind.';
     },
-    objectives: (g, s) => (s === 'gang' ? [{ text: `Drive off Garret and Calloway's gang (${Math.min(GANG.length, killed(g, 'owGang'))}/${GANG.length})`, done: gangDown(g) }]
+    objectives: (g, s) => (s === 'gang' ? [{ text: `Drive off the two who stayed (${Math.min(GANG.length, killed(g, 'owGang'))}/${GANG.length})`, done: gangDown(g) }]
+      : s === 'note' ? [{ text: 'Pick up what Ruby dropped', marker: 'owNote' }]
       : s === 'hob' ? [{ text: 'See who\'s left on the stilt house\'s deck', marker: 'ow_hob' }] : []),
-    advance: (g, s) => (s === 'gang' && gangDown(g) ? 'hob' : null),
+    advance: (g, s) => (s === 'gang' && gangDown(g) ? 'note' : null),
     marks: (_g, s): Marks => (s === 'hob' ? { ow_hob: '?' } : {}),
     next: [LAST, 'split'],
-    walk: { cast: ['ow_hob', 'ow_ruby'], kill: { gang: [['strandheavy', 4]] }, from: { quests: { owWanted: 'done' } } },
+    walk: { cast: ['ow_hob', 'ow_ruby'], kill: { gang: [['strandheavy', 2]] }, from: { quests: { owWanted: 'done' } } },
   },
   [LAST]: {
     id: LAST, name: 'The Last Ride', region: 'vikings', depth: 'quest',
@@ -216,6 +233,11 @@ const things: WorldThing[] = [
     use: (g) => { g.toast(broadsheet(g)); if (!at(g, WANTED)) g.setStage(WANTED, 'coach'); },
   })),
   {
+    land: 'morrow', id: 'owNote', x: CAMP.x, z: CAMP.z, y: CAMP.y, label: 'Pick up the paper on the deck', radius: 2.4, look: 'letter',
+    when: (g) => at(g, HUNT) === 'note',
+    use: (g) => { g.setFlag('owNote', 1); g.setStage(HUNT, 'hob'); g.toast('In Ruby\'s hand, not sealed: "Leah. Noon tomorrow, Oar Street. Bring the pardon. I\'ll bring Hob. You owe me the Counties. R." Behind you, on the deck, somebody coughs.'); },
+  },
+  {
     land: 'morrow', id: 'owTraces', x: COACH.x - 3, z: COACH.z, label: 'Cut a horse out of the traces', radius: 2.6, look: 'harness',
     when: (g) => at(g, JOB) === 'box' && !g.flag('owHorse'),
     use: (g) => { g.setFlag('owHorse', 1); g.toast('The pay cart stands canted on its broken wheel, painted mint with the counting-house\'s dragon on the side, the driver gone up the road for a wheelwright and the guard asleep on the box with his hat over his face. You cut the near horse out of the traces and she stands for you, blowing. Now the box.'); },
@@ -225,8 +247,8 @@ const things: WorldThing[] = [
     when: (g) => at(g, JOB) === 'box' && g.count('ow_strongbox') === 0,
     use: (g) => {
       if (!g.flag('owHorse') && Number(g.flag('horsesStolen') ?? 0) === 0) { g.toast('It\'s a strongbox. It weighs what a strongbox weighs. You\'ll want a horse under you to get it anywhere: cut one out of the traces, or pull a rider down off the road.'); return; }
-      g.give('ow_strongbox', 1); g.crimeHere(250);
-      g.toast('You heave the strongbox off the cart\'s tail, and the guard sits up with his hat in his hand and starts to shout. Ride. The Watch will be after you now: lose them, and change your coat if you have to, then take the box to the Mangroves.');
+      g.give('ow_strongbox', 1); g.give('ow_pardon', 1); g.crimeHere(250);
+      g.toast('You heave the strongbox off the cart\'s tail and the lid jumps: coin, and on top of it a folded paper with the Charter\'s seal. "Pardon, Ruby Garret. L. Dunstan, Coachmaster." Dated last week. The guard sits up and starts to shout. Ride. Lose the Watch, then take the box to the Mangroves.');
     },
   },
 ];
@@ -249,6 +271,7 @@ const NPCS: NpcDef[] = [
 ];
 
 const ITEMS: ItemDef[] = [
+  { id: 'ow_pardon', name: 'A pardon for Ruby Garret', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'letter', a: '#f0e8d0', b: '#8a2a2a' }, desc: 'The Charter\'s seal, and Leah Dunstan\'s signature, dated the week before the pay cart lost its wheel. Pardon, Ruby Garret, for all things done on the Counties roads.' },
   { id: 'ow_strongbox', name: 'The Charter\'s pay strongbox', kind: 'quest', rarity: 'rare', stack: false, value: 0, icon: { shape: 'chest', a: '#3a3a3e', b: '#c8a040' }, desc: 'Iron-bound oak with the counting-house\'s dragon on the lid, and heavy with the wages of every clerk on Harbour Isle. Somebody is going to want this back.' },
   { id: 'costume_highwayman', name: 'Highwayman\'s coat', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'chest', a: '#1a1a1e', b: '#c8a040' }, desc: 'Hob Calloway\'s long black coat and tricorn, worn shiny at the elbows from leaning on gates waiting for coaches.', costume: 'highwayman', stats: 'Use it to add it to your wardrobe for good, and wear it from Outfits in your pack.' },
   { id: 'costume_scarlet', name: 'The scarlet coat', kind: 'collectible', rarity: 'epic', stack: false, value: 0, icon: { shape: 'chest', a: '#9a1a1e', b: '#e8c060' }, desc: 'Ruby Garret\'s scarlet coat and the hat with the feather the broadsheets can\'t stop drawing.', costume: 'scarlet', stats: 'Use it to add it to your wardrobe for good, and wear it from Outfits in your pack.' },

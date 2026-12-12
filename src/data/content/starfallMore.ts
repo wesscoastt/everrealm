@@ -19,6 +19,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // do. On the way down, the Charter\'s surveyor, Lionel Ord, is marking the road for posts and wants the cairns down for
 // the stone. Choice sfCairn = 'beside' (posts beside the cairns: you show him which stones are names) | 'posts' (the
 // cairns come down; the posts are better in fog, and he\'s right about that).
+// Rewritten 2026-12-12 (side quest bar): on the high cairn, beside where Jack's stone goes, is one scratched "R. ORD",
+// with a crook. Ord's father was a fell shepherd; he was told his father lies at Kelderby. Tell him (a third way to
+// 'beside'), and Ord's lines afterwards read it (sfCairnOrd).
 
 const SKATE = 'sfSkate', CAIRN = 'sfCairn';
 const TARN = { x: 566, z: 1506 }, EDWIN = { x: 574.5, z: 1517.5 };
@@ -102,7 +105,7 @@ const hepzie: DialogueTree = {
       ],
     },
     h6: { text: 'Facing south. Down the road. That\'s the way home.' },
-    e1: { text: (g) => (g.flag('sfCairn') === 'beside' ? 'You talked him round? To a Charter man? I\'d have paid to see that.' : 'He\'s taking them down, then. Well. The posts will save someone. The cairns never told anybody where to stand.'), next: 'e2' },
+    e1: { text: (g) => (g.flag('sfCairnOrd') ? 'Rhys Ord\'s boy? The surveyor? Rhys went the winter before Jack. Jack carried his stone up. Well. That\'s the cairns, isn\'t it.' : g.flag('sfCairn') === 'beside' ? 'You talked him round? To a Charter man? I\'d have paid to see that.' : 'He\'s taking them down, then. Well. The posts will save someone. The cairns never told anybody where to stand.'), next: 'e2' },
     e2: { text: 'You did right by Jack, either way. Here: my mother\'s bannock, a bit stale. Don\'t tell me it\'s stale.', effect: (g) => { g.setStage(CAIRN, 'done'); g.addMarks(55); g.give('bread', 2); } },
   },
 };
@@ -110,7 +113,7 @@ const hepzie: DialogueTree = {
 const ord: DialogueTree = {
   start: (g) => (at(g, CAIRN) === 'ord' ? 'o1' : 'idle'),
   nodes: {
-    idle: { text: 'Lionel Ord, surveyor to the Charter. Mind the chain.' },
+    idle: { text: (g) => (!done(g, CAIRN) ? 'Lionel Ord, surveyor to the Charter. Mind the chain.' : g.flag('sfCairnOrd') ? 'I go up to the high cairn on Sundays. My father\'s stone faces south. Somebody set it facing home. I\'d like to know who.' : g.flag('sfCairn') === 'beside' ? 'Posts beside the cairns. It cost the Toll Office eleven marks in quarry stone. Worth it, I\'m told.' : 'The posts are in. White, every hundred yards. Nobody\'s died on this road since. Mind the chain.') },
     o1: { speaker: 'narrator', text: 'A thin man in a waxed coat with a surveyor\'s chain over one shoulder and a bundle of red flags under his arm, standing by a cairn with his boot on it.', next: 'o2' },
     o2: { text: 'Lionel Ord, surveyor to the Charter. The Toll Office is putting posts on this road, white, every hundred yards. People die up here in fog. Posts will stop that.', next: 'o3' },
     o3: { text: 'And these heaps are the best dressed stone for five miles. Saves carting. I\'m having them taken down for the post footings.', next: 'o4' },
@@ -118,10 +121,13 @@ const ord: DialogueTree = {
       text: 'You look like you have an opinion.',
       options: [
         { text: 'Every stone in them is a name. Put the posts beside them. I\'ll show you which stones you can have.', effect: (g) => { g.setFlag('sfCairn', 'beside'); g.setStage(CAIRN, 'back'); }, next: 'oB' },
+        { text: 'There\'s a stone on the high cairn scratched "R. Ord". With a crook.', effect: (g) => { g.setFlag('sfCairn', 'beside'); g.setFlag('sfCairnOrd', 1); g.setStage(CAIRN, 'back'); }, next: 'oR' },
         { text: 'You\'re right. Posts will save people. The cairns never did.', effect: (g) => { g.setFlag('sfCairn', 'posts'); g.setStage(CAIRN, 'back'); }, next: 'oP' },
       ],
     },
     oB: { text: 'Names. In a heap of stones. I suppose a post isn\'t much use to a man already dead. Fine. Show me the ones that aren\'t anybody, and I\'ll cart the rest from the quarry and send the Toll Office the bill.' },
+    oR: { text: 'Rhys Ord. My father. They told me he was buried at Kelderby. They told me a lot of things, I was six.', next: 'oR2' },
+    oR2: { text: 'Posts beside the cairns, then. I\'ll cart from the quarry. And I\'ll go up and look, when you\'re not watching.' },
     oP: { text: 'Thank you. I don\'t enjoy it. My father was a fell shepherd. But I\'ve pulled two men out of the snow on this road since Michaelmas, and a heap of stones didn\'t help either of them.' },
   },
 };
@@ -139,7 +145,7 @@ const quests: Record<string, QuestDef> = {
   },
   [CAIRN]: {
     id: CAIRN, name: 'A Stone for the High Cairn', region: 'starfall', depth: 'quest',
-    notes: (g, s) => (s === 'carry' ? 'Hepzie Barron\'s husband Jack died in the March snow on the Cairn Road. She wants his stone carried up to the high cairn on the shoulder, facing south, the way home.' : s === 'ord' ? 'Jack\'s stone is on the high cairn. Below, the Charter\'s surveyor, Lionel Ord, is marking the road for posts, and wants the cairns down for the stone.' : s === 'back' ? 'Back to Hepzie.' : s === 'done' ? (g.flag('sfCairn') === 'beside' ? 'The posts go up beside the cairns, and the names stay.' : 'The cairns come down for the posts. Jack\'s stone is in Hepzie\'s garden.') : ''),
+    notes: (g, s) => (s === 'carry' ? 'Hepzie Barron\'s husband Jack died in the March snow on the Cairn Road. She wants his stone carried up to the high cairn on the shoulder, facing south, the way home.' : s === 'ord' ? 'Jack\'s stone is on the high cairn. Below, the Charter\'s surveyor, Lionel Ord, is marking the road for posts, and wants the cairns down for the stone.' : s === 'back' ? 'Back to Hepzie.' : s === 'done' ? (g.flag('sfCairnOrd') ? 'Lionel Ord\'s father, Rhys, has a stone on the high cairn. Jack carried it up. The posts go up beside the cairns, and the names stay.' : g.flag('sfCairn') === 'beside' ? 'The posts go up beside the cairns, and the names stay.' : 'The cairns come down for the posts. Jack\'s stone is in Hepzie\'s garden.') : ''),
     objectives: (g, s) => (s === 'carry' ? [{ text: 'Set Jack\'s stone on the high cairn', marker: 'sfHighCairn' }] : s === 'ord' ? [{ text: 'Talk to Lionel Ord, the surveyor', marker: 'sf_ord' }] : s === 'back' ? [{ text: 'Talk to Hepzie Barron', marker: 'sf_hepzie' }] : []),
     marks: (g, s): Marks => (!s ? { sf_hepzie: '!' } : s === 'ord' ? { sf_ord: '?' } : s === 'back' ? { sf_hepzie: '?' } : {}),
     walk: { cast: ['sf_hepzie', 'sf_ord'] },
@@ -158,7 +164,7 @@ const things: WorldThing[] = [
   {
     id: 'sfHighCairn', x: HIGH_CAIRN.x, z: HIGH_CAIRN.z, label: 'Set Jack\'s stone on the cairn', radius: 2.6, look: 'cairn',
     when: (g) => at(g, CAIRN) === 'carry',
-    use: (g) => { g.take('sf_stone', 1); g.setStage(CAIRN, 'ord'); g.toast('The high cairn is taller than you, and every stone near the top has something scratched on it: initials, a year, once a whole verse. You set Jack\'s on the top, facing south, down the road. On the way down you see a man with red flags and a chain at the cairn below.'); },
+    use: (g) => { g.take('sf_stone', 1); g.setStage(CAIRN, 'ord'); g.toast('The high cairn is taller than you, and every stone near the top has something scratched on it: initials, a year, once a whole verse. You set Jack\'s on the top, facing south, down the road, beside an older one scratched "R. ORD" and a shepherd\'s crook. On the way down you see a man with red flags and a chain at the cairn below.'); },
   },
 ];
 

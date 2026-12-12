@@ -24,6 +24,9 @@ import { AX, AZ } from '../../world/ambry';
 //            split it with him ('split').
 //   'back'   Marjolein, and Smout: take him until Hendrik comes home, or leave him at the inn.
 
+// Rewritten 2026-12-12 (side quest bar): Wiebe's cousin is Floris, Marjolein's own ostler and her sister's boy, the one
+// Smout bites. Wiebe offers to name him at the cross if you take him in. Marjolein asked a stranger, not the Watch,
+// because she wanted to be wrong; her last lines read how it went.
 const Q = 'fbDog';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
@@ -99,7 +102,10 @@ const marjoleinNodes: Record<string, DNode> = {
     if (s === 'rope') return 'The Rope Walk? West of Bridge Street, under the south wall. Mind the spinners. They walk backwards.';
     return 'Wiebe Lammert? He drinks in here. The back corner, by the yard door. I’ll keep my hand near the poker.';
   } },
-  mdBack1: { text: 'Crimped. Got drunk, signed on and shipped out of Ambry Mouth, and the man who did it drinking in my taproom the whole six weeks. Smout knew. That’s why he wouldn’t come in.', next: 'mdBack2' },
+  mdBack1: { text: 'Crimped. Got drunk, signed on and shipped out of Ambry Mouth, and the man who did it drinking in my taproom the whole six weeks. Smout knew. That’s why he wouldn’t come in.', next: 'mdBack1b' },
+  mdBack1b: { text: (g: GameApi) => (g.flag(Q) === 'watch'
+    ? 'They named Floris beside him at the cross. My sister’s boy. I knew. Not knew. I asked you and not the Watch because I wanted to be wrong.'
+    : 'Floris packed his bag the night you sat with Wiebe. My sister’s boy. I knew. I asked you and not the Watch because I wanted to be wrong.'), next: 'mdBack2' },
   mdBack2: { text: (g: GameApi) => {
     const f = g.flag(Q);
     if (f === 'family') return 'A hundred and twenty marks, for his mother at the top of the south road. I’ll send it home with the next drover. Drovers don’t steal from drovers’ mothers. Here. That’s from the house.';
@@ -111,7 +117,7 @@ const marjoleinNodes: Record<string, DNode> = {
     { text: 'He’s waited this long. Keep him here for Hendrik.', effect: (g) => { if (g.flag(Q) !== 'split') g.addMarks(50); g.setStage(Q, 'done'); } },
   ] },
   mdAfter: { text: (g: GameApi) => (g.flag('fbDogTaken')
-    ? 'How’s Smout? Bring him in some time. The ostler says he doesn’t miss him. The ostler is lying.'
+    ? 'How’s Smout? Bring him in some time. I’ve a new ostler. He doesn’t get bitten. I miss Floris anyway. Isn’t that a thing.'
     : 'Smout’s at the gate every morning, watching the south road, and by the fire every night. Hendrik will have a welcome.') },
 };
 const marjolein: DialogueTree = {
@@ -141,7 +147,7 @@ const isbrand: DialogueTree = {
 
 const grietjeNodes: Record<string, DNode> = {
   gh1: { speaker: 'narrator', text: 'A woman is walking slowly backwards down the Rope Walk, a bundle of hemp round her waist, paying it out to the spinning wheel at the far end. She doesn’t turn round. She talks to you over her shoulder, still walking.', next: 'gh2' },
-  gh2: { text: 'Grietje Haring. Keep up, I can’t stop. A drover, six weeks ago? Grey coat, red face, singing. Aye. He came past at dusk with Wiebe Lammert and Wiebe’s cousin holding him up between them.', next: 'gh3' },
+  gh2: { text: 'Grietje Haring. Keep up, I can’t stop. A drover, six weeks ago? Grey coat, red face, singing. Aye. He came past at dusk with Wiebe Lammert and Wiebe’s cousin holding him up between them. Floris, the cousin is. The ostler at the Last Mile.', next: 'gh3' },
   gh3: { text: 'Wiebe’s a crimp. He gets men drunk and walks them down the river path to Ambry Mouth. The ship’s master pays him a mark a head, and the men wake up a day out to sea with their mark on the ship’s articles. Nobody comes back from that for a year.', next: 'gh4' },
   gh4: { text: 'Wiebe drinks at the Last Mile, most days. He’ll have your drover’s money in his boots, what’s left of it.', options: [
     { text: 'I’ll find him.', effect: (g) => g.setStage(Q, 'crimp') },
@@ -159,7 +165,8 @@ const wiebeNodes: Record<string, DNode> = {
   wl2: { text: 'Wiebe Lammert. Pull up a stool. You’re not from round here. Fancy a drink? The first one’s on me.', next: 'wl3' },
   wl3: { speaker: 'narrator', text: 'You tell him what you know: the drover, the forty head, the river path at dusk. He wipes his fingers, one at a time.', next: 'wl4' },
   wl4: { text: 'He signed. Of his own free will, as the law says. The Salt Margaret, out of Ambry Mouth, for a year. It’s honest work, and he’ll come back brown and rich. His money? You can’t take coin to sea. Somebody has to hold it for him.', next: 'wl5' },
-  wl5: { text: 'There’s a hundred and twenty left. I could see my way to sharing it with a sensible person. Sixty each, and you never sat at this table.', options: [
+  wl5: { text: 'And before you get noble: the other man was Floris. Marjolein’s ostler. Her sister’s boy. Take me in, and I name him at the cross beside me.', next: 'wl5b' },
+  wl5b: { text: 'There’s a hundred and twenty left. I could see my way to sharing it with a sensible person. Sixty each, and you never sat at this table.', options: [
     { text: 'All of it. It goes to his family.', next: 'wlFamily',
       moral: { id: 'fbDog:family', a: 4, tr: { compassion: 2, honesty: 1 }, npc: { fb_marjolein: 15, fb_wiebe: -10 } } },
     { text: 'You’re coming to the Watch.', next: 'wlWatch',

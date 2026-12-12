@@ -22,6 +22,9 @@ import { AX, AZ } from '../../world/ambry';
 //            it and a candle inside. Matteo Grice cut it. Make him put it right himself, or tell him the proctor hears.
 //   'back'   back to Widow Pargeter.
 
+// Rewritten 2026-12-12 (side quest bar): Tobit Hesketh has come second at the show behind her for nine years. He
+// pointed the students at her plot. Matteo says so; at the end you tell the widow ('agPumpkinTobit' = 'told') or
+// keep it ('kept').
 const Q = 'agPumpkin';
 const P = (dx: number, dz: number): [number, number] => [AX + dx, AZ + dz];
 
@@ -108,12 +111,23 @@ const pargNodes: Record<string, DNode> = {
     ? 'He brought it back. With a face in it. He paid me what it would have fetched at the show, which he can’t afford, and he is digging my plot over for the winter, which he can’t do. Look at him. Holding the spade like a pen.'
     : 'The proctor’s been. The boy is gated till the spring and fined for it, and the fine goes to the University, not to me, and my pumpkin is still on a table at the Ox with a candle in it.'), next: 'pgBack3' },
   pgBack3: {
-    text: (g: GameApi) => (g.flag(Q) === 'amends'
-      ? 'Next year I’ll grow a bigger one, and he can help me carry it to the show. Here. For your trouble. Don’t tell the gardeners I paid you. They’ll all want paying.'
-      : 'Well. It’s done, and it was done properly, I suppose. Here. For your trouble. Next year I’m sleeping on the plot.'),
-    options: [{ text: 'Good luck at the show.', effect: (g) => { g.addMarks(g.flag(Q) === 'amends' ? 140 : 110); g.give('amg_quince', 2); g.setStage(Q, 'done'); } }],
+    text: 'Two students. What would two students want with my pumpkin? How did they even know which one was the big one?',
+    options: [
+      { text: 'Tobit Hesketh showed them. He’s been second behind you nine years.', next: 'pgTold', effect: (g) => g.setFlag('agPumpkinTobit', 'told'), moral: { id: 'agPumpkin:told', tr: { honesty: 2 }, npc: { ag_parg: 10, ag_tobit: -15 } } },
+      { text: 'It was the biggest on the lane. Anybody could see it.', next: 'pgKept', moral: { id: 'agPumpkin:kept', tr: { compassion: 1, deception: 1 }, npc: { ag_tobit: 5 } } },
+    ],
   },
-  pgAfter: { text: (g: GameApi) => (g.flag(Q) === 'amends' ? 'The boy comes up on Sundays now. He has learned to hold a spade. He still can’t grow anything.' : 'Thirty. I count them every morning and every night. Thirty.') },
+  pgTold: { text: 'Tobit. Plot twelve. I took him soup when his wife died. Nine years I’ve beaten him, and he never said a word. He just smiled and shook my hand.', next: 'pgEnd' },
+  pgKept: { text: 'I suppose they could. Well. It’s a big pumpkin. Was.', next: 'pgEnd' },
+  pgEnd: {
+    text: (g: GameApi) => (g.flag(Q) === 'amends'
+      ? 'Next year I’ll grow a bigger one, and the boy can help me carry it to the show. Here. For your trouble. Don’t tell the gardeners I paid you.'
+      : 'Well. It’s done, and it was done properly, I suppose. Here. For your trouble. Next year I’m sleeping on the plot.'),
+    options: [{ text: 'Good luck at the show.', effect: (g) => { g.setFlag('agPumpkinTobit', g.flag('agPumpkinTobit') || 'kept'); g.addMarks(g.flag(Q) === 'amends' ? 140 : 110); g.give('amg_quince', 2); g.setStage(Q, 'done'); } }],
+  },
+  pgAfter: { text: (g: GameApi) => (g.flag('agPumpkinTobit') === 'told'
+    ? 'Tobit and I don’t speak. I’ve put a fence up. He’s put a taller one. The gardeners are taking bets.'
+    : g.flag(Q) === 'amends' ? 'The boy comes up on Sundays now. He has learned to hold a spade. He still can’t grow anything.' : 'Thirty. I count them every morning and every night. Thirty.') },
 };
 const parg: DialogueTree = {
   start: (g) => { const s = at(g, Q); return !s ? 'pg1' : s === 'done' ? 'pgAfter' : s === 'back' ? 'pgBack1' : 'pgWait'; },
@@ -123,7 +137,11 @@ const parg: DialogueTree = {
 const tobit: DialogueTree = {
   start: (g) => (at(g, Q) === 'ask' ? 'tb1' : 'tbHi'),
   nodes: {
-    tbHi: { text: 'Hesketh. Plot twelve. Leeks, onions, and nothing of yours. If you want something, buy it at Ruth’s stall like everybody else.' },
+    tbHi: { text: (g: GameApi) => (g.flag('agPumpkinTobit') === 'told'
+      ? 'You told her. Nine years she’s beaten me. I only wanted one show where she wasn’t there. Get off my leeks.'
+      : g.flag('agPumpkinTobit') === 'kept'
+        ? 'You didn’t tell her. I know you know. I’ve been sick about it all week. I’m growing her a marrow. Don’t ask.'
+        : 'Hesketh. Plot twelve. Leeks, onions, and nothing of yours. If you want something, buy it at Ruth’s stall like everybody else.') },
     tb1: { text: 'The widow’s pumpkin? I know where it went. I was here at dusk, putting the frames down for the night, and two of them came up the lane with a barrow. Students. You can tell a student by the way he walks, as if the ground owes him money.', next: 'tb2' },
     tb2: { text: 'They went down to her plot and came back with the barrow low on its springs and something under a gown. Singing. Down Pease Lane and off along Sallow Street toward the Ox. Where else would they go?', next: 'tb3' },
     tb3: {
@@ -139,7 +157,8 @@ const matteo: DialogueTree = {
     mtHi: { text: 'Matteo Grice, third-year rhetoric, at your service and at the service of anybody buying. The Ox is the only honest house on Sallow Street. The beer is terrible and they admit it.' },
     mt1: { speaker: 'narrator', text: 'On the yard table, among the empty jugs, sits a pumpkin the size of a sheep. A face has been cut in it, a fair one, with a long nose and a worried look, and a candle burns inside. The young man beside it is admiring it.', next: 'mt2' },
     mt2: { text: 'Isn’t he something? That’s the Rector. Look at the nose. Took me two hours with a penknife. We’re taking him up the college steps tonight and setting him outside the Rector’s door.', next: 'mt3' },
-    mt3: { text: 'Where did we get him? A plot up Pease Lane. There were dozens. Nobody’s going to miss one pumpkin.', next: 'mt4' },
+    mt3: { text: 'Where did we get him? A plot up Pease Lane. The old man by the well showed us which. Said the biggest one wouldn’t be missed.', next: 'mt3b' },
+    mt3b: { text: 'Bought us a jug for the trouble, too. Funny old stick. Said he’d been second at some show for nine years running.', next: 'mt4' },
     mt4: {
       text: 'Oh. Oh, she counts them. Of course she counts them.',
       options: [
@@ -252,7 +271,8 @@ const quests: Record<string, QuestDef> = {
       if (s === 'back') return g.flag(Q) === 'amends'
         ? 'The pumpkin was on a table in the Ox’s yard with the Rector’s face cut in it. Matteo Grice took it, and he is going to carry it back to Widow Pargeter, pay her for it, and dig her plot over.'
         : 'The pumpkin was on a table in the Ox’s yard with the Rector’s face cut in it. I told the University’s proctor that Matteo Grice took it. I should tell Widow Pargeter.';
-      return g.flag(Q) === 'amends' ? 'Matteo Grice made it up to Widow Pargeter for her pumpkin. He digs her plot on Sundays now.' : 'Matteo Grice is gated till spring for taking Widow Pargeter’s pumpkin. The pumpkin is still at the Ox.';
+      const tob = g.flag('agPumpkinTobit') === 'told' ? ' I told her Tobit Hesketh pointed them at it. She has put up a fence.' : ' I didn’t tell her Tobit Hesketh pointed them at it.';
+      return (g.flag(Q) === 'amends' ? 'Matteo Grice made it up to Widow Pargeter for her pumpkin. He digs her plot on Sundays now.' : 'Matteo Grice is gated till spring for taking Widow Pargeter’s pumpkin. The pumpkin is still at the Ox.') + tob;
     },
     objectives: (_g, s) => (s === 'ask' ? [{ text: 'Ask Tobit Hesketh on plot twelve what he saw', marker: 'ag_tobit' }]
       : s === 'ox' ? [{ text: 'Look for the pumpkin at the Ox on Sallow Street', marker: 'ag_matteo' }]

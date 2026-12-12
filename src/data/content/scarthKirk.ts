@@ -20,6 +20,10 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // him to the star and say nothing, take him to Sergeant Holroyd, ([Straight]) lead him to the star and then talk him into
 // going back to answer for it himself, or ([Bad or Evil]) take what he carries and leave him there.
 // scPilgrim = 'kirk' | 'muster' | 'answer' | 'robbed'.
+//
+// Rewritten 2026-12-12 (side quest bar): no jellies on the ridge. At the south cairn, scratched into the top-stone, Tom
+// Blewitt's own sighting of the same comet, thirty-one years ago, never sent in (scTomMark); Ilse didn't know. Snow-
+// Blind: Sela's last line reads which way it went, and Holroyd speaks of Tobit once, if he came back to the Muster.
 
 const COMET = 'scComet', PILGRIM = 'scPilgrim';
 const CAIRNS: [number, number][] = [[578.5, 1672.5], [578.5, 1690.5], [573.5, 1704.5]];
@@ -40,19 +44,21 @@ const ilseNodes: Record<string, DNode> = {
     text: 'Take the sighting board up. Lay it on each cairn, mark where the comet stands against the notches. The shard jellies sit up there in the cold. Mind them.',
     options: [{ text: 'I\'ll take your sightings.', effect: (g) => { g.give('sc_board', 1); g.setStage(COMET, 'cairns'); } }, { text: 'Not now.' }],
   },
-  cmWait: { text: (g) => `The three cairns on the ridge, west. ${sighted(g)} of three. Same hour each night, mind, or it\'s no use.` },
-  cmBack1: { speaker: 'narrator', text: 'Ilse takes the board and runs her finger along your marks, muttering, and draws three lines on a slate that meet in a point. Then she sits down rather suddenly.', next: 'cmBack2' },
-  cmBack2: { text: 'There it is. Its path, fixed, the first in the world. Now it wants a name, and I\'ve never named anything but a cat.', next: 'cmBack3' },
+  cmWait: { text: (g) => `The three cairns on the ridge, west. ${sighted(g)} of three. It\'s up an hour before dawn. Mind your fingers on the stone.` },
+  cmBack1: { speaker: 'narrator', text: 'Ilse takes the board and runs her finger along your marks, muttering, and draws three lines on a slate that meet in a point. Then you tell her what\'s cut into the south cairn.', next: 'cmBack1b' },
+  cmBack1b: { text: 'T.B. Thirty-one years ago. He saw it. He went up there alone and saw it, and he never said a word to me.', next: 'cmBack1c' },
+  cmBack1c: { text: '"She\'ll want to see this." He was saving it. For when it came back. He thought he\'d be here.', next: 'cmBack2' },
+  cmBack2: { text: 'So it isn\'t new. It comes round. And nobody fixed its path, because the man who saw it first was keeping it for me. Now it wants a name.', next: 'cmBack3' },
   cmBack3: {
     text: 'What shall we call it?',
     options: [
       { text: 'Blewitt\'s Comet. You\'ve counted every star for thirty years. Let one count you.', moral: { id: 'scComet:blewitt', tr: { compassion: 1 }, npc: { ilse: 15 } }, effect: (g) => { g.take('sc_board', 1); g.setFlag(COMET, 'blewitt'); g.addMarks(80); g.setStage(COMET, 'done'); }, next: 'cmB' },
-      { text: 'Tom\'s. He ground the glass you found it with.', moral: { id: 'scComet:tom', a: 2, tr: { compassion: 3 }, npc: { ilse: 25 }, note: 'Named a new comet over Scarth for Tom Blewitt, who ground the Watch\'s glass and never saw a star fall.' }, effect: (g) => { g.take('sc_board', 1); g.setFlag(COMET, 'tom'); g.addMarks(80); g.setStage(COMET, 'done'); }, next: 'cmT' },
+      { text: 'Tom\'s. He saw it first, and kept it for you.', moral: { id: 'scComet:tom', a: 2, tr: { compassion: 3 }, npc: { ilse: 25 }, note: 'Named a new comet over Scarth for Tom Blewitt, who ground the Watch\'s glass and never saw a star fall.' }, effect: (g) => { g.take('sc_board', 1); g.setFlag(COMET, 'tom'); g.addMarks(80); g.setStage(COMET, 'done'); }, next: 'cmT' },
       { text: 'Let the Kelderby schoolchildren choose. It\'s their sky longer than ours.', need: { trait: { generosity: [57, 100] } }, moral: { id: 'scComet:children', a: 3, tr: { generosity: 3 }, npc: { ilse: 15 }, note: 'Gave the naming of a new comet to the Kelderby schoolchildren.', fame: 'let the Kelderby children name the comet', spread: 'local' }, effect: (g) => { g.take('sc_board', 1); g.setFlag(COMET, 'children'); g.addMarks(90); g.setStage(COMET, 'done'); }, next: 'cmC' },
     ],
   },
   cmB: { text: 'Blewitt\'s. Well. I\'ll write it small. No, I won\'t. I\'ll write it as big as the page will take, and Ansbury can lump it.' },
-  cmT: { text: 'Tom\'s Comet. He\'d have pretended he didn\'t like it, and then told everybody at the Bell. Thank you. I\'ll write it tonight.' },
+  cmT: { text: 'Tom\'s Comet. He\'d have pretended he didn\'t like it, and then told everybody at the Bell. I\'ll write it tonight, and his date beside mine.' },
   cmC: { text: 'The children. Heaven help us, they\'ll call it Biscuit. Very well. Whatever they choose goes in the Collegium\'s book in my best hand, and the Collegium can lump that too.' },
   cmAfter: { text: (g) => (g.flag(COMET) === 'children' ? 'They called it the Long Lantern. I\'d braced for Biscuit. Children are better at this than Fellows.' : g.flag(COMET) === 'tom' ? 'Tom\'s is fading now, going out past the sun. It\'ll be back in eighty years. Somebody will look up and say his name.' : 'My comet. My comet! I still say it to myself sometimes, when nobody\'s up here.') },
 };
@@ -66,7 +72,7 @@ const selaNodes: Record<string, DNode> = {
     options: [{ text: 'I\'ll find him.', effect: (g) => g.setStage(PILGRIM, 'tracks') }, { text: 'Not now.' }],
   },
   pgWait: { text: 'South-west, down toward the hollow. If the snow\'s not covered his tracks.' },
-  pgBack: { text: (g) => (g.flag(PILGRIM) === 'robbed' ? 'He never came in. I keep the fire in anyway. You should go.' : 'He came in, or he didn\'t, as you decided. Either way the snow\'s off his eyes. Thank you for going.'), options: [{ text: 'It\'s done.', effect: (g) => { g.addMarks(g.flag(PILGRIM) === 'robbed' ? 0 : 80); g.setStage(PILGRIM, 'done'); } }] },
+  pgBack: { text: (g) => (g.flag(PILGRIM) === 'robbed' ? 'He never came in. Some of his tracks came up to the Kirk door in the night, crawling. Then they went away. I keep the fire in anyway. You should go.' : g.flag(PILGRIM) === 'kirk' ? 'He stood at the star till the light went, and slept by my fire, and went down to Kelderby in the morning with his coat inside out. I didn\'t see the facings. Neither did you.' : g.flag(PILGRIM) === 'muster' ? 'They came for his staff and his badge. Holroyd sent a man. He didn\'t look back at the Kirk.' : 'He came in, and put his hand on the star, and then asked me the road to Ansbury. I gave it him. I\'d have given him a horse.'), options: [{ text: 'It\'s done.', effect: (g) => { g.addMarks(g.flag(PILGRIM) === 'robbed' ? 0 : 80); g.setStage(PILGRIM, 'done'); } }] },
 };
 
 const tobit: DialogueTree = {
@@ -99,11 +105,11 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => (s === 'cairns' ? 'A new comet low in the north. Ilse Blewitt needs its place taken from the three old sighting cairns on the ridge west of Scarth Watch, at the same hour, so whoever fixes its path first can name it.'
       : s === 'ilse' ? 'Three sightings taken. Ilse will want the board back.'
       : g.flag(COMET) === 'children' ? 'The Kelderby children named the comet the Long Lantern.' : g.flag(COMET) === 'tom' ? 'The comet is Tom\'s, for the man who ground the Watch\'s glass.' : 'The comet is Blewitt\'s.'),
-    objectives: (g, s) => (s === 'cairns' ? [...CAIRNS.map((_, i) => ({ text: `Take a sighting from the ${['north', 'middle', 'south'][i]} cairn`, done: !!g.flag('scCairn' + i), marker: 'scCairn' + i })), { text: `Clear the shard jellies off the ridge (${Math.min(JELLIES.length, killed(g, 'scJellies'))}/${JELLIES.length})`, done: killed(g, 'scJellies') >= JELLIES.length }]
+    objectives: (g, s) => (s === 'cairns' ? [...CAIRNS.map((_, i) => ({ text: `Take a sighting from the ${['north', 'middle', 'south'][i]} cairn`, done: !!g.flag('scCairn' + i), marker: 'scCairn' + i }))]
       : s === 'ilse' ? [{ text: 'Bring the sighting board to Ilse at Scarth Watch', marker: 'ilse' }] : []),
-    advance: (g, s) => (s === 'cairns' && sighted(g) >= CAIRNS.length && killed(g, 'scJellies') >= JELLIES.length ? 'ilse' : null),
+    advance: (g, s) => (s === 'cairns' && sighted(g) >= CAIRNS.length ? 'ilse' : null),
     marks: (_g, s): Marks => (!s ? { ilse: '!' } : s === 'ilse' ? { ilse: '?' } : {}),
-    walk: { cast: ['ilse'], kill: { cairns: [['shardjelly', 2]] } },
+    walk: { cast: ['ilse'] },
   },
   [PILGRIM]: {
     id: PILGRIM, name: 'Snow-Blind', region: 'starfall', depth: 'quest',
@@ -131,7 +137,7 @@ const spawns: QuestSpawn[] = [
 const CAIRN_TOASTS = [
   'You lay Ilse\'s board on the flat top-stone, sight along its brass pins, and there it is: a smudge of light with a thread behind it, two notches west of the Pole. You mark it.',
   'The middle cairn. The comet\'s moved a hair against the notches since the last; you mark that too, and the hour.',
-  'The south cairn, last. Your fingers are too cold to hold the stylus properly. You mark it anyway, a little shaky. Ilse will complain.',
+  'The south cairn, last. Under your board, cut into the top-stone with a knife point, older marks: a notch two west of the Pole, a tail, "T.B.", a date thirty-one years gone, and "she\'ll want to see this".',
 ];
 const TRACK_TOASTS = [
   'A man\'s tracks in the new snow, going down off the Kirk\'s shoulder, close together and uneven: somebody walking carefully, who couldn\'t see where he was putting his feet.',
@@ -169,6 +175,12 @@ export const SCARTH_KIRK: RegionContent = {
     hook(D, 'ilse', (g) => (at(g, COMET) === 'cairns' ? 'cmWait' : at(g, COMET) === 'ilse' ? 'cmBack1' : undefined), ilseNodes);
     addOption(D, 'ilse', 'main', { text: 'Anything new in the sky?', next: 'cm1', cond: (g) => !at(g, COMET) });
     addOption(D, 'ilse', 'main', { text: 'How\'s the comet?', next: 'cmAfter', cond: (g) => at(g, COMET) === 'done' });
+    hook(D, 'mus_holroyd', (g) => (at(g, PILGRIM) === 'done' && (g.flag(PILGRIM) === 'muster' || g.flag(PILGRIM) === 'answer') && !g.flag('scHolroydTobit') ? 'hrTobit' : undefined), {
+      hrTobit: {
+        text: (g) => (g.flag(PILGRIM) === 'answer' ? 'Tobit Cragg walked into my yard and saluted with the wrong hand and told me all of it. I\'ve put him on the stores. A man who comes back on his own is worth two who never left.' : 'Tobit Cragg. You brought him in. He\'s in the guardroom. He won\'t hang. He\'ll wish he had, some nights. That\'s the Muster.'),
+        effect: (g) => g.setFlag('scHolroydTobit', 1),
+      },
+    });
     hook(D, 'sela', (g) => (!at(g, PILGRIM) && at(g, 'scOwen') === 'done' ? 'pg1' : at(g, PILGRIM) === 'tracks' || at(g, PILGRIM) === 'tobit' ? 'pgWait' : at(g, PILGRIM) === 'sela' ? 'pgBack' : undefined), selaNodes);
   },
 };

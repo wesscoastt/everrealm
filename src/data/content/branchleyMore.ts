@@ -16,6 +16,9 @@ import { MORROW_OX, TOWNS } from '../../world/morrow';
 // when he could pay for the use of them. Ask him up to the platform, tell him how the chest works (take and bring
 // back, nobody pays), or let Ivo Larch move him on out of the Wold. bwLend = 'up' | 'told' | 'moved'.
 
+// Rewritten 2026-12-12 (side quest bar): Ivo Larch found the camp a week ago, said nothing to Mags, and told Nye that
+// if anything went missing he would know where to look. Nye took the things anyway, for the children, and kept the
+// slate so nobody could call him a thief. Mags learns Ivo knew before she chooses.
 const LEND = 'bwLend';
 const T = TOWNS.branchley;
 const CHEST = { x: T.post[0] + 3, z: T.post[1] + 3.5 };
@@ -24,7 +27,8 @@ const CAMP = { x: 690 + MORROW_OX + 0.5, y: 22, z: 1580.5 };
 const magsNodes: Record<string, DNode> = {
   bl1: { text: 'The lending chest by the post. You take what you need and bring it back when you\'re done. It\'s worked since my grandmother\'s time. It\'s going empty.', next: 'bl2' },
   bl2: { text: 'A saw. A lamp. My big kettle. Last night a child\'s blanket, off the top. Nothing\'s come back. Branchley doesn\'t steal from itself. Will you look? I\'d go, but somebody has to mind the bread.', options: [{ text: 'I\'ll look at the chest.', effect: (g) => g.setStage(LEND, 'chest') }, { text: 'Not now.' }] },
-  bb1: { text: 'A man off the Flats, with two children, in a clearing a quarter-mile from my oven, sleeping on the ground. Since when? And nobody saw him. Of course nobody saw him. He didn\'t want to be seen.', next: 'bb2' },
+  bb1: { text: 'A man off the Flats, with two children, in a clearing a quarter-mile from my oven, sleeping on the ground. Since when? And nobody saw him?', next: 'bb1b' },
+  bb1b: { text: 'Ivo saw him. A week ago. Ivo, who lights my door every night and eats my bread every morning, and said nothing. He was waiting for him to steal.', next: 'bb2' },
   bb2: {
     text: 'And a slate of what he owes us. For borrowing. Oh, the poor fool. What do we do?',
     options: [
@@ -35,13 +39,13 @@ const magsNodes: Record<string, DNode> = {
   },
   bbU: { speaker: 'narrator', text: 'Mags takes her apron off, puts two loaves under her arm and walks out into the Wold herself. By dark there are three more people on the platform than there were that morning, and the Larches have given up their spare room without being asked twice. Mags pays you out of the bread money.' },
   bbT: { text: 'Then I\'ll walk out and tell him myself, with a loaf, and bring my kettle back. He can borrow it again tomorrow. That\'s the point of it. Here, for your trouble.' },
-  bbM: { text: 'Ivo will do it. He won\'t like it, and nor do I. Here. Take it. I don\'t want to look at it.' },
+  bbM: { text: 'Ivo will do it. He\'s been wanting to all week. He was right about one thing, I suppose. Here. Take it. I don\'t want to look at it.' },
   blAfter: {
     text: (g) => (g.flag(LEND) === 'up'
-      ? 'Nye\'s cutting larch for the new walk. The children have got the whole platform running errands for them. He still keeps his slate. He says it\'s a habit.'
+      ? 'Nye\'s cutting larch for the new walk. He still keeps his slate. Ivo lit his door the first night without being asked. That\'s Ivo\'s way of saying sorry.'
       : g.flag(LEND) === 'told'
-        ? 'Everything\'s back in the chest, oiled. He borrows the saw most mornings and brings it back sharper than he took it.'
-        : 'The chest\'s full again. I don\'t look in it much.'),
+        ? 'Everything\'s back in the chest, oiled. He borrows the saw most mornings and brings it back sharper. Ivo and I aren\'t speaking. He can bake his own bread.'
+        : 'The chest\'s full again. I don\'t look in it much. Ivo still eats my bread. I still bake it. Neither of us says anything.'),
     next: 'a',
   },
 };
@@ -57,7 +61,10 @@ const nye: DialogueTree = {
     n2: { text: 'Nye Holt. Off the Flats. The reavers took our wells, and my wife, and I walked the children out west till the trees started. I took your things. I know I did. I\'ve every one of them here, and what I owe for the use of them on that slate.', next: 'n3' },
     n3: {
       text: 'I meant to bring them back when I could pay. On the Flats you pay for everything. Water by the skin. I didn\'t know what else to do with a chest of things nobody was watching.',
-      options: [{ text: 'I\'ll talk to Mags.', effect: (g) => g.setStage(LEND, 'back') }],
+      next: 'n3b',
+    },
+    n3b: { text: 'The old man with the lamps found us a week back. Said if a thing went missing from Branchley, he\'d know where to look.', next: 'n3c' },
+    n3c: { text: 'So I kept the slate. Every nail. A thief doesn\'t write it down. I wanted somebody to see that, when they came.', options: [{ text: 'I\'ll talk to Mags.', effect: (g) => g.setStage(LEND, 'back') }],
     },
   },
 };

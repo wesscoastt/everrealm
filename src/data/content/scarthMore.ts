@@ -21,6 +21,11 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // skate on the ice where she went through, before the thaw, and Edwin is always on the bank. Meet him at the tarn, see
 // off the wolves on the shore, and then: tell Edwin the truth, let Robin leave it quietly, or ([Kind] only) bring the
 // two of them to stand on the bank together. scRobin = 'told' | 'quiet' | 'together'.
+//
+// Rewritten 2026-12-12 (side quest bar): no bears. Look round the shard first ('look'): in the heather, Pugh's brass
+// survey peg, pulled up and thrown, stamped at first light on St Lucy's morning. Pugh was there before Ellis's stones,
+// and she pulled his peg. No wolves at the tarn either; the turn is Edwin's: he found two sets of tracks on the far
+// side the night Cass went through, and has waited all winter for the boy to come and say it.
 
 const CLAIM = 'scClaim', ROBIN = 'scRobin';
 const HOLLOW = { x: 650.5, z: 1690.5 }, ELLIS = { x: 647.5, z: 1689.5 }, PUGH = { x: 656.5, z: 1694.5 };
@@ -34,19 +39,19 @@ const ellis: DialogueTree = {
   start: (g) => {
     const s = at(g, CLAIM);
     if (!s) return 'e1';
-    if (s === 'bears') return 'eWait';
+    if (s === 'bears' || s === 'look') return 'eWait';
     if (s === 'settle') return 'e9';
     return 'after';
   },
   nodes: {
     e1: { speaker: 'narrator', text: 'A small old woman in three shawls, sitting on a cairn of three stones in a hollow of blue frost. In the middle of the hollow, half sunk in the turf, something gives back the light.', next: 'e2' },
-    e2: { text: 'Morfudd Ellis. I\'ve hunted stars on Scarth for forty years. That one came down on St Lucy\'s night and I was here by morning. Three stones on it. That makes it mine. That\'s always made it mine.', next: 'e3' },
+    e2: { text: 'Morfudd Ellis. I\'ve hunted stars on Scarth for forty years. That one came down on St Lucy\'s night. Three stones on it. That makes it mine.', next: 'e3' },
     e3: { text: 'Then a young man came up from Kelderby with a paper. Walter Pugh, for Harrowgate. The paper says a shard belongs to whoever holds a Charter licence. I don\'t hold a licence. I hold forty years.', next: 'e4' },
     e4: {
-      text: 'And now the bears have come for the cold off it, and neither of us can get near. Shift them, and we\'ll see who\'s right.',
-      options: [{ text: 'I\'ll see to the bears.', effect: (g) => g.setStage(CLAIM, 'bears') }, { text: 'Not my quarrel.' }],
+      text: 'Go and look at it. Look at my stones on it. Then go and tell that boy what the custom is. He won\'t listen to me.',
+      options: [{ text: 'I\'ll look at it.', effect: (g) => g.setStage(CLAIM, 'look') }, { text: 'Not my quarrel.' }],
     },
-    eWait: { text: (g) => (killed(g, 'scBears') >= BEARS.length ? 'They\'re gone. Now go and tell that boy what the custom is. He won\'t listen to me.' : 'Two of them, the big devils. One by the rocks, one by the old wall. Mind the cold.') },
+    eWait: { text: 'Go on. Look at it. Three stones. Then tell him.' },
     e9: { text: 'Go on, then. Talk to him. I\'ll sit on my stones.' },
     after: {
       text: (g) => {
@@ -64,7 +69,8 @@ const pugh: DialogueTree = {
   start: (g) => (at(g, CLAIM) === 'settle' ? 'p1' : at(g, CLAIM) === 'done' ? 'pAfter' : 'p0'),
   nodes: {
     p0: { text: 'Walter Pugh, prospector, licensed by the Charter for Harrowgate and Daughters. I\'d shake your hand but I\'d have to take my glove off, and I\'m not doing that up here.' },
-    p1: { text: 'You moved the bears. Thank you. Now perhaps she\'ll see sense. I\'ve a licence, signed and sealed. A cairn of three stones isn\'t a document.', next: 'p2' },
+    p1: { text: 'You found my peg. In the heather, I expect. I was here at first light. She came up at noon, pulled it, and sat on her stones.', next: 'p1b' },
+    p1b: { text: 'I\'ve a licence, signed and sealed, and I was here first. A cairn of three stones isn\'t a document. A peg in the heather isn\'t either, she says.', next: 'p2' },
     p2: { text: 'I\'m not a monster. I\'ve offered her a tenth for the finding. That\'s more than the licence says I have to. Will you tell her?', next: 'p3' },
     p3: {
       text: 'Well?',
@@ -97,10 +103,10 @@ const robinNodes: Record<string, DNode> = {
 };
 
 const robinTarn: DialogueTree = {
-  start: (g) => (killed(g, 'scWolves') >= WOLVES.length ? 't1' : 't0'),
+  start: () => 't1',
   nodes: {
-    t0: { text: 'They\'re still on the shore. Please.' },
-    t1: { speaker: 'narrator', text: 'Robin stands at the edge of the ice with his hands in his armpits. Along the bank, Edwin Marner has seen you both, and has got up, and is waiting.', next: 't2' },
+    t1: { speaker: 'narrator', text: 'Robin stands at the edge of the ice with his hands in his armpits. Along the bank, Edwin Marner has seen you both. He gets up and walks over, slowly, and stops a yard off.', next: 't1b' },
+    t1b: { speaker: 'narrator', text: 'Edwin speaks to you, not the boy. "Two sets of tracks on the far side that night. Hers, going out. A lad\'s, coming late. I\'ve waited all winter for him to say it."', next: 't2' },
     t2: {
       text: 'He\'s looking at us. What do I do?',
       options: [
@@ -119,42 +125,46 @@ const quests: Record<string, QuestDef> = {
   [CLAIM]: {
     id: CLAIM, name: 'Ellis\'s Stones', region: 'starfall', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'bears') return 'Last winter\'s star came down in a hollow east of Scarth Watch. Morfudd Ellis put her three stones on it, by the custom; Walter Pugh came up with a Charter licence for Harrowgate. White bears have come for the cold off it.';
-      if (s === 'settle') return 'The bears are gone. Walter Pugh, Harrowgate\'s prospector, wants the shard settled.';
+      if (s === 'bears' || s === 'look') return 'Last winter\'s star came down in a hollow east of Scarth Watch. Morfudd Ellis put her three stones on it, by the custom; Walter Pugh came up with a Charter licence for Harrowgate. Ellis wants me to look at it.';
+      if (s === 'settle') return 'In the heather by the shard, Walter Pugh\'s brass survey peg, pulled up and thrown: stamped first light, St Lucy\'s morning. He was there before Ellis\'s stones. He wants it settled.';
       const f = g.flag(CLAIM);
       return f === 'custom' ? 'The custom stood, and old Ellis kept her star.' : f === 'licence' ? 'The licence stood. Harrowgate has the star, and Ellis her tenth.' : f === 'split' ? 'Ellis and Pugh split the star, on my word.' : 'I took the star myself.';
     },
-    objectives: (g, s) => (s === 'bears' ? [{ text: `Drive the white bears out of the hollow (${Math.min(BEARS.length, killed(g, 'scBears'))}/${BEARS.length})`, done: killed(g, 'scBears') >= BEARS.length }] : s === 'settle' ? [{ text: 'Talk to Walter Pugh', marker: 'sc_pugh' }] : []),
-    advance: (g, s) => (s === 'bears' && killed(g, 'scBears') >= BEARS.length ? 'settle' : null),
+    objectives: (g, s) => (s === 'bears' || s === 'look' ? [{ text: 'Look at the fallen star in the hollow', marker: 'scShard' }] : s === 'settle' ? [{ text: 'Talk to Walter Pugh', marker: 'sc_pugh' }] : []),
+    advance: (_g, s) => (s === 'bears' ? 'look' : null),
     marks: (_g, s): Marks => (!s ? { sc_ellis: '!' } : s === 'settle' ? { sc_pugh: '?' } : {}),
-    walk: { cast: ['sc_ellis', 'sc_pugh'], kill: { bears: [['whitebear', 2]] } },
+    walk: { cast: ['sc_ellis', 'sc_pugh'] },
   },
   [ROBIN]: {
     id: ROBIN, name: 'The Other Skate', region: 'starfall', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'tarn') return 'Cass Marner went out on the ice to meet Robin Pask, and he was late. He made her a pair of skates for Christmas, and wants to set the other one on the ice where she went through. I\'m to meet him on the shore of Coldwater Tarn, and there are wolves.';
+      if (s === 'tarn') return 'Cass Marner went out on the ice to meet Robin Pask, and he was late. He made her a pair of skates for Christmas, and wants to set the other one on the ice where she went through. I\'m to meet him on the shore of Coldwater Tarn at dusk.';
       const f = g.flag(ROBIN);
       return f === 'told' ? 'Robin told Edwin everything, on the bank.' : f === 'quiet' ? 'Robin set the skate on the ice, and Edwin never came over.' : 'Robin and Edwin walked down to Kelderby together.';
     },
-    objectives: (g, s) => (s === 'tarn' ? [
-      { text: `Clear the wolves from the tarn shore (${Math.min(WOLVES.length, killed(g, 'scWolves'))}/${WOLVES.length})`, done: killed(g, 'scWolves') >= WOLVES.length },
-      { text: 'Talk to Robin on the shore', marker: 'sc_robin_tarn' },
+    objectives: (_g, s) => (s === 'tarn' ? [
+      { text: 'Meet Robin on the shore of Coldwater Tarn', marker: 'sc_robin_tarn' },
     ] : []),
     marks: (g, s): Marks => (!s && g.flag('sfSkate') === 'worn' && at(g, 'sfSkate') === 'done' ? { sf_robin: '!' } : s === 'tarn' ? { sc_robin_tarn: '?' } : {}),
-    walk: { cast: ['sf_robin', 'sc_robin_tarn'], kill: { tarn: [['frostwolf', 2]] }, from: { quests: { sfSkate: 'done' }, flags: { sfSkate: 'worn' } } },
+    walk: { cast: ['sf_robin', 'sc_robin_tarn'], from: { quests: { sfSkate: 'done' }, flags: { sfSkate: 'worn' } } },
   },
 };
 
 const spawns: QuestSpawn[] = [
-  { tag: 'scBears', type: 'whitebear', at: BEARS, when: (g) => at(g, CLAIM) === 'bears' },
-  { tag: 'scWolves', type: 'frostwolf', at: WOLVES, when: (g) => at(g, ROBIN) === 'tarn' },
 ];
 
 const things: WorldThing[] = [
   {
     id: 'scShard', x: HOLLOW.x, z: HOLLOW.z, label: 'Look at the fallen star', radius: 2.8, look: 'glint',
     when: (g) => at(g, CLAIM) !== 'done',
-    use: (g) => g.toast('A shard of star the size of a cartwheel, sunk in the turf, blue-white and cold enough to hurt from a yard off. Three grey stones sit on its edge, set there by somebody who meant it.'),
+    use: (g) => {
+      if (at(g, CLAIM) === 'look' || at(g, CLAIM) === 'bears') {
+        g.setStage(CLAIM, 'settle');
+        g.toast('A shard of star the size of a cartwheel, blue-white and cold enough to hurt from a yard off. Three grey stones sit on its edge. In the heather a few yards off, a brass survey peg, pulled up and thrown, stamped "W.P., Harrowgate. St Lucy\'s, first light."');
+        return;
+      }
+      g.toast('A shard of star the size of a cartwheel, sunk in the turf, blue-white and cold enough to hurt from a yard off. Three grey stones sit on its edge, set there by somebody who meant it.');
+    },
   },
 ];
 

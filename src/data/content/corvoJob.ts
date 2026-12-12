@@ -49,6 +49,10 @@ import { AX, AZ } from '../../world/ambry';
 //   'bassa'    sell it to the Bassa across the square, through Fenna Vos at the foot of their tower (ambryPiazza.ts).
 //   'kept'     keep it, and the stone stays warm in your bag. Nanne is done with you.
 
+// Rewritten 2026-12-12 (side quest bar): Nanne asks why you're in (cj:why = 'coin' | 'vault' | 'nanne'), and the
+// chart scene answers it. The wax shows two keys on Ruys's cord: the stair lock was changed the week she was put out.
+// A leaf of the vault book is stitched into the pattern gown's lining: Lapo Sarti signed for the sealed crate. The
+// barge's hire book shows the Corvo hired it one spring night for "one crate, sealed, from upriver".
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
 const PLANS = 'cjPlans';
@@ -102,9 +106,12 @@ const nanneNodes: Record<string, DNode> = {
   nc3: { text: 'In the spring a delivery came down into the vault under seal, and I was told to sign the vault book for it without looking. I looked. I didn’t sign. They put me out the same week, with a pension I keep as long as I keep quiet.', next: 'nc4' },
   nc4: { text: 'I’m going to take it back out. Whatever the Corvo would turn out a keeper of twenty-two years to hide. And as much coin as we can carry, which I’m told is the part most people like.', next: 'nc5' },
   nc5: { text: 'Not tonight. A job like this is done before it’s done. A key. The plans. The guard’s rota. The right clothes. A boat. Each of those makes the night easier. I need people the city trusts, and the city seems to trust you.', options: [
-    { text: 'I’m in.', effect: (g) => g.setStage(PLAN, 'done') },
+    { text: 'I’m in. For the coin. Most people like that part, you said.', effect: (g) => { g.setFlag('cj:why', 'coin'); g.setStage(PLAN, 'done'); }, next: 'ncWhy' },
+    { text: 'I’m in. I want to see what you saw under that seal.', effect: (g) => { g.setFlag('cj:why', 'vault'); g.setStage(PLAN, 'done'); }, next: 'ncWhy' },
+    { text: 'I’m in. Twenty-two years, and they put you out for looking.', effect: (g) => { g.setFlag('cj:why', 'nanne'); g.setStage(PLAN, 'done'); }, next: 'ncWhy' },
     { text: 'Not yet.' },
   ] },
+  ncWhy: { text: (g: GameApi) => (g.flag('cj:why') === 'coin' ? 'Honest. I can work with honest. The board, then.' : g.flag('cj:why') === 'vault' ? 'Careful what you want to see. I looked once. It was warm through the canvas. The board, then.' : 'Don’t do it for me. I’ll only disappoint you. The board, then.'), next: 'board' },
   board: { text: (g: GameApi) => (BOARD.every(([f]) => g.flag(f))
     ? `Here’s the board. ${boardText(g)} We could go in tonight, the loud way: through the strongroom door in the banking hall, and fight the whole way down. I’d rather we didn’t. Give me time, and the quiet way will be ready.`
     : `Here’s the board. ${boardText(g)}`), options: [
@@ -129,7 +136,7 @@ const nanneNodes: Record<string, DNode> = {
   ch1: { speaker: 'narrator', text: 'Nanne unrolls the chart on the loft floor and weights its corners with whatever comes to hand: the chalk box, a boot, the stone. It is the Hill drawn from underneath, as if the ground were glass. Every forge and furnace the Corvo have bought in the last ten years is marked in red, and a line runs down from each of them to a seam inked in green, far below the city.', next: 'ch2' },
   ch2: { text: 'So that’s what came down under seal in the spring. They’re buying the city’s fires, one at a time, and every one of them sits on that green.', next: 'ch3' },
   ch3: { speaker: 'narrator', text: 'She picks up the stone to move the chart, and puts it down again quickly, and looks at her hand.', next: 'ch4' },
-  ch4: { text: 'It’s warm. It was warm in the vault, too. I told myself it was the lamps. Your share is in the bag by the stair, the same as everyone’s. The chart is another matter.', next: 'ch5' },
+  ch4: { text: (g: GameApi) => (g.flag('cj:why') === 'vault' ? 'It’s warm. It was warm through the canvas, too. You wanted to see it. There it is. Your share is by the stair. The chart is another matter.' : g.flag('cj:why') === 'nanne' ? 'It’s warm. I told myself it was the lamps. You did this for me, you said. Then hear me out on the chart. Your share is by the stair.' : 'It’s warm. I told myself it was the lamps. Your share is in the bag by the stair, as promised. The chart is another matter.'), next: 'ch5' },
   ch5: { text: 'Abel Fyfe prints the Gazette in his cellar. Give it to me, and by Thursday every house in Ambry knows what the Corvo are doing under it. Or the Bassa, across the square, would pay more for it than we took out of the vault, and use it against the Corvo in ways nobody will ever print. Or you keep it. Your hands carried it out. I won’t pretend I’d like either of the last two.', options: [
     { text: 'Take it to Abel. Let the city read it.', next: 'chG',
       effect: (g) => { g.take(CJ_CHART, 1); g.addMarks(SHARE); g.setFlag(CJ_END, 'gazette'); g.setStage(CHART, 'done'); },
@@ -158,7 +165,9 @@ const nanneNodes: Record<string, DNode> = {
   keyBack: { speaker: 'narrator', text: (g: GameApi) => (g.flag('cj:keyHow') === 'lent'
     ? 'Nanne turns the wax to the light. “Clean. Both sides. He let you, didn’t he? He’d have done it for nobody else.” She writes something on the board and rubs out something else.'
     : 'Nanne turns the wax to the light. “Clean. Both sides. A boy in the fountain. I heard it from here, I think.” She writes something on the board and rubs out something else.'), next: 'keyBack2' },
-  keyBack2: { text: 'I’ll have it cut tonight, by someone who doesn’t ask. That’s the way in, if we go in quietly. The rest of the board is coming. Come back when there’s more chalk on it.', options: [
+  keyBack2: { text: 'Two keys. There were two on his cord, and you pressed both. Good. The old one’s mine. This one has the crow on the bow.', next: 'keyBack3' },
+  keyBack3: { text: 'They changed the stair lock the week they put me out. You’d have stood at the foot of that stair with my old key in your hand.', next: 'keyBack4' },
+  keyBack4: { text: 'I’ll have it cut tonight, by someone who doesn’t ask. That’s the way in, if we go in quietly. The rest of the board is coming. Come back when there’s more chalk on it.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_wax', 1); g.setFlag('cj:key', 1); g.addMarks(40); g.setStage(KEY, 'done'); } },
   ] },
   bt1: { text: 'When the bells go, the Watch shut the gates and put a guard on every bridge. They can’t shut the river. And nobody stops a dye barge, because nobody wants to stand downwind of one.', next: 'bt2' },
@@ -169,7 +178,8 @@ const nanneNodes: Record<string, DNode> = {
   btWait: { text: (g: GameApi) => (at(g, BOAT) === 'brecht'
     ? 'Brecht Aelst, at the Woad House on Madder Lane. The barge is moored below her steps.'
     : 'Wendela Garance keeps the Dyers’ river book. If the book says our night is blue, the river is blue.') },
-  btBack: { speaker: 'narrator', text: 'Nanne chalks a boat at the bottom of the board, under the bridge, with a line from the Woad House steps to the edge of the drawing. Then she stands back and looks at the whole board for a long time.', next: 'btBack2' },
+  btBack: { speaker: 'narrator', text: 'You give Nanne the barge’s hire book that came with the boat. She reads one spring night twice: “The Corvo, by night. One crate, sealed, from upriver, to the water gate.”', next: 'btBack1b' },
+  btBack1b: { text: 'That’s how it came in. On a dye barge, under the stink, where nobody looks. So it goes out the same way. I like that more than I should.', next: 'btBack2' },
   btBack2: { text: 'There’s an old bullion drain out of the vault that comes out at the water gate under the Goldsmiths’ Bridge. The barge waits under the arch, and we go away on the blue water while the Watch stand on the bridge looking for us in the street. That’s the last of it. Everything’s on the board.', options: [
     { text: 'Good.', effect: (g) => { g.setFlag('cj:boat', 1); g.addMarks(40); g.setStage(BOAT, 'done'); } },
   ] },
@@ -184,7 +194,9 @@ const nanneNodes: Record<string, DNode> = {
     if (s === 'gown') return 'The clerks bathe at the Great Bath when the counting house shuts, and their gowns hang on pegs on the loggia. The towel boy minds them.';
     return 'You have a gown? Then Ploeg has some cutting to do.';
   } },
-  clBack: { speaker: 'narrator', text: 'Nanne holds one of the gowns up against herself, turns the brass crow to the light, and for a moment looks twenty-two years younger and very angry.', next: 'clBack2' },
+  clBack: { speaker: 'narrator', text: 'Nanne holds one of the gowns up against herself and finds the lining stiff. Ploeg copied the pattern gown stitch for stitch, pocket and all, and what was in its pocket: a leaf of the vault book.', next: 'clBack1b' },
+  clBack1b: { speaker: 'narrator', text: '“Received, under seal, one crate. Not opened. L. Sarti, night clerk.” Nanne reads it, and for a moment looks twenty-two years younger and very angry.', next: 'clBack1c' },
+  clBack1c: { text: 'Lapo. I trained him. He signed what I wouldn’t. Of course he did. He has four children and a pension coming.', next: 'clBack2' },
   clBack2: { text: 'Right to the stitch. The night clerk sits at the foot of the vault stair and looks up when anyone passes, and he’ll see four clerks working late. He’ll grumble about it. Then he’ll go back to his book. That’s a fight we don’t have.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_gowns', 1); g.setFlag('cj:cloth', 1); g.addMarks(40); g.setStage(CLOTH, 'done'); } },
   ] },

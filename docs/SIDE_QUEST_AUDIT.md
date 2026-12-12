@@ -56,21 +56,21 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| baHeat | Too Hot to Bear | ambryBaths.ts:200 | quest | B | Sander simply tells you the cistern was sold to the Rose House. The paid/shared choice is a bribe against a threat, not a choice between reasonable people, and its flag is read only inside the quest. |
+| baHeat | Too Hot to Bear | ambryBaths.ts:200 | quest | rewritten 2026-12-12, to regrade | Sander simply tells you the cistern was sold to the Rose House. The paid/shared choice is a bribe against a threat, not a choice between reasonable people, and its flag is read only inside the quest. |
 | dyGreen | The Green Thursday | ambryDyers.ts:231 | quest | A | Wout fouled the river under a Corvo rush order, and the private/public choice costs something either way. It lands in the Corvo Job's barge price and in Tibbe's and Femke's lines. |
-| fbDog | The Dog at the Last Mile | ambryFarBank.ts:237 | quest | B | The turn is good (the drover was crimped), but you reach it through a chain of witnesses who each name the next. The giver has no stake, "split" is plain villainy, and the Corvo Job reads only that the quest is done. |
-| agPumpkin | The Thirty-First Pumpkin | ambryGardens.ts:248 | quest | B | It is funny and ends on a person, but it is a student prank from start to finish, with no turn, and it lands only locally. |
+| fbDog | The Dog at the Last Mile | ambryFarBank.ts:237 | quest | rewritten 2026-12-12, to regrade | The turn is good (the drover was crimped), but you reach it through a chain of witnesses who each name the next. The giver has no stake, "split" is plain villainy, and the Corvo Job reads only that the quest is done. |
+| agPumpkin | The Thirty-First Pumpkin | ambryGardens.ts:248 | quest | rewritten 2026-12-12, to regrade | It is funny and ends on a person, but it is a student prank from start to finish, with no turn, and it lands only locally. |
 | pnClock | Two Minutes Fast | ambryPiazza.ts:285 | quest | A | The clock is set fast so debtors can be charged a "toll". The truth/lie choice decides whether Ruys lends the key in cjKey, and Fenna, Piet and Lapo remember it. |
 | shRing | A Nod Is a Bid | ambryShambles.ts:235 | quest | A | The auction is a set piece, and Baart's side is reasonable. Each of the three outcomes (still, bought, ran) costs something and lands with Gerrit and Baart, and Mirte gets the last beat. |
 | tpCurve | The Founder's Curve | ambryTop.ts:220 | quest | A | The error is Master Wolder's own, made as a nineteen-year-old journeyman, and you prove it from the cord, the drawing and the book. Three choices land with four people. |
 | unLadder | Booked Until Spring | ambryUniversity.ts:213 | quest | A | Varde's lectures are copied from Agathe Roon, and there are two routes to proving it. Matthijs's named/unnamed choice lands: Varde goes, the book is reprinted, and Wilma's lines change. |
 | weShort | Three Ells Short | ambryWeavers.ts:228 | quest | A | Ploeg stretches his cloth to pay a Corvo debt. Quiet or named costs either fifty looms or the seal, and lands in the Corvo gown price and in Aletta's and Dolf's lines. |
 | cjChart | What Was in the Vault | corvoJob.ts:275 | quest | A | The green-seam chart and the warm stone pay off the heist. The gazette/bassa/kept choice lands with Fenna and in the Gazette. |
-| cjPlan | The Corvo Job | corvoJob.ts:290 | quest | C | A recruitment talk that completes the moment it opens: no task, no turn, no choice. |
-| cjKey | Wax and a Key | corvoJob.ts:299 | quest | B | It reads pnClock well, and Nico's fountain stunt is fun, but the key is got exactly as planned, with no turn. |
+| cjPlan | The Corvo Job | corvoJob.ts:290 | quest | rewritten 2026-12-12, to regrade | A recruitment talk that completes the moment it opens: no task, no turn, no choice. |
+| cjKey | Wax and a Key | corvoJob.ts:299 | quest | rewritten 2026-12-12, to regrade | It reads pnClock well, and Nico's fountain stunt is fun, but the key is got exactly as planned, with no turn. |
 | cjPlans | The Builders' Book | corvoJob.ts:313 | quest | A | Abel's forty-year secret, a night at the press printing the Gazette's list of named debtors, and Marjolein's favour carried over from fbDog. |
-| cjBoat | Blue Water | corvoJob.ts:329 | quest | B | Logistics whose only payoff is reading dyGreen. Nothing goes wrong, and nothing is learned. |
-| cjCloth | Four Gowns | corvoJob.ts:343 | quest | B | Ploeg's price reads weShort, and Pim's gown (or Lapo walking home in a towel) is a good beat. The rest is fetching. |
+| cjBoat | Blue Water | corvoJob.ts:329 | quest | rewritten 2026-12-12, to regrade | Logistics whose only payoff is reading dyGreen. Nothing goes wrong, and nothing is learned. |
+| cjCloth | Four Gowns | corvoJob.ts:343 | quest | rewritten 2026-12-12, to regrade | Ploeg's price reads weShort, and Pim's gown (or Lapo walking home in a towel) is a good beat. The rest is fetching. |
 | cjRota | The Night Rota | corvoJob.ts:358 | quest | A | Three ways in: cards, drink or kindness. Paying Stam's debt before he is named at the cross is what puts him on the door that night. |
 
 ### Verandah (`verandah`)
@@ -122,14 +122,14 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 |---|---|---|---|---|---|
 | coBonded | Bonded | company.ts:559 | storyline | A | The fire choice comes once and is final. Gilbert dies, Jordi lives or dies, and replacement clerks appear afterwards. |
 | clGauge | A Finger and a Half | callisSide.ts:144 | quest | A | The filed plate, the key list and the brass dust on the gloves, and Bernat's reasoning is fair. One gap: `callis.ts` READING still gives the Morning Tower 'a finger and a half' after the plate is recut. |
-| clNet | Rosa's Net | callisSide.ts:159 | quest | B | Kind, the afternoon of knotting is lovely, and the mark choice lands (Pep came home). But there is no turn, and the hemp is a fetch of three. |
+| clNet | Rosa's Net | callisSide.ts:159 | quest | rewritten 2026-12-12, to regrade | Kind, the afternoon of knotting is lovely, and the mark choice lands (Pep came home). But there is no turn, and the hemp is a fetch of three. |
 
 ### Bright Coast (`bright`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| tdJoan | Numbers, Not Adjectives | callis.ts:291 | quest | C | It reuses the main chapter's three gauges and then a letter, with no turn and no choice. Joan's last line is the only beat. |
-| callisLetters | Off the Constant | callis.ts:307 | short | C | Three deliveries with one-line replies that hint at trouble (Northgate shut, skyfarms rising, 400 pins). Good world texture, no story. |
+| tdJoan | Numbers, Not Adjectives | callis.ts:291 | quest | rewritten 2026-12-12, to regrade | It reuses the main chapter's three gauges and then a letter, with no turn and no choice. Joan's last line is the only beat. |
+| callisLetters | Off the Constant | callis.ts:307 | short | rewritten 2026-12-12, to regrade | Three deliveries with one-line replies that hint at trouble (Northgate shut, skyfarms rising, 400 pins). Good world texture, no story. |
 | cbPot | The Feast Pot | feastPot.ts:83 | quest | A | Montse can't taste and hides it, and the truth/kindness choice ends on her. Padding to cut: the leg of fetching two things and killing three jackals. |
 
 ### The Keys (`keys`)
@@ -146,7 +146,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| bwLend | The Lending Chest | branchleyMore.ts:67 | quest | B | Prints in the world and Nye the refugee as the turn, with three choices, but it is short and lands only with Mags and Nye. |
+| bwLend | The Lending Chest | branchleyMore.ts:67 | quest | rewritten 2026-12-12, to regrade | Prints in the world and Nye the refugee as the turn, with three choices, but it is short and lands only with Mags and Nye. |
 | awDark | The Dark Mile | darkMile.ts:138 | quest | A | The posts are the clues, the chandlers didn't know, the 'deal' option is reasonable, and it ends with Wat standing up. Two fixes: you walk the posts twice (look, then tallow), and 'cut' pays 600 against 420. |
 
 ### Greenwake (`greenwake`)
@@ -260,10 +260,10 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | hgProps | Pryce's Oak | harrowgateSide.ts:264 | quest | A | You knock the props and hear ring against thud, find the P mark, and uncover Pryce's fraud; there are three choices, and Delia's "I should have done it at Michaelmas" ends it on her. |
 | hgSpikes | Pulled Spikes | harrowgateSide.ts:281 | quest | A | The WB nail-bag leads to the stable lads, and their need against the rail's safety is a fair three-way choice. |
-| hgBlue | Dora's Blue | harrowgateSide.ts:296 | quest | B | It never turns: the first explanation is the true one, and the steal-or-ask choice costs nothing later. |
+| hgBlue | Dora's Blue | harrowgateSide.ts:296 | quest | rewritten 2026-12-12, to regrade | It never turns: the first explanation is the true one, and the steal-or-ask choice costs nothing later. |
 | rdRedDog | The Red Dog | redstoneBarrens.ts:150 | quest | A | Three signs undo the monster (a dog's prints, not a wolf's; blood that isn't the ewe's; bones beside a warm bed). The beast is guarding a dead man, and Saul's after-lines differ for home, shot and cairn. |
 | rdCornet | Second Cornet | redstoneBarrens.ts:168 | quest | A | The pawn ticket leads to Billy and then to Kemble's card school, and each of redeem, told and Delia changes how the band places at Lammas. |
-| rdOchre | The Reddest Red | redstoneMore.ts:118 | quest | B | Finding the grave is a good turn, but two redbacks guard it as padding, and the choice between grave red and brown only changes the dye. |
+| rdOchre | The Reddest Red | redstoneMore.ts:118 | quest | rewritten 2026-12-12, to regrade | Finding the grave is a good turn, but two redbacks guard it as padding, and the choice between grave red and brown only changes the dye. |
 | rdCisterns | The Keeper of the Thirsty Mile | redstoneMore.ts:126 | quest | A | The clue is in the narration ("He hasn't blinked once"); the culprit is a loving niece, and both told and cleaned are defensible. |
 | rdRain | Rain for Sale | redstoneRow.ts:132 | quest | A | The CLOUD POWDER sack, hazel rod and water map show the rainmaker is really a dowser. Four choices, it's funny, and Pike's "nobody's ever shaken my hand after" ends it. |
 | rdPost | The Scattered Post | redstoneRow.ts:147 | quest | A | The open letter reveals Tom Dunn is leaving, and the branch where you keep it back lands on Lizzie from Rain for Sale ("I'm going to be very calm"). |
@@ -425,9 +425,9 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| owWanted | Wanted: Garret and Calloway | outlawFortnight.ts:153 | quest | B | A setup and side pick with no turn of its own. |
-| owJob | The Pay Cart | outlawFortnight.ts:165 | quest | B | A heist set piece with nothing found and no turn. |
-| owHunt | The Charter's Business | outlawFortnight.ts:181 | quest | B | Kill four of the gang to reach Hob. |
+| owWanted | Wanted: Garret and Calloway | outlawFortnight.ts:153 | quest | rewritten 2026-12-12, to regrade | A setup and side pick with no turn of its own. |
+| owJob | The Pay Cart | outlawFortnight.ts:165 | quest | rewritten 2026-12-12, to regrade | A heist set piece with nothing found and no turn. |
+| owHunt | The Charter's Business | outlawFortnight.ts:181 | quest | rewritten 2026-12-12, to regrade | Kill four of the gang to reach Hob. |
 | owLast | The Last Ride | outlawFortnight.ts:195 | quest | A | Ruby selling Hob is the turn, with three endings per side, broadsheet cartoons that change, and the coats. |
 
 ### Saltwind
@@ -557,14 +557,14 @@ The same few things come up again and again:
 |---|---|---|---|---|---|
 | waitsAudition | The Audition | src/data/content/waits.ts:363 | storyline | rewritten 2026-12-10, to regrade | A songbook tutorial: play "Lady Day" at the bandstand and come back; Tabitha Gant wants nothing beyond a sixth Wait. |
 | waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | rewritten 2026-12-12, to regrade | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
-| waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | B | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
+| waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | rewritten 2026-12-10 (the Hours pays off the wage), to regrade | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
 | waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | rewritten 2026-12-10, to regrade | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
 | ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
 | ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | rewritten 2026-12-10, to regrade | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
 | ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | rewritten 2026-12-10, to regrade | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
 | crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | rewritten 2026-12-10, to regrade | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
 | crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | rewritten 2026-12-10, to regrade | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
-| crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | B | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
+| crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | rewritten 2026-12-10 (the purse, Hilda's offer, three marks), to regrade | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
 | crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | rewritten 2026-12-10, to regrade | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
 | crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | rewritten 2026-12-10, to regrade | Bring four trout to Dory Pask; one joke. |
 | crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | rewritten 2026-12-10, to regrade | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
@@ -595,30 +595,30 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| scComet | A Name for the Comet | src/data/content/scarthKirk.ts:98 | quest | C | Three sightings and two shard jellies with no turn; Tom Blewitt appears only as a naming option, and the line about the "same hour each night" is not tracked. |
-| scPilgrim | Snow-Blind | src/data/content/scarthKirk.ts:109 | quest | B | The lost pilgrim turning out to be the deserter Tobit Cragg is a strong turn, but Holroyd and muster.ts never mention him, and it ends on a generic line from Sela. |
-| scClaim | Ellis's Stones | src/data/content/scarthMore.ts:120 | quest | B | A fair custom-against-licence choice between Morfudd Ellis and Walter Pugh, but the dispute is told up front and the two white bears are filler. |
-| scRobin | The Other Skate | src/data/content/scarthMore.ts:133 | quest | B | Robin Pask's confession and Edwin's "I'm waiting for him to say" are excellent, but it has no turn of its own and the shore wolves are a second kill-two. |
-| scStipend | Three Quarters Late | src/data/content/scarthSide.ts:168 | quest | B | The 'pryce' choice is read in Ilse's Act II confession, but the quest's own finding-out is one question to Clement Fry, and his answer is no turn. |
-| scOwen | Owen's Crook | src/data/content/scarthSide.ts:183 | quest | B | The Hale mark on the crook (Owen was Bryn's estranged brother) is a real turn, but Bryn never reads `scOwen`. |
-| sfStane | The Grandmother Stane | src/data/content/starfallLight.ts:159 | quest | C | Kill a rime cairn and carry its heart home, with no turn; the 'halves' line names Huw Gethin even if you never met him. |
-| sfLamp | A Lamp at Ten | src/data/content/starfallLight.ts:175 | quest | B | The letter read at Tomos Lloyd's gate is a fine turn and last beat ("Tell him to come in daylight, then"), but Mari and Tomos never change afterwards. |
+| scComet | A Name for the Comet | src/data/content/scarthKirk.ts:98 | quest | rewritten 2026-12-12, to regrade | Three sightings and two shard jellies with no turn; Tom Blewitt appears only as a naming option, and the line about the "same hour each night" is not tracked. |
+| scPilgrim | Snow-Blind | src/data/content/scarthKirk.ts:109 | quest | rewritten 2026-12-12, to regrade | The lost pilgrim turning out to be the deserter Tobit Cragg is a strong turn, but Holroyd and muster.ts never mention him, and it ends on a generic line from Sela. |
+| scClaim | Ellis's Stones | src/data/content/scarthMore.ts:120 | quest | rewritten 2026-12-12, to regrade | A fair custom-against-licence choice between Morfudd Ellis and Walter Pugh, but the dispute is told up front and the two white bears are filler. |
+| scRobin | The Other Skate | src/data/content/scarthMore.ts:133 | quest | rewritten 2026-12-12, to regrade | Robin Pask's confession and Edwin's "I'm waiting for him to say" are excellent, but it has no turn of its own and the shore wolves are a second kill-two. |
+| scStipend | Three Quarters Late | src/data/content/scarthSide.ts:168 | quest | rewritten 2026-12-12, to regrade | The 'pryce' choice is read in Ilse's Act II confession, but the quest's own finding-out is one question to Clement Fry, and his answer is no turn. |
+| scOwen | Owen's Crook | src/data/content/scarthSide.ts:183 | quest | rewritten 2026-12-12, to regrade | The Hale mark on the crook (Owen was Bryn's estranged brother) is a real turn, but Bryn never reads `scOwen`. |
+| sfStane | The Grandmother Stane | src/data/content/starfallLight.ts:159 | quest | rewritten 2026-12-12, to regrade | Kill a rime cairn and carry its heart home, with no turn; the 'halves' line names Huw Gethin even if you never met him. |
+| sfLamp | A Lamp at Ten | src/data/content/starfallLight.ts:175 | quest | rewritten 2026-12-12, to regrade | The letter read at Tomos Lloyd's gate is a fine turn and last beat ("Tell him to come in daylight, then"), but Mari and Tomos never change afterwards. |
 | sfSkate | What the Tarn Keeps | src/data/content/starfallMore.ts:133 | quest | A | Works: "C. M. & R. P." on the found skate turns a keepsake errand into a secret, and the told/worn choice lands in Robin's dialogue, The Other Skate and morality.ts. |
-| sfCairn | A Stone for the High Cairn | src/data/content/starfallMore.ts:141 | quest | B | Lionel Ord's posts against Hepzie's cairns is a model choice, but no posts appear in the world and Ord's line never changes. |
+| sfCairn | A Stone for the High Cairn | src/data/content/starfallMore.ts:141 | quest | rewritten 2026-12-12, to regrade | Lionel Ord's posts against Hepzie's cairns is a model choice, but no posts appear in the world and Ord's line never changes. |
 
 ### sickle
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| sickleBell | The Bell Under the Ice | src/data/content/sickle.ts:82 | storyline | B | Ebba Lind's peal is a good turn that lands all over Hookness, but 'rung' has no real cost against 'cut' beyond 120 marks. |
-| skCalf | The Calf in the Bay | src/data/content/sickleMore.ts:99 | quest | B | Annis's case for three hundred gallons makes a real dilemma, but nothing reads `skCalf`, and her after line (`acAfter`) can't be reached. |
-| skDerby | The Char Derby | src/data/content/sickleMore.ts:114 | quest | B | One sharp turn at the weigh-in, but three pitches and a bear are padding, and it ignores whether Annis barred Pip from the ice. |
-| sickleAlf | Iron for Alf | src/data/content/sickleSide.ts:76 | quest | C | Kill a wight and take the harpoon; nobody says the wight was Alf, and it still walks after the bell stops the drowned. |
-| sickleIce | Past the Red Flags | src/data/content/sickleSide.ts:94 | quest | C | Rescue Pip and kill a bear, then tell Annis or don't; there is no turn, and Annis never mentions it. |
-| sickleOil | Short Measure | src/data/content/sickleSide.ts:112 | quest | B | Knocking on the casks and Tobias Gunn's reason (his mother's passage south) work, but Annis never reacts and his "I owe you" is never paid. |
-| sickleMeg | Grey Meg | src/data/content/sickleSide.ts:129 | quest | C | A plain boss hunt and report back. |
-| sickleNames | The Names on the Stones | src/data/content/sickleSide.ts:145 | quest | C | Read five kerbstones and report to Ida; Ebba Lind's missing barrow leads nowhere. |
-| sickleWells | Warm Water | src/data/content/sickleSide.ts:161 | short | C | A pure fetch, and Robin Grice never mentions his sick son. |
+| sickleBell | The Bell Under the Ice | src/data/content/sickle.ts:82 | storyline | rewritten 2026-12-12, to regrade | Ebba Lind's peal is a good turn that lands all over Hookness, but 'rung' has no real cost against 'cut' beyond 120 marks. |
+| skCalf | The Calf in the Bay | src/data/content/sickleMore.ts:99 | quest | rewritten 2026-12-12, to regrade | Annis's case for three hundred gallons makes a real dilemma, but nothing reads `skCalf`, and her after line (`acAfter`) can't be reached. |
+| skDerby | The Char Derby | src/data/content/sickleMore.ts:114 | quest | rewritten 2026-12-12, to regrade | One sharp turn at the weigh-in, but three pitches and a bear are padding, and it ignores whether Annis barred Pip from the ice. |
+| sickleAlf | Iron for Alf | src/data/content/sickleSide.ts:76 | quest | rewritten 2026-12-12, to regrade | Kill a wight and take the harpoon; nobody says the wight was Alf, and it still walks after the bell stops the drowned. |
+| sickleIce | Past the Red Flags | src/data/content/sickleSide.ts:94 | quest | rewritten 2026-12-12, to regrade | Rescue Pip and kill a bear, then tell Annis or don't; there is no turn, and Annis never mentions it. |
+| sickleOil | Short Measure | src/data/content/sickleSide.ts:112 | quest | rewritten 2026-12-12, to regrade | Knocking on the casks and Tobias Gunn's reason (his mother's passage south) work, but Annis never reacts and his "I owe you" is never paid. |
+| sickleMeg | Grey Meg | src/data/content/sickleSide.ts:129 | quest | rewritten 2026-12-12, to regrade | A plain boss hunt and report back. |
+| sickleNames | The Names on the Stones | src/data/content/sickleSide.ts:145 | quest | rewritten 2026-12-12, to regrade | Read five kerbstones and report to Ida; Ebba Lind's missing barrow leads nowhere. |
+| sickleWells | Warm Water | src/data/content/sickleSide.ts:161 | short | rewritten 2026-12-12, to regrade | A pure fetch, and Robin Grice never mentions his sick son. |
 
 ### verandah
 
@@ -667,12 +667,12 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| vsCrate | A Light Crate | src/data/content/vikingCity.ts:458 | storyline | B | A strong hook (Lasse Brekke dying on the quay), but it is all setup: no choice, nothing to find, and it ends on Ketil giving you a job. |
-| vsProw | The Golden Prow | src/data/content/vikingCity.ts:468 | storyline | B | Nearly A (Arne Sund is the skimmer who sold Lasse out), but `vsArne` changes one line each from Ketil and Arne and nothing else. |
-| vsAud | Cold Hands | src/data/content/vikingCity.ts:484 | storyline | B | What's in the ballast sack reads `tdEnd` from Kingsbarrow, but you get in through a kill-three and there is no choice. |
-| vsCook | Cold Key | src/data/content/vikingCity.ts:497 | storyline | B | `vsDolors` lands in the Holm, but after a kill-three Dolors Mir explains the glim trade in four long speeches instead of you finding it. |
-| vsNight | Sundown | src/data/content/vikingCity.ts:512 | storyline | C | Kill four on the north bridge with no option, and the beat that matters (Ketil gone to the Holm) is told to you afterwards. |
-| vsHolm | The Holm | src/data/content/vikingCity.ts:523 | storyline | B | `shiverEnd` changes four people's lines, but it is one conversation, and the Jarl ending promises monthly hall money that nothing pays. |
+| vsCrate | A Light Crate | src/data/content/vikingCity.ts:458 | storyline | rewritten 2026-12-12, to regrade | A strong hook (Lasse Brekke dying on the quay), but it is all setup: no choice, nothing to find, and it ends on Ketil giving you a job. |
+| vsProw | The Golden Prow | src/data/content/vikingCity.ts:468 | storyline | rewritten 2026-12-12, to regrade | Nearly A (Arne Sund is the skimmer who sold Lasse out), but `vsArne` changes one line each from Ketil and Arne and nothing else. |
+| vsAud | Cold Hands | src/data/content/vikingCity.ts:484 | storyline | rewritten 2026-12-12, to regrade | What's in the ballast sack reads `tdEnd` from Kingsbarrow, but you get in through a kill-three and there is no choice. |
+| vsCook | Cold Key | src/data/content/vikingCity.ts:497 | storyline | rewritten 2026-12-12, to regrade | `vsDolors` lands in the Holm, but after a kill-three Dolors Mir explains the glim trade in four long speeches instead of you finding it. |
+| vsNight | Sundown | src/data/content/vikingCity.ts:512 | storyline | rewritten 2026-12-12, to regrade | Kill four on the north bridge with no option, and the beat that matters (Ketil gone to the Holm) is told to you afterwards. |
+| vsHolm | The Holm | src/data/content/vikingCity.ts:523 | storyline | rewritten 2026-12-12, to regrade | `shiverEnd` changes four people's lines, but it is one conversation, and the Jarl ending promises monthly hall money that nothing pays. |
 | festSundown | The Twelfth Boat | src/data/content/seasons.ts:100 | quest | rewritten 2026-12-10, to regrade | The only festival story with clues in the world (the wide wet prints, too many notches, the LOST slip) and a turn ("Nobody ever told him he lost"), but it ends on a boss kill with no choice. |
 
 ### sunder

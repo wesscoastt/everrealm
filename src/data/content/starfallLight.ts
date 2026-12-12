@@ -24,6 +24,11 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // ('carried'), hand it to him ('father'), or ([Kind]) read it out to him there and then ('read'): it says that Emlyn's
 // time is out at Lady Day, that the Watch will pay him a grinder's wage, and that he means to come down and ask.
 // sfLamp = 'carried' | 'father' | 'read'.
+//
+// Rewritten 2026-12-12 (side quest bar): back at Elin's, the heart beside the split Grandmother shows the same blue,
+// and the old stone's split face carries the Watch's mark and a Candlemas date: the Grandmother was a cairn heart, and
+// the Watch's, before Kelderby won her off them. The halves choice no longer names Huw's offer unless he made it
+// (sfStaneOffer). A Lamp at Ten: Mari and Tomos each have a line afterwards that reads sfLamp.
 
 const STANE = 'sfStane', LAMP = 'sfLamp';
 const ELIN = { x: 294.5, z: 1452.5 }, HUW = { x: 606.5, z: 1706.5 };
@@ -51,11 +56,14 @@ const elin: DialogueTree = {
       options: [{ text: 'I\'ll fetch you a heart.', effect: (g) => g.setStage(STANE, 'heart') }, { text: 'Not now.' }],
     },
     wait: { text: 'The ridge north of the Watch. You\'ll know it. It looks like a cairn until it gets up.' },
-    b1: {
-      text: 'Is that it? Look at it. Blue all through. It\'ll run like a hare on that ice.',
+    b1: { text: 'Is that it? Look at it. Blue all through. Put it down by her. Let her see.', next: 'b1a' },
+    b1a: { speaker: 'narrator', text: 'Beside the split Grandmother the heart is the same blue. On the old stone\'s split face, cut where no one could see it while she was whole: a W, and a Candlemas a hundred and ten years gone.', next: 'b1b' },
+    b1b: { text: 'That\'s the Watch\'s mark. She was a cairn heart. And she was theirs. My grandmother\'s grandmother won her off them. Or took her. Nobody ever said which.', next: 'b1c' },
+    b1c: {
+      text: 'Nine years we\'ve lost to them. I\'d always thought it was the sums.',
       options: [
         { text: 'It\'s yours. Beat them.', moral: { id: 'sfStane:kelderby', a: 2, tr: { generosity: 1 }, npc: { sf_elin: 25, sf_huw: -5 }, note: 'Brought Kelderby a rime cairn\'s heart for a stane.' }, effect: (g) => { g.take('sf_heart', 1); g.setFlag(STANE, 'kelderby'); g.addMarks(60); g.setStage(STANE, 'done'); }, next: 'bK' },
-        { text: 'Huw Gethin offered me a hundred marks for it. I\'m giving it to you anyway. But both rinks should have one. Let me get it cut in two.', need: { trait: { generosity: [57, 100] } }, moral: { id: 'sfStane:halves', a: 6, tr: { generosity: 3, honesty: 1 }, npc: { sf_elin: 15, sf_huw: 20 }, note: 'Had a rime cairn\'s heart cut in two, so Kelderby and the Watch played Candlemas with stones of the same heart.', fame: 'gave Kelderby and the Watch a fair game on the tarn', spread: 'local' }, effect: (g) => { g.take('sf_heart', 1); g.setFlag(STANE, 'halves'); g.addMarks(70); g.setStage(STANE, 'done'); }, next: 'bH' },
+        { text: (g) => (g.flag('sfStaneOffer') ? 'Huw Gethin offered me a hundred marks for it. I\'m giving it to you anyway. But both rinks should have one. Let me get it cut in two.' : 'She was both rinks\' once. Let me get this one cut in two at the Watch\'s wheel, and give them half.'), need: { trait: { generosity: [57, 100] } }, moral: { id: 'sfStane:halves', a: 6, tr: { generosity: 3, honesty: 1 }, npc: { sf_elin: 15, sf_huw: 20 }, note: 'Had a rime cairn\'s heart cut in two, so Kelderby and the Watch played Candlemas with stones of the same heart.', fame: 'gave Kelderby and the Watch a fair game on the tarn', spread: 'local' }, effect: (g) => { g.take('sf_heart', 1); g.setFlag(STANE, 'halves'); g.addMarks(70); g.setStage(STANE, 'done'); }, next: 'bH' },
       ],
     },
     bK: { text: 'Candlemas. You\'ll be there. You\'ll stand on the bank and shout. If we win, I\'ll name the stone after you. If we lose I\'ll name it after Huw.' },
@@ -79,6 +87,7 @@ const huw: DialogueTree = {
     h2: { text: 'That\'s a cairn heart. That\'s for Elin Vaughan, I suppose. Kelderby\'s been throwing a split stone at us all winter.', next: 'h3' },
     h3: {
       text: 'A hundred marks. Now. In coin. Nobody in Kelderby needs to know where it went.',
+      effect: (g) => g.setFlag('sfStaneOffer', 1),
       options: [
         { text: 'Done. A hundred marks.', moral: { id: 'sfStane:watch', a: -3, tr: { greed: 3, deception: 2 }, npc: { sf_elin: -25, sf_huw: 15 }, note: 'Sold the stone meant for Kelderby\'s rink to the Watch\'s skip.' }, effect: (g) => { g.take('sf_heart', 1); g.setFlag(STANE, 'watch'); g.addMarks(100); g.setStage(STANE, 'done'); }, next: 'hW' },
         { text: 'It\'s for Kelderby.', next: 'hN' },
@@ -122,7 +131,7 @@ const emlyn: DialogueTree = {
 const mari: DialogueTree = {
   start: (g) => (at(g, LAMP) === 'mari' ? 'r1' : 'r0'),
   nodes: {
-    r0: { text: 'Mari Lloyd. If you want my father, he\'s at the chapel. He\'s always at the chapel.' },
+    r0: { text: (g) => (at(g, LAMP) !== 'done' ? 'Mari Lloyd. If you want my father, he\'s at the chapel. He\'s always at the chapel.' : g.flag(LAMP) === 'father' ? 'You gave it him. I know you did. He read it at supper with his spectacles on, every word, and then he said grace.' : g.flag(LAMP) === 'read' ? 'Father\'s polished the good chairs. For Lady Day. He says it\'s for the minister. It isn\'t for the minister.' : 'My aunt\'s window. Ten o\'clock. Father thinks she\'s taken up reading late. Thank you.') },
     r1: { speaker: 'narrator', text: 'A dark-haired young woman shelling peas on the step of the house by the chapel, who stops when you say Emlyn\'s name and looks quickly over her shoulder.', next: 'r2' },
     r2: { text: 'He sent you? Oh, he would. My father found the lamp. He found the letters too. He\'s locked the one in the press, and he reads the others before I do.', next: 'r3' },
     r3: {
@@ -135,7 +144,7 @@ const mari: DialogueTree = {
 const tomos: DialogueTree = {
   start: (g) => (at(g, LAMP) === 'tomos' ? 't1' : 't0'),
   nodes: {
-    t0: { text: 'Tomos Lloyd. Deacon. Good day to you.' },
+    t0: { text: (g) => (at(g, LAMP) !== 'done' ? 'Tomos Lloyd. Deacon. Good day to you.' : g.flag(LAMP) === 'father' ? 'You did right. She doesn\'t speak to me. She will. They always do, in the end.' : g.flag(LAMP) === 'read' ? 'Eleven marks saved. On a grinder\'s wage. I had nine when I asked her mother. Good day to you.' : 'Ansbury. South, and a long way. Good day to you.') },
     t1: { speaker: 'narrator', text: 'A narrow man in a black coat is standing at the gate as you leave, a hymn book under his arm and his eyes on your coat pocket.', next: 't2' },
     t2: { text: 'You\'ve been talking to my daughter. You\'ve something of hers. A letter, I\'d say, for a boy at the Watch who thinks I don\'t know what a lamp in a window means.', next: 't3' },
     t3: {
