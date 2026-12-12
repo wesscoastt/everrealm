@@ -19,6 +19,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // years, four gone, and he wants the sea. A Gullmouth master takes boys. Choice hwWat = 'run' (he goes that night;
 // Jethro pays the parish for losing him and says he'd have let him go if he'd asked) | 'ask' (Jethro signs his
 // indenture over to the Gullmouth master, and Wat is on the quay as a ship's boy). 'jethro' -> 'wat' -> done.
+// Rewritten 2026-12-12 (side quest bar; the audit's clamp-and-Wat fold): Wat confides in you by the clamp in the
+// night, while Jethro is away at the wedding, and the hut waits until he has. If he runs that night, you wake to a
+// hole burned through on the flank he was meant to watch, and Jethro comes home to a cord lost and his boots gone.
 
 const CLAMP = 'hwClamp', WAT = 'hwWat';
 const C = { x: 360, z: 800 };
@@ -55,10 +58,10 @@ const jethro: DialogueTree = {
       options: [{ text: 'Go to the wedding. I\'ll watch your clamp.', effect: (g) => g.setStage(CLAMP, 'turf'), next: 'j6' }, { text: 'Not tonight.' }],
     },
     j6: { text: 'Turf bank\'s past the cordwood. Cut a stack before dark. When you see flame, not smoke but flame, you put turf on it and tread it down. Wat knows how. Wat knows everything and does none of it.' },
-    jb1: { text: 'You\'re alive, and so is she. Look at that. Not a mark on her.', next: 'jb2' },
+    jb1: { text: (g) => (g.flag('hwWat') === 'run' ? 'You\'re alive. She\'s not, all of her. That\'s a cord gone off the north flank. And where\'s Wat? And where are my boots?' : 'You\'re alive, and so is she. Look at that. Not a mark on her.'), next: 'jb2' },
     jb2: { text: 'Rose cried. I cried. The hedger\'s mother cried, and she doesn\'t like anybody. They kept a slice of cake back for you, wrapped in a bit of her veil, which is lucky, and which I\'m not to tell anyone about.', next: 'jb3' },
     jb3: {
-      text: 'I owe you a night\'s sleep, and I can\'t give you that, so have this, and my thanks.',
+      text: (g) => (g.flag('hwWat') === 'run' ? 'Gone to sea, then. I\'d have let him, if he\'d asked. Here. I owe you a night\'s sleep, and a cord\'s a cord. Have this anyway.' : 'I owe you a night\'s sleep, and I can\'t give you that, so have this, and my thanks.'),
       options: [{ text: 'Give Rose my best.', effect: (g) => { g.give('hw_cake', 1); g.addMarks(60); g.setStage(CLAMP, 'done'); } }],
     },
     ji1: { text: 'He wants to go to sea? Wat? He\'s never asked me for anything. Not a blanket, not a day off. Four winters, and he never asked me for a blanket.', next: 'ji2' },
@@ -73,15 +76,15 @@ const jethro: DialogueTree = {
 
 const wat: DialogueTree = {
   start: (g) => {
-    if (at(g, CLAMP) !== 'done') return 'early';
-    const w = at(g, WAT);
+    const c = at(g, CLAMP), w = at(g, WAT);
+    if (c !== 'done' && c !== 'sleep' && c !== 'jethro') return 'early';
     if (!w) return 'w1';
     if (w === 'wat') return 'wb1';
     return 'wWait';
   },
   nodes: {
     early: { text: (g) => (at(g, CLAMP) === 'watch' ? 'Flame on the north side. No, the other north. I\'m helping. This is what helping looks like.' : 'Jethro says I\'m to help. I am helping.') },
-    w1: { speaker: 'narrator', text: 'A thin boy with a sooty face, sitting on the cordwood with a knife and a stick he isn\'t whittling.', next: 'w2' },
+    w1: { speaker: 'narrator', text: (g) => (at(g, CLAMP) === 'sleep' ? 'Wat sits on the cordwood in the clamp\'s glow with a knife and a stick he isn\'t whittling. It\'s past midnight. He isn\'t sleepy at all.' : 'A thin boy with a sooty face, sitting on the cordwood with a knife and a stick he isn\'t whittling.'), next: 'w2' },
     w2: { text: 'Have you been to Gullmouth? Is it true you can see the sea from every street? And the ships go to Callis and back, and further?', next: 'w3' },
     w3: { text: 'I\'m bound to Jethro seven years. The parish did it when my mam died. Four gone. Three to go. Smoke in my eyes every day of it, and the dark, and the trees.', next: 'w4' },
     w4: { text: 'There\'s a ship\'s master in Gullmouth who takes boys. I could be on the road tonight, and Jethro wouldn\'t know till morning. Only then he\'d owe the parish for losing me, and I\'d be a runaway.', next: 'w5' },
@@ -93,7 +96,7 @@ const wat: DialogueTree = {
       ],
     },
     wA: { text: 'I can\'t ask him. You ask him. He likes you. He doesn\'t like anybody.' },
-    wR: { text: 'Tonight, then. When he\'s asleep. If anybody asks, you never saw me, and I never took his boots.' },
+    wR: { text: (g) => (at(g, CLAMP) === 'sleep' ? 'Tonight, then. When you\'re asleep. If anybody asks, you never saw me, and I never took his boots. I\'ll watch the north side till then. I will.' : 'Tonight, then. When he\'s asleep. If anybody asks, you never saw me, and I never took his boots.') },
     wWait: { text: 'Did you ask him? What did he say? No, don\'t tell me. Yes, tell me.' },
     wb1: { speaker: 'narrator', text: 'Wat reads the paper twice, with his finger under each line, and then once more without it.', next: 'wb2' },
     wb2: { text: 'He signed it. He signed it, and he wrote "a good lad, willing" at the bottom. Jethro wrote that. Jethro can hardly write.', next: 'wb3' },
@@ -116,23 +119,26 @@ const watSea: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [CLAMP]: {
     id: CLAMP, name: 'The Collier\'s Night Off', region: 'brambledeep', depth: 'quest',
+    // (Bound starts in the night, by the clamp, before the hut; this only tells the walker the two are one night. Bound is
+    // always under way by the time the clamp is done, so it never auto-starts.)
+    next: [WAT, 'jethro'],
     notes: (g, s) => {
       if (s === 'turf') return 'Jethro Bevin, a collier in Hagworm Wood, can\'t leave his charcoal clamp, and his daughter Rose is married tomorrow at Ketley chapel. I\'m watching it for him tonight. First, a stack of turves from the bank past the cordwood.';
       if (s === 'watch') return 'Where flame breaks through the clamp, smother it with turf and tread it down. The thornbacks come for the warmth.';
-      if (s === 'sleep') return 'The clamp has settled for the night. Jethro\'s hut is by the mound.';
-      if (s === 'jethro') return 'Morning, and the clamp is whole. Jethro should be back from the wedding.';
-      return 'I watched Jethro Bevin\'s clamp the night his daughter Rose was married. He brought me back a slice of the cake, wrapped in a bit of her veil.';
+      if (s === 'sleep') return at(g, WAT) ? 'The clamp has settled for the night. Wat and I talked by the glow. Jethro\'s hut is by the mound.' : 'The clamp has settled for the night. Wat is sitting up on the cordwood, wide awake. Jethro\'s hut is by the mound.';
+      if (s === 'jethro') return g.flag('hwWat') === 'run' ? 'Morning. Wat ran in the night, and a hole burned through on the north flank, where he was meant to be watching. A cord gone. Jethro should be back from the wedding.' : 'Morning, and the clamp is whole. Jethro should be back from the wedding.';
+      return g.flag('hwWat') === 'run' ? 'I watched Jethro Bevin\'s clamp the night his daughter Rose was married. Wat ran for the sea in the night, and the north flank burned through. Jethro brought me cake anyway.' : 'I watched Jethro Bevin\'s clamp the night his daughter Rose was married. He brought me back a slice of the cake, wrapped in a bit of her veil.';
     },
     objectives: (g, s) => (s === 'turf' ? [{ text: 'Cut turves at the bank past the cordwood', marker: 'hwTurf' }]
       : s === 'watch' ? [
         ...VENTS.map((_, i) => ({ text: `Smother the ${['first', 'second', 'third'][i]} flame breaking through the clamp`, done: !!g.flag('hwVent' + i), marker: 'hwVent' + i })),
         { text: `Keep the thornbacks off (${Math.min(2, killed(g, 'hwThorns'))}/2)`, done: killed(g, 'hwThorns') >= 2 },
       ]
-      : s === 'sleep' ? [{ text: 'Sleep in Jethro\'s hut', marker: 'hwHut' }]
+      : s === 'sleep' ? (at(g, WAT) ? [{ text: 'Sleep in Jethro\'s hut', marker: 'hwHut' }] : [{ text: 'Sit up with Wat by the clamp', marker: 'hw_wat' }])
       : s === 'jethro' ? [{ text: 'Talk to Jethro Bevin', marker: 'hw_jethro' }] : []),
     advance: (g, s) => (s === 'watch' && patched(g) >= VENTS.length && killed(g, 'hwThorns') >= 2 ? 'sleep' : null),
     marks: (_g, s): Marks => (!s ? { hw_jethro: '!' } : s === 'jethro' ? { hw_jethro: '?' } : {}),
-    walk: { cast: ['hw_jethro'], kill: { watch: [['thornwolf', 2]] } },
+    walk: { cast: ['hw_jethro', 'hw_wat'], kill: { watch: [['thornwolf', 2]] } },
   },
   [WAT]: {
     id: WAT, name: 'Bound', region: 'brambledeep', depth: 'quest',
@@ -170,8 +176,13 @@ const things: WorldThing[] = [
   })),
   {
     id: 'hwHut', x: C.x - 7.5, z: C.z + 4, label: 'Sleep in Jethro\'s hut', radius: 2.6, look: 'none',
-    when: (g) => at(g, CLAMP) === 'sleep',
-    use: (g) => { g.take('hw_turves', 1); g.setStage(CLAMP, 'jethro'); g.toast('The hut smells of smoke and old blankets. You mean to get up and check the clamp at midnight. You wake to birdsong, and the clamp still smoking quietly, and somebody whistling up the track.'); },
+    when: (g) => at(g, CLAMP) === 'sleep' && !!at(g, WAT),
+    use: (g) => {
+      g.take('hw_turves', 1); g.setStage(CLAMP, 'jethro');
+      g.toast(g.flag('hwWat') === 'run'
+        ? 'You wake before dawn to the smell of it. A hole has burned through on the north flank, where Wat was watching. You smother it with the last turves. A cord gone, maybe more. Wat\'s blanket is empty.'
+        : 'The hut smells of smoke and old blankets. You wake to birdsong, and Wat asleep across the doorway with his boots on, and the clamp still smoking quietly, and somebody whistling up the track.');
+    },
   },
 ];
 

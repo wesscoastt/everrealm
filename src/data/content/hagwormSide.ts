@@ -2,7 +2,7 @@ import type { DNode, GameApi } from '../../game/api';
 import type { ItemDef } from '../items';
 import type { QuestDef } from '../quests';
 import type { QuestSpawn } from '../places_regional';
-import { addOption, at, hook, killed, type Marks } from './kit';
+import { addOption, at, deed, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 
 // Hagworm Wood's side stories, round Fellers' Camp and the Hollow Oak.
@@ -18,6 +18,9 @@ import type { RegionContent } from './types';
 // days ago and hasn't come home, and his knee won't take him past the second brook. Follow her trail
 // west of the camp (the prints by the brook, the fur on the bramble), kill the stalker at its den in
 // the rocks, and call her out. She comes home on three legs. 'trail' -> 'den' -> 'ned' -> done.
+// Rewritten 2026-12-12 (side quest bar): in the den, Fly is curled round the stalker's one cub, licking it, and won't
+// leave it. Carry the cub home with her, or lift her away and leave it ('cub' -> hwFlyCub = 'home' | 'left').
+// A thornback raised under a feller's bench is trouble the camp will remember. Jabez reads it.
 
 const HEN = 'hwHen', FLY = 'hwFly';
 /** Inside the Hollow Oak (world/sites.ts buildHollowOak: the hollow's floor at the site's base). */
@@ -98,14 +101,27 @@ const nedNodes: Record<string, DNode> = {
     options: [{ text: 'Something else.', next: 'hello' }, { text: 'Going.' }],
   },
   flBack: {
-    text: 'She\'s home. Came in on three legs an hour since and went straight under my bench. Won\'t come out for anybody.',
-    options: [{ text: 'She found its den.', next: 'flBack2' }],
+    text: (g) => (g.flag('hwFlyCub') === 'home'
+      ? 'She\'s home. Came in on three legs at your heel and went straight under my bench. And what\'s that in your coat? No. No, it isn\'t.'
+      : 'She\'s home. Came in on three legs an hour since and went straight under my bench. Won\'t come out for anybody.'),
+    options: [{ text: (g) => (g.flag('hwFlyCub') === 'home' ? 'The stalker\'s cub. She wouldn\'t leave it.' : 'She found its den. There was a cub. I left it.'), next: 'flBack2' }],
   },
   flBack2: {
-    text: 'Course she did. She\'s nine. That was her last stalker. I\'ll not take her out again. Here. It\'s what I\'d have paid a feller to look.',
+    text: (g) => (g.flag('hwFlyCub') === 'home'
+      ? 'A thornback. Under a feller\'s bench. Ide will have my hide, and the lads will have the cub\'s. Look at her, though. She hasn\'t looked like that since her last litter. Fine. Fine! It sleeps in the woodshed.'
+      : 'She\'d have stood over it till she starved. She\'s nine, and soft, and that was her last stalker. I\'ll not take her out again. You did right. I\'d not have had the stomach.'),
+    next: 'flBack3',
+  },
+  flBack3: {
+    text: 'Here. It\'s what I\'d have paid a feller to look.',
     options: [{ text: 'Look after her.', effect: (g) => { g.addMarks(160); g.setStage(FLY, 'done'); } }],
   },
-  flAfter: { text: 'Fly\'s under the bench. She lets me scratch her ears now, the three-legged old fool.', options: [{ text: 'Good.' }] },
+  flAfter: {
+    text: (g) => (g.flag('hwFlyCub') === 'home'
+      ? 'Fly\'s in the woodshed with the cub. It\'s got teeth now. It bit Odo. Odo says it\'s the first sensible thing anything in this camp has done.'
+      : 'Fly\'s under the bench. She lets me scratch her ears now, the three-legged old fool. Some nights she goes to the door and listens.'),
+    options: [{ text: 'Good.' }],
+  },
 };
 
 const quests: Record<string, QuestDef> = {
@@ -128,8 +144,9 @@ const quests: Record<string, QuestDef> = {
     notes: (_g, s) => {
       if (s === 'trail') return 'Jabez Thackery\'s old hound, Fly, went after a thornback stalker three days ago and hasn\'t come home. Her trail starts by the brook north-west of Fellers\' Camp.';
       if (s === 'den') return 'Fly followed the stalker uphill into the rocks. Its den is there, and she\'s in it, or near it.';
-      if (s === 'ned') return 'The stalker\'s dead, and Fly limped home ahead of me. Jabez will want to know.';
-      return 'Fly is home, on three legs, under Jabez\'s bench. Jabez says that was her last stalker.';
+      if (s === 'cub') return 'The stalker\'s dead. Fly is in its den on three legs, curled round its one cub, and she won\'t leave it.';
+      if (s === 'ned') return _g.flag('hwFlyCub') === 'home' ? 'I carried the stalker\'s cub out in my coat, and Fly followed it home. Jabez will want to know. He won\'t want to know about the cub.' : 'I lifted Fly away from the stalker\'s cub and left it. Fly limped home ahead of me. Jabez will want to know.';
+      return _g.flag('hwFlyCub') === 'home' ? 'Fly is home, on three legs, and the stalker\'s cub sleeps in Jabez\'s woodshed with her. It bites.' : 'Fly is home, on three legs, under Jabez\'s bench. Jabez says that was her last stalker.';
     },
     objectives: (g, s) => {
       if (s === 'trail') return [
@@ -140,6 +157,7 @@ const quests: Record<string, QuestDef> = {
         { text: 'Kill the thornback stalker at its den', done: killed(g, 'hwStalker') >= 1 },
         { text: 'Call Fly out of the rocks', marker: 'hwDen' },
       ];
+      if (s === 'cub') return [{ text: 'Carry the cub out with Fly, or lift Fly away and leave it', marker: 'hwCubHome' }];
       return s === 'ned' ? [{ text: 'Go back to Jabez Thackery at Fellers\' Camp', marker: 'master_thackery' }] : [];
     },
     marks: (_g, s): Marks => (s === 'ned' ? { master_thackery: '?' } : {}),
@@ -175,7 +193,23 @@ export const HAGWORM_SIDE_CONTENT: RegionContent = {
     {
       id: 'hwDen', x: DEN[0] + 1, z: DEN[1] + 1, label: 'Call Fly', radius: 3,
       when: (g: GameApi) => at(g, FLY) === 'den' && killed(g, 'hwStalker') >= 1,
-      use: (g: GameApi) => { g.setStage(FLY, 'ned'); g.toast('A whine from under the rocks, and then Fly, on three legs. She looks you over carefully, then sets off for home ahead of you.'); },
+      use: (g: GameApi) => { g.setStage(FLY, 'cub'); g.toast('A whine from under the rocks. Fly, on three legs, curled round something grey and small: the stalker\'s cub, eyes not open yet. She is licking it. When you reach in, she lifts her lip at you.'); },
+    },
+    {
+      id: 'hwCubHome', x: DEN[0] + 1, z: DEN[1] + 2.5, label: 'Carry the cub out in your coat', radius: 2.4,
+      when: (g: GameApi) => at(g, FLY) === 'cub',
+      use: (g: GameApi) => {
+        g.setFlag('hwFlyCub', 'home'); deed(g, { id: 'hwFlyCub:home', tr: { compassion: 2 }, npc: { master_thackery: -5 }, note: 'Carried a thornback stalker\'s cub out of its den for Jabez Thackery\'s old hound.' });
+        g.setStage(FLY, 'ned'); g.toast('You wrap the cub in your coat. Fly is up at once, three legs and all, with her nose pressed to your coat, and she follows it all the way home.');
+      },
+    },
+    {
+      id: 'hwCubLeft', x: DEN[0] - 0.5, z: DEN[1] + 2.5, label: 'Lift Fly away and leave the cub', radius: 2.4,
+      when: (g: GameApi) => at(g, FLY) === 'cub',
+      use: (g: GameApi) => {
+        g.setFlag('hwFlyCub', 'left'); deed(g, { id: 'hwFlyCub:left', tr: { loyalty: 1 }, npc: { master_thackery: 5 }, note: 'Left a thornback stalker\'s cub in its den and carried Jabez Thackery\'s hound home.' });
+        g.setStage(FLY, 'ned'); g.toast('You lift Fly out. She fights you, then stops, and lets you carry her. Behind you in the rocks, the cub calls once, and then again.');
+      },
     },
   ],
   hooks: (D) => {

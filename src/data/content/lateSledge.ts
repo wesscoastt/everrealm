@@ -24,6 +24,11 @@ import { MORROW_OX } from '../../world/morrow';
 //               'keep'  let him keep it and sell it in Northgate for a new sledge.
 //   'aud'     bring the crates to Aud.
 //
+// Rewritten 2026-12-12 (side quest bar; the audit's Garth fold): Aud is Lew Garth's wife (The Last Fold), and once
+// Oswy's been up, the Garths come down off the Held for good. The torc now costs something either way: kept, there
+// are lights on the barrow at night and Oswy goes the long way round and is late again; put back, he has no sledge
+// and carries it all on his back, and is never late.
+//
 // Northern names are short and old: Hale, Garth.
 
 const Q = 'hdSledge';
@@ -46,7 +51,9 @@ const audNodes: Record<string, DNode> = {
   sl2: { text: 'You came up the road? Did you pass a sledge? Oswy Hale. Brown dog, red runners, a bell on the shaft you can hear a mile off.', next: 'sl3' },
   sl3: { text: 'He comes every ten days. This time he\'s bringing syrup for my two youngest. That\'s them you hear. He was due two days ago, and the storm came down the night before.', next: 'sl4' },
   sl4: {
-    text: 'I can\'t leave them, and the men are up with the flock. Will you walk down the road and look? If he\'s in a drift, he\'ll need digging out.',
+    text: (g) => (at(g, 'hdFold') === 'done'
+      ? 'Lew sold the cats. You were there, he says. When Oswy\'s been, we go down to Northgate for good. Will you walk down the road and look for him?'
+      : 'I can\'t leave them, and Lew\'s at Northgate with the cats. Will you walk down the road and look? If he\'s in a drift, he\'ll need digging out.'),
     options: [
       { text: 'I\'ll go and look for him.', effect: (g) => g.setStage(Q, 'sledge') },
       { text: 'Not now.' },
@@ -60,7 +67,11 @@ const audNodes: Record<string, DNode> = {
       : 'Oswy came up behind you an hour ago, walking, and sat by our fire and didn\'t say much. He said he left something where he found it. He said you made him. Here. Take this, from all of us at the folds.'),
     options: [{ text: 'Look after them.', effect: (g) => { g.addMarks(460); g.give('fold_cheese', 3); g.setStage(Q, 'done'); } }],
   },
-  slAfter: { text: 'They\'re sleeping through. First time in a month. Oswy\'s due back on the tenth. He\'ll be on time. I\'ve told him.' },
+  slAfter: {
+    text: (g) => (g.flag(Q) === 'keep'
+      ? 'They\'re sleeping through. There are lights on the barrow at night now, and Oswy goes the long way round it. He was late again. Lew\'s coming up for us on the tenth.'
+      : 'They\'re sleeping through. Oswy carries it all up on his back now, no sledge, and he\'s never been late since. Lew\'s coming up for us on the tenth.'),
+  },
 };
 
 const oswyNodes: Record<string, DNode> = {
@@ -84,7 +95,7 @@ const oswyNodes: Record<string, DNode> = {
     text: 'You think so? Then I\'ll take it to Northgate and not say where it came from, and I\'ll buy a sledge with a better bell. Go on. Take the syrup up. I\'ll follow.',
     options: [{ text: 'Go carefully.', effect: (g) => { g.setFlag(Q, 'keep'); g.setStage(Q, 'aud'); } }],
   },
-  soAfter: { text: (g) => (g.flag(Q) === 'keep' ? 'A new sledge on the tenth. Red runners again. I\'ll not say what paid for it.' : 'It\'s back where it was. I\'ve stopped feeling the cold on my neck. Funny.') },
+  soAfter: { text: (g) => (g.flag(Q) === 'keep' ? 'A new sledge. Red runners again. I go the long way round the barrow now. There\'s a light on it, nights.' : 'It\'s back where it was. No sledge, so I carry it. My back says it was a mistake. The rest of me sleeps.') },
 };
 
 const aud: DialogueTree = {
@@ -104,7 +115,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'oswy') return `The sledge was over in a drift and the crates thrown wide, but no Oswy. His tracks go off the road to a barrow mound, and barrow-wights are about it. (wights ${wights(g)}/3)`;
       if (s === 'torc') return 'Oswy sheltered against the barrow and dug out an old bronze torc. I said I\'d put it back where he found it, at the foot of the mound.';
       if (s === 'aud') return 'Oswy is on his feet and the syrup is whole. Aud Garth is waiting at the folds.';
-      return g.flag(Q) === 'keep' ? 'Oswy kept the barrow\'s torc and bought a new sledge with it.' : 'The torc is back in the barrow, and Oswy walks up to the folds every ten days again.';
+      return g.flag(Q) === 'keep' ? 'Oswy kept the barrow\'s torc and bought a new sledge with it. There are lights on the barrow at night now, and he goes the long way round. The Garths come down off the Held for good on the tenth.' : 'The torc is back in the barrow, and Oswy carries the folds\' goods up on his back every ten days, never late. The Garths come down off the Held for good on the tenth.';
     },
     objectives: (g, s) => (s === 'sledge' ? [{ text: 'Find the sledge on the road down toward Northgate', marker: 'slSledge', done: !!g.flag('slSledge') }, ...CRATES.map(([id], i) => ({ text: `Dig out the ${['flour', 'oil', 'syrup'][i]} crate`, marker: id, done: !!g.flag(id) }))]
       : s === 'oswy' ? [{ text: `Kill the barrow-wights round the mound (${wights(g)}/3)`, done: wights(g) >= 3, marker: wights(g) >= 3 ? undefined : 'hd_oswy' }, { text: 'Get Oswy Hale on his feet', marker: 'hd_oswy' }]

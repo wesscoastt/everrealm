@@ -18,6 +18,10 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // Then, guarding, Jem Sallow calls from the coppice and offers a third of the salt to walk away: sold (a betrayal
 // Ada remembers). Otherwise the footpads come, the wheelwright arrives, and she pays as agreed.
 // crCart = 'free' | 'fair' | 'paid' | 'name' | 'robbed' | 'sold'.
+// 2026-12-12 (side quest bar): the turn. Nat Thorne finds the old axle was sawn two-thirds through on the inside face,
+// with a feller's crosscut, while the cart stood by the camp's saw-pit at noon: somebody at Fellers' Camp set Ada up
+// for Jem. Ada asks whether to take it to Ide, who'll turn the camp over, or let it lie and get the salt home before
+// the pig-killing (crSawn = 'ide' | 'quiet'). At home she says what came of it.
 //
 // crAmends, SALT BACK (Ada, home in Hollin Ford, if you robbed her or sold her out): a redemption. Bring back what
 // the salt was worth. Rewritten 2026-12-10 (docs/SIDE_QUEST_AUDIT.md): Ada won\'t take it. The Wethers went shortest
@@ -80,7 +84,18 @@ const ada: DialogueTree = {
     robbed: { speaker: 'narrator', text: 'She doesn\'t fight. She stands by the ditch with her whip hanging from her hand and watches you load it, sack by sack, and she doesn\'t say anything at all. In the coppice, somebody laughs.' },
     relent: { text: 'Then don\'t frighten an old woman like that. Stand where they can see you.' },
     wait: { text: (g) => (padsDown(g) >= pads(g) ? 'They\'re gone. Now we wait for the wheelwright, and I\'ll stop shaking presently.' : 'They\'re still in there. I can see the red kerchief. Don\'t turn your back on the hazels.') },
-    w1: { text: 'Nat Thorne, down from the camp, with a new axle on his shoulder like it weighed nothing. I could kiss him. I won\'t; his wife\'s a Penhallow.', next: 'w2' },
+    w1: { text: 'Nat Thorne, down from the camp, with a new axle on his shoulder like it weighed nothing. I could kiss him. I won\'t; his wife\'s a Penhallow.', next: 'w1b' },
+    w1b: { speaker: 'narrator', text: 'Nat turns the broken axle over and goes quiet. Two-thirds of the break is clean, on the inside face. Saw marks. A feller\'s crosscut.', next: 'w1c' },
+    w1c: { text: 'Sawn. I left the cart by the saw-pit at the camp while I ate my dinner. Somebody up there sold me to Jem Sallow for a share of my salt.', next: 'w1d' },
+    w1d: {
+      text: 'Ide Marrow would turn the whole camp over for this, and find him. Or I let it lie, and use a different road. What do I do?',
+      options: [
+        { text: 'Take it to Ide. Whoever did it will do it again.', moral: { id: 'crSawn:ide', tr: { honesty: 1, courage: 1 }, npc: { cr_ada: 5 } }, effect: (g) => g.setFlag('crSawn', 'ide'), next: 'w1I' },
+        { text: 'Let it lie. Get the salt home. Use another road.', moral: { id: 'crSawn:quiet', tr: { compassion: 1 } }, effect: (g) => g.setFlag('crSawn', 'quiet'), next: 'w1Q' },
+      ],
+    },
+    w1I: { text: 'Nat, you\'ll take the old axle up to Ide for me. Don\'t lose it. Don\'t let anybody at the camp see it first.', next: 'w2' },
+    w1Q: { text: 'Let it lie. Aye. The camp feeds forty families, and Ide would hang one of them for a cart of salt. The long road, then.', next: 'w2' },
     w2: {
       text: (g) => {
         const f = g.flag(CART);
@@ -135,7 +150,7 @@ const adaHome: DialogueTree = {
     return 'warm';
   },
   nodes: {
-    warm: { text: (g) => (g.flag(CART) === 'paid' ? 'Fifty marks for an afternoon\'s standing. I\'ll remember the price.' : bandIs(g) === 'heroic' && g.flag(CART) === 'name' ? 'They still talk about it at the Bell: you said your name and the hazels emptied. I tell it better every time.' : 'The salt got home. The pigs are hanging. Hollin Ford owes you, and I\'ll see it pays.') },
+    warm: { text: (g) => (g.flag('crSawn') === 'ide' ? 'Ide found him. Odo Fenn\'s nephew, the one with the debts. She put him off the camp in front of everybody. The salt came home, and so did the axle, framed over my door. ' : g.flag('crSawn') === 'quiet' ? 'I take the long road now, round by the Post. It adds an hour. Nobody\'s sawn anything. ' : '') + (g.flag(CART) === 'paid' ? 'Fifty marks for an afternoon\'s standing. I\'ll remember the price.' : bandIs(g) === 'heroic' && g.flag(CART) === 'name' ? 'They still talk about it at the Bell: you said your name and the hazels emptied. I tell it better every time.' : 'The salt got home. The pigs are hanging. Hollin Ford owes you, and I\'ll see it pays.') },
     cool: { text: 'You. I haven\'t forgotten the woods road. I\'ve just stopped saying so.', next: 'cold2' },
     cold1: { text: (g) => (g.flag(CART) === 'sold' ? 'You walked away down the road for ten sacks of salt, and left me in the ditch. I remember your back. I\'ll always remember your back.' : 'You took the village\'s salt off me on the woods road and watched me stand in the ditch. Half Hollin Ford ate its pig bad that winter.'), next: 'cold2' },
     cold2: {
@@ -206,7 +221,7 @@ const quests: Record<string, QuestDef> = {
     id: CART, name: 'The Hollin Ford Salt', region: 'brambledeep', depth: 'quest',
     notes: (g, s) => {
       if (s === 'guard') return 'Ada Penrose, Hollin Ford\'s carrier, has broken an axle on the woods road to Hollin Ford with the village\'s winter salt in the back. There are footpads in the coppice across the road. I\'m standing with her until the wheelwright comes down from Fellers\' Camp.';
-      if (s === 'wright') return 'The footpads are gone, and Nat Thorne the wheelwright has come up the road with a new axle.';
+      if (s === 'wright') return 'The footpads are gone, and Nat Thorne the wheelwright has come up the road with a new axle. He wants a look at the old one.';
       const f = g.flag(CART);
       if (f === 'robbed') return 'I took Hollin Ford\'s salt off Ada Penrose on the woods road. She didn\'t fight.';
       if (f === 'sold') return 'I took ten sacks from the footpads to walk away from Ada Penrose\'s cart, and left her to them.';

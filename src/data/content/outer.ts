@@ -6,13 +6,19 @@ import type { RegionContent } from './types';
 // THE OUTER LANDS: the three towns at the far ends of the roads over the necks.
 //
 // Cragsby, on the Gannet Cliffs (levels 8-14): fowlers who go down the cliffs on ropes for eggs and
-//   feathers. THE LONG ROPE (quest): conger skin for Ewan Skene's splices, then the foxes in the egg store.
+//   feathers. THE LONG ROPE (quest): conger skin for Ewan Skene's splices. Rewritten 2026-12-12: while you're in
+//   the sea, Harrowgate's men set a winch on the north edge that scrapes a ledge bare with one paid man and no
+//   climmers. Take the tally to the village meeting, cut the wire, or leave it (otWire = 'meeting' | 'cut' |
+//   'left'). It is why Jenkin Kemp has no work in One in Three (outerSide.ts), which reads it.
 // Holme Staithe, on the Wrath Levels (14-20): eel-catchers and reed-cutters on a mere. Harrowgate has
 //   cut a drain to dry the Levels for wheat, and the meres are dropping. THE SLUICE (quest): jellies in
 //   the drain, and the company's gate that keeps sticking shut. hsChoice = 'told' | 'quiet'.
 // Scarrow Tor, on Tolmen Moor (28-35): tinners and moormen under a tor with a holed stone that mothers
 //   pass their babies through. Harrowgate's quarry gang has chalked it for setts for Ansbury's New Town.
 //   THE HOLED STONE (quest): wolves on the tor, then the chalk. stChoice = 'chalk' | 'setts'.
+//   2026-12-12 (side quest bar; the audit's Caddy-and-the-stone fold): with the wolves gone you look at the stone,
+//   and round the hole are generations of scratched initials, and small crosses, and the quarry chalk across them.
+//   Caddy admits it never cured one: it tells them where they're from. The chalk choice is made knowing that.
 //
 // Positions are literal because content modules import types only. Squares' middles: Cragsby
 // (250, -1000), Holme Staithe (-890, 1010), Scarrow Tor (340, 2966). Each inn's door is 13 west and
@@ -109,11 +115,15 @@ const skene: DialogueTree = {
     const s = at(g, ROPE);
     if (!s) return 'h1';
     if (s === 'skins') return g.count('conger_skin') >= 3 ? 's1' : 'sWait';
-    if (s === 'foxes') return killed(g, 'cgFoxes') >= 5 ? 'f1' : 'fWait';
+    if (s === 'winch') return 'fWait';
+    if (s === 'skene') return 'w1';
     return 'main';
   },
   nodes: {
-    main: { text: 'Rope\'s good for thirty years. I\'ll be dead before it isn\'t. That\'s the plan.' },
+    main: { text: (g) => (g.flag('otWire') === 'cut' ? 'Rope\'s good for thirty years. Harrowgate sent a new drum of wire. It hasn\'t come up the road yet. Funny, that.'
+      : g.flag('otWire') === 'meeting' ? 'Rope\'s good for thirty years. The meeting wrote to Harrowgate. Harrowgate wrote back. Morwen used the letter to light the fire.'
+      : g.flag('otWire') === 'left' ? 'Rope\'s good for thirty years. The winch is faster. I\'ll say that for it.'
+      : 'Rope\'s good for thirty years. I\'ll be dead before it isn\'t. That\'s the plan.') },
     h1: { text: 'Ewan Skene. I go down the cliff for the village. Somebody has to, and the somebody is me.', next: 'h2' },
     h2: { text: 'That\'s the rope. Forty fathom. Three old ropes spliced into one, and the splices are going.', next: 'h3' },
     h3: { text: 'Harrowgate\'s man came up on the Post. Offered wire rope, a mark a fathom. You can\'t splice wire on a ledge.', next: 'h4' },
@@ -125,12 +135,25 @@ const skene: DialogueTree = {
     sWait: { text: (g) => `Conger skin. ${Math.min(3, g.count('conger_skin'))} of three. The sea under the cliffs.` },
     s1: { text: 'Three skins.', options: [{ text: 'Hand them over.', next: 's2' }] },
     s2: { speaker: 'narrator', text: 'He soaks them in a bucket, slits them into strips with his thumbnail, and has the first splice bound before you\'ve dried off.', next: 's3' },
-    s3: { text: 'Now the other thing. Foxes got into the egg store while you were in the sea. Five of them.', next: 's4' },
-    s4: { text: 'They\'ve learned where the door is. I\'d go myself, but I\'m holding a rope.', effect: (g) => { g.take('conger_skin', 3); g.setStage(ROPE, 'foxes'); } },
-    fWait: { text: (g) => `Foxes, round the egg store. ${Math.min(5, killed(g, 'cgFoxes'))} of five.` },
-    f1: { text: 'That\'s the foxes. Rope\'s done too. Pull on that. That would hold a cow.', next: 'f2' },
+    s3: { text: 'Now the other thing. While you were in the sea, a cart came up the Post road with a drum of wire on it. Harrowgate\'s men. They went out along the north edge.', next: 's4' },
+    s4: { text: 'Go and see what they\'ve put up. I\'d go myself, but I\'m holding a rope.', effect: (g) => { g.take('conger_skin', 3); g.setStage(ROPE, 'winch'); } },
+    fWait: { text: 'North edge, past the egg store. Whatever it is, they hammered it in.' },
+    w1: { text: 'A winch. One man turns a handle, the cage goes down and scrapes the ledge clean. Every nest. That\'s not one in three. That\'s all of them.', next: 'w2' },
+    w2: { text: 'And there\'s Jenkin Kemp, best climmer on these cliffs, sitting in the Rope with nobody to hire him. A handle doesn\'t need paying.', next: 'w3' },
+    w3: {
+      text: 'My rope\'s mended, thanks to you. So what do I do? Stand here holding it?',
+      options: [
+        { text: 'Take the tally to the village meeting. Let Morwen read it out.', moral: { id: 'otWire:meeting', tr: { honesty: 1, courage: 1 }, npc: { skene: 5 } }, effect: (g) => g.setFlag('otWire', 'meeting'), next: 'wM' },
+        { text: 'Cut the wire. Tonight.', moral: { id: 'otWire:cut', tr: { courage: 1, deception: 1 }, npc: { skene: 10 } }, effect: (g) => g.setFlag('otWire', 'cut'), next: 'wC' },
+        { text: 'Leave it. Harrowgate owns the road and the cart. You can\'t fight that with a rope.', moral: { id: 'otWire:left', tr: { compassion: -1 } }, effect: (g) => g.setFlag('otWire', 'left'), next: 'wL' },
+      ],
+    },
+    wM: { text: 'The meeting. Aye. Morwen reads like a magistrate. They\'ll write a letter, and Harrowgate will write one back, and in between I\'ll go down for the north ledge myself.', next: 'f2' },
+    wC: { speaker: 'narrator', text: 'He looks at you a long time. Then he puts his climmer\'s knife in your hand, the one with the hooked blade.', next: 'wC2' },
+    wC2: { text: 'Not tonight. Tomorrow. Tonight they\'ll be watching.', next: 'f2' },
+    wL: { text: 'Can\'t I? No. You\'re right. I can\'t. I\'ll tell Jenkin. He\'ll take it better from me.', next: 'f2' },
     f2: {
-      text: 'Harrowgate\'s man can keep his wire. Here. Your share of the season\'s eggs, and what the store owes you.',
+      text: 'Rope\'s done, anyway. Pull on that. That would hold a cow. Here. Your share of the season\'s eggs.',
       effect: (g) => { g.give('gannet_egg', 4); g.addMarks(45); g.setStage(ROPE, 'done'); },
     },
   },
@@ -242,7 +265,7 @@ const nankervis: DialogueTree = {
   start: (g) => {
     const s = at(g, STONE);
     if (!s) return 'c1';
-    if (s === 'wolves') return 'cWait';
+    if (s === 'wolves' || s === 'stone') return 'cWait';
     if (s === 'choice') return 'd1';
     if (s === 'chalk') return 'kWait';
     if (s === 'back') return 'r1';
@@ -261,8 +284,12 @@ const nankervis: DialogueTree = {
       options: [{ text: 'I\'ll clear the wolves.', next: 'c4' }, { text: 'Not now.' }],
     },
     c4: { text: 'Then the gang\'s up there by firstday. One thing at a time.', effect: (g) => g.setStage(STONE, 'wolves') },
-    cWait: { text: (g) => `The tor. ${Math.min(5, killed(g, 'stWolves'))} of five.` },
-    d1: { text: 'Wolves gone. So the gang comes up on firstday with their wedges.', next: 'd2' },
+    cWait: { text: (g) => (at(g, STONE) === 'stone' ? 'Wolves gone? Then go and look at the stone. Look properly, before you come and talk to me.' : `The tor. ${Math.min(5, killed(g, 'stWolves'))} of five.`) },
+    d1: { text: 'You looked. Then you saw the crosses.', next: 'd1b' },
+    d1b: { text: (g) => (g.flag('otCroup') === 'kettle' ? 'I told you once already, about the Trewin girl. It never cured one. Not one, in ninety years.' : 'I\'ll tell you what I\'ve never told a mother. It never cured one. Not one, in ninety years.'), next: 'd1c' },
+    d1c: { text: 'It tells them where they\'re from. Every name round that hole went through it. Every cross is one that didn\'t come back down the tor.', next: 'd1e' },
+    d1e: { text: 'That\'s not medicine. That\'s not nothing, either.', next: 'd1d' },
+    d1d: { text: 'Wolves gone. So the gang comes up on firstday with their wedges.', next: 'd2' },
     d2: {
       text: 'Unless the chalk\'s gone. Then they measure again, and their measure-man is in Ansbury till spring.',
       options: [
@@ -325,7 +352,12 @@ export const OUTER: RegionContent = {
     },
   },
   things: [
+    {
+      id: 'otWinch', x: 275.5, z: -1007.5, label: 'Look at what Harrowgate put up', radius: 2.8, when: (g) => at(g, ROPE) === 'winch',
+      use: (g) => { g.setStage(ROPE, 'skene'); g.toast('An iron post sunk in the turf at the edge, a winch on it, and forty fathom of wire on the drum, with an egg cage on the end. Nailed to the post, a Harrowgate tally: "North ledge. 40 doz. a week to the Ansbury cart. Winchman, 2 marks a week."'); },
+    },
     { id: 'otSluiceGate', x: -861.5, z: 976.5, label: 'Look at the sluice gate', radius: 3.2, when: (g) => at(g, SLUICE) === 'sluice', use: (g) => { g.toast('An eel trap is wedged in the gate\'s runners, so the gate can\'t be lifted. It was put there on purpose.'); g.setStage(SLUICE, 'back'); } },
+    { id: 'otHole', x: 353.5, z: 2994.5, label: 'Look through the holed stone', radius: 2.8, when: (g) => at(g, STONE) === 'stone', use: (g) => { g.setStage(STONE, 'choice'); g.toast('Inside the hole the granite is worn smooth as soap. Round the rim, hundreds of scratched marks: initials, a year, and here and there a small cross. The quarry chalk runs straight across them, a measuring line and a number.'); } },
     { id: 'otChalk', x: 353.5, z: 2994.5, label: 'Rub the quarry chalk off the stone', radius: 2.8, when: (g) => at(g, STONE) === 'chalk', use: (g) => { g.toast('The chalk comes off with wet moss, mark by mark, until there\'s none left to count.'); g.setStage(STONE, 'back'); } },
   ],
   spawns: [
@@ -338,15 +370,20 @@ export const OUTER: RegionContent = {
       id: ROPE, name: 'The Long Rope', region: 'gannet', depth: 'quest',
       notes: (_g, s) => {
         if (s === 'skins') return 'Ewan Skene goes down the Gannet Cliffs on a forty-fathom rope, and its splices are going. Gullmouth riggers bind splices in conger skin. He wants three; the congers are in the sea under the cliffs.';
-        if (s === 'foxes') return 'Ewan has his conger skin. While I was in the sea, five cliff foxes got into Cragsby\'s egg store.';
-        return 'Ewan Skene\'s rope is spliced and bound in conger skin, and the foxes are out of the egg store. Harrowgate\'s man can keep his wire.';
+        if (s === 'winch') return 'Ewan has his conger skin. While I was in the sea, Harrowgate\'s men took a drum of wire out along the north edge. He wants to know what they put up.';
+        if (s === 'skene') return 'Harrowgate has set a winch on the north edge: one paid man and a cage that scrapes a ledge bare, forty dozen a week for the Ansbury cart, and no climmers. Ewan Skene should hear it.';
+        const w = _g.flag('otWire');
+        return w === 'meeting' ? 'Ewan Skene\'s rope is spliced in conger skin. I told him to take Harrowgate\'s winch tally to the village meeting.'
+          : w === 'cut' ? 'Ewan Skene\'s rope is spliced in conger skin. He gave me his climmer\'s knife, for Harrowgate\'s wire. Not tonight. Tomorrow.'
+          : 'Ewan Skene\'s rope is spliced in conger skin. Harrowgate\'s winch stays on the north edge; you can\'t fight a road with a rope.';
       },
       objectives: (g, s) => {
         if (s === 'skins') return [{ text: `Bring Ewan Skene conger skins (${Math.min(3, g.count('conger_skin'))}/3)`, marker: 'skene', done: g.count('conger_skin') >= 3 }];
-        if (s === 'foxes') return [{ text: `Kill the foxes at the egg store (${Math.min(5, killed(g, 'cgFoxes'))}/5)`, done: killed(g, 'cgFoxes') >= 5 }, { text: 'Go back to Ewan Skene', marker: 'skene' }];
+        if (s === 'winch') return [{ text: 'See what Harrowgate\'s men put up on the north edge', marker: 'otWinch' }];
+        if (s === 'skene') return [{ text: 'Tell Ewan Skene about the winch', marker: 'skene' }];
         return [];
       },
-      marks: (g, s): Marks => (!s ? { skene: '!' } : s === 'skins' && g.count('conger_skin') >= 3 ? { skene: '?' } : s === 'foxes' && killed(g, 'cgFoxes') >= 5 ? { skene: '?' } : {}),
+      marks: (g, s): Marks => (!s ? { skene: '!' } : s === 'skins' && g.count('conger_skin') >= 3 ? { skene: '?' } : s === 'skene' ? { skene: '?' } : {}),
       walk: { obtain: { skins: [['conger_skin', 3]] } },
     },
     [SLUICE]: {
@@ -370,10 +407,11 @@ export const OUTER: RegionContent = {
     },
     [STONE]: {
       id: STONE, name: 'The Holed Stone', region: 'tolmen', depth: 'quest',
-      advance: (g, s) => (s === 'wolves' && killed(g, 'stWolves') >= 5 ? 'choice' : null),
+      advance: (g, s) => (s === 'wolves' && killed(g, 'stWolves') >= 5 ? 'stone' : null),
       notes: (g, s) => {
         if (s === 'wolves') return 'Caddy Nankervis passes Scarrow Tor\'s babies through the holed stone. Harrowgate\'s quarry gang have chalked it for setts for Ansbury, but won\'t go up while the wolves den on the tor. Neither will the mothers.';
-        if (s === 'choice') return 'The wolves are gone from the tor. Caddy has something to say about the chalk.';
+        if (s === 'stone') return 'The wolves are gone from the tor. Caddy wants me to look at the stone properly before I talk to her.';
+        if (s === 'choice') return 'Round the hole in the stone: generations of scratched initials, and small crosses, and the quarry chalk straight across them. Caddy has something to say.';
         if (s === 'chalk') return 'If the quarry chalk is gone, the gang has to measure the stone again, and their measure-man is in Ansbury until spring. Caddy says wet moss takes it off.';
         if (s === 'back') return 'The chalk is off the holed stone. Caddy will want to know.';
         return g.flag('stChoice') === 'chalk'
@@ -382,6 +420,7 @@ export const OUTER: RegionContent = {
       },
       objectives: (g, s) => {
         if (s === 'wolves') return [{ text: `Kill the wolves on the tor (${Math.min(5, killed(g, 'stWolves'))}/5)`, done: killed(g, 'stWolves') >= 5 }];
+        if (s === 'stone') return [{ text: 'Look at the holed stone', marker: 'otHole' }];
         if (s === 'choice') return [{ text: 'Talk to Caddy Nankervis', marker: 'nankervis' }];
         if (s === 'chalk') return [{ text: 'Rub the quarry chalk off the holed stone' }];
         if (s === 'back') return [{ text: 'Go back to Caddy Nankervis', marker: 'nankervis' }];

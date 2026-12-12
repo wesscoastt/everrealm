@@ -170,7 +170,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hkBess | Bess | fellBess.ts:73 | quest | B | Prints and blood as clues and a reasonable down/stay choice, but no turn. Two bugs: Wilf's NPC speaks the grandson's 'down' line ("Grandad's down in the town with us"), and 'stay' promises hay-carrying that never happens. |
+| hkBess | Bess | fellBess.ts:73 | quest | rewritten 2026-12-12, to regrade | Prints and blood as clues and a reasonable down/stay choice, but no turn. Two bugs: Wilf's NPC speaks the grandson's 'down' line ("Grandad's down in the town with us"), and 'stay' promises hay-carrying that never happens. |
 
 ### Vikings (`vikings`)
 
@@ -183,7 +183,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | cgHook | The Nameless Hook | cragsbyMore.ts:139 | quest | A | The landsman's knot, Ewan's silence, and the surveyor's plan to blast the stack. Three choices: hook, book, burn. |
-| cgWall | Through the Wall | cragsbyMore.ts:154 | short | C | Kill four boars, mend a wall. |
+| cgWall | Through the Wall | cragsbyMore.ts:154 | short | rewritten 2026-12-12, to regrade | Kill four boars, mend a wall. |
 | cgEggMoney | The Egg Money | gannetEggs.ts:103 | quest | B | Four strong choices, and Morwen's report on Loveday is the right last beat. But Morwen names Petroc at the start ("I'm saying both things"), so finding him confirms rather than turns, and the robbers are a kill-three. |
 | cgRing41 | Ring Forty-One | gannetEggs.ts:116 | quest | B | A real turn (the gannets are drowning in Callis long nets) and a three-way choice. But you only carry a letter between two men, there is nothing to look at, and the choice never shows up again past Noah's reply. |
 | cgRings | Brass Rings | gannetMore.ts:114 | quest | B | Ringing the birds is a good hands-on task with three distinct toasts, and Jenkin's grievance about credit is fair. But there is little turn, and Ring Forty-One never reads which name went on the rings. |
@@ -193,14 +193,14 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hwClamp | The Collier's Night Off | hagwormColliers.ts:118 | quest | B | A night watch (turves, three vents, sleeping in the hut) is a welcome change of activity, and the cake wrapped in the veil is the right ending. But nothing turns and nothing is chosen. |
+| hwClamp | The Collier's Night Off | hagwormColliers.ts:118 | quest | rewritten 2026-12-12, to regrade | A night watch (turves, three vents, sleeping in the hut) is a welcome change of activity, and the cake wrapped in the veil is the right ending. But nothing turns and nothing is chosen. |
 | hwWat | Bound | hagwormColliers.ts:138 | quest | A | Jethro isn't the man Wat thinks ("Four winters, and he never asked me for a blanket"). Run or ask both land: Wat turns up on Gullmouth quay as a ship's boy, and Jethro keeps the letter with his name spelled wrong. |
 | hwShort | Short Count | hagwormMore.ts:231 | quest | A | You count the stacks yourself, the carter admits what he signed, and it opens onto Pryce and No. 1 Drift. All three choices cost something and land (Delia's line reads hgProps, and Sefton cuts the extra oaks). One line needs fixing: "Thirty-six marks a load... Twelve on every load" does not match the four props. |
-| hwSpore | Spore Season | hagwormMore.ts:256 | short | C | Kill six jellies. The good joke (Sefton can hear a cough through canvas but not a tree fall) is in the wrong quest. |
-| hwBrothers | What Sefton Can't Hear | hagwormMore.ts:267 | quest | B | Pell already knowing, and the slate, are a lovely human ending. But it is a two-stop delivery with no choice. |
-| crCart | The Hollin Ford Salt | hagwormSalt.ts:163 | quest | B | Its strength is the choices: six ways to answer, Jem's mid-watch offer, and Ada remembering you at home. But it stays a guard job with three footpads, with no turn, and the robber options are villainy rather than a dilemma. |
+| hwSpore | Spore Season | hagwormMore.ts:256 | short | rewritten 2026-12-12, to regrade | Kill six jellies. The good joke (Sefton can hear a cough through canvas but not a tree fall) is in the wrong quest. |
+| hwBrothers | What Sefton Can't Hear | hagwormMore.ts:267 | quest | rewritten 2026-12-12, to regrade | Pell already knowing, and the slate, are a lovely human ending. But it is a two-stop delivery with no choice. |
+| crCart | The Hollin Ford Salt | hagwormSalt.ts:163 | quest | rewritten 2026-12-12, to regrade | Its strength is the choices: six ways to answer, Jem's mid-watch offer, and Ada remembering you at home. But it stays a guard job with three footpads, with no turn, and the robber options are villainy rather than a dilemma. |
 | hwHen | The Hen Money | hagwormSide.ts:113 | quest | A | It starts from a note found in the oak, has a gentle stake in Ide paying her father's debts, and offers two good answers (pay or put it back). It ends on "Paid. I.M." going into Ruth's tin, which keeps it warm, not grim. |
-| hwFly | Where Fly Went | hagwormSide.ts:127 | quest | B | The trail is read by looking, and Fly coming home on three legs is the right image. But it is find-and-kill with no turn or choice. |
+| hwFly | Where Fly Went | hagwormSide.ts:127 | quest | rewritten 2026-12-12, to regrade | The trail is read by looking, and Fly coming home on three legs is the right image. But it is find-and-kill with no turn or choice. |
 
 ### Problems across regions
 
@@ -273,8 +273,8 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | hdKnock | Three and Three | heldSide.ts:178 | quest | A | The knocking is Edda's Risen brother Col, and the choice to lay him down or "knock back" is between two kinds of love. |
-| hdFold | The Last Fold | heldSide.ts:194 | quest | B | Killing three trolls is padding, nothing turns, and gate or postern cost about the same; only Ursel carrying the cat lands. |
-| hdSledge | The Late Sledge | lateSledge.ts:101 | quest | B | Digging three crates and killing three wights is a template shared with The Late Caravan. Returning or keeping the torc has no visible cost, and Aud Garth is never linked to Lew Garth. |
+| hdFold | The Last Fold | heldSide.ts:194 | quest | rewritten 2026-12-12, to regrade | Killing three trolls is padding, nothing turns, and gate or postern cost about the same; only Ursel carrying the cat lands. |
+| hdSledge | The Late Sledge | lateSledge.ts:101 | quest | rewritten 2026-12-12, to regrade | Digging three crates and killing three wights is a template shared with The Late Caravan. Returning or keeping the torc has no visible cost, and Aud Garth is never linked to Lew Garth. |
 | ngStrap | Ring for the Wall | northgateBell.ts:89 | quest | A | The cut strap, the H.P. whistle and the knot in Edda's roll lead to Hal at his father's peg. All three of old, rung and slip are fair, and the after-lines differ. |
 
 ### Wrath
@@ -407,14 +407,14 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| otRope | The Long Rope | outer.ts:338 | quest | C | Three conger skins, then five foxes "while you were in the sea"; the wire-rope offer that could make a choice is never used. |
-| otEggs | One in Three | outerSide.ts:197 | quest | B | The slip's initials name the thief outright, so nothing is worked out. Bug: the header and notes call him Jenkin Kemp, but the dialogue calls him Wat. |
+| otRope | The Long Rope | outer.ts:338 | quest | rewritten 2026-12-12, to regrade | Three conger skins, then five foxes "while you were in the sea"; the wire-rope offer that could make a choice is never used. |
+| otEggs | One in Three | outerSide.ts:197 | quest | rewritten 2026-12-12, to regrade | The slip's initials name the thief outright, so nothing is worked out. Bug: the header and notes call him Jenkin Kemp, but the dialogue calls him Wat. |
 
 ### Tolmen
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| otStone | The Holed Stone | outer.ts:372 | quest | B | Five wolves and then a choice, with nothing found and no turn; chalk or setts does land (Polgrain's "a season's pay for six men"). |
+| otStone | The Holed Stone | outer.ts:372 | quest | rewritten 2026-12-12, to regrade | Five wolves and then a choice, with nothing found and no turn; chalk or setts does land (Polgrain's "a season's pay for six men"). |
 | otCroup | Croup Winter | outerSide.ts:231 | quest | A | Stone or kettle, and the old keeper concedes: "It never cured one. It told them where they were from." |
 | bellRung | The Passing Bell | passingBell.ts:208 | storyline | A | The roofless chapel, the penny and the "Jenna" slate, waiting until night, the Second's test, and a dog "with a stone tied to it". |
 | bellPrice | What the Bell Costs | passingBell.ts:215 | storyline | A | The ring under the good shirt; law or Bell is the best grey choice in the set, and Morwenna's after-line differs. |
@@ -527,8 +527,8 @@ The same few things come up again and again:
 | gwNotch2 | The Torn Ear | src/data/content/greenwake/ashcroft.ts:191 | storyline | rewritten 2026-12-10, to regrade | Kill one wolf and hand in the fang; the door-or-keep choice changes only Ruth's idle line. |
 | gwDuchess | Duchess | src/data/content/greenwake/ashcroft.ts:205 | quest | A | Works: the lost hen turns out to be Dilly hiding her from the pot. Telling the truth saves the hen but costs Dilly a chore, and lying saves Dilly but costs the hen. It ends on Dilly: "You said you'd find her and you did, and then she went in the pot." |
 | gwStrays | Thirty Sheep | src/data/content/greenwake/ashcroft.ts:225 | short | rewritten 2026-12-10, to regrade | The thirty-first ewe (Ruth's, which Elspeth will walk back "slowly, so she sees") is a good small turn, but it is fetch-three with no choice. |
-| gwMoot1 | The Third Item | src/data/content/greenwake/moot.ts:136 | storyline | B | Reading the lease yourself is good, but on its own the part is a relay to Hesk and back; it is setup for Matter of Urgency. |
-| gwMoot2 | Matter of Urgency | src/data/content/greenwake/moot.ts:152 | storyline | B | Strong turn and finding-out (Maud's straightened peg, Pell's "like sugar", the orange-stained piles), but the decision waits for the next part. |
+| gwMoot1 | The Third Item | src/data/content/greenwake/moot.ts:136 | storyline | rewritten 2026-12-12, to regrade | Reading the lease yourself is good, but on its own the part is a relay to Hesk and back; it is setup for Matter of Urgency. |
+| gwMoot2 | Matter of Urgency | src/data/content/greenwake/moot.ts:152 | storyline | rewritten 2026-12-12, to regrade | Strong turn and finding-out (Maud's straightened peg, Pell's "like sugar", the orange-stained piles), but the decision waits for the next part. |
 | gwMoot3 | The Moot | src/data/content/greenwake/moot.ts:170 | storyline | A | Works: a three-way vote between people who are each right. The 'ponds' option is earned through Hesk's letters, and `mootChoice` changes the Hollin Ford notice board, Hesk, Pell and Ivy. |
 | gwFord | The Ford Post | src/data/content/greenwake/moot.ts:190 | short | rewritten 2026-12-10, to regrade | A fine ten-minute beat ("Forty-one years I've believed them"), but there is no choice and nothing later remembers it. |
 | gwSupper | Fourthday Supper | src/data/content/greenwake/vale.ts:212 | short | rewritten 2026-12-10, to regrade | Cook three trout and hand them in; Agnes has no stake beyond a missing cook. |
@@ -703,7 +703,7 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| hdRounds | The Winter Rounds | src/data/content/winterRounds.ts:82 | quest | B | The garrison-or-Callis choice is one of the best in Morrow (her mother's price against Tam staying off the mines), but the trolls and the count are told up front and nothing turns. |
+| hdRounds | The Winter Rounds | src/data/content/winterRounds.ts:82 | quest | rewritten 2026-12-12, to regrade | The garrison-or-Callis choice is one of the best in Morrow (her mother's price against Tam staying off the mines), but the trolls and the count are told up front and nothing turns. |
 
 ### amberwold
 

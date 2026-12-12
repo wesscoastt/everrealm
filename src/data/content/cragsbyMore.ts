@@ -20,6 +20,10 @@ import type { RegionContent } from './types';
 // cgWall, THROUGH THE WALL (Tib Corran, the Kittiwake): crag boars are getting into the headland fold west of
 // the village and the ewes are lambing. Find where they're coming through, drive them off, and mend the gap.
 // 'gap' -> 'boars' -> 'mend' -> 'tib' -> done.
+// Rewritten 2026-12-12 (side quest bar): the boars didn't make the gap. The stones were lifted out and stacked by
+// someone who knew how, and under the boar tracks are small bare feet and two lambs' hooves going toward the
+// cottages. Tib knows whose feet: Tegen Tonkin, Petroc's little sister. Tell him, and say let her keep them or
+// fetch them back; or tell him it was boars (cgLambs = 'gift' | 'back' | 'boars').
 
 const HOOK = 'cgHook', WALL = 'cgWall';
 /** Cragsby's square is at (250, -1000); the cliff edge runs north-south east of it (Ewan Skene stands at 262.5, -994.5, facing it). */
@@ -124,14 +128,33 @@ const tibNodes: Record<string, DNode> = {
     text: (g) => (at(g, WALL) === 'gap' ? 'West of the houses. Walk the wall till you find where it\'s down.' : at(g, WALL) === 'boars' ? 'They\'ll come at you. Boars are like that up here. The wind makes them short-tempered.' : 'Stones are where they fell. Stack them back.'),
   },
   twBack: {
-    text: 'Gap mended and the boars seen off? Then that\'s a fold again and not a larder.',
-    next: 'twBack2',
+    text: 'Gap mended and the boars seen off? Then that\'s a fold again and not a larder. Boars took my two lambs, then.',
+    options: [
+      { text: 'No. Somebody lifted the stones out and stacked them. Small bare feet went out with your lambs.', next: 'twT1' },
+      { text: 'Boars. That\'s all it was.', moral: { id: 'cgLambs:boars', tr: { deception: 1, compassion: 1 } }, effect: (g) => g.setFlag('cgLambs', 'boars'), next: 'twB' },
+    ],
   },
+  twT1: { text: 'Stacked. Waller\'s stack, big ones low? Then whoever it was watched me do it. Small bare feet, this time of year.', next: 'twT2' },
+  twT2: { text: 'There\'s one child in Cragsby goes barefoot in spring, because her shoes went to her brother. Tegen Tonkin. She\'s ten.', next: 'twT3' },
+  twT3: {
+    text: 'Loveday\'s had a hard winter. I didn\'t know it was that hard. Do I go up and fetch my lambs back?',
+    options: [
+      { text: 'Let her keep them. Send a ewe after them, even.', moral: { id: 'cgLambs:gift', tr: { generosity: 2, compassion: 1 }, npc: { corran: 5 } }, effect: (g) => g.setFlag('cgLambs', 'gift'), next: 'twG' },
+      { text: 'Fetch them back. Gently. She broke your wall and let the boars in.', moral: { id: 'cgLambs:back', tr: { honesty: 1 } }, effect: (g) => g.setFlag('cgLambs', 'back'), next: 'twK' },
+    ],
+  },
+  twG: { text: 'A ewe. Aye. Old Speckle\'s past lambing and she\'ll still give milk. Loveday can pay me in eggs, when there are eggs. Don\'t tell her I said it was kind.', next: 'twBack2' },
+  twK: { text: 'Gently. I\'ll go myself, and I\'ll bring a loaf, and I\'ll show the girl how to put a wall back. She stacks better than I do.', next: 'twBack2' },
+  twB: { text: 'Boars. Clever boars, that stack stones. Hm. Well, you were there and I wasn\'t.', next: 'twBack2' },
   twBack2: {
     text: 'Here. And eat here tonight. No charge. Mutton, before you ask. Not one of those, before you ask that either.',
     options: [{ text: 'Thanks, Tib.', effect: (g) => { g.addMarks(60); g.setStage(WALL, 'done'); } }],
   },
-  twAfter: { text: 'Fold\'s held. Four lambs since. The ewes look at me like it was my idea.' },
+  twAfter: {
+    text: (g) => (g.flag('cgLambs') === 'gift' ? 'Fold\'s held. Tegen Tonkin comes down every morning to milk Speckle and look at my lambs. She tells me which ones are mine.'
+      : g.flag('cgLambs') === 'back' ? 'Fold\'s held. Tegen mended the north wall with me on Tuesday. Better than I would have. She asked for wages. I paid her in eggs.'
+      : 'Fold\'s held. Funny thing: somebody\'s been leaving a crab on my step, mornings. Every morning since the wall.'),
+  },
 };
 
 const quests: Record<string, QuestDef> = {
@@ -155,7 +178,10 @@ const quests: Record<string, QuestDef> = {
     notes: (_g, s) => (s === 'gap' ? 'Crag boars are getting into Cragsby\'s headland fold, inland west of the houses, and the ewes are lambing. Tib Corran wants the gap found.'
       : s === 'boars' ? 'The wall\'s down on the fold\'s west side, and the boars are out on the heath beyond it.'
       : s === 'mend' ? 'The boars are seen off. The gap wants stopping up.'
-      : s === 'tib' ? 'The fold\'s a fold again. Tib Corran will want to know.' : 'Tib Corran\'s fold has held. Four lambs since.'),
+      : s === 'tib' ? 'The fold\'s a fold again. The gap wasn\'t made by boars: the stones were lifted out and stacked, and small bare feet went out with two lambs, toward the cottages. Tib Corran will want to know.'
+      : _g.flag('cgLambs') === 'gift' ? 'The lambs were taken by Tegen Tonkin, ten, Petroc\'s little sister. Tib let her keep them, and sent his old ewe Speckle after them.'
+      : _g.flag('cgLambs') === 'back' ? 'The lambs were taken by Tegen Tonkin, ten, Petroc\'s little sister. Tib fetched them back himself, with a loaf, and taught her to wall.'
+      : 'I told Tib Corran it was boars. Somebody leaves a crab on his step every morning now.'),
     objectives: (g, s) => (s === 'gap' ? [{ text: 'Find where the boars get into the fold', marker: 'cgGap' }]
       : s === 'boars' ? [{ text: `Drive off the crag boars (${Math.min(4, killed(g, 'cgBoars'))}/4)`, done: killed(g, 'cgBoars') >= 4 }]
       : s === 'mend' ? [{ text: 'Stack the fallen stones back in the gap', marker: 'cgGap' }]
@@ -182,8 +208,8 @@ export const CRAGSBY_MORE_CONTENT: RegionContent = {
       id: 'cgGap', x: GAP[0], z: GAP[1], label: 'Look at the fold wall', radius: 2.8,
       when: (g: GameApi) => at(g, WALL) === 'gap' || at(g, WALL) === 'mend',
       use: (g: GameApi) => {
-        if (at(g, WALL) === 'gap') { g.setStage(WALL, 'boars'); g.toast('The wall is down for three yards, the stones pushed outward, and the turf beyond it is ploughed up by snouts. Grunting, out on the heath.'); }
-        else { g.setStage(WALL, 'tib'); g.toast('You stack the stones back the way they came off, big ones low, and wedge the gaps with the small. It isn\'t pretty. It\'ll hold a boar.'); }
+        if (at(g, WALL) === 'gap') { g.setStage(WALL, 'boars'); g.toast('The wall is down for three yards. Not pushed: lifted. The stones are stacked neat on the heath side, big ones low, the way a waller stacks them. The boars found the way in after. Grunting, out on the heath.'); }
+        else { g.setStage(WALL, 'tib'); g.toast('You stack the stones back, big ones low. In the mud of the gateway, under the boar tracks: small bare footprints, and two lambs\' hooves beside them, going east toward the cottages.'); }
       },
     },
   ],

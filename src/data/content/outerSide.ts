@@ -12,6 +12,8 @@ import type { RegionContent } from './types';
 // Morwen eleven marks on the slate, and nobody has hired a climmer since the road came. 'store' -> 'wat'
 // -> 'loveday' -> done. Choice otEggs = 'village' (the village takes his rope-share) | 'store' (he pays
 // the egg store from the egg money, and stops) | 'paid' (you clear his slate yourself).
+// 2026-12-12: what put Jenkin out of work is Harrowgate's winch on the north edge (The Long Rope, otWire), and he
+// says so; with the winch still there, he asks you to tell the meeting that too.
 //
 // otReed, BRITTLE REED (Tilly Brewer, reed cutter, Holme Staithe): Harrowgate's drain has taken a yard
 // off the mere and the reed beds are drying from the roots up. Ambrose Tilney, the reeve, wants proof
@@ -65,7 +67,10 @@ const watNodes: Record<string, DNode> = {
     options: [{ text: 'Why strip the ledge?', next: 'wk2' }],
   },
   wk2: {
-    text: 'I owe Morwen eleven marks on the slate, and nobody\'s hired a climmer since the road came. The Ansbury man pays a mark a dozen.',
+    text: (g) => (g.flag('otWire') === 'cut' ? 'I owe Morwen eleven marks on the slate. Somebody cut Harrowgate\'s winch wire, and I thought, there\'s work again. There wasn\'t. They\'re bringing another drum.'
+      : g.flag('otWire') === 'meeting' ? 'I owe Morwen eleven marks on the slate. The meeting wrote to Harrowgate about the winch. Letters don\'t pay a slate. The Ansbury man does.'
+      : g.flag('otWire') === 'left' ? 'I owe Morwen eleven marks on the slate, and there\'s a winch on the north edge does my work for two marks a week. The Ansbury man pays a mark a dozen.'
+      : 'I owe Morwen eleven marks on the slate, and nobody\'s hired a climmer since the road came. The Ansbury man pays a mark a dozen.'),
     options: [{ text: 'The village will want to know.', next: 'wk3' }],
   },
   wk3: {

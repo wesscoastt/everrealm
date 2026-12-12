@@ -8,6 +8,10 @@ import type { RegionContent } from '../types';
 // from Ansbury quoted 120 marks, the village had 31, and Harrowgate offered 40 a quarter. The
 // orange staining in the piles' cracks is the Pit's own runoff eating the mortar.
 // Outcome flag: mootChoice = 'keep' | 'end' | 'ponds'.
+// 2026-12-12 (side quest bar): each part now ends on a choice the next one reads. The Third Item: pin the lease on
+// the notice board for the village to read, or ask Maud first (mootNotice = 'pinned' | 'asked'); Maud meets you
+// knowing which. Matter of Urgency: Maud stands up at the moot and says it herself, or you say it for her
+// (mootMaud = 'speaks' | 'you'); the moot plays it that way.
 
 const M1 = 'gwMoot1', M2 = 'gwMoot2', M3 = 'gwMoot3', FORD = 'gwFord';
 const moot = (g: GameApi) => g.flag('mootChoice') as 'keep' | 'end' | 'ponds' | undefined;
@@ -49,6 +53,15 @@ const ivy: DialogueTree = {
     m1b: { speaker: 'narrator', text: 'You tell her: ten years, forty marks a quarter to the reeve, and under "consent of the moot", Not convened. Matter of urgency.', next: 'm1c' },
     m1c: { text: 'Matter of urgency. Maud has never been urgent in her life. She once took a week to agree it was raining.', next: 'm1d' },
     m1d: {
+      text: 'Now. Do I pin that page to the notice board as the third item, today? Or do you ask Maud first?',
+      options: [
+        { text: 'Pin it up. It\'s the village\'s lease.', moral: { id: 'mootNotice:pinned', tr: { honesty: 1, courage: 1 }, npc: { ivy: 5, maud: -5 } }, effect: (g) => g.setFlag('mootNotice', 'pinned'), next: 'm1P' },
+        { text: 'Let me ask her first. Then pin it.', moral: { id: 'mootNotice:asked', tr: { compassion: 1 }, npc: { maud: 5 } }, effect: (g) => g.setFlag('mootNotice', 'asked'), next: 'm1A' },
+      ],
+    },
+    m1P: { speaker: 'narrator', text: 'Ivy pins it under the bell notice with four tacks. Two people stop to read it before she\'s put the hammer down.', next: 'm1e' },
+    m1A: { text: 'First. Then I pin it. You\'re kinder than me. I\'ve had eighty-three years to stop being kind and I took them all.', next: 'm1e' },
+    m1e: {
       text: 'Ask her what the urgency was. She won\'t tell me. She might tell somebody who isn\'t a vote.',
       effect: (g) => { g.addMarks(5); g.setStage(M1, 'done'); },
     },
@@ -61,7 +74,13 @@ const ivy: DialogueTree = {
     },
     mo2: { speaker: 'narrator', text: 'Ivy rings her handbell. The village takes twenty minutes to gather under the Oak, most of it Joss Wether looking for his other boot.', next: 'mo3' },
     mo3: { text: 'The moot sits. Third item: the Pit lease. Maud?', next: 'mo4' },
-    mo4: { speaker: 'narrator', text: 'Maud says it in short sentences: the piles, the mason, a hundred and twenty marks, thirty-one in the box, forty a quarter from Harrowgate. Nobody interrupts. A first.', next: 'mo5' },
+    mo4: {
+      speaker: 'narrator',
+      text: (g) => (g.flag('mootMaud') === 'you'
+        ? 'You say it for her: the piles, the mason, a hundred and twenty marks, thirty-one in the box, forty a quarter from Harrowgate. Maud stands beside you and nods at every number, as if she\'s checking your sums.'
+        : 'Maud stands and says it in short sentences: the piles, the mason, a hundred and twenty marks, thirty-one in the box, forty a quarter from Harrowgate. Nobody interrupts. A first.'),
+      next: 'mo5',
+    },
     mo5: {
       speaker: 'narrator',
       text: (g) => {
@@ -170,7 +189,7 @@ export const GW_MOOT: RegionContent = {
         if (s === 'hesk') return 'Ivy Marsh, the oldest woman in Hollin Ford, wants a third item on the moot notice: the Pit lease, which Maud signed without calling a moot. Hesk Dunmore at Sallow Pit will have the company\'s copy.';
         if (s === 'lease') return 'Hesk says the lease is on the crates by the Pit\'s tally shed, and nobody has ever asked to read it.';
         if (s === 'ivy') return 'The lease: ten years, forty marks a quarter to the reeve. "Consent of the moot: not convened. Matter of urgency." Ivy should hear it.';
-        return 'Ivy wants to know what Maud\'s "matter of urgency" was. Maud won\'t tell Ivy. She might tell me.';
+        return (_g.flag('mootNotice') === 'pinned' ? 'Ivy pinned the lease on the notice board as the third item. ' : _g.flag('mootNotice') === 'asked' ? 'I asked Ivy to let me speak to Maud before the lease goes on the notice board. ' : '') + 'Ivy wants to know what Maud\'s "matter of urgency" was. Maud won\'t tell Ivy. She might tell me.';
       },
       objectives: (_g, s) => {
         if (s === 'hesk') return [{ text: 'Ask Hesk Dunmore at Sallow Pit about the lease', marker: 'hesk' }];
@@ -187,7 +206,8 @@ export const GW_MOOT: RegionContent = {
         if (s === 'pell') return 'Maud says the lease was signed properly, and if I want to know about urgency I should ask Pell Garrow what\'s under the bridge.';
         if (s === 'piles') return 'Pell: the middle piles of the bridge are failing, the mortar washing out "like sugar". He told Maud at Candlemas. He says to look from the bank below the dock.';
         if (s === 'maud2') return 'The two middle piles are scoured hollow, one cracked through, and the stone round the crack is stained orange: penny water from the Pit.';
-        return 'The Ansbury mason quoted 120 marks for the piles. The village had 31. Harrowgate offered 40 a quarter for the Pit. Maud didn\'t call a moot because she thought it would argue until the bridge fell in. Ivy can call one now.';
+        return 'The Ansbury mason quoted 120 marks for the piles. The village had 31. Harrowgate offered 40 a quarter for the Pit. Maud didn\'t call a moot because she thought it would argue until the bridge fell in. Ivy can call one now.'
+          + (_g.flag('mootMaud') === 'you' ? ' I\'ll say it under the Oak for Maud; she\'ll stand beside me.' : ' Maud will stand up under the Oak and say it herself.');
       },
       objectives: (_g, s) => {
         if (s === 'maud') return [{ text: 'Ask Maud Ashby about the "matter of urgency"', marker: 'maud' }];
@@ -252,7 +272,11 @@ export const GW_MOOT: RegionContent = {
 
     // Maud: the urgency
     hook(D, 'maud', (g) => (at(g, M2) === 'maud' ? 'gwU1' : at(g, M2) === 'maud2' ? 'gwU5' : undefined), {
-      gwU1: { text: 'You\'ve been talking to Ivy Marsh.', options: [{ text: 'What was the matter of urgency?', next: 'gwU2' }] },
+      gwU1: {
+        text: (g) => (g.flag('mootNotice') === 'pinned' ? 'You\'ve been talking to Ivy Marsh. And pinning things. Half the village has read my lease on their way past the bell.'
+          : g.flag('mootNotice') === 'asked' ? 'Ivy sent you to ask me before she pinned it? That\'s not like Ivy. I expect it\'s like you.' : 'You\'ve been talking to Ivy Marsh.'),
+        options: [{ text: 'What was the matter of urgency?', next: 'gwU2' }],
+      },
       gwU2: { text: 'The lease was signed properly. I\'m the reeve. Reeves sign things.', next: 'gwU3' },
       gwU3: { speaker: 'narrator', text: 'She straightens a peg in the bell frame. It was straight.', next: 'gwU4' },
       gwU4: {
@@ -265,9 +289,15 @@ export const GW_MOOT: RegionContent = {
       gwU8: { text: 'Because the moot would have argued until the bridge fell in, and then argued about whose fault it was.', next: 'gwU9' },
       gwU9: { speaker: 'narrator', text: 'She says it quietly and very politely, which is how Maud says the things she\'s angriest about.', next: 'gwU10' },
       gwU10: {
-        text: 'Tell Ivy, if you like. She\'ll call a moot. She\'s been waiting forty years to call one.',
-        effect: (g) => { g.addMarks(10); g.setStage(M2, 'done'); },
+        text: 'Tell Ivy. She\'ll call a moot. She\'s been waiting forty years to call one. And somebody will have to stand up under the Oak and say all this.',
+        options: [
+          { text: 'You say it, Maud. You signed it. It\'s yours to say.', moral: { id: 'mootMaud:speaks', tr: { honesty: 1 }, npc: { maud: 5 } }, effect: (g) => g.setFlag('mootMaud', 'speaks'), next: 'gwU11' },
+          { text: 'I\'ll say it. They\'ll hear the numbers better from someone without the chain on.', moral: { id: 'mootMaud:you', tr: { compassion: 1, courage: 1 }, npc: { maud: 10 } }, effect: (g) => g.setFlag('mootMaud', 'you'), next: 'gwU12' },
+        ],
       },
+      gwU11: { text: 'Mine. Yes. I\'ll stand up. I\'ll keep my hands still. You\'ll have to tell me afterwards whether I did.', effect: (g) => { g.addMarks(10); g.setStage(M2, 'done'); } },
+      gwU12: { speaker: 'narrator', text: 'She looks at you for a long moment, then unhooks the chain and turns it over in her hands, and hooks it back on.', next: 'gwU13' },
+      gwU13: { text: 'Thank you. I\'ll stand next to you. I\'ll nod at the numbers.', effect: (g) => { g.addMarks(10); g.setStage(M2, 'done'); } },
     });
 
     // Pell: what's under the bridge, and the water afterwards

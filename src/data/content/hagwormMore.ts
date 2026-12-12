@@ -26,6 +26,11 @@ import type { RegionContent } from './types';
 // Hollin Ford told that he's going deaf, by someone who isn't him. Pell already knows. He chalks a slate for
 // Sefton to read, since shouting never worked: COME HOME FOR LAMMAS. I'LL DO THE TALKING. 'pell' ->
 // 'sefton' -> done.
+// Rewritten 2026-12-12 (side quest bar; the audit's fold of Spore Season into the brothers): Kit's cough is how you
+// work it out. Sefton can't hear a tree fall, so he can't have heard Kit cough: he moved Kit out of the tent so Kit
+// wouldn't find out. And he works the felling line, where Ide calls the falls. Kit asks: tell Ide, or leave it to
+// Sefton (hwKitTold = 'ide' | 'sefton'). Sefton's errand reads it, and at the end you can tell him Pell knew since
+// spring, or let the slate do it (hwPellKnew = 'told' | 'slate').
 
 const SHORT = 'hwShort', SPORE = 'hwSpore', BROS = 'hwBrothers';
 /** Fellers' Camp (world/sites.ts fellersExtras): the two prop stacks, the company cart, the felling clearing to the west. */
@@ -170,10 +175,19 @@ const kitNodes: Record<string, DNode> = {
   },
   spBack3: { speaker: 'narrator', text: 'He waits to see if you\'ll say it. You don\'t have to.', next: 'spBack4' },
   spBack4: {
-    text: 'I know. He can\'t hear a tree fall. He can hear me cough through canvas, apparently. Here. It\'s Odo\'s, but he owes me.',
-    options: [{ text: 'Sleep well, Kit.', effect: (g) => { g.addMarks(55); g.give('mulled_cider', 1); g.setStage(SPORE, 'done'); } }],
+    text: 'I know. He can\'t hear a tree fall. So he never heard me cough. He moved me out so I wouldn\'t find out he can\'t hear.',
+    next: 'spBack5',
   },
-  spAfter: { text: 'Slept a whole night by the fire. Sefton says I snore.' },
+  spBack5: {
+    text: 'And he\'s on the felling line every day, where Ide calls the falls. One day he won\'t hear her. Do I tell Ide?',
+    options: [
+      { text: 'Tell her. Before a tree tells him.', moral: { id: 'hwKitTold:ide', tr: { honesty: 1, compassion: 1 }, npc: { kit: 5, sefton: -5 } }, effect: (g) => g.setFlag('hwKitTold', 'ide'), next: 'spIde' },
+      { text: 'It\'s his to tell. Give him the chance.', moral: { id: 'hwKitTold:sefton', tr: { loyalty: 1 }, npc: { kit: 5 } }, effect: (g) => g.setFlag('hwKitTold', 'sefton'), next: 'spSef' },
+    ],
+  },
+  spIde: { text: 'Tonight, then. He\'ll know it was me. He\'ll not speak to me for a week. Here. It\'s Odo\'s, but he owes me.', options: [{ text: 'Sleep well, Kit.', effect: (g) => { g.addMarks(55); g.give('mulled_cider', 1); g.setStage(SPORE, 'done'); } }] },
+  spSef: { text: 'A week. I\'ll give him a week, and I\'ll stand next to him on the line and shout. Here. It\'s Odo\'s, but he owes me.', options: [{ text: 'Sleep well, Kit.', effect: (g) => { g.addMarks(55); g.give('mulled_cider', 1); g.setStage(SPORE, 'done'); } }] },
+  spAfter: { text: (g) => (g.flag('hwKitTold') === 'ide' ? 'Ide moved Sefton to the saw pit. He hasn\'t spoken to me since. I sleep by the fire anyway. He says I snore.' : 'Slept a whole night by the fire. I stand by Sefton on the line and shout the falls. He says I snore.') },
 };
 
 // ---------------------------------------------------------------- What Sefton Can't Hear
@@ -183,7 +197,9 @@ const seftonNodes: Record<string, DNode> = {
     options: [{ text: 'Often enough.', next: 'br2' }],
   },
   br2: {
-    text: 'Then tell my brother Pell something for me. I\'m going deaf. There. Tell him that.',
+    text: (g) => (g.flag('hwKitTold') === 'ide'
+      ? 'Then tell my brother Pell something for me. I\'m going deaf. Ide\'s moved me off the line to the saw pit, so the whole camp knows. He might as well.'
+      : 'Then tell my brother Pell something for me. I\'m going deaf. There. Tell him that.'),
     next: 'br3',
   },
   br3: { speaker: 'narrator', text: 'He goes back to the whetstone, harder than before.', next: 'br4' },
@@ -194,15 +210,19 @@ const seftonNodes: Record<string, DNode> = {
   brWait: { text: 'Pell. Hollin Ford. You can\'t miss him. He\'s the one talking.' },
   brBack: {
     text: 'Well? What did he say?',
-    options: [{ text: 'He sent you this.', next: 'brBack2' }],
+    options: [
+      { text: 'He already knew. Since spring. He let it go, he said.', moral: { id: 'hwPellKnew:told', tr: { honesty: 1 } }, effect: (g) => g.setFlag('hwPellKnew', 'told'), next: 'brKnew' },
+      { text: '(Give him the slate.) He sent you this.', moral: { id: 'hwPellKnew:slate', tr: { compassion: 1 } }, effect: (g) => g.setFlag('hwPellKnew', 'slate'), next: 'brBack2' },
+    ],
   },
+  brKnew: { text: 'Since spring. And never said. That\'s Pell. That\'s me as well, I suppose. What\'s that you\'re holding?', next: 'brBack2' },
   brBack2: { speaker: 'narrator', text: 'Sefton takes the slate and holds it at arm\'s length, then nearer, then at arm\'s length again.', next: 'brBack3' },
   brBack3: { speaker: 'narrator', text: 'He reads it twice. Then he laughs, once, the way a man laughs when he\'s been holding his breath.', next: 'brBack4' },
   brBack4: {
     text: '"I\'ll do the talking." He always does. Lammas, then. Tell Ide I want the day. No. I\'ll tell her. Loud.',
     options: [{ text: 'Give him my regards.', effect: (g) => { g.take('pell_slate'); g.addMarks(70); g.setStage(BROS, 'done'); } }],
   },
-  brAfter: { text: 'Lammas. Pell\'s doing the talking. I\'m bringing a slate.' },
+  brAfter: { text: (g) => (g.flag('hwPellKnew') === 'told' ? 'Lammas. Pell\'s doing the talking. I\'m bringing a slate, and I\'ve a few things to write on it about "since spring".' : 'Lammas. Pell\'s doing the talking. I\'m bringing a slate.') },
 };
 
 const pellNodes: Record<string, DNode> = {
@@ -256,7 +276,8 @@ const quests: Record<string, QuestDef> = {
     id: SPORE, name: 'Spore Season', region: 'brambledeep', depth: 'short',
     notes: (_g, s) => (s === 'jellies' ? 'Spore jellies have come up in the felling clearing west of Fellers\' Camp. A log with spore on it goes soft, and Harrowgate refuses it. Kit Ashcroft wants them burst before they seed.'
       : s === 'kit' ? 'The clearing\'s clean. Kit will want to know.'
-      : 'Kit is sleeping in the camp again. Sefton says he snores.'),
+      : _g.flag('hwKitTold') === 'ide' ? 'Sefton can\'t hear a tree fall, so he never heard Kit cough: he moved Kit out so Kit wouldn\'t find out. Kit is telling Ide, who calls the falls.'
+      : 'Sefton can\'t hear a tree fall, so he never heard Kit cough: he moved Kit out so Kit wouldn\'t find out. Kit will give him a week to tell Ide himself.'),
     objectives: (g, s) => (s === 'jellies' ? [{ text: `Burst the spore jellies in the felling clearing (${Math.min(6, killed(g, 'hwSpore'))}/6)`, done: killed(g, 'hwSpore') >= 6 }]
       : s === 'kit' ? [{ text: 'Tell Kit Ashcroft the clearing\'s clean', marker: 'kit' }] : []),
     advance: (g, s) => (s === 'jellies' && killed(g, 'hwSpore') >= 6 ? 'kit' : null),
@@ -267,7 +288,7 @@ const quests: Record<string, QuestDef> = {
     id: BROS, name: 'What Sefton Can\'t Hear', region: 'brambledeep', depth: 'quest',
     notes: (_g, s) => (s === 'pell' ? 'Sefton Garrow wants his brother Pell, the fisherman at Hollin Ford, told that he\'s going deaf. By someone who isn\'t him.'
       : s === 'sefton' ? 'Pell already knew. He chalked a slate for Sefton and told me not to read it. I read it. COME HOME FOR LAMMAS. I\'LL DO THE TALKING.'
-      : 'Sefton is going home for Lammas. Pell is doing the talking. Sefton is bringing a slate.'),
+      : _g.flag('hwPellKnew') === 'told' ? 'Sefton is going home for Lammas. I told him Pell knew since spring; he has things to write on his slate about that.' : 'Sefton is going home for Lammas. Pell is doing the talking. Sefton is bringing a slate.'),
     objectives: (_g, s) => (s === 'pell' ? [{ text: 'Tell Pell Garrow at Hollin Ford', marker: 'pell' }]
       : s === 'sefton' ? [{ text: 'Take Pell\'s slate to Sefton at Fellers\' Camp', marker: 'sefton' }] : []),
     marks: (g, s): Marks => (!s && ct(g) === 'done' && g.flag('timberChoice') !== 'send' ? { sefton: '!' } : s === 'pell' ? { pell: '?' } : s === 'sefton' ? { sefton: '?' } : {}),
