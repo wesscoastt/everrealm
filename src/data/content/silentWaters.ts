@@ -21,6 +21,11 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // bar that night, because she was on it. Press Hugh, who admits the clearance came to him already written, or leave him
 // be. Grace: "Then she never sailed from my harbour. So where is she?" swIntent = 'pressed' | 'spared'.
 // Chapter 3, False Lights, starts with Captain Morvah.
+//
+// Revised 2026-12-12 (side quest bar): no crab clearing on the Long Sands (the gear is simply there; the knife cuts
+// run from outside the gunwale in, so a boat lay alongside). Grace ends Late Cargo with Lewis's claim money on her desk:
+// give it to the three crews' families or keep it as proof (swIntentPurse = 'families' | 'kept'), read in chapter 7.
+// Tegen's homecoming (silentWaters2.ts) reads swGrace, and Hugh's confession in chapter 7 reads swIntent.
 
 const GRACE_Q = 'swGrace', INTENT = 'swIntent';
 const GEAR = { x: -2632.5, z: 2150.5 };
@@ -71,7 +76,14 @@ const graceNodes: Record<string, DNode> = {
     next: 'ib2',
   },
   ib2: {
-    text: 'I\'m not going to the Board with this. Half the Board is Lewis Tregarthen\'s friends and the other half owe him money. Go to Captain Morvah at Awschitz. She hates the Board more than I do. Here, for your trouble, and keep those papers safe.',
+    text: 'Lewis paid me the claim this morning, in full. It\'s in a bag on my desk and I can\'t look at it. Three crews\' wives are buying on tick.',
+    options: [
+      { text: 'Then give it to the families. Lewis\'s money can do one decent thing.', moral: { id: 'swIntent:families', tr: { generosity: 2, compassion: 1 }, npc: { vh_grace: 10 } }, effect: (g) => g.setFlag('swIntentPurse', 'families'), next: 'ib3' },
+      { text: 'Keep it, sealed. It\'s proof he paid you off.', moral: { id: 'swIntent:kept', tr: { honesty: 1 }, npc: { vh_grace: 5 } }, effect: (g) => g.setFlag('swIntentPurse', 'kept'), next: 'ib3' },
+    ],
+  },
+  ib3: {
+    text: 'Not the Board. Half of it is Lewis\'s friends and the rest owe him money. Go to Captain Morvah at Awschitz. She hates the Board more than I do.',
     options: [{ text: 'I\'ll go to Awschitz.', effect: (g) => { g.addMarks(90); g.setStage(INTENT, 'done'); } }],
   },
 };
@@ -111,14 +123,11 @@ const quests: Record<string, QuestDef> = {
       return g.flag(GRACE_Q) === 'truth' ? 'I told Tegen that somebody took her brother.' : 'I told Tegen I\'m still looking.';
     },
     objectives: (g, s) => (s === 'kerra' ? [{ text: 'Ask Kerra Nance at the pier end', marker: 'vh_kerra' }]
-      : s === 'sands' ? [
-        { text: `Clear the crabs (${Math.min(CRABS.length, killed(g, 'swCrabs'))}/${CRABS.length})`, done: killed(g, 'swCrabs') >= CRABS.length },
-        { text: 'Search the Long Sands', marker: 'swGear', done: !!g.flag('swGear') },
-      ]
+      : s === 'sands' ? [{ text: 'Search the Long Sands', marker: 'swGear', done: !!g.flag('swGear') }]
       : s === 'tegen' ? [{ text: 'Go back to Tegen Hocking at the fish stalls', marker: 'ver_fish_tegen' }] : []),
     advance: (g, s) => (s === 'sands' && g.flag('swGear') ? 'tegen' : null),
     marks: (_g, s): Marks => (!s ? { ver_fish_tegen: '!' } : s === 'kerra' ? { vh_kerra: '?' } : s === 'tegen' ? { ver_fish_tegen: '?' } : {}),
-    walk: { cast: ['ver_fish_tegen', 'vh_kerra'], kill: { sands: [['crab', 2]] } },
+    walk: { cast: ['ver_fish_tegen', 'vh_kerra'] },
   },
   [INTENT]: {
     id: INTENT, name: 'The Silent Waters: Late Cargo', region: 'verandah', depth: 'storyline',
@@ -137,18 +146,15 @@ const quests: Record<string, QuestDef> = {
   },
 };
 
-const spawns: QuestSpawn[] = [
-  { tag: 'swCrabs', type: 'crab', at: CRABS, when: (g) => at(g, GRACE_Q) === 'sands' },
-];
+const spawns: QuestSpawn[] = [];
 
 const things: WorldThing[] = [
   {
     id: 'swGear', x: GEAR.x, z: GEAR.z, label: 'Look at what came ashore', radius: 2.4, look: 'cloth',
     when: (g) => at(g, GRACE_Q) === 'sands' && !g.flag('swGear'),
     use: (g) => {
-      if (killed(g, 'swCrabs') < CRABS.length) { g.toast('The crabs have found it first.'); return; }
       g.setFlag('swGear', 1); g.give('sw_dan', 1);
-      g.toast('A dan buoy, a cork float on a pole with a rag of flag, painted LITTLE GRASE in a careful, wrong hand. Tangled round it, a fleet of pilchard nets, sodden and whole. Every rope that held them to a boat has been cut through, clean, with a knife.');
+      g.toast('A dan buoy painted LITTLE GRASE in a careful, wrong hand, tangled in a fleet of pilchard nets, sodden and whole. Every rope is cut clean with a knife, from outside the gunwale in. Somebody lay alongside.');
     },
   },
 ];

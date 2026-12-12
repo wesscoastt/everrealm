@@ -23,6 +23,12 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // cutters); or lay it all on Tregarthen and say nothing of the Charter (easiest; the Charter keeps its hooks in the
 // harbour). swCouncil = 'open' | 'quiet' | 'tregarthen'. Then Tregarthen (swTreg = 'gaol' | 'exile' | 'pardon') and
 // Hugh Carne (swHugh = 'kept' | 'dismissed'). This is the kingdom-politics example owed under OWED u.
+//
+// Revised 2026-12-12 (side quest bar): Lewis Tregarthen is met at last. He comes down the vault stair to burn the
+// ledger and finds you holding it; let him carry his own confession up the hill, or take him up between guards
+// (swUnderLewis = 'came' | 'taken'), read at the council. The Ada Blackwell relay is gone: Hugh sends you straight to
+// the quay ('dolphyn' kept for old saves). Hugh's confession reads swIntent, Grace reads swIntentPurse, Garland reads
+// swKeepPetroc, and Grace and the king read swTreg and swHugh afterwards.
 
 const UNDER = 'swUnder', COUNCIL = 'swCouncil';
 const STRONG = { x: -2993.5, y: 8, z: 2484.5 };
@@ -35,7 +41,13 @@ const anselDown = (g: GameApi) => Number(g.flag('killed:cr_tregarthen') ?? 0) > 
 
 const graceNodes: Record<string, DNode> = {
   u1: { speaker: 'narrator', text: 'Grace Vyvyan breaks Tregarthen\'s green wax with her thumbnail, reads the first page, and then reads it again with her lips moving, the way she counts barrels.', next: 'u2' },
-  u2: { text: 'The policy on the Good Intent. Written for twice what she was worth, hull and cargo. And the claim\'s not payable to me. It\'s payable to "A. Garland and partners, Ansbury". Lewis paid me out of his own pocket, to keep me quiet, and drew twice as much from his partners in Ansbury for a ship that isn\'t lost.', next: 'u3' },
+  u2: { text: 'The policy on the Good Intent. Written for twice what she was worth, hull and cargo. And the claim\'s not payable to me. It\'s payable to "A. Garland and partners, Ansbury". Lewis paid me out of his own pocket, to keep me quiet, and drew twice as much from his partners in Ansbury for a ship that isn\'t lost.', next: 'u2b' },
+  u2b: {
+    text: (g) => (g.flag('swIntentPurse') === 'families'
+      ? 'His money went to the Swallow\'s and the Promise\'s wives. I\'m glad of it now. It was never mine.'
+      : g.flag('swIntentPurse') === 'kept' ? 'His bag is still on my desk, sealed. Now I know what it is. Hush money, with my name on the receipt.' : 'Hush money. With my name on the receipt.'),
+    next: 'u3',
+  },
   u3: { text: 'He\'ll have done it before. It\'ll be in his books. Not the books in his new house in the town: the real ones. Lewis never moved the strongroom after the cellar flood. He couldn\'t afford to, and he couldn\'t bear to. It\'s still down in the Tregarthen Vaults, under the hill, with his great-grandfather.', next: 'u4' },
   u4: {
     text: 'And Lord Ansel never did like visitors. Take friends.',
@@ -48,13 +60,41 @@ const graceNodes: Record<string, DNode> = {
       if (c === 'quiet') return 'Settled quietly, I hear. Ansbury paid. My boats go out again and come back, and nobody will ever say why they didn\'t. That\'s politics. I prefer fish.';
       return 'Lewis Tregarthen, and nobody else. As if Lewis could plan a picnic. Well. My boats come back now. I\'ll take that and count it.';
     },
+    next: 'uAfter2',
+  },
+  uAfter2: {
+    text: (g) => (g.flag('swTreg') === 'gaol' ? 'Lewis is in the Old Gaol. I send him a pie on Sundays. Don\'t tell anyone.'
+      : g.flag('swTreg') === 'exile' ? 'Lewis sold the new house to pay me back, and sailed. He waved from the packet. Nobody waved back. I nearly did.'
+      : g.flag('swTreg') === 'pardon' ? 'Lewis swore to all of it before the Board. He wept. Half of them couldn\'t look at him, because they\'d have done the same.'
+      : 'Lewis is waiting on the king.'),
   },
 };
 
 const hughNodes: Record<string, DNode> = {
-  hu1: { speaker: 'narrator', text: 'Hugh Carne turns the pages of Tregarthen\'s strongroom ledger slowly. When he gets to the column headed "A. G. & ptnrs" he stops turning.', next: 'hu2' },
+  hu1: { speaker: 'narrator', text: 'Hugh Carne turns the pages of Tregarthen\'s strongroom ledger slowly. When he gets to the column headed "A. G. & ptnrs" he stops turning.', next: 'hu1b' },
+  hu1b: {
+    text: (g) => (g.flag('swIntent') === 'pressed'
+      ? 'You asked me once who brought me that clearance, and I said don\'t ask me again. You didn\'t. I\'ve been waiting for you to.'
+      : 'You let me off, at the warehouse. Said perhaps Kerra slept. I\'ve been sick about it since. You should have pressed me.'),
+    next: 'hu2',
+  },
   hu2: { text: 'Ambrose Garland. Harrowgate\'s factor. He keeps rooms at the Dolphyn and lends money to anyone on the Board who needs it, and to some who aren\'t. He brings me the clearances, already written, with the duty on top. He holds my debts. Forty marks a month, and my brother\'s, and my mother\'s roof.', next: 'hu3' },
-  hu3: { text: 'There. I\'ve said it. You\'ll want to hurry: the noon packet goes at the turn of the tide, and Garland has been asking about the noon packet all week.', options: [{ text: 'The Dolphyn, then.', effect: (g) => g.setStage(UNDER, 'dolphyn') }] },
+  hu3: { text: 'There. I\'ve said it. He\'s been asking about the noon packet all week, and it goes at the turn of the tide. That\'s now. The pier. Run.', options: [{ text: 'The pier, then.', effect: (g) => g.setStage(UNDER, 'quay') }] },
+};
+
+const lewisNodes: Record<string, DNode> = {
+  lw1: { speaker: 'narrator', text: 'A lamp on the vault stair. Lewis Tregarthen, out of breath, in a good coat over his nightshirt, with a tinderbox in his hand. He sees the red ledger under your arm and sits down on the step.', next: 'lw2' },
+  lw2: { text: 'I came to burn it. Twenty years I\'ve been meaning to come down here. Tonight I managed it, and I\'m a quarter of an hour late. That\'s my whole life.', next: 'lw3' },
+  lw3: { text: 'Garland holds the bank\'s note on this house. Every policy was his idea, with my name on it. I knew about the boats. I swear I didn\'t know the chains.', next: 'lw4' },
+  lw4: {
+    text: 'Let me carry it up the hill myself. Let me walk into the hall with it. Or take me up between your guards. You\'ve earned the choosing.',
+    options: [
+      { text: 'Walk in with it yourself. I\'ll be behind you.', moral: { id: 'swUnder:came', tr: { compassion: 2 }, npc: { vh_grace: -5 } }, effect: (g) => { g.setFlag('swUnderLewis', 'came'); g.setStage(UNDER, 'hugh'); }, next: 'lwC' },
+      { text: 'You knew about the boats. You go up between guards.', moral: { id: 'swUnder:taken', tr: { honesty: 1, courage: 1 }, npc: { vh_grace: 5 } }, effect: (g) => { g.setFlag('swUnderLewis', 'taken'); g.setStage(UNDER, 'hugh'); }, next: 'lwT' },
+    ],
+  },
+  lwC: { text: 'Thank you. I\'ll go up in the morning, in a proper coat. Show Hugh Carne the column headed A. G. He\'s been afraid of that name longer than I have.' },
+  lwT: { text: 'Yes. That\'s fair. Show Hugh Carne the column headed A. G. first. He\'ll know the name. He\'s been afraid of it longer than I have.' },
 };
 
 const adaNodes: Record<string, DNode> = {
@@ -63,9 +103,16 @@ const adaNodes: Record<string, DNode> = {
 
 const garland: DialogueTree = {
   start: (g) => (killed(g, 'swHired') >= HIRED.length ? 'g1' : 'g0'),
+  // (g1b reads swKeepPetroc, silentWaters2.ts)
   nodes: {
     g0: { text: 'I\'d stand back, if I were you. These gentlemen are paid to be unpleasant.' },
-    g1: { speaker: 'narrator', text: 'A neat man of fifty in a very good grey coat, sitting on his own trunk at the pier end with a packet ticket in one gloved hand, watching his two hired men be carried off. He doesn\'t get up.', next: 'g2' },
+    g1: { speaker: 'narrator', text: 'A neat man of fifty in a very good grey coat, sitting on his own trunk at the pier end with a packet ticket in one gloved hand, watching his two hired men be carried off. He doesn\'t get up.', next: 'g1b' },
+    g1b: {
+      text: (g) => (g.flag('swKeepPetroc') === 'told'
+        ? 'Petroc Hocking, on the fish steps, telling the whole quay what he saw. I booked this packet the same afternoon. I should have gone that night.'
+        : g.flag('swKeepPetroc') === 'hidden' ? 'I didn\'t know Petroc Hocking was home until this morning. Somebody kept that very quiet. Well done.' : 'I should have gone a week ago.'),
+      next: 'g2',
+    },
     g2: { text: 'Ambrose Garland. You\'ll have read my name in Lewis\'s book; he always did write too much down. Do you know what you\'ve done? This harbour was going to fail. Not today. In five years, or ten. Too small, too proud, too far from anywhere.', next: 'g3' },
     g3: { text: 'Under the Charter it would have been safe. Charter cutters in the harbour, Charter customs on the quay, and nobody\'s boats going missing, ever again. I was going to save it. I was only going to frighten it first.', next: 'g4' },
     g4: {
@@ -78,7 +125,14 @@ const garland: DialogueTree = {
 // ================================================================ 8: The King's Council
 
 const kingNodes: Record<string, DNode> = {
-  k1: { speaker: 'narrator', text: 'The hall is full. The Board stands in a row on the red carpet below the throne: Grace Vyvyan with her slate, Honor Trefusis, the Portreeve, Kerra Nance in her pilot\'s coat. Lewis Tregarthen is between two guards, grey in the face. Morvah and Penhallow stand on either side of the door and don\'t look at each other. Garland sits on a bench, quite at his ease.', next: 'k2' },
+  k1: { speaker: 'narrator', text: 'The hall is full. The Board stands in a row on the red carpet below the throne: Grace Vyvyan with her slate, Honor Trefusis, the Portreeve, Kerra Nance in her pilot\'s coat. Morvah and Penhallow stand on either side of the door and don\'t look at each other. Garland sits on a bench, quite at his ease.', next: 'k1b' },
+  k1b: {
+    speaker: 'narrator',
+    text: (g) => (g.flag('swUnderLewis') === 'came'
+      ? 'Lewis Tregarthen stands a little apart, in a proper coat, with nobody holding him. He walked up the hill on his own this morning and handed the guard his ledger.'
+      : 'Lewis Tregarthen is between two guards, grey in the face.'),
+    next: 'k2',
+  },
   k2: { text: 'I\'ve read it. The tally, the policy, Lewis\'s book, and Hugh Carne\'s confession, which he wrote out last night in a very steady hand. Four ships. Three crews in chains. Nine thousand marks owed to Harrowgate. And a man from Ansbury who meant to frighten my harbour into the Charter.', next: 'k3' },
   k3: { text: 'Everyone in this hall is going to tell me what to do with it. I\'d rather hear it from you. You found it. What does Verandah do now?', next: 'k4' },
   k4: {
@@ -93,7 +147,7 @@ const kingNodes: Record<string, DNode> = {
   kQ: { text: 'Quietly. You sound like my steward. Very well. Mr Garland goes home on the next packet with a letter, and the Charter buys my silence with its cutters out of my strait and a sum I\'ll enjoy naming. Nobody will ever know why. That\'s the price of it. I\'ll pay it.', next: 'k5' },
   kT: { speaker: 'narrator', text: 'The king looks at you for a long moment. Garland, on his bench, smiles very slightly at the floor. "Lewis Tregarthen," the king says at last, "signed his name to every page. That much is true." He doesn\'t say anything else about it.', next: 'k5' },
   k5: {
-    text: 'And Lewis. He\'s been a fool for money, and other men have been hurt by it. What would you do with him?',
+    text: (g) => 'And Lewis. He\'s been a fool for money, and other men have been hurt by it.' + (g.flag('swUnderLewis') === 'came' ? ' He walked in here with his own book. That counts for something.' : '') + ' What would you do with him?',
     options: [
       { text: 'Gaol. Three crews sat in chains for his debts.', moral: { id: 'swTreg:gaol', tr: { honesty: 1, cruelty: 1 } }, effect: (g) => g.setFlag('swTreg', 'gaol'), next: 'k6' },
       { text: 'Send him off the island. Let his house pay the Vyvyans back first.', moral: { id: 'swTreg:exile', tr: { compassion: 1 } }, effect: (g) => g.setFlag('swTreg', 'exile'), next: 'k6' },
@@ -115,6 +169,12 @@ const kingNodes: Record<string, DNode> = {
       if (c === 'quiet') return 'Ansbury paid. The cutters are gone. The harbour is quiet. Some mornings I wonder what we sold, besides silence.';
       return 'Lewis is gone, and the Charter\'s cutters still go round my point twice a day. I watch them from the window. I don\'t know what else they carry.';
     },
+    next: 'kAfter2',
+  },
+  kAfter2: {
+    text: (g) => (g.flag('swHugh') === 'kept'
+      ? 'Hugh Carne reads every paper twice now and takes a week over a cask. The merchants complain to me. I tell them good.'
+      : g.flag('swHugh') === 'dismissed' ? 'The new Collector gauges by eye. I miss Hugh. I was right to let him go. Both are true.' : 'The harbour is quiet.'),
   },
 };
 
@@ -124,17 +184,18 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'vault') return 'The Good Intent was insured for twice her worth, the claim payable to "A. Garland and partners, Ansbury". Lewis Tregarthen\'s real books are in the strongroom of the Tregarthen Vaults, under the hill, where Lord Ansel lies.';
       if (s === 'hugh') return 'Tregarthen\'s strongroom ledger: four ships insured twice over, the claims paid to A. Garland, and nine thousand marks owed to Harrowgate\'s bank. Show it to Hugh Carne at the Customs.';
-      if (s === 'dolphyn') return 'Ambrose Garland, Harrowgate\'s factor, brought Hugh the written clearances. He keeps rooms at the Dolphyn.';
+      if (s === 'lewis') return 'I have Tregarthen\'s strongroom ledger. Somebody is coming down the vault stair with a lamp.';
+      if (s === 'dolphyn') return 'Ambrose Garland, Harrowgate\'s factor, brought Hugh the written clearances.';
       if (s === 'quay') return 'Garland paid up and went down to the quay with two hired men for the noon packet.';
       return 'Ambrose Garland was caught on the pier with his trunk and his ticket.';
     },
     objectives: (g, s) => (s === 'vault' ? [{ text: 'Bring down Lord Ansel Tregarthen in the Vaults', done: anselDown(g) }, { text: 'Open the strongroom', marker: 'swStrong', done: g.has('sw_ledger') }]
+      : s === 'lewis' ? [{ text: 'Talk to Lewis Tregarthen on the vault stair', marker: 'sw_lewis' }]
       : s === 'hugh' ? [{ text: 'Show the ledger to Hugh Carne in the warehouse', marker: 'vh_hugh' }]
-      : s === 'dolphyn' ? [{ text: 'Find Garland at the Dolphyn (ask Ada Blackwell)', marker: 'ver_ada' }]
       : s === 'quay' ? [{ text: `Deal with Garland's men on the pier (${Math.min(HIRED.length, killed(g, 'swHired'))}/${HIRED.length})`, done: killed(g, 'swHired') >= HIRED.length }, { text: 'Stop Garland', marker: 'sw_garland' }] : []),
-    advance: (g, s) => (s === 'vault' && g.has('sw_ledger') ? 'hugh' : null),
-    marks: (g, s): Marks => (!s && at(g, 'swTwo') === 'done' ? { vh_grace: '!' } : s === 'hugh' ? { vh_hugh: '?' } : s === 'dolphyn' ? { ver_ada: '?' } : s === 'quay' ? { sw_garland: '?' } : {}),
-    walk: { cast: ['vh_grace', 'vh_hugh', 'ver_ada', 'sw_garland'], kill: { vault: [['cr_tregarthen', 1]], quay: [['footpad', 2]] }, from: { quests: { swGrace: 'done', swIntent: 'done', swLights: 'done', swKeep: 'done', swTally: 'done', swTwo: 'done' }, flags: { swGrace: 'truth', swIntent: 'pressed', swLights: 'bound', swTally: 'mab', swTwo: 'both' } } },
+    advance: (g, s) => (s === 'vault' && g.has('sw_ledger') ? 'lewis' : s === 'dolphyn' ? 'quay' : null),
+    marks: (g, s): Marks => (!s && at(g, 'swTwo') === 'done' ? { vh_grace: '!' } : s === 'lewis' ? { sw_lewis: '?' } : s === 'hugh' ? { vh_hugh: '?' } : s === 'quay' ? { sw_garland: '?' } : {}),
+    walk: { cast: ['vh_grace', 'sw_lewis', 'vh_hugh', 'sw_garland'], kill: { vault: [['cr_tregarthen', 1]], quay: [['footpad', 2]] }, from: { quests: { swGrace: 'done', swIntent: 'done', swLights: 'done', swKeep: 'done', swTally: 'done', swTwo: 'done' }, flags: { swGrace: 'truth', swIntent: 'pressed', swLights: 'bound', swTally: 'mab', swTwo: 'both' } } },
   },
   [COUNCIL]: {
     id: COUNCIL, name: 'The Silent Waters: The King\'s Council', region: 'verandah', depth: 'storyline',
@@ -169,6 +230,9 @@ const NPCS: NpcDef[] = [
   { id: 'sw_garland', name: 'Ambrose Garland', title: 'Factor, Harrowgate & Daughters', look: { skin: '#e2c0a0', hair: '#8a8a82', hairStyle: 0, eyes: '#4a5a6a', tunic: '#5a5a62', trim: '#2a2a30', shirt: '#e8e0d0', trousers: '#2a2a30', boots: '#1e1a16', hat: 'tophat', hatColor: '#2a2a30', build: 0.95, age: 0.55 },
     schedule: [{ from: 0, to: 24, at: [GARLAND.x, GARLAND.z], face: [GARLAND.x, GARLAND.z - 4], anim: 'seated', y: GARLAND.y }],
     when: (g) => at(g, UNDER) === 'quay', barks: ['Mind the trunk. It\'s older than you.'] },
+  { id: 'sw_lewis', name: 'Lewis Tregarthen', title: 'Underwriter, the Board', look: { skin: '#e0b898', hair: '#b8b0a4', hairStyle: 0, facial: 2, eyes: '#4a4a3a', tunic: '#3a4a3a', trim: '#c8a060', shirt: '#e8e0d0', trousers: '#2a2a2e', boots: '#1e1a16', build: 1.15, age: 0.6 },
+    schedule: [{ from: 0, to: 24, at: [STRONG.x + 2.5, STRONG.z], face: [STRONG.x, STRONG.z], anim: 'seated', y: STRONG.y }],
+    when: (g) => at(g, UNDER) === 'lewis', barks: ['A quarter of an hour late.'] },
 ];
 
 const ITEMS: ItemDef[] = [
@@ -179,7 +243,7 @@ export const SILENT_WATERS_FOUR: RegionContent = {
   id: 'silentWatersFour',
   items: ITEMS,
   npcs: NPCS,
-  dialogue: { sw_garland: garland },
+  dialogue: { sw_garland: garland, sw_lewis: { start: () => 'lw1', nodes: lewisNodes } },
   quests,
   spawns,
   things,
