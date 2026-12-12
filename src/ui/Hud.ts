@@ -4021,7 +4021,7 @@ export class Hud {
           hit: { name: m.label ?? 'Waymark', sub: lit ? (fare !== null ? `Waymark · click to travel (${fare} marks)` : 'Waymark') : 'Waymark · walk up to it to attune' },
           wm: lit && m.id ? { id: m.id, name: m.label ?? 'Waymark' } : undefined,
         });
-      } else if (m.kind === 'service' && on('services') && z > 1.6) {
+      } else if (m.kind === 'service' && on('services') && z > 1) {
         const svc = m.svc ?? 'shop', st = SERVICE_LOOK[svc];
         add({ pri: 25, X, Y, r: px(9), draw: () => svcBadge(x, svc, X, Y, dpr), label: m.label && z > 2.6 ? { text: m.label, dy: px(17), font: `600 ${px(11)}px "Alegreya Sans", sans-serif`, fill: '#2a1a0a' } : undefined, hit: { name: m.label ?? st.name, sub: st.name } });
       } else if (m.kind === 'fair' && on('post')) {

@@ -31,6 +31,8 @@ export interface SeatSpot { x: number; y: number; z: number; ry: number; half: n
 export interface StructureResult {
   group: THREE.Group;
   seats: SeatSpot[];
+  /** Hollindale's house furniture, as props (game/Thievery.ts finds its chests, dressers and barrels here). */
+  furn: { t: 'furn'; item: string; x: number; y: number; z: number }[];
   interactables: Interactable[];
   sails: THREE.Group;
   /** Ford Mill's wheel, turned by the game (GameWorld). */
@@ -47,6 +49,7 @@ const BASE = 19;
 
 export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials, time: { value: number }): StructureResult {
   const seats: SeatSpot[] = [];
+  const furnProps: StructureResult['furn'] = [];
   const batch = new P.Batcher();
   const group = new THREE.Group();
   const doors: Door[] = [];
@@ -158,7 +161,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
     const shape = { x0, z0, w, d, floors, base: HB, door: o.door, doorX, doorZ, role: o.role, tint: Math.floor(hash2(x0, z0, 5) * 3), chimney: chim };
     const fit = fitOut(shape);
     for (const [bx, by, bz, kind] of fit.blocks) world.put(bx, by, bz, kind === 'floor' ? B.Planks : kind === 'step' ? B.DarkPlanks : kind === 'barrier' ? B.Barrier : B.Air);
-    for (const f of fit.furn) { const g = P.furniture(M, f.item, f.tint ?? shape.tint); if (g) place(g, f.x, f.y, f.z, f.ry); }
+    for (const f of fit.furn) { const g = P.furniture(M, f.item, f.tint ?? shape.tint); if (g) place(g, f.x, f.y, f.z, f.ry); furnProps.push({ t: 'furn', item: f.item, x: f.x, y: f.y, z: f.z }); }
     for (const f of fit.furn) if (f.item === 'chair' || f.item === 'stool' || f.item === 'bench') seats.push({ x: f.x, y: f.y, z: f.z, ry: f.ry, half: f.item === 'bench' ? 0.6 : 0, both: f.item !== 'chair', h: f.item === 'chair' ? 0.62 : 0.48 });
     for (const [lx, ly, lz] of fit.lights) lights.push(new THREE.Vector3(lx, ly, lz));
     // A fire in the hearth lights the room
@@ -860,5 +863,5 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
 
   const built = batch.build(true);
   group.add(built);
-  return { group, interactables, sails, wheel, bell, fires, smoke, lights, poi, doors, seats };
+  return { group, interactables, sails, wheel, bell, fires, smoke, lights, poi, doors, seats, furn: furnProps };
 }

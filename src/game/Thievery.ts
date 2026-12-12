@@ -49,7 +49,8 @@ export class Thievery {
   private containers() {
     if (!this.list) {
       this.list = [];
-      for (const p of this.host.props()) { const k = kindOf(p); if (CONTAINERS[k]) this.list.push({ key: `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`, kind: k, x: p.x, y: p.y, z: p.z }); }
+      // (keyed by height as well, so two chests on different floors of one house are emptied apart; fixed 2026-12-12)
+      for (const p of this.host.props()) { const k = kindOf(p); if (CONTAINERS[k]) this.list.push({ key: `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.y)}`, kind: k, x: p.x, y: p.y, z: p.z }); }
     }
     return this.list;
   }
@@ -65,12 +66,15 @@ export class Thievery {
   candidates(): { label: string; sub?: string; pos: THREE.Vector3; use: () => void; warn?: string }[] {
     if (this.busy) return [];
     const p = this.host.player(), out: { label: string; sub?: string; pos: THREE.Vector3; use: () => void; warn?: string }[] = [];
-    let best: ReturnType<Thievery['containers']>[number] | null = null, bd = 1.8;
-    for (const c of this.containers()) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd && Math.abs(c.y - p.y) < 2.5) { bd = d; best = c; } }
-    if (best && !this.emptied(best.key)) {
-      const c = best, town = jurisdictionAt(c.x, c.z), def = CONTAINERS[c.kind];
-      const locked = !!town && def.tier === 2;
-      out.push({ label: town ? `Steal from the ${def.name}` : `Search the ${def.name}`, sub: town ? `${town.name}'s${locked ? '; locked' : ''}${this.host.sneaking() ? '' : '; sneak to be seen less'}` : undefined, pos: new THREE.Vector3(c.x, c.y + 1.1, c.z), use: () => void this.take(c), warn: town ? 'Stealing' : undefined });
+    // Every unemptied container in reach, nearest first (two at most), so a chest beside an emptied dresser still
+    // offers itself and facing one picks it (fixed 2026-12-12: only the very nearest was looked at, emptied or not)
+    const near = this.containers().filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < 1.8 && Math.abs(c.y - p.y) < 2.5 && !this.emptied(c.key))
+      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2);
+    for (const c of near) {
+      const town = jurisdictionAt(c.x, c.z), def = CONTAINERS[c.kind];
+      const locked = !!town && def.tier === 2, picks = this.host.count('lockpick');
+      const lock = locked ? (picks > 0 ? `; locked (${picks} lockpick${picks === 1 ? '' : 's'})` : '; locked: you need a lockpick') : '';
+      out.push({ label: town ? `Steal from the ${def.name}` : `Search the ${def.name}`, sub: town ? `${town.name}'s${lock}${this.host.sneaking() ? '' : '; sneak to be seen less'}` : undefined, pos: new THREE.Vector3(c.x, c.y + 1.1, c.z), use: () => void this.take(c), warn: town ? 'Stealing' : undefined });
     }
     if (this.host.sneaking()) {
       for (const n of this.host.people()) {

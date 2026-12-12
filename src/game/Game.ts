@@ -2365,7 +2365,7 @@ export class Game implements GameApi {
   private thiefT: Thievery | null = null;
   private get thief(): Thievery {
     return (this.thiefT ??= new Thievery({
-      props: () => this.world.sites.flatMap((s) => s.props as { t: string; item?: string; x: number; y: number; z: number }[]),
+      props: () => [...this.world.sites.flatMap((s) => s.props as { t: string; item?: string; x: number; y: number; z: number }[]), ...this.world.structures.furn],
       player: () => this.player.position, facing: () => this.player.facing, sneaking: () => this.sneaking,
       night: () => { const h = this.world.sky.hour ?? 12; return h >= 21 || h < 5; },
       watched: () => ({ bad: 1.15, evil: 1.3 } as Record<string, number>)[this.moral().band] ?? 1,
@@ -11176,8 +11176,10 @@ export class Game implements GameApi {
   private serviceList: MapMarker[] | null = null;
 
   private serviceSeen = -1;
+  private serviceAt = 0;
   private serviceMarkers(): MapMarker[] {
-    if (this.serviceList && this.serviceSeen === this.save.discovered.length) return this.serviceList;
+    // (worked out again on a new discovery, and every half minute, so a merchant who opens up for a quest shows)
+    if (this.serviceList && this.serviceSeen === this.save.discovered.length && performance.now() - this.serviceAt < 30_000) return this.serviceList;
     // (found: near a place you've found; or, for one in no named place at all, like Verandah's taverns, once you've been in its region)
     const near = (p: { x: number; z: number; r: number }, x: number, z: number) => Math.hypot(p.x - x, p.z - z) < p.r + 30;
     const found = (x: number, z: number) => {
@@ -11200,16 +11202,23 @@ export class Game implements GameApi {
       if (alt && found(alt.x, alt.z)) out.push({ x: alt.x, z: alt.z, kind: 'service', svc: 'temple', label: site.name || `${CHAPEL_TOWN[site.id.replace(/^out-/, '')] ?? 'The'} chapel` });
     }
     if (found(TEMPLE.x, TEMPLE.z)) out.push({ x: TEMPLE.x + 0.5, z: TEMPLE.z + 0.5, kind: 'service', svc: 'temple', label: 'Glass Kirk' });
+    // (shops are found by their owner, not by an id that happens to match: inns, taverns, Counting Houses, still-rooms
+    // and builders' yards are keyed 'inn_…', 'tavern_…' and so on, and never showed; fixed 2026-12-12)
+    const byOwner = new Map<string, (typeof SHOPS)[string]>();
+    for (const s of Object.values(SHOPS)) if (s.owner && !byOwner.has(s.owner)) byOwner.set(s.owner, s);
     for (const n of this.npcs) {
-      const shop = SHOPS[n.def.id], games = GAMING_BY_NPC.get(n.def.id);
+      const shop = SHOPS[n.def.id] ?? byOwner.get(n.def.id), games = GAMING_BY_NPC.get(n.def.id);
       if ((!shop && !games) || (n.def.when && !n.def.when(this))) continue;
-      const [hx, hz] = n.def.schedule[0].at;
+      // (where they stand at midday, which is where they trade, not wherever their first schedule line puts them)
+      const sch = n.def.schedule, noon = sch.find((e) => e.from <= 12 && 12 < e.to) ?? sch[0];
+      const [hx, hz] = noon.at;
       // (a tavern whose keeper runs the games says so on the map)
       if (found(hx, hz)) out.push({ x: hx, z: hz, kind: 'service', svc: games ? 'tavern' : 'shop', label: games ? games.house : shop!.name });
     }
     for (const st of STABLES) if (found(st.x, st.z)) out.push({ x: st.x, z: st.z, kind: 'service', svc: 'stable', label: st.name });
     this.serviceList = out;
     this.serviceSeen = this.save.discovered.length;
+    this.serviceAt = performance.now();
     return out;
   }
 
