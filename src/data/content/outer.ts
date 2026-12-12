@@ -160,10 +160,16 @@ const skene: DialogueTree = {
 };
 
 // ================================================================ Holme Staithe: THE SLUICE
+// Rewritten 2026-12-12 (side quest bar): three jellies, not five. The trap in the gate has the Staithe House mark
+// burned into its neck, so you go to Peg Haddow first ('peg'); she owns it. Then Ambrose: tell him it was Peg, or
+// say the timber swelled. hsChoice keeps its values.
 
 const haddow: DialogueTree = {
-  start: () => 'main',
+  start: (g) => (at(g, SLUICE) === 'peg' ? 'pg1' : 'main'),
   nodes: {
+    pg1: { speaker: 'narrator', text: 'You put the eel trap on her counter, the mark on its neck turned up. She looks at it, and wipes her hands, and doesn\'t pretend.', next: 'pg2' },
+    pg2: { text: 'My grandmother\'s mark. Yes. I wedged it, three weeks back, in the dark, by the light of Ambrose\'s own lantern. He leaves it on his step.', next: 'pg3' },
+    pg3: { text: 'The mere\'s held since. An inch a week it was going. Tell Ambrose or don\'t. I\'d do it again tonight.', effect: (g) => g.setStage(SLUICE, 'back') },
     main: {
       text: (g) => {
         if (g.flag('hsChoice') === 'quiet') return 'Mere\'s up an inch this week. Don\'t ask me why. I don\'t.';
@@ -188,7 +194,7 @@ const tilney: DialogueTree = {
     const s = at(g, SLUICE);
     if (!s) return 'a1';
     if (s === 'jellies') return 'aWait';
-    if (s === 'sluice') return 'gWait';
+    if (s === 'sluice' || s === 'peg') return 'gWait';
     if (s === 'back') return 'b1';
     return 'main';
   },
@@ -206,16 +212,16 @@ const tilney: DialogueTree = {
     },
     a4: { text: 'And look at the gate while you\'re up there. The company says it keeps sticking shut. I\'d like to write that somebody looked.', next: 'a5' },
     a5: { text: 'North of the houses. Drain Number Four. You\'ll smell it before you see it.', effect: (g) => g.setStage(SLUICE, 'jellies') },
-    aWait: { text: (g) => `Jellies in the drain, north of the houses. ${Math.min(5, killed(g, 'hsDrain'))} of five.` },
-    gWait: { text: 'The gate. Look at the gate. I can\'t write "I assume".' },
+    aWait: { text: (g) => `Jellies in the drain, north of the houses. ${Math.min(3, killed(g, 'hsDrain'))} of three.` },
+    gWait: { text: (g) => (at(g, SLUICE) === 'peg' ? 'An eel trap? Whose? No, don\'t tell me yet. Find out first. I want it right when it goes in the book.' : 'The gate. Look at the gate. I can\'t write "I assume".') },
     b1: {
       text: 'Well? Is it sticking?',
       options: [
-        { text: 'Someone jammed it with an eel trap. Someone from Holme.', next: 't1' },
+        { text: 'Peg Haddow jammed it with one of her eel traps.', next: 't1' },
         { text: 'It\'s stuck. Old timber swells in the wet.', next: 'q1' },
       ],
     },
-    t1: { text: 'An eel trap.', next: 't2' },
+    t1: { text: 'Peg. Of course Peg. With my lantern, I expect.', next: 't2' },
     t2: { speaker: 'narrator', text: 'He writes it down, slowly, as if the pen might change its mind.', next: 't3' },
     t3: { text: 'Then I tell the company. It\'s what they pay me for. They\'ll send a man to sit on the gate.', next: 't4' },
     t4: {
@@ -356,13 +362,13 @@ export const OUTER: RegionContent = {
       id: 'otWinch', x: 275.5, z: -1007.5, label: 'Look at what Harrowgate put up', radius: 2.8, when: (g) => at(g, ROPE) === 'winch',
       use: (g) => { g.setStage(ROPE, 'skene'); g.toast('An iron post sunk in the turf at the edge, a winch on it, and forty fathom of wire on the drum, with an egg cage on the end. Nailed to the post, a Harrowgate tally: "North ledge. 40 doz. a week to the Ansbury cart. Winchman, 2 marks a week."'); },
     },
-    { id: 'otSluiceGate', x: -861.5, z: 976.5, label: 'Look at the sluice gate', radius: 3.2, when: (g) => at(g, SLUICE) === 'sluice', use: (g) => { g.toast('An eel trap is wedged in the gate\'s runners, so the gate can\'t be lifted. It was put there on purpose.'); g.setStage(SLUICE, 'back'); } },
+    { id: 'otSluiceGate', x: -861.5, z: 976.5, label: 'Look at the sluice gate', radius: 3.2, when: (g) => at(g, SLUICE) === 'sluice', use: (g) => { g.toast('An eel trap is wedged in the gate\'s runners, so the gate can\'t be lifted. It was put there on purpose. Burned into the withy at its neck: a ring with a bar through it.'); g.setStage(SLUICE, 'peg'); } },
     { id: 'otHole', x: 353.5, z: 2994.5, label: 'Look through the holed stone', radius: 2.8, when: (g) => at(g, STONE) === 'stone', use: (g) => { g.setStage(STONE, 'choice'); g.toast('Inside the hole the granite is worn smooth as soap. Round the rim, hundreds of scratched marks: initials, a year, and here and there a small cross. The quarry chalk runs straight across them, a measuring line and a number.'); } },
     { id: 'otChalk', x: 353.5, z: 2994.5, label: 'Rub the quarry chalk off the stone', radius: 2.8, when: (g) => at(g, STONE) === 'chalk', use: (g) => { g.toast('The chalk comes off with wet moss, mark by mark, until there\'s none left to count.'); g.setStage(STONE, 'back'); } },
   ],
   spawns: [
     { tag: 'cgFoxes', type: 'clifffox', at: [[278, -1004], [281, -999], [277, -994], [283, -1008], [280, -990]], when: (g) => at(g, ROPE) === 'foxes' },
-    { tag: 'hsDrain', type: 'fenjelly', at: [[-868, 970], [-860, 980], [-868, 982], [-859, 966], [-866, 964]], when: (g) => at(g, SLUICE) === 'jellies' },
+    { tag: 'hsDrain', type: 'fenjelly', at: [[-868, 970], [-860, 980], [-866, 964]], when: (g) => at(g, SLUICE) === 'jellies' },
     { tag: 'stWolves', type: 'moorwolf', at: [[371, 2997], [352, 2999], [373, 2983], [364, 3004], [350, 2984]], when: (g) => at(g, STONE) === 'wolves' },
   ],
   quests: {
@@ -388,22 +394,25 @@ export const OUTER: RegionContent = {
     },
     [SLUICE]: {
       id: SLUICE, name: 'The Sluice', region: 'wrath', depth: 'quest',
-      advance: (g, s) => (s === 'jellies' && killed(g, 'hsDrain') >= 5 ? 'sluice' : null),
+      advance: (g, s) => (s === 'jellies' && killed(g, 'hsDrain') >= 3 ? 'sluice' : null),
       notes: (g, s) => {
         if (s === 'jellies') return 'Harrowgate has cut a drain across the Wrath Levels to dry them for wheat, and the meres round Holme Staithe are dropping. Ambrose Tilney, the reeve, watches it for the company. Jellies are breeding in it and coming up the lanes.';
         if (s === 'sluice') return 'The drain is clear. Ambrose asked me to look at the company\'s sluice gate, which keeps sticking shut.';
-        if (s === 'back') return 'Someone has wedged an eel trap in the sluice gate\'s runners on purpose, so it can\'t be lifted and the mere stops draining. Ambrose wants to know.';
+        if (s === 'peg') return 'Someone has wedged an eel trap in the sluice gate\'s runners on purpose, so the mere stops draining. Burned into its neck: a ring with a bar through it, the Staithe House mark. Peg Haddow\'s.';
+        if (s === 'back') return 'Peg Haddow wedged her eel trap in the sluice gate, and would do it again. The mere has held since. Ambrose wants to know what I found.';
         return g.flag('hsChoice') === 'told'
-          ? 'I told Ambrose about the eel trap. He told the company, and Harrowgate has put a man on the gate.'
+          ? 'I told Ambrose it was Peg. He told the company, and Harrowgate has put a man on the gate.'
           : 'I told Ambrose the old timber had swelled. He wrote nothing down. The mere is holding.';
       },
       objectives: (g, s) => {
-        if (s === 'jellies') return [{ text: `Clear the jellies from the drain (${Math.min(5, killed(g, 'hsDrain'))}/5)`, done: killed(g, 'hsDrain') >= 5 }];
+        if (s === 'jellies') return [{ text: `Clear the jellies from the drain (${Math.min(3, killed(g, 'hsDrain'))}/3)`, done: killed(g, 'hsDrain') >= 3 }];
+        if (s === 'peg') return [{ text: 'Find out whose mark is on the eel trap', marker: 'haddow' }];
         if (s === 'sluice') return [{ text: 'Look at the sluice gate on the drain' }];
         if (s === 'back') return [{ text: 'Tell Ambrose Tilney what you found', marker: 'tilney' }];
         return [];
       },
-      marks: (_g, s): Marks => (!s ? { tilney: '!' } : s === 'back' ? { tilney: '?' } : {}),
+      marks: (_g, s): Marks => (!s ? { tilney: '!' } : s === 'back' ? { tilney: '?' } : s === 'peg' ? { haddow: '?' } : {}),
+      walk: { cast: ['tilney', 'haddow'] },
     },
     [STONE]: {
       id: STONE, name: 'The Holed Stone', region: 'tolmen', depth: 'quest',

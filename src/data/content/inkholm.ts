@@ -23,6 +23,11 @@ import { GILLSBY, HYTHE, OLD_BED, PRIORY, REEKS } from '../inkholm';
 // the works stay under the island's terms). Cast: Doctor Lettice Hale (Collegium physician), Reuben
 // Hoskin (ferryman, Gullmouth), Bryony Kitto (the last Reeker), Tristram Kitto (her grandson), Cyprian
 // Vosper (works manager), Kerra Rowse (the Staithe Inn), Silas Hoskin (quay ropes, Reuben's brother).
+//
+// Rewritten 2026-12-12 (side quest bar): the Crossing ends at Silas on the quay ('silas'): his knuckles are grey and he
+// asks you not to tell Reuben (inkSilas = 'told' | 'kept'; Reuben's lines read it). Three grey caps, not five, and you
+// hold one in Bryony's reek yourself and watch it go to dust ('smoke') before Hale says what it means. Tristram asks to
+// carry the bundles round the fires (inkTristram = 'came' | 'stayed'); if he comes, he lights the last fire himself.
 
 const CROSS = 'inkCrossing', VILLAGE = 'inkGillsby', FIRES = 'inkReek', WORKS = 'inkHythe', PRIORY_Q = 'inkPriory';
 const G = GILLSBY, W = HYTHE;
@@ -62,8 +67,8 @@ const reuben: DialogueTree = {
     r2: { text: 'My brother Silas keeps the ropes on the quay at Gillsby. I haven\'t heard from him in nine days.', next: 'r3' },
     r3: { text: 'I\'ll take you both over. I don\'t get off the boat, and you don\'t cough on it.', next: 'r4', effect: (g) => { g.setFlag('inkFerry', true); g.setStage(CROSS, 'cross'); } },
     r4: { text: 'Use the Post sign and ask for Gillsby Staithe. I\'ll have the boat round.' },
-    r5: { text: 'If you see Silas, tell him I\'ve still got his good knife.' },
-    rDone: { text: 'Silas wrote. Two pages, all about his chest. I\'ve never been so glad to be bored by him.' },
+    r5: { text: (g) => (g.flag('inkSilas') === 'told' ? 'Grey in the knuckles, and he told you not to tell me. That\'s Silas. I\'ll moor off Gillsby every night till he\'s clear. I won\'t get off.' : g.flag('inkSilas') === 'kept' ? 'Alive, and wants his knife. That\'s Silas all over. Tell him he can have it when he comes for it.' : 'If you see Silas, tell him I\'ve still got his good knife.') },
+    rDone: { text: (g) => (g.flag('inkSilas') === 'kept' ? 'Silas wrote. Two pages about his chest, which I didn\'t know was bad. You knew. I can see it. Well. He\'s clear.' : 'Silas wrote. Two pages, all about his chest. I\'ve never been so glad to be bored by him.') },
   },
 };
 
@@ -71,8 +76,9 @@ const haleInk: DialogueTree = {
   start: (g) => {
     const c = at(g, CROSS), v = at(g, VILLAGE), f = at(g, FIRES), w = at(g, WORKS), p = at(g, PRIORY_Q);
     if (c === 'cross') return 'i1';
+    if (c === 'silas') return 'iSilas';
     if (v === 'bryony') return 'iBryony';
-    if (v === 'samples') return 'iSamples';
+    if (v === 'samples' || v === 'smoke') return 'iSamples';
     if (v === 'hale') return 'i6';
     if (f && f !== 'done') return 'iFires';
     if (w === 'choose') return 'c1';
@@ -84,12 +90,14 @@ const haleInk: DialogueTree = {
   nodes: {
     i1: { text: 'You made it. Reuben was sick over the side twice and blamed the fish.', next: 'i2' },
     i2: { text: 'Nobody came down to the quay. The village has a rope across the top of the lane.', next: 'i3' },
-    i3: { text: 'There\'s a woman here they call the last of the Reekers. Bryony Kitto, the house with the smoke. Start with her.', effect: (g) => g.setStage(CROSS, 'done') },
+    i3: { text: 'Reuben\'s brother keeps the ropes on the quay, west along it. Go and tell him Reuben\'s here. Then Bryony Kitto, the house with the smoke.', effect: (g) => g.setStage(CROSS, 'silas') },
+    iSilas: { text: 'Silas Hoskin. West along the quay. Reuben won\'t get off the boat till he knows.' },
     iBryony: { text: 'Bryony Kitto. The house at the top of the lane with smoke coming out of it.' },
-    iSamples: { text: 'Five caps off the greyed, if you can. Don\'t breathe on them, and don\'t let them breathe on you.' },
-    i6: { text: 'You got them. Give them here.', next: 'i7', effect: (g) => { g.take('grey_cap', 5); } },
-    i7: { text: 'Look at the gills under the glass. It\'s a mould that roots in the lung, and it sheds in the dry.', next: 'i8' },
-    i8: { text: 'Mrs Kitto says reek smoke kills it. I came here to write that down as a story.', next: 'i9' },
+    iSamples: { text: (g) => (at(g, VILLAGE) === 'smoke' ? 'Mrs Kitto wants you to try one in her smoke first? Humour her. Then bring me the rest.' : 'Three caps off the greyed, if you can. Don\'t breathe on them, and don\'t let them breathe on you.') },
+    i6: { text: 'You got them. Give them here. Two? You said three.', next: 'i6b', effect: (g) => { g.take('grey_cap', 2); } },
+    i6b: { speaker: 'narrator', text: 'You tell her what the third one did in Bryony\'s smoke. She puts the glass down and doesn\'t pick it up again for a while.', next: 'i7' },
+    i7: { text: 'It\'s a mould that roots in the lung, and it sheds in the dry. I can see that much under the glass.', next: 'i8' },
+    i8: { text: 'Mrs Kitto says reek smoke kills it. I came here to write that down as a story. And you watched it go to dust.', next: 'i9' },
     i9: { text: 'It isn\'t one. The smoke breaks it down. Their fires were medicine, done the slow way.', effect: (g) => g.setStage(VILLAGE, 'done') },
     iFires: { text: 'Five fires. I\'ll keep Tristram breathing until then. He\'s twenty-two and he coughs like a coal-heaver.' },
     iWorks: { text: 'Black Hythe buys every ink cap on the Holm. If somebody decided the fires should stop, the works will know who.' },
@@ -114,6 +122,7 @@ const bryony: DialogueTree = {
     const v = at(g, VILLAGE), f = at(g, FIRES), w = at(g, WORKS), p = at(g, PRIORY_Q);
     if (v === 'bryony') return 'b1';
     if (v === 'samples' || v === 'hale') return 'bWait';
+    if (v === 'smoke') return 'bSmoke';
     if (f === 'bryony') return 'f1';
     if (f === 'fires') return g.has('reek_bundle') ? 'f5' : 'fMore';
     if (f === 'back') return 'f6';
@@ -132,15 +141,24 @@ const bryony: DialogueTree = {
     b3: { text: 'Every autumn since before the priory fell, the Reekers lit five fires round the Holm and burned reek on them for a week.', next: 'b4' },
     b4: { text: 'The smoke keeps the Grey in the ground. Last autumn the council said no fires. The works said the smoke spoiled the caps.', next: 'b5' },
     b5: { text: 'So no fires. Now the Grey\'s in the woods, and in half the chests on the Holm.', next: 'b6' },
-    b6: { text: 'Your doctor wants to see it. The greyed past the rope have caps growing on them. Bring her some.', effect: (g) => g.setStage(VILLAGE, 'samples') },
-    bWait: { text: 'The greyed don\'t run. They stand in the woods like they\'re waiting for a cart. Go past the rope and you\'ll see.' },
+    b6: { text: 'Your doctor wants to see it. The greyed past the rope have caps growing on them. Bring her three. Bring them here first.', effect: (g) => g.setStage(VILLAGE, 'samples') },
+    bWait: { text: (g) => (at(g, VILLAGE) === 'hale' ? 'You saw it. Now take the other two to your doctor, and let her tell you what you saw.' : 'The greyed don\'t run. They stand in the woods like they\'re waiting for a cart. Go past the rope and you\'ll see.') },
+    bSmoke: { text: 'Three? Good. Hold one in the smoke over my hearth. Not me. You. Then you\'ll know, and nobody can tell you otherwise.' },
     f1: { text: 'She believes us, then. It only took a doctor.', next: 'f2' },
     f2: { text: 'There are five rings on the Holm. The Gull Reek, Hesketh\'s, the Low Reek, Barrow Reek and the Long Reek.', next: 'f3' },
     f3: { text: 'I can\'t walk to them any more. Here. Six bundles: one for each fire and one for when you drop one in a mere.', next: 'f4', effect: (g) => { g.give('reek_bundle', 6); g.setStage(FIRES, 'fires'); } },
-    f4: { text: 'Light them and stand back. The smoke tastes like a wet dog\'s breath, but you won\'t cough after.' },
+    f4: {
+      text: 'Light them and stand back. The smoke tastes like a wet dog\'s breath, but you won\'t cough after. Tristram wants to carry the bundles. He can barely carry himself.',
+      options: [
+        { text: 'Let him come. He\'s the one who\'ll light them after you.', effect: (g) => g.setFlag('inkTristram', 'came'), next: 'f4C' },
+        { text: 'He stays by your fire. I\'ll carry them.', effect: (g) => g.setFlag('inkTristram', 'stayed'), next: 'f4S' },
+      ],
+    },
+    f4C: { text: 'Then mind him on the fell path. If he sits down, let him sit. He\'ll get up. Kittos do.' },
+    f4S: { text: 'Thank you. He\'ll sulk at the window and count the smoke. That\'s a Reeker\'s job too.' },
     f5: { text: 'The mist turns you round out there. Keep the sea on one side and you\'ll find your way back.' },
     fMore: { text: 'Dropped them in a mere, did you? Here. That\'s the last of what\'s dry.', effect: (g) => { g.give('reek_bundle', 2); } },
-    f6: { text: 'I saw the smoke from my step. All five. First time in a year.', next: 'f7' },
+    f6: { text: (g) => (g.flag('inkTristram') === 'came' ? 'He lit the Long Reek himself. Coughed the whole way home and slept the second he sat down. First time in a year he\'s slept through.' : 'I saw the smoke from my step. All five. Tristram counted them aloud at the window, one by one. First time in a year.'), next: 'f7' },
     f7: { text: 'Now. The fires didn\'t go out because the council forgot. Somebody paid them to forget.', next: 'f8' },
     f8: { text: 'Black Hythe, on the east shore. Ask for Cyprian Vosper. He\'ll give you a lot of numbers. Ask him who he pays.', effect: (g) => g.setStage(FIRES, 'done') },
     f9: { text: 'Vosper\'s at the works. Follow the smell of boiling ink.' },
@@ -205,8 +223,19 @@ const wenna: DialogueTree = {
 };
 
 const silas: DialogueTree = {
-  start: (g) => (cured(g) ? 's2' : 's1'),
+  start: (g) => (at(g, CROSS) === 'silas' ? 'sq1' : cured(g) ? 's2' : 's1'),
   nodes: {
+    sq1: { text: 'Reuben\'s here? On the boat? Tell him to stay on it.', next: 'sq2' },
+    sq2: { speaker: 'narrator', text: 'He coils a rope that\'s already coiled, so he has something to do with his hands. The knuckles are grey, the colour of the caps in the woods.', next: 'sq3' },
+    sq3: {
+      text: 'It\'s in my chest. Don\'t tell him. He\'ll get off the boat, and then it\'ll be in his. Tell him I\'m alive and I want my knife.',
+      options: [
+        { text: 'He\'s your brother. He should know.', moral: { id: 'inkSilas:told', tr: { honesty: 2 }, npc: { silas: -5, reuben: 10 } }, effect: (g) => { g.setFlag('inkSilas', 'told'); g.setStage(CROSS, 'done'); }, next: 'sqT' },
+        { text: 'Alive, and wants his knife. That\'s all I\'ll say.', moral: { id: 'inkSilas:kept', tr: { loyalty: 2 }, npc: { silas: 10 } }, effect: (g) => { g.setFlag('inkSilas', 'kept'); g.setStage(CROSS, 'done'); }, next: 'sqK' },
+      ],
+    },
+    sqT: { text: 'Then tell him from the quay, not from the boat. And tell him if he gets off I\'ll cut his mooring. I will.' },
+    sqK: { text: 'Good. Now go up and see Bryony Kitto. If anyone on this island knows what to do, it\'s her, and she\'ll tell you so.' },
     s1: { text: 'Reuben sent you? Tell him I\'m alive. And I want my knife back.' },
     s2: { text: 'Chest\'s clear. Wrote Reuben two pages about it. He hasn\'t answered. He\'ll have read it twice.' },
   },
@@ -228,31 +257,36 @@ const quests: Record<string, QuestDef> = {
     notes: (_g, s) => {
       if (s === 'reuben') return 'Doctor Lettice Hale of the Collegium has the Speaker\'s leave to cross to Inkholm with one helper. The Charter has stopped the crossing: there\'s a sickness there called the Grey. The ferryman, Reuben Hoskin, is by Gullmouth\'s Post sign.';
       if (s === 'cross') return 'Reuben will take us over. The Charter Post at Gullmouth crosses to Gillsby Staithe on Inkholm.';
+      if (s === 'silas') return 'Gillsby has a rope across its lane and nobody on the quay. Reuben won\'t get off the boat till he knows his brother Silas is alive. Silas keeps the quay ropes, west along it.';
       return 'Doctor Hale and I are crossing to Inkholm, where a sickness called the Grey has closed the island.';
     },
     objectives: (_g, s) => {
       if (s === 'reuben') return [{ text: 'Talk to Reuben Hoskin by Gullmouth\'s Post sign', marker: 'reuben' }];
       if (s === 'cross') return [{ text: 'Cross to Gillsby Staithe on the Charter Post', marker: 'hale_ink' }, { text: 'Talk to Doctor Hale at Gillsby', marker: 'hale_ink' }];
+      if (s === 'silas') return [{ text: 'Find Silas Hoskin on the quay', marker: 'silas' }];
       return [];
     },
-    marks: (_g, s): Marks => (!s ? { hale_gull: '!' } : s === 'reuben' ? { reuben: '?' } : s === 'cross' ? { hale_ink: '?' } : {}),
+    marks: (_g, s): Marks => (!s ? { hale_gull: '!' } : s === 'reuben' ? { reuben: '?' } : s === 'cross' ? { hale_ink: '?' } : s === 'silas' ? { silas: '?' } : {}),
+    walk: { cast: ['hale_gull', 'reuben', 'hale_ink', 'silas'] },
   },
   [VILLAGE]: {
     id: VILLAGE, name: 'Gillsby Staithe', region: 'inkholm', depth: 'storyline', next: [FIRES, 'bryony'],
     notes: (g, s) => {
       if (s === 'bryony') return 'Gillsby has a rope across the top of its lane. Bryony Kitto, the last of the Reekers, lives in the house with the smoke.';
-      if (s === 'samples') return `Every autumn the Reekers burned reek on five fires round the Holm, and the smoke kept the Grey in the ground. Last autumn the council stopped the fires. Doctor Hale wants caps from the greyed in the woods past the rope. (${Math.min(5, g.count('grey_cap'))}/5)`;
-      return 'I have five grey caps for Doctor Hale.';
+      if (s === 'samples') return `Every autumn the Reekers burned reek on five fires round the Holm, and the smoke kept the Grey in the ground. Last autumn the council stopped the fires. Doctor Hale wants caps from the greyed in the woods past the rope, and Bryony wants to see them first. (${Math.min(3, g.count('grey_cap'))}/3)`;
+      if (s === 'smoke') return 'I have three grey caps. Bryony Kitto wants me to hold one in the reek over her hearth myself.';
+      return 'I held a grey cap in Bryony\'s reek and watched it go to dust. Doctor Hale should have the other two.';
     },
     objectives: (g, s) => {
       if (s === 'bryony') return [{ text: 'Talk to Bryony Kitto at the reek-house', marker: 'bryony' }];
-      if (s === 'samples') return [{ text: `Take grey caps from the greyed past the rope (${Math.min(5, g.count('grey_cap'))}/5)` }];
+      if (s === 'samples') return [{ text: `Take grey caps from the greyed past the rope (${Math.min(3, g.count('grey_cap'))}/3)` }];
+      if (s === 'smoke') return [{ text: 'Hold a grey cap in the reek over Bryony\'s hearth', marker: 'inkHearth' }];
       if (s === 'hale') return [{ text: 'Bring the caps to Doctor Hale', marker: 'hale_ink' }];
       return [];
     },
-    advance: (g, s) => (s === 'samples' && g.count('grey_cap') >= 5 ? 'hale' : null),
+    advance: (g, s) => (s === 'samples' && g.count('grey_cap') >= 3 ? 'smoke' : null),
     marks: (_g, s): Marks => (s === 'bryony' ? { bryony: '?' } : s === 'hale' ? { hale_ink: '?' } : {}),
-    walk: { obtain: { samples: [['grey_cap', 5]] }, from: { quests: { [CROSS]: 'done', [VILLAGE]: 'bryony' } } },
+    walk: { obtain: { samples: [['grey_cap', 3]] }, from: { quests: { [CROSS]: 'done', [VILLAGE]: 'bryony' } } },
   },
   [FIRES]: {
     id: FIRES, name: 'Reek-Fires', region: 'inkholm', depth: 'storyline', next: [WORKS, 'vosper'],
@@ -409,13 +443,24 @@ export const INKHOLM_CONTENT: RegionContent = {
     { id: 'inkNotice', x: G.x - 3, z: G.z - 1.4, label: 'Read the notice', radius: 2.2, read: 'inkNotice' },
     { id: 'inkLedger', x: W.x + 6.5, z: W.z - 13.5, y: W.y, label: 'Look through the ledger on the desk', radius: 2.6, read: 'inkLedger', when: (g) => at(g, WORKS) === 'ledger' || !!ledger(g) },
     { id: 'inkTomb', x: PRIORY.x - 1.5, z: PRIORY.z - 5.5, label: 'Read the tomb', radius: 2.4, read: 'inkTomb' },
+    {
+      id: 'inkHearth', x: G.x + 11.5, z: G.z + 4.6, label: 'Hold a grey cap in the reek', radius: 2.4,
+      when: (g: GameApi) => at(g, VILLAGE) === 'smoke',
+      use: (g: GameApi) => {
+        if (!g.take('grey_cap', 1)) { g.toast('You need a grey cap from the greyed past the rope.'); return; }
+        g.setStage(VILLAGE, 'hale');
+        g.toast('You hold the cap in the green-white smoke over the hearth. The gills go from grey to white, then sag, then fall out of your fingers as a fine dust that the draught takes up the chimney. Nothing is left in your hand but the smell.');
+      },
+    },
     ...REEKS.map((r) => ({
       id: 'reek-' + r.id, x: r.x + 2.5, z: r.z + 0.5, label: 'Light the reek-fire', radius: 2.6,
       when: (g: GameApi) => at(g, FIRES) === 'fires' && !g.flag('reekLit:' + r.id),
       use: (g: GameApi) => {
         if (!g.take('reek_bundle', 1)) { g.toast('You have no reek left. Bryony Kitto has more.'); return; }
         g.setFlag('reekLit:' + r.id, true);
-        g.toast(`${r.name} is burning. The smoke is green-white and bitter, and it rolls out into the mist.`);
+        g.toast(lit(g) >= 5 && g.flag('inkTristram') === 'came'
+          ? `Tristram takes the last bundle out of your hands and lights ${r.name.replace(/^The /, 'the ')} himself, coughing between every breath. He won\'t let you help. When it catches, he sits down in the smoke and breathes it in like a man drinking.`
+          : `${r.name} is burning. The smoke is green-white and bitter, and it rolls out into the mist.` + (g.flag('inkTristram') === 'came' ? ' Tristram stands in it with his eyes shut.' : ''));
       },
     })),
     {

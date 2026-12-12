@@ -21,6 +21,10 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // fleet's new long nets are drowning the Cragsby birds where they winter. Show Jenkin Kemp, then decide with Noah:
 // publish it and send it to the Callis Assembly, write to Pilar to ask the fleet to set the nets lower in gannet weather,
 // or let it lie. cgRing41 = 'published' | 'pilar' | 'lie'.
+//
+// Rewritten 2026-12-12 (side quest bar): Morwen no longer names Petroc; she says he went up at first light to look for
+// the chest, and the chest's lock was opened with the store key. Finding him at the Eyrie is the turn. Ring Forty-One
+// reads which name went on the rings, Noah's ring book can be read, and Noah and Jenkin both come back to the choice.
 
 const EGGS = 'cgEggMoney', R41 = 'cgRing41';
 const LOOKOUT = { x: 338.5, z: -914.5 }, CHEST = { x: 341.5, z: -920.5 };
@@ -30,9 +34,9 @@ const ROBBERS: [number, number][] = [[344, -917], [335, -909], [347, -922]];
 
 const morwenNodes: Record<string, DNode> = {
   em1: { text: 'The egg chest\'s gone. A year of egg money, for the drowned men\'s fund and the winter, out of the store in the night, lock and all.', next: 'em2' },
-  em2: { text: 'There are tracks north-east, toward Gaunt\'s Eyrie, where the robbers sit. And Loveday Tonkin\'s Petroc hasn\'t been home since yesterday. I\'m not saying anything. I\'m saying both things.', next: 'em3' },
+  em2: { text: 'Tracks go north-east, toward Gaunt\'s Eyrie, where the robbers sit. Loveday Tonkin\'s Petroc went up after it at first light, on his own. Fifteen. Brave as a dog.', next: 'em3' },
   em3: {
-    text: 'Will you go up? I\'d go myself, but somebody has to keep the Rope, and somebody has to sit with Loveday.',
+    text: 'Will you go up after him? I\'d go myself, but somebody has to keep the Rope, and the store key\'s gone off its nail and I want to know where.',
     options: [{ text: 'I\'ll go up to the Eyrie.', effect: (g) => g.setStage(EGGS, 'eyrie') }, { text: 'Not now, Morwen.' }],
   },
   emWait: { text: 'North-east, to the Eyrie. Mind yourself. Mind him too, if he\'s there.' },
@@ -73,7 +77,7 @@ const petroc: DialogueTree = {
 // ================================================================ Ring Forty-One
 
 const noahNodes: Record<string, DNode> = {
-  n41a: { text: 'It came back! Ring forty-one! A letter from Callis, from a Pilar Rovira, a fisherwoman. She found it on a gannet in her nets off the Callis banks this winter. So that\'s where they go!', next: 'n41b' },
+  n41a: { text: (g) => 'It came back! Ring forty-one! A letter from Callis, from a Pilar Rovira, a fisherwoman. She found it on a gannet in her nets off the Callis banks.' + (g.flag('cgRings') === 'cragsby' ? ' She wrote to the climmers, because the ring says Cragsby. Jenkin brought it to me.' : ''), next: 'n41b' },
   n41b: { speaker: 'narrator', text: 'He hands you the letter. The hand is careful and the spelling is Callis. Under the bit about the ring: "Ten more of your birds dead in our nets since the new long nets came in. They dive on the fish and do not come up. Please send the shilling."', next: 'n41c' },
   n41c: {
     text: 'Ten. And that\'s one boat. The whole fleet changed to long nets at Martinmas. Will you take it to Jenkin? He\'ll want to see it. He\'ll know what it means better than I do.',
@@ -92,17 +96,19 @@ const noahNodes: Record<string, DNode> = {
   n41P: { text: 'My supervisor will faint. Twice. The Callis Assembly will write something rude. And in five years there\'ll be more gannets, and nobody will remember why. That\'s science.' },
   n41W: { text: 'A letter to a fisherwoman. Not science at all. Better, probably. I\'ll put the shilling in it. Two shillings.' },
   n41L: { text: 'A few birds. Right. I\'ll put the ring in a drawer. I\'ll keep ringing. Somebody might want to know one day.' },
+  n41After: { text: (g) => (g.flag(R41) === 'published' ? 'The Callis Assembly wrote back. Rude, as I said. And then a second letter, from their harbourmaster, asking for my count. That\'s a door.' : g.flag(R41) === 'pilar' ? 'Pilar wrote again. Her boat sets the nets two fathoms lower in gannet weather now, and two other boats copied her. Two shillings well spent.' : 'Three more rings back from Callis this month. I write them in the book. Nobody asks.') },
 };
 
 const jenkinNodes: Record<string, DNode> = {
-  jk41: { text: 'Callis. Long nets. I could have told him. My father could have told him. Fewer birds every year, and every year the Collegium asks us why, and every year we say the sea, and it was the sea. The sea with a net in it.', options: [{ text: 'I\'ll tell Noah.', effect: (g) => g.setStage(R41, 'noah') }] },
+  jk41: { text: 'Callis. Long nets. Fewer birds every year, and every year we said the sea. It was the sea. The sea with a net in it.', options: [{ text: 'I\'ll tell Noah.', effect: (g) => g.setStage(R41, 'noah') }] },
+  jk41After: { text: (g) => (g.flag(R41) === 'lie' ? 'Noah let it lie, I hear. The ledges are quieter every spring. I\'ll go down for what\'s there.' : g.flag(R41) === 'pilar' ? 'A fisherwoman in Callis is minding our birds. I never thought I\'d owe Callis anything. I\'ll stand her a drink if she ever comes up the cliff.' : 'The Collegium printed it with Cragsby\'s name in it. My father would have framed it. I\'m not sentimental. I framed it.'), effect: (g) => g.setFlag('cgJk41Seen', 1) },
 };
 
 const quests: Record<string, QuestDef> = {
   [EGGS]: {
     id: EGGS, name: 'The Egg Money', region: 'gannet', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'eyrie') return 'Cragsby\'s egg chest, a year of egg money, went from the store in the night. The tracks go north-east to Gaunt\'s Eyrie, and Loveday Tonkin\'s boy Petroc hasn\'t been home.';
+      if (s === 'eyrie') return 'Cragsby\'s egg chest, a year of egg money, went from the store in the night, and the store key is off its nail. The tracks go north-east to Gaunt\'s Eyrie. Loveday Tonkin\'s boy Petroc went up after it at first light, alone.';
       if (s === 'morwen') return 'I found the chest at the Eyrie, and Petroc with it. Morwen at the Coiled Rope should hear how it ended.';
       const f = g.flag(EGGS);
       return f === 'owned' ? 'Petroc carried the chest home and owned it to the village.' : f === 'hushed' ? 'The chest came home, and Petroc came home quietly.' : f === 'answered' ? 'Petroc came back to answer for it.' : 'I kept the egg chest. Petroc went to Callis.';
@@ -118,7 +124,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'jenkin') return 'Ring forty-one came back from Callis, on a gannet drowned in a fisherwoman\'s nets with ten more. The Callis fleet went over to long nets at Martinmas. Noah wants Jenkin Kemp to see the letter.';
       if (s === 'noah') return 'Jenkin says the birds come back fewer every year. Noah should hear it, and we should decide what to do.';
       const f = g.flag(R41);
-      return f === 'published' ? 'Noah published it, and a copy went to the Callis Assembly.' : f === 'pilar' ? 'We wrote to Pilar Rovira to ask the fleet to spare the birds.' : 'We let it lie.';
+      return f === 'published' ? 'Noah published it, and a copy went to the Callis Assembly. Their harbourmaster wants his count.' : f === 'pilar' ? 'We wrote to Pilar Rovira to ask the fleet to spare the birds. Her boat sets its nets lower now, and two others copied her.' : 'We let it lie. The rings keep coming back from Callis.';
     },
     objectives: (_g, s) => (s === 'jenkin' ? [{ text: 'Show the letter to Jenkin Kemp at the Coiled Rope', marker: 'watkemp' }] : s === 'noah' ? [{ text: 'Go back to Noah Quiller by the egg store', marker: 'cg_noah' }] : []),
     marks: (g, s): Marks => (!s && at(g, 'cgRings') === 'done' ? { cg_noah: '!' } : s === 'jenkin' ? { watkemp: '?' } : s === 'noah' ? { cg_noah: '?' } : {}),
@@ -133,7 +139,10 @@ const spawns: QuestSpawn[] = [
 const things: WorldThing[] = [
   { id: 'cgChest', x: CHEST.x, z: CHEST.z, label: 'Look at the chest', radius: 2.4, look: 'crate',
     when: (g) => at(g, EGGS) === 'eyrie',
-    use: (g) => g.toast('Cragsby\'s egg chest, iron-bound, its lock broken off with something heavy. Every mark still in it, as far as you can tell, and a fowler\'s cap on the lid.') },
+    use: (g) => g.toast('Cragsby\'s egg chest, iron-bound, its lock not broken but opened, the store key still in it on a loop of twine. Every mark there, as far as you can tell. A fowler\'s cap on the lid.') },
+  { id: 'cgRingBook', x: 263.5, z: -1001.5, label: 'Read Noah\'s ring book', radius: 2.2, look: 'letter',
+    when: (g) => at(g, R41) === 'jenkin' || at(g, R41) === 'noah',
+    use: (g) => g.toast('Six years of columns in a student\'s hand. "Ringed": forty, then sixty, then eighty. "Returned": empty, every year, until this one. One line, in fresher ink: "41. Callis banks. Drowned in net."') },
 ];
 
 const NPCS: NpcDef[] = [
@@ -162,12 +171,13 @@ export const GANNET_EGGS: RegionContent = {
     }, morwenNodes);
     // (offered from her own menu, so the Rope's menu stays hers)
     addOption(D, 'morwen', 'hello', { text: 'The egg store\'s shut up. Is something wrong?', next: 'em1', cond: (g) => !at(g, EGGS) });
-    hook(D, 'watkemp', (g) => (at(g, R41) === 'jenkin' ? 'jk41' : undefined), jenkinNodes);
+    hook(D, 'watkemp', (g) => (at(g, R41) === 'jenkin' ? 'jk41' : at(g, R41) === 'done' && !g.flag('cgJk41Seen') ? 'jk41After' : undefined), jenkinNodes);
     hook(D, 'cg_noah', (g) => {
       const s = at(g, R41);
       if (!s) return at(g, 'cgRings') === 'done' ? 'n41a' : undefined;
       if (s === 'jenkin') return 'n41w';
       if (s === 'noah') return 'n41d';
+      if (s === 'done') return 'n41After';
       return undefined;
     }, noahNodes);
   },

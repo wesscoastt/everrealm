@@ -28,6 +28,10 @@ import { SCARROW } from '../travel';
 //   bellTenor   THE TENOR (Tenor\'s Hand): the Tenor is Kerensa Garth, at the Peat Fire. She\'s old, and the Bell needs
 //               someone to decide what it\'s for. Keep it hidden, or bring it to the moot in daylight. Flag bellEnd =
 //               'hidden' | 'open'.
+//               Rewritten 2026-12-12 (side quest bar): before you decide, Kerensa sends you to knock at the door of one of
+//               her two mistakes, Mylor Pascow, rung out eleven years ago for a barn fire he didn't set ('davy' ->
+//               'kerensa'). Daylight means the first name rung openly is his, to ring him back in; the dark means she
+//               takes him bread on Lady Day as before. His door says which, after.
 
 const RUNG = 'bellRung', PRICE = 'bellPrice', FIRE = 'bellFire', TENOR = 'bellTenor';
 const SILL = { x: CARNE_CROSS.x + 0.5, z: CARNE_CROSS.z - 6.8 };
@@ -38,6 +42,8 @@ const MORWENNA = { x: SCARROW.x + 7.5, z: SCARROW.z - 6.5 }, SECOND_DAY = { x: S
 const SECOND_NIGHT = { x: CARNE_CROSS.x + 2.2, z: CARNE_CROSS.z - 4.5 };
 const THIRD = { x: 984.5, z: 1004.5 }, PAYBOOK = { x: 988.6, z: 995.6 };
 const CONSTABLE = { x: SCARROW.x - 2.5, z: SCARROW.z - 8.5 };
+/** Mylor Pascow's door, a hut on the far side of the Cross. */
+const DAVY = { x: CARNE_CROSS.x - 26.5, z: CARNE_CROSS.z + 14.5 };
 
 const done = (g: GameApi, q: string) => at(g, q) === 'done';
 const rank = (g: GameApi, r: number) => { const cur = g.flag('fac:bell'); if (typeof cur !== 'number' || cur < r) g.setFlag('fac:bell', r); };
@@ -180,8 +186,10 @@ const kerensaNodes: Record<string, DNode> = {
   // IV. The Tenor
   kt1: { speaker: 'narrator', text: 'She doesn\'t get up. She puts another turf on the fire, square, the way it\'s been put on for a hundred and fifty years.', next: 'kt2' },
   kt2: { text: 'You\'ve guessed. I can see it on you. Forty years I\'ve kept this fire. Thirty I\'ve answered the bell. I\'m the Tenor.', next: 'kt3' },
-  kt3: { text: 'The Tenor decides. Which names, and what for, and when to stop. I\'ve decided wrong twice. I\'ve buried one of those mistakes and I visit the other every Lady Day.', next: 'kt4' },
-  kt4: { text: 'I\'m old. The Bell needs a hand that isn\'t mine, and somebody to decide what it\'s for after me.', next: 'kt5' },
+  kt3: { text: 'The Tenor decides. Which names, and what for, and when to stop. I\'ve decided wrong twice. I\'ve buried one of those mistakes.', next: 'kt3b' },
+  kt3b: { text: 'The other is Mylor Pascow. We rang him out eleven years ago for a barn fire he didn\'t set. Go and knock on his door, past the Cross.', effect: (g) => g.setStage(TENOR, 'davy') },
+  ktWait: { text: 'Knock on his door first. Then we\'ll talk about what the Bell is for.' },
+  kt4: { text: 'You knocked. Then you know what it does when it\'s wrong. I\'m old. The Bell needs a hand that isn\'t mine, and somebody to decide what it\'s for after me.', next: 'kt5' },
   kt5: {
     text: 'Do we stay in the dark, the way it\'s always been? Or do we go to the moot at the Tor, and ring for people in daylight, and let anyone see who answers?',
     options: [
@@ -189,8 +197,8 @@ const kerensaNodes: Record<string, DNode> = {
       { text: 'Daylight. Anything that only works in the dark is half afraid of itself.', effect: (g) => g.setFlag('bellEnd', 'open'), next: 'ktO' },
     ],
   },
-  ktH: { text: 'Then the coin stays on the sill, and the rope stays where only the moor knows it. Wilmot will be relieved. Elias will be pleased, which worries me.', next: 'ktE' },
-  ktO: { text: 'The moot. Saints. Wilmot will write it all down and call it a constitution, and I\'ll have to listen to him read it. Very well. The first name rung in daylight, I\'ll ring myself.', next: 'ktE' },
+  ktH: { text: 'Then the coin stays on the sill, and the rope where only the moor knows it. And Mylor stays behind his door, and I take him bread.', next: 'ktE' },
+  ktO: { text: 'The moot. Wilmot will call it a constitution. Very well. The first name rung in daylight, I\'ll ring myself: Mylor Pascow\'s, to ring him back in.', next: 'ktE' },
   ktE: { speaker: 'narrator', text: 'She takes a cord from round her neck. On it is a small bronze clapper, worn smooth, from a bell much smaller than the one at Carne Cross.', next: 'ktE2' },
   ktE2: { text: 'The Tenor\'s Hand. It was mine. Ring with it when I can\'t.', effect: (g) => { g.setStage(TENOR, 'done'); rank(g, 3); g.addMarks(150); g.give('bell_clapper', 1); } },
 };
@@ -198,6 +206,8 @@ const kerensaPick = (g: GameApi): string | undefined => {
   if (done(g, PRICE) && !at(g, FIRE)) return 'kf1';
   if (at(g, FIRE) === 'back') return 'kfE';
   if (done(g, FIRE) && !at(g, TENOR)) return 'kt1';
+  if (at(g, TENOR) === 'davy') return 'ktWait';
+  if (at(g, TENOR) === 'kerensa') return 'kt4';
   return undefined;
 };
 
@@ -227,9 +237,11 @@ const quests: Record<string, QuestDef> = {
   },
   [TENOR]: {
     id: TENOR, name: 'The Tenor', region: 'tolmen', depth: 'storyline',
-    notes: (g, s) => (s === 'done' ? (g.flag('bellEnd') === 'open' ? 'Kerensa Garth is the Tenor. The Bell goes to the moot in daylight now. She gave me her clapper: I\'m the Tenor\'s Hand.' : 'Kerensa Garth is the Tenor. The Bell stays in the dark. She gave me her clapper: I\'m the Tenor\'s Hand.') : ''),
-    objectives: () => [{ text: 'Talk to Kerensa Garth at the Peat Fire', marker: 'kerensa' }],
-    marks: (g, s): Marks => (!s && done(g, FIRE) ? { kerensa: '!' } : {}),
+    notes: (g, s) => (s === 'davy' ? 'Kerensa Garth is the Tenor. Before I help her decide what the Bell is for, she wants me to knock on Mylor Pascow\'s door, on the far side of Carne Cross. They rang him out eleven years ago for a barn fire he didn\'t set.'
+      : s === 'kerensa' ? 'Mylor Pascow answered through his door: the door was never locked; nobody has tried it in eleven years. Back to Kerensa at the Peat Fire.'
+      : s === 'done' ? (g.flag('bellEnd') === 'open' ? 'Kerensa Garth is the Tenor. The Bell goes to the moot in daylight now. She gave me her clapper: I\'m the Tenor\'s Hand.' : 'Kerensa Garth is the Tenor. The Bell stays in the dark. She gave me her clapper: I\'m the Tenor\'s Hand.') : ''),
+    objectives: (_g, s) => (s === 'davy' ? [{ text: 'Knock on Mylor Pascow\'s door, on the far side of Carne Cross', marker: 'bellDavy' }] : [{ text: 'Talk to Kerensa Garth at the Peat Fire', marker: 'kerensa' }]),
+    marks: (g, s): Marks => (!s && done(g, FIRE) ? { kerensa: '!' } : s === 'kerensa' ? { kerensa: '?' } : {}),
     walk: { from: { quests: { [RUNG]: 'done', [PRICE]: 'done', [FIRE]: 'done' }, flags: { 'fac:bell': 2, bellWay: 'bell', bellFire: 'stopped' } }, cast: ['kerensa'] },
   },
 };
@@ -237,6 +249,21 @@ const quests: Record<string, QuestDef> = {
 // ================================================================ Things
 
 const things: WorldThing[] = [
+  {
+    id: 'bellDavy', x: DAVY.x, z: DAVY.z, label: 'Knock on the door', radius: 2.4, look: 'none',
+    when: (g) => at(g, TENOR) === 'davy' || (at(g, TENOR) === 'done' && !g.flag('bellDavyAfter')),
+    use: (g) => {
+      if (at(g, TENOR) === 'davy') {
+        g.setStage(TENOR, 'kerensa');
+        g.toast('You knock. Nobody comes, but a man\'s voice answers through the door, close, as if he sits just inside it. "Kerensa sent you. Tell her I\'m still here. Tell her the door was never locked. Nobody\'s tried it in eleven years."');
+      } else {
+        g.setFlag('bellDavyAfter', 1);
+        g.toast(g.flag('bellEnd') === 'open'
+          ? 'The door is open. Mylor Pascow sits outside it on a chair in the sun, a man of sixty with a boy\'s haircut. "They rang me back in, in daylight, at the Tor. Half of them cried. I didn\'t. I\'d forgotten how."'
+          : 'Behind the door, the same voice. "She brought bread. Lady Day. She always does. Tell her it was good bread."');
+      }
+    },
+  },
   {
     id: 'bellSill', x: SILL.x, z: SILL.z, label: 'Look at the sill under the bell', radius: 2.4, look: 'coins',
     when: (g) => at(g, RUNG) === 'chapel',

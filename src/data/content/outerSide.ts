@@ -20,6 +20,9 @@ import type { RegionContent } from './types';
 // for the company: a reed from the old bed and one from the drain bank. 'reeds' -> 'tilney' -> done
 // ('rent': he writes to Harrowgate for a reed rent, slow but sure) or 'rudd' -> done ('gate': Abner Rudd
 // lifts the sluice gate a hand on Saturday nights, when nobody counts).
+// Rewritten 2026-12-12 (side quest bar): Abner Rudd is Tilly's brother; they haven't spoken since he took the company's
+// shilling at Candlemas. On the gate path you wait by the old bed on Saturday night and see the water come ('night').
+// Tilly's last lines read which way it went, and on the gate path she learns it was Abner.
 //
 // otCroup, CROUP WINTER (Joss Trewin, shepherd, Scarrow Tor): his girl Bess barks like a seal all night.
 // Caddy Nankervis says pass her through the holed stone at sunrise; Senara Kitto says steam and honey,
@@ -111,7 +114,7 @@ const tillyNodes: Record<string, DNode> = {
   },
   rdWait: { text: (g) => (at(g, REED) === 'reeds' ? 'One from the old bed east of the mere, one from the drain bank. Ambrose is by the staithe.' : 'Ambrose has them? Then it\'s up to him. Or whoever you go to next.'), options: [{ text: 'Going.' }] },
   rdBack: {
-    text: (g) => (g.flag('otReed') === 'rent' ? 'A reed rent. Ambrose wrote it in his best hand. The company will pay it slowly, and only for the beds he can prove. It\'s more than we had.' : 'Water on the old bed Sunday morning, a hand deep. Nobody knows how. The reed\'s coming green at the roots.'),
+    text: (g) => (g.flag('otReed') === 'rent' ? 'A reed rent. Ambrose wrote it in his best hand. The company will pay it slowly, and only for the beds he can prove. It\'s more than we had.' : 'Water on the old bed Sunday morning, a hand deep. Abner did that? He\'d never say. I\'ll take him a basket of eels. He\'ll know why.'),
     options: [{ text: 'Good cutting.', effect: (g) => { g.addMarks(g.flag('otReed') === 'rent' ? 90 : 70); g.setStage(REED, 'done'); } }],
   },
 };
@@ -137,12 +140,16 @@ const tilneyNodes: Record<string, DNode> = {
 
 const ruddNodes: Record<string, DNode> = {
   rr1: {
+    text: 'Tilly sent you. My sister. We\'ve not spoken since Candlemas, when I took the company\'s shilling to sit on this gate.',
+    next: 'rr1b',
+  },
+  rr1b: {
     text: 'The reed. Everyone wants the reed. The company wants wheat where the mere was.',
     options: [{ text: 'Lift the gate a hand. Just at night.', next: 'rr2' }],
   },
   rr2: {
-    text: 'A hand, on a Saturday night, when nobody counts. The wheat won\'t drown, and the reed might drink. If anyone asks, the gate sticks. It does stick.',
-    options: [{ text: 'It does.', effect: (g) => { g.setFlag('otReed', 'gate'); g.setStage(REED, 'tilly'); } }],
+    text: 'A hand, on a Saturday night, when nobody counts. The reed might drink. Don\'t tell her it was me. Watch the old bed Saturday, if you like.',
+    options: [{ text: 'I\'ll watch.', effect: (g) => { g.setFlag('otReed', 'gate'); g.setStage(REED, 'night'); } }],
   },
 };
 
@@ -219,6 +226,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'reeds') return 'Harrowgate\'s drain has taken a yard off Holme Staithe\'s mere, and the reed beds are dying. Tilly Brewer says the reeve wants proof: a reed from the old bed east of the mere, and one from the drain bank.';
       if (s === 'tilney') return 'One reed snaps and one bends. Ambrose Tilney, the reeve, should break them himself.';
       if (s === 'rudd') return 'Abner Rudd keeps Harrowgate\'s sluice gate on the drain. The reeve didn\'t give me his name.';
+      if (s === 'night') return 'Abner Rudd, Tilly\'s brother, will lift the sluice gate a hand on Saturday night. I said I\'d watch the old bed, east of the mere.';
       if (s === 'tilly') return 'Something\'s been settled about the reed. Tilly should hear.';
       return g.flag('otReed') === 'rent' ? 'The reeve wrote to Harrowgate for a reed rent. It will come slowly.' : 'Abner Rudd lifts the sluice gate a hand on Saturday nights, when nobody counts. The reed is greening at the roots.';
     },
@@ -227,6 +235,7 @@ const quests: Record<string, QuestDef> = {
         { text: 'Pull a reed from the old bed, east of the mere', marker: 'otReedOld', done: g.count('old_reed') > 0 },
         { text: 'Pull a reed from the drain bank by the sluice', marker: 'otReedDrain', done: g.count('drain_reed') > 0 },
       ];
+      if (s === 'night') return [{ text: 'Wait by the old reed bed on Saturday night', marker: 'otReedNight' }];
       return s === 'tilney' ? [{ text: 'Show the reeds to Ambrose Tilney', marker: 'tilney' }] : s === 'rudd' ? [{ text: 'Find Abner Rudd at the sluice', marker: 'rudd' }] : s === 'tilly' ? [{ text: 'Go back to Tilly Brewer', marker: 'tilly' }] : [];
     },
     marks: (_g, s): Marks => (s === 'tilney' ? { tilney: '?' } : s === 'rudd' ? { rudd: '?' } : s === 'tilly' ? { tilly: '?' } : {}),
@@ -267,6 +276,11 @@ export const OUTER_SIDE_CONTENT: RegionContent = {
       use: (g: GameApi) => { if (!g.give('egg_slip')) return; g.setStage(EGGS, 'wat'); g.toast('Under the straw at the back, a basket of gannet eggs, packed for travel. Tucked in with them: a tally slip from the Ansbury cart.'); },
     },
     reed('otReedOld', 'old_reed', OLD_BED, 'Pull a reed from the old bed', 'Grey at the root. It snaps in two before it\'s out of the mud.'),
+    {
+      id: 'otReedNight', x: OLD_BED[0] + 1.5, z: OLD_BED[1] + 1.5, label: 'Wait for the water', radius: 2.8,
+      when: (g: GameApi) => at(g, REED) === 'night',
+      use: (g: GameApi) => { g.setStage(REED, 'tilly'); g.toast('Saturday, near midnight. Far off, the gate\'s chain runs, a few links only. A while later, the mud at your feet goes dark and shines, and the water comes in over the old bed without a sound, a hand deep, and stays.'); },
+    },
     reed('otReedDrain', 'drain_reed', DRAIN_BANK, 'Pull a reed from the drain bank', 'Green to the tip, roots in the wet. It bends double and springs back.'),
     {
       id: 'otMoss', x: BARROW_MOUTH[0], z: BARROW_MOUTH[1], label: 'Pick the bitter-moss', radius: 2.6,

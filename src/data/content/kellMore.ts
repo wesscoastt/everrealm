@@ -14,6 +14,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // have got into his store and are eating the stock; clear them, and Tamsyn shows you the work, and then: tell Ebrel
 // Rundle at the Wheel (Tamsyn gets her mark; Gerens loses his name), keep it between you, or ([Kind]) get Gerens to stand
 // before the Wheel himself and give her the mark. klMark = 'wheel' | 'quiet' | 'gerens'.
+// Rewritten 2026-12-12 (side quest bar): no mites. Gerens wants the store counted and won't say why he can't do it
+// himself; in the store, the work book shows his hand stopping six years ago and a smaller hand going on, each entry
+// "stamped G.T." ('store' -> 'tamsyn'). Tamsyn knows you've seen it before she says a word.
 //
 // klTick, OLD TICK (Demelza Angwin, nine): Old Tick is one of the old automata the runaway Escapement woke in spring.
 // He's swept the same street every morning since, and the children love him, and last week he wound down in the square.
@@ -37,7 +40,8 @@ const tamsyn: DialogueTree = {
   start: (g) => {
     const s = at(g, MARK);
     if (!s) return 't1';
-    if (s === 'mites') return killed(g, 'klMites') >= MITES.length ? 't6' : 'tWait';
+    if (s === 'mites' || s === 'store') return 'tWait';
+    if (s === 'tamsyn') return 't6';
     if (s === 'done') return 'after';
     return 'tGo';
   },
@@ -45,11 +49,12 @@ const tamsyn: DialogueTree = {
     t1: { speaker: 'narrator', text: 'A young Kilnwoman with a jeweller\'s loupe pushed up on her forehead and burn scars to the wrist, sweeping brass filings off a step with more force than the filings deserve.', next: 't2' },
     t2: { text: 'Tamsyn Rowe, apprentice to Gerens Tonkin, brass and instruments. Eleven years apprentice. On Kell you\'re apprentice until the Wheel says you\'re not, and the Wheel likes to take its time.', next: 't3' },
     t3: {
-      text: 'There are mites in the store. Brass mites, up from the vents. They\'re eating the stock, and Gerens can\'t see them, and I can\'t fight. Would you?',
-      options: [{ text: 'I\'ll clear the store.', effect: (g) => g.setStage(MARK, 'mites') }, { text: 'Not now.' }],
+      text: 'Gerens wants the store counted before the Wheel\'s audit. He won\'t do it himself, and he won\'t say why, and I\'m not allowed to sign for it. Would you? The book\'s on the shelf.',
+      options: [{ text: 'I\'ll count the store.', effect: (g) => g.setStage(MARK, 'store') }, { text: 'Not now.' }],
     },
-    tWait: { text: (g) => `Round the back, by the store. ${Math.min(MITES.length, killed(g, 'klMites'))} of ${MITES.length}. They sound like rain on a tin roof.` },
-    t6: { text: 'Thank you. Come inside a moment. There\'s something I want somebody to see, and you\'re somebody.', next: 't7' },
+    tWait: { text: 'Round the back, the store. The work book\'s on the shelf by the door. Count against the last page.' },
+    t6: { speaker: 'narrator', text: 'She sees your face before you say anything, and puts the broom down, very carefully, as if it might go off.', next: 't6b' },
+    t6b: { text: 'You looked at the hands. Of course you did. Come inside a moment.', next: 't7' },
     t7: { speaker: 'narrator', text: 'On the bench, a ship\'s chronometer in a brass case, opened up. The work inside is as fine as frost. On the case: GERENS TONKIN, BRASSWICK, and the Tonkin mark, a little anvil.', next: 't8' },
     t8: { text: 'I made that. And the last forty with his mark on. His eyes went six years ago. He told nobody, and I told nobody, and the work went out under his name, and the Wheel kept me an apprentice because I\'d made nothing.', next: 't9' },
     t9: {
@@ -129,11 +134,13 @@ const demelza: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [MARK]: {
     id: MARK, name: 'The Apprentice\'s Mark', region: 'kell', depth: 'quest',
-    notes: (g, s) => (s === 'mites' ? 'Brass mites up from the vents are eating the stock in Gerens Tonkin\'s store in Brasswick. His apprentice, Tamsyn Rowe, can\'t fight them, and he can\'t see them.'
+    notes: (g, s) => (s === 'mites' || s === 'store' ? 'Gerens Tonkin wants his store in Brasswick counted before the Wheel\'s audit, and won\'t do it himself. His apprentice, Tamsyn Rowe, isn\'t allowed to sign for it. The work book is on the shelf.'
+      : s === 'tamsyn' ? 'Gerens\'s hand in the work book stops six years ago. After that, every entry is in a smaller hand, and every one says "stamped G.T." Tamsyn Rowe should explain.'
       : g.flag(MARK) === 'wheel' ? 'Tamsyn took her work to the Wheel, and has her own mark now. Gerens lost his name.' : g.flag(MARK) === 'gerens' ? 'Gerens gave Tamsyn her mark himself, before the whole Wheel.' : 'Tamsyn\'s work still goes out under Gerens\'s mark.'),
-    objectives: (g, s) => (s === 'mites' ? [{ text: `Clear the brass mites from the store (${Math.min(MITES.length, killed(g, 'klMites'))}/${MITES.length})`, done: killed(g, 'klMites') >= MITES.length }, { text: 'Talk to Tamsyn Rowe', marker: 'kl_tamsyn' }] : []),
-    marks: (g, s): Marks => (!s && over(g) ? { kl_tamsyn: '!' } : s === 'mites' && killed(g, 'klMites') >= MITES.length ? { kl_tamsyn: '?' } : {}),
-    walk: { cast: ['kl_tamsyn'], kill: { mites: [['brassmite', 3]] }, from: { quests: { kellCrossing: 'done' } } },
+    objectives: (_g, s) => (s === 'mites' || s === 'store' ? [{ text: 'Count Gerens Tonkin\'s store against the work book', marker: 'klBook' }] : s === 'tamsyn' ? [{ text: 'Talk to Tamsyn Rowe', marker: 'kl_tamsyn' }] : []),
+    advance: (_g, s) => (s === 'mites' ? 'store' : null),
+    marks: (g, s): Marks => (!s && over(g) ? { kl_tamsyn: '!' } : s === 'tamsyn' ? { kl_tamsyn: '?' } : {}),
+    walk: { cast: ['kl_tamsyn'], from: { quests: { kellCrossing: 'done' } } },
   },
   [TICK]: {
     id: TICK, name: 'Old Tick', region: 'kell', depth: 'quest',
@@ -151,11 +158,13 @@ const quests: Record<string, QuestDef> = {
 };
 
 const spawns: QuestSpawn[] = [
-  { tag: 'klMites', type: 'brassmite', at: MITES, when: (g) => at(g, MARK) === 'mites' },
   { tag: 'klCrawlers', type: 'ashcrawler', at: CRAWLERS, when: (g) => at(g, TICK) === 'key' },
 ];
 
 const things: WorldThing[] = [
+  { id: 'klBook', x: MITES[2][0], z: MITES[2][1], label: 'Read the work book', radius: 2.4, look: 'letter',
+    when: (g) => at(g, MARK) === 'store',
+    use: (g) => { g.setStage(MARK, 'tamsyn'); g.toast('Thirty years of entries in a big careful hand: "Chronometer, ship\'s, one. G.T." The big hand stops six years ago, mid-page. After it, a small neat hand, forty entries, each ending the same way: "stamped G.T." The stock all tallies.'); } },
   { id: 'klKey', x: KEY_AT.x, z: KEY_AT.z, label: 'Pick up the brass key', radius: 2.6, look: 'glint',
     when: (g) => at(g, TICK) === 'key' && killed(g, 'klCrawlers') >= CRAWLERS.length,
     use: (g) => { g.give('kl_key', 1); g.setStage(TICK, 'agnes'); g.toast('In the ash at the lip of the Old Stack, a brass key as long as your forearm, with a bow shaped like a little broom. Somebody made it with a sense of humour, three hundred years ago.'); } },

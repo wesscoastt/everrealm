@@ -184,9 +184,9 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 |---|---|---|---|---|---|
 | cgHook | The Nameless Hook | cragsbyMore.ts:139 | quest | A | The landsman's knot, Ewan's silence, and the surveyor's plan to blast the stack. Three choices: hook, book, burn. |
 | cgWall | Through the Wall | cragsbyMore.ts:154 | short | rewritten 2026-12-12, to regrade | Kill four boars, mend a wall. |
-| cgEggMoney | The Egg Money | gannetEggs.ts:103 | quest | B | Four strong choices, and Morwen's report on Loveday is the right last beat. But Morwen names Petroc at the start ("I'm saying both things"), so finding him confirms rather than turns, and the robbers are a kill-three. |
-| cgRing41 | Ring Forty-One | gannetEggs.ts:116 | quest | B | A real turn (the gannets are drowning in Callis long nets) and a three-way choice. But you only carry a letter between two men, there is nothing to look at, and the choice never shows up again past Noah's reply. |
-| cgRings | Brass Rings | gannetMore.ts:114 | quest | B | Ringing the birds is a good hands-on task with three distinct toasts, and Jenkin's grievance about credit is fair. But there is little turn, and Ring Forty-One never reads which name went on the rings. |
+| cgEggMoney | The Egg Money | gannetEggs.ts:103 | quest | rewritten 2026-12-12, to regrade | Four strong choices, and Morwen's report on Loveday is the right last beat. But Morwen names Petroc at the start ("I'm saying both things"), so finding him confirms rather than turns, and the robbers are a kill-three. |
+| cgRing41 | Ring Forty-One | gannetEggs.ts:116 | quest | rewritten 2026-12-12, to regrade | A real turn (the gannets are drowning in Callis long nets) and a three-way choice. But you only carry a letter between two men, there is nothing to look at, and the choice never shows up again past Noah's reply. |
+| cgRings | Brass Rings | gannetMore.ts:114 | quest | rewritten 2026-12-12, to regrade | Ringing the birds is a good hands-on task with three distinct toasts, and Jenkin's grievance about credit is fair. But there is little turn, and Ring Forty-One never reads which name went on the rings. |
 | cgFigure | What the Sea Brought | gannetMore.ts:122 | quest | A | You look at the figurehead and read "Llum de Callis" yourself. Kitty and the Pascoe children are both in the right, and even Morwen can't choose. Kitty's after-lines (the lamp in its hands; twenty marks given back) carry it home. |
 
 ### Hagworm Wood (`brambledeep`)
@@ -281,43 +281,43 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hsDickon | Dickon | holmeDrain.ts:136 | quest | B | Nothing turns, and you kill two jellies before anyone speaks; Peg's beats and the four choices are good. |
-| hsTraps | Empty Traps | holmeDrain.ts:150 | quest | B | It turns to a starving Kezzy by a Pinchbeck-knot trail, then makes you kill two poachers beside the child before you may talk. |
+| hsDickon | Dickon | holmeDrain.ts:136 | quest | rewritten 2026-12-12, to regrade | Nothing turns, and you kill two jellies before anyone speaks; Peg's beats and the four choices are good. |
+| hsTraps | Empty Traps | holmeDrain.ts:150 | quest | rewritten 2026-12-12, to regrade | It turns to a starving Kezzy by a Pinchbeck-knot trail, then makes you kill two poachers beside the child before you may talk. |
 | hsPunt | What the Mere Gave Back | holmeMore.ts:93 | quest | A | The GEDGE transom found "in the shallows" carries a family loss, and the choice to take it home or burn it ends on a person; the spiders are filler. |
-| hsReed | Rooted Out | holmeMore.ts:107 | short | C | Kill four boars, and that is all there is. |
+| hsReed | Rooted Out | holmeMore.ts:107 | short | rewritten 2026-12-12, to regrade | Kill four boars, and that is all there is. |
 | hsBab | Eel Sunday | holmeSunday.ts:145 | quest | A | Funny: the old rule on the first page, and Sim knew all along. |
 | hsTrack | The Old Road | holmeSunday.ts:162 | quest | A | The oak road and the bent spears are found by looking, the surveyor's father gives it a stake, and you choose to send it round or record it; the adders are filler. |
-| otSluice | The Sluice | outer.ts:353 | quest | B | Five jellies come before the real find (an eel trap jammed in the gate). Whoever jammed it is never found, though told and quiet both land (Rudd on the gate, Peg's lines). |
-| otReed | Brittle Reed | outerSide.ts:212 | quest | B | The two reeds are a good test ("what he's written down and what he's broken"), but it never turns, and the rent or gate ending is reported, not seen. |
+| otSluice | The Sluice | outer.ts:353 | quest | rewritten 2026-12-12, to regrade | Five jellies come before the real find (an eel trap jammed in the gate). Whoever jammed it is never found, though told and quiet both land (Rudd on the gate, Peg's lines). |
+| otReed | Brittle Reed | outerSide.ts:212 | quest | rewritten 2026-12-12, to regrade | The two reeds are a good test ("what he's written down and what he's broken"), but it never turns, and the rent or gate ending is reported, not seen. |
 
 ### Inkholm
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| inkCrossing | The Crossing | inkholm.ts:227 | storyline | B | A setup chapter: Reuben's stake in his brother Silas is clear, but the chapter has no turn of its own. |
-| inkGillsby | Gillsby Staithe | inkholm.ts:241 | storyline | B | Fetching five grey caps is a counter, and the good turn (the fires were medicine) is simply told by Hale. |
-| inkReek | Reek-Fires | inkholm.ts:258 | storyline | B | Lighting five fires is a walk with a reveal at the end ("somebody paid them to forget"), and no choice. |
+| inkCrossing | The Crossing | inkholm.ts:227 | storyline | rewritten 2026-12-12, to regrade | A setup chapter: Reuben's stake in his brother Silas is clear, but the chapter has no turn of its own. |
+| inkGillsby | Gillsby Staithe | inkholm.ts:241 | storyline | rewritten 2026-12-12, to regrade | Fetching five grey caps is a counter, and the good turn (the fires were medicine) is simply told by Hale. |
+| inkReek | Reek-Fires | inkholm.ts:258 | storyline | rewritten 2026-12-12, to regrade | Lighting five fires is a walk with a reveal at the end ("somebody paid them to forget"), and no choice. |
 | inkHythe | Black Hythe | inkholm.ts:275 | storyline | A | Vosper's evasions and the ledger in his office are found by looking, and the Charter-or-Bryony choice is read in later chapters. |
 | inkPriory | Corra Priory | inkholm.ts:291 | storyline | A | The tomb inscription ("IF THIS STONE IS MOVED, BURN IT AGAIN") makes the boss fight mean something, and it ends on Tristram asleep. |
-| inkScale | Short Weight | inkholmMore.ts:147 | quest | B | The sealed stone and the filed beam are good clues, but it has the same shape as Store Ink (the company cheats the pickers, with a council option). |
+| inkScale | Short Weight | inkholmMore.ts:147 | quest | rewritten 2026-12-12, to regrade | The sealed stone and the filed beam are good clues, but it has the same shape as Store Ink (the company cheats the pickers, with a council option). |
 | inkSummer | What the Summer Kept | inkholmMore.ts:162 | quest | A | The whistle, the E and L notches and Lowdy make you piece the summer together, and three fair choices follow. |
 | inkGall | Store Ink | inkholmThird.ts:159 | quest | A | The ink fading on the racks is found by looking, Agnes is complicit rather than evil, and Mary's tally gives the human cost. |
 | inkLong | The Long Reek | inkholmThird.ts:174 | quest | A | The salt ash and the T.K. bucket lead to a grandfather's story. Bug: Tristram is 22 in inkholm.ts but 15 here. |
-| isJowan | Standing Still | isleSide.ts:121 | quest | B | A straight rescue with no turn, and the same mechanic and choice as What the Summer Kept. |
+| isJowan | Standing Still | isleSide.ts:121 | quest | rewritten 2026-12-12, to regrade | A straight rescue with no turn, and the same mechanic and choice as What the Summer Kept. |
 
 ### Kell
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| isCog | The Wheel's Cog | isleSide.ts:137 | quest | C | Kill four mites and fetch a badge from their hoard; one line about Hedra's vote is all the story there is. |
-| kellCrossing | The Island That Smokes | kell.ts:228 | storyline | B | A setup chapter; Jory's "they never say why" is the only hook. |
-| kellVents | Let It Out Slow | kell.ts:234 | storyline | C | Turn three valves with no people present. |
-| kellCogs | Worn on One Side | kell.ts:246 | storyline | B | Fetching six cogs is a counter, though the teeth worn on one side are a real clue. |
+| isCog | The Wheel's Cog | isleSide.ts:137 | quest | rewritten 2026-12-12, to regrade | Kill four mites and fetch a badge from their hoard; one line about Hedra's vote is all the story there is. |
+| kellCrossing | The Island That Smokes | kell.ts:228 | storyline | rewritten 2026-12-12, to regrade | A setup chapter; Jory's "they never say why" is the only hook. |
+| kellVents | Let It Out Slow | kell.ts:234 | storyline | rewritten 2026-12-12, to regrade | Turn three valves with no people present. |
+| kellCogs | Worn on One Side | kell.ts:246 | storyline | rewritten 2026-12-12, to regrade | Fetching six cogs is a counter, though the teeth worn on one side are a real clue. |
 | kellHext | Page Four | kell.ts:263 | storyline | A | Page four is found by reading, and the choice between Hext and Kenver is read in later scenes. |
-| kellEscapement | The Escapement | kell.ts:280 | storyline | B | A group-dungeon climax whose human beat (Kenver on the step) is told secondhand. |
-| klMark | The Apprentice's Mark | kellMore.ts:131 | quest | B | Three mites are a pretext, and Tamsyn simply confesses, so nothing is found by looking; the choices and Gerens's last line are strong. |
+| kellEscapement | The Escapement | kell.ts:280 | storyline | rewritten 2026-12-12, to regrade | A group-dungeon climax whose human beat (Kenver on the step) is told secondhand. |
+| klMark | The Apprentice's Mark | kellMore.ts:131 | quest | rewritten 2026-12-12, to regrade | Three mites are a pretext, and Tamsyn simply confesses, so nothing is found by looking; the choices and Gerens's last line are strong. |
 | klTick | Old Tick | kellMore.ts:139 | quest | A | Agnes's brass for nine roofs against a child's mechanical friend is a hard choice, with a slates third way and Demelza's "Go away." |
-| klTallow | Eleven Hours Fast | keysKellSide.ts:143 | quest | B | The fourth kill-the-brass-mites errand on Kell, with no turn; the town-or-works choice and Loveday's after-lines are good. |
+| klTallow | Eleven Hours Fast | keysKellSide.ts:143 | quest | rewritten 2026-12-12, to regrade | The fourth kill-the-brass-mites errand on Kell, with no turn; the town-or-works choice and Loveday's after-lines are good. |
 
 ### Verandah
 
@@ -419,7 +419,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | bellRung | The Passing Bell | passingBell.ts:208 | storyline | A | The roofless chapel, the penny and the "Jenna" slate, waiting until night, the Second's test, and a dog "with a stone tied to it". |
 | bellPrice | What the Bell Costs | passingBell.ts:215 | storyline | A | The ring under the good shirt; law or Bell is the best grey choice in the set, and Morwenna's after-line differs. |
 | bellFire | The Third's Fire | passingBell.ts:222 | storyline | A | Elias with the oil, and Pryce's pay book ("props, oak, 9 ft, deferred"); stopped and burned are both arguable. |
-| bellTenor | The Tenor | passingBell.ts:229 | storyline | B | One conversation with nothing to find or do; the choice between hidden and open is good, but bellEnd is read nowhere. |
+| bellTenor | The Tenor | passingBell.ts:229 | storyline | rewritten 2026-12-12, to regrade | One conversation with nothing to find or do; the choice between hidden and open is good, but bellEnd is read nowhere. |
 
 ### Vikings (Outlaw Fortnight event)
 
@@ -587,8 +587,8 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| waitsMoor | From the Moor | src/data/content/waits.ts:412 | storyline | B | A strange, lovely find (the bone whistle in Carne Barrow, the Ketley Arches singing back), but Wynn Carrow tells you where to go and there is no choice. |
-| tlBarrow | The Children's Barrow | src/data/content/tolmenMore.ts:121 | quest | B | Four well-defended endings that Kenwyn and the morality system remember, but Kenwyn tells the whole story in his first lines and the middle is one kill. |
+| waitsMoor | From the Moor | src/data/content/waits.ts:412 | storyline | rewritten 2026-12-12, to regrade | A strange, lovely find (the bone whistle in Carne Barrow, the Ketley Arches singing back), but Wynn Carrow tells you where to go and there is no choice. |
+| tlBarrow | The Children's Barrow | src/data/content/tolmenMore.ts:121 | quest | rewritten 2026-12-12, to regrade | Four well-defended endings that Kenwyn and the morality system remember, but Kenwyn tells the whole story in his first lines and the middle is one kill. |
 | tlTurf | The Widows' Turf | src/data/content/tolmenMore.ts:135 | quest | A | Works: a yearly chore turns at the third house into Win's forty-year grudge against Mother Treen. The choice lands in Treen's own lines, and the Kind ending ("Your mother was the better woman.") ends on two people. The turf-cutting is a little padded. |
 
 ### starfall

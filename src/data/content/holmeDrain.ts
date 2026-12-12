@@ -21,6 +21,11 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // mere the drain took; they eat what they lift. Report it to the reeve, ([Kind]) get Hannah to give the Buntings two
 // grigs of their own, tell Hannah the eels just aren't running, or ([Bad or Evil]) take a cut of what the poachers lift.
 // hsTraps = 'reeve' | 'shared' | 'running' | 'cut'.
+//
+// Rewritten 2026-12-12 (side quest bar): no fights first. Dickon talks at once, and the turn is the paper: the ganger
+// had the tree felled with men still in the cut, to save a day, and wanted Dickon's mark on a paper saying he felled
+// it wrong; he wouldn't sign, so they put him off. The stump by the cut shows the saw on the wrong side (optional).
+// Kezzy talks at once too: the two men in the reeds are her father and her uncle, and she asks you not to hurt them.
 
 const DICKON_Q = 'hsDickon', TRAPS = 'hsTraps';
 const DICKON = { x: -858.5, z: 968.5 }, PEG_OUT = { x: -856.5, z: 970.5 };
@@ -54,11 +59,12 @@ const pegNodes: Record<string, DNode> = {
 };
 
 const dickon: DialogueTree = {
-  start: (g) => (at(g, DICKON_Q) === 'cut' && killed(g, 'hsJellies') >= JELLIES.length ? 'd1' : at(g, DICKON_Q) === 'cut' ? 'd0' : 'dAfter'),
+  start: (g) => (at(g, DICKON_Q) === 'cut' ? 'd1' : 'dAfter'),
   nodes: {
-    d0: { text: 'Get rid of those things first. They come up out of the cut at dark. I can\'t get up to shift them.' },
     d1: { speaker: 'narrator', text: 'A big young man on a straw pallet by the cut, under a hurdle propped against the bank for shelter, his leg splinted with drain staves, eating Peg\'s bread before you\'ve finished saying whose it isn\'t.', next: 'd2' },
-    d2: { text: 'She sent bread. That means she\'s not speaking to me. If she was speaking to me she\'d have come herself and shouted.', next: 'd3' },
+    d2: { text: 'She sent bread. That means she\'s not speaking to me. If she was speaking to me she\'d have come herself and shouted.', next: 'd2b' },
+    d2b: { text: 'They tell it I felled the tree wrong. I never. The ganger had it felled with six of us still in the cut. Saves a day, moving men.', next: 'd2c' },
+    d2c: { text: 'After, he wanted my mark on a paper saying it was my felling. I wouldn\'t. So I\'m put off. The others signed. They\'ve got families.', next: 'd3' },
     d3: {
       text: 'I\'m not going back there to be told. I\'d sooner lie here. What are you looking at me like that for?',
       options: [
@@ -77,7 +83,7 @@ const dickon: DialogueTree = {
 };
 
 const tilneyNodes: Record<string, DNode> = {
-  dkT1: { text: 'A leg broken at the company\'s cut, and put off the same day. Yes. I\'ll write it, with the date, the hour, and the names of the men who carried him out. Harrowgate don\'t like a letter with names in it.', options: [{ text: 'Thank you, Ambrose.', effect: (g) => { g.addMarks(80); g.setStage(DICKON_Q, 'done'); } }] },
+  dkT1: { text: (g) => 'Put off for not signing a lie. I\'ll write it, with the names of the men who carried him out.' + (g.flag('hsStump') ? ' And the saw cut on the stump.' : ''), options: [{ text: 'Thank you, Ambrose.', effect: (g) => { g.addMarks(80); g.setStage(DICKON_Q, 'done'); } }] },
 };
 
 // ================================================================ Empty Traps
@@ -123,11 +129,11 @@ const hannah: DialogueTree = {
 };
 
 const kezzy: DialogueTree = {
-  start: (g) => (killed(g, 'hsPoachers') >= POACHERS.length ? 'k1' : 'k0'),
+  start: () => 'k1',
   nodes: {
-    k0: { text: 'Go away! They\'ll see you!' },
-    k1: { speaker: 'narrator', text: 'A girl of twelve with a sack of eels on her back, standing very still at the edge of the reeds as though stillness might make her invisible.', next: 'k2' },
-    k2: { text: 'Kezzy Bunting. Of Gull Mere. There isn\'t a Gull Mere any more, it\'s Harrowgate\'s wheat, so I suppose I\'m of nowhere. We lift what we can. We eat what we lift.', options: [{ text: 'I\'ll tell Hannah who it is.', effect: (g) => { g.setFlag('hsKezzy', 1); g.setStage(TRAPS, 'hannah'); } }] },
+    k1: { speaker: 'narrator', text: 'A girl of twelve with a sack of eels on her back, standing very still at the reed edge. Behind her, two men with cudgels go still too.', next: 'k2' },
+    k2: { text: 'Kezzy Bunting. Of Gull Mere. There isn\'t a Gull Mere any more, it\'s Harrowgate\'s wheat, so I suppose I\'m of nowhere. We lift what we can. We eat what we lift.', next: 'k3' },
+    k3: { text: 'That\'s my dad, and my uncle Abel. They look rough. They\'re not. Please don\'t hurt them. Mam ties the knots. She\'s Pinchbeck.', options: [{ text: 'I\'ll tell Hannah who it is.', effect: (g) => { g.setFlag('hsKezzy', 1); g.setStage(TRAPS, 'hannah'); } }] },
   },
 };
 
@@ -135,38 +141,36 @@ const quests: Record<string, QuestDef> = {
   [DICKON_Q]: {
     id: DICKON_Q, name: 'Dickon', region: 'wrath', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'cut') return 'Peg Haddow\'s nephew Dickon broke his leg digging Harrowgate\'s drain and was put off without a penny. He\'s lying out at the cut, by the sluice. Peg sent bread and won\'t go herself.';
+      if (s === 'cut') return 'Peg Haddow\'s nephew Dickon broke his leg digging Harrowgate\'s drain and was put off without a penny. He\'s lying out at the cut, by the sluice. Peg sent bread and won\'t go herself.' + (g.flag('hsStump') ? ' The stump by the cut was sawn to fall across the digging line.' : '');
       if (s === 'peg') return 'I\'m bringing Dickon home to the Staithe House, whether either of them likes it.';
       if (s === 'tilney') return 'Ambrose Tilney, the reeve, can write to Harrowgate for what they owe Dickon.';
       const f = g.flag(DICKON_Q);
       return f === 'home' || f === 'together' ? 'Dickon is home at the Staithe House.' : f === 'paid' ? 'Harrowgate paid Dickon for his leg.' : 'Dickon went to Stilt Fort.';
     },
-    objectives: (g, s) => (s === 'cut' ? [{ text: `Clear the fen jellies from the cut (${Math.min(JELLIES.length, killed(g, 'hsJellies'))}/${JELLIES.length})`, done: killed(g, 'hsJellies') >= JELLIES.length }, { text: 'Talk to Dickon', marker: 'hs_dickon' }]
+    objectives: (g, s) => (s === 'cut' ? [{ text: 'Take Peg\'s bread to Dickon at the drain cut', marker: 'hs_dickon' }]
       : s === 'peg' ? [{ text: 'Bring Dickon to Peg Haddow', marker: 'haddow' }] : s === 'tilney' ? [{ text: 'Ask Ambrose Tilney to write to Harrowgate', marker: 'tilney' }] : []),
     marks: (g, s): Marks => (!s && at(g, 'hsBab') === 'done' ? { haddow: '!' } : s === 'peg' ? { haddow: '?' } : s === 'tilney' ? { tilney: '?' } : {}),
-    walk: { cast: ['haddow', 'hs_dickon', 'tilney'], kill: { cut: [['fenjelly', 2]] }, from: { quests: { hsBab: 'done', otSluice: 'done' }, flags: { hsBab: 'rule', hsChoice: 'quiet' } } },
+    walk: { cast: ['haddow', 'hs_dickon', 'tilney'], from: { quests: { hsBab: 'done', otSluice: 'done' }, flags: { hsBab: 'rule', hsChoice: 'quiet' } } },
   },
   [TRAPS]: {
     id: TRAPS, name: 'Empty Traps', region: 'wrath', depth: 'quest',
     notes: (g, s) => {
       if (s === 'trail') return 'Somebody lifts Hannah Rush\'s eel traps every night and ties them back with a knot nobody in Holme ties. Start at her grig at the end of the staithe.';
-      if (s === 'poachers') return 'The trail runs south across the fen to Stilt Fort.';
-      if (s === 'hannah') return 'Kezzy Bunting, of Gull Mere that Harrowgate drained, and the Stilt Fort poachers. Hannah should hear it, or not.';
+      if (s === 'poachers') return 'The trail runs south across the fen to Stilt Fort. Small bare feet.';
+      if (s === 'hannah') return 'Kezzy Bunting, of Gull Mere that Harrowgate drained. The two men in the reeds by Stilt Fort are her father and her uncle. Hannah should hear it, or not.';
       const f = g.flag(TRAPS);
       return f === 'shared' ? 'Hannah gave the Buntings two grigs of their own.' : f === 'reeve' ? 'The reeve heard about the poachers.' : 'I told Hannah the eels weren\'t running.';
     },
     objectives: (g, s) => (s === 'trail' ? TRAIL.map((_, i) => ({ text: `Follow the trail (${['the grig', 'the fen', 'the reeds'][i]})`, done: !!g.flag('hsTrail' + i), marker: 'hsTrail' + i }))
-      : s === 'poachers' ? [{ text: `Deal with the poachers on the approach (${Math.min(POACHERS.length, killed(g, 'hsPoachers'))}/${POACHERS.length})`, done: killed(g, 'hsPoachers') >= POACHERS.length }, { text: 'Talk to whoever\'s carrying the eels', marker: 'hs_kezzy' }]
+      : s === 'poachers' ? [{ text: 'Talk to whoever\'s carrying the eels', marker: 'hs_kezzy' }]
       : s === 'hannah' ? [{ text: 'Go back to Hannah Rush on the staithe', marker: 'hs_hannah' }] : []),
     advance: (g, s) => (s === 'trail' && tracked(g) >= TRAIL.length ? 'poachers' : null),
     marks: (_g, s): Marks => (!s ? { hs_hannah: '!' } : s === 'hannah' ? { hs_hannah: '?' } : {}),
-    walk: { cast: ['hs_hannah', 'hs_kezzy'], kill: { poachers: [['fenpoacher', 2]] } },
+    walk: { cast: ['hs_hannah', 'hs_kezzy'] },
   },
 };
 
 const spawns: QuestSpawn[] = [
-  { tag: 'hsJellies', type: 'fenjelly', at: JELLIES, when: (g) => at(g, DICKON_Q) === 'cut' },
-  { tag: 'hsPoachers', type: 'fenpoacher', at: POACHERS, when: (g) => at(g, TRAPS) === 'poachers' },
 ];
 
 const TRAIL_TOASTS = [
@@ -175,11 +179,16 @@ const TRAIL_TOASTS = [
   'In the reeds, a sack-print where something heavy was set down to rest, and a child\'s bootlace. Stilt Fort is just ahead.',
 ];
 
-const things: WorldThing[] = TRAIL.map(([x, z], i): WorldThing => ({
-  id: 'hsTrail' + i, x, z, label: 'Look closer', radius: 2.6, look: i === 0 ? 'none' : 'tracks',
-  when: (g) => at(g, TRAPS) === 'trail' && !g.flag('hsTrail' + i),
-  use: (g) => { g.setFlag('hsTrail' + i, 1); g.toast(TRAIL_TOASTS[i]); },
-}));
+const things: WorldThing[] = [
+  ...TRAIL.map(([x, z], i): WorldThing => ({
+    id: 'hsTrail' + i, x, z, label: 'Look closer', radius: 2.6, look: i === 0 ? 'none' : 'tracks',
+    when: (g) => at(g, TRAPS) === 'trail' && !g.flag('hsTrail' + i),
+    use: (g) => { g.setFlag('hsTrail' + i, 1); g.toast(TRAIL_TOASTS[i]); },
+  })),
+  { id: 'hsStump', x: JELLIES[0][0], z: JELLIES[0][1], label: 'Look at the stump', radius: 2.6, look: 'none',
+    when: (g) => (at(g, DICKON_Q) === 'cut' || at(g, DICKON_Q) === 'tilney') && !g.flag('hsStump'),
+    use: (g) => { g.setFlag('hsStump', 1); g.toast('An alder stump by the cut, fresh. The saw went in on the cut side, so the tree could only fall one way: across the digging line. Whoever felled it knew where it would land.'); } },
+];
 
 const NPCS: NpcDef[] = [
   { id: 'hs_dickon', name: 'Dickon Haddow', title: 'Late of the drain gang', look: { skin: '#d8a882', hair: '#8a5a2a', hairStyle: 1, eyes: '#4a5a4a', tunic: '#5a5040', trim: '#3a3428', trousers: '#3a3430', boots: '#2a1e14', build: 1.2, age: 0.22 },

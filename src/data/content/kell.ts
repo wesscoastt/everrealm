@@ -25,6 +25,13 @@ import { BRASSWICK, ESC, VENTS, WORKS } from '../kell';
 // weights and keeps the trade). Cast: Jory Tallack (the Kell boat), Ebrel Rundle (keeper of the
 // Wheel), Kenver Sowden (engineer, the Works), Piran Hext (Harrowgate's agent), Agnes Lusty (the
 // forge), Loveday Hocking (the Lamp & Spanner), Gerens Tonkin (brass and instruments).
+//
+// Rewritten 2026-12-12 (side quest bar): Ebrel says why a mainlander (nobody on Kell will raise a hammer to the
+// automata; the Wheel voted four to three). Kenver's spanner is jammed in the Old Stack's valve, where he tried to shut
+// it alone at night (kellSpanner). The Works' tally board shows the tick count climbing since spring, rubbed out and
+// written lower every week (kellBoard, optional, and Kenver owns it if asked: kellBoardAsked). Three cogs, not six.
+// After the Escapement there's a stage 'kenver': you find him yourself at the Works with the crystal weights in his
+// lap, and decide what becomes of them (kellCrystal = 'kiln' | 'wall'). Ebrel's last lines read it.
 
 const CROSS = 'kellCrossing', VENT = 'kellVents', COGS = 'kellCogs', HEXT = 'kellHext', ESCQ = 'kellEscapement';
 /** Gullmouth's Charter Post sign (data/travel.ts POSTS), literal because content imports types only. */
@@ -91,11 +98,13 @@ const ebrel: DialogueTree = {
     e1: { text: 'You\'ll be Jory\'s mainlander. Ebrel Rundle. I keep the Wheel, which means I count when they\'ve finished arguing.', next: 'e2' },
     e2: { text: 'Up the Kiln there\'s an engine we call the Escapement. It lets the mountain breathe out slowly, a tick at a time.', next: 'e2b' },
     e2b: { text: 'It turns every hammer in Brasswick on the way.', next: 'e3' },
-    e3: { text: 'Since spring it\'s been ticking fast. The Kiln\'s breathing hard. Three relief vents on the slope have blown their valves, and the steam\'s coming out where it shouldn\'t.', next: 'e4' },
+    e3: { text: 'Since spring it\'s been ticking fast. The Kiln\'s breathing hard. Three relief vents on the slope have blown their valves, and the steam\'s coming out where it shouldn\'t.', next: 'e3b' },
+    e3b: { text: 'You\'ll want to know why a mainlander. The things working down there were made by our grandmothers. Nobody on Kell will raise a hammer to one.', next: 'e3c' },
+    e3c: { text: 'The Wheel voted on whether to send for you. Four to three. I was the fourth.', next: 'e4' },
     e4: { text: 'Shut the valves first: the Bellmouth, the Sour Vent and the Old Stack. Turn the wheel on each till it stops. Mind the hounds. They like the warm.', effect: (g) => g.setStage(CROSS, 'done') },
     eVents: { text: 'The Bellmouth\'s north, up the slope. The Sour Vent\'s east. The Old Stack\'s north-west. A wheel on each housing. Turn it till it stops.' },
     e6: { text: 'I saw the steam drop from the Wheelhouse step. All three.', next: 'e7' },
-    e7: { text: 'That\'s the mountain\'s breath going back through the Works, where it belongs. It won\'t hold. Whatever\'s driving the Escapement is still driving it.', next: 'e8' },
+    e7: { text: (g) => (g.flag('kellSpanner') ? 'A spanner in the Old Stack\'s wheel, stamped K.S.? Kenver told the Wheel he\'d been in his bed. ' : '') + 'It won\'t hold. Whatever\'s driving the Escapement is still driving it.', next: 'e8' },
     e8: { text: 'Kenver Sowden\'s at the Works, up in the crater. Youngest engineer we\'ve had in fifty years. He\'ll tell you it\'s the springs. Hear him out, then decide for yourself.', effect: (g) => g.setStage(VENT, 'done') },
     eCogs: { text: 'Kenver\'s up at the Works. Take the road out of the east end and keep climbing till you go through the cutting.' },
     eHext: { text: 'Piran Hext keeps Harrowgate\'s office on the high street. The one with their banner. He\'ll be pleasant. He\'s always pleasant.' },
@@ -117,7 +126,7 @@ const ebrel: DialogueTree = {
     eWeights: { text: 'Agnes Lusty, at the forge across the street. The iron weights.' },
     eGate: { text: 'The Gate\'s in the middle of the crater. Through it and down. The Governor\'s halfway; the Mainspring\'s at the bottom. Nobody\'s been to the bottom in my lifetime.' },
     z1: { text: 'The steam\'s down on the slope. I can hear the Works from here, ticking slow, the way it did when I was a girl.', next: 'z2' },
-    z2: { text: 'Kenver went down after you came up, to look at the Governor. He came back and sat on the Wheelhouse step for an hour without saying anything.', next: 'z3' },
+    z2: { text: (g) => (g.flag('kellCrystal') === 'kiln' ? 'Kenver came down the crater road this morning with nothing in his hands, and slept on the Wheelhouse step. I let him.' : 'Kenver brought the crystal weights down and asked for a nail on the Wheelhouse wall. He got one.'), next: 'z3' },
     z3: { text: 'The Wheel met this morning. It took them twenty minutes. That\'s never happened.', next: 'z4' },
     z4: { text: 'Here. It\'s the Wheel\'s badge. We don\'t give them to mainlanders. We\'ve given one to a mainlander.', next: 'z5', effect: (g) => { g.give('kiln_badge'); g.addMarks(400); g.setStage(ESCQ, 'done'); } },
     z5: { text: 'Let it out slow. That\'s what we say. Now you know why.' },
@@ -129,23 +138,31 @@ const kenver: DialogueTree = {
   start: (g) => {
     const k = at(g, COGS), h = at(g, HEXT), e = at(g, ESCQ);
     if (k === 'kenver') return 'k1';
-    if (k === 'cogs' || k === 'back') return g.count('brass_cog') >= 6 ? 'k4' : 'kCogs';
+    if (k === 'cogs' || k === 'back') return g.count('brass_cog') >= 3 ? 'k4' : 'kCogs';
     if (h === 'hext' || h === 'choose') return 'kHext';
     if (h === 'weights') return 'kWeights';
     if (e === 'gate') return 'kGate';
+    if (e === 'kenver') return 'kS1';
     if (e === 'ebrel' || e === 'done') return 'kDone';
     return 'k0';
   },
   nodes: {
     k0: { text: 'Kenver Sowden. I look after the Works. Mostly I look at it.' },
-    k1: { text: 'You\'re Ebrel\'s mainlander. Kenver Sowden. I look after the Works. Mostly I look at it, and it looks back.', next: 'k2' },
+    k1: { text: (g) => 'Kenver Sowden. I look after the Works.' + (g.flag('kellSpanner') ? ' That\'s my spanner. I went up the Stack at night. I couldn\'t turn it on my own.' : ' Mostly I look at it, and it looks back.'), next: 'k2' },
     k2: { text: 'It\'s the springs. I\'d bet my tools on it. The old springs are tired, and the Escapement\'s running away with itself.', next: 'k3' },
     k3: { text: 'The brass mites have been at the spare wheels in the stores. They strip them and carry them off down the slope.', next: 'k3b' },
-    k3b: { text: 'Bring me six of their cogs, and I\'ll show you on the teeth what I mean.', effect: (g) => g.setStage(COGS, 'cogs') },
-    kCogs: { text: (g) => `Cogs off the brass mites, out on the slopes. They eat anything bright. (${Math.min(6, g.count('brass_cog'))} of 6)` },
-    k4: { text: 'Let\'s see them.', next: 'k5', effect: (g) => { g.take('brass_cog', 6); } },
+    k3b: { text: 'Bring me three of their cogs, and I\'ll show you on the teeth what I mean.', effect: (g) => g.setStage(COGS, 'cogs') },
+    kCogs: { text: (g) => `Cogs off the brass mites, out on the slopes. They eat anything bright. (${Math.min(3, g.count('brass_cog'))} of 3)` },
+    k4: { text: 'Let\'s see them.', next: 'k5', effect: (g) => { g.take('brass_cog', 3); } },
     k5: { speaker: 'narrator', text: 'He lays the cogs on the bench and turns them in the light. Every tooth is worn on the one side, polished bright.', next: 'k6' },
-    k6: { text: 'That\'s not tired springs. That\'s a wheel being driven faster than it was cut for. For months.', next: 'k7' },
+    k6: {
+      text: 'That\'s not tired springs. That\'s a wheel being driven faster than it was cut for. For months.',
+      options: [
+        { text: 'The tally board by your door. Every week the count\'s been rubbed out and written lower.', cond: (g) => !!g.flag('kellBoard'), effect: (g) => g.setFlag('kellBoardAsked', 1), next: 'kB1' },
+        { text: 'What sets its speed?', next: 'k7' },
+      ],
+    },
+    kB1: { text: 'Since Lady Day. Every week higher. Every week I wrote it lower, and told myself the springs. I knew. I didn\'t know what. I knew.', next: 'k7' },
     k7: { text: 'Only one thing sets the speed down there: the Governor. Two arms, with a weight on each.', next: 'k7b' },
     k7b: { text: 'As the engine speeds up, the weights swing out and hold it back. That\'s all a governor is.', next: 'k8' },
     k8: { text: 'In spring I gave it new weights. Star crystal. Lighter and stronger than iron. They\'d answer quicker. I bought them from Harrowgate\'s man.', next: 'k9' },
@@ -155,6 +172,18 @@ const kenver: DialogueTree = {
     kWeights: { text: 'Agnes is casting iron weights to the old pattern. Iron\'s honest. It weighs what it weighs.' },
     kGate: { text: 'Down through the Gate. The Governor\'s in the fourth hall. Take the crystal off and put the iron on.', next: 'kGate2' },
     kGate2: { text: 'Then it\'ll check the engine. But the Mainspring\'s wound tight by now. Someone has to let it down.' },
+    kS1: { speaker: 'narrator', text: 'Kenver sits on the Works step with the two crystal weights in his lap. They\'re lighter than they look. He has to keep a hand on them.', next: 'kS2' },
+    kS2: { text: 'I went down after you. It\'s turning slow. The iron hangs out where it should, like a man with his arms open. I stood and watched it an hour.', next: 'kS3' },
+    kS3: { text: (g) => (blame(g) === 'kenver' ? 'A year off the Works. I\'d have taken ten.' : 'They\'re fining Harrowgate. It should have been me. You know it should.') + (g.flag('kellBoardAsked') ? ' You saw the board. You didn\'t tell the Wheel. I don\'t know why.' : ''), next: 'kS4' },
+    kS4: {
+      text: 'What do I do with these? Gerens would give me a good price. I can\'t look at them.',
+      options: [
+        { text: 'Throw them in the Kiln. Let the mountain have them.', effect: (g) => { g.setFlag('kellCrystal', 'kiln'); g.setStage(ESCQ, 'ebrel'); }, next: 'kSK' },
+        { text: 'Hang them on the Wheelhouse wall, where every engineer after you can see them.', effect: (g) => { g.setFlag('kellCrystal', 'wall'); g.setStage(ESCQ, 'ebrel'); }, next: 'kSW' },
+      ],
+    },
+    kSK: { text: 'The mountain. Yes. They\'ll float, probably. Of course they will. I\'ll watch them go up. Tell Ebrel it\'s done.' },
+    kSW: { text: 'Where I\'ll see them every time I go in. Yes. That\'s fair. That\'s exactly fair. Tell Ebrel it\'s done.' },
     kDone: { text: (g) => (blame(g) === 'kenver' ? 'A year off the Works. I went down to see the Governor. It\'s turning slow, the iron hanging out where it should. I\'ll take the year.' : 'The Wheel fined Harrowgate. Ebrel says I\'m to read every page of every assay from now on. I\'ve started on the old ones. There are a lot of old ones.') },
   },
 };
@@ -246,18 +275,18 @@ const quests: Record<string, QuestDef> = {
     id: COGS, name: 'Worn on One Side', region: 'kell', depth: 'storyline', next: [HEXT, 'hext'],
     notes: (g, s) => {
       if (s === 'kenver') return 'Kenver Sowden, the Works\' engineer, is up in the Kiln\'s crater. Ebrel says he\'ll blame the springs.';
-      if (s === 'cogs') return `Kenver thinks the Escapement's old springs are tired. The brass mites strip the spare wheels from the stores; he wants six of their cogs to show me on the teeth. (${Math.min(6, g.count('brass_cog'))}/6)`;
+      if (s === 'cogs') return `Kenver thinks the Escapement's old springs are tired. The brass mites strip the spare wheels from the stores; he wants three of their cogs to show me on the teeth. (${Math.min(3, g.count('brass_cog'))}/3)` + (g.flag('kellBoard') ? ' The tally board by the Works door has been rubbed out and written lower, week after week, since spring.' : '');
       return 'The cogs are worn on one side: the Escapement has been driven too fast for months. Only the Governor sets its speed, and in spring Kenver gave it weights of star crystal, bought from Harrowgate\'s agent, Piran Hext.';
     },
     objectives: (g, s) => {
       if (s === 'kenver') return [{ text: 'Talk to Kenver Sowden at the Works', marker: 'kenver' }];
-      if (s === 'cogs') return [{ text: `Take brass cogs from the brass mites on the slopes (${Math.min(6, g.count('brass_cog'))}/6)` }];
+      if (s === 'cogs') return [{ text: `Take brass cogs from the brass mites on the slopes (${Math.min(3, g.count('brass_cog'))}/3)` }];
       if (s === 'back') return [{ text: 'Bring the cogs to Kenver Sowden', marker: 'kenver' }];
       return [];
     },
-    advance: (g, s) => (s === 'cogs' && g.count('brass_cog') >= 6 ? 'back' : null),
+    advance: (g, s) => (s === 'cogs' && g.count('brass_cog') >= 3 ? 'back' : null),
     marks: (_g, s): Marks => (s === 'kenver' || s === 'back' ? { kenver: '?' } : {}),
-    walk: { obtain: { cogs: [['brass_cog', 6]] }, from: { quests: { [CROSS]: 'done', [VENT]: 'done', [COGS]: 'kenver' } } },
+    walk: { obtain: { cogs: [['brass_cog', 3]] }, from: { quests: { [CROSS]: 'done', [VENT]: 'done', [COGS]: 'kenver' } } },
   },
   [HEXT]: {
     id: HEXT, name: 'Page Four', region: 'kell', depth: 'storyline', next: [ESCQ, 'gate'],
@@ -280,20 +309,22 @@ const quests: Record<string, QuestDef> = {
     id: ESCQ, name: 'The Escapement', region: 'kell', depth: 'storyline',
     notes: (g, s) => {
       if (s === 'gate') return 'The Escapement Gate is in the middle of the Works, in the Kiln\'s crater. It\'s a group dungeon: go down with a group, or with henchmen. Fit the iron weights to the Governor, then stop the Mainspring at the bottom.';
-      if (s === 'ebrel') return 'The Mainspring is let down and the Governor is checking the engine. Ebrel Rundle will want to know.';
-      return blame(g) === 'hext' ? 'The Escapement ticks slowly again. Harrowgate answered for the crystal.' : 'The Escapement ticks slowly again. Kenver answered for the crystal.';
+      if (s === 'kenver') return 'The Mainspring is let down and the Governor is checking the engine. Kenver Sowden went down after me, and came up again. He\'s at the Works.';
+      if (s === 'ebrel') return g.flag('kellCrystal') === 'kiln' ? 'Kenver threw the crystal weights into the Kiln. Ebrel Rundle will want to know it\'s done.' : 'Kenver will hang the crystal weights on the Wheelhouse wall. Ebrel Rundle will want to know it\'s done.';
+      return (blame(g) === 'hext' ? 'The Escapement ticks slowly again. Harrowgate answered for the crystal.' : 'The Escapement ticks slowly again. Kenver answered for the crystal.') + (g.flag('kellCrystal') === 'wall' ? ' The crystal weights hang on the Wheelhouse wall.' : ' The crystal weights went into the Kiln.');
     },
     objectives: (g, s) => {
       if (s === 'gate') return [
         { text: 'Fit the iron weights to the Governor', done: !!g.flag('kellWeights'), marker: 'kellGovernor' },
         { text: `Stop the Mainspring (${Math.min(1, killed(g, 'type:dg_mainspring'))}/1)` },
       ];
+      if (s === 'kenver') return [{ text: 'Find Kenver Sowden at the Works', marker: 'kenver' }];
       if (s === 'ebrel') return [{ text: 'Tell Ebrel Rundle', marker: 'ebrel' }];
       return [];
     },
-    advance: (g, s) => (s === 'gate' && g.flag('kellWeights') && killed(g, 'type:dg_mainspring') >= 1 ? 'ebrel' : null),
-    marks: (_g, s): Marks => (s === 'ebrel' ? { ebrel: '?' } : {}),
-    walk: { kill: { gate: [['dg_mainspring', 1]] }, from: { quests: { [CROSS]: 'done', [VENT]: 'done', [COGS]: 'done', [HEXT]: 'done', [ESCQ]: 'gate' }, flags: { kellBlame: 'kenver' }, items: [['iron_weights', 1]] } },
+    advance: (g, s) => (s === 'gate' && g.flag('kellWeights') && killed(g, 'type:dg_mainspring') >= 1 ? 'kenver' : null),
+    marks: (_g, s): Marks => (s === 'ebrel' ? { ebrel: '?' } : s === 'kenver' ? { kenver: '?' } : {}),
+    walk: { cast: ['kenver', 'ebrel'], kill: { gate: [['dg_mainspring', 1]] }, from: { quests: { [CROSS]: 'done', [VENT]: 'done', [COGS]: 'done', [HEXT]: 'done', [ESCQ]: 'gate' }, flags: { kellBlame: 'kenver' }, items: [['iron_weights', 1]] } },
   },
 };
 
@@ -397,9 +428,22 @@ export const KELL_CONTENT: RegionContent = {
       when: (g: GameApi) => at(g, VENT) === 'vents' && !g.flag('ventShut:' + v.id),
       use: (g: GameApi) => {
         g.setFlag('ventShut:' + v.id, true);
+        if (v.id === 'stack') {
+          g.setFlag('kellSpanner', 1);
+          g.toast('A spanner is jammed in the Old Stack\'s wheel, its handle bent where someone hung their whole weight on it. Stamped on the shank: K.S. You work it free, and the wheel turns, and the roar drops to a hiss.');
+          return;
+        }
         g.toast(`You lean on the wheel at ${v.name.replace(/^The /, 'the ')}. It turns hard, then easier, then stops. The roar drops to a hiss.`);
       },
     })),
+    {
+      id: 'kellBoard', x: WORKS.x - 5.5, z: WORKS.z + 8.5, label: 'Read the tally board', radius: 2.4, look: 'letter',
+      when: (g: GameApi) => (at(g, COGS) === 'cogs' || at(g, COGS) === 'back') && !g.flag('kellBoard'),
+      use: (g: GameApi) => {
+        g.setFlag('kellBoard', 1);
+        g.toast('"TICKS A MINUTE", in chalk by the Works door, one line a week. Under the paint of every week since Lady Day you can see an older number, rubbed out. Each older number is higher. The newer ones, all in one hand, sit neatly where the winter ones did.');
+      },
+    },
     {
       id: 'kellGovernor', x: GOVERNOR.x, z: GOVERNOR.z, y: GOVERNOR.y, label: 'Fit the iron weights to the Governor', radius: 3.4,
       when: (g: GameApi) => at(g, ESCQ) === 'gate' && !g.flag('kellWeights'),

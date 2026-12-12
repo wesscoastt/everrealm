@@ -13,6 +13,9 @@ import type { WorldThing } from '../places_regional';
 // three birds in them for him. Jenkin Kemp says the climmers find the birds and the Collegium gets the credit,
 // same as always. What\'s stamped on the next rings? Choice cgRings = 'collegium' | 'cragsby' (both names; Noah\'s
 // supervisor won\'t like it).
+// Rewritten 2026-12-12 (side quest bar): Jenkin shows his grandfather's copper ring and says a Collegium man borrowed
+// the old fowler's book and never brought it back; Noah knows that book, the Collegium's first-year text, "by a Cragsby
+// Fowler", no name. Ring Forty-One reads which name went on the rings.
 //
 // cgFigure, WHAT THE SEA BROUGHT (Kitty Lander, the green): a ship\'s figurehead came ashore after the gale and the lads
 // dragged it up to the green: a carved woman whose hands once held a lamp, off a Callis brig. Morwen Tregear means to sell it to a
@@ -34,7 +37,7 @@ const noah: DialogueTree = {
   start: (g) => {
     const s = at(g, RINGS);
     if (!s) return 'n1';
-    if (s === 'back') return 'b1';
+    if (s === 'back') return 'b0';
     if (s === 'done') return 'after';
     return 'wait';
   },
@@ -53,6 +56,8 @@ const noah: DialogueTree = {
       ],
     },
     n6: { text: 'Number forty-one, forty-two and forty-three. Write down which bird gets which. Nobody ever writes down which bird gets which.' },
+    b0: { text: 'Jenkin\'s grandfather wrote a book? Every first-year at the Collegium reads "Notes on the Gannet, by a Cragsby Fowler". No name on it. I\'ve read it nine times.', next: 'b0b' },
+    b0b: { speaker: 'narrator', text: 'He sits down on the crate. For a while he turns a ring over in his fingers and doesn\'t say anything.', next: 'b1' },
     b1: { text: (g) => (g.flag('cgRings') === 'cragsby' ? 'Both names. On the ring. "Cragsby climmers and the Collegium." That\'s twice the letters, and the stamp costs a shilling a letter.' : 'Just the Collegium, as it\'s always been. Jenkin will forgive me. Probably.'), next: 'b2' },
     b2: { text: (g) => (g.flag('cgRings') === 'cragsby' ? 'My supervisor will say a ring is a scientific instrument, not a sampler. And he\'ll be wrong. Jenkin\'s grandfather knew where the gannets went before the Collegium had a roof. Here: the first count goes to you.' : 'Thank you. Truly. Here: the first count goes to you. Don\'t show it to Jenkin.'), effect: (g) => { g.take('cg_rings', 1); g.setStage(RINGS, 'done'); g.addMarks(45); } },
   },
@@ -60,7 +65,9 @@ const noah: DialogueTree = {
 
 const jenkinNodes: Record<string, DNode> = {
   jr1: { text: 'The Collegium lad. Aye. My grandfather knew the gannets go south in the back end and come in off the Morrow coast at Lady Day. He knew it from fifty years of watching. Nobody printed him.', next: 'jr2' },
-  jr2: { text: 'Now a lad with brass pliers puts a ring on a bird, and when it comes back, the Collegium knew it. The climmers find the birds, the climmers net them, and the Collegium\'s name goes on the book.', next: 'jr3' },
+  jr2: { text: 'Now a lad with brass pliers rings a bird, and when it comes back, the Collegium knew it. The climmers find the birds. The Collegium signs the book.', next: 'jr2b' },
+  jr2b: { speaker: 'narrator', text: 'He reaches up to the beam over the bar and takes down a loop of copper wire gone green, with a C scratched into it.', next: 'jr2c' },
+  jr2c: { text: 'Grandfather\'s. He ringed them with wire. A Collegium man came up when I was a boy and borrowed his book of where they went. Never brought it back.', next: 'jr3' },
   jr3: {
     text: 'I don\'t mind the rings. I mind whose name\'s stamped on them. You tell him that.',
     options: [

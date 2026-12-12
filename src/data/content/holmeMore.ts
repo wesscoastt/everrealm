@@ -17,12 +17,16 @@ import type { RegionContent } from './types';
 //
 // hsReed, ROOTED OUT (Tilly Brewer, the reed cutter, once Brittle Reed is settled): the drain's left the edge of the reed beds dry, and bog
 // boars have come in to root up what's left. Drive them off. 'boars' -> 'tilly' -> done.
+// Rewritten 2026-12-12 (side quest bar): three boars, then in the old bed a sow with a litter in a nest of cut reed,
+// Tilly's own bundles ('sow'). Tilly asks what's to be done: kill her, drive her east over the cut onto Harrowgate's
+// wheat, or leave her. hsReed = 'kill' | 'wheat' | 'leave'.
 
 const PUNT = 'hsPunt', REED = 'hsReed';
 /** Holme Staithe's square is at (-890, 1010); its mere is west of the town, and the old reed bed by its east edge (-917.5, 1014.5). */
 const HULL: [number, number] = [-924.5, 1021.5];
 const SPIDERS: [number, number][] = [[-927, 1024], [-921, 1025], [-926, 1018]];
-const BOARS: [number, number][] = [[-913, 1006], [-918, 1003], [-910, 1000], [-915, 998]];
+const BOARS: [number, number][] = [[-913, 1006], [-918, 1003], [-910, 1000]];
+const SOW: [number, number] = [-915.5, 998.5];
 
 // ---------------------------------------------------------------- What the Mere Gave Back
 const obedNodes: Record<string, DNode> = {
@@ -77,15 +81,22 @@ const tillyNodes: Record<string, DNode> = {
     options: [{ text: 'How many?', next: 'ro2' }, { text: 'Not now.' }],
   },
   ro2: {
-    text: 'Four I\'ve seen. South of the old bed. Every one they turn over is a bundle I don\'t cut next year. I\'d pay a day\'s reed money to see them gone.',
+    text: 'Three I\'ve seen. South of the old bed. Every one they turn over is a bundle I don\'t cut next year. I\'d pay a day\'s reed money to see them gone.',
     options: [{ text: 'I\'ll see them off.', effect: (g) => g.setStage(REED, 'boars') }, { text: 'Not now.' }],
   },
-  roWait: { text: (g) => `South of the old bed. ${Math.min(4, killed(g, 'hsBoars'))} of four, by my count.` },
+  roWait: { text: (g) => (at(g, REED) === 'sow' ? 'You\'ve seen them off? Then what\'s still grunting in the old bed? Go and look.' : `South of the old bed. ${Math.min(3, killed(g, 'hsBoars'))} of three, by my count.`) },
   roBack: {
-    text: 'Quiet out there. You can hear the reeds again instead of the snuffling. Here. Don\'t spend it on eel pie. Everyone does.',
-    options: [{ text: 'Thanks, Tilly.', effect: (g) => { g.addMarks(55); g.setStage(REED, 'done'); } }],
+    text: 'A sow. With a litter. In a nest of my bundles. Of course she is. She\'ll be back in spring with eight more, and they\'ll have my whole bed.',
+    options: [
+      { text: 'Then she has to go. I\'ll do it.', effect: (g) => { g.setFlag(REED, 'kill'); g.addMarks(55); g.setStage(REED, 'done'); }, next: 'roK' },
+      { text: 'Drive her east over the cut, onto Harrowgate\'s wheat. Let the drain feed her.', moral: { id: 'hsReed:wheat', tr: { deception: 1, courage: 1 }, rep: { company: -2, holme: 2 }, npc: { tilly: 10 } }, effect: (g) => { g.setFlag(REED, 'wheat'); g.addMarks(55); g.setStage(REED, 'done'); }, next: 'roW' },
+      { text: 'Leave her, Tilly. She came for the same reason you\'re angry.', moral: { id: 'hsReed:leave', tr: { compassion: 2 }, npc: { tilly: -5 } }, effect: (g) => { g.setFlag(REED, 'leave'); g.addMarks(30); g.setStage(REED, 'done'); }, next: 'roL' },
+    ],
   },
-  roAfter: { text: 'Beds are holding. What\'s left of them. Next problem\'s the drain, and you can\'t stick a spear in a drain.' },
+  roK: { speaker: 'narrator', text: 'It\'s quick, and it isn\'t pleasant. Tilly carries the piglets to Obed Gedge\'s in a reed basket, and doesn\'t say anything about it, then or after.' },
+  roW: { text: 'Onto the wheat. Harrowgate\'s wheat. Oh, that\'s wicked. Take the long pole. And don\'t tell the reeve. Ambrose would write it down.' },
+  roL: { text: 'Same reason. The drain. Hm. I\'ll cut round her. I don\'t have to like it.' },
+  roAfter: { text: (g) => (g.flag(REED) === 'wheat' ? 'Harrowgate\'s foreman was down at the Eel and Punt complaining of pigs in his wheat. We all looked very sorry.' : g.flag(REED) === 'leave' ? 'She\'s still in the old bed. The little ones follow me when I cut. I\'ve started leaving them the tops.' : 'Beds are holding. What\'s left of them. Next problem\'s the drain, and you can\'t stick a spear in a drain.') },
 };
 
 const quests: Record<string, QuestDef> = {
@@ -105,13 +116,16 @@ const quests: Record<string, QuestDef> = {
   },
   [REED]: {
     id: REED, name: 'Rooted Out', region: 'wrath', depth: 'short',
-    notes: (_g, s) => (s === 'boars' ? 'Bog boars are rooting up the reed beds at Holme Staithe, where the drain has left the edge dry. Tilly Brewer counted four, south of the old bed.'
-      : s === 'tilly' ? 'The boars are gone from the reed beds. Tilly will want to know.' : 'The reed beds are quiet again. Tilly says the next problem is the drain.'),
-    objectives: (g, s) => (s === 'boars' ? [{ text: `Drive the bog boars out of the reed beds (${Math.min(4, killed(g, 'hsBoars'))}/4)`, done: killed(g, 'hsBoars') >= 4 }]
+    notes: (g, s) => (s === 'boars' ? 'Bog boars are rooting up the reed beds at Holme Staithe, where the drain has left the edge dry. Tilly Brewer counted three, south of the old bed.'
+      : s === 'sow' ? 'The three boars are gone, but something is still grunting in the old reed bed.'
+      : s === 'tilly' ? 'A sow with a litter, in a nest of Tilly\'s own cut bundles. Tilly will want to know.'
+      : g.flag(REED) === 'wheat' ? 'I drove the sow east over the cut onto Harrowgate\'s wheat.' : g.flag(REED) === 'leave' ? 'I talked Tilly into leaving the sow in the old bed.' : 'The sow is dead, and the reed beds are quiet. Tilly says the next problem is the drain.'),
+    objectives: (g, s) => (s === 'boars' ? [{ text: `Drive the bog boars out of the reed beds (${Math.min(3, killed(g, 'hsBoars'))}/3)`, done: killed(g, 'hsBoars') >= 3 }]
+      : s === 'sow' ? [{ text: 'See what\'s still in the old reed bed', marker: 'hsSow' }]
       : s === 'tilly' ? [{ text: 'Tell Tilly Brewer at the Eel and Punt', marker: 'tilly' }] : []),
-    advance: (g, s) => (s === 'boars' && killed(g, 'hsBoars') >= 4 ? 'tilly' : null),
+    advance: (g, s) => (s === 'boars' && killed(g, 'hsBoars') >= 3 ? 'sow' : null),
     marks: (g, s): Marks => (!s && g.stage('otReed') === 'done' ? { tilly: '!' } : s === 'tilly' ? { tilly: '?' } : {}),
-    walk: { cast: ['tilly'], kill: { boars: [['bogboar', 4]] }, from: { quests: { otReed: 'done' }, flags: { otReed: 'rent' } } },
+    walk: { cast: ['tilly'], kill: { boars: [['bogboar', 3]] }, from: { quests: { otReed: 'done' }, flags: { otReed: 'rent' } } },
   },
 };
 
@@ -123,6 +137,11 @@ const spawns: QuestSpawn[] = [
 export const HOLME_MORE_CONTENT: RegionContent = {
   id: 'holmeMore', quests, spawns,
   things: [
+    {
+      id: 'hsSow', x: SOW[0], z: SOW[1], label: 'Part the reeds', radius: 2.6,
+      when: (g: GameApi) => at(g, REED) === 'sow',
+      use: (g: GameApi) => { g.setStage(REED, 'tilly'); g.toast('A sow, lying on her side in a nest she has made of cut reed, Tilly\'s bundles, still tied. Six piglets along her belly. She lifts her head and looks at you and doesn\'t get up.'); },
+    },
     {
       id: 'hsHull', x: HULL[0], z: HULL[1], label: 'Look at the punt on the mud', radius: 2.8,
       when: (g: GameApi) => at(g, PUNT) === 'mud' || (at(g, PUNT) === 'spiders' && killed(g, 'hsSpiders') >= 3),
@@ -140,7 +159,7 @@ export const HOLME_MORE_CONTENT: RegionContent = {
     hook(D, 'tilly', (g) => {
       const s = at(g, REED);
       if (!s && g.stage('otReed') !== 'done') return undefined;
-      return !s ? 'ro1' : s === 'boars' ? 'roWait' : s === 'tilly' ? 'roBack' : 'roAfter';
+      return !s ? 'ro1' : s === 'boars' || s === 'sow' ? 'roWait' : s === 'tilly' ? 'roBack' : 'roAfter';
     }, tillyNodes);
   },
 };

@@ -28,6 +28,9 @@ import type { ShopDef } from '../shops';
 // 2026-12-12: the Missing Pages ends on a choice. The Great Book has always signed every tune "the Waits'". Tabitha
 // asks whether the three come home under the singers' own names (waitsCredit = 'names' | 'waits'); From the Moor
 // opens on what came of it.
+// From the Moor (2026-12-12): the whistle came out of a grave. Under the arches, Wynn asks what becomes of it: the
+// Waits keep it and play it, it goes in his cabinet with a card, or it goes back in the niche with whoever it was
+// (waitsBone = 'waits' | 'wynn' | 'barrow'; 'barrow' adds a 'return' stage). Tabitha's last scene reads it.
 // Tunes learnt are flags "tune:<id>"; a tune played through sets "played:<tune>" and
 // "played:<tune>@<spot>" (game/Stage.ts SPOTS), and at dawn "played:<tune>@<spot>:dawn".
 
@@ -161,8 +164,8 @@ const tabithaNodes: DialogueTree['nodes'] = {
   },
   mWait: { text: 'Wynn Carrow, at the Ketley Arches in Hagworm Wood. Take something to sit on.' },
   mBack: { text: 'Wynn said you\'d found something. He wrote to me. Twice. Play it.', next: 'mBack2' },
-  mBack2: { speaker: 'narrator', text: 'You play the five notes on the bone whistle. She listens with her eyes shut, and for a while after the last one she says nothing.', next: 'mBack3' },
-  mBack3: { text: 'Five notes. I\'d have put a sixth in, every time. That\'s why I never got it.', next: 'mBack4' },
+  mBack2: { speaker: 'narrator', text: (g) => (g.flag('waitsBone') === 'waits' ? 'You play the five notes on the bone whistle. She listens with her eyes shut, and for a while after the last one she says nothing.' : 'The whistle is gone, so you whistle the five notes with your lips. She listens with her eyes shut, and for a while says nothing.'), next: 'mBack3' },
+  mBack3: { text: (g) => 'Five notes. I\'d have put a sixth in, every time. That\'s why I never got it.' + (g.flag('waitsBone') === 'wynn' ? ' In Wynn\'s cabinet. With a card. He\'ll make me queue to see it.' : g.flag('waitsBone') === 'barrow' ? ' Back in the barrow. Good. The tune\'s ours. The bone was theirs.' : ' And we have the whistle. It goes on the wall, and it comes down for the Hours.'), next: 'mBack4' },
   mBack4: {
     text: 'You\'re a Wait, a full one. The Charter pays a Wait three marks a quarter, when it pays anyone.',
     effect: (g) => { rank(g, 2); g.setStage(MOOR, 'done'); },
@@ -421,7 +424,19 @@ const wynnNodes: DialogueTree['nodes'] = {
   wyWait: { text: (g) => (g.has('inst_bone') ? 'You have it? Play it here, under the arches. Go on. I\'ve waited eleven years.' : 'Carne Barrow, east of Scarrow Tor on Tolmen Moor. Bring the whistle, and yourself.') },
   wy6: { speaker: 'narrator', text: 'The last note comes back off the arches a breath later, from every lintel at once, the way a choir answers a cantor.', next: 'wy7' },
   wy7: { text: 'Did you hear that? The rope grooves. They cut them to sing. In a wind, a whole field tied down to these arches would have sung that tune.', next: 'wy8' },
-  wy8: { text: 'Eight hundred years. Go and tell Tabitha. Tell her I was right. Tell her twice.', effect: (g) => g.setStage(MOOR, 'tabitha') },
+  wy8: { text: 'Eight hundred years. Tell Tabitha I was right. Tell her twice. And now the whistle.', next: 'wy9' },
+  wy9: { text: 'It came out of somebody\'s grave. I\'d give my teeth for it in my cabinet, with a card. Tabitha would give hers for the Waits. Or it goes home.', next: 'wy10' },
+  wy10: {
+    text: 'You found it. You choose.',
+    options: [
+      { text: 'The Waits keep it, and play it. That\'s what it was for.', moral: { id: 'waitsBone:waits', tr: { loyalty: 1 } }, effect: (g) => { g.setFlag('waitsBone', 'waits'); g.setStage(MOOR, 'tabitha'); }, next: 'wyW' },
+      { text: 'Your cabinet. Nobody else has listened to you for eleven years.', moral: { id: 'waitsBone:wynn', tr: { generosity: 2 }, npc: { wynn: 10 } }, effect: (g) => { g.take('inst_bone', 1); g.setFlag('waitsBone', 'wynn'); g.setStage(MOOR, 'tabitha'); }, next: 'wyC' },
+      { text: 'It goes back in the niche. It\'s theirs.', moral: { id: 'waitsBone:barrow', tr: { compassion: 1, honesty: 1 } }, effect: (g) => { g.setFlag('waitsBone', 'barrow'); g.setStage(MOOR, 'return'); }, next: 'wyB' },
+    ],
+  },
+  wyW: { text: 'Played, not kept. Good. A whistle in a cabinet is a bone. Tell Tabitha.' },
+  wyC: { speaker: 'narrator', text: 'He takes it in both hands, as if it might wake. He doesn\'t say thank you. He writes the card at once, and your name is on it.' },
+  wyB: { text: 'Back. Yes. I\'d have said the cabinet, and I\'d have been wrong. Put it where it lay. Play it once more first, at the barrow.' },
 };
 
 const pellNodes: DialogueTree['nodes'] = {
@@ -490,8 +505,10 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'wynn') return 'The oldest page in the Great Book has five notes drawn as dots and the words "from the moor". Wynn Carrow, the antiquarian at the Ketley Arches, thinks he knows what they are.';
       if (s === 'barrow') return g.has('inst_bone') ? 'I found a bone whistle with five holes in Carne Barrow. Wynn wants to hear it played under the Ketley Arches.' : 'Wynn thinks the old builders buried a bone whistle in Carne Barrow, east of Scarrow Tor on Tolmen Moor. The frost cracked the barrow open last winter and something is denning in it.';
+      if (s === 'return') return 'The arches answered the tune. I said the bone whistle goes back in its niche in Carne Barrow, with whoever it was.';
       if (s === 'tabitha') return 'The arches answered the tune: the old builders cut their rope grooves to sing. Wynn wants Tabitha told he was right. Twice.';
-      return 'The five dots were "The Mooring", the oldest tune in the counties, played on a bone whistle from Carne Barrow. I\'m a Wait.';
+      const b = g.flag('waitsBone');
+      return 'The five dots were "The Mooring", the oldest tune in the counties, played on a bone whistle from Carne Barrow. I\'m a Wait.' + (b === 'wynn' ? ' The whistle is in Wynn Carrow\'s cabinet, with a card.' : b === 'barrow' ? ' The whistle is back in its niche in the barrow.' : ' The Waits keep the whistle, and play it.');
     },
     objectives: (g, s) => {
       if (s === 'wynn') return [{ text: 'Ask Wynn Carrow at the Ketley Arches about the five dots', marker: 'wynn' }];
@@ -499,6 +516,7 @@ const quests: Record<string, QuestDef> = {
         ? [{ text: 'Play "The Mooring" under the Ketley Arches', marker: 'arches' }]
         : [{ text: 'Find the bone whistle in Carne Barrow, Tolmen Moor', marker: 'carneWhistle' }];
       if (s === 'arches') return [{ text: 'Talk to Wynn Carrow', marker: 'wynn' }];
+      if (s === 'return') return [{ text: 'Put the whistle back in its niche in Carne Barrow', marker: 'carneReturn' }];
       if (s === 'tabitha') return [{ text: 'Tell Tabitha Gant at the Waits\' House', marker: 'tabitha' }];
       return [];
     },
@@ -661,6 +679,10 @@ export const WAITS: RegionContent = {
     { id: 'bandstand', x: BANDSTAND.x + 4.2, z: BANDSTAND.z, label: 'Read the bill on the bandstand', radius: 2.4, read: 'waitsBill' },
     { id: 'greatBook', x: LECTERN.x + 1.6, z: LECTERN.z, label: 'Read the Great Book', radius: 2.2, read: 'greatBook' },
     { id: 'carneWhistle', x: CARNE.x - 3.5, z: CARNE.z - 1.5, y: CARNE_FLOOR, label: 'Search the niche in the wall', radius: 2.2, read: 'carneWhistle', when: (g) => at(g, MOOR) === 'barrow' && !g.has('inst_bone') },
+    {
+      id: 'carneReturn', x: CARNE.x - 3.5, z: CARNE.z - 1.5, y: CARNE_FLOOR, label: 'Put the whistle back in the niche', radius: 2.2, when: (g) => at(g, MOOR) === 'return',
+      use: (g) => { g.take('inst_bone', 1); g.setStage(MOOR, 'tabitha'); g.toast('You play the five notes once more, in the dark, and lay the whistle back on its bed of black earth, and set the slab where it was. The barrow is very quiet.'); },
+    },
     { id: 'arches', x: 176.5, z: 860.5, label: '', radius: 0 },
     { id: 'keepSteps', x: 820.5, z: 313.5, label: '', radius: 0 },
   ],

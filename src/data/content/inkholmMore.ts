@@ -15,6 +15,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // weighman: to Vosper (the company sacks him and keeps the difference), to Bryony and the island council (the company
 // pays the pickers back, in public), a quiet deal (Coyle pays them back out of what he skimmed, and you say nothing), or
 // ([Bad or Evil]) a cut of the skim to forget it. inkScale = 'vosper' | 'council' | 'deal' | 'cut'.
+// Rewritten 2026-12-12 (side quest bar): the skim isn't Coyle's. He shows you the tin under his table and the list in
+// it: eleven greyed houses that have nobody left to pick, paid a few shillings a week out of the half stones. 'deal' is
+// now: tell the pickers what it's for and let them choose. Nance's last lines read all of it.
 //
 // inkSummer, WHAT THE SUMMER KEPT (Enid Rosevear, Gillsby; once the Grey is broken, inkPriory done): she was greyed all
 // summer and remembers none of it. In her apron, a child's whistle she has never seen. Follow her summer through the cap
@@ -58,9 +61,9 @@ const nance: DialogueTree = {
     after: {
       text: (g) => {
         const f = g.flag(SCALE);
-        if (f === 'council') return 'Bryony read the beam out at the council like a charge sheet. The company paid back every half stone since Lady Day. I bought my mother a coat. She says it\'s too good to wear.';
-        if (f === 'vosper') return 'Coyle\'s gone. The new weighman\'s honest, so far. Nobody gave us back a penny. That\'s the company for you: it fixes the beam and keeps the change.';
-        if (f === 'deal') return 'Coyle came round every house with a purse, red as a beet, paying back half stones. He wouldn\'t say why. I\'ve a fair idea.';
+        if (f === 'council') return 'Bryony read the beam out at the council, and then Coyle\'s list. The company paid us back. The council pays the eleven houses now, out of the smoke money.';
+        if (f === 'vosper') return 'Coyle\'s gone. Nobody gave us back a penny. And the Carnsew house went short this month. I didn\'t know Coyle was the one keeping them. I do now.';
+        if (f === 'deal') return 'Coyle read his list out in the yard. We shouted. Then we voted. The beam\'s honest now, and we put the half stone in his tin ourselves.';
         return 'The beam\'s still short. Coyle walks about like a man who\'s been forgiven by somebody important. I wonder who.';
       },
     },
@@ -76,19 +79,21 @@ const coyle: DialogueTree = {
   nodes: {
     c0: { text: 'Jed Coyle, weighman. If you\'ve a basket, put it on the pan. If you\'ve a complaint, put it in writing, and then put the writing in the river.' },
     c1: { text: 'Fourteen pounds on Kerra\'s stone, thirteen on my beam. I can see you\'ve seen it. Don\'t shout.', next: 'c2' },
-    c2: { text: 'It\'s not for me. Vosper\'s on at me for yield, and the yield\'s down since the Grey, and if the books don\'t balance it\'s my place. So the beam balances them. It\'s half a stone. Nobody starves on half a stone.', next: 'c3' },
+    c2: { text: 'It\'s not for me. Not a penny of it. Look.', next: 'c2b' },
+    c2b: { speaker: 'narrator', text: 'He pulls a tin from under the table. Shillings, a few, and a list in pencil: eleven houses on the Holm, with a sum against each, paid weekly since spring.', next: 'c2c' },
+    c2c: { text: 'Every house where the picker went grey and stood in the woods. The company pays them nothing. The beam does. Nobody starves on half a stone.', next: 'c3' },
     c3: {
       text: 'What are you going to do?',
       options: [
         { text: 'I\'m taking this to Vosper.', moral: { id: 'inkScale:vosper', a: 2, tr: { honesty: 2 }, rep: { company: 4 }, npc: { ink_coyle: -25, ink_nance: 5 } }, effect: (g) => { g.take('ink_weight', 1); g.setFlag(SCALE, 'vosper'); g.addMarks(60); g.setStage(SCALE, 'done'); }, next: 'cV' },
         { text: 'I\'m taking it to Bryony and the island council.', moral: { id: 'inkScale:council', a: 6, tr: { courage: 3, honesty: 3 }, rep: { company: -6 }, npc: { ink_coyle: -30, ink_nance: 25, bryony: 10 }, note: 'Took the short-weighted beam at Black Hythe to the island council, and the company paid the pickers back.', fame: 'caught the works beam short at Black Hythe', spread: 'local' }, effect: (g) => { g.take('ink_weight', 1); g.setFlag(SCALE, 'council'); g.addMarks(80); g.setStage(SCALE, 'done'); }, next: 'cC' },
-        { text: 'Pay every picker back out of what the beam took, and I say nothing.', moral: { id: 'inkScale:deal', a: 3, tr: { compassion: 2, deception: 1 }, npc: { ink_coyle: 10, ink_nance: 10 } }, effect: (g) => { g.take('ink_weight', 1); g.setFlag(SCALE, 'deal'); g.addMarks(70); g.setStage(SCALE, 'done'); }, next: 'cD' },
+        { text: 'Tell the pickers what the half stone is for, and let them choose.', moral: { id: 'inkScale:deal', a: 4, tr: { compassion: 2, honesty: 2 }, npc: { ink_coyle: 10, ink_nance: 10 } }, effect: (g) => { g.take('ink_weight', 1); g.setFlag(SCALE, 'deal'); g.addMarks(70); g.setStage(SCALE, 'done'); }, next: 'cD' },
         { text: 'A third of the beam\'s take, every month. Then I never saw it.', need: { band: ['bad', 'evil'] }, moral: { id: 'inkScale:cut', a: -10, tr: { greed: 5, deception: 3 }, npc: { ink_coyle: 5, ink_nance: -20 }, note: 'Took a cut of the short weight at Black Hythe to keep quiet about it.', major: true }, effect: (g) => { g.take('ink_weight', 1); g.setFlag(SCALE, 'cut'); g.addMarks(150); g.setStage(SCALE, 'done'); }, next: 'cT' },
       ],
     },
-    cV: { text: 'Vosper. He\'ll sack me and keep every half stone, and he\'ll thank you for it. You\'ll see.' },
-    cC: { text: 'The council. Bryony Kitto reading my beam out in the long room. I\'d rather Vosper. I\'d rather the river. Go on, then.' },
-    cD: { text: 'Every picker. Every half stone. That\'s months. That\'s my savings. Yes. All right. Yes. I didn\'t want to do it in the first place.' },
+    cV: { text: 'Vosper. He\'ll sack me and keep every half stone, and he\'ll thank you for it. And the eleven houses get nothing. You\'ll see.' },
+    cC: { text: 'The council. Bryony Kitto reading my beam out in the long room. Take the list as well. Make them read that out too.' },
+    cD: { text: 'Tell them. In the yard, at the bell, with the list in my hand. They\'ll shout. Then they\'ll look down the list and find their cousins on it.' },
     cT: { text: 'A third. Every month. You and Vosper would get on. Here\'s this month\'s. Don\'t come in daylight.' },
     cAfter: { text: (g) => (g.flag(SCALE) === 'cut' ? 'You again. It\'s not the first yet.' : 'Weighman, still, somewhere. Mind the step.') },
   },
@@ -150,7 +155,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'scale') return 'I have Kerra\'s sealed stone. Put it on the works scale, by the weighman\'s table.';
       if (s === 'coyle') return 'Fourteen pounds on Kerra\'s stone; thirteen on the works beam. Jed Coyle, the weighman, has seen me see it.';
       const f = g.flag(SCALE);
-      return f === 'council' ? 'The island council heard about the beam, and the company paid the pickers back.' : f === 'vosper' ? 'Vosper sacked Coyle and kept the difference.' : f === 'deal' ? 'Coyle paid the pickers back, and I said nothing.' : 'I take a third of the beam\'s take, every month.';
+      return f === 'council' ? 'The island council heard about the beam and Coyle\'s list. The company paid the pickers back, and the council pays the greyed houses now.' : f === 'vosper' ? 'Vosper sacked Coyle and kept the difference. The greyed houses get nothing.' : f === 'deal' ? 'Coyle told the pickers what the half stone was for. They put it in his tin themselves now, openly.' : 'I take a third of the beam\'s take, every month. It was going to eleven greyed houses.';
     },
     objectives: (_g, s) => (s === 'weight' ? [{ text: 'Borrow Kerra\'s sealed weight at the Staithe Inn', marker: 'wenna_rowse' }]
       : s === 'scale' ? [{ text: 'Put the sealed weight on the works scale', marker: 'inkScales' }]

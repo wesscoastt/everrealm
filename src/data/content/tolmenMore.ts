@@ -15,6 +15,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // got up. Put the tor cairn down, and Elias Jewell, who keeps the barrows, comes up the moor: put the collar back and
 // close the cut, send it to the Collegium so it's known, let the Hoskens sell it (they're poor; the dead aren't), or
 // ([Bad or Evil]) keep it. tlBarrow = 'back' | 'collegium' | 'sold' | 'kept'.
+// Rewritten 2026-12-12 (side quest bar): Kenwyn no longer says what walks wants; his father says it's a pony. After the
+// cairn, look into the cut ('cut'): two hollows, one long and one no longer than your arm, and the collar's shape
+// pressed into the small one. Pellow's is a mother and a child, and the collar is the child's. Elias says so.
 //
 // tlTurf, THE WIDOWS' TURF (Win Polwhele, peat cutter): every autumn Win cuts the winter's turf for the widows of the Tor,
 // and her back's gone. Cut it at the bank on the moor west of the Tor, past the wolves, and carry it round: Jenifer
@@ -46,16 +49,16 @@ const kenwyn: DialogueTree = {
     k1: { speaker: 'narrator', text: 'A boy of ten on the schoolhouse step, long after the others have gone home, with his hand clenched in his pocket around something he hasn\'t let go of all day.', next: 'k2' },
     k2: { text: 'Kenwyn Hosken. My father keeps the moor ponies. Mr Rescorla took us up to Pellow\'s Barrow to dig, for history. Everybody found bits of pot. I found this.', next: 'k3' },
     k3: { speaker: 'narrator', text: 'He opens his hand. A collar of gold, crescent-shaped, beaten thin as a beech leaf and scratched all over with tiny lines.', next: 'k4' },
-    k4: { text: 'I didn\'t tell anybody. And since, there\'s something walking on the moor at night, round our house. Father sits up with the gun and won\'t say what he\'s seen.', next: 'k5' },
+    k4: { text: 'I didn\'t tell anybody. Since then, Father sits up at night with the gun and won\'t say what he\'s seen. Mr Rescorla says it\'s a pony.', next: 'k5' },
     k5: {
-      text: 'I think it wants this back. I\'m frightened to take it. Will you?',
+      text: 'I don\'t think it\'s a pony. I\'m frightened to take this back up there. Will you?',
       options: [{ text: 'Give it here. I\'ll go up to the barrow.', effect: (g) => { g.give('tl_lunula', 1); g.setStage(BARROW, 'barrow'); } }, { text: 'Hold on to it a little longer, Kenwyn.' }],
     },
     wait: { text: 'Pellow\'s Barrow. South-west of the Tor, on the high moor. You can see the cut from the path. We cut it. I\'m sorry.' },
     after: {
       text: (g) => {
         const f = g.flag(BARROW);
-        if (f === 'back') return 'Mr Jewell says Pellow\'s asleep again. Father slept twelve hours. I\'m to take the school up and turf the cut over, as a lesson. Mr Rescorla says it\'s a better one than his.';
+        if (f === 'back') return 'Mr Jewell says they\'re asleep again, both of them. Father slept twelve hours. I\'m to take the school up and turf the cut over, as a lesson.';
         if (f === 'collegium') return 'A man from the Collegium wrote to me. Me! He says it\'s the oldest gold on Tolmen. He spelled my name wrong.';
         if (f === 'sold') return 'Father bought a mare with it. A good one. He calls her Pellow. Mr Jewell won\'t speak to him.';
         return 'You kept it. Father says don\'t ask.';
@@ -67,7 +70,8 @@ const kenwyn: DialogueTree = {
 const eliasNodes: Record<string, DNode> = {
   el1: { speaker: 'narrator', text: 'Elias Jewell comes up the moor path at a walk that would be a run in a younger man, and stops at the edge of the cut, and looks at the broken kerb, and at you.', next: 'el2' },
   el2: { text: 'Jewell. I keep these. I told Rescorla, I told him. You don\'t dig into Pellow\'s for a lesson. Show me what came out of it.', next: 'el3' },
-  el3: { text: 'A lunula. Beaten gold, for a neck, older than any name on this moor. They put it on whoever lies in there, and Pellow wants it back on.', next: 'el4' },
+  el3: { text: 'A lunula. Beaten gold, for a neck, older than any name on this moor. You\'ve looked in the cut. You saw the two hollows.', next: 'el3b' },
+  el3b: { text: 'Pellow\'s is a mother and her child. That\'s the child\'s collar. What walked round the Hoskens\' house wasn\'t after gold. It was looking for it.', next: 'el4' },
   el4: {
     text: 'It\'s in your hand now, not the boy\'s. What\'s it to be?',
     options: [
@@ -78,7 +82,7 @@ const eliasNodes: Record<string, DNode> = {
     ],
   },
   elB: { text: 'Good. Then hold the lamp. I\'ll lay it on him and we\'ll turf it over together, and I\'ll speak the words, and you\'ll not repeat them.' },
-  elC: { text: 'Then it goes in a glass case, with a card under it in a Collegium hand. Pellow will be very cold in Ansbury. I hope they keep the room warm.' },
+  elC: { text: 'Then a child\'s collar goes in a glass case, with a card under it in a Collegium hand. I\'ll sit up with the mother tonight. Somebody should.' },
   elS: { text: 'The living. Aye. There are always more of them, and they always need it more. Go on. I\'ll sit up with Pellow tonight myself.' },
   elK: { text: 'Then he\'ll walk round your house instead of the boy\'s. I\'d not sleep, if I were you. I\'d not sleep at all.' },
 };
@@ -121,13 +125,15 @@ const quests: Record<string, QuestDef> = {
     id: BARROW, name: 'The Children\'s Barrow', region: 'tolmen', depth: 'quest',
     notes: (g, s) => {
       if (s === 'barrow') return 'The schoolmaster took the children digging into Pellow\'s Barrow, and Kenwyn Hosken pocketed a gold collar. Something has walked on the moor at night since. I have the collar, and I\'m going up to the barrow, south-west of the Tor.';
-      if (s === 'elias') return 'The barrow\'s stones got up out of the cut, and I put them down. Elias Jewell, who keeps the barrows, is coming up the moor.';
+      if (s === 'cut') return 'The barrow\'s stones got up out of the cut, and I put them down. I should look into the cut itself.';
+      if (s === 'elias') return 'In the cut, two hollows side by side: one long, one no longer than my arm, with the collar\'s crescent pressed into the earth of the small one. Elias Jewell, who keeps the barrows, is coming up the moor.';
       const f = g.flag(BARROW);
       return f === 'back' ? 'The collar went back on Pellow, and the cut was closed.' : f === 'collegium' ? 'The collar went to the Collegium in Ansbury.' : f === 'sold' ? 'The Hoskens sold the collar and bought a mare.' : 'I kept the collar.';
     },
     objectives: (g, s) => (s === 'barrow' ? [{ text: `Put down what walks at Pellow\'s Barrow (${Math.min(1, killed(g, 'tlCairn'))}/1)`, done: killed(g, 'tlCairn') >= 1 }]
+      : s === 'cut' ? [{ text: 'Look into the cut', marker: 'tlCut' }]
       : s === 'elias' ? [{ text: 'Talk to Elias Jewell at the barrow', marker: 'tl_elias' }] : []),
-    advance: (g, s) => (s === 'barrow' && killed(g, 'tlCairn') >= 1 ? 'elias' : null),
+    advance: (g, s) => (s === 'barrow' && killed(g, 'tlCairn') >= 1 ? 'cut' : null),
     marks: (_g, s): Marks => (!s ? { tl_kenwyn: '!' } : s === 'elias' ? { tl_elias: '?' } : {}),
     walk: { cast: ['tl_kenwyn', 'tl_elias'], kill: { barrow: [['torcairn', 1]] } },
   },
@@ -167,8 +173,12 @@ const things: WorldThing[] = [
     use: (g) => { g.setFlag('tlBank' + i, 1); g.toast(BANK_TOASTS[i]); },
   })),
   { id: 'tlCut', x: CUT.x, z: CUT.z, label: 'Look into the cut', radius: 2.6, look: 'none',
-    when: (g) => at(g, BARROW) === 'barrow',
-    use: (g) => g.toast('The children cut in from the east, neat as a lesson, as far as the capstone. Beyond it, a dark the size of a coffin, and a smell of old cold. The kerb-stones round the mound have moved since the cut was made. One of them is missing.') },
+    when: (g) => at(g, BARROW) === 'barrow' || at(g, BARROW) === 'cut',
+    use: (g) => {
+      if (at(g, BARROW) === 'barrow') { g.toast('The children cut in from the east, neat as a lesson, as far as the capstone. Beyond it, a dark, and a smell of old cold. The kerb-stones round the mound have moved since the cut was made.'); return; }
+      g.setStage(BARROW, 'elias');
+      g.toast('Past the capstone, by lamplight: two hollows in the floor, side by side. One long. One no longer than your arm. In the small one, a crescent pressed into the earth, where something thin and curved lay for a very long time.');
+    } },
 ];
 
 const NPCS: NpcDef[] = [

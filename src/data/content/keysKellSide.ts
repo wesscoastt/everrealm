@@ -15,6 +15,9 @@ import { GATE } from '../kell';
 // like a lamplighter should) or the Works' (he goes back down under the Kiln to the lamps he was built
 // for). Fit the wheel at the Escapement Gate, where he stands at noon. 'mites' -> 'gerens' -> 'tallow'
 // -> 'loveday' -> done. Choice klTallow = 'town' | 'works'.
+// Rewritten 2026-12-12 (side quest bar): no mites. Gerens has the brass but needs the old wheel's tooth count, so you
+// open Tallow's plate first ('look'), and behind the regulator is a tin slip: the old Works night-shift roster, which
+// went down under the Kiln at noon by the bell. Tallow isn't fast. He's lighting the way for a shift that's gone.
 //
 // kyCount, THE COUNT (Sal Mudge, Conch Key; after Hatchlings): forty-one years Sal has counted every
 // hatchling off the turtle beach into a book. Her eyes are going. Tonight's three nests are hatching;
@@ -46,22 +49,22 @@ const lovedayNodes: Record<string, DNode> = {
     next: 'tl3',
   },
   tl3: {
-    text: 'His clock\'s eleven hours fast. Gerens says he could cut him a new wheel to put it right, if somebody brought him the brass. Gerens says a lot of things. This one might be true.',
+    text: 'His clock\'s eleven hours fast. Gerens says he could cut him a new wheel to put it right, if somebody counted the teeth on the old one. Tallow won\'t let Gerens near him. He might let you.',
     options: [{ text: 'I\'ll talk to Gerens.', next: 'tl4' }, { text: 'Not now.' }],
   },
   tl4: {
     text: 'Bless you. And when you\'ve done, I\'ll stand you a supper, and it\'ll be dark when you eat it.',
-    effect: (g) => { g.setFlag(TALLOW + ':base', killed(g, 'type:brassmite')); g.setStage(TALLOW, 'mites'); },
+    effect: (g) => g.setStage(TALLOW, 'look'),
   },
-  tlWait: { text: (g) => (at(g, TALLOW) === 'mites' ? 'Gerens wants brass. The mites out on the slope are made of the stuff, he says.' : at(g, TALLOW) === 'tallow' ? 'He stands at the Escapement Gate at noon, before his round. Mind his hands. They\'re strong.' : 'Gerens has the brass. Go and see what he\'s made.') },
+  tlWait: { text: (g) => (at(g, TALLOW) === 'look' || at(g, TALLOW) === 'mites' ? 'He stands at the Escapement Gate at noon, before his round. There\'s a plate on his back. Count the teeth on the wheel behind it.' : at(g, TALLOW) === 'tallow' ? 'He stands at the Escapement Gate at noon, before his round. Mind his hands. They\'re strong.' : 'Gerens has the brass. Go and see what he\'s made.') },
   tl5: {
     text: 'I saw. Supper, as promised, and the money besides, and you can sit in the window and watch.',
     next: 'tl6',
   },
   tl6: {
     text: (g) => (g.flag(TALLOW) === 'town'
-      ? 'He went round at dusk last night and lit every lamp, and stood under mine a while after, as if he was checking it. Then he went on to the next.'
-      : 'He went back down the Kiln road this morning. Kenver says he\'s at the Works\' lamps already, every one of them. My nephew lights ours now. He\'s slower.'),
+      ? 'He went round at dusk last night and lit every lamp, and stood under mine a while after, as if he was checking it. Then he went on to the next. A night shift. Waiting for men who\'ve been dead fifty years.'
+      : 'He went back down the Kiln road this morning. Kenver says he\'s lit the night-shift lamps under the Kiln, every one, for nobody. My nephew lights ours now. He\'s slower.'),
     options: [{ text: 'Thank you, Loveday.', effect: (g) => { g.addMarks(360); g.setStage(TALLOW, 'done'); } }],
   },
   tlAfter: {
@@ -73,11 +76,13 @@ const lovedayNodes: Record<string, DNode> = {
 
 const gerensNodes: Record<string, DNode> = {
   tl7: {
-    text: 'Brass mites. Good brass in those, the old Works brass. Put it on the bench and give me an hour.',
-    next: 'tl8',
+    text: 'A hundred and forty-four. Good. And what\'s that? A tin slip, from behind his regulator? Give it here.',
+    next: 'tl7b',
   },
+  tl7b: { speaker: 'narrator', text: 'He holds it an inch from his eye. Twelve names punched in tin, under NIGHT SHIFT, DOWN AT NOON. The last is TALLOW, LAMPS.', next: 'tl7c' },
+  tl7c: { text: 'The old Works ran a night shift under the Kiln, in my grandfather\'s day. They went down at noon. He lit their way. He isn\'t fast. He\'s on their hours.', next: 'tl8' },
   tl8: {
-    text: 'There. A regulator wheel, one hundred and forty-four teeth. I can cut the last twelve to set him to any hours I like. So which?',
+    text: 'Brass I have. A regulator wheel, a hundred and forty-four teeth. I can cut the last twelve to set him to any hours I like. So which?',
     next: 'tl9',
   },
   tl9: {
@@ -142,19 +147,19 @@ const quests: Record<string, QuestDef> = {
   [TALLOW]: {
     id: TALLOW, name: 'Eleven Hours Fast', region: 'kell', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'mites') return `Old Tallow, the Works' lamp-keeping automaton, lights Brasswick's lamps at noon and puts them out at midnight: his clock is eleven hours fast. Gerens Tonkin can cut a new regulator wheel from brass mites' brass. (${mites(g)}/4)`;
-      if (s === 'gerens') return 'I have the brass. Gerens Tonkin can cut the wheel.';
+      if (s === 'mites' || s === 'look') return 'Old Tallow, the Works\' lamp-keeping automaton, lights Brasswick\'s lamps at noon and puts them out at midnight: his clock is eleven hours fast. Gerens Tonkin can cut a new regulator wheel if I count the teeth on the old one. Tallow stands at the Escapement Gate at noon.';
+      if (s === 'gerens') return 'A hundred and forty-four teeth. And behind the regulator, a tin slip with twelve names punched in it. Gerens Tonkin should see both.';
       if (s === 'tallow') return g.flag(TALLOW) === 'town' ? 'Gerens cut the wheel to town hours. Old Tallow stands at the Escapement Gate at noon; the wheel goes on the left spindle.' : 'Gerens cut the wheel to the Works\' hours. Old Tallow stands at the Escapement Gate at noon; the wheel goes on the left spindle.';
       if (s === 'loveday') return 'Old Tallow has his new wheel. Loveday Hocking will have seen.';
       return g.flag(TALLOW) === 'town' ? 'Old Tallow lights Brasswick\'s lamps at dusk now.' : 'Old Tallow went back down under the Kiln to the Works\' lamps.';
     },
-    objectives: (g, s) => (s === 'mites' ? [{ text: `Kill brass mites on Kell's slope (${mites(g)}/4)`, done: mites(g) >= 4 }]
-      : s === 'gerens' ? [{ text: 'Bring the brass to Gerens Tonkin', marker: 'gerens_tonkin' }]
+    objectives: (g, s) => (s === 'mites' || s === 'look' ? [{ text: 'Open the plate on Old Tallow\'s back at the Escapement Gate', marker: 'klTallow' }]
+      : s === 'gerens' ? [{ text: 'Take the count to Gerens Tonkin', marker: 'gerens_tonkin' }]
         : s === 'tallow' ? [{ text: 'Fit the wheel to Old Tallow at the Escapement Gate', marker: 'klTallow' }]
           : s === 'loveday' ? [{ text: 'Go back to Loveday Hocking at the Lamp & Spanner', marker: 'loveday_hocking' }] : []),
-    advance: (g, s) => (s === 'mites' && mites(g) >= 4 ? 'gerens' : null),
+    advance: (_g, s) => (s === 'mites' ? 'look' : null),
     marks: (g, s): Marks => (!s && at(g, 'kellEscapement') === 'done' ? { loveday_hocking: '!' } : s === 'gerens' ? { gerens_tonkin: '?' } : s === 'loveday' ? { loveday_hocking: '?' } : {}),
-    walk: { cast: ['loveday_hocking', 'gerens_tonkin'], from: { quests: { kellEscapement: 'done' } }, kill: { mites: [['brassmite', 4]] } },
+    walk: { cast: ['loveday_hocking', 'gerens_tonkin'], from: { quests: { kellEscapement: 'done' } } },
   },
   [COUNT]: {
     id: COUNT, name: 'The Count', region: 'keys', depth: 'quest',
@@ -177,9 +182,14 @@ export const KEYS_KELL_SIDE_CONTENT: RegionContent = {
   things: [
     {
       id: 'klTallow', x: GATE.x + 2.5, z: GATE.z + 4.5, label: 'Open the plate on Old Tallow\'s back', radius: 2.8,
-      when: (g: GameApi) => at(g, TALLOW) === 'tallow',
+      when: (g: GameApi) => at(g, TALLOW) === 'tallow' || at(g, TALLOW) === 'look',
       use: (g: GameApi) => {
-        g.toast('Old Tallow stands still and lets you open him, as if this has happened before. The old wheel is worn smooth on one side. The new one goes on the left spindle with a click, and his head turns, slowly, toward the sun, and then toward you.');
+        if (at(g, TALLOW) === 'look') {
+          g.setStage(TALLOW, 'gerens');
+          g.toast('He stands still and lets you open him, as if this has happened before. The regulator wheel, worn smooth on one side: a hundred and forty-four teeth. Wedged behind it, a slip of tin, punched with names.');
+          return;
+        }
+        g.toast('The new wheel goes on the left spindle with a click. You put the tin slip back where it was. His head turns, slowly, toward the sun, and then toward you.');
         g.setStage(TALLOW, 'loveday');
       },
     },
@@ -193,7 +203,7 @@ export const KEYS_KELL_SIDE_CONTENT: RegionContent = {
     // (Loveday keeps her shop: Tallow is something she brings up, once the engine's quiet)
     hook(D, 'loveday_hocking', (g) => (at(g, TALLOW) === 'loveday' ? 'tl5' : undefined), lovedayNodes);
     addOption(D, 'loveday_hocking', 'l1', { text: 'Who lights your lamps?', next: 'tl1', cond: (g) => at(g, 'kellEscapement') === 'done' && !at(g, TALLOW) });
-    addOption(D, 'loveday_hocking', 'l1', { text: 'About Old Tallow.', next: 'tlWait', cond: (g) => ['mites', 'gerens', 'tallow'].includes(String(at(g, TALLOW))) });
+    addOption(D, 'loveday_hocking', 'l1', { text: 'About Old Tallow.', next: 'tlWait', cond: (g) => ['mites', 'look', 'gerens', 'tallow'].includes(String(at(g, TALLOW))) });
     addOption(D, 'loveday_hocking', 'l1', { text: 'How\'s Old Tallow?', next: 'tlAfter', cond: (g) => at(g, TALLOW) === 'done' });
     hook(D, 'gerens_tonkin', (g) => (at(g, TALLOW) === 'gerens' ? 'tl7' : undefined), gerensNodes);
     // (Sal's giver tree: once Hatchlings is done, the count is what's on her mind)
