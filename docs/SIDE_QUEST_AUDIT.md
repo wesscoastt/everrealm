@@ -568,9 +568,9 @@ The same few things come up again and again:
 | crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | rewritten 2026-12-10, to regrade | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
 | crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | rewritten 2026-12-10, to regrade | Bring four trout to Dory Pask; one joke. |
 | crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | rewritten 2026-12-10, to regrade | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
-| crTan1 | A Letter for Davy | src/data/content/crownroad/cotters.ts:206 | storyline | C | Deliver a letter; Bel's "His dad isn't fine. Tell him anyway." is the only story. |
-| crTan2 | Cracked Axle | src/data/content/crownroad/cotters.ts:214 | storyline | C | Bring Garth four oak and carry the axle, only to reach Davy's thirty-four marks on the company slate. |
-| crTan3 | Company Time | src/data/content/crownroad/cotters.ts:229 | storyline | B | A real choice (sell the cart, work off the slate, or walk) that lands in people.ts, but nobody hides anything and nothing turns. |
+| crTan1 | A Letter for Davy | src/data/content/crownroad/cotters.ts:206 | storyline | rewritten 2026-12-10, to regrade | Deliver a letter; Bel's "His dad isn't fine. Tell him anyway." is the only story. |
+| crTan2 | Cracked Axle | src/data/content/crownroad/cotters.ts:214 | storyline | rewritten 2026-12-10, to regrade | Bring Garth four oak and carry the axle, only to reach Davy's thirty-four marks on the company slate. |
+| crTan3 | Company Time | src/data/content/crownroad/cotters.ts:229 | storyline | rewritten 2026-12-10, to regrade | A real choice (sell the cart, work off the slate, or walk) that lands in people.ts, but nobody hides anything and nothing turns. |
 | crHides | Harness Leather | src/data/content/crownroad/cotters.ts:252 | short | rewritten 2026-12-10, to regrade | Three boar hides for Bel. |
 | crSpokes | Spokes | src/data/content/crownroad/cotters.ts:261 | short | rewritten 2026-12-10, to regrade | Four birch for Garth. |
 | crPage | Page One Hundred and Twelve | src/data/content/crownroad/gate.ts:177 | quest | A | Works: you decode "empty cart, second bell" from the marks pressed into page 113 with Strake's key, and Ferris lies about the wind. The cut page hides a mercy (Bee Mallow's croup), and each of the three endings costs someone. |
@@ -839,6 +839,7 @@ Close behind: The Morning Post (crElope), Wade's Map (gfMap), Two Captains (swTw
   - Liftwick has two Martas: Marta Puig the goatherd, and Pol and Rosa's mother in Callis.
   - Under Whose Mark has Dorcas Gisborne sign "L. Gisborne".
   - Three Dorcases (Gisborne, Wimble the Henwife, Pym of the Waits): fixed 2026-12-10, Gisborne is Linnet and Pym is Jenet.
+  - Six Davys (Ashby, Rowe, Tannet, Hosking, Rescorla, Treen, plus Davy Fenn in Reedwater): Tannet renamed Linus 2026-12-10; the rest still to sort as their regions come up. Also two Josses (Wether, Fenn) and two Jems (Mallow, Sallow).
   - Strake is "Hulda" in npcs.ts but "E. Strake" on the board.
   - The Last Page is signed "W.H.", not Caleb Hollis.
   - Tobin is both Tobin Wether (Greenwake) and Tobin Briar (Branchley).

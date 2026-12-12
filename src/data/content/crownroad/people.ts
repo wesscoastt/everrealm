@@ -85,8 +85,8 @@ export const CR_PEOPLE: NpcDef[] = [
     barks: ['Straight grain or nothing.'],
   },
   {
-    // Davy home after 'cart' or 'walk'.
-    id: 'davyHome', name: 'Davy Tannet', title: 'Cotter\'s End',
+    // Linus (Davy until 2026-12-10) home after 'cart' or 'walk'.
+    id: 'davyHome', name: 'Linus Tannet', title: 'Cotter\'s End',
     look: davyLook,
     schedule: [{ from: 0, to: 24, at: [480.2, 250.2], face: [486.5, 252.5], anim: 'idle' }],
     when: (g) => g.flag('davyChoice') === 'cart' || g.flag('davyChoice') === 'walk',
@@ -109,7 +109,7 @@ export const CR_PEOPLE: NpcDef[] = [
   },
   {
     // Hob's son, nineteen. Drives for Harrowgate. Proud, ashamed, quick to anger. Talks company: "on the slate".
-    id: 'davy', name: 'Davy Tannet', title: 'Driver, Harrowgate & Daughters',
+    id: 'davy', name: 'Linus Tannet', title: 'Driver, Harrowgate & Daughters',
     look: davyLook,
     schedule: [{ from: 0, to: 24, at: [726.6, 572.2], face: [724, 574], anim: 'idle' }],
     when: (g) => g.flag('davyChoice') !== 'cart' && g.flag('davyChoice') !== 'walk',
