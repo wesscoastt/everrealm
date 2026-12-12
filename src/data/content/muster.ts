@@ -26,6 +26,11 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 //   musBanner   THE MUSTER STANDS (Banneret): the Company Wardens come to the tilt-yard with a paper that
 //               says an armed company needs a Charter licence. Holroyd wants the roll there. Fetch the three who\'ll
 //               come, and stand.
+// 2026-12-12 (side quest bar): the two kill-counter chapters each find something. In the gorse after the wolves,
+// the horse's harness was cut with a knife and butcher's scraps tied with the Works' red-and-white twine: someone
+// feeds the pack to keep carts needing guards. Write it in the roll's book or keep it quiet (musBait = 'book' |
+// 'quiet'); at the gate Clement reads the line back to the Wardens. At the cutting, a dead footpad wears toll rider
+// twelve's brass collar: Ossie Lanyon, cut first. Ivo and Holroyd both knew him, and the toll choice reads it.
 
 const ROLL = 'musRoll', TWICE = 'musTwice', TOLL = 'musToll', BANNER = 'musBanner';
 /** By the Muster's blue pavilion, outside the tilt-yard's east gate. */
@@ -93,8 +98,18 @@ const holroyd: DialogueTree = {
     j4b: { text: 'That\'s the half people forget. Good.', next: 'j5' },
     j5: { text: 'I put everybody on a test contract before their name goes in ink. Josiah Yeo had a wool cart come through the long stretch on Tuesday. His horse didn\'t.', next: 'j6' },
     j6: { text: 'Wolves, past the Waystation, before the cutting. Bring them down. Nat knows where they lie up: he rode that road six years with a number on his collar. Ask him.', effect: (g) => g.setStage(ROLL, 'nat') },
-    rWait: { text: (g) => (at(g, ROLL) === 'nat' ? 'Nat. By the stands. The one looking at the road.' : `The long stretch, past the Waystation. ${Math.min(WOLVES.length, kills(g, 'musWolf'))} of ${WOLVES.length}.`) },
-    r1: { text: 'Josiah sent word. Said a stranger brought down the pack and wouldn\'t take a drink for it. I said that\'s a Muster habit. It isn\'t, yet.', next: 'r2' },
+    rWait: { text: (g) => (at(g, ROLL) === 'gorse' ? 'Before you come back, look where they lay up. Nat always did.' : at(g, ROLL) === 'nat' ? 'Nat. By the stands. The one looking at the road.' : `The long stretch, past the Waystation. ${Math.min(WOLVES.length, kills(g, 'musWolf'))} of ${WOLVES.length}.`) },
+    r1: { text: 'Josiah sent word. Said a stranger brought down the pack and wouldn\'t take a drink for it. You\'ve a look about you, though.', options: [{ text: 'The pack was fed. Butcher\'s scraps, tied with the Works\' twine.', next: 'r1b' }] },
+    r1b: { text: 'The Works\' twine. Wolves fed on a stretch where carts need guarding, and the Wardens sell guarding. Nat will say wolves can count buttons. Somebody can count better.', next: 'r1c' },
+    r1c: {
+      text: 'I keep a book with the roll. What goes in it, I can swear to. Do I write this in?',
+      options: [
+        { text: 'Write it in. Twine, date, and where.', moral: { id: 'musBait:book', tr: { honesty: 1, courage: 1 }, npc: { mus_holroyd: 5 } }, effect: (g) => g.setFlag('musBait', 'book'), next: 'r1W' },
+        { text: 'Not yet. Whoever tied it reads books. Keep it between us till we know whose hand.', moral: { id: 'musBait:quiet', tr: { deception: 1 }, npc: { mus_holroyd: 5 } }, effect: (g) => g.setFlag('musBait', 'quiet'), next: 'r1Q' },
+      ],
+    },
+    r1W: { speaker: 'narrator', text: 'She writes it in a small square hand at the back of the roll\'s book: the date, the long stretch, "twine, the Works\'". She blots it.', next: 'r2' },
+    r1Q: { text: 'Between us. Good. I\'ll know it when I see the hand. I always do.', next: 'r2' },
     r2: { speaker: 'narrator', text: 'She turns the ledger round and holds out the pen. The roll is two pages of names, a few crossed out, most of them in the same careful hand: Coverdale, N., fourteen.', next: 'r3' },
     r3: { text: 'You\'re on the roll. Twenty marks for the contract, and the contracts on the board are yours to take.', effect: (g) => { g.setStage(ROLL, 'done'); rank(g, 0); g.addMarks(20); } },
     // II. Paid Twice
@@ -118,15 +133,16 @@ const holroyd: DialogueTree = {
     l2: { speaker: 'narrator', text: 'A letter from the Toll Office, signed J. Pike: the Charter will let the long stretch to the Muster, to ride and keep, at a wage, "under the Turnpike Trust of Harrowgate & Daughters, collecting on the Trust\'s behalf."', next: 'l3' },
     l3: { text: 'They want us back on the road. Collecting for Harrowgate. Paid more than the Charter ever paid us.', next: 'l4' },
     l4: { text: 'Ride it first. See who\'s on it, and what they\'d say about a Muster coat at the toll bar. Ivo Rendle keeps the Long Stretch inn; he was number nine. Then tell me.', effect: (g) => g.setStage(TOLL, 'ride') },
-    lWait: { text: (g) => (at(g, TOLL) === 'ride' ? `The cutting, past the Waystation. ${Math.min(CUTTING.length, kills(g, 'musPads'))} of ${CUTTING.length} off the road.` : at(g, TOLL) === 'ivo' ? 'Ivo. The Long Stretch. Buy something; he likes to be asked properly.' : '') },
+    lWait: { text: (g) => (at(g, TOLL) === 'collar' ? 'Look at them before you leave them. You learn more from the dead at a cutting than the living.' : at(g, TOLL) === 'ride' ? `The cutting, past the Waystation. ${Math.min(CUTTING.length, kills(g, 'musPads'))} of ${CUTTING.length} off the road.` : at(g, TOLL) === 'ivo' ? 'Ivo. The Long Stretch. Buy something; he likes to be asked properly.' : '') },
     lC: {
-      text: 'Well? You\'ve ridden it. You\'ve heard Ivo. Do we put the blue coats back on and collect for Harrowgate?',
+      text: 'Well? You\'ve ridden it, and heard Ivo. I signed Ossie Lanyon\'s discharge myself. Do we put the blue coats back on and collect for Harrowgate?',
       options: [
         { text: 'Take it. The road needs riding, and the roll needs paying.', effect: (g) => { g.setFlag('musToll', 'took'); }, next: 'lT' },
         { text: 'Refuse it. A Muster coat collecting Harrowgate\'s toll is a Warden with a different button.', effect: (g) => { g.setFlag('musToll', 'refused'); }, next: 'lR' },
       ],
     },
-    lT: { text: 'Then we take it, and we ride it honest, and the first time Pike asks us to stop a cart for being poor I\'ll send him the coat back with me still in it.', next: 'lE' },
+    lT: { text: 'Then we take it, and we ride it honest. The next Ossie on that road gets a place on the roll before he gets a cutlass.', next: 'lT2' },
+    lT2: { text: 'And the first time Pike asks us to stop a cart for being poor, I\'ll send him the coat back with me still in it.', next: 'lE' },
     lR: { text: 'I wrote "no" on the bottom of his letter and sent it back. It took me an hour. I wanted the "no" to be very neat.', next: 'lE' },
     lE: { text: 'Corporal. The board\'s yours to read first now.', effect: (g) => { g.setStage(TOLL, 'done'); rank(g, 2); g.addMarks(60); } },
     // IV. The Muster Stands
@@ -149,7 +165,8 @@ const holroyd: DialogueTree = {
     },
     bS6: { speaker: 'narrator', text: 'For a long moment nobody moves. Then the clerk folds his paper, and the Wardens turn round in step, and go back up the road with their lanterns, a little less in step than they came.', effect: (g) => g.setStage(BANNER, 'back'), next: 'bE1' },
     bS6b: { speaker: 'narrator', text: 'The clerk folds his paper. The Wardens turn round and go back up the road with their lanterns. Two of them stay behind, unbuckle their sticks, and walk over to Holroyd\'s barrel to read the notice.', effect: (g) => { g.setFlag('musWardens', 1); g.setStage(BANNER, 'back'); }, next: 'bE1' },
-    bE1: { text: (g) => (g.flag('musWardens') ? 'Two Wardens on my roll. Pryce will have a fit. I\'m going to enjoy the fit.' : 'They\'ll be back with a better paper. Let them. We\'ll be here, and so will article nine.'), next: 'bE2' },
+    bE1: { text: (g) => (g.flag('musWardens') ? 'Two Wardens on my roll. Pryce will have a fit. I\'m going to enjoy the fit.' : 'They\'ll be back with a better paper. Let them. We\'ll be here, and so will article nine.')
+      + (g.flag('musBait') === 'book' ? ' And Clement read them the line from the back of my book, about the Works\' twine in the gorse. One of the Wardens went white. I know which.' : g.flag('musBait') === 'quiet' ? ' One of them had red-and-white twine round his lantern handle. I saw your face. We\'ll talk about it.' : ''), next: 'bE2' },
     bE2: {
       speaker: 'narrator',
       text: 'She takes the Muster\'s banner off the tent pole, plain blue with a white road across it, and puts it in your hands.',
@@ -187,7 +204,9 @@ const davyTree: DialogueTree = {
 // ================================================================ Ivo Rendle, at the Long Stretch (his tree is the taverns')
 
 const ivoNodes: Record<string, DNode> = {
-  mi1: { text: 'Number nine. Six years, the long stretch and the cutting. And now Agnes wants to know if she should put the coat back on for Harrowgate.', next: 'mi2' },
+  mi1: { text: 'Number nine. Six years, the long stretch and the cutting. You\'ve a face on you. What did you find at the cutting?', options: [{ text: 'A dead footpad wearing collar twelve.', next: 'mi1b' }] },
+  mi1b: { text: 'Twelve. Ossie Lanyon. The Charter cut him first. He kept the collar because it was the only thing they gave him that wasn\'t a paper.', next: 'mi1c' },
+  mi1c: { text: 'I\'ll see he\'s buried. And now Agnes wants to know if she should put the coat back on for Harrowgate.', next: 'mi2' },
   mi2: { text: 'You know what a toll rider was, to the carters? The one man on the road who was there because of them. Paid by their tolls to keep their road.', next: 'mi3' },
   mi3: { text: 'Collect for the Trust, and you\'re there because of Harrowgate. Same coat, same road. The carters will know the difference by the second week.', next: 'mi4' },
   mi4: { text: 'Tell her I said so. Tell her I also said the pay\'s good and I\'d understand. She\'ll know which one I meant.', effect: (g) => g.setStage(TOLL, 'back') },
@@ -211,11 +230,11 @@ const clemNodes: Record<string, DNode> = {
 const quests: Record<string, QuestDef> = {
   [ROLL]: {
     id: ROLL, name: 'Sign the Roll', region: 'crownroad', depth: 'storyline',
-    notes: (g, s) => (s === 'nat' ? 'Sergeant Agnes Holroyd will put me on the Muster\'s roll after a test contract: the wolves that took a carter\'s horse on the long stretch past the Waystation. Nat Coverdale knows where they lie up.' : s === 'wolves' ? 'Nat says the pack lies up in the gorse east of the road, past the Waystation.' : s === 'back' ? 'The pack is down. Back to Holroyd.' : s === 'done' ? 'I\'m on the Muster\'s roll.' : ''),
-    objectives: (g, s) => (s === 'nat' ? [{ text: 'Ask Nat Coverdale where the wolves lie up', marker: 'mus_nat' }] : s === 'wolves' ? [{ text: `Bring down the wolves on the long stretch (${Math.min(WOLVES.length, kills(g, 'musWolf'))}/${WOLVES.length})`, marker: 'musWolfSpot' }] : s === 'back' ? [{ text: 'Talk to Sergeant Holroyd at the tilt-yard', marker: 'mus_holroyd' }] : []),
-    advance: (g, s) => (s === 'wolves' && kills(g, 'musWolf') >= WOLVES.length ? 'back' : null),
+    notes: (g, s) => (s === 'nat' ? 'Sergeant Agnes Holroyd will put me on the Muster\'s roll after a test contract: the wolves that took a carter\'s horse on the long stretch past the Waystation. Nat Coverdale knows where they lie up.' : s === 'wolves' ? 'Nat says the pack lies up in the gorse east of the road, past the Waystation.' : s === 'gorse' ? 'The pack is down. Look in the gorse where they lay up.' : s === 'back' ? 'The pack is down, and it was fed: butcher\'s scraps tied with the Harrowgate Works\' red-and-white twine, and the horse\'s harness cut with a knife. Back to Holroyd.' : s === 'done' ? (g.flag('musBait') === 'book' ? 'I\'m on the Muster\'s roll. Holroyd wrote the Works twine in the gorse into the roll\'s book.' : 'I\'m on the Muster\'s roll. Holroyd and I are keeping the Works twine in the gorse to ourselves, until we know whose hand tied it.') : ''),
+    objectives: (g, s) => (s === 'gorse' ? [{ text: 'Look in the gorse where the pack lay up', marker: 'musGorse' }] : s === 'nat' ? [{ text: 'Ask Nat Coverdale where the wolves lie up', marker: 'mus_nat' }] : s === 'wolves' ? [{ text: `Bring down the wolves on the long stretch (${Math.min(WOLVES.length, kills(g, 'musWolf'))}/${WOLVES.length})`, marker: 'musWolfSpot' }] : s === 'back' ? [{ text: 'Talk to Sergeant Holroyd at the tilt-yard', marker: 'mus_holroyd' }] : []),
+    advance: (g, s) => (s === 'wolves' && kills(g, 'musWolf') >= WOLVES.length ? 'gorse' : null),
     marks: (g, s): Marks => (s === 'nat' ? { mus_nat: '?' } : s === 'back' ? { mus_holroyd: '?' } : {}),
-    walk: { cast: ['mus_holroyd', 'mus_nat'], auto: { wolves: 'back' } },
+    walk: { cast: ['mus_holroyd', 'mus_nat'], auto: { wolves: 'gorse' } },
   },
   [TWICE]: {
     id: TWICE, name: 'Paid Twice', region: 'crownroad', depth: 'storyline',
@@ -226,11 +245,11 @@ const quests: Record<string, QuestDef> = {
   },
   [TOLL]: {
     id: TOLL, name: 'The Long Stretch', region: 'crownroad', depth: 'storyline',
-    notes: (g, s) => (s === 'ride' ? 'The Toll Office offers the Muster the long stretch, to ride and keep for Harrowgate\'s Turnpike Trust. Holroyd wants me to ride it first: there are footpads at the cutting.' : s === 'ivo' ? 'The cutting is clear. Ivo Rendle, who was toll rider number nine, keeps the Long Stretch inn at the Waystation. Holroyd wants his word.' : s === 'back' ? 'Ivo says the carters will know the difference. Back to Holroyd, to say whether the Muster takes the contract.' : s === 'done' ? (toll(g) === 'took' ? 'The Muster took the long stretch for the Trust. I\'m a corporal.' : 'The Muster refused the Trust\'s contract. I\'m a corporal.') : ''),
-    objectives: (g, s) => (s === 'ride' ? [{ text: `Run the footpads off the cutting (${Math.min(CUTTING.length, kills(g, 'musPads'))}/${CUTTING.length})`, marker: 'musCutSpot' }] : s === 'ivo' ? [{ text: 'Talk to Ivo Rendle at the Long Stretch, the Waystation', marker: 'ivo' }] : s === 'back' ? [{ text: 'Talk to Sergeant Holroyd', marker: 'mus_holroyd' }] : []),
-    advance: (g, s) => (s === 'ride' && kills(g, 'musPads') >= CUTTING.length ? 'ivo' : null),
+    notes: (g, s) => (s === 'collar' ? 'The cutting is clear. One of the footpads wore something under his scarf.' : s === 'ride' ? 'The Toll Office offers the Muster the long stretch, to ride and keep for Harrowgate\'s Turnpike Trust. Holroyd wants me to ride it first: there are footpads at the cutting.' : s === 'ivo' ? 'The cutting is clear. Ivo Rendle, who was toll rider number nine, keeps the Long Stretch inn at the Waystation. Holroyd wants his word. One of the footpads at the cutting wore toll rider twelve\'s brass collar.' : s === 'back' ? 'Ivo says the carters will know the difference. Back to Holroyd, to say whether the Muster takes the contract.' : s === 'done' ? (toll(g) === 'took' ? 'The Muster took the long stretch for the Trust. I\'m a corporal.' : 'The Muster refused the Trust\'s contract. I\'m a corporal.') : ''),
+    objectives: (g, s) => (s === 'collar' ? [{ text: 'Look at the footpad by the cutting wall', marker: 'musCollar' }] : s === 'ride' ? [{ text: `Run the footpads off the cutting (${Math.min(CUTTING.length, kills(g, 'musPads'))}/${CUTTING.length})`, marker: 'musCutSpot' }] : s === 'ivo' ? [{ text: 'Talk to Ivo Rendle at the Long Stretch, the Waystation', marker: 'ivo' }] : s === 'back' ? [{ text: 'Talk to Sergeant Holroyd', marker: 'mus_holroyd' }] : []),
+    advance: (g, s) => (s === 'ride' && kills(g, 'musPads') >= CUTTING.length ? 'collar' : null),
     marks: (g, s): Marks => (!s ? (done(g, TWICE) ? { mus_holroyd: '!' } : {}) : s === 'ivo' ? { ivo: '?' } : s === 'back' ? { mus_holroyd: '?' } : {}),
-    walk: { from: { quests: { [ROLL]: 'done', [TWICE]: 'done' }, flags: { 'fac:muster': 1, musDavy: 'turned' } }, cast: ['mus_holroyd', 'ivo'], auto: { ride: 'ivo' } },
+    walk: { from: { quests: { [ROLL]: 'done', [TWICE]: 'done' }, flags: { 'fac:muster': 1, musDavy: 'turned' } }, cast: ['mus_holroyd', 'ivo'], auto: { ride: 'collar' } },
   },
   [BANNER]: {
     id: BANNER, name: 'The Muster Stands', region: 'crownroad', depth: 'storyline',
@@ -254,6 +273,16 @@ const spawns: QuestSpawn[] = [
 const things: WorldThing[] = [
   { id: 'musWolfSpot', x: WOLVES[0][0], z: WOLVES[0][1], label: 'The gorse on the long stretch', radius: 0, look: 'none', when: () => false },
   { id: 'musCutSpot', x: CUTTING[0][0], z: CUTTING[0][1], label: 'The cutting', radius: 0, look: 'none', when: () => false },
+  {
+    id: 'musGorse', x: WOLVES[0][0] + 1.5, z: WOLVES[0][1] - 1.5, label: 'Look in the gorse', radius: 2.6, look: 'trampled',
+    when: (g) => at(g, ROLL) === 'gorse',
+    use: (g) => { g.setStage(ROLL, 'back'); g.toast('Josiah\'s horse, or what\'s left. The harness traces are cut clean with a knife, not chewed. Round the lie-up, butcher\'s scraps, old ones and new, each tied with red-and-white twine. The Works ties its parcels with that twine. Somebody has been feeding this pack.'); },
+  },
+  {
+    id: 'musCollar', x: CUTTING[0][0] + 1.5, z: CUTTING[0][1] + 1.5, label: 'Look at the footpad', radius: 2.6, look: 'cloth',
+    when: (g) => at(g, TOLL) === 'collar',
+    use: (g) => { g.setStage(TOLL, 'ivo'); g.toast('Under the dead man\'s scarf, a brass collar with a number stamped on it, rubbed bright by a thumb: 12. A toll rider\'s collar. The Charter cut the riders from twelve to six to none.'); },
+  },
   {
     id: 'musPayList', x: PAYLIST.x, z: PAYLIST.z, label: 'Read Pryce\'s pay list', radius: 2.4, look: 'letter',
     when: (g) => at(g, TWICE) === 'list',

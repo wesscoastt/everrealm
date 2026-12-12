@@ -34,7 +34,7 @@ export class Duels {
     enemy.questTag = 'duel';
     this.live = { d, enemy };
     this.host.banner(d.name, 'Duel in the Cockpit · first blood');
-    this.host.say?.(d.name, d.pull);
+    this.host.say?.(d.name, d.pullFor?.((k) => this.host.flag(k)) ?? d.pull);
     this.host.sound('bell');
   }
 

@@ -102,14 +102,60 @@ const ten = cull({
   notes: ['Salt reavers are raiding the caravans out of Tenwells. Cass Moran, the caravan master, wants six of them dealt with.', 'The caravans run out of Tenwells again. Cass Moran found drivers.'],
 });
 
-const conch = cull({
-  id: 'conchCrabs', name: 'Hatchlings', region: 'keys', giver: 'sal_mudge', type: 'mangrovecrab', n: 6, what: 'Mangrove crabs killed on the Keys', marks: 140,
-  offer: ['Sal Mudge. I watch the turtle beach. It\'s a job. Somebody made it one, and that was me.', 'The hatchlings come up out of the sand and run for the sea, and the mangrove crabs come out of the roots and meet them halfway.'],
-  accept: 'Kill six of the crabs, on the Keys round here. I can\'t save all of them. I\'d like to save more.',
-  wait: 'The mangroves, round the Key. The crabs are the size of a cart wheel and twice as stupid.',
-  thanks: ['Six. Last night I counted forty hatchlings into the sea. Forty. I sat in the sand and cried, and I don\'t mind who knows.', 'Here. It\'s not much. The turtles say thank you as well, but slowly.'],
-  notes: ['Mangrove crabs are taking the turtle hatchlings on Conch Key\'s beach. Sal Mudge wants six of them killed.', 'Forty turtle hatchlings made it to the sea from Conch Key. Sal Mudge counted.'],
-});
+// Conch Key (rewritten 2026-12-12, side quest bar): the crabs are real, but they take hatchlings, not eggs. Somebody
+// is digging the nests with a spade. Watch the beach after dark: Pip Rudd, Gil Fenner's tally-boy, with a sack. Fenner
+// pays him by the egg. Tell Sal it was Pip, pay Pip what Fenner pays to stop, or say it was more crabs.
+// conchEggs = 'told' | 'paid' | 'kept'. Pip's own lines (blackFlag.ts) read it.
+const conch = (() => {
+  const id = 'conchCrabs', n = 6;
+  const got = (g: GameApi) => Math.min(n, killed(g, 'type:mangrovecrab') - Number(g.flag(id + ':base') ?? 0));
+  const quest: QuestDef = {
+    id, name: 'Hatchlings', region: 'keys', depth: 'quest',
+    notes: (g, s) => {
+      if (s === 'hunt') return `Mangrove crabs are taking the turtle hatchlings on Conch Key's beach. Sal Mudge wants six of them killed. (${got(g)}/${n})`;
+      if (s === 'back') return 'Six of the crabs are dead. Back to Sal Mudge.';
+      if (s === 'nest') return 'Sal Mudge says crabs take hatchlings, not eggs, and somebody is opening the nests. Look at the dug nest on the turtle beach.';
+      if (s === 'night') return 'The nest was dug with a spade, not claws. Watch the turtle beach after dark.';
+      if (s === 'sal') return 'Pip Rudd, Gil Fenner\'s tally-boy, digs the eggs at night with a spade too big for him. Fenner pays him by the egg. Back to Sal.';
+      const f = g.flag('conchEggs');
+      return f === 'told' ? 'Sal Mudge knows it was Pip Rudd digging her nests for Gil Fenner. She went to Low Tide with a shovel. Not for Pip.'
+        : f === 'paid' ? 'I paid Pip Rudd what Gil Fenner pays him, so he\'ll stop digging Sal\'s nests. Sal thinks it was luck.'
+        : 'I told Sal Mudge it was more crabs. Pip Rudd won\'t dig her nests again. He knows I saw him.';
+    },
+    objectives: (g, s) => (s === 'hunt' ? [{ text: `Mangrove crabs killed on the Keys (${got(g)}/${n})` }]
+      : s === 'nest' ? [{ text: 'Look at the dug nest on the turtle beach', marker: 'conchNest' }]
+      : s === 'night' ? [{ text: 'Watch the turtle beach after dark', marker: 'conchNight' }]
+      : s === 'back' || s === 'sal' ? [{ text: 'Go back to Sal Mudge', marker: 'sal_mudge' }] : []),
+    advance: (g, s) => (s === 'hunt' && got(g) >= n ? 'back' : null),
+    marks: (_g, s): Marks => (!s ? { sal_mudge: '!' } : s === 'back' || s === 'sal' ? { sal_mudge: '?' } : {}),
+    walk: { kill: { hunt: [['mangrovecrab', n]] } },
+  };
+  const nodes: DialogueTree['nodes'] = {
+    conchCrabs_o0: { text: 'Sal Mudge. I watch the turtle beach. It\'s a job. Somebody made it one, and that was me.', next: 'conchCrabs_o1' },
+    conchCrabs_o1: { text: 'The hatchlings come up out of the sand and run for the sea, and the mangrove crabs come out of the roots and meet them halfway.', next: 'conchCrabs_ask' },
+    conchCrabs_ask: {
+      text: 'Kill six of the crabs, on the Keys round here. I can\'t save all of them. I\'d like to save more.',
+      options: [{ text: 'I\'ll see to it.', next: 'conchCrabs_yes', effect: (g) => { g.setFlag(id + ':base', killed(g, 'type:mangrovecrab')); g.setStage(id, 'hunt'); } }, { text: 'Not now.' }],
+    },
+    conchCrabs_yes: { text: 'Good. I\'ll be here.' },
+    conchCrabs_wait: { text: (g) => (at(g, id) === 'nest' ? 'The nest by the driftwood, up the beach. Look at the sides of the hole.' : at(g, id) === 'night' ? 'After dark. Lie still in the dune grass. If it\'s a fox, I\'ll eat my hat.' : 'The mangroves, round the Key. The crabs are the size of a cart wheel and twice as stupid.') },
+    conchCrabs_t0: { text: 'Six. Thank you. Last night I counted thirty hatchlings into the sea. And two more nests open in the morning, empty.', next: 'conchCrabs_t1' },
+    conchCrabs_t1: { text: 'Crabs take hatchlings. They don\'t dig. Nothing on this Key digs a nest open and takes every egg. Will you look?', options: [{ text: 'Show me the nest.', effect: (g) => g.setStage(id, 'nest') }] },
+    conchCrabs_sal: { text: 'You watched? Well? Who\'s been at my nests?', next: 'conchCrabs_sal2' },
+    conchCrabs_sal2: {
+      text: 'Say it. I can take it.',
+      options: [
+        { text: 'Pip Rudd, Gil Fenner\'s tally-boy. Fenner pays him by the egg.', moral: { id: 'conchEggs:told', tr: { honesty: 2 }, npc: { sal_mudge: 15, gil_fenner: -10 } }, effect: (g) => g.setFlag('conchEggs', 'told'), next: 'conchCrabs_sT' },
+        { text: '[30 marks] A boy, for Fenner\'s kitchen. I paid him what Fenner pays, to stop.', cond: (g) => g.marks >= 30, moral: { id: 'conchEggs:paid', tr: { generosity: 2, compassion: 1 }, npc: { sal_mudge: 5 } }, effect: (g) => { g.addMarks(-30); g.setFlag('conchEggs', 'paid'); }, next: 'conchCrabs_sP' },
+        { text: 'More crabs. Big ones. I\'ve seen to them.', moral: { id: 'conchEggs:kept', tr: { deception: 1, compassion: 1 }, npc: { sal_mudge: 5 } }, effect: (g) => g.setFlag('conchEggs', 'kept'), next: 'conchCrabs_sK' },
+      ],
+    },
+    conchCrabs_sT: { text: 'Fenner. Of course it\'s Fenner. I\'ll be at Low Tide in the morning with a shovel. Not for Pip. Here, and thank you.', effect: (g) => { g.addMarks(140); g.setStage(id, 'done'); } },
+    conchCrabs_sP: { text: 'Paid him? Out of your own purse, for my turtles? Then they\'re partly your turtles now. Here. Don\'t argue.', effect: (g) => { g.addMarks(140); g.setStage(id, 'done'); } },
+    conchCrabs_sK: { text: 'Crabs that dig. Well. I\'ve seen stranger on this Key. Here, and thank you. I\'ll sleep tonight.', effect: (g) => { g.addMarks(140); g.setStage(id, 'done'); } },
+  };
+  return { quest, nodes };
+})();
 
 const JOBS = [reed, wold, cala, ten, conch];
 
@@ -142,10 +188,11 @@ const pol: DialogueTree = {
   },
 };
 /** A quest-giver's tree: the job on offer, waiting, thanks, and what they say after. */
-function giver(after: string, qid: string, shop?: string): DialogueTree {
+function giver(after: string | ((g: GameApi) => string), qid: string, shop?: string): DialogueTree {
   const job = JOBS.find((j) => j.quest.id === qid)!;
   return {
-    start: (g) => { const s = at(g, qid); return !s ? `${qid}_o0` : s === 'back' ? `${qid}_t0` : s === 'done' ? 'after' : `${qid}_wait`; },
+    // a node named for the stage (qid_stage) is that stage's scene; otherwise the reminder
+    start: (g) => { const s = at(g, qid); return !s ? `${qid}_o0` : s === 'back' ? `${qid}_t0` : s === 'done' ? 'after' : job.nodes[`${qid}_${s}`] ? `${qid}_${s}` : `${qid}_wait`; },
     nodes: { ...job.nodes, after: { text: after, options: shop ? [{ text: 'What have you got?', effect: (g) => g.openShop(shop) }, { text: 'Bye.' }] : undefined } },
   };
 }
@@ -188,7 +235,7 @@ export const MORROW_TOWNS: RegionContent = {
     ivo_larch: giver('Every doorpost in Branchley, glowing. You can see us from the old road.', 'woldLamps', 'ivo_larch'),
     nuria_pujol: giver('Full racks, every morning. I\'ve stopped counting. No, I haven\'t.', 'calaJackals'),
     cass_moran: giver('Two trains out this week and both came back. Tenwells remembers.', 'tenReavers', 'cass_moran'),
-    sal_mudge: giver('Another clutch hatched last night. Thirty-one. I counted.', 'conchCrabs', 'sal_mudge'),
+    sal_mudge: giver((g) => (g.flag('conchEggs') === 'told' ? 'Another clutch hatched last night. Thirty-one. Gil Fenner took turtle eggs off his menu. I took my shovel home.' : 'Another clutch hatched last night. Thirty-one. I counted. Not one nest dug since.'), 'conchCrabs', 'sal_mudge'),
     tam_rush: shopkeep('tam_rush', 'Lorne Rush. Reed beer, smoked eel, and a bed over the water. The bed doesn\'t move. The water does.', ['Why stilts?', 'Because the Glades come up every spring and go down every autumn, and we got tired of moving.']),
     mags_briar: shopkeep('mags_briar', 'Mags Briar. Acorn bread, cider, and the gossip of the whole Wold, which is mostly about acorns.', ['Who lives up the trees?', 'Whoever got there first. Ivo, the Larches, the Thornes before them. Nobody\'s fallen off in my lifetime. Nearly, once.']),
     toni_rius: shopkeep('toni_rius', 'Toni Rius. Whatever the boats brought in this morning, and nothing older. If it\'s older, it\'s Callis\'s.'),
@@ -212,6 +259,16 @@ export const MORROW_TOWNS: RegionContent = {
     },
   },
   things: [
+    {
+      land: 'morrow', id: 'conchNest', x: P('conch', 7, 9)[0], z: P('conch', 7, 9)[1], label: 'Look at the dug nest', radius: 2.6, look: 'trampled',
+      when: (g: GameApi) => at(g, 'conchCrabs') === 'nest',
+      use: (g: GameApi) => { g.setStage('conchCrabs', 'night'); g.toast('The hole goes down an arm\'s length, square-sided. No claw marks. A spade, a small one, and small bare footprints going up the beach toward the jetty.'); },
+    },
+    {
+      land: 'morrow', id: 'conchNight', x: P('conch', 4, 12)[0], z: P('conch', 4, 12)[1], label: 'Lie still in the dune grass and watch', radius: 3, look: 'none',
+      when: (g: GameApi) => at(g, 'conchCrabs') === 'night',
+      use: (g: GameApi) => { g.setStage('conchCrabs', 'sal'); g.toast('After dark, a small shape with a sack and a spade too big for it. Pip Rudd, Gil Fenner\'s tally-boy, digging fast. When you stand up he drops the spade and freezes. "Mr Fenner pays a penny an egg," he says. "Turtle custard. For the captains." Then he runs.'); },
+    },
     ...SLAB_MARKS.map((m, i) => ({
       land: 'morrow' as const, id: 'slabMark-' + i, x: m.x, z: m.z, y: m.y, label: 'Read the plumb mark', radius: 2.4,
       when: (g: GameApi) => at(g, SLABQ) === 'read' && !g.flag('slabMark:' + i),

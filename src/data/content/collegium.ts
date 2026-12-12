@@ -77,8 +77,8 @@ const gilbyNodes: Record<string, DNode> = {
   cv2: {
     text: 'Did she say anything?',
     options: [
-      { text: 'That the Collegium prints her count under the Fellows\' names, and changed her numbers for the near isle.', next: 'cv3' },
-      { text: 'That she\'d like her stipend on time.', next: 'cv3b' },
+      { text: 'That the Collegium prints her count under the Fellows\' names, and changed her numbers for the near isle.', moral: { id: 'colVolume:told', tr: { honesty: 2 }, npc: { mg_gilby: -5 } }, effect: (g) => g.setFlag('colVolTold', 'told'), next: 'cv3' },
+      { text: 'That she\'d like her stipend on time.', moral: { id: 'colVolume:kept', tr: { deception: 1 }, npc: { mg_gilby: 5 } }, effect: (g) => g.setFlag('colVolTold', 'kept'), next: 'cv3b' },
     ],
   },
   cv3: { text: 'The Observations are edited. That is what a college is for. Ilse thinks it means we lie, and she\'s entitled to think it.', next: 'cv3c' },
@@ -89,7 +89,7 @@ const gilbyNodes: Record<string, DNode> = {
     effect: (g) => { g.take('col_volume', 1); g.setStage(VOLUME, 'done'); rank(g, 0); g.addMarks(25); },
   },
   // II. The Thirty Pages
-  cp1: { text: 'A scholar reads in the library without being watched. To be a scholar, you go into the library and you\'re watched. Marchbank will set you a search. He sets everyone the same one and pretends he doesn\'t.', next: 'cp2' },
+  cp1: { text: (g) => (g.flag('colVolTold') === 'told' ? 'I wrote to Ilse Blewitt after you came back. The first letter in nine years that wasn\'t about money. She hasn\'t answered. She will, or she won\'t. ' : '') + 'A scholar reads in the library without being watched. To be a scholar, you go into the library and you\'re watched. Marchbank will set you a search. He sets everyone the same one and pretends he doesn\'t.', next: 'cp2' },
   cp2: { text: 'Orrin Marchbank. By the presses, looking at the door as if it owed him money.', effect: (g) => g.setStage(PAGES, 'orrin') },
   cpWait: { text: (g) => (at(g, PAGES) === 'orrin' ? 'Marchbank. By the presses.' : at(g, PAGES) === 'search' ? 'The music presses are out under the clock. Mind the ladder: it moves when you don\'t.' : at(g, PAGES) === 'tabitha' ? 'If you\'re going to the Waits\' House, go before the noon tune. Tabitha doesn\'t stop for anybody.' : '') },
   cpBack: { speaker: 'narrator', text: (g) => (pages(g) === 'returned' ? 'He has heard already. Everyone in the Guild Ward has heard already.' : 'He looks at you, then at the presses, then at you.'), next: 'cpBack2' },
@@ -254,7 +254,7 @@ const KELLET_LOOK = { skin: '#e8c4a0', hair: '#9a948c', hairStyle: 1, eyes: '#4a
 const quests: Record<string, QuestDef> = {
   [VOLUME]: {
     id: VOLUME, name: 'Volume Ten', region: 'crownroad', depth: 'storyline',
-    notes: (g, s) => (s === 'ilse' ? 'Walter Gilby, Provost of the Collegium, will take me as an Entrant if I take Ilse Blewitt her late stipend at Scarth Watch and bring back her tenth logbook.' : s === 'back' ? 'Ilse showed me the Collegium\'s printed Observations: her count, under the Fellows\' names, and the near isle\'s drift printed "nil" from the year Harrowgate opened its cut. Back to Gilby with volume ten.' : s === 'done' ? 'Gilby made me an Entrant of the Collegium.' : ''),
+    notes: (g, s) => (s === 'ilse' ? 'Walter Gilby, Provost of the Collegium, will take me as an Entrant if I take Ilse Blewitt her late stipend at Scarth Watch and bring back her tenth logbook.' : s === 'back' ? 'Ilse showed me the Collegium\'s printed Observations: her count, under the Fellows\' names, and the near isle\'s drift printed "nil" from the year Harrowgate opened its cut. Back to Gilby with volume ten.' : s === 'done' ? (g.flag('colVolTold') === 'told' ? 'I told Gilby what Ilse showed me: her count under the Fellows\' names, and the near isle\'s drift changed to "nil". He didn\'t say she was wrong. He made me an Entrant of the Collegium.' : 'I told Gilby only that Ilse would like her stipend on time. He made me an Entrant of the Collegium.') : ''),
     objectives: (g, s) => (s === 'ilse' ? [{ text: 'Take the stipend to Ilse Blewitt at Scarth Watch', marker: 'ilse' }] : s === 'back' ? [{ text: 'Bring volume ten to Walter Gilby, the Guild Ward, Ansbury', marker: 'mg_gilby' }] : []),
     marks: (g, s): Marks => (s === 'ilse' ? { ilse: '?' } : s === 'back' ? { mg_gilby: '?' } : {}),
     walk: { cast: ['mg_gilby', 'ilse'] },

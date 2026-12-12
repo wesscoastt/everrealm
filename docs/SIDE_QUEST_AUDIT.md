@@ -103,18 +103,18 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| colVolume | Volume Ten | collegium.ts:256 | storyline | B | A strong turn (the isle's drift printed as "nil"), but what you choose to tell Gilby is never stored. |
+| colVolume | Volume Ten | collegium.ts:256 | storyline | rewritten 2026-12-12, to regrade | A strong turn (the isle's drift printed as "nil"), but what you choose to tell Gilby is never stored. |
 | colPages | The Thirty Pages | collegium.ts:263 | storyline | A | The clue is in the world, and Marchbank's twelve-year secret comes out of it. It lands at the Sitting, with the Waits in the gallery. |
 | colFigure | A Span for Three Feet | collegium.ts:270 | storyline | A | The gauge you measure and Crewe's bribe. The choice lands at the Sitting. |
 | colSitting | The Licence | collegium.ts:277 | storyline | A | The payoff, with options opened or shut by your earlier choices. |
-| coWeight | The Clerk's Window | company.ts:254 | storyline | B | The leaded weight is found by looking, and the choice changes the letter in chapter IV, but it ends on a reward toast. |
+| coWeight | The Clerk's Window | company.ts:254 | storyline | rewritten 2026-12-12, to regrade | The leaded weight is found by looking, and the choice changes the letter in chapter IV, but it ends on a reward toast. |
 | coReckoning | The Reckoning | company.ts:655 | storyline | A | How much proof you bring changes the scene. Three destinations, and lasting changes to Avis and Constance. |
 
 ### Saltpenny (`saltpenny`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| coSalt | Saltpenny Keeps No Book | company.ts:497 | storyline | B | A sharp turn (Constance sent you to find out what you know) that lands in VI, but it ends on a toast. |
+| coSalt | Saltpenny Keeps No Book | company.ts:497 | storyline | rewritten 2026-12-12, to regrade | A sharp turn (Constance sent you to find out what you know) that lands in VI, but it ends on a toast. |
 
 ### Callis (`callis`)
 
@@ -136,10 +136,10 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| bfArticles | Under the Black Flag, I: Sign the Articles | blackFlag.ts:141 | storyline | C | A prologue: sign a book and report. |
-| bfMary | II: No Quarter | blackFlag.ts:150 | storyline | B | Kill three wreckers, then good clues in the flag and the log, but no choice. |
-| bfLady | III: The Grey Lady | blackFlag.ts:163 | storyline | B | Pip, then Jory, then kill three, then the articles, with no choice. It is the second of three kill-three fights in a row. |
-| bfMaroon | IV: Marooned | blackFlag.ts:180 | storyline | B | Nan's betrayal is a strong turn, but nothing foreshadows it, and she is exiled off-screen without the confrontation she is owed. |
+| bfArticles | Under the Black Flag, I: Sign the Articles | blackFlag.ts:141 | storyline | rewritten 2026-12-12, to regrade | A prologue: sign a book and report. |
+| bfMary | II: No Quarter | blackFlag.ts:150 | storyline | rewritten 2026-12-12, to regrade | Kill three wreckers, then good clues in the flag and the log, but no choice. |
+| bfLady | III: The Grey Lady | blackFlag.ts:163 | storyline | rewritten 2026-12-12, to regrade | Pip, then Jory, then kill three, then the articles, with no choice. It is the second of three kill-three fights in a row. |
+| bfMaroon | IV: Marooned | blackFlag.ts:180 | storyline | rewritten 2026-12-12, to regrade | Nan's betrayal is a strong turn, but nothing foreshadows it, and she is exiled off-screen without the confrontation she is owed. |
 | bfVote | V: The Captain's Vote | blackFlag.ts:197 | storyline | A | The table, the duel in the Cockpit, a three-way judgement (gallows, marooned, careen) and Bess retiring. |
 
 ### Amberwold (`amberwold`)
@@ -334,24 +334,24 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | kyCount | The Count | keysKellSide.ts:160 | quest | A | Nineteen against sixty, and Sal can't read the page, so an honest book becomes the turn; the crabs are minor filler. |
-| conchCrabs | Hatchlings | morrowTowns.ts:105 | quest | C | Cull six (the cull() template). |
-| dinahSalt | An X on the Key | saltpenny.ts:220 | short | C | A tutorial dig; the tin of her own buttons is a nice joke but not a story. |
-| dinahKeys | The Keys' Own | saltpenny.ts:228 | quest | C | Dig two X's, and Gale's page turns up in your pockets without being looked for. |
-| dinahGale | Gale's Last | saltpenny.ts:236 | quest | B | The hoard and cloak are a good reward ("She'd want it worn, not framed"), but nothing turns, there is no choice, and Gale never becomes a person. |
+| conchCrabs | Hatchlings | morrowTowns.ts:105 | quest | rewritten 2026-12-12, to regrade | Cull six (the cull() template). |
+| dinahSalt | An X on the Key | saltpenny.ts:220 | short | rewritten 2026-12-12, to regrade | A tutorial dig; the tin of her own buttons is a nice joke but not a story. |
+| dinahKeys | The Keys' Own | saltpenny.ts:228 | quest | rewritten 2026-12-12, to regrade | Dig two X's, and Gale's page turns up in your pockets without being looked for. |
+| dinahGale | Gale's Last | saltpenny.ts:236 | quest | rewritten 2026-12-12, to regrade | The hoard and cloak are a good reward ("She'd want it worn, not framed"), but nothing turns, there is no choice, and Gale never becomes a person. |
 
 ### Crownroad
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | ksRam | The Ram That Was | kingShep.ts:127 | quest | A | Funny, and the tally line "To the pot. J. Varley" is the turn; the choice between truth and legend lands in the next quest and the after-lines. |
-| ksFlock | The Flock Shall Rise | kingShep.ts:138 | short | C | Kill four wolves for a title. |
-| lampBell | The Second Bell | lamplighters.ts:249 | storyline | B | An induction (light six lamps at dusk) with no turn; the chalk "Light the poor streets first" sets up later chapters well. |
+| ksFlock | The Flock Shall Rise | kingShep.ts:138 | short | rewritten 2026-12-12, to regrade | Kill four wolves for a title. |
+| lampBell | The Second Bell | lamplighters.ts:249 | storyline | rewritten 2026-12-12, to regrade | An induction (light six lamps at dusk) with no turn; the chalk "Light the poor streets first" sets up later chapters well. |
 | lampMeasure | Short Measure | lamplighters.ts:261 | storyline | A | Kit and Sam are both right (the ladder against the ledger), and Clement copying "everything I don't like" ends on him. |
 | lampHand | The Warden's Hand | lamplighters.ts:290 | storyline | A | Pike, four endings including Kit taking the blame, and the candles on Tanners' Row; it is read in Muster. |
 | mgPetition | The Collegium's Petition | magesGuild.ts:166 | storyline | A | Gilby is not the thief (the sailor and the shilling prove it), and a misread third mark proves the copy; share or expose are both fair. |
-| musRoll | Sign the Roll | muster.ts:213 | storyline | B | An induction: kill four wolves; Nat's "Wolves can count buttons" is the best of it. |
+| musRoll | Sign the Roll | muster.ts:213 | storyline | rewritten 2026-12-12, to regrade | An induction: kill four wolves; Nat's "Wolves can count buttons" is the best of it. |
 | musTwice | Paid Twice | muster.ts:221 | storyline | A | Pryce's pay list ("D. Rowe, intelligence, 3s") and Davy's "they pay me with her rent" turn a hero into an informer, and struck-or-turned is read in The Muster Stands. |
-| musToll | The Long Stretch | muster.ts:228 | storyline | B | Taking or refusing Ivo's toll is a real dilemma that is read later, but killing four footpads is filler and nothing turns. |
+| musToll | The Long Stretch | muster.ts:228 | storyline | rewritten 2026-12-12, to regrade | Taking or refusing Ivo's toll is a real dilemma that is read later, but killing four footpads is filler and nothing turns. |
 | musBanner | The Muster Stands | muster.ts:236 | storyline | A | It calls in Kit or Sam (reading lampEnd), Ivo and Clement: the world remembers across two factions. |
 
 ### Glades
@@ -556,7 +556,7 @@ The same few things come up again and again:
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
 | waitsAudition | The Audition | src/data/content/waits.ts:363 | storyline | rewritten 2026-12-10, to regrade | A songbook tutorial: play "Lady Day" at the bandstand and come back; Tabitha Gant wants nothing beyond a sixth Wait. |
-| waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | B | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
+| waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | rewritten 2026-12-12, to regrade | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
 | waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | B | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
 | waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | rewritten 2026-12-10, to regrade | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
 | ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
@@ -648,20 +648,20 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| spCat | The Admiral | src/data/content/saltpennyCat.ts:133 | quest | B | The kittens give it a real turn and the trail has clues, but the captains Rook and Fitch never appear, and only Bess reads the choice. |
-| spVerse | A Verse for the Mast | src/data/content/saltpennyCat.ts:149 | quest | C | Fetch three boasts, and each captain confesses the truth in the next line, so nothing is found out. |
-| teethUnpaid | The Unpaid | src/data/content/teeth.ts:88 | storyline | B | A good turn (the Assembly cutter pays Merrick a pardon per ship), but you must kill Sabat's crew, and on 'pardon' Merrick stays on Gallows Key. |
-| teethTide | Before the Tide | src/data/content/teeth.ts:112 | quest | C | A pure fetch of rope and timber. |
-| teethLights | False Lights | src/data/content/teeth.ts:128 | quest | B | A strong turn found by looking (WILF VOSSE, SHIP'S BOY on the figurehead), but `gertLight` is read nowhere and The Unpaid ignores that Gert keeps the same beacon. |
-| teethRose | The Compass Rose | src/data/content/teeth.ts:143 | quest | C | The puzzle's answer is the clue read out, with no turn or choice. |
-| teethClerk | Prize Crew | src/data/content/teeth.ts:158 | short | C | Pay or use the signal book, and the clerk vanishes; the closing note promises a favour no flag tracks. |
+| spCat | The Admiral | src/data/content/saltpennyCat.ts:133 | quest | rewritten 2026-12-12, to regrade | The kittens give it a real turn and the trail has clues, but the captains Rook and Fitch never appear, and only Bess reads the choice. |
+| spVerse | A Verse for the Mast | src/data/content/saltpennyCat.ts:149 | quest | rewritten 2026-12-12, to regrade | Fetch three boasts, and each captain confesses the truth in the next line, so nothing is found out. |
+| teethUnpaid | The Unpaid | src/data/content/teeth.ts:88 | storyline | rewritten 2026-12-12, to regrade | A good turn (the Assembly cutter pays Merrick a pardon per ship), but you must kill Sabat's crew, and on 'pardon' Merrick stays on Gallows Key. |
+| teethTide | Before the Tide | src/data/content/teeth.ts:112 | quest | rewritten 2026-12-12, to regrade | A pure fetch of rope and timber. |
+| teethLights | False Lights | src/data/content/teeth.ts:128 | quest | rewritten 2026-12-12, to regrade | A strong turn found by looking (WILF VOSSE, SHIP'S BOY on the figurehead), but `gertLight` is read nowhere and The Unpaid ignores that Gert keeps the same beacon. |
+| teethRose | The Compass Rose | src/data/content/teeth.ts:143 | quest | rewritten 2026-12-12, to regrade | The puzzle's answer is the clue read out, with no turn or choice. |
+| teethClerk | Prize Crew | src/data/content/teeth.ts:158 | short | rewritten 2026-12-12, to regrade | Pay or use the signal book, and the clerk vanishes; the closing note promises a favour no flag tracks. |
 
 ### saltpenny
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
 | sbBowden | Washed | src/data/content/saltpennyMore.ts:78 | quest | A | Works: a chowder bowl that comes back washed leads, by oar grease and salt prints, to the Margery's six pressed men chained under Annie's own pier. It pays off Gullmouth's The Margery's Bell and ends on Sam: "Tell her it was very good." |
-| sbKit | Always Buys | src/data/content/saltpennyMore.ts:93 | quest | B | The betting board that is really Gil Fenner's ledger is the best "notice what doesn't fit" moment here, but Kit Rowe's duel in duels.ts never reads `sbKit`. |
+| sbKit | Always Buys | src/data/content/saltpennyMore.ts:93 | quest | rewritten 2026-12-12, to regrade | The betting board that is really Gil Fenner's ledger is the best "notice what doesn't fit" moment here, but Kit Rowe's duel in duels.ts never reads `sbKit`. |
 
 ### vikings
 

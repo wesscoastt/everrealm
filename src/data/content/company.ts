@@ -238,15 +238,17 @@ for (const h of HOUSES) {
 // the road but a scale. Ansbury's pound weight has been drilled and leaded, and only the factor keeps
 // the key to the weight box. Tell Constance Ferrars, or keep it to yourself and watch who fills the box.
 // Flag "coWeightChoice": 'factor' | 'quiet'. Chapter IV turns on it.
+// 2026-12-12 (side quest bar): neither way ends on a toast. Tell her, and Gilbert notices she promised new weights by
+// Friday when the Weighhouse only sends on Tuesdays. Keep quiet, and you watch the scale at closing and see who comes
+// with the key ('watch'): Constance Ferrars, weighing the pound in her palm. Both end with Gilbert.
 
 const SW1 = 'coWeight';
 const sw1 = (g: GameApi) => g.stage(SW1);
-const swDone = (g: GameApi, why: string) => {
+const swDone = (g: GameApi) => {
   g.setStage(SW1, 'done');
   g.addMarks(120);
   g.give(SCRIP, 8);
   g.setFlag('co:rank', Math.max(1, Number(g.flag('co:rank') ?? 0)));
-  g.toast(`${why} You're a supercargo of the Counting House now: 120 marks and 8 scrip.`);
 };
 
 const QUESTS: Record<string, QuestDef> = {
@@ -257,26 +259,33 @@ const QUESTS: Record<string, QuestDef> = {
       if (s === 'scale') return 'Osmund Dray\'s book: every crate from Ansbury since Lady Day is light by the same weight. Not a thief on the road, a scale. He wants me to look at the scale in the Ansbury office, and not to tell Gilbert.';
       if (s === 'found') return 'The pound weight on the Ansbury scale has been drilled out and filled with lead. The Company bills for weight that was never there, and someone sells the difference. Gilbert should hear it.';
       if (s === 'factor') return 'Gilbert says only the factor, Constance Ferrars, keeps the key to the weight box. I said I would tell her.';
+      if (s === 'gilbert') return 'I told Constance Ferrars about the leaded weight. She thanked me for coming to her first, and promised new weights from the Weighhouse by Friday. Back to Gilbert.';
+      if (s === 'watch') return 'Gilbert and I are saying nothing. Only the factor keeps the key to the weight box. Watch the scale in the Ansbury office at closing, and see who comes with the key.';
+      if (s === 'seen') return 'At closing, Constance Ferrars unlocked the weight box with her own key, weighed the pound in her palm, and put it back. Back to Gilbert.';
       return g.flag('coWeightChoice') === 'factor'
-        ? 'I told Constance Ferrars about the leaded weight. She thanked me for coming to her first. She said not everyone would.'
-        : 'I kept the leaded weight to myself and Gilbert. Whoever fills the weight box doesn\'t know anyone has looked in it.';
+        ? 'I told Constance Ferrars about the leaded weight. She thanked me for coming to her first, and promised new weights by Friday. Gilbert says the Weighhouse only sends on Tuesdays. I\'m a supercargo of the Counting House.'
+        : 'I kept the leaded weight to myself and Gilbert, and watched the box at closing. Constance Ferrars has the key, and she weighed the pound in her palm. She doesn\'t know anyone saw. I\'m a supercargo of the Counting House.';
     },
     objectives: (_g, s) => {
       if (s === 'osmund') return [{ text: 'Ask Osmund Dray at the Counting House in Gullmouth about the light crates', marker: 'co_osmund' }];
       if (s === 'scale') return [{ text: 'Look at the scale in the Counting House at Ansbury', marker: 'coScale' }];
       if (s === 'found') return [{ text: 'Tell Gilbert Ashe what you found', marker: 'co_gilbert' }];
       if (s === 'factor') return [{ text: 'Tell Constance Ferrars about the leaded weight', marker: 'co_constance' }];
+      if (s === 'watch') return [{ text: 'Watch the scale in the Ansbury office at closing', marker: 'coScaleWatch' }];
+      if (s === 'gilbert' || s === 'seen') return [{ text: 'Go back to Gilbert Ashe', marker: 'co_gilbert' }];
       return [];
     },
     marks: (g, s): Marks => {
       if (s === undefined) return Number(g.flag('co:contracts') ?? 0) >= 1 ? { co_gilbert: '!' } : {};
-      return s === 'osmund' ? { co_osmund: '?' } : s === 'found' ? { co_gilbert: '?' } : s === 'factor' ? { co_constance: '?' } : {};
+      return s === 'osmund' ? { co_osmund: '?' } : s === 'found' || s === 'gilbert' || s === 'seen' ? { co_gilbert: '?' } : s === 'factor' ? { co_constance: '?' } : {};
     },
     walk: { from: { flags: { 'co:signed': true, 'co:contracts': 1 } } },
   },
 };
 
 const things: WorldThing[] = [
+  { id: 'coScaleWatch', x: 963.5, z: 289.2, label: 'Wait out of sight till closing', radius: 2.4, when: (g) => sw1(g) === 'watch',
+    use: (g) => { g.setStage(SW1, 'seen'); g.toast('The clerks go. The lamps go down. Then the street door, and a key in the weight box: Constance Ferrars, alone, in her good grey coat. She takes out the pound and weighs it in her palm, the way you weigh a coin you think is bad. Then she puts it back, and locks the box, and goes.'); } },
   { id: 'coDuesBook', x: 1791.5, z: 565.2, label: 'Read the warehouse book', radius: 2.4, when: (g) => sw2(g) === 'count' && !g.flag('duesBook'),
     use: (g) => { g.setFlag('duesBook', true); g.toast('The Company\'s warehouse book, Monday: forty-one bales, wool and Ansbury cloth, "coastwise from Callis, dues paid at Callis". No Callis boat came in on Monday. The hand is Avis Spurr\'s.'); } },
   { id: 'coScale', x: 964.5, z: 286.7, label: 'Look at the Company\'s scale', radius: 2.2, when: (g) => sw1(g) === 'scale',
@@ -288,6 +297,9 @@ hook(dialogue, 'co_gilbert', (g) => {
   const s = sw1(g);
   if (s === undefined && Number(g.flag('co:contracts') ?? 0) >= 1) return 'sw_a';
   if (s === 'found') return 'sw_r1';
+  if (s === 'gilbert') return 'sw_f1';
+  if (s === 'seen') return 'sw_w1';
+  if (s === 'watch') return 'sw_wW';
   return undefined;
 }, {
   sw_a: { text: 'A word, before you go. Osmund Dray at Gullmouth wrote to me. The last three crates I sent him came in light. A pound, a pound and a half.', next: 'sw_b' },
@@ -300,8 +312,17 @@ hook(dialogue, 'co_gilbert', (g) => {
       { text: 'Then I\'ll tell her.', effect: (g) => { g.setFlag('coWeightChoice', 'factor'); g.setStage(SW1, 'factor'); } },
       { text: 'Say nothing yet. Watch who fills the box.', next: 'sw_q' },
     ] },
-  sw_q: { text: 'Then I\'ll say nothing too. If it\'s who I think it is, I\'d rather be wrong a while longer.',
-    options: [{ text: 'So would I.', effect: (g) => { g.setFlag('coWeightChoice', 'quiet'); swDone(g, 'You kept the leaded weight to yourself.'); } }] },
+  sw_q: { text: 'Then I\'ll say nothing too. If it\'s who I think it is, I\'d rather be wrong a while longer. Whoever it is fills the box at closing.',
+    options: [{ text: 'Then I\'ll be here at closing.', effect: (g) => { g.setFlag('coWeightChoice', 'quiet'); g.setStage(SW1, 'watch'); } }] },
+  sw_wW: { text: 'Closing\'s when the lamps go down. There\'s a space behind the bale stack where nobody looks. I\'ve hidden there myself, from creditors.' },
+  sw_w1: { text: 'Well? No. Don\'t tell me. I can see it on you.', options: [{ text: 'Constance Ferrars. With her own key.', next: 'sw_w2' }] },
+  sw_w2: { text: 'I\'d rather have been wrong a while longer. Thank you for not letting me.', next: 'sw_w3' },
+  sw_w3: { text: 'We say nothing, then, and keep our eyes open. The Counting House makes you a supercargo today. I signed it before you went. I\'m glad I did.',
+    options: [{ text: 'Thank you, Gilbert.', effect: (g) => swDone(g) }] },
+  sw_f1: { text: 'She said what? New weights from the Weighhouse by Friday?', next: 'sw_f2' },
+  sw_f2: { text: 'The Weighhouse only sends on Tuesdays. Everyone in the trade knows that. Never mind. I\'m sure she meant Tuesday.', next: 'sw_f3' },
+  sw_f3: { text: 'The Counting House makes you a supercargo today. I signed it before you went. Mistress Ferrars countersigned it this morning. She was very quick about it.',
+    options: [{ text: 'Thank you, Gilbert.', effect: (g) => swDone(g) }] },
 });
 // Osmund Dray: the book
 hook(dialogue, 'co_osmund', (g) => (sw1(g) === 'osmund' ? 'sw_o1' : undefined), {
@@ -315,7 +336,7 @@ hook(dialogue, 'co_constance', (g) => (sw1(g) === 'factor' ? 'sw_c1' : undefined
   sw_c1: { text: 'You have the look of bad news. Go on.', options: [{ text: 'The pound weight on the scale is drilled and leaded.', next: 'sw_c2' }] },
   sw_c2: { text: 'Drilled. Well. I\'ll have the Weighhouse send a new set by Friday, and the old one goes in the river.', next: 'sw_c3' },
   sw_c3: { text: 'You did right to bring it to me first. Not everyone would have. I won\'t forget it.',
-    options: [{ text: 'Thank you.', effect: (g) => swDone(g, 'You told Constance Ferrars about the leaded weight.') }] },
+    options: [{ text: 'Thank you.', effect: (g) => g.setStage(SW1, 'gilbert') }] },
 });
 
 // ------------------------------------------------------------------ "Short Weight", II: Dues
@@ -514,15 +535,14 @@ const sw3Hooks = (D: Record<string, DialogueTree>) => {
 // whoever the Company sends asking, he's to find out what they know and write back. She sent you to
 // learn how much you'd found. Let him write that you know nothing, take the letter, or pay him to lie
 // for you and keep it. Flag "coSalt": 'lie' | 'took' | 'paid'.
+// 2026-12-12 (side quest bar): it no longer ends on a toast. You go back to Constance with what you chose, and she
+// reads it in your face: relieved, cold, or smiling at Gil's letter while hers is in your coat ('constance' stage).
 
 const SW4 = 'coSalt';
 const sw4 = (g: GameApi) => g.stage(SW4);
-const salt = (g: GameApi, choice: 'lie' | 'took' | 'paid', why: string) => {
+const salt = (g: GameApi, choice: 'lie' | 'took' | 'paid') => {
   g.setFlag('coSalt', choice);
-  g.setStage(SW4, 'done');
-  g.addMarks(200);
-  g.give(SCRIP, 14);
-  g.toast(`${why} 200 marks and 14 scrip.`);
+  g.setStage(SW4, 'constance');
 };
 
 QUESTS[SW4] = {
@@ -530,20 +550,34 @@ QUESTS[SW4] = {
   notes: (g, s) => {
     if (s === 'gil') return 'Constance Ferrars wants to know who buys the Company\'s cargoes off the Brethren in Saltpenny. Gil Fenner, at Low Tide, buys everything and writes nothing down.';
     const c = g.flag('coSalt');
+    if (s === 'constance') return 'Gil Fenner had a letter from Constance Ferrars before I came. She sent me to learn how much I had found. ' + (c === 'lie' ? 'Gil is writing that I know nothing.' : c === 'took' ? 'Her letter is in my coat.' : 'Gil is writing a nothing for her, and her letter is in my coat.') + ' She will want my report.';
     const head = 'Gil Fenner had a letter from Constance Ferrars before I came: whoever the Company sent asking, he was to find out what they knew and write to her. She sent me to learn how much I had found. ';
-    return head + (c === 'lie' ? 'I let Gil write that I know nothing. She thinks she\'s safe.'
-      : c === 'took' ? 'I took her letter. She\'ll know by the next Kittiwake that I have it.'
-      : 'I paid Gil to write that I know nothing, and kept her letter in my coat.');
+    return head + (c === 'lie' ? 'I let Gil write that I know nothing. She poured me a drink, which she never does.'
+      : c === 'took' ? 'I took her letter. She knew it the moment I walked in.'
+      : 'I paid Gil to write that I know nothing, and kept her letter in my coat. She read me his letter, smiling.');
   },
-  objectives: (_g, s) => (s === 'gil' ? [{ text: 'Find Gil Fenner at Low Tide in Saltpenny', marker: 'gil_fenner' }] : []),
+  objectives: (_g, s) => (s === 'gil' ? [{ text: 'Find Gil Fenner at Low Tide in Saltpenny', marker: 'gil_fenner' }] : s === 'constance' ? [{ text: 'Report to Constance Ferrars', marker: 'co_constance' }] : []),
   marks: (g, s): Marks => {
     if (s === undefined) return g.stage(SW3) === 'done' ? { co_constance: '!' } : {};
-    return s === 'gil' ? { gil_fenner: '?' } : {};
+    return s === 'gil' ? { gil_fenner: '?' } : s === 'constance' ? { co_constance: '?' } : {};
   },
   walk: { from: { quests: { [SW1]: 'done', [SW2]: 'done', [SW3]: 'done' }, flags: { 'co:signed': true } } },
 };
 
-hook(dialogue, 'co_constance', (g) => (sw4(g) === undefined && g.stage(SW3) === 'done' ? 'ds_a' : undefined), {
+const saltPaid = (g: GameApi) => { g.addMarks(200); g.give(SCRIP, 14); g.setStage(SW4, 'done'); };
+hook(dialogue, 'co_constance', (g) => (sw4(g) === 'constance' ? 'ds_r1' : sw4(g) === undefined && g.stage(SW3) === 'done' ? 'ds_a' : undefined), {
+  ds_r1: { text: 'Saltpenny. Well? Who buys our cargoes back off the Brethren?', next: 'ds_r2' },
+  ds_r2: { text: (g) => (g.flag('coSalt') === 'lie'
+    ? 'You tell her nobody you could find. Gil Fenner writes nothing down, and she knew that when she sent you.'
+    : g.flag('coSalt') === 'took'
+      ? 'You tell her she knows who. She wrote to Gil Fenner a week before she sent you.'
+      : 'You tell her Gil Fenner says nobody, and that he\'ll have written to her already.'), speaker: 'narrator', next: 'ds_r3' },
+  ds_r3: { text: (g) => (g.flag('coSalt') === 'lie'
+    ? 'I did. I hoped you\'d find more than I could. Never mind. Sit down. Have a glass of the old Callis red. I don\'t pour it for many people.'
+    : g.flag('coSalt') === 'took'
+      ? 'Did I. Then you\'ve something of mine in your coat. Keep it warm. Your pay is on the desk. Take it and go out by the front, where the lamps are.'
+      : 'He has. It came on the Kittiwake an hour before you. "Learned nothing, worth less." He has a way with a nothing. Your pay is on the desk.'),
+    options: [{ text: 'Thank you, Mistress Ferrars.', effect: (g) => saltPaid(g) }] },
   ds_a: { text: (g) => (g.flag('coWeightChoice') === 'factor'
     ? 'You came to me about the weight. I said I wouldn\'t forget. I haven\'t. I need someone I can trust in Morrow.'
     : 'Gilbert tells me you\'re the one who finds things. I need something found, in Morrow.'), next: 'ds_b' },
@@ -565,11 +599,11 @@ const sw4Hooks = (D: Record<string, DialogueTree>) => {
         { text: 'A hundred marks. Lie for me.', cond: (g) => g.marks >= 100, next: 'ds_paid' },
       ] },
     ds_lie: { text: 'Then she\'ll think you\'re a fool, which is the safest thing to be thought by her. Off you go.',
-      options: [{ text: 'Thank you.', effect: (g) => salt(g, 'lie', 'Gil Fenner wrote that you know nothing.') }] },
+      options: [{ text: 'Thank you.', effect: (g) => salt(g, 'lie') }] },
     ds_took: { text: 'Take it, then. She\'ll know by the next Kittiwake. I\'d stay off quaysides at night, if I were you. Saltpenny\'s are steep.',
-      options: [{ text: 'I\'ll manage.', effect: (g) => salt(g, 'took', 'You took Constance Ferrars\' letter.') }] },
+      options: [{ text: 'I\'ll manage.', effect: (g) => salt(g, 'took') }] },
     ds_paid: { text: 'A hundred. And I write a nothing so good she\'ll frame it. Keep the letter. It\'s worth more in your coat than in my fire.',
-      options: [{ text: 'Here.', effect: (g) => { g.addMarks(-100); salt(g, 'paid', 'You paid Gil Fenner to lie for you.'); } }] },
+      options: [{ text: 'Here.', effect: (g) => { g.addMarks(-100); salt(g, 'paid'); } }] },
   });
 };
 

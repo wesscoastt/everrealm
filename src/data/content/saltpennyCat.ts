@@ -22,6 +22,10 @@ import { SALT_FLOOR, SALT_HULLS, SALT_PIERS, SALTPENNY } from '../../world/morro
 // tonight: from Bess Merrin, Ida Pell the bosun of the Long Meg, and Jory Quick of the Swallow. None of the three is
 // true. Then: the verse ends on Bess's boast ('bess'), Ida's ('ida'), Jory's ('jory'), or on what really happened, which
 // is funnier ('truth'). spVerse = 'bess' | 'ida' | 'jory' | 'truth'.
+// Rewritten 2026-12-11 (side quest bar): the captains who claim the Admiral are Jory and Ida, who are on the piers and
+// say so; nobody confesses a boast any more. The truth is found by looking: the cutter's dinner bell on Bess's rail,
+// the Long Meg's tally board, and a stove-in lobster pot on the middle pier. The verse can only end on the truth once
+// you have seen all three, and the night it is sung reads what became of the kittens.
 
 const CAT = 'spCat', VERSE = 'spVerse';
 const F = SALT_FLOOR, H = SALT_HULLS, SX = SALTPENNY.x;
@@ -34,6 +38,12 @@ const TRAIL: [number, number, string][] = [[H.mercy.x + 14.5, zc(H.mercy) + 9.5,
 const LITTER = { x: H.lowtide.x + 6.5, z: zc(H.lowtide) - 2.4 };
 
 const followed = (g: GameApi) => TRAIL.filter((_, i) => g.flag('spTrail' + i)).length;
+const truths = (g: GameApi) => ['spTruthBess', 'spTruthIda', 'spTruthJory'].filter((f) => g.flag(f)).length;
+const TELLS: [string, number, number, string][] = [
+  ['spTruthBess', BESS.x + 2, BESS.z, 'A brass dinner bell hangs from the Fair Exchange\'s rail like a trophy, stamped ASSEMBLY CUTTER WREN. One cutter. Bess steered by its dinner bell.'],
+  ['spTruthIda', IDA.x + 2, IDA.z, 'The Long Meg\'s tally board, in chalk: "Whale. Found dead off the Teeth. Towed in by four. Rendered 40 gal. SMELT." Someone has underlined the last word twice.'],
+  ['spTruthJory', JORY.x + 2, JORY.z, 'A big lobster pot on the middle pier, stove in at the top as if someone climbed out of it in a hurry. Caught in the wicker, a scrap of the Swallow\'s red coat. Scratched on the lid: "J.Q. NEVER AGAIN."'],
+];
 const boasts = (g: GameApi) => ['spBoastBess', 'spBoastIda', 'spBoastJory'].filter((f) => g.flag(f)).length;
 
 // ================================================================ The Admiral, and Bess's boast
@@ -50,7 +60,7 @@ const bess: DialogueTree = {
   nodes: {
     c1: { speaker: 'narrator', text: 'A weathered woman in a sea coat too good for her, standing at the end of the north pier with a saucer of milk in one hand, looking up and down the Key as if she could out-stare it.', next: 'c2' },
     c2: { text: 'Bess Merrin, the Fair Exchange. Have you seen a cat? Black. White bib. Answers to the Admiral, when she feels like it, which is never.', next: 'c3' },
-    c3: { text: 'Twenty years and no ship she\'s been aboard has ever been taken. Not one. She\'s been gone three days, and Rook of the Heron and Fitch of the Bonny are both telling the Table she\'s come aboard theirs.', next: 'c4' },
+    c3: { text: 'Twenty years and no ship she\'s been aboard has ever been taken. Not one. She\'s been gone three days, and Jory Quick of the Swallow and Ida Pell of the Long Meg are both telling the Table she\'s come aboard theirs.', next: 'c4' },
     c4: {
       text: 'She hasn\'t. They\'re lying. I\'d know. Find her, and I\'ll pour you the good rum, the stuff I don\'t pour.',
       options: [{ text: 'I\'ll find the Admiral.', effect: (g) => g.setStage(CAT, 'trail') }, { text: 'Not now.' }],
@@ -61,15 +71,15 @@ const bess: DialogueTree = {
       text: 'Four little luck-pieces. Every captain at the Table will want one, and every one of them will lie to get it. What do I do with them?',
       options: [
         { text: 'They\'re hers, and hers are yours. All aboard the Fair Exchange.', moral: { id: 'spCat:bess', tr: { loyalty: 2 }, npc: { sp_bess: 15 } }, effect: (g) => { g.setFlag(CAT, 'bess'); g.addMarks(60); g.setStage(CAT, 'done'); }, next: 'bB' },
-        { text: 'One to each ship of the Table, the Heron and the Bonny included. Then nobody has the luck, and everybody does.', moral: { id: 'spCat:table', a: 3, tr: { generosity: 2 }, rep: { brethren: 4 }, npc: { sp_bess: 5, ned_vey: 5 }, note: 'Shared the Admiral\'s kittens among the ships of the Captains\' Table at Saltpenny.', fame: 'shared out the Admiral\'s luck at Saltpenny', spread: 'local' }, effect: (g) => { g.setFlag(CAT, 'table'); g.addMarks(70); g.setStage(CAT, 'done'); }, next: 'bT' },
+        { text: 'One to each ship of the Table, the Swallow and the Long Meg included. Then nobody has the luck, and everybody does.', moral: { id: 'spCat:table', a: 3, tr: { generosity: 2 }, rep: { brethren: 4 }, npc: { sp_bess: 5, ned_vey: 5 }, note: 'Shared the Admiral\'s kittens among the ships of the Captains\' Table at Saltpenny.', fame: 'shared out the Admiral\'s luck at Saltpenny', spread: 'local' }, effect: (g) => { g.setFlag(CAT, 'table'); g.addMarks(70); g.setStage(CAT, 'done'); }, next: 'bT' },
         { text: 'Could I have one? Just the small one with the white foot.', moral: { id: 'spCat:mine', npc: { sp_bess: 10 } }, effect: (g) => { g.setFlag(CAT, 'mine'); g.give('pet_salt_kitten', 1); g.addMarks(40); g.setStage(CAT, 'done'); }, next: 'bM' },
       ],
     },
     bB: { text: 'All aboard. The Fair Exchange will be the luckiest ship in the Keys and the hairiest. Here: the good rum. Don\'t tell anyone I pour it.' },
-    bT: { text: 'One each. Rook will weep. Fitch will say it was his idea. Ned Vey will make a speech. Fine. A quiet Table for once. You\'re wasted on land.' },
+    bT: { text: 'One each. Ida will want two. Jory will say it was his idea. Ned Vey will make a speech. Fine. A quiet Table for once. You\'re wasted on land.' },
     bM: { text: 'The white foot. She\'s the boldest; she bit Gil Fenner, I hear. Take her. If you\'re ever boarded, I want to hear she was aboard.' },
     v1: { text: 'A boast for Cobb\'s verse? Easy. Put that Bess Merrin of the Fair Exchange once sailed through a revenue cutter\'s whole squadron in fog, by the sound of their bells.', next: 'v2' },
-    v2: { text: 'It was one cutter. And it was the cutter\'s dinner bell. Don\'t put that.', effect: (g) => g.setFlag('spBoastBess', 1) },
+    v2: { text: 'Six cutters, ringing to each other, and me between them with no lamps lit. Put "six". Cobb will want to rhyme it with something.', effect: (g) => g.setFlag('spBoastBess', 1) },
     after: { text: (g) => (g.flag(CAT) === 'mine' ? 'How\'s the white foot? Bitten anyone important yet?' : 'The Admiral\'s on the quarterdeck in the sun. Thinks she\'s earned it.') },
   },
 };
@@ -92,18 +102,22 @@ const cobb: DialogueTree = {
       options: [{ text: 'I\'ll get you your boasts.', effect: (g) => g.setStage(VERSE, 'boasts') }, { text: 'Not now.' }],
     },
     wait: { text: (g) => `${boasts(g)} of three. Bess on the north pier, Ida on the south, Jory in the middle. Hurry. The rum\'s already out.` },
-    p1: { text: 'Three boasts. Bess and the squadron in the fog. Ida and the whale. Jory and the revenue men. Lovely. None of it true, I expect.', next: 'p2' },
+    p1: { text: (g) => 'Three boasts. Bess and the squadron in the fog. Ida and the whale. Jory and the revenue men. Lovely. None of it true, I expect.' + (truths(g) >= 3 ? ' You\'ve that look. You\'ve been looking at things.' : truths(g) ? ' If you know better about all three, tell me. One\'s no good, the other two would never forgive it.' : ''), next: 'p2' },
     p2: {
       text: 'The verse wants to end on one of them. The last line\'s the one they\'ll sing loudest. Which?',
       options: [
         { text: 'Bess and her squadron in the fog.', moral: { id: 'spVerse:bess', npc: { sp_bess: 15 } }, effect: (g) => { g.setFlag(VERSE, 'bess'); g.addMarks(50); g.setStage(VERSE, 'done'); }, next: 'pE' },
         { text: 'Ida and her whale.', moral: { id: 'spVerse:ida', npc: { sp_ida: 15 } }, effect: (g) => { g.setFlag(VERSE, 'ida'); g.addMarks(50); g.setStage(VERSE, 'done'); }, next: 'pE' },
         { text: 'Jory and the revenue men.', moral: { id: 'spVerse:jory', npc: { sp_jory: 15 } }, effect: (g) => { g.setFlag(VERSE, 'jory'); g.addMarks(50); g.setStage(VERSE, 'done'); }, next: 'pE' },
-        { text: 'All three, and then the truth: one cutter, its dinner bell, a dead whale, and Jory hiding in a lobster pot.', moral: { id: 'spVerse:truth', a: 2, tr: { honesty: 2, courage: 1 }, npc: { sp_bess: -5, sp_ida: -5, sp_jory: -5, annie_coe: 10 }, note: 'Gave the Saltpenny Song a verse that ended on the truth.', fame: 'put the truth in the Saltpenny Song', spread: 'local' }, effect: (g) => { g.setFlag(VERSE, 'truth'); g.addMarks(60); g.setStage(VERSE, 'done'); }, next: 'pT' },
+        { text: 'All three, and then the truth: one cutter, its dinner bell, a dead whale, and Jory hiding in a lobster pot.', cond: (g) => truths(g) >= 3, moral: { id: 'spVerse:truth', a: 2, tr: { honesty: 2, courage: 1 }, npc: { sp_bess: -5, sp_ida: -5, sp_jory: -5, annie_coe: 10 }, note: 'Gave the Saltpenny Song a verse that ended on the truth.', fame: 'put the truth in the Saltpenny Song', spread: 'local' }, effect: (g) => { g.setFlag(VERSE, 'truth'); g.addMarks(60); g.setStage(VERSE, 'done'); }, next: 'pT' },
       ],
     },
-    pE: { text: 'Done. I\'ll put the fiddle up a tone for the last line. They\'ll sing it till the roof comes off, and the other two will sulk till Lammas.' },
-    pT: { speaker: 'narrator', text: 'Cobb laughs so hard he has to put the fiddle down. That night the Mast sings the new verse three times, and on the last line, the one about the lobster pot, Jory Quick stands on a table and sings it loudest of all.' },
+    pE: { text: 'Done. I\'ll put the fiddle up a tone for the last line. They\'ll sing it till the roof comes off, and the other two will sulk till the spring.', next: 'pN' },
+    pT: { speaker: 'narrator', text: 'Cobb laughs so hard he has to put the fiddle down. That night the Mast sings the new verse three times, and on the last line, the one about the lobster pot, Jory Quick stands on a table and sings it loudest of all.', next: 'pN' },
+    pN: { speaker: 'narrator', text: (g) => (g.flag(CAT) === 'table'
+      ? 'Late on, Bess Merrin comes in with a basket and goes round the tables. A kitten to the Swallow, a kitten to the Long Meg, one to the Mercy and one she keeps. Nobody sings for a while after that.'
+      : g.flag(CAT) === 'mine' ? 'Late on, somebody asks where the white-footed kitten went, and three tables point at you.'
+      : 'Late on, Bess Merrin comes in with the Admiral under one arm, puts her on the bar, and dares anyone to say whose she is. Nobody does.') },
     after: { text: (g) => (g.flag(VERSE) === 'truth' ? 'They\'ve sung the lobster pot every night since. Jory\'s started telling it himself. Better than the boast.' : 'Captains\' Night next year. Start asking them now. Takes them that long to think of a lie.') },
   },
 };
@@ -111,18 +125,28 @@ const cobb: DialogueTree = {
 const ida: DialogueTree = {
   start: (g) => (at(g, VERSE) === 'boasts' && !g.flag('spBoastIda') ? 'i1' : 'i0'),
   nodes: {
-    i0: { text: 'Ida Pell, bosun, the Long Meg. If you\'re not crew, mind the lines.' },
+    i0: { text: (g) => {
+      const c = at(g, CAT);
+      if (c === 'trail' || c === 'litter' || c === 'bess') return 'The Admiral? Aboard the Meg, three nights now. Asleep in the bread locker. Tell Bess that. Mind the lines.';
+      if (c === 'done') return g.flag(CAT) === 'table' ? 'We\'ve got the ginger one. She sleeps in the bread locker. Turns out the Admiral never did. Mind the lines.' : 'The Admiral was never aboard the Meg. Everybody knew. It was a good story while it lasted. Mind the lines.';
+      return 'Ida Pell, bosun, the Long Meg. If you\'re not crew, mind the lines.';
+    } },
     i1: { text: 'A boast? For Cobb? Put that Ida Pell of the Long Meg harpooned a whale off the Teeth single-handed, and towed it home.', next: 'i2' },
-    i2: { text: 'It was dead already. We found it. It took four of us to tow it and it smelt for a week. Put the first bit.', effect: (g) => g.setFlag('spBoastIda', 1) },
+    i2: { text: 'Took three days. It nearly had us under twice. Ask anyone aboard the Meg. Don\'t ask the tally board, it can\'t spell.', effect: (g) => g.setFlag('spBoastIda', 1) },
   },
 };
 
 const jory: DialogueTree = {
   start: (g) => (at(g, VERSE) === 'boasts' && !g.flag('spBoastJory') ? 'j1' : 'j0'),
   nodes: {
-    j0: { text: 'Jory Quick, the Swallow. Fastest hull in the Keys. Ask anyone. Don\'t ask Bess.' },
+    j0: { text: (g) => {
+      const c = at(g, CAT);
+      if (c === 'trail' || c === 'litter' || c === 'bess') return 'The Admiral\'s aboard the Swallow. Came over the rail at dawn, bold as you like. Knows a fast hull. Don\'t ask Bess.';
+      if (c === 'done') return g.flag(CAT) === 'table' ? 'We\'ve got the grey one. Fastest kitten in the Keys. Don\'t ask Bess about the Admiral. I may have been wrong.' : 'Jory Quick, the Swallow. Fastest hull in the Keys. The Admiral? Must have been a different cat.';
+      return 'Jory Quick, the Swallow. Fastest hull in the Keys. Ask anyone. Don\'t ask Bess.';
+    } },
     j1: { text: 'For the Song? Jory Quick of the Swallow, who outran six revenue men on the Callis road with a keg under each arm. That\'s me.', next: 'j2' },
-    j2: { text: 'There weren\'t six. There was one, and I hid in a lobster pot till he went home. But they don\'t know that. You don\'t know that.', effect: (g) => g.setFlag('spBoastJory', 1) },
+    j2: { text: 'Never caught me. Never even saw my face. Put that in, that they never saw my face.', effect: (g) => g.setFlag('spBoastJory', 1) },
   },
 };
 
@@ -132,7 +156,7 @@ const quests: Record<string, QuestDef> = {
   [CAT]: {
     id: CAT, name: 'The Admiral', region: 'keys', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'trail') return 'Captain Bess Merrin\'s cat, the Admiral, black with a white bib, has been gone three days. No ship she\'s aboard has ever been taken, and two other captains say she\'s come aboard theirs. She likes fish heads and warm places.';
+      if (s === 'trail') return 'Captain Bess Merrin\'s cat, the Admiral, black with a white bib, has been gone three days. No ship she\'s aboard has ever been taken, and Jory Quick of the Swallow and Ida Pell of the Long Meg both say she\'s come aboard theirs. She likes fish heads and warm places.';
       if (s === 'litter') return 'Fish heads on the Mercy\'s steps, wet prints along the Captains\' Table, and they lead to Low Tide, the fence\'s hull.';
       if (s === 'bess') return 'The Admiral is in Low Tide\'s hold with four kittens. Back to Bess Merrin on the north pier.';
       const f = g.flag(CAT);
@@ -148,8 +172,9 @@ const quests: Record<string, QuestDef> = {
   [VERSE]: {
     id: VERSE, name: 'A Verse for the Mast', region: 'keys', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'boasts') return 'Cobb Lark, the fiddler at the Leaning Mast, needs a new verse for the Saltpenny Song by Captains\' Night: three boasts, from Bess Merrin on the north pier, Ida Pell of the Long Meg on the south pier, and Jory Quick of the Swallow on the middle one.';
+      if (s === 'boasts' && !truths(g)) return 'Cobb Lark, the fiddler at the Leaning Mast, needs a new verse for the Saltpenny Song by Captains\' Night: three boasts, from Bess Merrin on the north pier, Ida Pell of the Long Meg on the south pier, and Jory Quick of the Swallow on the middle one.';
       const f = g.flag(VERSE);
+      if (s === 'boasts' && truths(g)) return `Cobb Lark wants three boasts for the Saltpenny Song. I've seen ${truths(g)} of the three truths behind them.`;
       return f === 'truth' ? 'The new verse ends on the lobster pot.' : `The new verse ends on ${f === 'ida' ? 'Ida\'s whale' : f === 'jory' ? 'Jory and the revenue men' : 'Bess and her squadron in the fog'}.`;
     },
     objectives: (g, s) => (s === 'boasts' ? [
@@ -164,6 +189,11 @@ const quests: Record<string, QuestDef> = {
 };
 
 const things: WorldThing[] = [
+  ...TELLS.map(([f, x, z, text]): WorldThing => ({
+    land: 'morrow', id: f, x, z, y: F, label: 'Look closer', radius: 2.4, look: 'none',
+    when: (g) => at(g, VERSE) === 'boasts' && !g.flag(f),
+    use: (g) => { g.setFlag(f, 1); g.toast(text); },
+  })),
   ...TRAIL.map(([x, z, look], i): WorldThing => ({
     land: 'morrow', id: 'spTrail' + i, x, z, y: F, label: 'Look closer', radius: 2.4, look: look as WorldThing['look'],
     when: (g) => at(g, CAT) === 'trail' && !g.flag('spTrail' + i),

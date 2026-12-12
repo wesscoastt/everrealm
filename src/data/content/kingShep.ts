@@ -23,12 +23,16 @@ import { heightAt } from '../../world/terrain';
 //
 // ksFlock, THE FLOCK SHALL RISE: whichever story he's living in, the road wolves that work the Crownroad's
 // edges are the enemies of sheep, and a king avenges his people. Four of them; then he crowns you.
+// Rewritten 2026-12-12 (the audit's fold: ksFlock is ksRam's ending). The ewes the wolves took are Jem Varley's,
+// and Jem Varley is the J. Varley of the tally, old now. He comes up the meadow to thank you, and he had a ram called
+// Shep once. Bring him to the king, or keep him away (ksVarley = 'met' | 'away'). The crowning reads both choices.
 
 const RAM = 'ksRam', FLOCK = 'ksFlock';
 /** The statue's middle (world/sites.ts: the 'kingshep' site), King Shep's place in its belly, and the old fold. */
 const FOLD_SITE: [number, number] = [610, 680];
 const THRONE: [number, number] = [FOLD_SITE[0] + 1.5, FOLD_SITE[1] + 0.5];
 const OLD_FOLD: [number, number] = [FOLD_SITE[0] - 19.5, FOLD_SITE[1] - 13.5];
+const VARLEY: [number, number] = [FOLD_SITE[0] + 22.5, FOLD_SITE[1] + 30.5];
 const WOLVES: [number, number][] = [[FOLD_SITE[0] + 30, FOLD_SITE[1] + 32], [FOLD_SITE[0] + 36, FOLD_SITE[1] + 26], [FOLD_SITE[0] + 42, FOLD_SITE[1] + 38], [FOLD_SITE[0] + 26, FOLD_SITE[1] + 42]];
 
 const items: ItemDef[] = [
@@ -44,7 +48,34 @@ const npcs: NpcDef[] = [
     schedule: [{ from: 0, to: 24, at: THRONE, y: heightAt(FOLD_SITE[0], FOLD_SITE[1]), face: [THRONE[0] + 3, THRONE[1]], anim: 'idle' }],
     barks: ['Baa. I mean: welcome.', 'Kneel, or at least slouch respectfully.', 'The grass was better when I could eat it.', 'Mind the fleece. It\'s load-bearing.'],
   },
+  {
+    id: 'ks_varley', name: 'Jem Varley', title: 'Shepherd',
+    look: { frame: 'm', skin: '#d8a880', hair: '#d0ccc4', hairStyle: 1, eyes: '#4a4a3a', tunic: '#6a5a3a', trim: '#3a2e20', trousers: '#4a4030', boots: '#2a2018', hat: 'wide', hatColor: '#4a3a2a', facial: 2, age: 0.85, build: 0.95 },
+    schedule: [{ from: 0, to: 24, at: VARLEY, face: [VARLEY[0] - 3, VARLEY[1] - 3], anim: 'idle' }],
+    barks: ['Three ewes. Good ones.'],
+    when: (g) => at(g, FLOCK) === 'varley',
+  },
 ];
+
+const varley: DialogueTree = {
+  start: (g) => (at(g, FLOCK) === 'varley' ? 'v1' : 'v0'),
+  nodes: {
+    v0: { text: 'Three ewes. Good ones. Thank you.' },
+    v1: { speaker: 'narrator', text: 'An old man with a crook comes up the meadow, slowly, the way old shepherds walk, as if the ground might change its mind.', next: 'v2' },
+    v2: { text: 'Jem Varley. Those were my ewes they took. I saw you from the lane. Thank you. You\'ve come from the big wool sheep. Is he still in it?', next: 'v3' },
+    v3: { text: 'I had a ram once called Shep. Best ram I ever had. Couldn\'t winter him, the year the hay failed.', next: 'v3b' },
+    v3b: { text: 'I sent him to the pot at Michaelmas and cried like a child.', next: 'v4' },
+    v4: {
+      text: (g) => (g.flag(RAM) === 'truth' ? 'That poor soul up there rings a bell that sounds like Shep\'s. I hear it on the wind. Should I go up?' : 'That poor soul up there says wolves killed him. Should I go up and tell him different?'),
+      options: [
+        { text: 'Come and meet the king. Gently.', moral: { id: 'ksVarley:met', tr: { courage: 1, compassion: 1 }, npc: { king_shep: 5 } }, effect: (g) => { g.setFlag('ksVarley', 'met'); g.setStage(FLOCK, 'crown'); }, next: 'vM' },
+        { text: 'Best stay away from the statue. Let him have his kingdom.', moral: { id: 'ksVarley:away', tr: { compassion: 1 } }, effect: (g) => { g.setFlag('ksVarley', 'away'); g.setStage(FLOCK, 'crown'); }, next: 'vA' },
+      ],
+    },
+    vM: { text: (g) => (g.flag(RAM) === 'legend' ? 'Gently. I\'ll not say pot. If he wants wolves, he can have wolves. I\'ll follow you up.' : 'Gently. I\'ll follow you up. I\'ve owed him an apology nine years.') },
+    vA: { text: 'Aye. Tell him nothing. I\'ll go home the long way, past the fold. I always do.' },
+  },
+};
 
 const sheep: DialogueTree = {
   start: (g) => {
@@ -53,7 +84,7 @@ const sheep: DialogueTree = {
     if (s === 'fold') return 'foldWait';
     if (s === 'king') return 'back';
     if (!f) return 'flock';
-    if (f === 'wolves') return 'flockWait';
+    if (f === 'wolves' || f === 'varley') return 'flockWait';
     if (f === 'crown') return 'crown';
     return 'after';
   },
@@ -109,13 +140,16 @@ const sheep: DialogueTree = {
         : 'The wolves. Some of them must still be about. Their sons. Their grandsons. They took three ewes along the Crownroad\'s edge this spring. A king avenges his people.'),
       options: [{ text: 'I\'ll deal with the wolves.', effect: (g) => g.setStage(FLOCK, 'wolves') }, { text: 'Another time.' }],
     },
-    flockWait: { text: (g) => `East of the fold, on the meadow's edge. ${Math.min(4, killed(g, 'ksWolves'))} of four. The flock is counting. I am counting. Sheep are bad at counting, so it's mostly me.` },
+    flockWait: { text: (g) => at(g, FLOCK) === 'varley' ? 'Someone\'s coming up the meadow toward you. An old man with a crook. Talk to him. I can\'t. My knees.' : `East of the fold, on the meadow's edge. ${Math.min(4, killed(g, 'ksWolves'))} of four. The flock is counting. I am counting. Sheep are bad at counting, so it's mostly me.` },
     crown: {
-      text: 'Kneel. No, properly this time. By the power vested in me by the flock, the meadow, and the very big sheep I built: I name you Shepherd of the Realm. The title comes with no lands and no money. It does come with my respect, which used to be worth a whole field.',
+      text: (g) => (g.flag('ksVarley') === 'met' ? (g.flag(RAM) === 'truth'
+        ? 'Varley. J. Varley. To the pot. You smell of the fold. No, don\'t, don\'t apologise. You were hungry and I was dinner, and you cried. I can hear that you cried. Stand at the back. You\'ll see this. '
+        : 'Who is this? A shepherd. You smell of the fold. You saw it, did you, the night I held the gate? You did. I can tell. Stand at the back. You\'ll see this. ')
+        : '') + 'Kneel. No, properly this time. By the power vested in me by the flock, the meadow, and the very big sheep I built: I name you Shepherd of the Realm. The title comes with no lands and no money. It does come with my respect, which used to be worth a whole field.',
       options: [{ text: '(Kneel) I accept, your majesty.', effect: (g) => { g.setFlag('ksShepherd', 1); g.addMarks(160); g.setStage(FLOCK, 'done'); } }],
     },
     after: {
-      text: (g) => (g.flag(RAM) === 'truth'
+      text: (g) => (g.flag('ksVarley') === 'met' ? 'Shepherd. Varley comes up on Sundays now and sits with me in the fleece. We don\'t talk much. We\'re sheep people.' : g.flag(RAM) === 'truth'
         ? 'Shepherd. I rang the bell this morning and three ewes looked up. Three. They\'ve never looked up before. I think it\'s the bell. I hope it\'s me.'
         : 'Shepherd. I tell the story at the inn now: the night I held the gate. It gets better every time. Last night there were nine wolves. Next week, a bear.'),
     },
@@ -136,13 +170,16 @@ const quests: Record<string, QuestDef> = {
   },
   [FLOCK]: {
     id: FLOCK, name: 'The Flock Shall Rise', region: 'crownroad', depth: 'short',
-    notes: (_g, s) => (s === 'wolves' ? 'King Shep wants the road wolves along the Crownroad\'s edge east of his fold dealt with: they took three ewes this spring, and the ewes are his people still.'
-      : s === 'crown' ? 'The wolves are gone. King Shep will want to see me.' : 'King Shep named me Shepherd of the Realm. No lands, no money, all his respect.'),
+    notes: (g, s) => (s === 'wolves' ? 'King Shep wants the road wolves along the Crownroad\'s edge east of his fold dealt with: they took three ewes this spring, and the ewes are his people still.'
+      : s === 'varley' ? 'The wolves are gone. An old shepherd is coming up the meadow toward me.'
+      : s === 'crown' ? (g.flag('ksVarley') === 'met' ? 'The ewes were Jem Varley\'s, the J. Varley of the tally. He is coming up to the statue behind me. King Shep will want to see me.' : 'The ewes were Jem Varley\'s, the J. Varley of the tally. He went home the long way. King Shep will want to see me.')
+      : g.flag('ksVarley') === 'met' ? 'King Shep named me Shepherd of the Realm, with Jem Varley standing at the back of the fleece. No lands, no money, all his respect.' : 'King Shep named me Shepherd of the Realm. No lands, no money, all his respect. Jem Varley went home the long way, past the fold.'),
     objectives: (g, s) => (s === 'wolves' ? [{ text: `Drive off the road wolves east of the fold (${Math.min(4, killed(g, 'ksWolves'))}/4)`, done: killed(g, 'ksWolves') >= 4 }]
+      : s === 'varley' ? [{ text: 'Talk to the old shepherd on the meadow', marker: 'ks_varley' }]
       : s === 'crown' ? [{ text: 'Return to King Shep', marker: 'king_shep' }] : []),
-    advance: (g, s) => (s === 'wolves' && killed(g, 'ksWolves') >= 4 ? 'crown' : null),
-    marks: (g, s): Marks => (!s && g.stage(RAM) === 'done' ? { king_shep: '!' } : s === 'crown' ? { king_shep: '?' } : {}),
-    walk: { cast: ['king_shep'], kill: { wolves: [['roadwolf', 4]] }, from: { quests: { [RAM]: 'done' } } },
+    advance: (g, s) => (s === 'wolves' && killed(g, 'ksWolves') >= 4 ? 'varley' : null),
+    marks: (g, s): Marks => (!s && g.stage(RAM) === 'done' ? { king_shep: '!' } : s === 'varley' ? { ks_varley: '?' } : s === 'crown' ? { king_shep: '?' } : {}),
+    walk: { cast: ['king_shep', 'ks_varley'], kill: { wolves: [['roadwolf', 4]] }, from: { quests: { [RAM]: 'done' } } },
   },
 };
 
@@ -152,7 +189,7 @@ const spawns: QuestSpawn[] = [
 
 export const KING_SHEP_CONTENT: RegionContent = {
   id: 'kingShep', items, npcs, quests, spawns,
-  dialogue: { king_shep: sheep },
+  dialogue: { king_shep: sheep, ks_varley: varley },
   things: [
     {
       id: 'ksFold', x: OLD_FOLD[0], z: OLD_FOLD[1], label: 'Search the old fold', radius: 4,

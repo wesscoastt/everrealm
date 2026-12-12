@@ -25,6 +25,9 @@ import type { ShopDef } from '../shops';
 // 'amos'); Amos and the sitting read it. At the Hours, what the sitting cost comes due: with the wage gone the bakers
 // offer the Waits a penny a house (waitsHours = 'town' | 'free'); with the wage kept, the Speaker wants her March at
 // dawn in place of The Hours (waitsHours = 'march' | 'hours').
+// 2026-12-12: the Missing Pages ends on a choice. The Great Book has always signed every tune "the Waits'". Tabitha
+// asks whether the three come home under the singers' own names (waitsCredit = 'names' | 'waits'); From the Moor
+// opens on what came of it.
 // Tunes learnt are flags "tune:<id>"; a tune played through sets "played:<tune>" and
 // "played:<tune>@<spot>" (game/Stage.ts SPOTS), and at dawn "played:<tune>@<spot>:dawn".
 
@@ -131,13 +134,22 @@ const tabithaNodes: DialogueTree['nodes'] = {
   },
   bBack: { text: 'Kelderby, Gullmouth and the camp. All three. Play them for me, one after the other.', next: 'bBack2' },
   bBack2: { speaker: 'narrator', text: 'She writes them in as you play, fast, in a hand like knitting, and doesn\'t look up until the last bar.', next: 'bBack3' },
-  bBack3: { text: 'That\'s the first new ink in the Great Book since the pages went.', next: 'bBack4' },
+  bBack3: { text: 'That\'s the first new ink in the Great Book since the pages went.', next: 'bBack3b' },
+  bBack3b: {
+    text: 'Every tune in this book is signed "the Waits\'". Nobody who sang one to us ever got their name in it. Bet, Tressa and Sefton kept these alive. What do I write?',
+    options: [
+      { text: 'Their names. Bet Polglase, Tressa Hale, Sefton Garrow.', moral: { id: 'waitsCredit:names', tr: { generosity: 1, honesty: 1 }, npc: { tabitha: 5 } }, effect: (g) => g.setFlag('waitsCredit', 'names'), next: 'bBackN' },
+      { text: '"The Waits\'." The Book belongs to the town, not to any one singer.', moral: { id: 'waitsCredit:waits', tr: { loyalty: 1 }, npc: { tabitha: 5 } }, effect: (g) => g.setFlag('waitsCredit', 'waits'), next: 'bBackW' },
+    ],
+  },
+  bBackN: { speaker: 'narrator', text: 'She writes the three names small, under each tune, and then sits looking at them for a while, as if the page had changed shape.', next: 'bBack4' },
+  bBackW: { text: '"The Waits\'." Yes. That\'s what we\'ve always done. I\'ll send them each a copy, at least. Bet will put hers on the wall.', next: 'bBack4' },
   bBack4: {
     text: 'You\'re a journeyman now. Roley will sell you a lute, or a horn if you want the neighbours to hate you.',
     effect: (g) => { rank(g, 1); g.setStage(BOOK, 'done'); },
   },
   // III. From the Moor
-  m1: { text: 'There\'s one page in the Great Book older than the rest. There\'s no tune on it, only five notes drawn as dots, and under them, in our hand: "from the moor".', next: 'm2' },
+  m1: { text: (g) => (g.flag('waitsCredit') === 'names' ? 'Bet Polglase came all the way from Gullmouth to see her name in the Book. She cried on the page. I let her; the ink was dry. ' : '') + 'There\'s one page in the Great Book older than the rest. There\'s no tune on it, only five notes drawn as dots, and under them, in our hand: "from the moor".', next: 'm2' },
   m2: { text: 'Every Master of the Waits has tried to make a tune out of five dots. I\'ve tried for thirty years.', next: 'm2b' },
   m2b: { text: 'Last spring Wynn Carrow, the antiquarian at the Ketley Arches, wrote to me. He thinks he knows what they are.', next: 'm3' },
   m3: {
@@ -443,7 +455,7 @@ const quests: Record<string, QuestDef> = {
     id: BOOK, name: 'The Missing Pages', region: 'crownroad', depth: 'storyline',
     notes: (g, s) => {
       if (s === 'learn') return 'Thirty pages were cut out of the Waits\' Great Book while the Collegium had it. Tabitha thinks three of the lost tunes are still sung: a counting song at Kelderby (Tressa Hale), a hauling song on the Gullmouth quay (Bet Polglase), and the fellers\' sawing song at Fellers\' Camp (Sefton Garrow). I\'m to learn each one and play it back to whoever taught me.';
-      return 'I brought three lost tunes home to the Great Book. I\'m a journeyman Wait.';
+      return g.flag('waitsCredit') === 'names' ? 'I brought three lost tunes home to the Great Book, and Tabitha wrote them in under the names of the people who kept them. I\'m a journeyman Wait.' : 'I brought three lost tunes home to the Great Book, signed "the Waits\'" like every tune before them. I\'m a journeyman Wait.';
     },
     objectives: (g, s) => {
       if (s !== 'learn') return [];

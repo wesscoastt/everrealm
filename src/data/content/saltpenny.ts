@@ -23,6 +23,11 @@ import { BIGHT, BIGHT_BOAT, SALT_COCKPIT, SALT_FLOOR, SALT_HULLS, SALT_PIERS, SA
 // dinahSalt (a map of the key itself), dinahKeys (two of the Keys, and a page of Ysolde Gale's log in
 // the second chest), dinahGale (Gale's own hoard by Heron Mere). After it, Dinah sells maps of every
 // region in Morrow. Gale was the first of the Brethren, sixty years dead.
+// Rewritten 2026-12-11 as one story (side quest bar): the tin of buttons holds a child's map with a heron at the
+// north of its rose. The second Keys chest has the same rose burned in its lid, and old Uzzell, who raised Dinah, told
+// her to bury the tin "on top". Under the tin's hole, Gale's page: "For D., when she reads a map better than I do."
+// At Heron Mere the cloak carries the heron rose, and Dinah learns, with you, whose daughter she is. The cloak is the
+// choice: keep it, as she offers, or give it back to her. dinahCloak = 'kept' | 'dinah'.
 
 const SALT = 'tdSalt', D1 = 'dinahSalt', D2 = 'dinahKeys', D3 = 'dinahGale';
 const ACT = 'The Third Daughter';
@@ -105,6 +110,8 @@ const dinah: DialogueTree = {
     if (at(g, D1) === 'dig') return 'aWait';
     if (at(g, D2) === 'back') return 'b3';
     if (at(g, D2) === 'dig') return 'bWait';
+    if (at(g, D2) === 'deeper') return 'bDeep';
+    if (at(g, D2) === 'page') return 'b5';
     if (at(g, D1) === 'done' && !at(g, D2)) return 'b1';
     if (at(g, D3) === 'back') return 'c3';
     if (at(g, D3) === 'dig') return 'cWait';
@@ -125,7 +132,10 @@ const dinah: DialogueTree = {
     a1: { text: 'There\'s no teaching it. Here: Saltpenny Key, drawn by me, with an X on it. Dig where the X is and bring me what you find.', next: 'a2', effect: (g) => { g.give('tmap_salt'); g.setStage(D1, 'dig'); } },
     a2: { text: 'The map\'s the right way up. Most people don\'t check.' },
     aWait: { text: 'Behind the piers, on the lee side. The map\'s the right way up.' },
-    a3: { text: 'A tin of my own buttons, buried before you were born. You can read a map.', effect: (g) => { g.addMarks(40); g.setStage(D1, 'done'); } },
+    a3: { text: 'A tin of my own buttons, buried before you were born. You can read a map.', next: 'a4' },
+    a4: { speaker: 'narrator', text: 'Under the buttons, folded to fit, a child\'s map of the key in brown ink. In its corner, a compass rose with a heron standing at the north point.', next: 'a5' },
+    a5: { text: 'My first map. I was nine. Old Uzzell, who raised me, always put a heron at north, so I did.', next: 'a5b' },
+    a5b: { text: 'He had me bury the tin there. "On top," he said. I never asked on top of what.', effect: (g) => { g.addMarks(40); g.setStage(D1, 'done'); } },
     b1: { text: 'Now a real one. Two, in fact. The Keys, both drawn from what wreckers told me when they\'d had enough to tell it.', next: 'b2' },
     b2: {
       text: 'Dig them both. Bring me whatever isn\'t coin.',
@@ -135,18 +145,36 @@ const dinah: DialogueTree = {
       },
     },
     bWait: { text: 'Two maps, two X\'s, near the old towers and camps on the Keys. Bring me whatever isn\'t coin.' },
-    b3: { speaker: 'narrator', text: 'You turn out your pockets. Among the coins from the second chest is a square of oilcloth, folded small, with a drawing on it.', next: 'b4' },
-    b4: { text: 'That\'s Ysolde Gale\'s hand. I learned to draw copying it.', next: 'b5' },
-    b5: { text: 'Gale was the first of the Brethren. She sank more Assembly ships than anyone has since, and she buried what she took.', next: 'b6' },
-    b6: { text: 'Leave it with me. Come back in an hour. I won\'t be sleeping anyway.', effect: (g) => { g.addMarks(80); g.setStage(D2, 'done'); } },
-    c1: { text: 'Finished. Gale\'s page, copied fair. Heron Mere, in the Glades. Sixty years, and nobody\'s found it.', next: 'c2', effect: (g) => { g.give('tmap_gale'); g.setStage(D3, 'dig'); } },
+    b3: { speaker: 'narrator', text: 'Wreckers\' coin, both chests. But you describe the second chest\'s lid, and the rose burned into it with a heron at the north point, and Dinah puts her pen down.', next: 'b4' },
+    b4: { text: 'That\'s my rose. Uzzell\'s rose. Wreckers took that chest off somebody a long time ago, and it wasn\'t Uzzell. He never owned a chest in his life.', next: 'b4b' },
+    b4b: { text: '"On top," he said. Go back behind the piers, to where my tin was, and dig under it.', next: 'b4c' },
+    b4c: { text: 'I\'d go, but I\'m frightened of what\'s there, and I\'m too old to be frightened in front of people.', effect: (g) => g.setStage(D2, 'deeper') },
+    bDeep: { text: 'Behind the piers, where the tin was. Under it.' },
+    b5: { speaker: 'narrator', text: 'She unfolds the oilcloth on the chart table. A page from a ship\'s log in a hand like hers, but bolder. Heron Mere, a dead tree drawn as a cross.', next: 'b5a' },
+    b5a: { speaker: 'narrator', text: 'And under it: "Not for the Brethren, they\'d drink it. For D., when she reads a map better than I do."', next: 'b5b' },
+    b5b: { text: 'That\'s Ysolde Gale\'s hand. Uzzell had a box of her old charts. I learned to draw copying them. He never said why he had them.', next: 'b5c' },
+    b5c: { text: 'Gale was the first of the Brethren. She sank more Assembly ships than anyone has since, and the Assembly hanged her for it, sixty years ago this winter.', next: 'b6' },
+    b6: { text: 'Leave it with me. I\'ll copy it fair. Come back in an hour. I won\'t be sleeping anyway.', effect: (g) => { g.addMarks(80); g.setStage(D2, 'done'); } },
+    c1: { text: 'Finished. Gale\'s page, copied fair. I left off the last line. Heron Mere, in the Glades. Sixty years, and nobody\'s found it.', next: 'c2', effect: (g) => { g.give('tmap_gale'); g.setStage(D3, 'dig'); } },
     c2: { text: 'Mind the lizards out there. They mind you.' },
     cWait: { text: 'Heron Mere, in the Glades. The dead tree she drew as a cross. Dig under it.' },
     c3: { text: 'You found her. Tell me.', next: 'c4' },
-    c4: { speaker: 'narrator', text: 'You tell her: an iron box, a brass compass, and a cloak folded on top with a compass rose sewn on it.', next: 'c5' },
-    c5: { text: 'Keep the cloak. She\'d want it worn, not framed. I\'ll keep the compass. I\'ll want it for the drawing.', next: 'c6', effect: (g) => { g.give('cape_rose'); g.addMarks(250); g.setStage(D3, 'done'); } },
+    c4: { speaker: 'narrator', text: 'You tell her: an iron box, a brass compass, and a cloak folded on top. Sewn on its back, a compass rose with a heron at the north point.', next: 'c4b' },
+    c4b: { speaker: 'narrator', text: 'Dinah turns the compass over in her hands for a long time. Scratched in its lid, small: "Y. to D., her first."', next: 'c4c' },
+    c4c: { text: 'Uzzell told me my mother was a sailor and drowned. He wasn\'t lying. He just stopped early.', next: 'c4d' },
+    c4d: { text: 'If the Mercy knew, they\'d make me a figurehead. Gale\'s girl, drawing maps in the hold. I\'d never draw another line in peace.', next: 'c5' },
+    c5: {
+      text: 'Keep the cloak. She\'d want it worn, not framed. I\'ll keep the compass. I\'ll want it for the drawing.',
+      options: [
+        { text: 'Thank you. I\'ll wear it.', moral: { id: 'dinahCloak:kept', tr: { honesty: 1 }, npc: { dinah_lowry: 5 } }, effect: (g) => { g.give('cape_rose'); g.setFlag('dinahCloak', 'kept'); g.addMarks(250); g.setStage(D3, 'done'); }, next: 'cK' },
+        { text: 'It\'s yours. She left it for you, not me.', moral: { id: 'dinahCloak:dinah', tr: { generosity: 2, compassion: 1 }, npc: { dinah_lowry: 20 } }, effect: (g) => { g.setFlag('dinahCloak', 'dinah'); g.addMarks(250); g.setStage(D3, 'done'); }, next: 'cD' },
+      ],
+    },
+    cK: { text: 'Good. Somebody should be seen in it who isn\'t me. Nobody will look twice at you.', next: 'c6' },
+    cD: { speaker: 'narrator', text: 'She holds it a long moment, then puts it round her shoulders. It is too long for her. "I\'ll take it up," she says. "She\'d hate that. Good."', next: 'c6' },
     c6: { text: 'And now I\'ve maps to sell, if you\'ve marks. Every land in Morrow. Pay first, dig after.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('dinah_lowry') }, { text: 'Bye.' }] },
-    z0: { text: 'Maps of every land in Morrow, from wreckers\' talk and drowned men\'s charts. Pay first, dig after.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('dinah_lowry') }, { text: 'Bye.' }] },
+    z0: { text: (g) => (g.flag('dinahCloak') === 'dinah' ? 'Dinah Lowry, in a cloak taken up six inches, with a heron on the back. ' : '') + 'Maps of every land in Morrow, from wreckers\' talk and drowned men\'s charts. Pay first, dig after.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('dinah_lowry') }, { text: 'About your mother.', next: 'zM' }, { text: 'Bye.' }] },
+    zM: { text: (g) => (g.flag('dinahCloak') === 'dinah' ? 'Nobody\'s asked about the cloak yet. One old gunner looked twice and said nothing. I think he knew her.' : 'I see you wearing it sometimes, going past. It\'s easier than I thought. Like watching her walk by.'), next: 'z0' },
   },
 };
 
@@ -218,7 +246,7 @@ const quests: Record<string, QuestDef> = {
   },
   [D1]: {
     id: D1, name: 'An X on the Key', region: 'keys', depth: 'short',
-    notes: (_g, s) => (s === 'dig' ? 'Dinah Lowry draws maps in the Mercy\'s hold, and won\'t sell them to anyone who can\'t read one. She gave me a map of Saltpenny Key with an X on it.' : s === 'back' ? 'I dug up what was under Dinah\'s X.' : 'Under Dinah\'s X: a tin of her own buttons. I can read a map.'),
+    notes: (_g, s) => (s === 'dig' ? 'Dinah Lowry draws maps in the Mercy\'s hold, and won\'t sell them to anyone who can\'t read one. She gave me a map of Saltpenny Key with an X on it.' : s === 'back' ? 'I dug up what was under Dinah\'s X.' : 'Under Dinah\'s X: a tin of her own buttons, and her first map, with a heron at the north of its rose. Old Uzzell, who raised her, had her bury it "on top".'),
     objectives: (_g, s) => (s === 'dig' ? [{ text: 'Dig at the X on Dinah\'s map of the key' }] : s === 'back' ? [{ text: 'Go back to Dinah Lowry in the Mercy', marker: 'dinah_lowry' }] : []),
     advance: (g, s) => (s === 'dig' && Number(g.flag('dug:tmap_salt') ?? 0) > 0 ? 'back' : null),
     marks: (_g, s): Marks => (!s ? { dinah_lowry: '!' } : s === 'back' ? { dinah_lowry: '?' } : {}),
@@ -226,15 +254,16 @@ const quests: Record<string, QuestDef> = {
   },
   [D2]: {
     id: D2, name: 'The Keys\' Own', region: 'keys', depth: 'quest',
-    notes: (_g, s) => (s === 'dig' ? 'Dinah Lowry gave me two maps of the Keys, drawn from wreckers\' talk. She wants whatever I find that isn\'t coin.' : s === 'back' ? 'Both of Dinah\'s X\'s on the Keys are dug.' : 'In the second chest on the Keys was a page of Ysolde Gale\'s log. Gale was the first of the Brethren, and buried what she took.'),
-    objectives: (g, s) => (s === 'dig' ? (['tmap_keys_1', 'tmap_keys_2'] as const).map((m, i) => ({ text: `Dig at the X on the ${i ? 'second' : 'first'} map of the Keys`, done: dugSince(g, m) })) : s === 'back' ? [{ text: 'Go back to Dinah Lowry in the Mercy', marker: 'dinah_lowry' }] : []),
+    notes: (_g, s) => (s === 'dig' ? 'Dinah Lowry gave me two maps of the Keys, drawn from wreckers\' talk. She wants whatever I find that isn\'t coin.' : s === 'back' ? 'Both of Dinah\'s X\'s on the Keys are dug. The second chest had a heron rose burned in its lid, like the one on Dinah\'s first map.'
+      : s === 'deeper' ? 'Uzzell had Dinah bury her tin "on top". Dig under where it was, behind Saltpenny\'s piers.' : s === 'page' ? 'Under the tin\'s hole, a square of oilcloth with a drawing on it. Back to Dinah.' : 'In the second chest on the Keys was a page of Ysolde Gale\'s log. Gale was the first of the Brethren, and buried what she took.'),
+    objectives: (g, s) => (s === 'dig' ? (['tmap_keys_1', 'tmap_keys_2'] as const).map((m, i) => ({ text: `Dig at the X on the ${i ? 'second' : 'first'} map of the Keys`, done: dugSince(g, m) })) : s === 'deeper' ? [{ text: 'Dig under where Dinah\'s tin was, behind the piers', marker: 'dinahDeeper' }] : s === 'back' || s === 'page' ? [{ text: 'Go back to Dinah Lowry in the Mercy', marker: 'dinah_lowry' }] : []),
     advance: (g, s) => (s === 'dig' && dugSince(g, 'tmap_keys_1') && dugSince(g, 'tmap_keys_2') ? 'back' : null),
-    marks: (g, s): Marks => (!s && at(g, D1) === 'done' ? { dinah_lowry: '!' } : s === 'back' ? { dinah_lowry: '?' } : {}),
+    marks: (g, s): Marks => (!s && at(g, D1) === 'done' ? { dinah_lowry: '!' } : s === 'back' || s === 'page' ? { dinah_lowry: '?' } : {}),
     walk: { auto: { dig: 'back' }, from: { quests: { [D1]: 'done' } } },
   },
   [D3]: {
     id: D3, name: 'Gale\'s Last', region: 'keys', depth: 'quest',
-    notes: (_g, s) => (s === 'dig' ? 'Dinah Lowry copied Ysolde Gale\'s page into a map: Heron Mere in the Glades, a dead tree, and an X under it. Nobody has found Gale\'s hoard in sixty years.' : s === 'back' ? 'I dug up Ysolde Gale\'s hoard by Heron Mere.' : 'Gale\'s hoard: an iron box, a brass compass, and her cloak with a compass rose sewn on it. Dinah kept the compass. I kept the cloak.'),
+    notes: (g, s) => (s === 'dig' ? 'Dinah Lowry copied Ysolde Gale\'s page into a map: Heron Mere in the Glades, a dead tree, and an X under it. Nobody has found Gale\'s hoard in sixty years.' : s === 'back' ? 'I dug up Ysolde Gale\'s hoard by Heron Mere.' : (g.flag('dinahCloak') === 'dinah' ? 'Gale\'s hoard: an iron box, a brass compass scratched "Y. to D., her first", and her cloak with a heron rose. Dinah is Ysolde Gale\'s daughter. She has both now. Nobody else knows.' : 'Gale\'s hoard: an iron box, a brass compass scratched "Y. to D., her first", and her cloak with a heron rose. Dinah is Ysolde Gale\'s daughter. She kept the compass. I wear the cloak. Nobody else knows.')),
     objectives: (_g, s) => (s === 'dig' ? [{ text: 'Dig at the X on Gale\'s map, by Heron Mere in the Glades' }] : s === 'back' ? [{ text: 'Go back to Dinah Lowry in the Mercy', marker: 'dinah_lowry' }] : []),
     advance: (g, s) => (s === 'dig' && Number(g.flag('dug:tmap_gale') ?? 0) > 0 ? 'back' : null),
     marks: (g, s): Marks => (!s && at(g, D2) === 'done' ? { dinah_lowry: '!' } : s === 'back' ? { dinah_lowry: '?' } : {}),
@@ -320,6 +349,11 @@ export const SALTPENNY_CONTENT: RegionContent = {
     } as ShopDef,
   },
   things: [
+    {
+      land: 'morrow', id: 'dinahDeeper', x: -1619.5, z: 3655.5, label: 'Dig under the tin\'s hole', radius: 2.6, look: 'trampled',
+      when: (g: GameApi) => at(g, D2) === 'deeper',
+      use: (g: GameApi) => { g.setStage(D2, 'page'); g.toast('An arm\'s length under where the tin lay, the spade hits a flat stone. Under it, wrapped in tarred oilcloth and dry as the day it went in, a page from a ship\'s log.'); },
+    },
     {
       land: 'morrow', id: 'bightBoat', x: BIGHT_BOAT.x, z: BIGHT_BOAT.z, label: 'Set the wreckers\' boat alight', radius: 3,
       when: (g: GameApi) => at(g, SALT) === 'bight' && !g.flag('bightBurnt'),

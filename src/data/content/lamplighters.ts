@@ -16,7 +16,10 @@ import type { WorldThing } from '../places_regional';
 //
 // Chapters (each a rank):
 //   lampBell     THE SECOND BELL (Carrier): carry the can on the Shambles round and light six lamps before the
-//                second bell (between five and ten in the evening).
+//                second bell (between five and ten in the evening). 2026-12-12: from the top of the first lamp you can
+//                see down the yard to Harrowgate's bonded store, where two Works men roll Light Fund barrels onto a
+//                cart at dusk. Hester reads you the rule ("says nothing about any of it") and asks if you saw anything:
+//                tell her, or keep the rule (lampSaw = 'told' | 'kept'). Short Measure opens on it.
 //   lampMeasure  SHORT MEASURE (Lamplighter): the Toll Office cuts the oil by a third and the poor streets are to
 //                go dark. Kit Bawden would take the oil back off Harrowgate by ladder; Sam Penna says the licence
 //                goes if they\'re caught. Take three casks from the bonded store at night, or get Clement Fry to show
@@ -94,7 +97,17 @@ const hester: DialogueTree = {
     b1: { text: 'Six. And the glass closed on all of them, which is more than Davy ever managed.', next: 'b2' },
     b2: { text: 'Sit down a minute. Every carrier gets the rules read to them once, and then they\'re a carrier.', next: 'b3' },
     b3: { speaker: 'narrator', text: 'She doesn\'t read them. She knows them, the way you know a prayer.', next: 'b4' },
-    b4: { text: 'Every lamp lit by the second bell. Every lamp out at first light. The oil is the Charter\'s. The keys are the Company\'s. And a lamplighter sees a great deal from a ladder, and says nothing about any of it.', next: 'b5' },
+    b4: { text: 'Every lamp lit by the second bell. Every lamp out at first light. The oil is the Charter\'s. The keys are the Company\'s. And a lamplighter sees a great deal from a ladder, and says nothing about any of it.', next: 'b4b' },
+    b4b: {
+      text: 'So. First night up a ladder. Did you see anything?',
+      options: [
+        { text: 'Two Works men rolling Light Fund barrels out of the bonded store onto a cart.', cond: (g) => has(g, 'lampSeen'), moral: { id: 'lampSaw:told', tr: { honesty: 1 }, npc: { hester_vosper: -5 } }, effect: (g) => g.setFlag('lampSaw', 'told'), next: 'b4T' },
+        { text: 'Nothing. A lamplighter says nothing.', moral: { id: 'lampSaw:kept', tr: { loyalty: 1 }, npc: { hester_vosper: 5 } }, effect: (g) => g.setFlag('lampSaw', 'kept'), next: 'b4K' },
+      ],
+    },
+    b4T: { text: 'On your first night. You heard the rule a breath ago. I should send you home. I won\'t, because I\'d like to know how many barrels.', next: 'b4T2' },
+    b4T2: { speaker: 'narrator', text: 'You tell her: four. She writes it on the back of her hand in lamp-black, the way other people tie a string round a finger.', next: 'b5' },
+    b4K: { text: (g) => (has(g, 'lampSeen') ? 'Good. You\'ve a face like someone who saw something, and a mouth that didn\'t say it. That\'s the job.' : 'Good. Most nights there\'s nothing. The nights there is, that\'s the answer.'), next: 'b5' },
     b5: {
       text: 'You\'ll have read the board by the fountain, and seen what\'s written under it in chalk.',
       options: [
@@ -109,7 +122,7 @@ const hester: DialogueTree = {
       effect: (g) => { g.setStage(BELL, 'done'); rank(g, 0); g.addMarks(25); g.give('lamp_pole', 1); },
     },
     // II. Short Measure
-    m1: { text: 'Good. You\'re here. Read that.', next: 'm2' },
+    m1: { text: (g) => (g.flag('lampSaw') === 'told' ? 'Good. You\'re here. Four barrels, you said, your first night. I\'ve still got it on my hand. Read that.' : g.flag('lampSaw') === 'kept' && has(g, 'lampSeen') ? 'Good. You\'re here. You saw something your first night and kept it. Whatever it was, I think it\'s in this. Read that.' : 'Good. You\'re here. Read that.'), next: 'm2' },
     m2: { speaker: 'narrator', text: 'A printed slip from the Toll Office: from the first of the month, the lamplighters\' oil is cut by a third, "in consideration of the Charter\'s present obligations". It is signed J. Pike.', next: 'm3' },
     m3: { text: 'A third. That\'s three streets. And Mr Pike has kindly sent a list of which: Tanners\' Row, the Pent and Cobb Lane.', next: 'm3b' },
     m3b: { text: 'The Guild Ward stays lit. The keep square stays lit. Harrowgate\'s house on East Avenue stays lit, because that\'s where the obligations are.', next: 'm4' },
@@ -247,7 +260,7 @@ const clementNodes: DialogueTree['nodes'] = {
 const quests: Record<string, QuestDef> = {
   [BELL]: {
     id: BELL, name: 'The Second Bell', region: 'crownroad', depth: 'storyline',
-    notes: (g, s) => (s === 'round' ? 'Hester Vosper, the Lamp Warden, has given me a can and a pole and the Shambles round: six lamps round the market yard, lit between dusk and the second bell.' : s === 'done' ? 'I lit the Shambles round, and Hester told me the rules. I\'m a carrier of the Lamplighters.' : ''),
+    notes: (g, s) => (s === 'round' ? 'Hester Vosper, the Lamp Warden, has given me a can and a pole and the Shambles round: six lamps round the market yard, lit between dusk and the second bell.' : s === 'done' ? (g.flag('lampSaw') === 'told' ? 'I lit the Shambles round, and saw Works men roll four Light Fund barrels out of the bonded store. Hester read me the rule about saying nothing, and I told her anyway. I\'m a carrier of the Lamplighters.' : 'I lit the Shambles round, and Hester told me the rules. A lamplighter sees a great deal from a ladder, and says nothing about any of it. I\'m a carrier of the Lamplighters.') : ''),
     objectives: (g, s) => {
       if (s !== 'round') return [];
       if (lit(g) >= ROUND.length) return [{ text: 'Go back to Hester Vosper at the lamp store', marker: 'hester_vosper' }];
@@ -304,6 +317,11 @@ const things: WorldThing[] = [
     use: (g) => {
       if (!dusk(g)) { g.toast(g.compHour() < 17 ? 'Not yet. A lamp lit in daylight is oil the Charter calls stolen. Come back at dusk.' : 'The second bell has gone. Come back tomorrow at dusk.'); return; }
       g.setFlag('lampLit' + i, true);
+      if (i === 0 && !has(g, 'lampSeen')) {
+        g.setFlag('lampSeen', true);
+        g.toast('The wick takes. From the top of the ladder you can see down the yard to Harrowgate\'s bonded store, where the doors are open. Two men in Works aprons are rolling barrels out onto a cart, four of them, each with the Light Fund\'s mark burnt on the head.');
+        return;
+      }
       g.toast(lit(g) >= ROUND.length ? 'The last lamp catches. The whole yard is lit.' : ['The wick takes, and the glass closes on it.', 'A little smoke, then a steady flame.', 'You hook the glass shut. It ticks as it warms.'][i % 3]);
     },
   })),

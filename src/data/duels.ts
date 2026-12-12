@@ -12,6 +12,8 @@ export interface Duelist {
   title: string;
   /** Said stepping into the ring; said yielding to you; said when you yield to them. */
   pull: string;
+  /** What they say stepping in instead, when a story has changed them (reads the player's flags). */
+  pullFor?: (flag: (k: string) => unknown) => string | undefined;
   yields: string;
   wins: string;
   /** Marks the first time you beat them (written for the Keys' level; paid at yours). */
@@ -19,7 +21,11 @@ export interface Duelist {
 }
 
 export const DUELISTS: Duelist[] = [
-  { id: 'rowe', type: 'duel_rowe', name: 'Kit Rowe', title: 'deckhand on the Gannet\'s Luck', purse: 120, pull: 'First blood. I\'ve never had first blood off anyone. Today, then.', yields: 'Enough! That\'s blood. Mine. I\'ll buy. I always buy.', wins: 'That\'s blood! Yours! Jago, did you see? Somebody tell my mother.' },
+  { id: 'rowe', type: 'duel_rowe', name: 'Kit Rowe', title: 'deckhand on the Gannet\'s Luck', purse: 120, pull: 'First blood. I\'ve never had first blood off anyone. Today, then.',
+    // Always Buys (saltpennyMore.ts, sbKit): whether Gil Fenner still owns his losses
+    pullFor: (flag) => (flag('sbKit') === 'paid' ? 'No Gil, no ledger. Just me and first blood, for once. I\'m terrified.'
+      : flag('sbKit') === 'jago' ? 'Jago\'s watching the board himself now. If I lose, I lose honest. Today, then.'
+      : flag('sbKit') === 'cut' ? 'Gil says you\'re in for a share now. So do I lose, or don\'t I? Nobody tells me anything.' : undefined), yields: 'Enough! That\'s blood. Mine. I\'ll buy. I always buy.', wins: 'That\'s blood! Yours! Jago, did you see? Somebody tell my mother.' },
   { id: 'skerry', type: 'duel_skerry', name: 'Hannah Skerry', title: 'bosun of the Kittiwake', purse: 180, pull: 'Mara says you\'re handy. Mara says a lot of things about people she\'s paid.', yields: 'All right. All right. You\'re handy. Don\'t tell Mara I said it.', wins: 'Yield, then. No shame in it. Some shame. Buy me a rum.' },
   { id: 'abel', type: 'duel_abel', name: 'Ruth Abel', title: 'gunner, who throws what she can\'t shoot', purse: 250, pull: 'Stay back from me. It\'s more fun for me that way.', yields: 'You got close. Nobody gets close. Fine. The round\'s on me.', wins: 'Told you to stay back. Now you know why.' },
   { id: 'crowe', type: 'duel_crowe', name: 'Mattias Crowe', title: 'captain of the Long Shilling', purse: 330, pull: 'I\'ve settled four disputes in this ring and lost none of the ships over them. Shall we?', yields: 'Well fought. I yield the point and keep the ship. Barkeep!', wins: 'You yield? Good. I hate an argument that goes on.' },
