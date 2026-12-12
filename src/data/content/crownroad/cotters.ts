@@ -51,11 +51,13 @@ const bel: DialogueTree = {
           if (s === 'killed') return 'Pru killed the sow. Hob says it doesn\'t matter, she wasn\'t ours any more. He\'s said it four times.';
         }
         const c = g.flag('davyChoice');
-        const h = tanHob(g) === 'told' ? ' Hob and I had it out about the eight marks. A summer of not saying, said in an afternoon. We\'re square, him and me.' : '';
+        const h = (tanHob(g) === 'told' ? ' Hob and I had it out about the eight marks. A summer of not saying, said in an afternoon. We\'re square, him and me.' : '')
+          + (g.flag('hollinCollar') === 'hob' ? ' He\'s tied Tip\'s old collar to the seat rail. He talks to it on the hill. I\'ve stopped pretending not to hear.' : '');
         if (c === 'cart') return `One cart, two Tannets, and Hob talking the whole road. Garth gloats about the other cart. Let him.${h}`;
         if (c === 'stay') return `A letter every firstday. Twenty marks to go on the slate. He spells "slate" with two Ts.${h}`;
         if (c === 'walk') return `Pryce\'s bill came. Hob framed it. Harrowgate doesn\'t hire Cotter\'s End carts now. We\'ll manage.${h}`;
         if (at(g, TAN1) && at(g, TAN1) !== 'done') return 'Linus, at the Waystation. Company carts stop there every firstday.';
+        if (g.flag('hollinCollar') === 'hob') return 'Hob\'s tied Tip\'s old collar to the seat rail of the cart. He talks to it on the hill. I\'ve stopped pretending not to hear.';
         return 'Cotter\'s End. Four houses, a well, and more carts than people.';
       },
       options: [

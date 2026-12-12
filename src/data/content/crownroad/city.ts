@@ -63,7 +63,9 @@ const linnet: DialogueTree = {
     m1: { text: 'Perrin sent you with a ring. Perrin sends everything with somebody.', options: [{ text: 'Show her the ring.', next: 'm2' }] },
     m2: { speaker: 'narrator', text: 'She turns it to the light and presses a thumbnail into the broken face. It leaves a dent.', next: 'm3' },
     m3: { text: 'That\'s our mark. That isn\'t our ring. Pinholes all through. Poured hot and fast by somebody in a hurry.', next: 'm4' },
-    m4: { text: 'Nobody here has poured a ring. The furnace was cold until the clamp, and the clamp\'s for charcoal.', next: 'm5' },
+    m4: { text: (g) => (g.flag('gisPaid') === 'refused'
+      ? 'Nobody here has poured a ring. The furnace was cold until the clamp. Though my father tried to pay you for the oak out of a purse I don\'t keep the books on. I\'ve been wondering about that purse.'
+      : 'Nobody here has poured a ring. The furnace was cold until the clamp, and the clamp\'s for charcoal.'), next: 'm5' },
     m5: { text: 'Look in the yard if you want. There\'s nothing in it but my clamp and his opinions.', effect: (g) => g.setStage(GIS2, 'yard') },
     mYard: { text: 'Round the back. Mind the clamp. It bites.' },
     mGo: { text: 'You\'ve found something. You\'ve got the face. Go and say it to him first.' },
@@ -143,9 +145,14 @@ const gisborne: DialogueTree = {
       next: 'g4',
     },
     g4: {
-      text: 'Here. For the oak. Don\'t tell her I paid you. She does the books. And if Perrin Gale\'s asking after us again, I\'m out.',
-      effect: (g) => { g.addMarks(12); g.setStage(GIS1, 'done'); },
+      text: 'Here. Twelve marks, for the oak. Don\'t tell her I paid you. She does the books. And if Perrin Gale\'s asking after us again, I\'m out.',
+      options: [
+        { text: 'Thank you.', effect: (g) => { g.addMarks(12); g.setFlag('gisPaid', 'took'); g.setStage(GIS1, 'done'); } },
+        { text: 'Pay her for the oak instead, through her books.', next: 'g5' },
+      ],
     },
+    g5: { text: 'Through the books. There\'s nothing in the books to pay it with. That\'s rather the point.', next: 'g6' },
+    g6: { speaker: 'narrator', text: 'He puts the marks back in his apron, in a pocket on the other side from the one with her order book in it.', effect: (g) => { g.setFlag('gisPaid', 'refused'); g.setStage(GIS1, 'done'); } },
     // The founder's mark
     gm1: { text: 'You\'ve been in the yard.', options: [{ text: 'You\'ve been pouring rings at night, out of scrap.', next: 'gm2' }] },
     gm2: { text: 'Scrap is metal. Metal is metal.', next: 'gm3' },
@@ -156,6 +163,14 @@ const gisborne: DialogueTree = {
         : g.flag('hwChoice') === 'refund'
           ? 'I cast Penhallow\'s light weights. When he paid the carters back, I paid him back for the casting. Every mark. That emptied the purse.'
           : 'There\'s no order book. There hasn\'t been since July. Nobody wants a Gisborne casting after the weights.'),
+      next: 'gm4b',
+    },
+    gm4b: {
+      text: (g) => (g.flag('gisPaid') === 'took'
+        ? 'And the twelve marks I gave you for her oak. Those came off the rings too. Everything has, since July.'
+        : g.flag('gisPaid') === 'refused'
+          ? 'You wouldn\'t take my twelve marks for her oak. Just as well. You\'d have been paid in pinholes.'
+          : 'The rings paid for everything since July. The oak too.'),
       next: 'gm5',
     },
     gm5: { text: 'I\'ve paid her wages out of those rings. She thinks it\'s old debts coming in. Old debts don\'t come in. That\'s why they\'re old.', next: 'gm6' },
@@ -281,11 +296,13 @@ export const CR_CITY: RegionContent = {
   quests: {
     [GIS1]: {
       id: GIS1, name: 'Cold Furnace', region: 'crownroad', depth: 'storyline', next: [GIS2, 'perrin'],
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'linnet') return 'L. Gisborne wants oak, any quantity, on Tanners\' Row. The yard with the cold chimney.';
         if (s === 'logs') return 'The Gisborne foundry has been cold since Lammas: Harrowgate buys every burn of charcoal on the road. Linnet Gisborne will burn her own. She needs six oak logs.';
         if (s === 'gisborne') return 'Linnet\'s charcoal clamp is lit. She wants her father told. He won\'t come out for her.';
-        return 'Linnet Gisborne is burning her own charcoal. Her father paid me for the oak and told me not to tell her. Nobody has ordered a casting from them in months.';
+        return g.flag('gisPaid') === 'refused'
+          ? 'Linnet Gisborne is burning her own charcoal. Her father tried to pay me for the oak behind her back, from a purse that isn\'t in her books. I told him to pay her through them. He said there was nothing in the books to pay it with.'
+          : 'Linnet Gisborne is burning her own charcoal. Her father paid me twelve marks for the oak and told me not to tell her. Nobody has ordered a casting from them in months. I don\'t know where the twelve marks came from.';
       },
       objectives: (g, s) => {
         if (s === 'linnet') return [{ text: 'Find L. Gisborne on Tanners\' Row', marker: 'linnet' }];

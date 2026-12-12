@@ -56,7 +56,9 @@ const tansy: DialogueTree = {
   nodes: {
     main: {
       text: (g) => (at(g, CHALK) === 'done'
-        ? 'The gatehouse door is mine now. Corporal Strake marks it every morning. In red.'
+        ? (g.flag('chalkChoice') === 'left' ? 'The gatehouse door is mine now. Corporal Strake marks it every morning, in red. And my SCALES is still up under the board. It\'s been rained on twice. Somebody keeps writing it back. Not me. Well. Once me.'
+          : g.flag('chalkChoice') === 'rubbed' ? 'The gatehouse door is mine now. Corporal Strake washed my SCALES off the board. She said the board is for true things the Charter says. I said what about true things the Charter doesn\'t say. She said "the door".'
+          : 'The gatehouse door is mine now. Corporal Strake marks it every morning. In red.')
         : 'I\'m practising. L-O-A-D. Load.'),
     },
     t1: { text: 'I didn\'t write on the board. I wrote under the board. That\'s different.', next: 't2' },
@@ -145,6 +147,7 @@ export const CR_GATE: RegionContent = {
   id: 'crownroad-gate',
   dialogue: { ferris, tansy, rosie, jem, rosieHome, rosieGull, jemGull },
   items: [
+    { id: 'tip_collar', name: 'Tip\'s collar', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#6a4a2a', b: '#c8a050' }, desc: 'Plain leather, chewed through, with a brass tag stamped TIP. Scratched on the back with a nail: H. TANNET, COTTER\'S END.' },
     { id: 'osric_letter', name: 'Osric\'s letter', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'For R. Penhallow, sealed with the Weighhouse seal. Written weeks ago, by the look of the folds.' },
   ],
   readables: {
@@ -158,6 +161,11 @@ export const CR_GATE: RegionContent = {
       body: 'On the well kerb, in careful capitals: TOLL IS ON THE BORD.\n\nUnder it, the same words with BOARD spelled right. The first try has been rubbed half out with a thumb.',
       effect: (g) => g.setFlag('crChalkWell'),
     },
+    hollinDen: {
+      title: 'The wolves\' lie-up',
+      body: 'A scrape under the gorse, out of the wind, floored with old bracken. Deer bones, a hare, and the leg of a goose somebody will be missing.\n\nAnd a dog collar: plain leather, chewed through, with a brass tag stamped TIP. On the back, scratched with a nail: H. TANNET, COTTER\'S END.',
+      effect: (g) => { if (at(g, WOLVES) === 'den') { g.give('tip_collar'); g.setStage(WOLVES, 'strake'); } },
+    },
     chalkSteps: {
       title: 'Chalk on the keep steps',
       body: 'On the bottom step of the keep, low down, where a child would sit: NAME AND LODE. NAME AND LOAD. NAME AND LOAD.',
@@ -167,6 +175,7 @@ export const CR_GATE: RegionContent = {
   things: [
     { id: 'gateBook', x: 828.5, z: 364.2, label: 'Read the gate book', radius: 2.2, read: 'gateBook', when: (g) => at(g, PAGE) === 'look' },
     { id: 'chalkWell', x: 806.5, z: 336.8, label: 'Look at the chalk', radius: 2.2, read: 'chalkWell', when: (g) => at(g, CHALK) === 'look' && !g.flag('crChalkWell') },
+    { id: 'hollinDen', x: 609.5, z: 266.5, label: 'Search the wolves\' lie-up', radius: 2.6, look: 'bones', read: 'hollinDen', when: (g) => at(g, WOLVES) === 'den' },
     { id: 'chalkSteps', x: 822.5, z: 311.8, label: 'Look at the chalk', radius: 2.2, read: 'chalkSteps', when: (g) => at(g, CHALK) === 'look' && !g.flag('crChalkSteps') },
   ],
   spawns: [
@@ -200,11 +209,15 @@ export const CR_GATE: RegionContent = {
     },
     [CHALK]: {
       id: CHALK, name: 'The Chalk Hand', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => {
+      notes: (g, s) => {
         if (s === 'look') return 'Somebody chalked SCALES READ HEAVY under the toll board. Now there\'s chalk on the market well and the keep steps too, spelled wrong. Strake wants the hand.';
         if (s === 'tansy') return 'Both bits of chalk are a child\'s, practising. The market well is where the children sit.';
         if (s === 'strake') return 'It\'s Tansy Wade, Ferris\'s daughter, practising her letters on what the carters say. She wants to read the gate book to her father.';
-        return 'Strake gave Tansy the back of the gatehouse door to chalk on, and marks her spelling in red.';
+        return g.flag('chalkChoice') === 'left'
+          ? 'Strake gave Tansy the back of the gatehouse door to chalk on, and marks her spelling in red. SCALES READ HEAVY stays under the toll board until it rains.'
+          : g.flag('chalkChoice') === 'rubbed'
+            ? 'Strake gave Tansy the back of the gatehouse door to chalk on, and marks her spelling in red. She washed SCALES READ HEAVY off the board herself.'
+            : 'Strake gave Tansy the back of the gatehouse door to chalk on, and marks her spelling in red.';
       },
       objectives: (g, s) => {
         if (s === 'look') return [
@@ -217,18 +230,27 @@ export const CR_GATE: RegionContent = {
       },
       advance: (g, s) => (s === 'look' && g.flag('crChalkWell') && g.flag('crChalkSteps') ? 'tansy' : null),
       marks: (_g, s): Marks => (s === 'tansy' ? { tansy: '?' } : s === 'strake' ? { strake: '?' } : {}),
-      walk: { cast: ['strake'] },
+      walk: { cast: ['strake', 'tansy'] },
     },
     [WOLVES]: {
       id: WOLVES, name: 'The Hollin Ford Road', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => (s === 'kill'
-        ? 'Wolves are taking carters\' dogs on the Hollin Ford road, west of Ansbury. Strake pays two marks a head at the gate.'
-        : s === 'strake' ? 'Four wolves dead on the Hollin Ford road. Strake pays at the gate.' : 'Strake paid two marks a head out of the gate box.'),
+      notes: (g, s) => {
+        if (s === 'kill') return 'Wolves are taking carters\' dogs on the Hollin Ford road, west of Ansbury. Strake pays two marks a head at the gate.';
+        if (s === 'den') return 'Four wolves dead on the Hollin Ford road. Their lie-up is in the gorse by the road.';
+        if (s === 'strake') return g.has('tip_collar') ? 'In the wolves\' lie-up: a chewed dog collar, its tag stamped TIP, and on the back, H. TANNET, COTTER\'S END. Strake pays at the gate.' : 'Four wolves dead on the Hollin Ford road. Strake pays at the gate.';
+        if (s === 'hob') return 'Strake says Hob Tannet lost his dog in August and doesn\'t talk about it. I\'m taking him Tip\'s collar anyway.';
+        return g.flag('hollinCollar') === 'hob'
+          ? 'I took Tip\'s collar to Hob Tannet. He drove on the night the wolves took her, because Pryce fines three marks for a late load. He tied the collar to his seat rail.'
+          : 'I left Tip\'s collar with Strake, in the gate box. If Hob ever asks, it\'s there. Strake says he won\'t ask.';
+      },
       objectives: (g, s) => (s === 'kill'
         ? [{ text: `Kill wolves on the Hollin Ford road (${Math.min(4, kills(g, 'hollinRoad'))}/4)` }]
-        : s === 'strake' ? [{ text: 'Tell Corporal Strake', marker: 'strake' }] : []),
-      advance: (g, s) => (s === 'kill' && kills(g, 'hollinRoad') >= 4 ? 'strake' : null),
-      marks: (_g, s): Marks => (s === 'strake' ? { strake: '?' } : {}),
+        : s === 'den' ? [{ text: 'Search the wolves\' lie-up by the road', marker: 'hollinDen' }]
+        : s === 'strake' ? [{ text: 'Tell Corporal Strake', marker: 'strake' }]
+        : s === 'hob' ? [{ text: 'Take Tip\'s collar to Hob Tannet', marker: 'hob' }] : []),
+      advance: (g, s) => (s === 'kill' && kills(g, 'hollinRoad') >= 4 ? 'den' : null),
+      marks: (_g, s): Marks => (s === 'strake' ? { strake: '?' } : s === 'hob' ? { hob: '?' } : {}),
+      walk: { kill: { kill: [['roadwolf', 4]] }, cast: ['strake', 'hob'] },
     },
     [ELOPE]: {
       id: ELOPE, name: 'The Morning Post', region: 'crownroad', depth: 'quest',
@@ -309,19 +331,52 @@ export const CR_GATE: RegionContent = {
       },
       crCh3: { text: 'Ferris Wade\'s girl.', next: 'crCh4' },
       crCh4: { speaker: 'narrator', text: 'Something happens at the corner of her mouth, and is put away again.', next: 'crCh5' },
-      crCh5: {
-        text: 'Tell her the back of the gatehouse door is hers. I\'ll mark her spelling. Not the board.',
-        effect: (g) => { g.addMarks(6); g.setStage(CHALK, 'done'); },
+      crCh5: { text: 'Tell her the back of the gatehouse door is hers. I\'ll mark her spelling.', next: 'crCh5b' },
+      crCh5b: { text: 'Which leaves the board. SCALES READ HEAVY, under the Charter\'s tolls, in a child\'s hand.', next: 'crCh6' },
+      crCh6: {
+        text: (g) => `${g.flag('hwChoice') ? 'The Weighhouse has owned up since, so it\'s true. That doesn\'t make it the gate\'s to say.' : 'Penhallow\'s clerk has been down twice to ask me to wash it off.'} What would you do?`,
+        options: [
+          { text: 'Leave it up. She heard it in the queue, and the queue was right.', effect: (g) => { g.setFlag('chalkChoice', 'left'); g.addMarks(6); g.setStage(CHALK, 'done'); }, next: 'crChL' },
+          { text: 'Wash it off. The board is the Charter\'s word, not the queue\'s.', effect: (g) => { g.setFlag('chalkChoice', 'rubbed'); g.addMarks(6); g.setStage(CHALK, 'done'); }, next: 'crChR' },
+        ],
       },
+      crChL: { text: 'Then it stays till it rains. The Weighhouse can send its clerk with a bucket, and he can explain the bucket to the queue.' },
+      crChR: { speaker: 'narrator', text: 'She washes it off herself, carefully, with her own sleeve, and stands back to look at the clean board as if it had said something rude.' },
       // Wolves
       crW1: { text: 'Four. Two marks a head, out of the gate box.', next: 'crW2' },
       crW2: {
         text: 'They\'ve been taking carters\' dogs off the tailboards. Hob lost his in August. He doesn\'t talk about it, so don\'t.',
-        effect: (g) => { g.addMarks(8); g.setStage(WOLVES, 'done'); },
+        effect: (g) => { if (!g.flag('crWolfPaid')) { g.addMarks(8); g.setFlag('crWolfPaid', 1); } },
+        options: [
+          { text: 'I found this in their lie-up. Tip. H. Tannet.', cond: (g) => g.has('tip_collar'), next: 'crW3' },
+          { text: 'I won\'t.', cond: (g) => !g.has('tip_collar'), effect: (g) => g.setStage(WOLVES, 'done') },
+        ],
       },
+      crW3: { speaker: 'narrator', text: 'She looks at the collar and doesn\'t take it.', next: 'crW4' },
+      crW4: { text: 'That\'s his. He had that dog nine years. He doesn\'t talk about it because there\'s something about it he doesn\'t want said.', next: 'crW4b' },
+      crW4b: {
+        text: 'Give it him if you like. Or leave it with me, in the gate box, and if he ever asks, it\'s there.',
+        options: [
+          { text: 'I\'ll take it to him.', effect: (g) => g.setStage(WOLVES, 'hob') },
+          { text: 'Keep it in the gate box.', effect: (g) => { g.take('tip_collar'); g.setFlag('hollinCollar', 'left'); g.setStage(WOLVES, 'done'); }, next: 'crW5' },
+        ],
+      },
+      crW5: { text: 'Gate box, then. He won\'t ask. But it\'ll be there.' },
     });
     addOption(D, 'strake', 'main', { text: 'You look like somebody moved your pen.', next: 'crPg1', cond: (g) => !at(g, PAGE) });
     addOption(D, 'strake', 'main', { text: 'Who chalked SCALES READ HEAVY under the toll board?', next: 'crCh1', cond: (g) => !at(g, CHALK) });
+
+    // ---- Hob: Tip\'s collar
+    hook(D, 'hob', (g) => (at(g, WOLVES) === 'hob' && g.has('tip_collar') ? 'crTp1' : undefined), {
+      crTp1: { speaker: 'narrator', text: 'He sees the collar in your hand before you\'ve said anything, and stops what he\'s doing.', next: 'crTp2' },
+      crTp2: { text: 'Tip. Where was she?', options: [{ text: 'In the wolves\' lie-up on the Hollin Ford road. The wolves are dead.', next: 'crTp3' }] },
+      crTp3: { text: 'She went off the tailboard after them at dusk, by the beck. I heard her. I didn\'t stop.', next: 'crTp4' },
+      crTp4: { text: 'Harrowgate load. Pryce fines three marks for a late one. I drove on for three marks and listened to her until I couldn\'t. That\'s the bit I don\'t say.', next: 'crTp5' },
+      crTp5: {
+        speaker: 'narrator', text: 'He turns the brass tag over with his thumb. Then he ties the collar to the cart\'s seat rail, where his hand will be.',
+        effect: (g) => { g.take('tip_collar'); g.setFlag('hollinCollar', 'hob'); g.setStage(WOLVES, 'done'); },
+      },
+    });
 
     // ---- Garth Mallow: the night cart
     hook(D, 'garth', (g) => (at(g, PAGE) === 'cotters' ? 'crGp1' : undefined), {

@@ -562,7 +562,7 @@ The same few things come up again and again:
 | ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
 | ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | rewritten 2026-12-10, to regrade | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
 | ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | rewritten 2026-12-10, to regrade | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
-| crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | C | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
+| crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | rewritten 2026-12-10, to regrade | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
 | crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | rewritten 2026-12-10, to regrade | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
 | crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | B | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
 | crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | rewritten 2026-12-10, to regrade | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
@@ -574,8 +574,8 @@ The same few things come up again and again:
 | crHides | Harness Leather | src/data/content/crownroad/cotters.ts:252 | short | rewritten 2026-12-10, to regrade | Three boar hides for Bel. |
 | crSpokes | Spokes | src/data/content/crownroad/cotters.ts:261 | short | rewritten 2026-12-10, to regrade | Four birch for Garth. |
 | crPage | Page One Hundred and Twelve | src/data/content/crownroad/gate.ts:177 | quest | A | Works: you decode "empty cart, second bell" from the marks pressed into page 113 with Strake's key, and Ferris lies about the wind. The cut page hides a mercy (Bee Mallow's croup), and each of the three endings costs someone. |
-| crChalk | The Chalk Hand | src/data/content/crownroad/gate.ts:202 | short | B | Short, kind and solved by looking (the misspelled chalk leads to Tansy Wade), but there is no choice. |
-| crWolves | The Hollin Ford Road | src/data/content/crownroad/gate.ts:223 | short | C | Kill four wolves for the bounty. |
+| crChalk | The Chalk Hand | src/data/content/crownroad/gate.ts:202 | short | rewritten 2026-12-10, to regrade | Short, kind and solved by looking (the misspelled chalk leads to Tansy Wade), but there is no choice. |
+| crWolves | The Hollin Ford Road | src/data/content/crownroad/gate.ts:223 | short | rewritten 2026-12-10, to regrade | Kill four wolves for the bounty. |
 | crElope | The Morning Post | src/data/content/crownroad/gate.ts:234 | quest | A | Works: Osric sends you to bring Rosie home with a sealed letter that tells her to go. The giver's hidden stake is the turn, and `rosieChoice` moves Rosie and Jem in people.ts and ropewalk.ts. |
 | crLamp1 | Unlit | src/data/content/crownroad/road.ts:228 | storyline | rewritten 2026-12-10, to regrade | Light three lamps; the drained Downs lamp and boot prints are only the hook. |
 | crLamp2 | The Toll Tower | src/data/content/crownroad/road.ts:241 | storyline | A | Works: boot prints and a brass-buttoned Charter coat lead to Caleb Hollis, whose pension stopped the same winter as Aud's oil money. `lampChoice` puts him in a cell or on the lamp round. |
