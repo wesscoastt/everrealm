@@ -23,6 +23,9 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // vhBuoy, OFF STATION (Kerra Nance): the bell buoy on the harbour bar has gone. It's up on the Long Sands among the
 // crabs, its shackle open and the pin drawn with a spanner: somebody let it go. Tell Captain Morvah at Awschitz, or
 // keep it in the Guild. vhBuoy = 'morvah' | 'guild'. (The Silent Waters will remember which.)
+// Rewritten 2026-12-11: by the float lies a dockhand's spanner burned B.N. Kerra knows it: she burned the letters
+// herself. Her son Bryok drew the pin for five marks of new silver from a stranger who asked which nights the
+// Vigilant was off station. 'sands' -> 'kerra' -> 'bryok' -> 'kerra2' -> done; the choice is now about her son.
 //
 // A turn on the quay (Bryok Nance, who keeps the Guild's tally book, once a day): chalk the four lots of the morning packet's cargo against the bill, for
 // twelve marks. Counts as one of the Factor trade's contracts (data/jobs.ts).
@@ -155,6 +158,8 @@ const clemencyNodes: Record<string, DNode> = {
 const kerra: DialogueTree = {
   start: (g) => {
     if (at(g, BUOY) === 'kerra') return 'kb1';
+    if (at(g, BUOY) === 'bryok') return 'kbWait';
+    if (at(g, BUOY) === 'kerra2') return 'kc1';
     return g.flag('vhMetKerra') ? 'hello' : 'k0';
   },
   nodes: {
@@ -178,20 +183,29 @@ const kerra: DialogueTree = {
       options: [{ text: 'I\'ll fetch it.', effect: (g) => g.setStage(BUOY, 'sands') }, { text: 'Not now.' }],
     },
     kb1: { speaker: 'narrator', text: 'She turns the shackle over in her fingers, then holds it up to her eye and looks through the empty pin hole at the harbour mouth.', next: 'kb2' },
-    kb2: { text: 'Pins don\'t walk. A storm parts the chain, or salt eats the shackle through. This is sound iron, and the pin was drawn with a spanner. Look, the thread\'s bright. Somebody rowed out to the bar in the dark and let my buoy go.', next: 'kb3' },
+    kb2: { text: 'Pins don\'t walk. A storm parts the chain, or salt eats the shackle through. This is sound iron, and the pin was drawn with a spanner. Look, the thread\'s bright.', next: 'kb2b' },
+    kb2b: { text: 'Somebody rowed out to the bar in the dark and let my buoy go.', options: [{ text: 'This was in the sand by the float.', next: 'ks1' }] },
+    ks1: { speaker: 'narrator', text: 'She takes the spanner, and turns it so the burned letters on the handle face her. She doesn\'t say anything for a while.', next: 'ks2' },
+    ks2: { text: 'B. N. I burned those in myself, with a nail in the stove, so the other lads wouldn\'t walk off with it. He was twelve.', next: 'ks3' },
+    ks3: { text: 'I\'m not going to ask him. I\'ll shout, and he\'ll say what stops me shouting. You ask him. Then come and tell me what he said.', effect: (g) => { g.take('vh_spanner', 1); g.setStage(BUOY, 'bryok'); } },
+    kbWait: { text: 'He\'s at the far end of the pier, tying knots badly. Go on.' },
+    kc1: { text: 'Well? Don\'t make it kind. Say it the way he said it.', options: [{ text: 'A stranger paid him five marks to let the buoy go. He asked which nights the Vigilant was off station.', next: 'kc2' }] },
+    kc2: { text: 'And Bryok told him. Because a man in a good coat asked him nicely.', next: 'kb3' },
     kb3: {
-      text: 'I\'ll have the spare out on the bar before the packet\'s in. But I want to know who wants a harbour mouth with no bell in it. Who would you tell, if it were yours?',
+      text: 'I\'ll have the spare out on the bar before the packet\'s in. But somebody wanted a harbour mouth with no bell in it, and my son sold it him. Who would you tell, if it were yours?',
       options: [
         { text: 'Captain Morvah at Awschitz. Her cutter watches the water.', moral: { id: 'vhBuoy:morvah', tr: { honesty: 1 }, rep: { verandah: 2 }, npc: { vh_kerra: 5 } }, effect: (g) => { g.take('vh_shackle', 1); g.setFlag(BUOY, 'morvah'); g.addMarks(55); g.setStage(BUOY, 'done'); }, next: 'kbM' },
         { text: 'Keep it in the Guild. Pilots watch the bar better than soldiers do.', moral: { id: 'vhBuoy:guild', rep: { verandah: 1 }, npc: { vh_kerra: 10 } }, effect: (g) => { g.take('vh_shackle', 1); g.setFlag(BUOY, 'guild'); g.addMarks(55); g.setStage(BUOY, 'done'); }, next: 'kbG' },
       ],
     },
-    kbM: { text: 'Morvah. She\'ll say it was the Black Gulls, because she says everything is. Maybe she\'s right. I\'ll send Bryok round to Awschitz in Wenna\'s boat. Here, for your trouble.' },
-    kbG: { text: 'That\'s what I\'d have said. I\'ll put a boy out on the bar every night with a lantern and a whistle, and whoever comes to draw the next pin will have company. Here, for your trouble.' },
+    kbM: { text: 'Morvah. Then he goes to Awschitz himself, in Wenna\'s boat, with the five marks in his hand, and tells her every word that man said.', next: 'kbM2' },
+    kbM2: { text: 'She\'ll write his name in her book. Better there than in somebody else\'s. Here, for your trouble.' },
+    kbG: { text: 'The Guild, then. He\'ll sit out on the bar every night this winter with a lantern and a whistle, and whoever comes for the next pin will find him there.', next: 'kbG2' },
+    kbG2: { text: 'He can watch for the man in the good coat. He knows his face. Here, for your trouble.' },
     kAfter: {
       text: (g) => (g.flag(BUOY) === 'morvah'
-        ? 'Morvah sent the Vigilant\'s boat out to the bar three nights running. Nobody came. Whoever it was knows the cutter\'s hours better than I\'d like.'
-        : 'My boys sit out on the bar of a night with a lantern. Nobody\'s come. They will. You don\'t draw one pin and stop.'),
+        ? 'Morvah kept the five marks and wrote Bryok\'s name in her book. She sent the Vigilant\'s boat out to the bar three nights running. Nobody came. Whoever it was knows the cutter\'s hours better than I\'d like.'
+        : 'Bryok sits out on the bar of a night with a lantern. Nobody\'s come. They will. You don\'t draw one pin and stop.'),
       next: 'hello',
     },
   },
@@ -200,12 +214,19 @@ const kerra: DialogueTree = {
 // ================================================================ Bryok Nance, the Guild's tally
 
 const bryok: DialogueTree = {
-  start: (g) => (g.flag('vhMetBryok') ? 'hello' : 'y0'),
+  start: (g) => (at(g, BUOY) === 'bryok' ? 'yb1' : g.flag('vhMetBryok') ? 'hello' : 'y0'),
   nodes: {
+    yb1: { text: 'She sent you. She\'d not ask me herself. She\'d shout.', next: 'yb2' },
+    yb2: { text: 'A man in a good coat, Callis voice. Five marks of new silver. Said the bar buoy wanted lifting for scraping, one night, and the Guild needn\'t fuss.', next: 'yb3' },
+    yb3: { text: 'He asked which nights the Vigilant was off station. I told him. I thought he was Customs, checking up on them.', next: 'yb4' },
+    yb4: { text: 'I\'ve still got the five marks. I can\'t spend them. Tell her I\'m sorry. Tell her before I have to.', effect: (g) => { g.setFlag('vhMetBryok', 1); g.setStage(BUOY, 'kerra2'); } },
     y0: { speaker: 'narrator', text: 'A big young man with a sandy beard and his mother\'s jaw, retying a mooring line for the third time, the Guild\'s tally book stuffed in his coat.', next: 'y1' },
     y1: { text: 'Bryok Nance. Dockhand. And I keep the Guild\'s tally, because I\'m the only one on the quay who can add up and carry a crate at the same time.', effect: (g) => g.setFlag('vhMetBryok', 1), next: 'hello' },
     hello: {
-      text: (g) => (quay(g) && !quayDone(g) ? `The tally. ${chalked(g)} of four lots chalked.` : 'Mind the rope.'),
+      text: (g) => (quay(g) && !quayDone(g) ? `The tally. ${chalked(g)} of four lots chalked.`
+        : g.flag(BUOY) === 'morvah' ? 'Morvah\'s got my name in her book. Mother hasn\'t said a word to me in a week. I\'d rather she shouted. Mind the rope.'
+        : g.flag(BUOY) === 'guild' ? 'Out on the bar every night with a lantern. It\'s cold, and it\'s fair. Mind the rope.'
+        : 'Mind the rope.'),
       options: [
         { text: 'Any work on the quay?', cond: (g) => !quay(g), next: 'kq1' },
         { text: 'The tally\'s done.', cond: (g) => !!quay(g) && !quayDone(g) && chalked(g) >= LOTS.length, next: 'kq3' },
@@ -273,14 +294,18 @@ const quests: Record<string, QuestDef> = {
     id: BUOY, name: 'Off Station', region: 'verandah', depth: 'quest',
     notes: (g, s) => {
       if (s === 'sands') return 'The bell buoy on Verandah\'s harbour bar is gone. Kerra Nance, the pilot, wants the shackle off it. The fishers say it came ashore on the Long Sands.';
-      if (s === 'kerra') return 'The buoy\'s shackle was open, its pin drawn. Bring it to Kerra on the pier.';
-      return g.flag(BUOY) === 'morvah' ? 'Somebody let the bar buoy go. Captain Morvah at Awschitz has been told.' : 'Somebody let the bar buoy go. The Guild of the Quay is watching the bar.';
+      if (s === 'kerra') return 'The buoy\'s shackle was open, its pin drawn. By the float was a dockhand\'s spanner, its handle burned B.N. Bring both to Kerra on the pier.';
+      if (s === 'bryok') return 'The spanner is Bryok Nance\'s, Kerra\'s son. She burned his letters into the handle when he was twelve. She wants me to ask him, because she\'d only shout.';
+      if (s === 'kerra2') return 'Bryok drew the pin for five marks of new silver from a stranger in a good coat with a Callis voice, who asked which nights the Vigilant was off station. Kerra is waiting.';
+      return g.flag(BUOY) === 'morvah' ? 'Bryok Nance drew the bar buoy\'s pin for a stranger\'s five marks. He took the marks to Captain Morvah at Awschitz himself, and she wrote his name in her book.' : 'Bryok Nance drew the bar buoy\'s pin for a stranger\'s five marks. Kerra kept it in the Guild: he watches the bar every night this winter, for the man in the good coat.';
     },
     objectives: (g, s) => (s === 'sands' ? [{ text: `Clear the crabs off the buoy (${Math.min(CRABS.length, killed(g, 'vhCrabs'))}/${CRABS.length})`, done: killed(g, 'vhCrabs') >= CRABS.length }, { text: 'Take the shackle off the buoy', marker: 'vhBuoyThing', done: !!g.flag('vhShackle') }]
-      : s === 'kerra' ? [{ text: 'Bring the shackle to Kerra Nance', marker: 'vh_kerra' }] : []),
+      : s === 'kerra' ? [{ text: 'Bring the shackle to Kerra Nance', marker: 'vh_kerra' }]
+      : s === 'bryok' ? [{ text: 'Ask Bryok Nance about the spanner', marker: 'ver_dock_bryok' }]
+      : s === 'kerra2' ? [{ text: 'Tell Kerra Nance what Bryok said', marker: 'vh_kerra' }] : []),
     advance: (g, s) => (s === 'sands' && g.flag('vhShackle') ? 'kerra' : null),
-    marks: (_g, s): Marks => (!s ? { vh_kerra: '!' } : s === 'kerra' ? { vh_kerra: '?' } : {}),
-    walk: { cast: ['vh_kerra'], kill: { sands: [['crab', 3]] } },
+    marks: (_g, s): Marks => (!s ? { vh_kerra: '!' } : s === 'kerra' || s === 'kerra2' ? { vh_kerra: '?' } : s === 'bryok' ? { ver_dock_bryok: '?' } : {}),
+    walk: { cast: ['vh_kerra', 'ver_dock_bryok'], kill: { sands: [['crab', 3]] } },
   },
 };
 
@@ -305,8 +330,8 @@ const things: WorldThing[] = [
     when: (g) => at(g, BUOY) === 'sands' && !g.flag('vhShackle'),
     use: (g) => {
       if (killed(g, 'vhCrabs') < CRABS.length) { g.toast('The crabs are all over it. Clear them off first.'); return; }
-      g.setFlag('vhShackle', 1); g.give('vh_shackle', 1);
-      g.toast('The buoy lies over in the sand with its bell cage bent, a red and white cask float as tall as you are. The chain is still on it, four links and a shackle, and the shackle is open. Not broken: open. The pin that closes it is gone. You knock the shackle off the last link and take it.');
+      g.setFlag('vhShackle', 1); g.give('vh_shackle', 1); g.give('vh_spanner', 1);
+      g.toast('The buoy lies over in the sand, its bell cage bent. The shackle on the chain is open, not broken: the pin is gone. You knock it off the last link. Half-buried by the float is a dockhand\'s spanner, its handle burned B.N.');
     },
   },
   ...LOTS.map(([x, z], i): WorldThing => ({
@@ -330,6 +355,7 @@ const NPCS: NpcDef[] = [
 
 const ITEMS: ItemDef[] = [
   { id: 'vh_rod', name: 'Gauging rod', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'rod', a: '#c8a060', b: '#3a2a1e' }, desc: 'The Collector\'s brass-shod rod, notched for gallons, for dipping a cask at the bung.' },
+  { id: 'vh_spanner', name: 'A dockhand\'s spanner', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bar', a: '#6a6a70', b: '#5a3a20' }, desc: 'Iron, with a wooden handle. B.N. is burned into the wood, in a careful grown-up hand.' },
   { id: 'vh_shackle', name: 'Buoy shackle', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'ring', a: '#5a5a5e', b: '#c8a050' }, desc: 'An iron shackle off the harbour bar buoy, open, its pin drawn. The thread is bright.' },
 ];
 

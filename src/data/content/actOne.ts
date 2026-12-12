@@ -240,7 +240,7 @@ const prowse: DialogueTree = {
     },
     p_page2: { speaker: 'narrator', text: 'Prowse folds the coat over his arm, and for a moment looks a great deal older. "You always did have to be right in public, Hale."' },
     p_her: {
-      as: 'wenna', text: (g) => (R(g, 'wenna') >= 10 ? 'Then I\'m not coming back, Elis. I\'m bringing your page to the steps. Somebody has to.' : 'Then I\'ll take it. God help me, I miss the coat. I\'ll stand with you, Elis, and I\'ll watch you.'),
+      as: 'wenna', text: (g) => (R(g, 'wenna') >= 10 ? 'Then I\'m not coming back, Elis. I\'m bringing your page to the steps. Somebody has to.' : 'Then I\'ll take it. Fool that I am, I miss the coat. I\'ll stand with you, Elis, and I\'ll watch you.'),
       effect: (g) => {
         if (R(g, 'wenna') >= 10) { if (!g.has('riders_page')) g.give('riders_page'); g.setFlag('ridersEnd', 'page'); }
         else { g.setFlag('ridersEnd', 'coat'); g.compOutfit('wenna', 'rider'); }

@@ -17,6 +17,10 @@ import type { WorldThing } from '../places_regional';
 // gorGlass, FIGHT NIGHT GLASS (Tressa Jago): the Arena's crowd throws its bottles over the field wall, and the broken
 // glass is in her bean rows. Pick out four lots of it, and take them to Loveday Rowse, the reeve, who sends the Arena a
 // bill by the same road.
+// Rewritten 2026-12-11: in the third row is a soaked betting slip, "Truscott to win, thirty marks", which Loveday
+// reads, and which Drew answers to. Loveday asks whether to bill the Arena (Tressa is paid, the bottles keep coming)
+// or ask it for a man on the wall on fight nights instead (gorGlass = 'bill' | 'wall'). In The Grandson, if you paid
+// the rent, Agnes asks you straight who paid it (gorAgnes = 'truth' | 'drew').
 
 const DREW_Q = 'gorDrew', GLASS = 'gorGlass';
 const DREW = { x: -3370.5, y: 22, z: 2308.5 };
@@ -30,13 +34,15 @@ const agnes: DialogueTree = {
   start: (g) => (at(g, DREW_Q) === 'agnes' ? 'a5' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (at(g, DREW_Q) === 'done' ? (g.flag(DREW_Q) === 'again' ? 'Drew\'s fighting again Saturday. I don\'t watch.' : 'Drew\'s home. He mends the roof now, instead of his face. It\'s an improvement.') : 'Wipe your boots. I\'ve swept that floor twice today.'),
+      text: (g) => (at(g, DREW_Q) === 'done' ? (g.flag(DREW_Q) === 'again' ? 'Drew lost again Saturday. The rent man came Monday. Kenver lent me the money. I don\'t watch the fights.'
+        : g.flag('gorAgnes') === 'truth' ? 'A mark a week, he pays you back. I stand over him. He hates it, and he does it.'
+        : 'Drew\'s home. He mends the roof now, instead of his face. It\'s an improvement.') : 'Wipe your boots. I\'ve swept that floor twice today.'),
       options: [
         { text: 'You look worried, Agnes.', cond: (g) => !at(g, DREW_Q), next: 'a1' },
         { text: 'Good day.' },
       ],
     },
-    a1: { text: 'My grandson Drew. He fights in the Arena, God help him, and he hasn\'t been home since Saturday\'s fight night. He always comes home. Even when he loses, he comes home, and I put the beef on his eye, and I don\'t say anything.', next: 'a2' },
+    a1: { text: 'My grandson Drew. He fights in the Arena, more fool him, and he hasn\'t been home since Saturday\'s fight night. He always comes home. Even when he loses, he comes home, and I put the beef on his eye, and I don\'t say anything.', next: 'a2' },
     a2: {
       text: 'Kenver mends his sword. Kenver would know if he\'s hurt. Would you ask him? I can\'t go round the village asking where my grandson is. They\'ll think I\'ve lost him.',
       options: [{ text: 'I\'ll ask Kenver.', effect: (g) => g.setStage(DREW_Q, 'kenver') }, { text: 'Not now.' }],
@@ -44,9 +50,27 @@ const agnes: DialogueTree = {
     a5: {
       text: (g) => (g.flag(DREW_Q) === 'told'
         ? 'He told me. All of it. Thirty marks. My quarter rent, on his own fists. I said what I had to say, and he cried, and then I put the beef on his eye. Thank you for bringing him.'
-        : 'Drew sent word he\'s well, and the rent\'s paid, and he\'ll be home tonight. I don\'t know how he paid it. I won\'t ask. Thank you for finding him.'),
-      options: [{ text: 'Good day, Agnes.', effect: (g) => { g.addMarks(60); g.setStage(DREW_Q, 'done'); } }],
+        : g.flag(DREW_Q) === 'again'
+          ? 'Drew sent word he\'s well, and he\'s fighting again Saturday. He says the rent will be paid Saturday night. He says it the way his grandfather used to say it.'
+          : 'Drew sent word he\'s well, and the rent\'s paid, and he\'ll be home tonight. He\'s never had thirty marks in his life.'),
+      options: [
+        { text: 'Good day, Agnes.', cond: (g) => g.flag(DREW_Q) !== 'paid', effect: (g) => { g.addMarks(60); g.setStage(DREW_Q, 'done'); } },
+        { text: 'He\'s well. That\'s what matters.', cond: (g) => g.flag(DREW_Q) === 'paid', next: 'a6' },
+      ],
     },
+    a6: {
+      text: 'Don\'t. I\'m seventy-three and I can count. Thirty marks from a boy with a split lip. Who paid my rent?',
+      options: [
+        { text: 'I did. He bet it on himself on Saturday, and lost.', next: 'a7T',
+          moral: { id: 'gorDrew:agnesTruth', tr: { honesty: 2 }, npc: { gor_agnes: 5, gor_drew: -5 } } },
+        { text: 'Drew did. He\'s striking for Kenver now.', next: 'a7D',
+          moral: { id: 'gorDrew:agnesDrew', tr: { compassion: 1, deception: 1 }, npc: { gor_drew: 10 }, note: 'Told Agnes Truscott her grandson paid her rent, when it was the player who paid it.' } },
+      ],
+    },
+    a7T: { text: 'On himself. Of course on himself. He gets that from me.', next: 'a7T2', effect: (g) => g.setFlag('gorAgnes', 'truth') },
+    a7T2: { text: 'He\'ll pay you back, a mark a week from Kenver\'s wages, and I\'ll stand over him while he does it. Thank you for finding him.', options: [{ text: 'Good day, Agnes.', effect: (g) => { g.addMarks(60); g.setStage(DREW_Q, 'done'); } }] },
+    a7D: { speaker: 'narrator', text: 'She looks at you a long time, the way she must look at the rent man. Then she nods, as if she has decided to believe something on purpose.', next: 'a7D2', effect: (g) => g.setFlag('gorAgnes', 'drew') },
+    a7D2: { text: 'Striking for Kenver. Well. Better his arm than his face. Thank you for finding him.', options: [{ text: 'Good day, Agnes.', effect: (g) => { g.addMarks(60); g.setStage(DREW_Q, 'done'); } }] },
   },
 };
 
@@ -59,7 +83,7 @@ const drew: DialogueTree = {
   nodes: {
     d0: { text: 'Leave me be.' },
     d1: { speaker: 'narrator', text: 'A big young man with a split lip and a closed eye, sitting on a sack behind the smithy barrels with his knees up, turning a wooden practice sword over and over in his hands.', next: 'd2' },
-    d2: { text: 'Gran sent you. Course she did. I can\'t go home. I bet her quarter rent on myself on Saturday. Thirty marks. I was going to win, and pay it twice over, and buy her a chair. A man from Ansbury put me down in the second round.', next: 'd3' },
+    d2: { text: (g) => (g.has('gor_slip') ? 'That\'s my slip. Where did you. Tressa\'s beans. Course it was. I threw it over the wall with the rest. ' : 'Gran sent you. Course she did. ') + 'I can\'t go home. I bet her quarter rent on myself on Saturday. Thirty marks. I was going to win, and buy her a chair. A man from Ansbury put me down in the second round.', next: 'd3' },
     d3: {
       text: 'The rent\'s due Friday. She\'ll lose the house. What am I supposed to do?',
       options: [
@@ -83,7 +107,18 @@ const tressaNodes: Record<string, DNode> = {
 
 const lovedayNodes: Record<string, DNode> = {
   l1: { speaker: 'narrator', text: 'Loveday Rowse tips the glass out of your hat onto the counter of her produce stall, counts it, and starts to write very fast, pressing so hard the pen goes through the paper twice.', next: 'l2' },
-  l2: { text: 'Item: glass, broken, in quantity, removed from Tressa Jago\'s beans by hand. Item: Tressa\'s hands. Item: four nights\' labour. To the Master of the Arena, payable within the week. They\'ll pay it. They always pay it, and do it again. But they\'ll pay it.', options: [{ text: 'Good luck with it.', effect: (g) => { g.addMarks(45); g.setStage(GLASS, 'done'); } }] },
+  l2: { text: 'Item: glass, broken, in quantity, removed from Tressa Jago\'s beans by hand. Item: Tressa\'s hands. Item: four nights\' labour.', next: 'l3' },
+  l3: { speaker: 'narrator', text: 'She stops, and unpicks a sodden scrap of paper from the glass with her nails, and reads it.', next: 'l4' },
+  l4: { text: '"Saturday. Truscott to win. Thirty marks." Agnes\'s Drew. Thirty marks is Agnes\'s rent.', next: 'l5', effect: (g) => g.give('gor_slip', 1) },
+  l5: {
+    text: 'The Arena pays these bills, and the crowd throws its bottles anyway. I can bill them, and Tressa gets her money. Or I can tell them to put a man on the wall on fight nights, and Tressa gets nothing but whole beans. Which?',
+    options: [
+      { text: 'Bill them. Tressa\'s hands are cut now.', next: 'lB', effect: (g) => g.setFlag('gorGlass', 'bill') },
+      { text: 'A man on the wall. Stop the glass.', next: 'lW', effect: (g) => g.setFlag('gorGlass', 'wall') },
+    ],
+  },
+  lB: { text: 'To the Master of the Arena, payable within the week. They\'ll pay it. Keep the slip. Somebody should ask Agnes how she is.', options: [{ text: 'Good luck with it.', effect: (g) => { g.addMarks(45); g.setStage(GLASS, 'done'); } }] },
+  lW: { text: 'A man on the wall, then. They\'ll grumble, and they\'ll do it, because it\'s cheaper than my bills. Keep the slip. Somebody should ask Agnes how she is.', options: [{ text: 'Good luck with it.', effect: (g) => { g.addMarks(45); g.setStage(GLASS, 'done'); } }] },
 };
 
 const quests: Record<string, QuestDef> = {
@@ -94,7 +129,7 @@ const quests: Record<string, QuestDef> = {
       if (s === 'drew') return 'Drew is hiding behind the smithy barrels.';
       if (s === 'agnes') return 'Back to Agnes Truscott.';
       const f = g.flag(DREW_Q);
-      return f === 'paid' ? 'I paid Agnes\'s rent, and Drew went home.' : f === 'told' ? 'Drew went home and told his grandmother.' : 'Drew is betting on himself again.';
+      return f === 'paid' ? (g.flag('gorAgnes') === 'truth' ? 'I paid Agnes\'s rent, and told her so when she asked. Drew pays me back a mark a week, with his grandmother standing over him.' : 'I paid Agnes\'s rent, and told her Drew paid it. She decided to believe me.') : f === 'told' ? 'Drew went home and told his grandmother.' : 'Drew is betting on himself again.';
     },
     objectives: (_g, s) => (s === 'kenver' ? [{ text: 'Ask Kenver Hosken at the smithy', marker: 'gor_kenver' }] : s === 'drew' ? [{ text: 'Talk to Drew behind the barrels', marker: 'gor_drew' }] : s === 'agnes' ? [{ text: 'Go back to Agnes Truscott', marker: 'gor_agnes' }] : []),
     marks: (_g, s): Marks => (!s ? { gor_agnes: '!' } : s === 'kenver' ? { gor_kenver: '?' } : s === 'drew' ? { gor_drew: '?' } : s === 'agnes' ? { gor_agnes: '?' } : {}),
@@ -102,7 +137,9 @@ const quests: Record<string, QuestDef> = {
   },
   [GLASS]: {
     id: GLASS, name: 'Fight Night Glass', region: 'verandah', depth: 'quest',
-    notes: (_g, s) => (s === 'pick' ? 'The Arena\'s crowd throws its bottles over Tressa Jago\'s field wall. Pick the broken glass out of her bean rows.' : s === 'reeve' ? 'Take the glass to Loveday Rowse, the reeve.' : 'Loveday sent the Arena a bill.'),
+    notes: (g, s) => (s === 'pick' ? 'The Arena\'s crowd throws its bottles over Tressa Jago\'s field wall. Pick the broken glass out of her bean rows.' : s === 'reeve' ? 'Take the glass to Loveday Rowse, the reeve.'
+      : g.flag('gorGlass') === 'wall' ? 'Loveday asked the Arena for a man on Tressa\'s wall on fight nights, instead of a bill. In the glass was a betting slip: Truscott to win, thirty marks.'
+      : 'Loveday sent the Arena a bill for Tressa\'s beans and Tressa\'s hands. In the glass was a betting slip: Truscott to win, thirty marks.'),
     objectives: (g, s) => (s === 'pick' ? SHARDS.map((_, i) => ({ text: `Pick out the glass (${['the first row', 'the second row', 'the third row', 'the far row'][i]})`, done: !!g.flag('gorShard' + i), marker: 'gorShard' + i })) : s === 'reeve' ? [{ text: 'Take the glass to Loveday Rowse', marker: 'gor_loveday' }] : []),
     advance: (g, s) => (s === 'pick' && picked(g) >= SHARDS.length ? 'reeve' : null),
     marks: (_g, s): Marks => (!s ? { gor_tressa: '!' } : s === 'reeve' ? { gor_loveday: '?' } : {}),
@@ -126,6 +163,7 @@ const NPCS: NpcDef[] = [
 
 export const GORRAN_MORE: RegionContent = {
   id: 'gorranMore',
+  items: [{ id: 'gor_slip', name: 'A soaked betting slip', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'scroll', a: '#d8d0b8' }, desc: 'Out of the glass in Tressa Jago\'s beans. In blurred ink: "Saturday. Truscott to win. Thirty marks."' }],
   npcs: NPCS,
   dialogue: { gor_agnes: agnes, gor_drew: drew },
   quests,

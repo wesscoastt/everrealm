@@ -28,7 +28,7 @@ const lorneNodes: Record<string, DNode> = {
   rn2: { text: 'My father\'s nail\'s in that tree. Low down, nearly black. If I find a hole where it was, I\'ll not be answerable. Have a look, would you? I can\'t leave the beer.', options: [{ text: 'I\'ll look at the oak.', effect: (g) => g.setStage(NAILS, 'oak') }, { text: 'Not now.' }] },
   rb1: { text: 'Hessie Fenn. Her three boys went to Callis for the Works two summers back, and drove their nails the morning they left, all three in a row. She stood and watched them do it. They stopped writing at midwinter.', next: 'rb2' },
   rb2: {
-    text: 'And she\'s been creeping out with her late husband\'s pincers. God help her. What do I do? The oak\'s everybody\'s.',
+    text: 'And she\'s been creeping out with her late husband\'s pincers. Poor woman. What do I do? The oak\'s everybody\'s.',
     options: [
       { text: 'Let her keep them. The oak can spare three nails.', moral: { id: 'rwNails:kept', tr: { compassion: 2 }, npc: { tam_rush: -5, rw_hessie: 15 } }, effect: (g) => { g.setFlag(NAILS, 'kept'); g.addMarks(60); g.setStage(NAILS, 'done'); }, next: 'rbK' },
       { text: 'Put them back. If one nail can come out, any of them can, and then the oak means nothing.', moral: { id: 'rwNails:back', tr: { loyalty: 2, honesty: 1 }, npc: { tam_rush: 15, rw_hessie: -15 } }, effect: (g) => { g.setFlag(NAILS, 'back'); g.addMarks(60); g.setStage(NAILS, 'done'); }, next: 'rbB' },

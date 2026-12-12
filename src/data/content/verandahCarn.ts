@@ -41,7 +41,7 @@ const sampson: DialogueTree = {
   },
   nodes: {
     s0: { speaker: 'narrator', text: 'An old man in a leather apron scorched to the colour of toast, sitting on an upturned bucket by the balcony door with a pipe he hasn\'t lit, looking at the sky the way other men look at a fire.', next: 's1' },
-    s1: { text: 'Sampson Keast. I keep the beacon. Forty-one years. Never lit it for a raid, thank God, and never failed to light it for a test, which is the part nobody thanks you for.', effect: (g) => g.setFlag('vhMetSampson', 1), next: 'hello' },
+    s1: { text: 'Sampson Keast. I keep the beacon. Forty-one years. Never lit it for a raid, more luck to us, and never failed to light it for a test, which is the part nobody thanks you for.', effect: (g) => g.setFlag('vhMetSampson', 1), next: 'hello' },
     hello: {
       text: (g) => (at(g, BEACON) === 'fetch' ? `Dry wood from Digory at the lumberyard, and a pot of pitch from Gwen downstairs. ${fetched(g)} of two.` : 'Wind\'s from the west. Good burning weather.'),
       options: [

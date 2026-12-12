@@ -277,6 +277,8 @@ const QUESTS: Record<string, QuestDef> = {
 };
 
 const things: WorldThing[] = [
+  { id: 'coDuesBook', x: 1791.5, z: 565.2, label: 'Read the warehouse book', radius: 2.4, when: (g) => sw2(g) === 'count' && !g.flag('duesBook'),
+    use: (g) => { g.setFlag('duesBook', true); g.toast('The Company\'s warehouse book, Monday: forty-one bales, wool and Ansbury cloth, "coastwise from Callis, dues paid at Callis". No Callis boat came in on Monday. The hand is Avis Spurr\'s.'); } },
   { id: 'coScale', x: 964.5, z: 286.7, label: 'Look at the Company\'s scale', radius: 2.2, when: (g) => sw1(g) === 'scale',
     use: (g) => { g.setStage(SW1, 'found'); g.toast('The weights are stamped with the Weighhouse mark. The pound is a shade heavy in the hand: its base has been drilled and filled with lead, and the stamp filed back over the plug.'); } },
 ];
@@ -323,6 +325,10 @@ hook(dialogue, 'co_constance', (g) => (sw1(g) === 'factor' ? 'sw_c1' : undefined
 // the Counting House's own, from the Governor's office. The Company carries its goods in the Charter's
 // galleon and pays the Charter nothing for the harbour. Bill her, leave her be, or give the letter to
 // the Merchants' Hall. Flag "coDues": 'billed' | 'left' | 'hall'.
+// Rewritten 2026-12-11: Varcoe doesn't hand you the answer; you count it. The crane porters chalk forty-one bales
+// off the lighters on the Monday night, and the Company's own warehouse book on Osmund's desk has them in as
+// "coastwise from Callis, dues paid at Callis". 'varcoe' -> 'count' -> 'teague' -> 'choose'. Varcoe asks for a copy
+// of any paper you find (duesVarcoe), and only then is giving it to the Hall a choice.
 
 const SW2 = 'coDues';
 const sw2 = (g: GameApi) => g.stage(SW2);
@@ -338,24 +344,41 @@ QUESTS[SW2] = {
   id: SW2, name: 'Dues', region: 'saltwind', depth: 'storyline',
   notes: (g, s) => {
     if (s === 'varcoe') return 'Osmund Dray says the Charter\'s galleon has lain in Gullmouth roads a year and never paid a penny in dues, and the Counting House collects the dues. Thomas Varcoe at the Merchants\' Hall knows every hull in the harbour.';
-    if (s === 'teague') return 'Varcoe says the galleon unloads at night into Company lighters, and the Hall has always wondered why the Company never bills her. Simon Teague, steward at Gull Castle, keeps copies of everything.';
+    if (s === 'count') return 'Varcoe says the galleon unloads at night into Company lighters. Count the bales off her and into the warehouse: the crane porters work the lighters, and the Company\'s warehouse book is on Osmund\'s desk.';
+    if (s === 'teague') return 'Forty-one bales came off the galleon\'s lighters on the Monday night, by the crane porters\' chalk. The Company\'s own warehouse book has the same forty-one in as "coastwise from Callis, dues paid at Callis". The book lies. Simon Teague, steward at Gull Castle, copies every letter that crosses the harbour court.';
     if (s === 'choose') return 'Teague has a copy of a letter from the Counting House, the Governor\'s office: the galleon is excused her dues "in consideration of services". The Company ships its own goods in her and pays the Charter nothing for the harbour. Osmund should know.';
     const c = g.flag('coDues');
     return c === 'billed' ? 'The galleon is on Osmund\'s dues book now, and billed. The Governor\'s office will hear of it from Gullmouth before it hears of it from me.'
       : c === 'hall' ? 'Thomas Varcoe has Teague\'s copy of the letter. The Merchants\' Hall has something on the Company at last.'
       : 'The galleon stays off the book. Avis Spurr says the Company remembers who keeps its business quiet.';
   },
-  objectives: (_g, s) => {
+  objectives: (g, s) => {
     if (s === 'varcoe') return [{ text: 'Ask Thomas Varcoe at the Merchants\' Hall about the galleon', marker: 'hall_thomas' }];
+    if (s === 'count') return [
+      { text: 'Ask the crane porters what came off the lighters', marker: 'gq_porter2', done: !!g.flag('duesCrane') },
+      { text: 'Read the Company\'s warehouse book on Osmund\'s desk', marker: 'coDuesBook', done: !!g.flag('duesBook') },
+    ];
     if (s === 'teague') return [{ text: 'Ask Simon Teague at Gull Castle for the galleon\'s papers', marker: 'gc_simon' }];
     if (s === 'choose') return [{ text: 'Take what you found to Osmund Dray at the Counting House', marker: 'co_osmund' }];
     return [];
   },
   marks: (g, s): Marks => {
     if (s === undefined) return g.stage(SW1) === 'done' ? { co_osmund: '!' } : {};
-    return s === 'varcoe' ? { hall_thomas: '?' } : s === 'teague' ? { gc_simon: '?' } : s === 'choose' ? { co_osmund: '?' } : {};
+    return s === 'varcoe' ? { hall_thomas: '?' } : s === 'count' && !g.flag('duesCrane') ? { gq_porter2: '?' } : s === 'teague' ? { gc_simon: '?' } : s === 'choose' ? { co_osmund: '?' } : {};
   },
-  walk: { from: { quests: { [SW1]: 'done' }, flags: { 'co:signed': true } } },
+  advance: (g, s) => (s === 'count' && g.flag('duesCrane') && g.flag('duesBook') ? 'teague' : null),
+  walk: { from: { quests: { [SW1]: 'done' }, flags: { 'co:signed': true } }, cast: ['gq_porter2'] },
+};
+
+// The crane porters work the Company lighters at night, and chalk every bale on the crane post
+dialogue.gq_porter2 = {
+  start: (g) => (sw2(g) === 'count' && !g.flag('duesCrane') ? 'dc1' : 'idle'),
+  nodes: {
+    idle: { text: (g) => (g.flag('coDues') === 'billed' ? 'The galleon\'s come alongside. Pays like everybody else now. Lower away. Gently!' : 'Lower away. Gently. Gently! That\'s wine in there, not turnips.') },
+    dc1: { text: 'The galleon\'s lighters? Monday nights, after the last bell. The Company pays us a mark a man to work them and keep quiet. I\'m not keeping quiet for a mark.', next: 'dc2' },
+    dc2: { speaker: 'narrator', text: 'He shows you the crane post. Under the week\'s ordinary tallies, scratched small: a row of strokes in fives. Forty-one.', next: 'dc3' },
+    dc3: { text: 'Forty-one bales, last Monday. Wool and Ansbury cloth. Same every week, give or take. Into the Company\'s back door, not the front.', effect: (g) => g.setFlag('duesCrane', true) },
+  },
 };
 
 hook(dialogue, 'co_osmund', (g) => {
@@ -369,13 +392,14 @@ hook(dialogue, 'co_osmund', (g) => {
     options: [{ text: 'Who would know?', next: 'dw_c' }, { text: 'Not now.' }] },
   dw_c: { text: 'Thomas Varcoe at the Merchants\' Hall knows every hull in the harbour. He\'ll enjoy telling you. They don\'t love us there.',
     options: [{ text: 'I\'ll ask him.', effect: (g) => g.setStage(SW2, 'varcoe') }] },
-  dw_c1: { text: 'Well? What does the galleon owe?', options: [{ text: 'Nothing. The Company excused her. The Governor\'s office.', next: 'dw_c2' }] },
+  dw_c1: { text: 'Well? What does the galleon owe?', options: [{ text: 'Nothing. The Company excused her. The Governor\'s office. And your own book has her bales in as coastwise from Callis.', next: 'dw_c1b' }] },
+  dw_c1b: { speaker: 'narrator', text: 'He takes the warehouse book off his own desk and turns to Monday, and reads it as though somebody else had written it. Somebody else had: the hand is Avis Spurr\'s.', next: 'dw_c2' },
   dw_c2: { text: 'In consideration of services. And the services are carrying our goods in the Charter\'s hull, free of the Charter\'s harbour. We\'re cheating the Charter with its own ship.', next: 'dw_c3' },
   dw_c3: { text: 'I can put her on the book and bill her, and Ansbury will hear it came from Gullmouth. Or I can forget I asked. You found it. You choose.',
     options: [
       { text: 'Bill her.', next: 'dw_bill' },
       { text: 'Leave it. It\'s the Company\'s business.', next: 'dw_leave' },
-      { text: 'I\'ve already promised Varcoe the letter.', next: 'dw_hall' },
+      { text: 'Varcoe asked for a copy. He\'ll have it.', next: 'dw_hall', cond: (g) => !!g.flag('duesVarcoe') },
     ] },
   dw_bill: { text: 'Then she\'s on the book. A year of dues, and I\'ll sign it myself. If they want my window, they can come and take it.',
     options: [{ text: 'I\'ll stand with you.', effect: (g) => dues(g, 'billed', 'The galleon is billed for a year of dues.') }] },
@@ -388,9 +412,10 @@ hook(dialogue, 'co_osmund', (g) => {
 const sw2Hooks = (D: Record<string, DialogueTree>) => {
   hook(D, 'hall_thomas', (g) => (sw2(g) === 'varcoe' ? 'dw_t1' : undefined), {
     dw_t1: { text: 'The galleon? I\'ve waited a year for somebody from your window to ask me that.', next: 'dw_t2' },
-    dw_t2: { text: 'She never comes alongside, so she never pays. But she unloads, at night, into lighters. Company lighters. Count the bales off her and count the bales into your warehouse.', next: 'dw_t3' },
-    dw_t3: { text: 'If you want paper, Simon Teague at the castle copies every letter that crosses the harbour court. He\'s a pedant. Pedants keep everything.',
-      options: [{ text: 'Thank you.', effect: (g) => g.setStage(SW2, 'teague') }] },
+    dw_t2: { text: 'She never comes alongside, so she never pays. But she unloads, at night, into lighters. Company lighters.', next: 'dw_t3' },
+    dw_t3: { text: 'Don\'t take my word. Count the bales off her and count them into your warehouse. The crane porters work the lighters. Your own book\'s on Osmund\'s desk.', next: 'dw_t4' },
+    dw_t4: { text: 'And if you find paper at the end of it, the Hall would pay well for a copy. I\'m only saying.',
+      options: [{ text: 'I\'ll count.', effect: (g) => { g.setFlag('duesVarcoe', true); g.setStage(SW2, 'count'); } }] },
   });
   hook(D, 'gc_simon', (g) => (sw2(g) === 'teague' ? 'dw_s1' : undefined), {
     dw_s1: { text: 'The galleon\'s papers. Yes. There\'s a letter, and I have a copy, because I have a copy of everything.', next: 'dw_s2' },

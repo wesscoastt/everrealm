@@ -153,7 +153,7 @@ export const HOUSES: CountingHouse[] = [
         owes: 'He owes the freight on three loads of cork the Company carried to the Counties, which the bottlers there haven\'t paid him for.',
         plea: 'The Counties bottlers haven\'t paid me, so I haven\'t paid you. That\'s how money moves, in a circle, and the Company is on the circle too. Tell them to collect from Ansbury.',
         idle: 'Oriol Rovira. Cork, the best on the coast. Nine years on the tree before it\'s fit to stop a bottle.',
-        coin: 'There. All of it, out of my daughter\'s dowry. She\'ll marry for love now, God help her.',
+        coin: 'There. All of it, out of my daughter\'s dowry. She\'ll marry for love now, poor girl.',
         goods: 'Take bark, then. Two bales. The Counties will pay for it, which is more than they do me.' },
       { id: 'co_aina', name: 'Aina Cabot', title: 'Dyer', at: [8689.5, 1120.5], face: [8692, 1120.5], look: { skin: '#d8a882', hair: '#4a2a1e', hairStyle: 2, lashes: true, tunic: '#5a2a5a', trim: '#e8c060', apron: true, age: 0.45 },
         barks: ['Madder, woad, and patience.', 'Mind my hands. They\'re blue to the elbow.'],

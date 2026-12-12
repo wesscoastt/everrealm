@@ -109,7 +109,7 @@ const wennaWall: DialogueTree = {
     w_stay: { speaker: 'narrator', text: 'You sit. After a long time she leans her shoulder against yours, and leaves it there, and the town goes about its morning under the wall.', effect: (g) => { g.setFlag('wennaGrief', 'stay'); g.compRapport('wenna', 10); g.setFlag('wennaGriefDone', 1); g.setStage(GRIEF, 'done'); } },
     w_alone: { text: 'Thank you. I\'ll come and find you. I don\'t know when.', effect: (g) => { g.setFlag('wennaGrief', 'alone'); g.compRapport('wenna', 3); g.setFlag('wennaGriefDone', 1); g.setStage(GRIEF, 'done'); } },
     w_told: { text: 'I know. I heard it go home. I\'d have done the same, if she\'d asked me. That\'s why she didn\'t ask me.', next: 'w_told2' },
-    w_told2: { text: 'Don\'t carry it. She chose. She\'d be furious if you carried it. She was furious about most things. God, I wish I\'d had longer to find out which.', effect: (g) => { g.setFlag('wennaGrief', 'told'); g.compRapport('wenna', 6); g.setFlag('wennaGriefDone', 1); g.setStage(GRIEF, 'done'); } },
+    w_told2: { text: 'Don\'t carry it. She chose. She\'d be furious if you carried it. She was furious about most things. I wish I\'d had longer to find out which.', effect: (g) => { g.setFlag('wennaGrief', 'told'); g.compRapport('wenna', 6); g.setFlag('wennaGriefDone', 1); g.setStage(GRIEF, 'done'); } },
     w_after: { text: 'I\'m all right. I\'m not. I will be.' },
   },
 };

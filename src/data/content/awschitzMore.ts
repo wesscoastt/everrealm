@@ -13,6 +13,8 @@ import type { WorldThing } from '../places_regional';
 // King's Dock signed for nothing, but Gunner Pellow on the T-head took two for his gun drill and never wrote them down.
 // Have Pellow sign for them and say no more, report him to Tonkin, or ([Bad or Evil]) sell a keg to the den on the way
 // back and let the docket stay short. awKegs = 'signed' | 'reported' | 'sold'.
+// Rewritten 2026-12-11: Pellow took the powder because somebody watches the Head every evening (The Cutter's Hours)
+// and his crews have never fired a full charge. Tonkin's last scene says what became of him, and the gun crews.
 //
 // awHours, THE CUTTER'S HOURS (Lieutenant Hal Ennor): every evening a fishing boat lies off the Head when the Vigilant
 // goes out, and never fishes. Watch from the T-head; Wenna knows the boat (the Brave Annie, a Vyvyan boat on lease);
@@ -35,8 +37,17 @@ const tonkinNodes: Record<string, DNode> = {
     text: (g) => {
       const f = g.flag(KEGS);
       if (f === 'signed') return 'Pellow\'s name on the docket, two kegs, for gun drill, dated today. That balances. Whether it balanced this morning is between you, him, and the powder.';
-      if (f === 'reported') return 'Pellow. Of course it was Pellow. He\'ll lose a month\'s grog and he\'ll sign for every pinch of powder he touches till Midsummer. Thank you.';
+      if (f === 'reported') return 'Pellow. Of course it was Pellow. He\'ll lose a month\'s grog and he\'ll sign for every pinch of powder he touches till Midsummer.';
       return 'Still two short. Wenna says six, the jetty says four, and you say nobody knows. I\'ll write it as lost in the landing. Powder gets damp. It happens.';
+    },
+    next: 'tb2',
+  },
+  tb2: {
+    text: (g) => {
+      const f = g.flag(KEGS);
+      if (f === 'signed') return 'Listen. That\'s his crews on the T-head. Three rounds into the target raft, full charge. First time in a year I\'ve heard those guns say anything. I\'ll find him a keg a month for it, chit or no chit.';
+      if (f === 'reported') return 'He told me why, after. The boat off the Head. I\'ve put it to the captain, and she\'s signing him a keg a month for drill. He still loses his grog. Rules are rules, and he\'ll want them to be, one day.';
+      return 'If that powder turns up where it shouldn\'t, it\'ll have the fort\'s mark on it, and I\'ll be the one who wrote it off as damp.';
     },
     options: [{ text: 'Good day, Sergeant.', effect: (g) => { g.take('aw_docket', 1); g.addMarks(60); g.setStage(KEGS, 'done'); } }],
   },
@@ -56,7 +67,8 @@ const ennorKegNodes: Record<string, DNode> = {
 
 const pellowNodes: Record<string, DNode> = {
   p1: { speaker: 'narrator', text: 'Gunner Pellow looks up from the gun with a rammer in his hands and two kegs of the fort\'s powder at his feet, their tops broached, the fort\'s mark on their sides as plain as paint.', next: 'p2' },
-  p2: { text: 'Ah. Yes. Those. The lieutenant wants the guns drilled and won\'t sign me powder till the end of the month, and Annie won\'t give me any without a chit from the lieutenant, and the guns don\'t drill on nothing. I was going to tell her.', next: 'p3' },
+  p2: { text: 'Ah. Yes. Those. The lieutenant won\'t sign me powder till the end of the month, and Annie won\'t give me any without his chit, and the guns don\'t drill on nothing.', next: 'p2b' },
+  p2b: { text: 'There\'s a boat lies off the Head every evening when the Vigilant goes out. Watching. If whoever she\'s watching for comes in, my lads have never fired a full charge in their lives. I want them to know what the gun does before it matters.', next: 'p3' },
   p3: {
     text: 'Look. If you tell Annie, I lose a month\'s grog and the lads lose a gunner who knows what he\'s doing. If you give me that docket, I\'ll sign for them now, proper, and nobody\'s short. What do you say?',
     options: [
@@ -104,7 +116,9 @@ const quests: Record<string, QuestDef> = {
       if (s === 'pellow') return 'Ennor signed out no powder, but Gunner Pellow has been drilling the guns on the T-head all afternoon.';
       if (s === 'back') return 'Back to Sergeant Tonkin with the docket.';
       const f = g.flag(KEGS);
-      return f === 'signed' ? 'Pellow signed for the kegs.' : f === 'reported' ? 'Pellow was reported.' : 'I sold a keg of the king\'s powder.';
+      return f === 'signed' ? 'Gunner Pellow took two kegs to drill his crews, because of the boat that watches the Head every evening. He signed for them after, and Tonkin will find him a keg a month.'
+        : f === 'reported' ? 'Gunner Pellow took two kegs to drill his crews, because of the boat that watches the Head every evening. I told Tonkin. He loses his grog, and the captain signs him a keg a month for drill.'
+        : 'Gunner Pellow took two kegs to drill his crews. I sold a third to the Fortress den, and Tonkin wrote the shortfall off as damp.';
     },
     objectives: (g, s) => (s === 'wenna' ? [{ text: 'Ask Wenna Chegwidden on the fort jetty', marker: 'aw_quay' }]
       : s === 'jetty' ? [{ text: 'Count the kegs on the jetty', marker: 'awJetty' }]

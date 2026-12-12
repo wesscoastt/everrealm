@@ -119,7 +119,7 @@ const things: WorldThing[] = [
 ];
 
 const loveday: Record<string, DialogueTree['nodes'][string]> = {
-  vhR1: { text: 'A rope on Thomas Prisk\'s step. Every morning. God help us. I know whose. Everybody in Gorran knows whose, and nobody\'s told him, because nobody in Gorran talks to Thomas Prisk.', next: 'vhR2' },
+  vhR1: { text: 'A rope on Thomas Prisk\'s step. Every morning. I know whose. Everybody in Gorran knows whose, and nobody\'s told him, because nobody in Gorran talks to Thomas Prisk.', next: 'vhR2' },
   vhR2: { text: 'Daniel Angove. His father was Will Angove, who was hanged at Verandah eleven years back for the Mizuholm barn fire. Prisk hanged him. Daniel was nine. He sits on the bench by the square most evenings, if you want him. Go gently.', effect: (g) => g.setStage(ROPE, 'daniel') },
 };
 

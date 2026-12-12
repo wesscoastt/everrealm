@@ -400,7 +400,7 @@ const tam: DialogueTree = {
         { text: 'Somewhere with cards.', cond: (g) => !canLove(g, 'tam') },
       ],
     },
-    loveyes: { text: 'Oh, thank God. I had no idea what my face was going to do if you said no. It\'s doing this. Apparently it does this.' },
+    loveyes: { text: 'Oh, good. Good. I had no idea what my face was going to do if you said no. It\'s doing this. Apparently it does this.' },
     loveno: { text: 'Ha. Well. Good hand, wrong table. No harm done. Some harm done. I\'ll live. Drink?' },
     f1: { text: 'First trick: never look at the hand that\'s moving. Look at me. That\'s it. Keep doing that.', effect: (g) => { g.setFlag('comp:tam:flirt', 1); g.compRapport('tam', 2); }, next: 'menu' },
     f2: { text: 'You buy, I\'ll lose the change. It\'s the most romantic thing I know how to do.', effect: (g) => { g.setFlag('comp:tam:flirt', 2); g.compRapport('tam', 2); }, next: 'menu' },

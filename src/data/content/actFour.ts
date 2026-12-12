@@ -78,7 +78,7 @@ const urselNodes = {
   u1: { speaker: 'narrator' as const, text: 'The Gatekeeper is watching Wenna, not you. She has been since you came through the postern. When Wenna takes her helmet off, the Gatekeeper sits down on the step.', next: 'u2' },
   u2: { text: 'What\'s your name, Rider?', next: 'u3' },
   u3: { as: 'wenna', text: 'Wenna Hale. From Kelderby.', next: 'u4' },
-  u4: { text: 'Elwyn Hale\'s girl. You\'ve his nose. God help you, you\'ve his nose. I\'m Ursel. I\'m your father\'s sister. I came over on a salt boat forty years ago, before you were thought of, and I never wrote, and then it was too late to start.', next: 'u5' },
+  u4: { text: 'Elwyn Hale\'s girl. You\'ve his nose. Poor soul, you\'ve his nose. I\'m Ursel. I\'m your father\'s sister. I came over on a salt boat forty years ago, before you were thought of, and I never wrote, and then it was too late to start.', next: 'u5' },
   u5: { as: 'wenna', text: 'Dad talked about a sister. We thought you\'d drowned. He kept a place at Michaelmas for a while. Then he stopped.', next: 'u6' },
   u6: { text: 'And Elwyn? And the boys? Bryn would be a man now. Owen was the clever one. He wanted to see the star at the Kirk.', next: 'u7' },
   u7: { as: 'wenna', text: 'Dad\'s gone. Ten years. Bryn has the farm and fourteen ewes. Owen walked to the Kirk last winter. He got there. He didn\'t get home. They found him on the road with his crook.', next: 'u8' },

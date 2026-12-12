@@ -77,13 +77,13 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| awKegs | Two Kegs Short | awschitzMore.ts:99 | quest | C | An inventory errand (the gunner borrowed powder for drill) with terse notes ("Pellow was reported."), and it ends on a docket, not a person. |
+| awKegs | Two Kegs Short | awschitzMore.ts:99 | quest | rewritten 2026-12-11, to regrade | An inventory errand (the gunner borrowed powder for drill) with terse notes ("Pellow was reported."), and it ends on a docket, not a person. |
 | awHours | The Cutter's Hours | awschitzMore.ts:118 | quest | B | Looking over the boat and the Grace Vyvyan choice are good, but it only sets up the Ambrose Garland plot, never lands, and ends on "Here, for your eyes". |
 | fgFeet | Feet First | fightersGuild.ts:172 | storyline | C | Kill four footpads and report. |
 | fgLights | Wreckers' Lights | fightersGuild.ts:196 | storyline | C | Kill four wreckers and find a note about a clerk you never meet ("The clerk's gone"). It repeats the wreckers of the same headland in awHours and dlQuest. |
 | fgWord | The Guild's Word | fightersGuild.ts:209 | storyline | B | The king/free choice is real, but it all happens in one conversation, and Ancrum's retirement gets no scene. |
-| gorDrew | The Grandson | gorranMore.ts:91 | quest | B | The turn is good (Drew bet his grandmother's rent on himself), and Agnes's "I put the beef on his eye" is the right last beat. But it is a chain of people who tell you where to go next, with nothing to look at, and the choice is heard only in Agnes's after-line. |
-| gorGlass | Fight Night Glass | gorranMore.ts:104 | quest | C | Pick up four lots of glass and hand them to the reeve. The soaked betting slip for Saturday is a thread to Drew that the quest never pulls. |
+| gorDrew | The Grandson | gorranMore.ts:91 | quest | rewritten 2026-12-11, to regrade | The turn is good (Drew bet his grandmother's rent on himself), and Agnes's "I put the beef on his eye" is the right last beat. But it is a chain of people who tell you where to go next, with nothing to look at, and the choice is heard only in Agnes's after-line. |
+| gorGlass | Fight Night Glass | gorranMore.ts:104 | quest | rewritten 2026-12-11, to regrade | Pick up four lots of glass and hand them to the reeve. The soaked betting slip for Saturday is a thread to Drew that the quest never pulls. |
 | vhRope | The Rope on the Step | hangmansHouse.ts:87 | quest | A | The knot (seven turns, not thirteen) and the prints tell you who did it before anyone says. Both men are reasonable, the Honest path makes Thomas say what he never said, and the king strikes Will Angove's name from the roll. |
 
 ### Saltwind (`saltwind`)
@@ -92,7 +92,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 |---|---|---|---|---|---|
 | fgChapter | The Gullmouth Chapter | fightersGuild.ts:187 | storyline | rewritten 2026-12-11, to regrade | Ancrum gives the turn away before you sail, and Jory confesses the moment he is asked. The human beat at the end is good. |
 | dlQuest | The Red Lamp | daejon.ts:250 | storyline | A | Twelve parts that build on each other: the red glass, Morvah's bind, the fish-basket file, the escape, the reeve, and a companion at the end. Two weak spots: the wait of eight quests is close to padding, and the 'law' and 'his' endings read almost the same. |
-| coDues | Dues | company.ts:338 | storyline | B | A chain of informants (Varcoe, then Teague, then Osmund) tells you each next step. The choice does land, in coReckoning. |
+| coDues | Dues | company.ts:338 | storyline | rewritten 2026-12-11, to regrade | A chain of informants (Varcoe, then Teague, then Osmund) tells you each next step. The choice does land, in coReckoning. |
 | coHen | The Black Hen's Other Owner | company.ts:422 | storyline | rewritten 2026-12-11, to regrade | Two stops that confirm C.F., which the chapter has already implied. The Black Hen is also the raider you sink in gullMargery, and neither quest knows about the other. |
 | fdQuest | Fisherman Dave | fishermanDave.ts:456 | storyline | B | It ends on two people, and Walter's bread-and-minnows scene is good comedy. But it has no choice, fifteen kills and five fish "anywhere" are padding, and the Cursekeeper has no setup before he is on the road. It is written to the owner's brief (docs/briefs/fisherman-dave.md), so changes need the owner. |
 | rwPage | A Page Goes Missing | gullmouthRopewalk.ts:81 | quest | A | The "easy" test is carrying a boy's theft record so it can be used to blackmail his mother, and Silas will read it to you if you ask. Nell/burn/watch each cost something, and the watch choice shuts the Cellar's door for good. |
@@ -636,7 +636,7 @@ The same few things come up again and again:
 | vhBeacon | Wet Wood | src/data/content/verandahCarn.ts:160 | quest | B | Good subtext (Sampson: "He's my sister's boy"), but it opens as a two-item fetch and kestle.ts never reads `vhBeacon`. |
 | vhNight | The Night Cart | src/data/content/verandahCarn.ts:176 | quest | B | Good looking (two horses walking, no Customs seal), but the ring-and-cross mark never appears again and `vhNight` is read nowhere. |
 | vhCask | Short Measure | src/data/content/verandahHarbour.ts:254 | quest | A | Works: you gauge the cask yourself, and the thief is Josh Teague stealing for his mother's medicine. The four-way choice each has a cost, and Hugh ends it: "I hoped it would be somebody without a reason. It never is." |
-| vhBuoy | Off Station | src/data/content/verandahHarbour.ts:271 | quest | C | Clear crabs and bring back a shackle; Kerra has no stake and nobody ever says who drew the pin. |
+| vhBuoy | Off Station | src/data/content/verandahHarbour.ts:271 | quest | rewritten 2026-12-11, to regrade | Clear crabs and bring back a shackle; Kerra has no stake and nobody ever says who drew the pin. |
 
 ### saltwind
 
