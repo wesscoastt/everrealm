@@ -15,7 +15,8 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // kBeacon, THE QUARTER HOUR (Matthew Nankivell): Kestle's fire is always the last of the four, and Matthew knows why: the climb.
 // Up the hill, the basket is choked with a jackdaws' nest, and Kensa is there with a fire of her own laid ready in a
 // ring of stones, practising. Let her share the watch, have Matthew sleep in the hut at the top, or ([40 marks]) buy him
-// a hill pony. kBeacon = 'kensa' | 'hut' | 'pony'.
+// a hill pony. kBeacon = 'kensa' | 'hut' | 'pony'. Matthew's opening reads Wet Wood (vhBeacon): whether Sampson told
+// the captain or walked out to tell Matthew himself; and Sampson's after-line at Carn Hold reads kBeacon.
 //
 // kFolds, BAD GROUND (Thirza Rosewarne): the wolves come down to the Folds in summer, which they never used to. At the
 // north wall there's a sack of offal thrown over, and a pony's tracks back toward the village. Drive the wolves off,
@@ -56,7 +57,9 @@ const matthew: DialogueTree = {
       ],
     },
     place: { text: 'Sheep, mostly. Thirza Rosewarne\'s got the Folds down south of here, Ralph Clemo kills what she sends him, and the rest of us shear and spin and walk to town once a month to sell it. It\'s a long walk. Everybody tells you that the first time. It\'s true every time after.', next: 'hello' },
-    q1: { text: 'He\'s right. He usually is, the old devil. It\'s not that I\'m asleep. I see the watch tower\'s fire the same minute he does. It\'s the hill. My hip went under a cart wheel when I was twenty, and that path takes me a quarter of an hour on a good night.', next: 'q2' },
+    q1: { text: (g) => (g.flag('vhBeacon') === 'told' ? 'He\'s right, and he told the captain, and the captain stopped my pay a month. I\'d have told him too. '
+      : g.flag('vhBeacon') === 'kept' ? 'He walked out here and told me himself. Sat on this stone and said what a quarter of an hour means. I cried. Then I tried to be faster, and I can\'t. '
+      : 'He\'s right. He usually is, the old devil. ') + 'It\'s not that I\'m asleep. I see the watch tower\'s fire the same minute he does. It\'s the hill. My hip went under a cart wheel when I was twenty, and that path takes me a quarter of an hour on a good night.', next: 'q2' },
     q2: {
       text: 'And there\'s something wrong with the basket besides. It drew badly at the last test, smoke and no flame. I couldn\'t see why in the dark. Would you go up and look? It\'s at the top of the path, west of here.',
       options: [{ text: 'I\'ll go up.', effect: (g) => g.setStage(BEACON, 'hill') }, { text: 'Not now.' }],

@@ -15,7 +15,8 @@ import type { NpcDef } from '../npcs';
 // watch the sky for a living. With all three, the line is ruled: the same course every time, out of the south past
 // anything on the charts, and on north over the Counties toward the Scarth Highlands, as straight as a ship laid on a
 // course. Send the book to the Collegium, to the king, or burn the page with the line on it. vhTower = 'collegium' |
-// 'king' | 'burned'.
+// 'king' | 'burned'. Rewritten 2026-12-11: Sampson and Kensa each have a scene, not a line (Sampson's glass log;
+// Kensa's drawing and the thing she hasn't told her father), and both say afterwards what became of the line.
 
 const TOWER = 'vhTower';
 const URSULA = { x: -3369.5, y: 61, z: 2830.5 };
@@ -67,10 +68,20 @@ const ursula: DialogueTree = {
 };
 
 const sampsonNodes: Record<string, DNode> = {
-  vhT1: { text: 'The great dark thing? Every few hours. It goes over the peak so high the crows don\'t notice it, and on north-north-east, over the sea toward the Counties. I time it on the beacon glass. Twenty-one minutes past the hour, the last three times.', effect: (g: GameApi) => g.setFlag('vhTowerCarn', 1), next: 'hello' },
+  vhT1: { text: 'The great dark thing? Every few hours. It goes over the peak so high the crows don\'t notice it, and on north-north-east, over the sea toward the Counties.', next: 'vhT2' },
+  vhT2: { speaker: 'narrator', text: 'He takes a tarred board down off the lookout wall. Scratched into it with a nail, a column of times and headings going back years, in a hand that gets shakier toward the bottom.', next: 'vhT3' },
+  vhT3: { text: 'Every one since I was forty. Twenty-one past the hour, the last three. Nobody ever asked. Tell her she can copy the board, but she\'s not having it.', effect: (g: GameApi) => g.setFlag('vhTowerCarn', 1), next: 'hello' },
+  vhTa: { text: (g: GameApi) => (g.flag(TOWER) === 'collegium' ? 'Some young woman from the Collegium came up my stairs with a glass and a notebook. She copied my board. Said thank you. Nobody\'s said thank you for the board before.'
+    : g.flag(TOWER) === 'king' ? 'A man from the castle came and asked to see my board, and then asked me to stop keeping it. I said I would. I haven\'t.'
+    : 'Ursula burned her page. I still scratch my board. It goes over, and I write it down. That\'s the job.'), next: 'hello' },
 };
 const kensaNodes: Record<string, DNode> = {
-  vhT1: { text: 'It goes straight over the Folds, over Thirza\'s house and this hill, and out to sea north-east, and the sheep lie down flat as it passes. I\'ve drawn it. Here, she can have the drawing, I can do another.', effect: (g: GameApi) => g.setFlag('vhTowerKestle', 1), next: 'hello' },
+  vhT1: { text: 'It goes straight over the Folds, over Thirza\'s house and this hill, and out to sea north-east, and the sheep lie down flat as it passes. I\'ve drawn it.', next: 'vhT2' },
+  vhT2: { speaker: 'narrator', text: 'She pulls a folded paper from her apron. The beacon, the hill, the Folds, and over them a long dark shape drawn very carefully, with the stars showing through where its wings are thin.', next: 'vhT3' },
+  vhT3: { text: 'I come up at night to see it. Dad thinks I\'m asleep. Don\'t tell him. She can have the drawing. I can do another. I\'ve done eleven.', effect: (g: GameApi) => g.setFlag('vhTowerKestle', 1), next: 'hello' },
+  vhTa: { text: (g: GameApi) => (g.flag(TOWER) === 'burned' ? 'Mrs Toms says she burned the page with the line on it. I didn\'t burn my drawings. I\'ve done fourteen now.'
+    : g.flag(TOWER) === 'king' ? 'The king\'s got the line in a drawer, Mrs Toms says. I\'ve got it in my drawings. Mine are better.'
+    : 'Somebody from the Collegium wrote to me. To me. About my drawings. Dad found out I go up at night. He wasn\'t even cross.'), next: 'hello' },
 };
 
 const quests: Record<string, QuestDef> = {
@@ -108,5 +119,7 @@ export const SKY_TOWER: RegionContent = {
     addOption(D, 'vh_sampson', 'hello', { text: 'Ursula Toms wants to know where the great dark thing goes.', cond: (g) => at(g, TOWER) === 'ask' && !g.flag('vhTowerCarn'), next: 'vhT1' });
     Object.assign(D.k_kensa.nodes, kensaNodes);
     addOption(D, 'k_kensa', 'hello', { text: 'Ursula Toms wants to know which way the great dark thing goes.', cond: (g) => at(g, TOWER) === 'ask' && !g.flag('vhTowerKestle'), next: 'vhT1' });
+    addOption(D, 'vh_sampson', 'hello', { text: 'Has the great dark thing been over?', cond: (g) => at(g, TOWER) === 'done', next: 'vhTa' });
+    addOption(D, 'k_kensa', 'hello', { text: 'Still drawing the great dark thing?', cond: (g) => at(g, TOWER) === 'done', next: 'vhTa' });
   },
 };

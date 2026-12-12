@@ -20,6 +20,9 @@ import type { WorldThing } from '../places_regional';
 // goes out, and never fishes. Watch from the T-head; Wenna knows the boat (the Brave Annie, a Vyvyan boat on lease);
 // Grace Vyvyan on Verandah pier leased her for a year, paid in advance, to a man who talked like Ansbury. Tell Ennor
 // all of it, or keep Grace's name out of it as she asks. awHours = 'all' | 'spared'. (The man is Ambrose Garland's.)
+// Rewritten 2026-12-11: it lands. Ennor keeps the Vigilant in that evening and asks you onto the T-head at dusk. The
+// Annie comes, sees the cutter at her mooring, and turns away; the man in her stern lifts his hat to the fort.
+// 'ennor' -> 'dusk' -> 'ennor2' -> done.
 
 const KEGS = 'awKegs', HOURS = 'awHours';
 const JETTY = { x: -3334.5, z: 1960.5 };
@@ -92,12 +95,21 @@ const ennorHourNodes: Record<string, DNode> = {
   hb1: {
     text: 'Well? Whose is she?',
     options: [
-      { text: 'A Vyvyan boat, the Brave Annie, leased for a year in advance to a man who talks like Ansbury.', moral: { id: 'awHours:all', tr: { honesty: 2 }, rep: { verandah: 2 }, npc: { aw_ennor: 10, vh_grace: -10 } }, effect: (g) => { g.setFlag(HOURS, 'all'); g.addMarks(70); g.setStage(HOURS, 'done'); }, next: 'hbA' },
-      { text: 'Leased out of the town to a man who talks like Ansbury. The owner didn\'t know what he wanted her for.', moral: { id: 'awHours:spared', tr: { loyalty: 2 }, npc: { aw_ennor: 5, vh_grace: 15 } }, effect: (g) => { g.setFlag(HOURS, 'spared'); g.addMarks(70); g.setStage(HOURS, 'done'); }, next: 'hbS' },
+      { text: 'A Vyvyan boat, the Brave Annie, leased for a year in advance to a man who talks like Ansbury.', moral: { id: 'awHours:all', tr: { honesty: 2 }, rep: { verandah: 2 }, npc: { aw_ennor: 10, vh_grace: -10 } }, effect: (g) => { g.setFlag(HOURS, 'all'); g.setStage(HOURS, 'dusk'); }, next: 'hbA' },
+      { text: 'Leased out of the town to a man who talks like Ansbury. The owner didn\'t know what he wanted her for.', moral: { id: 'awHours:spared', tr: { loyalty: 2 }, npc: { aw_ennor: 5, vh_grace: 15 } }, effect: (g) => { g.setFlag(HOURS, 'spared'); g.setStage(HOURS, 'dusk'); }, next: 'hbS' },
     ],
   },
-  hbA: { text: 'Vyvyan. The old woman will have the hide off me if I go aboard one of her boats without a warrant. An Ansbury man, paying a year in advance to watch my cutter. I\'ll tell the captain. She\'ll say Black Gulls. I\'m beginning to think it isn\'t. Here.' },
-  hbS: { text: 'An Ansbury man, paying good money to sit off my Head and watch my cutter go out. That\'s not wreckers. Wreckers don\'t pay in advance. I\'ll tell the captain. Here, for your eyes.' },
+  hbA: { text: 'Vyvyan. The old woman will have the hide off me if I go aboard one of her boats without a warrant. An Ansbury man, paying a year in advance to watch my cutter.', next: 'hbD' },
+  hbS: { text: 'An Ansbury man, paying good money to sit off my Head and watch my cutter go out. That\'s not wreckers. Wreckers don\'t pay in advance.', next: 'hbD' },
+  hbD: { text: 'Tonight the Vigilant stays at her mooring. Come out on the T-head at dusk. I want to see what he does when there\'s nothing to watch.' },
+  hD: { text: 'Dusk, on the T-head. The Vigilant stays in.' },
+  hE1: { text: 'He lifted his hat. To my fort. I\'ve been watched before, but never thanked for it.', next: 'hE2' },
+  hE2: {
+    text: (g) => (g.flag(HOURS) === 'all'
+      ? 'I\'ll write to the captain tonight: a Vyvyan boat, an Ansbury man, and a hat. She\'ll say Black Gulls. I\'m beginning to think it isn\'t. Here, for your trouble.'
+      : 'I\'ll write to the captain tonight: an Ansbury man and a hat. I won\'t ask whose boat. You\'d tell me, and then I\'d have to know. Here, for your trouble.'),
+    options: [{ text: 'Good night, Lieutenant.', effect: (g) => { g.addMarks(70); g.setStage(HOURS, 'done'); } }],
+  },
   hAfter: { text: 'She\'s not been back since. Either he\'s got what he wanted, or he\'s found somewhere else to watch from. I don\'t like either.' },
 };
 
@@ -135,13 +147,17 @@ const quests: Record<string, QuestDef> = {
       if (s === 'wenna') return 'Wenna Chegwidden on the fort jetty knows every boat on the coast by her patches.';
       if (s === 'grace') return 'The Brave Annie, a Vyvyan boat on lease. Grace Vyvyan, on Verandah pier, will know who has her.';
       if (s === 'ennor') return 'Leased for a year in advance to a man who talks like Ansbury. Back to Lieutenant Ennor.';
-      return g.flag(HOURS) === 'all' ? 'Ennor knows the Annie is a Vyvyan boat, leased to an Ansbury man.' : 'Ennor knows about the Ansbury man. I kept Grace Vyvyan\'s name out of it.';
+      if (s === 'dusk') return 'Ennor is keeping the Vigilant at her mooring tonight. He wants me on the T-head at dusk, to see what the boat does with nothing to watch.';
+      if (s === 'ennor2') return 'The Brave Annie came at dusk, saw the Vigilant at her mooring, and turned for the open sea. The man in her stern lifted his hat to the fort. Back to Ennor.';
+      return (g.flag(HOURS) === 'all' ? 'Ennor knows the Annie is a Vyvyan boat, leased to an Ansbury man.' : 'Ennor knows about the Ansbury man. I kept Grace Vyvyan\'s name out of it.')
+        + ' The night the Vigilant stayed in, the man in the Annie\'s stern lifted his hat to the fort and sailed away. She hasn\'t been back.';
     },
     objectives: (_g, s) => (s === 'watch' ? [{ text: 'Look at the boat from the end of the T-head', marker: 'awThead' }]
       : s === 'wenna' ? [{ text: 'Ask Wenna Chegwidden whose boat she is', marker: 'aw_quay' }]
       : s === 'grace' ? [{ text: 'Ask Grace Vyvyan on Verandah pier', marker: 'vh_grace' }]
-      : s === 'ennor' ? [{ text: 'Tell Lieutenant Ennor', marker: 'aw_ennor' }] : []),
-    marks: (g, s): Marks => (!s && at(g, KEGS) === 'done' ? { aw_ennor: '!' } : s === 'wenna' ? { aw_quay: '?' } : s === 'grace' ? { vh_grace: '?' } : s === 'ennor' ? { aw_ennor: '?' } : {}),
+      : s === 'ennor' || s === 'ennor2' ? [{ text: 'Tell Lieutenant Ennor', marker: 'aw_ennor' }]
+      : s === 'dusk' ? [{ text: 'Watch from the end of the T-head at dusk', marker: 'awDusk' }] : []),
+    marks: (g, s): Marks => (!s && at(g, KEGS) === 'done' ? { aw_ennor: '!' } : s === 'wenna' ? { aw_quay: '?' } : s === 'grace' ? { vh_grace: '?' } : s === 'ennor' || s === 'ennor2' ? { aw_ennor: '?' } : {}),
     walk: { cast: ['aw_ennor', 'aw_quay', 'vh_grace'], from: { quests: { awKegs: 'done' }, flags: { awKegs: 'signed' } } },
   },
 };
@@ -156,6 +172,11 @@ const things: WorldThing[] = [
     id: 'awThead', x: THEAD.x, z: THEAD.z, y: 16, label: 'Look at the boat', radius: 2.6, look: 'none',
     when: (g) => at(g, HOURS) === 'watch',
     use: (g) => { g.setStage(HOURS, 'wenna'); g.toast('Off the Head, a small fishing boat lies with her sail down and her nets dry on the thwart: a blue strake along her side and a mizzen patched with a square of brown canvas. As the Vigilant clears the point, a man in her stern lifts a glass, watches her go, and writes something down.'); },
+  },
+  {
+    id: 'awDusk', x: THEAD.x, z: THEAD.z, y: 16, label: 'Watch the Head', radius: 2.6, look: 'none',
+    when: (g) => at(g, HOURS) === 'dusk',
+    use: (g) => { g.setStage(HOURS, 'ennor2'); g.toast('The Brave Annie comes round the Head with the dusk, sail half up. She sees the Vigilant lying at her mooring and holds there a long minute. Then she goes about for the open sea, and the man in her stern, in a good Ansbury coat, lifts his hat to the fort.'); },
   },
 ];
 
@@ -180,7 +201,7 @@ export const AWSCHITZ_MORE: RegionContent = {
     hook(D, 'aw_quay', (g) => (at(g, KEGS) === 'wenna' ? 'w1' : undefined), wennaNodes);
     addOption(D, 'aw_quay', 'hello', { text: 'About the kegs. Gunner Pellow, you said?', cond: (g) => at(g, KEGS) === 'ennor' || at(g, KEGS) === 'pellow', next: 'w2' });
     addOption(D, 'aw_quay', 'hello', { text: 'A boat off the Head every evening: blue strake, patched mizzen.', cond: (g) => at(g, HOURS) === 'wenna', next: 'hw1' });
-    hook(D, 'aw_ennor', (g) => (at(g, KEGS) === 'ennor' ? 'e1' : at(g, HOURS) === 'ennor' ? 'hb1' : undefined), { ...ennorKegNodes, ...ennorHourNodes });
+    hook(D, 'aw_ennor', (g) => (at(g, KEGS) === 'ennor' ? 'e1' : at(g, HOURS) === 'ennor' ? 'hb1' : at(g, HOURS) === 'dusk' ? 'hD' : at(g, HOURS) === 'ennor2' ? 'hE1' : undefined), { ...ennorKegNodes, ...ennorHourNodes });
     addOption(D, 'aw_ennor', 'hello', { text: 'Anything I can do on the dock, Lieutenant?', cond: (g) => at(g, KEGS) === 'done' && !at(g, HOURS), next: 'h1' });
     addOption(D, 'aw_ennor', 'hello', { text: 'Has the boat been back?', cond: (g) => at(g, HOURS) === 'done', next: 'hAfter' });
     hook(D, 'aw_gunner', (g) => (at(g, KEGS) === 'pellow' ? 'p1' : undefined), pellowNodes);

@@ -78,7 +78,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | awKegs | Two Kegs Short | awschitzMore.ts:99 | quest | rewritten 2026-12-11, to regrade | An inventory errand (the gunner borrowed powder for drill) with terse notes ("Pellow was reported."), and it ends on a docket, not a person. |
-| awHours | The Cutter's Hours | awschitzMore.ts:118 | quest | B | Looking over the boat and the Grace Vyvyan choice are good, but it only sets up the Ambrose Garland plot, never lands, and ends on "Here, for your eyes". |
+| awHours | The Cutter's Hours | awschitzMore.ts:118 | quest | rewritten 2026-12-11, to regrade | Looking over the boat and the Grace Vyvyan choice are good, but it only sets up the Ambrose Garland plot, never lands, and ends on "Here, for your eyes". |
 | fgFeet | Feet First | fightersGuild.ts:172 | storyline | rewritten 2026-12-11, to regrade | Kill four footpads and report. |
 | fgLights | Wreckers' Lights | fightersGuild.ts:196 | storyline | rewritten 2026-12-11, to regrade | Kill four wreckers and find a note about a clerk you never meet ("The clerk's gone"). It repeats the wreckers of the same headland in awHours and dlQuest. |
 | fgWord | The Guild's Word | fightersGuild.ts:209 | storyline | rewritten 2026-12-11, to regrade | The king/free choice is real, but it all happens in one conversation, and Ancrum's retirement gets no scene. |
@@ -628,13 +628,13 @@ The same few things come up again and again:
 | swIntent | The Silent Waters: Late Cargo | src/data/content/silentWaters.ts:124 | storyline | B | Pressing or sparing Hugh is forgotten (his confession in swUnder plays the same), and it ends on a hand-off to Morvah. |
 | swLights | The Silent Waters: False Lights | src/data/content/silentWaters2.ts:100 | storyline | B | The turn comes as Nicky's confession after a kill-three, and his tip ("Feed the dogs first") changes nothing in the Keep. |
 | swKeep | The Silent Waters: Black Gull Keep | src/data/content/silentWaters2.ts:115 | storyline | B | A boss kill with no choice, saved by Tegen boxing Petroc's ear "for Grase. With an S." |
-| swTally | The Silent Waters: The Tally | src/data/content/silentWaters3.ts:130 | storyline | B | A strong reveal found by reading ("If found, Carn Hold"), but how you got the book from Mab (`swTally`) is read nowhere. |
+| swTally | The Silent Waters: The Tally | src/data/content/silentWaters3.ts:130 | storyline | rewritten 2026-12-11, to regrade | A strong reveal found by reading ("If found, Carn Hold"), but how you got the book from Mab (`swTally`) is read nowhere. |
 | swTwo | The Silent Waters: Two Captains | src/data/content/silentWaters3.ts:141 | storyline | A | Works: law tonight against a son's one day for his mother, between two decent captains, with a gated third way. It lands in Morvah's and Penhallow's lines and in Chirgwin's in smugglersDen.ts. |
 | swUnder | The Silent Waters: The Underwriters | src/data/content/silentWaters4.ts:123 | storyline | B | Five legs including a pure relay through Ada Blackwell, no choice, and Lewis Tregarthen, blamed since chapter 2, is never met. |
 | swCouncil | The Silent Waters: The King's Council | src/data/content/silentWaters4.ts:140 | storyline | B | `swCouncil` lands in Grace's and the king's lines, but `swTreg` and `swHugh` are read nowhere, and a dismissed Hugh still works the customs desk. |
-| vhTower | The Tower Book | src/data/content/skyTower.ts:78 | quest | B | Strange and right for the place, but the investigation is two one-line relays and the choice shows only in Ursula's after-line. |
-| vhBeacon | Wet Wood | src/data/content/verandahCarn.ts:160 | quest | B | Good subtext (Sampson: "He's my sister's boy"), but it opens as a two-item fetch and kestle.ts never reads `vhBeacon`. |
-| vhNight | The Night Cart | src/data/content/verandahCarn.ts:176 | quest | B | Good looking (two horses walking, no Customs seal), but the ring-and-cross mark never appears again and `vhNight` is read nowhere. |
+| vhTower | The Tower Book | src/data/content/skyTower.ts:78 | quest | rewritten 2026-12-11, to regrade | Strange and right for the place, but the investigation is two one-line relays and the choice shows only in Ursula's after-line. |
+| vhBeacon | Wet Wood | src/data/content/verandahCarn.ts:160 | quest | rewritten 2026-12-11, to regrade | Good subtext (Sampson: "He's my sister's boy"), but it opens as a two-item fetch and kestle.ts never reads `vhBeacon`. |
+| vhNight | The Night Cart | src/data/content/verandahCarn.ts:176 | quest | rewritten 2026-12-11, to regrade | Good looking (two horses walking, no Customs seal), but the ring-and-cross mark never appears again and `vhNight` is read nowhere. |
 | vhCask | Short Measure | src/data/content/verandahHarbour.ts:254 | quest | A | Works: you gauge the cask yourself, and the thief is Josh Teague stealing for his mother's medicine. The four-way choice each has a cost, and Hugh ends it: "I hoped it would be somebody without a reason. It never is." |
 | vhBuoy | Off Station | src/data/content/verandahHarbour.ts:271 | quest | rewritten 2026-12-11, to regrade | Clear crabs and bring back a shackle; Kerra has no stake and nobody ever says who drew the pin. |
 

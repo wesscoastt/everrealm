@@ -15,7 +15,7 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // vhBeacon, WET WOOD (Sampson Keast): the monthly beacon test, and the store's wood is soaked through where the slates
 // went in the gale. Dry wood from Digory, a pot of pitch from Gwen, and the beacon is lit: the watch tower answers,
 // then Awschitz, and Kestle a quarter of an hour late. Tell the captain, or keep it between you and Sampson.
-// vhBeacon = 'told' | 'kept'.
+// vhBeacon = 'told' | 'kept'. Kestle's The Quarter Hour (kestle.ts) reads it, and Sampson's after-line reads its end.
 //
 // vhNight, THE NIGHT CART (Captain Penhallow): carters on the Gorran road say a heavy cart goes by after midnight with no
 // lamp. Ivo at Gorran's gate has watched it turn off before the gate, down the old sheep track to the cove. At the
@@ -72,8 +72,11 @@ const sampson: DialogueTree = {
     lK: { text: 'I\'ll walk out to Kestle in the morning and tell him what a quarter of an hour means. He\'ll listen. He\'s my sister\'s boy. Here, from the beacon purse.' },
     after: {
       text: (g) => (g.flag(BEACON) === 'told'
-        ? 'The captain stopped his pay a month and sent him two men to share the watch. Kestle\'s been on time since. He doesn\'t write to me.'
-        : 'I walked out. He cried, the great soft lump. He\'s been on time since. Early, some months.'),
+        ? 'The captain stopped his pay a month. He doesn\'t write to me.'
+        : 'I walked out. He cried, the great soft lump.') + (g.flag('kBeacon') === 'kensa' ? ' And now his Kensa\'s up the hill before the watch tower\'s caught, fourteen and faster than any of us. Kestle beats Awschitz, some months.'
+        : g.flag('kBeacon') === 'pony' ? ' Somebody bought him a hill pony. He calls it Quarter. Kestle\'s on time now, to the minute.'
+        : g.flag('kBeacon') === 'hut' ? ' He sleeps in the hut at the top on the watch nights now. On time, and stiff as a gate.'
+        : ' Kestle\'s still the last fire on the island. Somebody ought to go and look at that hill.'),
       next: 'hello',
     },
   },

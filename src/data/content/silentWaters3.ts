@@ -13,6 +13,7 @@ import { mcToGame } from '../../world/mclandArea';
 // Buy it from Jory Kettle (three hundred marks), take it off the hold's shelves, or ([Kind] or [Honest]) talk old Mab
 // round: she's frightened of what the den has become (ships with their crews still aboard). Inside the cover, in her
 // hand: "Mab Penhallow her tally. If found, Carn Hold." She is the captain's mother. swTally = 'bought' | 'stolen' | 'mab'.
+// Morvah reads swTally and The Night Cart (vhNight): the ring-and-cross is burned on the tally's cover (2026-12-11).
 //
 // swTwo, 6: TWO CAPTAINS (Morvah, after The Tally): Morvah goes in tonight with the marines. Penhallow, at Carn Hold,
 // begs a day to get his mother out. Side with Morvah (the raid tonight, Mab taken with the rest), give Penhallow his
@@ -29,7 +30,7 @@ const WHARF: [number, number][] = [[-990, 927], [-985, 929], [-994, 931], [-987,
 
 const hasTally = (g: GameApi) => g.has('sw_tally');
 
-const TALLY_READ = 'Mab Penhallow\'s tally: forty years of barrels in a small, clear hand. And this spring, in the same hand, other entries. "Swallow, pilchard boat, crew 3, in from the Gulls, to be kept." "Sweet Promise, same." "Good Intent, Vyvyan, salt 200 ton, in on the 9th at night, cargo out by the packet to Ansbury, ship to be painted and away. G. pays." Inside the cover: "Mab Penhallow her tally. If found, Carn Hold."';
+const TALLY_READ = 'Mab Penhallow\'s tally: forty years of barrels in a small, clear hand. And this spring, in the same hand, other entries. "Swallow, pilchard boat, crew 3, in from the Gulls, to be kept." "Sweet Promise, same." "Good Intent, Vyvyan, salt 200 ton, in on the 9th at night, cargo out by the packet to Ansbury, ship to be painted and away. G. pays." Inside the cover: "Mab Penhallow her tally. If found, Carn Hold." On the outside, burned into the leather: a ring with a cross through it.';
 
 // ================================================================ 5: The Tally
 
@@ -40,7 +41,18 @@ const morvahNodes: Record<string, DNode> = {
     options: [{ text: 'I\'ll get you the tally.', effect: (g) => g.setStage(TALLY, 'den') }, { text: 'Not yet.' }],
   },
   mtb1: { speaker: 'narrator', text: 'Morvah reads it standing, at the window, turning the pages fast and then slowly. When she gets to the inside of the cover she stops, and reads it again.', next: 'mtb2' },
-  mtb2: { text: '"If found, Carn Hold." Penhallow. Mab Penhallow is Jago Penhallow\'s mother. Of course she is. Six years I\'ve asked why his patrols never go near the Fortress shore.', next: 'mtb3' },
+  mtb2: { text: '"If found, Carn Hold." Penhallow. Mab Penhallow is Jago Penhallow\'s mother. Of course she is. Six years I\'ve asked why his patrols never go near the Fortress shore.', next: 'mtb2b' },
+  mtb2b: {
+    text: (g) => {
+      const n = g.flag('vhNight'), t = g.flag('swTally');
+      const how = t === 'mab' ? 'And she gave it you herself. Her own hand, her own tally. ' : t === 'stolen' ? 'You took it off her shelf. Good. ' : t === 'bought' ? 'Three hundred marks to Jory Kettle. Cheap. ' : '';
+      const mark = n === 'morvah' ? 'And there\'s the ring and the cross on the cover: the cask you brought me off the Gorran road. I sat on that cask a month waiting to know whose it was.'
+        : n === 'trust' || n === 'asked' ? 'And the ring and the cross on the cover. You found a cask with that mark on the Gorran road, and gave it to Penhallow. He knew it. Of course he knew it.'
+        : 'And a ring with a cross through it, burned on the cover. Her mark.';
+      return how + mark;
+    },
+    next: 'mtb3',
+  },
   mtb3: { text: 'G. pays. Painted and away. If there\'s anything of her left in that cave, I want it before the paint\'s dry.', options: [{ text: 'What will you do?', effect: (g) => { g.take('sw_tally', 1); g.setFlag('swTallyRead', 1); g.addMarks(120); g.setStage(TALLY, 'done'); } }] },
   // 6: Two Captains
   mw1: { text: 'I go in tonight. The Vigilant at the cave mouth, marines up the stair. Everyone in that den goes to Skua Rock, the old woman with them. If Penhallow wants to argue, he can argue with the king.', next: 'mw2' },
