@@ -653,6 +653,38 @@ const painters: Record<number, (p: Px) => void> = {
     }
     for (let i = 0; i < 10; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); set(p, x, y, hex('#e2e6ec')); }
   },
+  // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
+  // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
+  [T.Scute]: (p) => {
+    base(p, '#4e4a2c', '#5e5834', '#6e6640', 761, 0.08);
+    for (let i = 0; i < 9; i++) {
+      // amber flames: streaks fanning out from a point off the tile's corner
+      const a = 0.5 + p.rnd() * 0.9, x0 = Math.floor(p.rnd() * TILE), len = 8 + Math.floor(p.rnd() * 16);
+      const c = hex(p.rnd() < 0.5 ? '#9a7a3a' : '#b08a44');
+      for (let k = 0; k < len; k++) { const x = Math.floor(x0 + Math.cos(a) * k) % TILE, y = Math.floor(Math.sin(a) * k) % TILE; set(p, (x + TILE) % TILE, y, mix(get(p, (x + TILE) % TILE, y), c, 0.55 - k / len * 0.35)); }
+    }
+    for (let y = 3; y < TILE; y += 5) for (let x = 0; x < TILE; x++) if (hash2(x, y, 762) < 0.7) set(p, x, y, mul(get(p, x, y), 0.9));
+    speckle(p, '#8a8256', 16);
+  },
+  [T.ScuteSeam]: (p) => { base(p, '#2a2818', '#34301e', '#3e3a24', 771, 0.08); crack(p, '#1e1c12', 5); speckle(p, '#5a5434', 10); },
+  [T.Barnacle]: (p) => {
+    // a crust of barnacles: grey-white cones, each with its dark slot of a mouth, on weed-dark shell
+    base(p, '#3a4234', '#465040', '#525c4a', 781, 0.1);
+    for (let i = 0; i < 22; i++) {
+      const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE), r = 1 + Math.floor(p.rnd() * 2.5);
+      blob(p, x, y, r + 0.5, hex('#b8b4a4'), hex('#dcd8cc'));
+      set(p, x, y, hex('#2a2620'));
+    }
+  },
+  [T.Hide]: (p) => {
+    // her hide: grey-green, in big soft scales edged darker
+    base(p, '#56604e', '#626c58', '#6e7864', 791, 0.06);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const cx = (x + (Math.floor(y / 6) % 2) * 3) % 6, cy = y % 6;
+      if (cx === 0 || cy === 0) set(p, x, y, mul(get(p, x, y), 0.8));
+    }
+    speckle(p, '#8a947a', 14);
+  },
   [T.BluePlaster]: (p) => {
     base(p, '#8a9cac', '#9cacba', '#aebcc8', 651, 0.06);
     crack(p, '#74869a', 6);

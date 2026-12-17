@@ -73,6 +73,7 @@ export class Npc {
 
   place(hour: number): void {
     const s = this.slotFor(hour);
+    if (this.def.aboard) { this.slot = s; this.route = []; this.pos.set(s.at[0], s.y ?? 0, s.at[1]); return; }
     this.slot = s;
     this.route = [];
     this.pos.set(s.at[0], s.y ?? this.groundAt(s.at[0], s.at[1]), s.at[1]);
@@ -80,6 +81,7 @@ export class Npc {
 
   update(dt: number, hour: number, player: THREE.Vector3): void {
     const s = this.slotFor(hour);
+    if (this.def.aboard) { this.ride(s, dt, player); return; }
     const far = this.pos.distanceTo(player) > 70;
     // In a scene: to the mark it gives, and back to the day's place after
     const st = this.stage;
@@ -165,6 +167,31 @@ export class Npc {
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
     this.model.root.rotation.y += dy * Math.min(1, dt * 7);
+    this.barkCooldown -= dt;
+  }
+
+  /**
+   * Aboard Gammer: at their post wherever she's taken it (the slot's place is a live one), turning to whoever talks to
+   * them, otherwise facing the way the slot says.
+   */
+  private ride(s: ScheduleSlot, dt: number, player: THREE.Vector3): void {
+    this.slot = s;
+    this.pos.set(s.at[0], s.y ?? this.pos.y, s.at[1]);
+    if (this.talking) {
+      this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
+      this.model.setState('talk');
+    } else {
+      if (s.face) this.yaw = Math.atan2(s.face[0] - this.pos.x, s.face[1] - this.pos.z);
+      this.model.setState(s.anim ?? 'idle');
+      this.model.setHeld(s.held ?? 'none');
+    }
+    this.model.update(dt, 0);
+    this.model.root.position.copy(this.pos);
+    let dy = this.yaw - this.model.root.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    // (her own turning carries them round with her: no easing on that, only on their own turns)
+    this.model.root.rotation.y += Math.abs(dy) > 0.6 ? dy * Math.min(1, dt * 7) : dy;
     this.barkCooldown -= dt;
   }
 

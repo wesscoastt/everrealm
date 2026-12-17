@@ -128,6 +128,7 @@ class Mock implements GameApi {
   markOnMap() {}
   homeHolder() { return null; }
   hireBoat() {}
+  gammerBoat() { return true; }
   naval() {}
   guildHall() { return { online: false, guild: null, officer: false, hall: null, free: [], vaultMarks: 0 }; }
   leaseHall() {}

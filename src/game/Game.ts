@@ -35,6 +35,10 @@ import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { FIGURE } from '../entities/humanoid';
 import { realmNow } from '../world/clock';
+import { GammerIsle } from '../world/GammerIsle';
+import { GAMMER_CALLS } from '../data/gammerCourse';
+import { GAMMER_QUAYS } from '../data/gammerQuays';
+import { callIndex, gammerPose, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld } from '../world/gammer';
 import { characterDetail } from '../entities/lod';
 import { Activities } from './Activities';
 import { legacyChunkKey, v2ChunkKey, v3ChunkKey } from '../world/VoxelWorld';
@@ -2743,6 +2747,27 @@ export class Game implements GameApi {
   }
   toast(text: string): void { this.hud.system(text); }
 
+  /**
+   * The Back's boat (data/content/gammer.ts): out to Gammer's landing from a harbour she's lying off or coming in to,
+   * or ashore from her landing to the quay of the harbour she's lying off. False (and nothing done) if she isn't there.
+   */
+  gammerBoat(dir: 'out' | 'ashore', call?: string): boolean {
+    const pose = gammerPose();
+    if (dir === 'out') {
+      const i = call ? callIndex(call) : -1, n = i >= 0 ? nextCall(i) : null;
+      if (!n || (!n.there && n.wait > 45)) return false;
+      const [x, y, z] = spotNow('landing');
+      this.ride(x, y, z, 'The Back\'s boat puts you on Gammer\'s landing.');
+      return true;
+    }
+    if (pose.calling === null) return false;
+    const c = GAMMER_CALLS[pose.calling], q = GAMMER_QUAYS[c.id];
+    if (!q) return false;
+    const y = this.world.voxels.isLoaded(q[0], q[1]) ? this.world.voxels.groundBelow(q[0], 90, q[1]) : heightAt(Math.floor(q[0]), Math.floor(q[1])) + 1;
+    this.ride(q[0], y, q[1], `Dunstan rows you in to ${c.name}.`);
+    return true;
+  }
+
   ride(x: number, y: number, z: number, line?: string): void {
     this.dismount(true);
     this.cancelActions();
@@ -5232,6 +5257,8 @@ export class Game implements GameApi {
     if (owed?.length && !this.survival?.active && this.inv.freeSlots() > 0 && this.give(owed[0])) this.setFlag('uPending', owed.slice(1));
     const p = this.player.position;
     this.save.pos = this.dungeons?.savePos() ?? [p.x, p.y, p.z];
+    // Aboard Gammer: where on her, so the next login finds you on her wherever she's swum to meanwhile
+    this.setFlag('gammerAt', GammerIsle.over(gammerPose(), p.x, p.y, p.z, this.player.onGround) ? toLocal(gammerPose(), p.x, p.y, p.z) : null);
     this.save.yaw = this.player.yaw;
     this.save.hour = this.world.sky.hour;
     this.save.hp = this.hp;
@@ -6059,6 +6086,9 @@ export class Game implements GameApi {
     if (!this.tower?.run && Tower.inHall(this.save.pos[0], this.save.pos[1], this.save.pos[2])) this.save.pos = [TOWER_AT.x - 9.5, Math.floor(heightAt(TOWER_AT.x - 9.5, TOWER_AT.z + 0.5)) + 0.1, TOWER_AT.z + 0.5];
     // (back from a reload on the Forgotten Kingdom with no match going: your own things back, and home where you set out from)
     if (!this.survival?.active && this.save.flags['sv:stash']) { restoreStash(this.save); this.dress(); }
+    // (logged out aboard Gammer: back on her, at the same place on her deck, wherever she is now)
+    const onGammer = this.flag('gammerAt') as [number, number, number] | null | undefined;
+    if (onGammer) this.save.pos = toWorld(gammerPose(), onGammer[0], onGammer[1] + 0.05, onGammer[2]);
     const [sx, , sz] = this.save.pos;
     this.player.teleport(this.save.pos[0], this.save.pos[1], this.save.pos[2]);
     // Explored chunks are saved by chunk key, and a key depends on the world's size: convert saves
@@ -11793,6 +11823,8 @@ export class Game implements GameApi {
     return {
       game: this,
       tp: (x: number, y: number, z: number) => { this.player.teleport(x, y, z); this.rig.snap(this.player.position); },
+      /** Places aboard Gammer, in her frame (world/gammer.ts SPOTS). */
+      gammerSpots: GAMMER_SPOTS,
       region: () => { const p = this.player.position; return { region: regionAt(p.x, p.z), zone: this.currentRegion, theme: this.regionTheme(), chunks: this.world.chunks.entries.size, covered: this.world.chunks.coveredRadius, gen: this.world.chunks.stats }; },
       info: REGION_INFO,
       give: (id: string, n = 1) => this.give(id, n),

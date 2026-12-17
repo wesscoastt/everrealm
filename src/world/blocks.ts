@@ -27,6 +27,9 @@ export enum T {
   MintPlaster, LilacPlaster, PeachPlaster, FlamingoPlaster, NeonPink, NeonCyan, Terrazzo,
   // Ostra (docs/SERRA_CITIES.md): marble with a grey vein, a fluted column drum, dressed white ashlar for the terraces
   Marble, FlutedSide, Ashlar, Lime,
+  // Gammer, the great turtle (docs/GAMMER.md): her shell's horn plates, the dark seams between them, the barnacle
+  // crust along her rim and flanks, and her hide
+  Scute, ScuteSeam, Barnacle, Hide,
   Count,
 }
 
@@ -62,6 +65,8 @@ export enum B {
   // Ostra's: marble, a fluted column drum (marble on its ends), the dressed white ashlar of its terrace walls, and the
   // lime its houses are washed in
   Marble, Fluted, Ashlar, Lime,
+  // Gammer's shell, its seams, the barnacles on it, and her hide (docs/GAMMER.md)
+  Scute, ScuteSeam, Barnacle, Hide,
   Count,
 }
 
@@ -172,6 +177,10 @@ BLOCKS[B.Marble] = D('marble', T.Marble, T.Marble, T.Marble, { jitter: 0.015 });
 BLOCKS[B.Fluted] = D('fluted column', T.Marble, T.FlutedSide, T.Marble, { jitter: 0 });
 BLOCKS[B.Ashlar] = D('white ashlar', T.Ashlar, T.Ashlar, T.Ashlar, { jitter: 0.02 });
 BLOCKS[B.Lime] = D('limewash', T.Lime, T.Lime, T.Lime, { jitter: 0.02 });
+BLOCKS[B.Scute] = D('turtle shell', T.Scute, T.Scute, T.Scute, { jitter: 0.05 });
+BLOCKS[B.ScuteSeam] = D('shell seam', T.ScuteSeam, T.ScuteSeam, T.ScuteSeam, { jitter: 0.04 });
+BLOCKS[B.Barnacle] = D('barnacles', T.Barnacle, T.Barnacle, T.Barnacle, { jitter: 0.06 });
+BLOCKS[B.Hide] = D('turtle hide', T.Hide, T.Hide, T.Hide, { jitter: 0.04 });
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });

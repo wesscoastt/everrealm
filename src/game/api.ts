@@ -158,6 +158,8 @@ export interface GameApi {
   startCasting(): void;
   /** Carry the player somewhere close by (a hoist basket, a rope): they arrive standing at (x, y, z). */
   ride(x: number, y: number, z: number, line?: string): void;
+  /** The Back's boat: out to Gammer from the quay of a call she's at or coming in to, or ashore from her landing (world/gammer.ts). False if she isn't there. */
+  gammerBoat(dir: 'out' | 'ashore', call?: string): boolean;
   /** The ground lurches under the player: a camera shake and a thud. */
   quake(strength?: number): void;
   playerName: string;

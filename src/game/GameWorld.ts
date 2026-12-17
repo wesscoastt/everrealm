@@ -10,6 +10,7 @@ import { Grid, SX as GSX, SY as GSY, SZ as GSZ } from '../world/grid';
 import { bindWaterUniforms, createSharedUniforms, createVoxelMaterial, createWaterMaterial, SharedUniforms } from '../world/materials';
 import { realmNow } from '../world/clock';
 import { Boardable, Ferry, ScheduledShip } from '../world/Ferry';
+import { GammerIsle } from '../world/GammerIsle';
 import { FERRIES, FERRY_PLAN } from '../data/ferries';
 import { createPropMaterials, FIRE_TIME, PropMaterials } from '../world/props';
 import type { Door } from '../world/Doors';
@@ -90,8 +91,10 @@ export class GameWorld {
   ferry!: Ferry;
   /** The scheduled ferries (data/ferries.ts), a ship each (two on the long runs, half a round apart). */
   readonly ferries: ScheduledShip[] = [];
-  /** Every ship you can walk aboard while she sails. */
-  get boardable(): Boardable[] { return [this.ferry, ...this.ferries]; }
+  /** Gammer, the great turtle, with Scutton on her back (world/gammer.ts, docs/GAMMER.md). */
+  gammer!: GammerIsle;
+  /** Every ship you can walk aboard while she sails, and Gammer. */
+  get boardable(): (Boardable | GammerIsle)[] { return this.gammer ? [this.ferry, ...this.ferries, this.gammer] : [this.ferry, ...this.ferries]; }
   private lodUniforms = { uCenter: { value: new THREE.Vector2() }, uRadius: { value: 0 } };
   /** Fired when a streamed chunk arrives with creatures to place. */
   onChunk: ((cx: number, cz: number, r: ChunkResult | null) => void) | null = null;
@@ -146,6 +149,9 @@ export class GameWorld {
     this.voxelMat = createVoxelMaterial(atlas, this.shared);
     this.waterMat = createWaterMaterial(this.shared);
     bindWaterUniforms(this.waterMat, this.shared);
+    // Gammer: her own material, the world's but never clipped to the loaded chunks' ring, so she's seen far out at sea
+    this.gammer = new GammerIsle(this.props, createVoxelMaterial(atlas, { ...this.shared, uClip: { value: new THREE.Vector3(0, 0, 1e9) } }));
+    this.scene.add(this.gammer.root);
 
     yield 'Drawing the map';
     this.gwMap = this.renderGreenwakeMap();
@@ -569,6 +575,9 @@ export class GameWorld {
     this.ferry.update(realmNow() / 1000);
     this.ferry.root.visible = this.ferry.root.position.distanceTo(center) < 900;
     for (const f of this.ferries) { f.update(realmNow() / 1000); f.root.visible = f.root.position.distanceTo(center) < 900; }
+    // Gammer swims her round whether anyone is near; she's drawn from a long way off (she's an island)
+    this.gammer.update(dt);
+    this.gammer.root.visible = this.gammer.root.position.distanceTo(center) < 1400;
     const flick = 0.85 + Math.sin(elapsed * 13) * 0.08 + Math.sin(elapsed * 23.7) * 0.06;
     for (const f of this.structures.fires) f.scale.set(1, flick, 1);
 
