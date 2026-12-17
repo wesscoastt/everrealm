@@ -9722,7 +9722,8 @@ export class Game implements GameApi {
     // Pots, barrels and crates in reach go to pieces (game/Breakables.ts)
     if (this.breakables.strike(P, face, (a.kind === 'cleave' ? 3.4 : 2.7) + (blade?.reach ?? 0), a.kind === 'cleave') && !any && this.rig.firstPerson) { this.fp.hit(false); this.rig.addShake(0.05); }
     // Nothing hostile in reach: a blow at the town itself, its watch, its people or its beasts, goes in its book (game/Justice.ts)
-    if (!any && jurisdictionAt(P.x, P.z)) {
+    // (not a swing auto-attack makes at a foe that stepped out of it: only a blow you threw yourself)
+    if (!any && !this.autoFoe?.alive && jurisdictionAt(P.x, P.z)) {
       const reach = (a.kind === 'cleave' ? 3.4 : 2.7) + (blade?.reach ?? 0);
       const inFront = (q: THREE.Vector3) => {
         const to = tmpV.subVectors(q, P), flat = Math.hypot(to.x, to.z);
