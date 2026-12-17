@@ -38,7 +38,7 @@ import { realmNow } from '../world/clock';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
-import { callIndex, gammerPose, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
+import { callIndex, GAMMER_REACH, gammerPose, groundLocal, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
 import { WHITLOW_LANDING } from '../world/morrow';
 import { characterDetail } from '../entities/lod';
 import { Activities } from './Activities';
@@ -379,6 +379,8 @@ interface GatherAction {
   waitFor: number;
   /** Fishing: the kind of water, the bait on the hook, this cast's number (the realm's mythic roll answers to it). */
   water?: FishWater; bait?: string | null; cast?: number;
+  /** Fishing from Gammer's deck: where the float is in her frame, so it rides alongside as she swims, not left behind. */
+  onGammer?: [number, number, number];
   /** The fight on the line: the fish, its weight, the line's tension, how far in it is, and its safe band. */
   fight?: { fish: FishDef | 'megalodon' | 'ice_spice_fish'; lb: number; tension: number; progress: number; lo: number; hi: number; pull: number; surge: number; short: number };
 }
@@ -7303,8 +7305,11 @@ export class Game implements GameApi {
   /** Open water in front of you, near enough to cast to: its surface, as a fishing spot. */
   private findOpenWater(): FishSpot | null {
     const P = this.player.position, V = this.world.voxels, yaw = this.player.yaw;
+    // (on Gammer's deck the world can't see her: sea under her own planks isn't open water)
+    const pose = gammerPose(), her = Math.hypot(P.x - pose.x, P.z - pose.z) < GAMMER_REACH + 6;
     for (const r of [2.5, 3.5, 4.5, 1.8]) for (const da of [0, 0.4, -0.4, 0.8, -0.8]) {
       const x = Math.floor(P.x + Math.sin(yaw + da) * r), z = Math.floor(P.z + Math.cos(yaw + da) * r);
+      if (her) { const [lx, , lz] = toLocal(pose, x + 0.5, 0, z + 0.5); if (groundLocal(lx, lz) !== null) continue; }
       for (let y = Math.floor(P.y); y >= Math.floor(P.y) - 4; y--) {
         if (V.get(x, y, z) === B.Water && V.get(x, y + 1, z) !== B.Water && !isSolid(V.get(x, y + 1, z))) return { id: -1, x: x + 0.5, y: y + 1, z: z + 0.5, water: 'lake' };
         if (isSolid(V.get(x, y, z))) break;
@@ -8021,6 +8026,8 @@ export class Game implements GameApi {
     this.action = act;
     this.player.locked = true;
     if (a.kind === 'fish') {
+      const pose = gammerPose(), P = this.player.position;
+      if (GammerIsle.over(pose, P.x, P.y, P.z, this.player.onGround)) { act.spot = { ...a.spot! }; act.onGammer = toLocal(pose, a.spot!.x, a.spot!.y, a.spot!.z); }
       this.player.faceTowards(a.spot!.x, a.spot!.z);
       this.sfx('cast');
       this.beginCast(act);
@@ -8098,6 +8105,7 @@ export class Game implements GameApi {
     }
     // Fishing
     const spot = a.spot!;
+    if (a.onGammer) { const w = toWorld(gammerPose(), a.onGammer[0], a.onGammer[1], a.onGammer[2]); spot.x = w[0]; spot.z = w[2]; }
     const rodTip = P.model.heldTip(new THREE.Vector3());
     const bobPos = new THREE.Vector3(spot.x + Math.sin(a.t * 0.7) * 0.15, spot.y - 0.08, spot.z + Math.cos(a.t * 0.5) * 0.15);
     if (a.phase === 'cast') {

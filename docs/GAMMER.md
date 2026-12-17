@@ -198,4 +198,6 @@ each case.
 3. [x] Scutton built; the Backfolk aboard; the rowers at the four calls.
 4. [x] Riding High; Letters on the Round (src/data/content/gammer.ts).
 5. [x] The Round, and Whitlow on the north coast (src/data/content/gammerRound.ts).
-6. [ ] More of the Back: a festival when she finishes a round, fishing off the stern, her eye in first person.
+6. [ ] More of the Back: a festival when she finishes a round, her eye in first person. (Done 2026-12-17: fishing off the
+   stern, from Jory Bligh's stage on her port quarter; the float is held in her frame, GatherAction.onGammer, and a cast
+   skips sea she covers.)

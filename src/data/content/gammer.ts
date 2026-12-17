@@ -165,9 +165,12 @@ const hepNodes: Record<string, DNode> = {
     text: (g) => (at(g, HIGH) === 'done' ? (g.flag(HIGH) === 'cut' ? 'She\'s eating. That\'s what matters, they tell me. I scrub round the scar. She doesn\'t seem to notice it. I do.' : 'She\'s eating. Hear that? Like a cart going over gravel. Best sound on the sea.') : 'Barnacles grow on her eyelids if nobody scrubs them. So somebody scrubs them.'),
     options: [
       { text: 'Whose is the brass in the Trim House doorframe?', next: 'hpGale' },
+      { text: 'Who fished off the stern?', next: 'hpJory' },
       { text: 'Bye.' },
     ],
   },
+  hpJory: { text: 'Jory. Forty years on that stage, in all weathers. He said if you sat still long enough she\'d carry you past every fish in the sea.', next: 'hpJory2' },
+  hpJory2: { text: 'Use it. He\'d sooner it was used than kept. Mind his stool, the leg\'s loose. It always was.', next: 'hpChat' },
   hpGale: { text: 'A south point, off a compass. Someone nailed it there so the Back would know which way south was. As if we didn\'t. She was a girl when she did it, whoever she was.', next: 'hpChat' },
   // Letters on the Round
   lt1: { text: 'You\'re going round with her a while? Then you\'ll pass Conch Key. Would you take a letter? Nan Tasker\'s boat brings them, but I\'d sooner it went by hand this time.', next: 'lt2' },
@@ -359,6 +362,7 @@ const things: WorldThing[] = [
   onHer({ id: 'gmMarks', spot: 'marks', label: 'Look at the waterline marks', radius: 3.5, read: 'gmMarks' }),
   onHer({ id: 'gmRoundBoard', spot: 'roundBoard', label: 'Read the board by the schoolroom door', radius: 2.4, read: 'gmRound' }),
   onHer({ id: 'gmSouth', spot: 'galePoint', label: 'Look at the brass in the doorframe', radius: 2, read: 'gmSouth' }),
+  onHer({ id: 'gmJory', spot: 'jorySlate', label: 'Read the slate on the rail', radius: 2.2, read: 'gmJory' }),
   onHer({ id: 'gmDues', spot: 'dues', label: 'Read the Assembly\'s notice', radius: 2.4, read: 'gmDues' }),
   onHer({ id: 'gmEye', spot: 'eye', label: 'Look into Gammer\'s eye', radius: 4,
     use: (g) => g.toast(g.flag(HIGH) && at(g, HIGH) === 'done'
@@ -384,6 +388,10 @@ const readables = {
   gmSouth: {
     title: 'In the Trim House doorframe',
     body: 'The south point off a brass compass, nailed into the frame with three copper tacks, its tip pointing down at the floor. Beside it someone has scratched a single letter, very small: Y.',
+  },
+  gmJory: {
+    title: 'A slate on the stern rail',
+    body: 'Chalked in a big square hand, and gone over so many times the old lines show through:\n\nOFF THE HELD: mackerel, sea bass. Cold hands.\nOFF CALLIS: flounder, shrimp. Not worth the bait.\nOFF THE KEYS: mahi-mahi, barracuda, stingray. The little striped ones for the children.\nTUNA: anywhere, if she\'s going slow and you\'re not.\n\nAt the bottom, smaller: HEP. FISH IN THE BOX.',
   },
   gmDues: {
     title: 'A notice on the landing',

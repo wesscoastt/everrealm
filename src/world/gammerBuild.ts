@@ -305,6 +305,25 @@ export function buildGammer(): GammerBuilt {
     props.push({ t: 'ropeCoil', x: 2.5, y: 12, z: rz + 5.5 }, { t: 'crate', x: -2.5, y: 12, z: rz + 0.5 }, { t: 'fishBox', x: -2.5, y: 12, z: rz + 3.5 });
   }
 
+  // ---------------------------------------------------------------- the stern stage
+  // Jory Bligh's, off her port quarter: he fished from it forty years, till the winter. Out over the sea a block lower
+  // than her rim, so a line reaches the water, with a step down to it, a rail on three sides, his stool and his box.
+  {
+    const Z0 = -14, Z1 = -8, X0 = -63;
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= -56; x++) {
+      const deck = x === -56 ? 12 : 11;
+      for (let y = deck + 1; y <= 17; y++) set(x, y, z, 0);
+      set(x, deck, z, B.Planks);
+      if (x === X0 && (z === Z0 || z === Z1 || z === -11)) for (let y = 0; y < deck; y++) set(x, y, z, B.OakLog);
+    }
+    for (let x = X0; x <= -59; x++) for (const z of [Z0 - 1, Z1 + 1]) { set(x, 11, z, B.Planks); set(x, 12, z, B.OakLog, SHAPE.wall); }
+    for (let z = Z0 - 1; z <= Z1 + 1; z++) { set(X0 - 1, 11, z, B.Planks); set(X0 - 1, 12, z, B.OakLog, SHAPE.wall); }
+    SPOTS.stern = [-60.5, 12, -10.5];
+    SPOTS.jorySlate = [-58.5, 12, -13.5];
+    props.push({ t: 'bench', x: -60.5, y: 12, z: -13.4, ry: Math.PI, n: 1 }, { t: 'fishBox', x: -57.5, y: 12, z: -8.5, ry: 0.3 }, { t: 'ropeCoil', x: -62.5, y: 12, z: -8.5 });
+    props.push({ t: 'lanternPost', x: -63.5, y: 12, z: -13.5 });
+  }
+
   // the Assembly's notice, on its post where the landing walk meets the stage
   spot('dues', 2, 39);
   prop('noticeBoard', 3, 39, -Math.PI / 2);
