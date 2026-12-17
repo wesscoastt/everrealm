@@ -164,7 +164,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   for (let step = 0; step < 30 * 60 * 30 && phase !== 'done'; step++) {
     clock += dt;
     B?.pre();
-    if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${enemies.filter((e) => e.alive && dungeons.owns(e)).length}`);
+    if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${enemies.filter((e) => e.alive && dungeons.owns(e)).length} rooms ${((dungeons.run as any)?.rooms?.rooms ?? []).map((r: any) => r.def.id + ":" + r.state).join(" ")} done ${!!dungeons.run?.done}`);
     iframes = Math.max(0, iframes - dt);
     repathIn -= dt;
     if (dead) {
@@ -203,10 +203,18 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
           const up = !rooms!.carrying() && dungeons.candidates(P, () => {}).find((x) => x.label.startsWith('Take up'));
           if (up) { up.use(); log.push(`${stamp()} ${up.label.toLowerCase()}`); path = []; }
         }
+        // At the lamp (pillar, slab) or the gauntlet's chain it's after: light it, haul it
+        if (aim && !lockAim && Math.hypot(P.x - aim.x, P.z - aim.z) < 2) {
+          const lamp = dungeons.candidates(P, () => {}).find((x) => !/^(Open the chest|Take up|Read )/.test(x.label) && Math.hypot(x.pos.x - aim.x, x.pos.z - aim.z) < 0.6);
+          if (lamp) { lamp.use(); log.push(`${stamp()} ${lamp.label.toLowerCase()}`); path = []; repathIn = 0; }
+        }
         if (aim) {
           if (lockAim && !lockAt) { lockAt = clock; log.push(`${stamp()} the lock starts`); }
           if (!path.length || repathIn <= 0) { repathIn = 0.4; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - aim.x, z + 0.5 - aim.z) < 1.2) ?? []; }
           stepAlong(6);
+          // (the last step onto a plate: the route stops a cell short of a point, and a plate wants you on it)
+          const da = Math.hypot(aim.x - P.x, aim.z - P.z);
+          if (!path.length && !lockAim && da > 0.4 && da < 1.4 && Math.abs(P.y - aim.y) < 1.2) { P.x += ((aim.x - P.x) / da) * Math.min(da - 0.35, 6 * dt); P.z += ((aim.z - P.z) / da) * Math.min(da - 0.35, 6 * dt); }
         } else if (!left.length && dungeons.run?.done) { phase = 'chest'; path = []; log.push(`${stamp()} all down`); }
         else if (!path.length || repathIn <= 0) {
           repathIn = 2;

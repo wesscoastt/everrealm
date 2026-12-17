@@ -553,6 +553,24 @@ export class Rooms {
   aim(finish?: string): THREE.Vector3 | null {
     const lock = this.lockAim();
     if (lock) return lock;
+    // A lamp (pillar, slab) room under way: the next one in its order, as the clue reads it
+    for (const r of this.rooms) {
+      if (r.state !== 1 || !r.def.levers) continue;
+      const next = r.def.order?.[r.lit.length];
+      if (next !== undefined && r.lamps[next]) return r.lamps[next].getWorldPosition(new THREE.Vector3());
+    }
+    // A gauntlet under way: the chain while the grille's down, the far side while it's up
+    for (const r of this.rooms) {
+      if (r.state !== 1 || !r.def.gauntlet || !r.chain) continue;
+      if (r.upUntil > this.clock) { const [a0, b0, a1, b1] = r.def.gauntlet.past; return this.at((a0 + a1 + 1) / 2, (b0 + b1 + 1) / 2, 0, this.fl(r.def)); }
+      return r.chain.position.clone();
+    }
+    // Plates under way: the one that's been up longest (each stays down a while after you step off)
+    for (const r of this.rooms) {
+      if (r.state !== 1 || r.def.kind !== 'plates' || !r.plates.length) continue;
+      const pl = r.plates.reduce((a, b) => (b.downUntil < a.downUntil ? b : a));
+      return pl.mesh.parent!.position.clone();
+    }
     // (not while a fight room is still going: its gate is down across the way)
     const busy = this.rooms.some((x) => x.state === 1 && x.def.kind === 'waves');
     for (const r of this.rooms) {
