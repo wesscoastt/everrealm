@@ -1,4 +1,4 @@
-import { inMorrow } from './morrow';
+import { inMorrowWaters } from './morrow';
 import { inSerra } from './serra';
 
 // The lands of the one world: the Charter Counties (the first continent, and its isles) to the west,
@@ -13,7 +13,7 @@ export const LANDS: LandId[] = ['counties', 'morrow', 'serra'];
 export const LAND_NAMES: Record<LandId, string> = { counties: 'The Charter Counties', morrow: 'Morrow', serra: 'Serra' };
 
 /** The land a point of the world is in (without z, a point in Serra's square reads as the Counties'). */
-export const landAt = (x: number, z = 0): LandId => (inSerra(z) ? 'serra' : inMorrow(x) ? 'morrow' : 'counties');
+export const landAt = (x: number, z = 0): LandId => (inMorrowWaters(x, z) ? 'morrow' : inSerra(z) ? 'serra' : 'counties');
 
 /** Whatever's tagged for a land (no land given: the Counties) is in it. */
 export const landOf = (x: { land?: LandId }): LandId => x.land ?? 'counties';

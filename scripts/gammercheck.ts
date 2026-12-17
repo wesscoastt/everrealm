@@ -7,7 +7,9 @@
 //  4. Her people's posts and the things you use aboard: on her floors with room to stand, and every one reachable on
 //     foot from the landing (the stair down to the Hollow, the lookout's stair, the houses' doors).
 // Prints what fails; "Gammer: all checks pass." when nothing does.
-import { heightAt } from '../src/world/terrain';
+import { heightAt, regionAt, REGION_INFO } from '../src/world/terrain';
+import { landAt } from '../src/world/land';
+import { inMorrow } from '../src/world/morrow';
 import { GAMMER_CALLS } from '../src/data/gammerCourse';
 import {
   CALL_SECS, COURSE_LEN, GAMMER_BASE, GX, GY, GZ, PACE, PX, PZ, ROUND, SPOTS, WATERLINE,
@@ -178,6 +180,23 @@ console.log(`built her grid in ${Date.now() - t0} ms; course ${Math.round(COURSE
   let climb = false;
   for (let z = Math.floor(wz); z > Math.floor(wz) - 6 && !climb; z--) for (let h = 0; h <= 2; h++) if (stand(Math.floor(wx), WATERLINE + h, z)) { climb = true; break; }
   if (!climb) fail('no step a swimmer can climb out onto at the landing');
+}
+
+// ---------------------------------------------------------------- 5. In Morrow all the way round
+{
+  // Wherever you stand on her (her shell's corners and her landing), the game puts you in Morrow, by a Morrow region's name
+  let out = 0, strip = 0, firstOut = '';
+  const corners = [[0, 0], [60, 0], [-60, 0], [0, 44], [0, -44], [42, 31], [-42, 31], [42, -31], [-42, -31], [SPOTS.landing[0], SPOTS.landing[2]]];
+  for (let t = 0; t < ROUND; t += 4) {
+    const p = gammerPose(t);
+    for (const [lx, lz] of corners) {
+      const [x, , z] = toWorld(p, lx, 0, lz);
+      if (!inMorrow(x)) strip++;
+      if (landAt(x, z) !== 'morrow' || !REGION_INFO[regionAt(x, z).a]) { out++; if (!firstOut) firstOut = `t=${t} (${x.toFixed(0)}, ${z.toFixed(0)}): ${landAt(x, z)}, ${regionAt(x, z).a}`; }
+    }
+  }
+  console.log(`5. in Morrow all round: ${strip} of her points pass through Morrow's waters west of its edge`);
+  if (out) fail(`${out} points of her outside Morrow, first ${firstOut}`);
 }
 
 console.log(fails ? `Gammer: ${fails} failure(s).` : 'Gammer: all checks pass.');

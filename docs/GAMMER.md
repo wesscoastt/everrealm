@@ -61,6 +61,11 @@ lies off each harbour for two and a half minutes, ramping her pace up and down e
 | **Saltpenny Key** | south of the Brethren's key, past its shallows |
 | **Conch Key** | off the Keys, south of the turtle beach |
 
+Round Morrow's south-west corner and south of Saltpenny the only deep water lies a little past Morrow's square: west of
+its edge (x 4096) and south of Serra's (z 4096). Those strips of open sea (no land in either) count as Morrow's waters
+(world/morrow.ts MORROW_WATERS: landAt and regionAt only, not the ground), so anyone aboard is in Morrow all the way
+round; gammer-check 5 proves it.
+
 Between Cold Harbour and Saltpenny she goes all the way round the north coast and down the west, past coasts nobody
 lives on: the only way to see them from the sea without a ship of your own.
 

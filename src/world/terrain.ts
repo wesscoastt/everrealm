@@ -2,8 +2,8 @@ import { B } from './blocks';
 import { fbm2, hash2, smoothstep, valueNoise } from './noise';
 import { inMcLand, mcHeight } from './mcland';
 import { fkDist, fkHeight } from './arenaIsle';
-import { inMorrow, MORROW_LAKES, MORROW_RIVERS, MORROW_ROADS, morrowColumn, morrowHeight, morrowLandDist, morrowRegionId, type MorrowRegion } from './morrow';
-import { inSerra, SERRA_LAKES, SERRA_RIVERS, SERRA_ROADS, serraColumn, serraHeight, serraLandDist, serraRegionId, type SerraRegion } from './serra';
+import { inMorrow, inMorrowWaters, MORROW_EDGE, MORROW_LAKES, MORROW_RIVERS, MORROW_ROADS, morrowColumn, morrowHeight, morrowLandDist, morrowRegionId, type MorrowRegion } from './morrow';
+import { inSerra, SERRA_EDGE, SERRA_LAKES, SERRA_RIVERS, SERRA_ROADS, serraColumn, serraHeight, serraLandDist, serraRegionId, type SerraRegion } from './serra';
 
 // One world: the Counties to the west, Morrow east across the open sea (world/morrow.ts). East of the seam
 // (inMorrow) the functions below hand their questions to Morrow.
@@ -207,8 +207,8 @@ function skuaHeight(x: number, z: number, L: number): number {
 }
 
 export function regionAt(x: number, z: number): RegionSample {
+  if (inMorrowWaters(x, z)) { const r = morrowRegionId(Math.max(x, MORROW_EDGE), Math.min(z, SERRA_EDGE - 1)); return { a: r, b: r, t: 0 }; }
   if (inSerra(z)) { const r = serraRegionId(x, z); return { a: r, b: r, t: 0 }; }
-  if (inMorrow(x)) { const r = morrowRegionId(x, z); return { a: r, b: r, t: 0 }; }
   // Hollindale: the vale, and the hills and shore beyond its north and west edges
   const vale = x < GW && z < GW;
   if (vale && x >= 0 && z >= 0) return VALE;

@@ -14,6 +14,15 @@ export const MORROW_OX = 6400;
 export const MORROW_EDGE = 4096;
 /** Whether a point is in Morrow's half of the world. */
 export const inMorrow = (x: number): boolean => x >= MORROW_EDGE;
+/**
+ * Morrow's waters: the open sea a little west of its edge, and a little south of Serra's (world/serra.ts SERRA_EDGE, 4096)
+ * off its south coast, counts as Morrow's for where you are (land.ts landAt, terrain.ts regionAt; not for the ground,
+ * which is open sea in both). Gammer (world/gammer.ts) swims through both on her round, with people aboard who are in
+ * Morrow all the way. No land lies in either.
+ */
+export const MORROW_WATERS = MORROW_EDGE - 256;
+export const MORROW_WATERS_SOUTH = 4096 + 320;
+export const inMorrowWaters = (x: number, z = 0): boolean => x >= MORROW_WATERS && z < MORROW_WATERS_SOUTH;
 
 const X = <T extends { x: number }>(o: T): T => ({ ...o, x: o.x + MORROW_OX });
 const P = (p: [number, number]): [number, number] => [p[0] + MORROW_OX, p[1]];
