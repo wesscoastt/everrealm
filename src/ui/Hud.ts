@@ -545,6 +545,23 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''):
 const ago = (t: number) => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** Make `el`'s children match `next`'s, keeping every node that's still the same kind of thing in place
+ * (so its hover, scroll, focus and running animation stay) and changing only text and attributes that differ. */
+export function patchChildren(el: Element, next: Element): void {
+  const want = Array.from(next.childNodes), have = Array.from(el.childNodes);
+  want.forEach((n, i) => {
+    const o = have[i];
+    if (!o) { el.appendChild(n); return; }
+    if (o.nodeType !== n.nodeType || (o instanceof Element && (o.tagName !== (n as Element).tagName))) { el.replaceChild(n, o); return; }
+    if (!(o instanceof Element)) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    const ne = n as Element;
+    for (const a of Array.from(o.attributes)) if (!ne.hasAttribute(a.name)) o.removeAttribute(a.name);
+    for (const a of Array.from(ne.attributes)) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+    patchChildren(o, ne);
+  });
+  for (let i = have.length - 1; i >= want.length; i--) have[i].remove();
+}
+
 export interface MasteryView {
   open: boolean; earned: number; next: number | null; spent: number; left: number; temple: boolean;
   sets: { id: string; name: string; blurb: string; icon: string; color: string; passives: { id: string; name: string; n: number; cap: number; now: string; at: string }[] }[];
@@ -3419,21 +3436,49 @@ export class Hud {
         const list = item('random', 'Random dungeon', v.randomReady ? 'the day\'s bonus waiting' : 'any of them') + v.dungeons.map((d) => item(d.id, d.name, d.clears ? `cleared ${d.clears}${d.vetClears ? `, veteran ${d.vetClears}` : ''}` : 'not cleared yet')).join('');
         return `<div class="gf-split"><div class="gf-list">${list}</div><div class="gf-one">${pick === 'random' ? randomCard : cardOf.get(pick)}</div></div>`;
       })() + `<p class="gf-note">Henchmen fill any place a player doesn't: ${hench}. They follow you, step out of what they see coming, and fight to their role.${v.online ? '' : ' You\'re offline, so it\'s henchmen only.'}</p>`;
-    body.innerHTML = status + `<div class="gf-tabs bag-tabs">${tabs.map(([k, n]) => `<button class="bag-tab${k === this.finderTab ? ' sel' : ''}" data-gft="${k}">${esc(n)}</button>`).join('')}</div><div class="gf-page">${page}</div>`;
-    body.querySelectorAll<HTMLElement>('[data-gfp]').forEach((b) => b.addEventListener('click', () => { this.finderPick = b.dataset.gfp!; this.ctx.sfx('click'); this.renderFinder(); }));
-    body.querySelectorAll<HTMLElement>('[data-gft]').forEach((b) => b.addEventListener('click', () => { this.finderTab = b.dataset.gft!; this.ctx.sfx('click'); this.renderFinder(); }));
-    body.querySelectorAll<HTMLButtonElement>('[data-sv]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; this.ctx.sfx('click'); this.ctx.survivalDo?.(b.dataset.sv as 'go' | 'leave', b.dataset.id); }));
-    this.q('#finder-panel .footer').innerHTML = `<span>${document.body.classList.contains('touch') ? 'The Group button' : 'P'} opens this anywhere. Each also has a door to walk to: the boarded one in Sallow Pit's chamber, and the crack in the Kettle's north wall.</span>`;
-    body.querySelectorAll<HTMLElement>('[data-role]').forEach((b) => b.addEventListener('click', () => { this.ctx.sfx('click'); this.ctx.finderDo('role', b.dataset.role); }));
-    body.querySelectorAll<HTMLButtonElement>('[data-vet]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; this.ctx.sfx('click'); this.ctx.finderDo('vet', b.dataset.vet); }));
-    body.querySelectorAll<HTMLButtonElement>('[data-gf]').forEach((b) => b.addEventListener('click', () => {
-      if (b.disabled) return;
+    const html = status + `<div class="gf-tabs bag-tabs">${tabs.map(([k, n]) => `<button class="bag-tab${k === this.finderTab ? ' sel' : ''}" data-gft="${k}">${esc(n)}</button>`).join('')}</div><div class="gf-page">${page}</div>`;
+    // The game refreshes this every second while it's open (the clocks) and on every board reply. Rewriting
+    // the whole body each time replayed the page's fade-in (theme.css .gf-page / .gf-one > .gf-card) and lost
+    // hover and scroll: the flicker. So: nothing when nothing changed, a fresh page only when you change the
+    // tab or the pick, and otherwise the changed text and attributes patched in place.
+    const shown = `${this.finderTab}|${this.finderPick ?? ''}`;
+    if (html !== this.finderHtml || body.dataset.gfShown !== shown) {
+      if (body.dataset.gfShown === shown && body.childNodes.length) {
+        const next = document.createElement('div');
+        next.innerHTML = html;
+        patchChildren(body, next);
+      } else body.innerHTML = html;
+      this.finderHtml = html;
+      body.dataset.gfShown = shown;
+      this.finderRenders++;
+    }
+    const foot = `<span>${document.body.classList.contains('touch') ? 'The Group button' : 'P'} opens this anywhere. Each also has a door to walk to: the boarded one in Sallow Pit's chamber, and the crack in the Kettle's north wall.</span>`;
+    const footEl = this.q('#finder-panel .footer');
+    if (footEl.innerHTML !== foot) footEl.innerHTML = foot;
+    if (body.dataset.gfWired) return;
+    // One listener for the panel (the buttons inside are patched, not remade, so they can't each carry their own)
+    body.dataset.gfWired = '1';
+    body.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-gfp],[data-gft],[data-sv],[data-role],[data-vet],[data-gf]');
+      if (!b || !body.contains(b) || b.disabled) return;
       this.ctx.sfx('click');
-      const what = b.dataset.gf as 'hench' | 'find' | 'now' | 'cancel' | 'leave' | 'rhench' | 'rfind' | 'wbfind' | 'wbstop' | 'lfgpost' | 'lfgstop' | 'lfgjoin';
-      if (what === 'leave') { this.ask('Leave the dungeon?', () => this.ctx.finderDo('leave'), () => {}, 30); return; }
-      this.ctx.finderDo(what, b.dataset.id);
-    }));
+      const d = b.dataset;
+      if (d.gfp) { this.finderPick = d.gfp; this.renderFinder(); }
+      else if (d.gft) { this.finderTab = d.gft; this.renderFinder(); }
+      else if (d.sv) this.ctx.survivalDo?.(d.sv as 'go' | 'leave', d.id);
+      else if (d.role) this.ctx.finderDo('role', d.role);
+      else if (d.vet) this.ctx.finderDo('vet', d.vet);
+      else if (d.gf) {
+        const what = d.gf as 'hench' | 'find' | 'now' | 'cancel' | 'leave' | 'rhench' | 'rfind' | 'wbfind' | 'wbstop' | 'lfgpost' | 'lfgstop' | 'lfgjoin';
+        if (what === 'leave') { this.ask('Leave the dungeon?', () => this.ctx.finderDo('leave'), () => {}, 30); return; }
+        this.ctx.finderDo(what, d.id);
+      }
+    });
   }
+  /** The finder's last drawn body, so an unchanged refresh does nothing. */
+  private finderHtml = '';
+  /** How many times the finder's body actually changed (for tests). */
+  finderRenders = 0;
 
   private renderMusic(): void {
     const v = this.ctx.music();
