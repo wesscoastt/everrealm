@@ -16,7 +16,9 @@
 // are down opens the chest and takes the way out. It smashes the pots and crates it passes (game/Breakables.ts,
 // counted here, not drawn). It reports each boss's time, deaths, and the clear.
 
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+import { SY as SY_BOT } from '../src/world/VoxelWorld';
 import './canvas-stub.mjs';
 import * as THREE from 'three';
 import { Enemy, EnemyContext } from '../src/entities/Enemy';
@@ -25,6 +27,7 @@ import { Dungeons, DungeonHost } from '../src/game/Dungeons';
 import { DUNGEONS, henchmenFor, missingRoles } from '../src/data/dungeons';
 import { Overrides, plan } from '../src/world/sites';
 import { heightAt } from '../src/world/terrain';
+import { ladderCell } from '../src/world/ladders';
 
 const cells = new Map<string, number>();
 const key = (x: number, y: number, z: number) => `${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
@@ -33,7 +36,36 @@ Overrides.prototype.set = function (x: number, y: number, z: number, id: number)
 const PLAN = plan();
 /** BOTLIVE=1: a line straight to the file BOTLIVE names (or .walker/botlive.txt), so a stuck run still shows where it got to. */
 const live = (...a: unknown[]) => appendFileSync(process.env.BOTLIVE === '1' ? '.walker/botlive.txt' : process.env.BOTLIVE!, a.join(' ') + '\n');
-const blockAt = (x: number, y: number, z: number): number => cells.get(key(x, y, z)) ?? (y < heightAt(Math.floor(x), Math.floor(z)) ? B.Stone : B.Air);
+// The owner's Minecraft land (world/mcland.ts: public/mcland/<cx>_<cz>.bin, per column runs of [y, length, block]): the
+// Sunken Temple and the rest of what was brought up from it, which the procedural ground knows nothing of
+const mcCols = new Map<string, (Uint8Array | null)[] | null>();
+const mcCol = (x: number, z: number): Uint8Array | null => {
+  const cx = Math.floor(x / 32), cz = Math.floor(z / 32), k = cx + '_' + cz;
+  if (!mcCols.has(k)) {
+    let cols: (Uint8Array | null)[] | null = null;
+    try {
+      const f = inflateRawSync(readFileSync('public/mcland/' + k + '.bin'));
+      let p = 0; cols = [];
+      for (let c = 0; c < 1024; c++) {
+        const n = f[p++];
+        if (!n) { cols.push(null); continue; }
+        const cell = new Uint8Array(SY_BOT);
+        for (let q = 0; q < n; q++) { const y0 = f[p++], len = f[p++], id = f[p++]; for (let y = y0; y < y0 + len && y < SY_BOT; y++) cell[y] = id; }
+        cols.push(cell);
+      }
+    } catch { cols = null; }
+    mcCols.set(k, cols);
+  }
+  const cols = mcCols.get(k);
+  return cols ? cols[(Math.floor(z) - cz * 32) * 32 + (Math.floor(x) - cx * 32)] : null;
+};
+const blockAt = (x: number, y: number, z: number): number => {
+  const o = cells.get(key(x, y, z));
+  if (o !== undefined) return o;
+  const mc = mcCol(x, z);
+  if (mc) return y < 0 ? B.Stone : y >= SY_BOT ? B.Air : mc[Math.floor(y)];
+  return y < heightAt(Math.floor(x), Math.floor(z)) ? B.Stone : B.Air;
+};
 const solid = (x: number, y: number, z: number) => { const id = blockAt(x, y, z); return id !== B.Air && id !== B.Water && !!BLOCKS[id]?.solid; };
 const world = {
   get: blockAt,
@@ -116,7 +148,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   if (why) { failed++; return `!! ${id}: refused: ${why}`; }
 
   // The floor, as cells you can stand in (sitecheck's walk: a block up, three down, headroom for both)
-  const walk = (x: number, y: number, z: number) => (solid(x, y - 1, z) || world.isWater(x, y - 1, z)) && !solid(x, y, z) && !solid(x, y + 1, z);
+  const walk = (x: number, y: number, z: number) => (solid(x, y - 1, z) || world.isWater(x, y - 1, z) || ladderCell(x + 0.5, y, z + 0.5)) && !solid(x, y, z) && !solid(x, y + 1, z);
   const K = (x: number, y: number, z: number) => `${x},${y},${z}`;
   /** The shortest way over the floor from (x, y, z) to whichever cell `goal` accepts first. */
   const route = (from: THREE.Vector3, goal: (x: number, y: number, z: number) => boolean): THREE.Vector3[] | null => {
@@ -131,6 +163,11 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         while (c) { const [a, b, d] = c.split(',').map(Number); out.unshift(new THREE.Vector3(a + 0.5, b, d + 0.5)); c = prev.get(c); }
         return out;
       }
+      // (a ladder: walk into it and you climb, as entities/Player.ts does, a cell at a time)
+      if ((ladderCell(x + 0.5, y, z + 0.5) || ladderCell(x + 0.5, y + 1, z + 0.5)) && !solid(x, y + 2, z)) {
+        const k = K(x, y + 1, z);
+        if (!prev.has(k)) { prev.set(k, K(x, y, z)); q.push([x, y + 1, z]); }
+      }
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const dy of [0, 1, -1, -2, -3]) {
         const nx = x + dx, ny = y + dy, nz = z + dz, k = K(nx, ny, nz);
         if (prev.has(k)) continue;
@@ -143,12 +180,20 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     }
     return null;
   };
+  /** Where the floor the bot can walk from here comes nearest a point, and what lies between (for 'no way on'). */
+  const nearestReach = (t: THREE.Vector3): string => {
+    let best = 1e9, at = '';
+    route(P, (x, y, z) => { const d = Math.hypot(x + 0.5 - t.x, y - t.y, z + 0.5 - t.z); if (d < best) { best = d; at = K(x, y, z); } return false; });
+    const [x, y, z] = at.split(',').map(Number), dx = Math.sign(Math.round(t.x - x - 0.5)), dz = Math.sign(Math.round(t.z - z - 0.5));
+    const col = (cx: number, cz: number) => [-1, 0, 1, 2].map((h) => blockAt(cx, y + h, cz)).join('/');
+    return `       nearest floor ${at} (${best.toFixed(1)} off); toward it, blocks y-1..y+2: ${col(x + dx, z + dz)} then ${col(x + 2 * dx, z + 2 * dz)}`;
+  };
   // The breakables on the way: smashed when the bot passes within a swing of them
   const brk = new Set((site.breakables ?? []).map((b, i) => i));
   let smashed = 0;
 
   let path: THREE.Vector3[] = [];
-  let repathIn = 0, stuck = 0;
+  let repathIn = 0, stuck = 0, aimCheck = 0, aimBlocked = false;
   const bossAt: number[] = [];
   const dt = 1 / 30;
   let swing = 0, phase: 'clear' | 'chest' | 'out' | 'done' = 'clear';
@@ -198,7 +243,13 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         const left = enemies.filter((e) => e.alive && dungeons.owns(e));
         // The rooms first: a lock's wheel that stops soonest, a carried thing (or where it goes), the run's finish
         const rooms = (dungeons.run as unknown as { rooms: { lockAim(): THREE.Vector3 | null; aim(f?: string): THREE.Vector3 | null; carrying(): boolean } | null } | null)?.rooms;
-        const lockAim = rooms?.lockAim() ?? null, aim = rooms?.aim(DUNGEONS.find((d) => d.id === id)?.finish) ?? null;
+        const lockAim = rooms?.lockAim() ?? null;
+        let aim = rooms?.aim(DUNGEONS.find((d) => d.id === id)?.finish) ?? null;
+        // (how near is near enough: on it for a plate or a wheel, in arm's reach for a niche, a lamp or a chain in the wall)
+        const reach = lockAim || (rooms as unknown as { aimOnPlate: boolean } | null)?.aimOnPlate ? 1.2 : 1.9;
+        // (a room's thing it can't get to yet, behind a gate the fighting opens: fight on meanwhile)
+        if (aim && !lockAim && clock >= aimCheck) { const t = aim; aimCheck = clock + 1; aimBlocked = Math.hypot(P.x - t.x, P.z - t.z) > 1.5 && !route(P, (x, _y, z) => Math.hypot(x + 0.5 - t.x, z + 0.5 - t.z) < reach); }
+        if (aim && !lockAim && aimBlocked) aim = null;
         if (aim && !lockAim) {
           const up = !rooms!.carrying() && dungeons.candidates(P, () => {}).find((x) => x.label.startsWith('Take up'));
           if (up) { up.use(); log.push(`${stamp()} ${up.label.toLowerCase()}`); path = []; }
@@ -210,17 +261,23 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         }
         if (aim) {
           if (lockAim && !lockAt) { lockAt = clock; log.push(`${stamp()} the lock starts`); }
-          if (!path.length || repathIn <= 0) { repathIn = 0.4; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - aim.x, z + 0.5 - aim.z) < 1.2) ?? []; }
+          if (!path.length || repathIn <= 0) { repathIn = 0.4; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - aim.x, z + 0.5 - aim.z) < reach) ?? []; }
           stepAlong(6);
           // (the last step onto a plate: the route stops a cell short of a point, and a plate wants you on it)
           const da = Math.hypot(aim.x - P.x, aim.z - P.z);
-          if (!path.length && !lockAim && da > 0.4 && da < 1.4 && Math.abs(P.y - aim.y) < 1.2) { P.x += ((aim.x - P.x) / da) * Math.min(da - 0.35, 6 * dt); P.z += ((aim.z - P.z) / da) * Math.min(da - 0.35, 6 * dt); }
+          if (!path.length && !lockAim && da > 0.4 && da < 2 && Math.abs(P.y - aim.y) < 1.2) { P.x += ((aim.x - P.x) / da) * Math.min(da - 0.35, 6 * dt); P.z += ((aim.z - P.z) / da) * Math.min(da - 0.35, 6 * dt); }
         } else if (!left.length && dungeons.run?.done) { phase = 'chest'; path = []; log.push(`${stamp()} all down`); }
         else if (!path.length || repathIn <= 0) {
           repathIn = 2;
           const near = new Set(left.map((e) => K(Math.floor(e.pos.x), Math.floor(e.pos.y), Math.floor(e.pos.z))));
           path = route(P, (x, y, z) => { for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) if (near.has(K(x + dx, y, z + dz))) return true; return false; }) ?? [];
-          if (!path.length && left.length) { stuck += 2; if (stuck > 30) { log.push(`${stamp()} no way on: ${left.length} creatures left out of reach, e.g. ${left[0].def.type} at ${left[0].pos.toArray().map((v) => v.toFixed(1))}`); break; } }
+          // (none in reach: the way on may be a room nobody has walked into yet, its gate down across the way)
+          if (!path.length && left.length) {
+            const ups = (rooms as unknown as { unstarted(): THREE.Vector3[] } | null)?.unstarted() ?? [];
+            for (const u of ups) { path = route(P, (x, y, z) => Math.hypot(x + 0.5 - u.x, z + 0.5 - u.z) < 1.5 && Math.abs(y - u.y) < 2) ?? []; if (path.length) { log.push(`${stamp()} into a room not yet begun`); break; } }
+          }
+          if (path.length) stuck = 0;
+          if (!path.length && left.length) { stuck += 2; if (stuck > 30) { log.push(`${stamp()} no way on: ${left.length} creatures left out of reach, e.g. ${left[0].def.type} at ${left[0].pos.toArray().map((v) => v.toFixed(1))}`, nearestReach(left[0].pos)); break; } }
         }
         stepAlong(5);
         if (clock - lastHitAt > 6) hp = Math.min(maxHp, hp + maxHp * 0.08 * dt);

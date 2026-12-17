@@ -550,7 +550,10 @@ export class Rooms {
    * thing itself when it's down, while its room waits; a room waiting on a boss who is down; the room with this id
    * (the run's finish) when every room before it is done.
    */
+  /** Whether the last aim was a plate (to be stood on, not reached for). */
+  aimOnPlate = false;
   aim(finish?: string): THREE.Vector3 | null {
+    this.aimOnPlate = false;
     const lock = this.lockAim();
     if (lock) return lock;
     // A lamp (pillar, slab) room under way: the next one in its order, as the clue reads it
@@ -569,6 +572,7 @@ export class Rooms {
     for (const r of this.rooms) {
       if (r.state !== 1 || r.def.kind !== 'plates' || !r.plates.length) continue;
       const pl = r.plates.reduce((a, b) => (b.downUntil < a.downUntil ? b : a));
+      this.aimOnPlate = true;
       return pl.mesh.parent!.position.clone();
     }
     // (not while a fight room is still going: its gate is down across the way)
@@ -576,7 +580,8 @@ export class Rooms {
     for (const r of this.rooms) {
       if (busy || r.def.kind !== 'carry' || r.state === 2 || !r.thing) continue;
       if (r.def.after !== undefined && !this.host.bossDone?.(r.def.after)) continue;
-      if (r.state === 0 && !r.def.gate.early) continue;
+      // (not begun: only if its gate is already down across the way, as hurdles and ice are from the start)
+      if (r.state === 0 && !r.def.gate.early && !r.barriers.length) continue;
       return r.carrying ? this.at(r.def.carry!.to[0], r.def.carry!.to[1], 0, this.fl(r.def)) : r.thing.position.clone();
     }
     // A room that waits behind a fight, its fight won, that nobody has walked into yet
@@ -586,6 +591,13 @@ export class Rooms {
     const k = this.rooms.findIndex((r) => r.def.id === finish), fin = k >= 0 && this.rooms[k].state === 0 && this.rooms.slice(0, k).every((r) => r.state === 2) ? this.rooms[k] : null;
     if (fin) { const [x0, z0, x1, z1] = fin.def.box; return this.at((x0 + x1) / 2, (z0 + z1) / 2, 0, this.fl(fin.def)); }
     return null;
+  }
+
+  /** The middles of the rooms nobody has walked into yet that would start if somebody did (for the bot: a room's gate
+   * keeps what's past it out of reach until the room is begun). */
+  unstarted(): THREE.Vector3[] {
+    return this.rooms.filter((r) => r.state === 0 && r.def.kind !== 'carry' && (r.def.after === undefined || this.host.bossDone?.(r.def.after)))
+      .map((r) => { const [x0, z0, x1, z1] = r.def.box; return this.at((x0 + x1) / 2, (z0 + z1) / 2, 0, this.fl(r.def)); });
   }
 
   /** Is the bot carrying something? */
