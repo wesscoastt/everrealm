@@ -161,7 +161,7 @@ export class Gamepad {
     if (down(X)) I.tap(lb ? 'Digit6' : 'Digit2');
     if (down(Y)) I.tap(lb ? 'Digit7' : 'Digit3');
     if (down(B)) I.tap(lb ? 'Digit8' : 'Digit4');
-    if (down(RB)) I.tap(lb ? 'Digit8' : 'Digit5');
+    if (down(RB)) I.tap(lb ? 'Digit9' : 'Digit5'); // (LB+RB: the interrupt)
     // The D-pad, the target, the menus
     if (down(UP)) I.tap(lb ? 'KeyK' : 'KeyF');
     if (down(DOWN)) I.tap(lb ? 'KeyP' : 'KeyG');

@@ -166,7 +166,7 @@ export const TREES: Record<CallingId, TreeDef[]> = {
   ],
   wizard: [
     tree('z_frost', 'Frost', 'The bolt and the freeze. Frost Bolt, Chill and Ice Lance, for one foe at a time.', ['icelance', 'frostnova'], [
-      ['z_bite', 'Bitter Cold', 3, 'Frost Bolt hits 4% harder.', (t) => { t.frostbolt.dmg *= 1.04; }],
+      ['z_bite', 'Bitter Cold', 3, 'Frost Bolt hits 3% harder.', (t) => { t.frostbolt.dmg *= 1.03; }],
       ['z_crack', 'Crack', 3, 'A frozen foe cracks for 10% more.', (t) => { t.chill.shatter *= 1.1; }],
       ['z_hardfreeze', 'Hard Freeze', 3, 'A freeze holds 0.15 seconds longer.', (t) => { t.chill.freeze += 0.15; }],
       ['z_far', 'Far Sight', 3, 'Frost Bolt and Ice Lance reach two blocks farther.', (t) => { t.frostbolt.range += 2; t.icelance.range += 2; }],
@@ -175,7 +175,7 @@ export const TREES: Record<CallingId, TreeDef[]> = {
       ['z_quicklance', 'Quick Lance', 3, 'Ice Lance recharges 6% faster.', (t) => cd(t, 'icelance', 0.94)],
       ['z_splinter', 'Splinter', 3, 'Ice Lance hits a frozen foe a further 10% harder.', (t) => { t.icelance.frozen += 0.1; }],
       ['z_deepcold', 'Deep Cold', 2, 'A frozen foe cracks for 8% more.', (t) => { t.chill.shatter *= 1.08; }],
-      ['z_brittle', 'Brittle', 2, 'Frost Bolt hits 4% harder.', (t) => { t.frostbolt.dmg *= 1.04; }],
+      ['z_brittle', 'Brittle', 2, 'Frost Bolt hits 3% harder.', (t) => { t.frostbolt.dmg *= 1.03; }],
     ], ['z_glacier', 'Glacier', 'Two Chill freeze a foe, not three.', (t) => { t.chill.max = 2; }]),
     tree('z_storm', 'Storm', 'The blizzard. Blizzard and Frost Nova, for crowds.', ['frostnova', 'blink'], [
       ['z_snow', 'Heavy Snow', 3, 'Blizzard cuts 5% harder.', (t) => { t.blizzard.dmg *= 1.05; }],
@@ -185,7 +185,7 @@ export const TREES: Record<CallingId, TreeDef[]> = {
       ['z_hail', 'Hail', 3, 'Blizzard cuts 6% harder.', (t) => { t.blizzard.dmg *= 1.06; }],
       ['z_quicknova', 'Quick Nova', 3, 'Frost Nova recharges 6% faster.', (t) => cd(t, 'frostnova', 0.94)],
       ['z_gale', 'Gale', 3, 'Blizzard recharges 5% faster.', (t) => cd(t, 'blizzard', 0.95)],
-      ['z_bitterwind', 'Bitter Wind', 3, 'Frost Nova hits 8% harder.', (t) => { t.frostnova.dmg *= 1.08; }],
+      ['z_bitterwind', 'Bitter Wind', 3, 'Frost Nova hits 14% harder.', (t) => { t.frostnova.dmg *= 1.14; }],
       ['z_squall', 'Squall', 2, 'Blizzard cuts 8% harder.', (t) => { t.blizzard.dmg *= 1.08; }],
       ['z_deepfreeze', 'Deep Freeze', 2, 'Frost Nova freezes 0.3 seconds longer.', (t) => { t.frostnova.freeze += 0.3; }],
     ], ['z_white', 'Whiteout', 'Blizzard chills everything under it twice each second.', (t) => { t.blizzard.chills = 2; }]),
@@ -194,7 +194,7 @@ export const TREES: Record<CallingId, TreeDef[]> = {
       ['z_farstep', 'Far Step', 3, 'Blink reaches a block farther.', (t) => { t.blink.range += 1; }],
       ['z_lasting', 'Lasting Ice', 3, 'Ice Barrier lasts a second longer.', (t) => { t.icebarrier.secs += 1; }],
       ['z_quickblink', 'Quick Step', 3, 'Blink recharges 6% faster.', (t) => cd(t, 'blink', 0.94)],
-      ['z_counter', 'Cold Counter', 3, 'Ice Lance hits 10% harder.', (t) => { t.icelance.dmg *= 1.1; }],
+      ['z_counter', 'Cold Counter', 3, 'Ice Lance hits 16% harder.', (t) => { t.icelance.dmg *= 1.16; }],
       ['z_vanish', 'Vanishing', 3, 'After a Blink nothing touches you for 0.15 seconds longer.', (t) => { t.blink.evade += 0.15; }],
       ['z_quickice', 'Quick Ice', 3, 'Ice Barrier recharges 5% faster.', (t) => cd(t, 'icebarrier', 0.95)],
       ['z_coldshoulder', 'Cold Shoulder', 3, 'Frost Nova freezes 0.2 seconds longer.', (t) => { t.frostnova.freeze += 0.2; }],

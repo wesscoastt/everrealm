@@ -692,6 +692,19 @@ export class Dungeons {
     hurt[1]?.heal(n * 0.55);
   }
 
+  /**
+   * Threat on a run creature, for the target frame (docs/COMBAT.md stage I): whom it is after (null: you) and your
+   * threat as a share of the top (1 or more: you hold it). Null if it isn't this run's or isn't fighting.
+   */
+  threatOn(e: Enemy): { on: string | null; mine: number } | null {
+    if (!this.run || !this.owns(e) || !(e.state === 'chase' || e.state === 'windup' || e.state === 'attack' || e.state === 'recover')) return null;
+    const v = this.victim(e), t = this.run.threat.get(e);
+    const me = t?.get('me') ?? 0;
+    let top = 0; if (t) for (const [k, n] of t) if (k !== 'me') top = Math.max(top, n);
+    const name = v.k === 'me' ? null : v.ally ? v.ally.name : 'a groupmate';
+    return { on: name, mine: top > 0 ? me / top : me > 0 ? 1 : 0 };
+  }
+
   /** A run creature that's after someone other than you (for the Old Man's set). */
   onSomeoneElse(e: Enemy): boolean {
     if (!this.run || !this.owns(e) || !(e.state === 'chase' || e.state === 'windup' || e.state === 'attack' || e.state === 'recover')) return false;

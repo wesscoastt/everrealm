@@ -215,6 +215,7 @@ function withItemIcons(html: string): string {
 /** The marks coin, for reward lines. */
 const COIN_ICON = () => shapeIcon('coin', '#e8c050', '#a87a20');
 import { CALLINGS, CallingDef, CallingId, callingById, type SkillDef } from '../data/classes';
+import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
 import { EMOTES } from '../data/emotes';
 import { applySkin, drawFace } from './skin';
@@ -665,7 +666,7 @@ export class Hud {
 
     const tf = el('div', 'unit frame hud-only');
     tf.id = 'target-frame';
-    tf.innerHTML = `<div class="portrait"><span class="tl">3</span></div><div class="info"><div class="name"><span class="tn"></span><small class="ts"></small><small class="tel"></small></div><div class="bar hp"><i class="fill"></i><b></b></div><div class="castbar"><i></i><b></b></div></div>`;
+    tf.innerHTML = `<div class="portrait"><span class="tl">3</span></div><div class="info"><div class="name"><span class="tn"></span><small class="ts"></small><small class="tel"></small></div><div class="bar hp"><i class="fill"></i><b></b></div><div class="tthreat"></div><div class="castbar"><i></i><b></b></div></div>`;
     r.append(tf);
 
     const boss = el('div', 'hud-only'); boss.id = 'bossbar';
@@ -706,16 +707,17 @@ export class Hud {
     ab.innerHTML = `<div id="xpbar" title="Your level: earned by fighting and by quests"><div id="skillxp"><span></span><div class="bar"><i></i><b></b></div></div><div class="label">Level 1</div><div class="bar xp"><i></i><b></b></div></div>
       <div id="ab-gauge"><i></i><span></span></div>
       <div class="ab-plate frame">
-        ${[['strike', '1', 'Strike'], ['cleave', '2', 'Cleave'], ['riposte', '3', 'Weapon skill']].map(([k, key, t], i) => slot(i, k, key, t)).join('')}
+        ${[['strike', '1', 'Attack: auto-attack on or off'], ['cleave', '2', 'Cleave'], ['riposte', '3', 'Weapon skill']].map(([k, key, t], i) => slot(i, k, key, t)).join('')}
         <div class="ab-sep"></div>
         ${slot(3, 'dressing', '4', 'Heal')}
         <div class="ab-sep"></div>
         ${[5, 6, 7].map((key, j) => slot(4 + j, 'strike', String(key), 'Utility')).join('')}
         <div class="ab-sep"></div>
         ${slot(7, 'star', '8', 'Elite')}
+        ${slot(10, 'bash', '9', 'Interrupt')}
         <div class="ab-sep"></div>
         ${slot(8, 'roll', 'Q', 'Dodge roll')}
-        <div class="ab-slot" data-ab="9" title="Eat the best food you're carrying (F)"><img src="${abilityIcon('eat')}" alt=""><span class="key">F</span><span class="count"></span><div class="cd"></div><div class="cdt"></div></div>
+        <div class="ab-slot" data-ab="9" title="Eat the best food you're carrying (0 or F)"><img src="${abilityIcon('eat')}" alt=""><span class="key">0</span><span class="count"></span><div class="cd"></div><div class="cdt"></div></div>
         <div class="ab-sep"></div>
         <div class="menu-btns">
           <button class="menu-btn" data-p="inv">B<small>Bag</small></button>
@@ -735,6 +737,9 @@ export class Hud {
 
     r.append(Object.assign(el('div', 'frame hud-only'), { id: 'prompt' }));
     const cb = el('div', 'frame hud-only'); cb.id = 'castbar'; cb.innerHTML = '<div class="label"></div><div class="bar"><i></i></div>'; r.append(cb);
+    // First person: the crosshair, with what's under it, and the red at the edges when you stand in a telegraph
+    const ch = el('div', 'hud-only'); ch.id = 'crosshair'; ch.innerHTML = '<div class="ch-mark"><i></i><i></i><i></i><i></i></div><div class="ch-name"></div><div class="ch-hp"><i></i></div><div class="castbar"><i></i><b></b></div>'; r.append(ch);
+    r.append(Object.assign(el('div', 'hud-only'), { id: 'fp-danger' }));
     r.append(Object.assign(el('div', 'hud-only', 'Pull!'), { id: 'bite' }));
     r.append(Object.assign(el('div', 'hud-only'), { id: 'loot' }));
     r.append(Object.assign(el('div', 'hud-only'), { id: 'xpdrops' }));
@@ -815,10 +820,10 @@ export class Hud {
     if (!c) return;
     bar.classList.toggle('breakable', c.breakable);
     (bar.firstElementChild as HTMLElement).style.width = c.k * 100 + '%';
-    bar.lastElementChild!.textContent = c.breakable ? c.label + ' · stun to break' : c.label;
+    bar.lastElementChild!.textContent = c.breakable ? c.label + ' · 9 to interrupt' : c.label;
   }
 
-  setTarget(t: { name: string; level: number; hp: number; max: number; elite?: boolean; friendly?: boolean; sub?: string; cast?: { label: string; k: number; breakable: boolean } | null; element?: { name: string; color: string; glyph: string; weak: string; weakColor: string } | null } | null): void {
+  setTarget(t: { name: string; level: number; hp: number; max: number; elite?: boolean; friendly?: boolean; sub?: string; cast?: { label: string; k: number; breakable: boolean } | null; threat?: { text: string; you: boolean; mine?: number } | null; element?: { name: string; color: string; glyph: string; weak: string; weakColor: string } | null } | null): void {
     const f = this.q('#target-frame');
     if (!t) { f.classList.remove('show'); return; }
     f.classList.add('show');
@@ -833,6 +838,29 @@ export class Hud {
     (this.q('#target-frame .fill') as HTMLElement).style.width = (t.hp / t.max) * 100 + '%';
     this.q('#target-frame .bar b').textContent = t.friendly ? '' : `${Math.ceil(t.hp)} / ${t.max}`;
     this.fillCast(this.q('#target-frame .castbar'), t.cast);
+    // Whom it's after (docs/COMBAT.md stage I): on you, or on whoever holds it; in a dungeon your share of its threat
+    const th = this.q('#target-frame .tthreat');
+    const thText = t.threat ? t.threat.text + (t.threat.mine !== undefined && !t.threat.you ? ` · your threat ${Math.round(t.threat.mine * 100)}%` : '') : '';
+    if (th.textContent !== thText) th.textContent = thText;
+    th.className = 'tthreat' + (t.threat ? (t.threat.you ? ' you' : ' other') + (t.threat.mine !== undefined && !t.threat.you && t.threat.mine > 0.8 ? ' warn' : '') : '');
+  }
+
+  /**
+   * The first-person crosshair (docs/COMBAT.md stage I): red over a foe, gold over your target; under it the foe's name,
+   * your target's health and cast bar; the edges red while you stand in a telegraph. Null hides it.
+   */
+  setCrosshair(c: { foe: boolean; targeted: boolean; name: string; hp: number | null; cast: { label: string; k: number; breakable: boolean } | null; danger: boolean } | null): void {
+    const x = this.q('#crosshair');
+    document.body.classList.toggle('fpview', !!c);
+    if (!c) { x.classList.remove('show'); this.q('#fp-danger').classList.remove('show'); return; }
+    x.classList.add('show');
+    x.classList.toggle('foe', c.foe); x.classList.toggle('targeted', c.targeted);
+    const nm = x.querySelector('.ch-name')!; if (nm.textContent !== c.name) nm.textContent = c.name;
+    const hp = x.querySelector<HTMLElement>('.ch-hp')!;
+    hp.classList.toggle('show', c.hp !== null);
+    if (c.hp !== null) (hp.firstElementChild as HTMLElement).style.width = Math.max(0, Math.min(1, c.hp)) * 100 + '%';
+    this.fillCast(x.querySelector('.castbar') as HTMLElement, c.cast);
+    this.q('#fp-danger').classList.toggle('show', c.danger);
   }
 
 /** The level bar over the action bar: your level, always (the trades show their own, briefly, above it). */
@@ -872,10 +900,13 @@ export class Hud {
   private skillXpT = 0;
 
   /** locked: the level a key opens at; -1, open but not unlocked with a skill point yet. */
-  setAbilities(cds: { left: number; total: number; disabled?: boolean; count?: number; locked?: number; cost?: { pool: string; n: number } | null }[]): void {
-    this.root.querySelectorAll<HTMLElement>('.ab-slot').forEach((s, i) => {
-      const c = cds[i];
+  setAbilities(cds: { left: number; total: number; disabled?: boolean; count?: number; locked?: number; cost?: { pool: string; n: number } | null; on?: boolean; far?: boolean; casting?: boolean; alert?: boolean }[]): void {
+    // (by each key's own number, data-ab: the interrupt, 10, sits beside the elite)
+    this.root.querySelectorAll<HTMLElement>('.ab-slot').forEach((s) => {
+      const c = cds[Number(s.dataset.ab)];
       if (!c) return;
+      // Attack on (key 1 lit), out of your target's reach (red), the one being cast, a cast to break (key 9 pulses)
+      s.classList.toggle('on', !!c.on); s.classList.toggle('far', !!c.far && !c.locked); s.classList.toggle('casting', !!c.casting); s.classList.toggle('alert', !!c.alert);
       // Not yet learned: dark, with the level it comes at
       const lockText = c.locked === -1 ? 'T' : c.locked ? `Lv ${c.locked}` : '';
       if ((s.dataset.lock ?? '') !== lockText) { s.dataset.lock = lockText; s.classList.toggle('locked', !!c.locked); }
@@ -907,7 +938,10 @@ export class Hud {
 
 /** Put the weapon skill on key 3 and the calling's bar on 4 to 8 (heal, three utilities, elite), and colour its gauge. */
   setCalling(c: CallingDef, bar: SkillDef[], weapon: SkillDef, second: SkillDef | null = null): void {
-    const slots = this.root.querySelectorAll<HTMLElement>('.ab-slot');
+    const slots = [...this.root.querySelectorAll<HTMLElement>('.ab-slot')].sort((a, b) => Number(a.dataset.ab) - Number(b.dataset.ab));
+    // Key 9: the calling's interrupt (data/combat.ts)
+    const I = INTERRUPTS[INTERRUPT_OF[c.id] ?? 'melee'], nine = this.root.querySelector<HTMLElement>('.ab-slot[data-ab="10"]');
+    if (nine) { nine.querySelector('img')!.src = abilityIcon(I.icon); nine.title = `${I.name} (9) · Interrupt, off the global cooldown: ${I.desc}`; }
     // Key 2: the weapon's own skill, or Cleave
     const two = slots[1];
     if (two) {
@@ -935,14 +969,14 @@ export class Hud {
   }
 
   pressAbility(i: number): void {
-    const s = this.root.querySelectorAll<HTMLElement>('.ab-slot')[i];
+    const s = this.root.querySelector<HTMLElement>(`.ab-slot[data-ab="${i}"]`);
     if (!s) return;
     s.classList.add('pressed');
     setTimeout(() => s.classList.remove('pressed'), 110);
   }
 
   /** The controller's name for a key (systems/Gamepad.ts lays them out as ESO does). */
-  static readonly PAD_LABEL: Record<string, string> = { E: 'A', F: '▲', G: '▼', L: '◀', H: '▶', Q: 'LT+A', V: 'LT', Tab: 'R3', '1': 'RT', '2': 'X', '3': 'Y', '4': 'B', '5': 'RB', '6': 'LB+X', '7': 'LB+Y', '8': 'LB+B', Space: 'A', Esc: 'B', M: '⧉', B: 'LB ≡', K: 'LB ▲', T: 'LB L3', J: 'LB ⧉', P: 'LB ▼', O: 'LB ▶', U: 'LB ◀', '☰': '≡' };
+  static readonly PAD_LABEL: Record<string, string> = { E: 'A', F: '▲', G: '▼', L: '◀', H: '▶', Q: 'LT+A', V: 'LT', Tab: 'R3', '1': 'RT', '2': 'X', '3': 'Y', '4': 'B', '5': 'RB', '6': 'LB+X', '7': 'LB+Y', '8': 'LB+B', '9': 'LB+RB', '0': '▲', Space: 'A', Esc: 'B', M: '⧉', B: 'LB ≡', K: 'LB ▲', T: 'LB L3', J: 'LB ⧉', P: 'LB ▼', O: 'LB ▶', U: 'LB ◀', '☰': '≡' };
   private padOn = false;
   /** Which maker's buttons: Xbox's names, PlayStation's shapes, Nintendo's letters (their A and B, X and Y swapped about). */
   private padStyle: 'xbox' | 'ps' | 'nintendo' = 'xbox';
@@ -993,11 +1027,13 @@ export class Hud {
     p.innerHTML = `<kbd data-kb="${esc(key)}">${k}</kbd><span>${esc(text)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}${warn ? `<span class="warn">${esc(warn)}</span>` : ''}`;
   }
 
-  setCast(label: string | null, progress = 0, alert = false): void {
+  /** spell: your own cast (docs/COMBAT.md stage I), in the calling's blue, with the time left; else gathering's bar. */
+  setCast(label: string | null, progress = 0, alert = false, spell = false): void {
     const c = this.q('#castbar');
     if (!label) { c.classList.remove('show'); return; }
     c.classList.add('show');
     c.classList.toggle('alert', alert);
+    c.classList.toggle('spell', spell);
     this.q('#castbar .label').textContent = label;
     (this.q('#castbar i') as HTMLElement).style.width = Math.min(100, progress * 100) + '%';
   }
@@ -1633,7 +1669,7 @@ export class Hud {
     this.q('#trade-panel .taccept').addEventListener('click', () => this.ctx.tradeAccept());
   }
 
-  private chatFilter: 'all' | 'chat' | 'world' = 'all';
+  private chatFilter: 'all' | 'chat' | 'world' | 'combat' = 'all';
   private chatIdle = 0;
   private chatHistory: string[] = [];
   private chatHistoryAt = 0;
@@ -1651,6 +1687,21 @@ export class Hud {
     this.chatWake();
   }
 
+  /**
+   * The combat log (docs/COMBAT.md stage I): the chat box's Combat tab, every blow you deal and take by name, what
+   * was blocked, rolled through or interrupted, and what fell. Its own page, kept to the last two hundred lines.
+   */
+  combatLog(text: string, kind: 'hit' | 'crit' | 'hurt' | 'good' | 'miss' = 'hit'): void {
+    const log = this.root.querySelector<HTMLElement>('#chatbox .cb-combat');
+    if (!log) return;
+    const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+    const d = new Date();
+    log.append(el('div', `cb-line combat ${kind}`, `<time>${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}</time> ${esc(text)}`));
+    while (log.children.length > 200) log.firstElementChild!.remove();
+    if (atEnd) log.scrollTop = log.scrollHeight;
+    if (this.chatFilter === 'combat') this.chatWake();
+  }
+
   /** The chat box fades back when nothing has happened in it for a while. */
   private chatWake(): void {
     const box = this.q('#chatbox');
@@ -1661,16 +1712,21 @@ export class Hud {
 
   private buildChat(): void {
     const box = el('div', 'hud-only'); box.id = 'chatbox';
-    box.innerHTML = `<div class="cb-tabs">${(['all', 'chat', 'world'] as const).map((c) => `<button data-ch="${c}" class="${c === 'all' ? 'sel' : ''}">${c === 'all' ? 'All' : c === 'chat' ? 'Chat' : 'World'}</button>`).join('')}<button class="cb-post" title="Leave a message post here">✎</button><button class="cb-emo" title="Emotes">☺</button></div>
+    box.innerHTML = `<div class="cb-tabs">${(['all', 'chat', 'world', 'combat'] as const).map((c) => `<button data-ch="${c}" class="${c === 'all' ? 'sel' : ''}"${c === 'combat' ? ' title="Every blow you deal and take, by name"' : ''}>${c === 'all' ? 'All' : c === 'chat' ? 'Chat' : c === 'world' ? 'World' : 'Combat'}</button>`).join('')}<button class="cb-post" title="Leave a message post here">✎</button><button class="cb-emo" title="Emotes">☺</button></div>
       <div class="cb-log"></div>
+      <div class="cb-log cb-combat" hidden></div>
       <div class="cb-emotes">${EMOTES.map((e) => `<button data-emote="${e.id}" title="/${e.id}"><span>${e.icon}</span>${e.id[0].toUpperCase() + e.id.slice(1)}</button>`).join('')}</div>
       <input class="cb-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Say something · /help for commands">`;
     this.root.append(box);
     box.querySelectorAll<HTMLElement>('[data-ch]').forEach((b) => b.addEventListener('click', () => {
-      this.chatFilter = b.dataset.ch as 'all';
+      this.chatFilter = b.dataset.ch as typeof this.chatFilter;
       box.querySelectorAll('[data-ch]').forEach((x) => x.classList.toggle('sel', x === b));
-      box.querySelectorAll<HTMLElement>('.cb-line').forEach((l) => { l.hidden = this.chatFilter !== 'all' && !l.classList.contains(this.chatFilter); });
-      const log = box.querySelector('.cb-log')!; log.scrollTop = log.scrollHeight;
+      box.querySelectorAll<HTMLElement>('.cb-log:not(.cb-combat) .cb-line').forEach((l) => { l.hidden = this.chatFilter !== 'all' && !l.classList.contains(this.chatFilter); });
+      // (the combat log is a page of its own: too many lines to mix into the rest)
+      const combat = this.chatFilter === 'combat';
+      box.querySelector<HTMLElement>('.cb-log:not(.cb-combat)')!.hidden = combat;
+      box.querySelector<HTMLElement>('.cb-combat')!.hidden = !combat;
+      const log = box.querySelector(combat ? '.cb-combat' : '.cb-log:not(.cb-combat)')!; log.scrollTop = log.scrollHeight;
     }));
     box.querySelector('.cb-emo')!.addEventListener('click', () => box.classList.toggle('emoting'));
     box.querySelector('.cb-post')!.addEventListener('click', () => this.ctx.writePost());

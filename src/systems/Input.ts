@@ -24,6 +24,8 @@ export class Input {
   private lastY = 0;
   /** Set when a left click (without dragging) happened this frame. */
   click: { x: number; y: number } | null = null;
+  /** Set when a right click (without dragging) happened this frame: on a foe, target it and attack (WoW's way). */
+  rclick: { x: number; y: number } | null = null;
   mouseX = 0;
   mouseY = 0;
   enabled = true;
@@ -150,7 +152,10 @@ export class Input {
       if (this.leftDown && this.dragDist < 6 && e.target === this.target) this.click = { x: e.clientX, y: e.clientY };
       this.leftDown = false;
     }
-    if (e.button === 2) this.rightDown = false;
+    if (e.button === 2) {
+      if (this.rightDown && this.dragDist < 6 && e.target === this.target) this.rclick = { x: e.clientX, y: e.clientY };
+      this.rightDown = false;
+    }
   };
 
   private onMouseMove = (e: MouseEvent) => {
@@ -197,5 +202,6 @@ export class Input {
     this.dragY = 0;
     this.wheel = 0;
     this.click = null;
+    this.rclick = null;
   }
 }

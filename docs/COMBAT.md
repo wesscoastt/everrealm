@@ -6,6 +6,126 @@ interrupts, roles) and Guild Wars 1 (a small, chosen bar; builds and synergies).
 Everrealm. Built in verified stages over the game that exists, not beside it.
 
 This file is the audit (stage A), the design (stage B) and the record of what each stage has done.
+**The current controls are in section I** (the MMO overhaul, 2026-12-16): read it first.
+
+## I. The MMO overhaul (owner 2026-12-16)
+
+The owner, playing it: "combat needs to be entirely overhauled maybe done from scratch, it doesnt feel like mmo
+combat and its kind of confusing. lets overhaul it and make it more mmo like, lets have magicka for magic
+characters like wow eso gw2 etc make it a 10/10 combat mmo system and make sure first person is on the same
+level."
+
+Stages C to H had already built most of the parts (magicka, the guard, interrupts on stuns, healers, casters and
+summoners among the foes, threat in dungeons and shared creatures). What was wrong was how they were put in your
+hands. This stage replaces those controls rather than adding more on top.
+
+### What was confusing (found in the code and the balance sim, 2026-12-16)
+
+1. **A left click meant three things.** On another player it opened a menu; on a foe it targeted it and swung if
+   it was within four blocks (but only targeted it at five); on anything else, the ground included, it swung at
+   the air. A click meant to pick a target or nudge the camera started a fight with nothing.
+2. **Two ways to attack at once.** Key 1 was a button you pressed for each blow of a three-blow chain, and
+   auto-attack also started after the first one. It stopped whenever you changed target, and pressing 1 during a
+   swing queued another. You couldn't tell which one was swinging.
+3. **Keys that did nothing and didn't say why.** A skill with no target in reach (Shield Bash, Ember Bolt, Siphon,
+   most of the bar) failed without a word. The bar didn't show range either.
+4. **No global cooldown.** Each skill waited only on its own cooldown, so the whole bar could go in a second (only
+   a half-second pause in the swing between them). Fights read as button-mashing and the order didn't matter.
+5. **Every spell was instant.** A Kindler played like a Reaver who stood further back. Casting had no bar, moving
+   cost a caster nothing, and the on-screen cast bar was the one used for gathering.
+6. **Interrupting depended on the class.** Only stuns broke a wind-up, half the classes had none on their bar,
+   and a stun used within four seconds of the last was resisted, so a second interrupt failed for no visible reason.
+7. **No combat log.** Numbers floated up and were gone; there was no way to see what had hit you or why you died.
+8. **Threat you couldn't see.** Dungeons and shared creatures kept threat tables; nothing on screen said whom a foe
+   was after.
+9. **First person had no aim.** No crosshair; clicks picked under the mouse cursor, which in first person is
+   wherever it was left; a foe's cast bar was only in the target frame at the top of the screen, and telegraphs on
+   the ground were out of sight under your feet.
+
+### The new system
+
+**Targeting.** A left click on a foe targets it, and does nothing else. A second click on your target, a right
+click (WoW's way), or a tap on a touch screen attacks it. A click on empty ground does nothing. Tab picks the
+next foe ahead; Escape lets the target go. The target frame shows its name, level, health, element, its cast bar
+(gold when it can be broken) and a threat line: "On you", or "On Ada" with your share of its threat in a dungeon.
+
+**Attacking (key 1).** Auto-attack, as in WoW and GW2's skill 1: press 1 (or attack a foe any other way, a skill
+included) and your weapon swings at your target on its own timer whenever it is in reach, through the global
+cooldown, and follows you to a new target. Pressing 1 again keeps it on, so pressing it quickly is harmless; it
+stops when the target falls or you press Escape. Out of reach it waits: you walk in, it never runs you at the foe.
+Key 1 lights gold while it's on. With nothing about, 1 swings once (for the pots and crates). "Auto-attack" off in
+Settings brings back a swing per press.
+
+**The bar, 1 to 0.** 1 attack · 2 and 3 the weapon's skills · 4 the heal · 5 the signature · 6 and 7 chosen
+utilities · 8 the elite · **9 the interrupt** · **0 food** (F still works) · Q dodge · V block. The skill keys
+(2 to 8) share a **one-second global cooldown**, swept on every key. A key pressed in the last 0.4 s of it waits and
+goes the moment it ends (the queue window), so you don't have to press at exactly the right moment. Blood Up and
+Change Element are off it (they change what comes next rather than doing it). The interrupt, food, the dodge and the
+guard are off it too. A key you can't pay for is greyed; one whose target is out of reach is reddened; and a
+key that does nothing says why in the chat ("Nothing in reach for Ember Bolt: it reaches 22 blocks").
+
+**Resources.** Health; **stamina** (green) for everyone's dodge, guard and sprint and the martial classes'
+skills (Warden, Reaver, Pathfinder, Prowler, the weapon skills); **magicka** (blue) for the casters' spells
+(Kindler, Wizard, Mender, Gravecaller), back at 9 a second in a fight and 20 out of one; the Gravecaller's blood
+skills are paid in health. Each key shows its price in its corner. (Unchanged from stage C; it now matters, because
+the global cooldown makes each skill a choice.)
+
+**Casting.** The casters' main spells take time to cast: Ember Bolt, Frost Bolt, Lantern Light and Siphon a second,
+Mend a second and a half (`CAST_TIME`). You stand to cast; moving or jumping stops it, and so does a dodge. A
+stopped cast costs nothing and goes on no cooldown; only the global cooldown is spent. A blow that lands sets
+it back a quarter second, twice at most (pushback). Your cast bar sits over the keys in blue with the spell's
+name, and the key being cast is rimmed blue. The cooldown runs from the start of the cast, so a caster's rhythm is
+what it was; what's new is that it can be seen, and broken by moving.
+
+**Interrupts (key 9).** Every class carries one, off the global cooldown, on a 12-second cooldown: **Pommel Strike**
+(Warden, Reaver, Prowler: 5 blocks, stamina), **Pinning Shot** (Pathfinder: 22 blocks, stamina), **Quell** (the
+casters: 20 blocks, magicka). On a foe gathering a move it can break (a gold rim on the ground, a gold cast bar), the
+move is lost and the foe is exposed for three seconds (a fifth more damage). Unlike a stun, a control grace can't
+shrug it off. A boss only flinches. Key 9 pulses gold while your target has something to break and it's in
+reach. Anywhere else it's a light blow. From level 5.
+
+**Threat and roles.** As in stages D and F: a tank's blows count three times in a dungeon; henchmen heal and tank
+by threat; shared creatures go for whoever has hurt them most. New: you can see it on the target frame.
+
+**Telegraphs and the dodge** stay as the action layer on top (ESO and GW2): red ground that fills before a blow
+lands, gold-rimmed when it can be broken; roll through it (Q) for a sure critical on your next swing; hold V to
+block, raised in time for a perfect block.
+
+**Combat text and the log.** Numbers over heads as before. The chat box has a **Combat** tab: every blow you deal
+and take by name ("Your Ember Bolt hits the Grey Wolf for 34, a critical hit"; "Grey Wolf hits you for 12
+(blocked)"), rolls, perfect blocks, interrupts, casts stopped, and what fell. It is its own page, so it never
+fills the chat.
+
+**First person.** A crosshair in the middle of the view. Over a foe it closes red, over your target gold, with the
+foe's name under it, your target's health and its cast bar, so a cast can be read and broken without looking away.
+A click strikes what's under the crosshair (ESO's light attack); a click with nothing under it swings at your
+target, or the air. While a spell gathers, the off hand comes up in front and the light builds in it, trembling
+at the end; then the spell's own move plays. Your cast bar sits under the crosshair. Standing in a filling
+telegraph, the edges of the view pulse red, since the ground is out of sight below.
+
+**Co-op and fairness.** Everything works in a group as before (shared creatures, relayed blows, group heals and
+wards); the threat line shows a groupmate's name. Nothing here is bought.
+
+### Balance
+
+The sim (`npm run -s balance`) plays the global cooldown and the cast times: no skill inside another's global
+cooldown, no swing while a cast gathers, cooldowns from the start of the cast. The first run put the casters 5%
+under and passive skills (the hound, Rain of Arrows, two line skills) over, since a skill that works for twenty
+seconds loses nothing to a global cooldown. The fix: Ember Bolt 1.5 to 1.8, Frost Bolt 1.4 to 1.65, Spark 0.95 to
+1.15, Lantern Light 1.45 to 1.8; Ice Lance 1.6 to 2.15, Shatter 0.9 to 1.15, Frost Nova 0.8 to 0.9, Deep Freeze 2.0
+to 2.3, Ice Barrier 0.3 to 0.35, Blink's moment 1 to 1.6 s; Hamstring 1.2 to 1.8, Blood Up's leech 0.008 to 0.009,
+Bloodletting's bleed 0.4 to 0.33, Blood Rush 1.4 to 1.35; Rain of Arrows 0.55 to 0.5, the hound 0.36 to 0.25,
+Deadeye 7 to 6 s; the Wizard's talents Bitter Cold and Brittle 4% to 3%, Bitter Wind 8% to 14%, Cold Counter 10% to 16%; Pillar of Fire 0.94 to 0.84; Slip Away's blow 2 to 2.15; Will-o'-the-Wisp's mend 0.08 to 0.07,
+Wystan's Last Fire's burn 0.5 to 0.46, Nettle Poultice 0.25 to 0.23.
+
+### Where it lives
+
+`data/combat.ts` (GCD, QUEUE_WINDOW, CAST_TIME, PUSHBACK, INTERRUPTS, OFF_GCD); `game/Game.ts` (useAbility,
+fireSkill, updateCasting, attackKey, attackFoe, interruptSkill, threatLine, updateCrosshair, the combat log calls);
+`entities/Enemy.ts` (interruptNow); `game/Dungeons.ts` (threatOn); `game/SharedMobs.ts` (onOther);
+`game/FirstPerson.ts` (the casting pose); `systems/Input.ts` (the right click); `ui/Hud.ts` and `ui/styles.css`
+(the bar, the cast bar, the threat line, the Combat tab, the crosshair); `scripts/classbalance.ts`.
+
 
 ## A. What exists (audited 2026-10-28)
 
@@ -146,6 +266,7 @@ that give the real numbers.
 | F | Enemies: casters, menders, guards, summoners in every region; boss phases and stagger bars | **Done** (below) |
 | G | Interface: resource bars, costs, effect icons, cast bars | With each stage |
 | H | Testing and balance: the sim learns costs, blocks and interrupts; headless runs of each calling | With each stage; the sim pays costs (below) |
+| I | The MMO overhaul: click targeting, auto-attack on 1, a global cooldown, cast times, an interrupt on 9 for everyone, threat on the target frame, a combat log, the first-person crosshair | **Done** (section I, above) |
 
 ### Stage C, first part (2026-10-28)
 

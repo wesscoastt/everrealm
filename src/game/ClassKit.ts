@@ -381,6 +381,9 @@ export class ClassKit {
     return true;
   }
 
+  /** A spell with a cast time (data/combat.ts CAST_TIME): its cooldown runs from the start of the cast, so take the cast off. */
+  shortenCd(i: number, secs: number): void { if (this.cds[i] !== undefined) this.cds[i] = Math.max(0, this.cds[i] - secs); }
+
   // ---------------------------------------------------------------- The skills
   /** Use bar slot i (0 the heal, 1 to 3 the utilities, 4 the elite). Returns false if it couldn't be used (cooling, no target). */
   use(i: number): boolean {

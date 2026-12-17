@@ -44,3 +44,44 @@ export const POOLS = {
 export const GUARD = { cut: 0.5, shieldCut: 0.65, cost: 9, perfect: 0.25, stagger: 1.2, arc: 1.2 };
 /** A foe whose wind-up is broken is exposed: it takes this much more, for the seconds it lasts. */
 export const EXPOSED = 0.2;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The MMO overhaul (docs/COMBAT.md, stage I, 2026-12-16): a global cooldown, spells with cast times, and an
+// interrupt on every bar.
+
+/**
+ * The global cooldown: seconds after any skill on keys 2 to 8 before another of them can go. The attack (1),
+ * the interrupt (9), food (0), the dodge (Q) and the guard (V) are off it. Auto-attack keeps swinging through it.
+ */
+export const GCD = 1.0;
+/** A key pressed this close to the end of the global cooldown or a cast waits and goes the moment it ends. */
+export const QUEUE_WINDOW = 0.4;
+
+/**
+ * Spells with a cast time, in seconds: you stand to cast them (moving or jumping stops the cast, at no cost), a
+ * blow that lands pushes the cast back a little, and a dodge breaks it. The cooldown runs from when the cast
+ * starts, so a caster's rhythm is the same as before, only now it can be seen, and broken.
+ */
+export const CAST_TIME: Record<string, number> = {
+  bolt: 1.0, frostbolt: 1.0, lanternlight: 1.0, siphon: 1.0, mend: 1.5,
+};
+/** A blow on you mid-cast sets it back this much, at most this many times a cast. */
+export const PUSHBACK = { secs: 0.25, max: 2 };
+
+/**
+ * The interrupt on key 9, one for every calling by how it fights. Off the global cooldown. On a foe gathering a
+ * move it can break (the gold-rimmed ones, and every cast bar with a gold edge), the move is lost and the foe is
+ * exposed; anywhere else it is a light blow.
+ */
+export interface Interrupt { id: string; name: string; icon: string; range: number; cd: number; cost: Cost; desc: string }
+export const INTERRUPTS: Record<'melee' | 'bow' | 'spell', Interrupt> = {
+  melee: { id: 'pommel', name: 'Pommel Strike', icon: 'pommel', range: 5, cd: 12, cost: { pool: 'stamina', n: 8 }, desc: 'Drive the pommel into your target and break whatever it is gathering. The move is lost and the foe is exposed for three seconds.' },
+  bow: { id: 'pinshot', name: 'Pinning Shot', icon: 'pinshot', range: 22, cd: 12, cost: { pool: 'stamina', n: 8 }, desc: 'A quick arrow at your target from up to twenty-two blocks that breaks whatever it is gathering. The move is lost and the foe is exposed for three seconds.' },
+  spell: { id: 'quell', name: 'Quell', icon: 'quell', range: 20, cd: 12, cost: { pool: 'magicka', n: 8 }, desc: 'A sharp word at your target from up to twenty blocks that breaks whatever it is gathering. The spell is lost and the foe is exposed for three seconds.' },
+};
+/** Which interrupt a calling carries. */
+export const INTERRUPT_OF: Record<string, keyof typeof INTERRUPTS> = { warden: 'melee', reaver: 'melee', prowler: 'melee', pathfinder: 'bow', ashcaller: 'spell', wizard: 'spell', mender: 'spell', gravecaller: 'spell' };
+/** The level the interrupt comes at. */
+export const INTERRUPT_AT = 5;
+/** Skills off the global cooldown: a stance or a rush of blood that changes what comes next rather than doing it. */
+export const OFF_GCD = new Set(['bloodup', 'attune']);

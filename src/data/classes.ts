@@ -74,7 +74,7 @@ export const CALLINGS: CallingDef[] = [
     ],
     utilities: [
       { id: 'rend', name: 'Rend', icon: 'rend', cd: 9, desc: 'A wide cut through everything in front of you, leaving them bleeding.' },
-      { id: 'rush', name: 'Blood Rush', icon: 'rush', cd: 18, desc: 'For six seconds you swing 40% faster.' },
+      { id: 'rush', name: 'Blood Rush', icon: 'rush', cd: 18, desc: 'For six seconds you swing 35% faster.' },
       { id: 'hamstring', name: 'Hamstring', icon: 'hamstring', cd: 12, desc: 'Cut your target behind the knee: it takes a blow and can\'t move for over a second.' },
       { id: 'finisher', name: 'Finishing Cut', icon: 'finisher', cd: 10, desc: 'A cut meant to end it: a solid blow, two and a half times that on a foe under a third of its health, and a kill with it mends you a little.' },
       { id: 'bloodup', name: 'Blood Up', icon: 'bloodup', cd: 16, desc: 'Open your own arm and let it make you angry: a sixteenth of your health for most of your Fury, and for eight seconds every blow you land gives a little health back.' },
@@ -123,7 +123,7 @@ export const CALLINGS: CallingDef[] = [
       { id: 'hound', name: 'Hunting Hound', icon: 'hound', cd: 30, desc: 'Whistle up your hound: for twenty seconds it runs down whatever you fight, biting every second or so, and anything it bites may turn on it instead of you.' },
     ],
     elites: [
-      { id: 'deadeye', name: 'Deadeye', icon: 'deadeye', cd: 60, desc: 'Steady breathing and a quiet hand: for seven seconds every blow and arrow you land is a critical hit.' },
+      { id: 'deadeye', name: 'Deadeye', icon: 'deadeye', cd: 60, desc: 'Steady breathing and a quiet hand: for six seconds every blow and arrow you land is a critical hit.' },
     ],
     pros: 'Range and mobility; burst', cons: 'Little to soak a long fight',
   },
@@ -132,7 +132,7 @@ export const CALLINGS: CallingDef[] = [
     blurb: 'Speaks the cold into things until they freeze. The keepers at Scarth Watch learned it from the winters on the high pasture, and write every word of it down.',
     mechanic: { name: 'Chill', desc: 'Frost Bolt, Blizzard and Frost Nova chill what they hit. At three Chill a foe freezes solid for a moment and cracks for extra damage.', color: '#8ad8f0' },
     skills: [
-      { id: 'icebarrier', name: 'Ice Barrier', icon: 'icebarrier', cd: 22, desc: 'A shell of ice that soaks up damage equal to almost a third of your health, for ten seconds.' },
+      { id: 'icebarrier', name: 'Ice Barrier', icon: 'icebarrier', cd: 22, desc: 'A shell of ice that soaks up damage equal to a little over a third of your health, for ten seconds.' },
       { id: 'frostbolt', name: 'Frost Bolt', icon: 'frostbolt', cd: 1.6, desc: 'Throw a shard of ice at your target from up to twenty-two blocks. It chills what it hits.' },
       { id: 'blizzard', name: 'Blizzard', icon: 'blizzard', cd: 60, aim: 20, desc: 'Call a storm down where you aim: for six seconds it cuts and chills everything under it.' },
     ],
@@ -196,7 +196,7 @@ export const CALLINGS: CallingDef[] = [
     blurb: 'Fights where it can\'t be seen and strikes where it isn\'t expected. The Fleet coast\'s smugglers and the Ansbury yards turn out more of them than either would like.',
     mechanic: { name: 'Openings', desc: 'Every blow you land is an Opening (up to five); a blow from behind, on a stunned foe or from hiding makes two. Twist the Knife spends them all. Light on your feet, a third of the blows at you miss.', color: '#8a7ab8' },
     skills: [
-      { id: 'slipaway', name: 'Slip Away', icon: 'slipaway', cd: 20, desc: 'Back into the shadows: a fifth of your health back, out of sight for three seconds, and your first blow from hiding lands twice as hard.' },
+      { id: 'slipaway', name: 'Slip Away', icon: 'slipaway', cd: 20, desc: 'Back into the shadows: a fifth of your health back, out of sight for three seconds, and your first blow from hiding lands more than twice as hard.' },
       { id: 'twist', name: 'Twist the Knife', icon: 'twist', cd: 6, desc: 'Spend every Opening on one blow: a fair cut, and most of a cut again for each Opening.' },
       { id: 'thousand', name: 'A Thousand Cuts', icon: 'thousand', cd: 60, desc: 'Everywhere at once: eight quick cuts in under two seconds on whatever is nearest within six blocks, each an Opening.' },
     ],
@@ -241,11 +241,11 @@ export const TUNE = {
   /** red: Fury gained in the Red Hour, as a multiple. */
   fury: { perHit: 8, mult: 1.5, red: 1 },
   /** heal: a second of bleeding; cutHeal: the cut itself; spread: how far a bleed jumps from the dead (0 not). */
-  bleed: { dmg: 1.4, dot: 0.4, secs: 6, heal: 0.03, cutHeal: 0.03, range: 3.2, spread: 0 },
+  bleed: { dmg: 1.4, dot: 0.33, secs: 6, heal: 0.03, cutHeal: 0.03, range: 3.2, spread: 0 },
   leap: { dmg: 2.4, r: 2.8, range: 10, stun: 0 },
   redhour: { secs: 10, dealt: 1.4, taken: 1.2 },
   ward: { heal: 0.33, secs: 5, burn: 0.35, r: 4 },
-  bolt: { dmg: 1.5, range: 22, burst: 1.2, r: 3, every: 3 },
+  bolt: { dmg: 1.8, range: 22, burst: 1.2, r: 3, every: 3 },
   /** twice: a second star's strength (0 none). */
   starfall: { dmg: 5, r: 4.5, delay: 1.1, range: 22, twice: 0 },
   /** hot: a further share of health over five seconds. */
@@ -257,32 +257,32 @@ export const TUNE = {
   shieldthrow: { dmg: 1.5, stun: 0.8, range: 14, bounce: 0 },
   rally: { heal: 0.17 },
   rend: { dmg: 1.4, dot: 0.25, secs: 4, r: 3.4 },
-  rush: { secs: 6, speed: 1.4 },
-  hamstring: { dmg: 1.2, stun: 1.3, range: 3.4 },
+  rush: { secs: 6, speed: 1.35 },
+  hamstring: { dmg: 1.8, stun: 1.3, range: 3.4 },
   /** heal: share of your health a second standing in your own fire (the ring or cinders). */
   firewall: { r: 3.5, secs: 5, burn: 0.45, range: 18, heal: 0 },
   cinderstep: { dist: 7, r: 3, secs: 3, burn: 0.7 },
   kindle: { stacks: 2, mult: 2 },
   snare: { r: 1.6, stun: 2, dmg: 1.5, secs: 20, range: 14 },
-  rain: { r: 4, secs: 4, dmg: 0.55, range: 20, mark: 0 },
+  rain: { r: 4, secs: 4, dmg: 0.5, range: 20, mark: 0 },
   /** evade: seconds untouchable after it, or after a Shadowstep. */
   quickstep: { dist: 6, window: 4, evade: 0 },
   // Wizard
   chill: { max: 3, freeze: 1.2, shatter: 1.0, fade: 8 },
   /** nova: a Frost Nova when it breaks; bite: the chance a blow on it chills the attacker. */
-  icebarrier: { shield: 0.3, secs: 10, nova: 0, bite: 0 },
-  frostbolt: { dmg: 1.4, range: 22 },
+  icebarrier: { shield: 0.35, secs: 10, nova: 0, bite: 0 },
+  frostbolt: { dmg: 1.65, range: 22 },
   blizzard: { r: 5, secs: 6, dmg: 0.75, range: 20, chills: 1 },
-  blink: { range: 10, evade: 1 },
-  icelance: { dmg: 1.6, frozen: 2.2, range: 22 },
-  frostnova: { r: 5, dmg: 0.8, freeze: 2 },
+  blink: { range: 10, evade: 1.6 },
+  icelance: { dmg: 2.15, frozen: 2.2, range: 22 },
+  frostnova: { r: 5, dmg: 0.9, freeze: 2 },
   // Mender (heals and wards are shares of each one's own health)
   /** max: Grace to fill; per: Grace a heal gives (a Mend gives two). */
   grace: { max: 5, mult: 2, r: 12 },
   /** self: the share of it a mender gets themself (they look after the rest first). */
   mend: { heal: 0.3, r: 15, self: 0.35 },
   /** bounce: a second foe the light springs on to (0 none). */
-  lanternlight: { dmg: 1.45, heal: 0.015, range: 22, r: 15, bounce: 0 },
+  lanternlight: { dmg: 1.8, heal: 0.015, range: 22, r: 15, bounce: 0 },
   sanctuary: { r: 6, secs: 8, heal: 0.03, taken: 0.85, burn: 0.4 },
   lampward: { shield: 0.1, secs: 8, r: 10 },
   /** heal: a share of health for you and yours for each foe it strikes. */
@@ -307,7 +307,7 @@ export const TUNE = {
   /** Reaver's Finishing Cut: a blow, mult times over on a foe under below of its health; a kill with it heals kill of yours. */
   finisher: { dmg: 2.05, below: 0.33, mult: 2.5, range: 3, kill: 0.05 },
   /** Reaver's Blood Up: Fury for the health it costs (data/combat.ts), and for secs every blow you land mends leech of your health. */
-  bloodup: { fury: 60, secs: 8, leech: 0.008 },
+  bloodup: { fury: 60, secs: 8, leech: 0.009 },
   /** Kindler: Smoulder (a long burn on one foe) and Flashfire (a burst round you that stuns). */
   smoulder: { dot: 0.42, secs: 8, range: 18 },
   flashfire: { r: 4, dmg: 1.2, stun: 1.0 },
@@ -315,7 +315,7 @@ export const TUNE = {
   heartshot: { dmg: 2.6, marked: 1.33, range: 24 },
   smoke: { r: 4, secs: 6, range: 18, dmg: 0.8 },
   /** Wizard: Shatter (a blow a Chill on every chilled foe near, the Chill spent) and Frostbite (a Chill and a cold burn). */
-  shatter: { r: 10, dmg: 0.9 },
+  shatter: { r: 10, dmg: 1.15 },
   frostbite: { dot: 0.32, secs: 6, range: 18 },
   /** Mender: Mercy (a share of the most hurt friend's health, at once) and Judgement (a heavy bolt that dazes). */
   mercy: { heal: 0.25, r: 15 },
@@ -326,15 +326,15 @@ export const TUNE = {
   /** The elites to choose instead (CallingDef.elites). */
   unbroken: { heal: 0.4, secs: 8 },
   massacre: { r: 5, dmg: 1.3, hits: 3, every: 0.45 },
-  pillar: { r: 3, burn: 0.94, secs: 10, range: 16 },
-  deadeye: { secs: 7 },
-  deepfreeze: { r: 8, freeze: 4, dmg: 2.0 },
+  pillar: { r: 3, burn: 0.84, secs: 10, range: 16 },
+  deadeye: { secs: 6 },
+  deepfreeze: { r: 8, freeze: 4, dmg: 2.3 },
   vigil: { secs: 10, r: 15, floor: 0.2, heal: 0.03 },
   plague: { r: 10, dmg: 1.2, stacks: 3 },
   /** Pathfinder's Hunting Hound: lasts secs, bites dmg every so often (a bleed one time in bleed), hp a share of yours; draw: about the share of blows that go for it. */
-  hound: { secs: 20, dmg: 0.36, every: 1.2, bleed: 0.25, hp: 0.4, draw: 0.2 },
+  hound: { secs: 20, dmg: 0.25, every: 1.2, bleed: 0.25, hp: 0.4, draw: 0.2 },
   /** The Wizard's Storm: Spark (Frost Bolt under the storm) strikes dmg, and leap of that to the next foe within r. */
-  spark: { dmg: 0.95, leap: 0.7, r: 6 },
+  spark: { dmg: 1.15, leap: 0.7, r: 6 },
   // Key 2 by the weapon in hand (SECOND_SKILLS)
   backstab: { dmg: 1.1, behind: 2.3, range: 3 },
   hook: { dmg: 1.0, range: 6, pull: 9, stun: 0.6 },
@@ -346,7 +346,7 @@ export const TUNE = {
   /** The Prowler: Openings (every blow one, a blow from behind, on a stunned foe or from hiding two); dodge: the share of blows on it that miss. */
   openings: { max: 5, back: 2, dodge: 0.33 },
   /** Slip Away (heal): a share of your health, and out of sight for hide seconds; the first blow from hiding hits mult times as hard. */
-  slipaway: { heal: 0.2, hide: 3, mult: 2 },
+  slipaway: { heal: 0.2, hide: 3, mult: 2.15 },
   /** Twist the Knife (signature): a blow, and per more for every Opening it spends. */
   twist: { dmg: 1.0, per: 0.92, range: 3 },
   /** A Thousand Cuts (elite): hits quick blows on whatever's nearest, every so often. */

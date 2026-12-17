@@ -97,7 +97,7 @@ export const LINES: SkillLine[] = [
     opens: (c) => c.level >= 12 || c.been('brambledeep'),
     skills: [
       { line: 'hedge', id: 'ln_poultice', name: 'Nettle Poultice', icon: 'restore', cd: 18, need: 12, cost: mg(14), color: '#7ac85a',
-        desc: 'It stings, then it doesn\'t: a quarter of your health back over eight seconds.', fx: [{ k: 'heal', over: [0.25, 8] }] },
+        desc: 'It stings, then it doesn\'t: nearly a quarter of your health back over eight seconds.', fx: [{ k: 'heal', over: [0.23, 8] }] },
       { line: 'hedge', id: 'ln_thorns', name: 'Hex of Thorns', icon: 'graverot', cd: 12, need: 15, cost: mg(14), color: '#6a9a3a',
         desc: 'A word, and a twist of bramble in the hand: the target bleeds thorns for eight seconds.', fx: [{ k: 'strike', range: 14, dmg: 0.4, dot: [2.2, 8] }] },
       { line: 'hedge', id: 'ln_rowan', name: 'Rowan Charm', icon: 'lampward', cd: 20, need: 18, cost: mg(16), color: '#e07050',
@@ -175,7 +175,7 @@ export const LINES: SkillLine[] = [
       { line: 'mire', id: 'ln_poleleap', name: 'Leaping Pole', icon: 'leap', cd: 12, need: 24, cost: st(14), color: '#a8b890',
         desc: 'Over a dyke on the reed-pole: eight blocks forward in one bound.', fx: [{ k: 'dash', dist: 8 }] },
       { line: 'mire', id: 'ln_willwisp', name: 'Will-o\'-the-Wisp', icon: 'lanternlight', cd: 22, need: 27, cost: mg(16), color: '#a8f0b0',
-        desc: 'A marsh light to lead them astray: for four seconds nothing can find you, and you mend a little.', fx: [{ k: 'buff', secs: 4, hide: true }, { k: 'heal', over: [0.08, 4] }] },
+        desc: 'A marsh light to lead them astray: for four seconds nothing can find you, and you mend a little.', fx: [{ k: 'buff', secs: 4, hide: true }, { k: 'heal', over: [0.07, 4] }] },
       { line: 'mire', id: 'ln_floodgate', name: 'Open the Sluice', icon: 'rain', cd: 24, need: 32, cost: mg(20), color: '#6a9ac8',
         desc: 'The dyke-reeve\'s trick: water comes down on a point up to fourteen blocks off a moment later, knocking everything there off its feet.', fx: [{ k: 'ground', range: 14, r: 4.5, dmg: 1.3, delay: 0.9, stun: 1.1 }] },
     ],
@@ -195,7 +195,7 @@ export const LINES: SkillLine[] = [
       { line: 'reek', id: 'ln_cleansingfire', name: 'Burn It Out', icon: 'firewall', cd: 18, need: 60, cost: mg(18), color: '#ff7a2a',
         desc: 'Fire round you, the way they burn the grey off a wall: everything close takes it, and goes on burning.', fx: [{ k: 'burst', r: 4, dmg: 1.0 }, { k: 'zone', range: 0, r: 4, secs: 4, dmg: 0.35, color: '#ff7a2a' }] },
       { line: 'reek', id: 'ln_wystan', name: 'Wystan\'s Last Fire', icon: 'pillar', cd: 40, need: 66, cost: mg(26), color: '#ffb040',
-        desc: 'The fire the Abbot lit going down into the Old Bed: a column of it on a point up to fourteen blocks off, burning for eight seconds.', fx: [{ k: 'ground', range: 14, r: 3.5, dmg: 1.4, delay: 0.6 }, { k: 'zone', range: 14, r: 3.5, secs: 8, dmg: 0.5, color: '#ffb040' }] },
+        desc: 'The fire the Abbot lit going down into the Old Bed: a column of it on a point up to fourteen blocks off, burning for eight seconds.', fx: [{ k: 'ground', range: 14, r: 3.5, dmg: 1.4, delay: 0.6 }, { k: 'zone', range: 14, r: 3.5, secs: 8, dmg: 0.46, color: '#ffb040' }] },
     ],
   },
   {

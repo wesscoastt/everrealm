@@ -9,7 +9,7 @@ import { LINE_SKILLS, lineSkill } from '../src/data/skillLines';
 import { fullTree, TREES, tuned, type Tune } from '../src/data/talents';
 import { PAYBACK_DAYS, shareOwed, STAKE_TIERS } from '../src/data/stakes';
 import { applyRank, MORPHS } from '../src/data/skillpoints';
-import { CALLING_POOL, POOLS, SKILL_COST, SLOT_COST, type Cost } from '../src/data/combat';
+import { CALLING_POOL, CAST_TIME, GCD, OFF_GCD, POOLS, SKILL_COST, SLOT_COST, type Cost } from '../src/data/combat';
 
 const DT = 0.05;
 /** The pools as the game keeps them in a fight (Game.ts): stamina back at 12 a second, magicka at POOLS.magicka.regenFight. */
@@ -66,6 +66,8 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
   const payBlood = (pct: number) => { const c = pct / 100, from = Math.min(blood, c); if (hp - (c - from) <= 0.02) return false; blood -= from; hp -= c - from; return true; };
   const addWither = (e: Foe, n: number) => { e.wither = Math.min(TUNE.wither.max, ((e.withered ?? 0) > t ? e.wither ?? 0 : 0) + n); e.withered = t + TUNE.wither.secs; };
   let t = 0, hp = 1, busy = 0, chain = 0, cleaveCd = 0, dealt = 0;
+  // The global cooldown (data/combat.ts GCD): skills wait on it, the swing doesn't
+  let gcd = 0;
   let resolve = 0, resolveAt = -99, fury = 0, kindling = 0, shield = 0, shieldUntil = 0, oathUntil = 0, oathTick = 0;
   let redUntil = 0, wardUntil = 0, wardTick = 0, stepUntil = 0, pendingStar = -1;
   const live = () => foes.filter((e) => e.hp > 0);
@@ -140,6 +142,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     for (let i = 0; i < cds.length; i++) cds[i] = Math.max(0, cds[i] - DT);
     cleaveCd = Math.max(0, cleaveCd - DT);
     busy = Math.max(0, busy - DT);
+    gcd = Math.max(0, gcd - DT);
     sta = Math.min(STAMINA.max, sta + STAMINA.regen * DT);
     mag = Math.min(POOLS.magicka.max, mag + POOLS.magicka.regenFight * DT);
     if (id === 'warden' && t - resolveAt > TUNE.resolve.fade) resolve = 0;
@@ -214,8 +217,8 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
 
     // The rotation: elite when it's worth it, signature, sustain when hurt (or on cooldown for damage), then swing
     const use = (i: number): boolean => {
-      if (cds[i] > 0) return false;
       const s = bar[i];
+      if (cds[i] > 0 || (gcd > 0 && !OFF_GCD.has(s.id))) return false;
       if (!canPay(costs[i])) { if (shortAt !== t) { shortAt = t; dry += DT; } return false; }
       const furyK = id === 'reaver' && fury >= 100 && s.id !== 'redhour' && s.id !== 'bloodup' ? TUNE.fury.mult : 1;
       switch (s.id) {
@@ -323,13 +326,17 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       if (furyK > 1) fury = 0;
       pay(costs[i]);
       cds[i] = s.cd * (TUNE.cd[s.id] ?? 1);
-      busy = TUNE.skillLock;
+      // A spell with a cast time holds you (no swing) while it gathers; its cooldown runs from the start, as in the game
+      const cast = CAST_TIME[s.id] ?? 0;
+      if (OFF_GCD.has(s.id)) return true;
+      busy = Math.max(TUNE.skillLock, cast);
+      gcd = Math.max(GCD, cast);
       return true;
     };
     if (use(4) || use(3) || use(2) || use(1) || use(0)) continue;
     if (ranged) continue; // at range, only the ranged skills
-    if (cleaveCd <= 0 && L.length > 1 && canPay(WEAPON_COST)) {
-      pay(WEAPON_COST); aoe(Math.min(L.length, 4), CLEAVE.m); cleaveCd = CLEAVE.cd; busy = CLEAVE.d; chain = 0; continue;
+    if (cleaveCd <= 0 && gcd <= 0 && L.length > 1 && canPay(WEAPON_COST)) {
+      pay(WEAPON_COST); aoe(Math.min(L.length, 4), CLEAVE.m); cleaveCd = CLEAVE.cd; busy = CLEAVE.d; gcd = GCD; chain = 0; continue;
     }
     const sw = CHAIN[chain];
     if (stepUntil > t) { hit(tgt, sw.m * TUNE.shadowstep.mult, true); stepUntil = 0; }

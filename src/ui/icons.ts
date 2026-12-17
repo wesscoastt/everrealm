@@ -771,6 +771,10 @@ const GLYPHS: Record<string, [string[], string]> = {
   lanternlight: [['....XX....', '...X..X...', '..XXXXXX..', '..X.XX.X..', '..XXXXXX..', '..X.XX.X..', '..XXXXXX..', '...XXXX...', '..........', '..........'], '#fff0b0'],
   sanctuary: [['...XXXX...', '.XX....XX.', '.X..XX..X.', 'X..XXXX..X', 'X..XXXX..X', 'X...XX...X', '.X......X.', '.XX....XX.', '...XXXX...', '..........'], '#fff0c0'],
   lampward: [['XXXXXXXXXX', 'X........X', 'X...XX...X', 'X..XXXX..X', 'X..XXXX..X', '.X..XX..X.', '.X......X.', '..X....X..', '...XXXX...', '..........'], '#fff4d0'],
+  // The interrupts (key 9): a sword turned to strike with the pommel, an arrow pinning to a stake, a spell struck through
+  pommel: [['....XX....', '....XX....', '....XX....', '....XX....', '..XXXXXX..', '....XX....', '....XX....', '...XXXX...', 'X..XXXX..X', '.X..XX..X.'], '#f6ecd0'],
+  pinshot: [['........X.', '........X.', '.X......X.', '..X.....X.', 'XXXXXXXXXX', '..X.....X.', '.X......X.', '........X.', '........X.', '........X.'], '#e8f0c8'],
+  quell: [['..XXXXXX..', '.XX....XXX', 'XX....XXXX', 'X....XXX.X', 'X...XXX..X', 'X..XXX...X', 'X.XXX....X', 'XXXX....XX', 'XXX....XX.', '..XXXXXX..'], '#d8ecff'],
   rebuke: [['X...XX...X', '.X..XX..X.', '..X.XX.X..', '...XXXX...', 'XXXXXXXXXX', 'XXXXXXXXXX', '...XXXX...', '..X.XX.X..', '.X..XX..X.', 'X...XX...X'], '#fff8e0'],
   restore: [['....XXX...', '...X...X..', '..X..X..X.', '..X.X.X.X.', '..X.X..X..', '..X..XX...', '...X......', '....XXXX..', '..........', '..........'], '#f0f8d0'],
   sunder: [['...XXXX...', '...XXXX...', '....XX....', '....XX....', '....XX....', '....XX....', '..........', '.X..XX..X.', 'XXXXXXXXXX', '.X.X..X.X.'], '#f6ecd0'],
@@ -786,6 +790,7 @@ export function abilityIcon(kind: string): string {
   const tones: Record<string, [string, string, string]> = {
     strike: ['#c4553a', '#8a2e1c', '#5a1a0e'], cleave: ['#d88a3a', '#9a5a1c', '#5a320c'], wind: ['#6ab04a', '#3f7a2a', '#204a14'],
     roll: ['#4a8ac8', '#2a5a8a', '#163452'], eat: ['#c8a050', '#8a6a2a', '#4a3a14'],
+    pommel: ['#8a6a9a', '#5a3a6a', '#2e1a3a'], pinshot: ['#8a6a9a', '#5a3a6a', '#2e1a3a'], quell: ['#8a6a9a', '#5a3a6a', '#2e1a3a'],
     shield: ['#6a9ad0', '#3a6aa0', '#1a3a60'], bash: ['#7a8aa8', '#4a5a78', '#262e44'], oath: ['#d8b860', '#9a7a30', '#5a4414'],
     bleed: ['#c84040', '#8a1e1e', '#4a0c0c'], leap: ['#d86a3a', '#9a3a1a', '#5a1e0a'], redhour: ['#a82a2a', '#6a1010', '#3a0606'],
     ward: ['#e09040', '#a85a1a', '#5a2e0a'], bolt: ['#f0a040', '#b0601a', '#60300a'], star: ['#6a5ab0', '#3a2a78', '#1a1440'],

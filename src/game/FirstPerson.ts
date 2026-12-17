@@ -57,6 +57,9 @@ const SWINGS: Record<string, Key[]> = {
 // gold glow, a cast pushes the open off hand out with the calling's own colour gathered in it.
 // (the off hand rests low in the left corner, above the bar, knuckles forward and a little in)
 const LIDLE: Pose = [-0.46, -0.27, -0.72, 0.12, -0.92, -0.36];
+/** Gathering a spell: the off hand up in front, palm toward the target; an empty right hand beside it. */
+const CAST_HOLD_L: Pose = [-0.16, -0.17, -0.78, 0.15, 0.15, -1];
+const CAST_HOLD_R: Pose = [0.16, -0.17, -0.78, -0.15, 0.2, -0.95];
 /** A move: keys for the right hand, the left, how long it lasts, which hands glow (and from when), and its kick. */
 export interface Move { R?: Key[]; L?: Key[]; dur: number; open?: boolean; glow?: 'L' | 'R' | 'both'; glowAt?: [number, number]; ward?: boolean; kickAt?: number; kick?: number; trail?: [number, number] }
 const MOVES: Record<string, Move> = {
@@ -179,6 +182,8 @@ export interface FirstPersonState {
   skill: { move: string; t: number; color: string } | null;
   /** Sheathed (H): the weapon carried down to the side and out of the view, the off hand lowered too; drawn again by H or a blow. */
   sheathed?: boolean;
+  /** A spell being cast (docs/COMBAT.md, stage I): how far through (0..1) and its colour. The off hand comes up and gathers it. */
+  casting?: { u: number; color: string } | null;
 }
 
 class Hand {
@@ -387,19 +392,29 @@ export class FirstPerson {
       if (mv.kickAt !== undefined && this.lastMoveT < mv.kickAt && mt >= mv.kickAt) { this.jolt = Math.min(1.4, this.jolt + 0.6); this.kick += mv.kick ?? 0.05; }
     }
     this.lastMoveT = mt;
+    // A cast in progress: the off hand comes up in front and the light gathers in it as the bar fills, trembling a
+    // little at the end; an empty right hand comes up beside it. The cast's own move plays when it goes off.
+    const gathering = !!s.casting && !s.swing && !(mv && mt < mv.dur);
+    if (gathering) {
+      const u = s.casting!.u, e = 1 - Math.pow(1 - Math.min(1, u * 2.5), 3), shake = u > 0.75 ? Math.sin(this.t * 47) * 0.006 * (u - 0.75) * 4 : 0;
+      L = LIDLE.map((v, k) => v + (CAST_HOLD_L[k] - v) * e) as Pose; L[0] += shake; L[1] += shake * 0.6; kL = 30;
+      if (!this.right.held) { R = READY.map((v, k) => v + (CAST_HOLD_R[k] - v) * e) as Pose; kR = 30; glowR = 0.25 + 0.75 * u; }
+      glowL = 0.25 + 0.75 * u;
+    }
     // the off hand opens for a spell, a heal or a ward (and the right too, when it holds nothing)
-    const openNow = !!mv && !!mv.open && mt < mv.dur;
+    const openNow = (!!mv && !!mv.open && mt < mv.dur) || gathering;
     // An empty hand rests open and easy, as the concept's left does; it closes round a grip, or to strike with nothing in it.
     // A two-hander's off hand is closed on the grip unless a spell takes it away.
     const twoGrip = this.twoH && !openNow && !(s.sheathed && !s.swing);
     this.left.open.visible = !this.left.held && !twoGrip; this.left.closed.visible = !this.left.open.visible;
     this.right.open.visible = !this.right.held && (openNow || !s.swing); this.right.closed.visible = !this.right.open.visible;
-    this.setGlow(this.left, glowL, s.skill?.color, ward);
-    this.setGlow(this.right, glowR, s.skill?.color, 0);
+    this.setGlow(this.left, glowL, gathering ? s.casting!.color : s.skill?.color, ward);
+    this.setGlow(this.right, glowR, gathering ? s.casting!.color : s.skill?.color, 0);
     if (s.swing) {
       const keys = s.swing.cleave ? SWINGS.cleave : [SWINGS.s1, SWINGS.s2, SWINGS.s3][s.swing.combo % 3];
       R = this.sample(keys, s.swing.u * keys[keys.length - 1][0]); kR = 55;
     } else if (mv && mt < mv.dur) { /* (the skill's move, above) */ }
+    else if (gathering) { /* (the cast, above) */ }
     else if (A === 'shoot') { R = this.sample(SWINGS.shoot, s.animT); kR = 40; }
     else if (A === 'mine' || A === 'chop' || A === 'hammer' || A === 'dig') { R = this.sample(SWINGS.chop, s.animT % 0.8); kR = 40; }
     else if (A === 'cast' || A === 'heal' || A === 'throw' || A === 'stomp') { R = this.sample(SWINGS.cast, Math.min(s.animT, 0.7)); kR = 40; }
@@ -442,7 +457,7 @@ export class FirstPerson {
     }
     this.ease(this.right, R, kR, dt);
     this.right.root.visible = this.right.fore.visible = !(sheathe || stepAside) || this.right.pose[1] > -0.85;
-    const offWork = !sheathe && (twoGrip || !!this.left.held || !this.right.held || reaching || (!!mv && !!mv.L && mt < mv.dur && (!!mv.open || !!mv.glow || !!mv.ward || !!mv.kick)) || (s.blocking && !this.twoH));
+    const offWork = !sheathe && (gathering || twoGrip || !!this.left.held || !this.right.held || reaching || (!!mv && !!mv.L && mt < mv.dur && (!!mv.open || !!mv.glow || !!mv.ward || !!mv.kick)) || (s.blocking && !this.twoH));
     if (!offWork) { L = [...LIDLE] as Pose; L[1] = -0.95; kL = 14; }
     this.ease(this.left, L, kL, dt);
     this.left.root.visible = this.left.fore.visible = (twoGrip && !sheathe) || this.left.pose[1] > -0.8;

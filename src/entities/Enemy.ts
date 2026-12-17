@@ -132,6 +132,17 @@ export class Enemy {
     } else this.stunLeft = Math.max(this.stunLeft, 0.5);
     this.controlled = true;
   }
+  /**
+   * An interrupt (key 9's Pommel Strike, Pinning Shot or Quell; docs/COMBAT.md stage I): a move it can break is
+   * lost, whatever control grace it has (an interrupt isn't control), and it is exposed for three seconds. True if
+   * there was something to break. It reels a moment so the move is put down; a boss only flinches.
+   */
+  interruptNow(): boolean {
+    if (!this.alive || this.state !== 'windup' || !this.interruptible) return false;
+    this.interrupted = true; this.exposedLeft = 3;
+    this.stunLeft = Math.max(this.stunLeft, this.isBoss ? 0.4 : 0.8);
+    return true;
+  }
   private stunLeft = 0;
   /** Seconds a foe that's just been controlled shrugs off more (four for most, eight for a boss). */
   private ccGrace = 0;

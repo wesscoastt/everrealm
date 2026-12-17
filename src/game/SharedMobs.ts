@@ -30,6 +30,10 @@ const ME = 0;
 export class SharedMobs {
   /** Who has hurt each creature, and by how much (shares of its health): ME, or another player's id. */
   private threat = new Map<Enemy, Map<number, number>>();
+  /** Whom each shared creature went for last (ME or another player's id): the target frame's threat line. */
+  private lastOn = new Map<Enemy, number>();
+  /** Another player's id if this creature is after them, else null (you, or nobody else near). */
+  onOther(e: Enemy): number | null { const k = this.lastOn.get(e); return k === undefined || k === ME || !e.alive ? null : k; }
   /** Creatures you've put a blow in, for the kill. */
   private tagged = new Set<Enemy>();
   private pending = new Map<string, number>();
@@ -79,12 +83,12 @@ export class SharedMobs {
 
   /** Whoever the creature is after, if it's someone other than you; null leaves it on you. */
   ctxFor(e: Enemy, base: EnemyContext): EnemyContext | null {
-    if (!e.alive) { this.threat.delete(e); this.tagged.delete(e); return null; }
+    if (!e.alive) { this.threat.delete(e); this.tagged.delete(e); this.lastOn.delete(e); return null; }
     if (!this.shares(e)) return null;
     // Back home and whole: the fight's over, and forgotten
     if ((e.state === 'idle' || e.state === 'wander') && e.hp >= e.def.hp) { this.threat.delete(e); this.tagged.delete(e); }
     const others = this.near(e.pos);
-    if (!others.length) return null;
+    if (!others.length) { this.lastOn.delete(e); return null; }
     const t = this.threat.get(e);
     let best = ME, bv = 0;
     if (t) for (const [k, v] of t) {
@@ -97,6 +101,7 @@ export class SharedMobs {
       let bd = base.playerAlive ? base.player.distanceTo(e.pos) : Infinity;
       for (const [id, p] of others) { const d = p.distanceTo(e.pos); if (d < bd) { bd = d; best = id; } }
     }
+    this.lastOn.set(e, best);
     if (best === ME) return null;
     const p = others.find(([id]) => id === best)![1];
     // Its blows on them land in their game, not here

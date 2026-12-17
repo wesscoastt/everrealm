@@ -150,7 +150,7 @@ import { GuildHalls } from './GuildHalls';
 import type { Friend } from './ClassKit';
 import { PostStations } from './PostStations';
 import { POST_CART_KEY } from '../data/postStations';
-import { CALLING_POOL, EXPOSED, GUARD, POOLS, SKILL_COST, SLOT_COST, type Cost } from '../data/combat';
+import { CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
 import { Tower, TOWER_DAILY, TOWER_WEEKLY } from './Tower';
 import { Survival } from './Survival';
 import { restoreStash } from './survivalStash';
@@ -225,7 +225,7 @@ import { WORLD_BOSSES } from '../data/activities';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
-import { CallingDef, CallingId, callingById, crossUtilities, elitesOf, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
+import { CallingDef, CallingId, callingById, crossUtilities, elitesOf, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
 import { DUMMY_SPOTS, MASTER_OF } from '../data/content/masters';
 import { INTRO } from '../data/intro';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
@@ -7221,6 +7221,8 @@ export class Game implements GameApi {
       dYaw: Math.abs(dYaw) > 1 ? 0 : dYaw, dPitch: Math.abs(dPitch) > 1 ? 0 : dPitch,
       hemi: sky.hemi, sun: sky.sun, shade: sky.underground ? 0.45 : this.rig.indoor ? 0.7 : 1,
       skill: this.fpSkill?.move && this.elapsed - this.fpSkill.at < 1.2 ? { move: this.fpSkill.move, t: this.elapsed - this.fpSkill.at, color: this.fpSkillColor(this.fpSkill.move) } : null,
+      // (a spell gathering: the off hand up and the light growing in it, docs/COMBAT.md stage I)
+      casting: this.spell ? { u: this.spell.t / this.spell.dur, color: this.fpSkillColor(this.spell.id === 'mend' ? 'heal' : 'cast') } : null,
     }, this.camera.aspect);
     const kick = this.fp.takeKick(); if (kick) this.rig.addShake(kick);
     this.fp.render(this.renderer);
@@ -9142,50 +9144,213 @@ export class Game implements GameApi {
     return true;
   }
 
+  /** The skill on a key (1: key 2's, 2: the weapon skill, 3-7: the calling's bar), or null. */
+  private skillAt(i: number): SkillDef | null {
+    return i === 1 ? this.kit.secondSkill : i === 2 ? this.kit.weaponSkill : i >= 3 && i <= 7 ? this.kit.bar[i - 3] ?? null : null;
+  }
+  /** How far a skill that needs a target reaches (its tune's range), or 0 if it needs none. */
+  private skillRange(id: string): number {
+    const t = (TUNE as unknown as Record<string, { range?: number; r?: number } | undefined>)[id];
+    return typeof t?.range === 'number' ? t.range : 0;
+  }
+  /** Say why a key did nothing, once in a while rather than every press. */
+  private why(text: string): void {
+    if (this.elapsed - this.shortAt < 1.2) return;
+    this.shortAt = this.elapsed; this.hud.system(text); this.sfx('fail');
+  }
+
+  /**
+   * The bar (docs/COMBAT.md, stage I). 0 (key 1) attack: auto-attack on or off; 1-7 (keys 2 to 8) the skills, on the
+   * global cooldown; 8 the dodge (Q); 9 food (0 or F); 10 the interrupt (9).
+   */
   private useAbility(i: number): void {
     if (this.mode !== 'play' || this.dead) return;
+    if (i === 10) { this.interruptSkill(); return; }
     if (i < UNLOCK_AT.length && this.level('melee') < UNLOCK_AT[i]) { this.hud.system(`That skill comes at level ${UNLOCK_AT[i]}.`); this.sfx('fail'); return; }
     this.dismount();
     this.hud.pressAbility(i);
-    if (i === 0) this.strike();
-    else if (i === 1 && !this.kit.secondSkill) this.cleave();
-    else if (i <= 7) {
-      if (this.dash) return;
-      // Mid-swing: once the blow has landed the follow-through is cut short for the skill; before
-      // that, the skill waits for the blow and goes the instant it lands
-      if (this.attack) {
-        if (!this.attack.hit) { this.queuedSkill = i; return; }
-        this.attack = null;
-      }
+    if (i === 0) { this.attackKey(); return; }
+    if (i === 8) { this.roll(); return; }
+    if (i === 9) { this.eat(); return; }
+    if (i === 1 && !this.kit.secondSkill) {
+      // (Cleave is on the global cooldown like any other skill)
+      const wait = Math.max(this.gcd, this.spell ? this.spell.dur - this.spell.t : 0);
+      if (wait > 0) { if (wait <= QUEUE_WINDOW) this.queuedSkill = i; return; }
+      if (this.cds.cleave > 0 || this.attack) { if (this.attack && !this.attack.hit) this.queuedSkill = i; return; }
+      this.cleave(); this.gcd = this.gcdTotal = GCD; this.engage();
+      return;
+    }
+    if (this.dash) return;
+    const sk = this.skillAt(i);
+    if (i > 2 && sk && !this.skillUnlocked(sk.id)) { this.hud.system(`${sk.name} isn't unlocked yet: spend a skill point on it in your skills (T).`); this.sfx('fail'); return; }
+    // The global cooldown and a cast in progress: a key pressed near their end waits and goes the moment they're done
+    if (!sk || !OFF_GCD.has(sk.id)) {
+      const wait = Math.max(this.gcd, this.spell ? this.spell.dur - this.spell.t : 0);
+      if (wait > 0) { if (wait <= QUEUE_WINDOW) this.queuedSkill = i; return; }
+    }
+    // Mid-swing: once the blow has landed the follow-through is cut short for the skill; before that, the skill
+    // waits for the blow and goes the instant it lands (ESO's weaving)
+    if (this.attack) {
+      if (!this.attack.hit) { this.queuedSkill = i; return; }
+      this.attack = null;
+    }
+    const cost = this.skillCost(i);
+    if (!this.canPay(cost)) { this.why(`Not enough ${cost!.pool} for that.`); return; }
+    // (cooling down: the sweep on the key says so; nothing to say in the chat)
+    if (sk && (i > 2 ? this.kit.cds[i - 3] > 0 : i === 2 ? this.kit.wcd > 0 : this.kit.w2cd > 0)) return;
+    // A spell with a cast time: you stand and gather it (moving stops it, at no cost); it goes off when the bar fills
+    const cast = sk && i > 2 ? CAST_TIME[sk.id] ?? 0 : 0;
+    if (sk && cast) {
+      const range = this.skillRange(sk.id);
+      if (range && !this.faceTarget(range)) { this.why(`Nothing in reach for ${sk.name}: it reaches ${range} blocks. Tab picks the next foe ahead.`); return; }
       this.cancelActions();
-      if (i > 2) {
-        const sk = this.kit.bar[i - 3];
-        if (sk && !this.skillUnlocked(sk.id)) { this.hud.system(`${sk.name} isn't unlocked yet: spend a skill point on it in your skills (T).`); this.sfx('fail'); return; }
-      }
-      // Paid in stamina or magicka (data/combat.ts), only when it goes off
-      const cost = this.skillCost(i);
-      if (!this.canPay(cost)) {
-        if (this.elapsed - this.shortAt > 1.2) { this.shortAt = this.elapsed; this.hud.system(`Not enough ${cost!.pool} for that.`); this.sfx('fail'); }
-        return;
-      }
-      { const sk = i === 1 ? this.kit.secondSkill : i === 2 ? this.kit.weaponSkill : this.kit.bar[i - 3]; this.fpSkill = sk ? { name: sk.name, desc: sk.desc, at: this.elapsed, move: null } : null; }
-      const ok = i === 1 ? this.kit.useSecond() : i === 2 ? this.kit.useWeapon() : this.kit.use(i - 3);
-      if (!ok) this.fpSkill = null;
-      // The skill's own sound, by its school (data/skillSchools.ts), when it actually goes off
-      if (ok) { const id = i === 1 ? this.kit.secondSkill?.id : i === 2 ? this.kit.weaponSkill.id : this.kit.bar[i - 3]?.id; const school = id ? SKILL_SCHOOL[id] : undefined; if (school) this.audio.skillCast(school); }
-      if (ok && i > 2 && this.kit.bar[i - 3]?.id === 'attune') this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill);
-      if (ok) {
-        this.first('skill');
-        this.cds.strike = Math.max(this.cds.strike, TUNE.skillLock); this.comboWindow = 0;
-        if (cost) {
-          if (cost.pool === 'stamina') this.energy = Math.max(0, this.energy - cost.n);
-          else if (cost.pool === 'health') { const rest = this.kit.payBlood(cost.n / 100); if (rest > 0) this.hp = Math.max(1, this.hp - Math.round(rest * this.maxHp)); }
-          else this.magicka = Math.max(0, this.magicka - cost.n);
-        }
+      const dur = cast;
+      this.spell = { i, id: sk.id, name: sk.name, t: 0, dur, pushes: 0 };
+      this.gcd = this.gcdTotal = Math.max(GCD, dur);
+      this.fpSkill = null;
+      this.player.model.setState('cast'); this.player.model.stateTime = 0;
+      this.sfx('click', 0.25);
+      this.engage();
+      return;
+    }
+    this.fireSkill(i);
+  }
+
+  /** A skill on the bar goes off now (after its cast, if it has one): paid for, its sound and move, the global cooldown. */
+  private fireSkill(i: number, castFor = 0): boolean {
+    const sk = this.skillAt(i);
+    const cost = this.skillCost(i);
+    if (!this.canPay(cost)) { this.why(`Not enough ${cost!.pool} for that.`); return false; }
+    this.cancelActions();
+    this.fpSkill = sk ? { name: sk.name, desc: sk.desc, at: this.elapsed, move: null } : null;
+    const ok = i === 1 ? this.kit.useSecond() : i === 2 ? this.kit.useWeapon() : this.kit.use(i - 3);
+    if (!ok) {
+      this.fpSkill = null;
+      // (said, not swallowed: a key that does nothing should tell you why)
+      if (sk) { const range = this.skillRange(sk.id); this.why(range ? `Nothing in reach for ${sk.name}: it reaches ${range} blocks.` : sk.aim ? `${sk.name} can't land there.` : `${sk.name} can't be used just now.`); }
+      return false;
+    }
+    if (castFor > 0 && i > 2) this.kit.shortenCd(i - 3, castFor);
+    // The skill's own sound, by its school (data/skillSchools.ts)
+    const school = sk ? SKILL_SCHOOL[sk.id] : undefined; if (school) this.audio.skillCast(school);
+    if (i > 2 && sk?.id === 'attune') this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill);
+    this.first('skill');
+    this.cds.strike = Math.max(this.cds.strike, TUNE.skillLock); this.comboWindow = 0;
+    if (cost) {
+      if (cost.pool === 'stamina') this.energy = Math.max(0, this.energy - cost.n);
+      else if (cost.pool === 'health') { const rest = this.kit.payBlood(cost.n / 100); if (rest > 0) this.hp = Math.max(1, this.hp - Math.round(rest * this.maxHp)); }
+      else this.magicka = Math.max(0, this.magicka - cost.n);
+    }
+    if (sk && !OFF_GCD.has(sk.id) && !castFor) this.gcd = this.gcdTotal = GCD;
+    if (sk) { this.lastSkill = sk.name; this.lastSkillAt = this.elapsed; }
+    this.engage();
+    return true;
+  }
+
+  /** A cast in progress (data/combat.ts CAST_TIME): which key, how far, how long, and the blows that set it back. */
+  private spell: { i: number; id: string; name: string; t: number; dur: number; pushes: number } | null = null;
+  /** The global cooldown: seconds left, and how long it was when it started (for the sweep on the keys). */
+  private gcd = 0;
+  private gcdTotal = GCD;
+  /** The interrupt's cooldown (key 9). */
+  private icd = 0;
+  /** The last skill that went off, for the combat log's names on its blows. */
+  private lastSkill = '';
+  private lastSkillAt = -9;
+  /** What the blow being dealt is called in the combat log (the auto-attack sets it), else the last skill's name. */
+  private hitLabel: string | null = null;
+
+  /** A cast stopped before it went off: nothing paid, nothing on cooldown, only the global cooldown spent. */
+  private breakCast(why: string): void {
+    if (!this.spell) return;
+    const c = this.spell; this.spell = null;
+    this.gcd = Math.min(this.gcd, 0.25);
+    this.hud.combatLog(`Your ${c.name} was stopped: ${why}.`, 'miss');
+    this.floatAt(this.player.position, 2.4, 'Stopped', 'dodge');
+    this.sfx('fail', 0.5);
+  }
+
+  /** Each frame: a cast gathers (or stops if you move), and a key waiting on the global cooldown goes when it can. */
+  private updateCasting(dt: number): void {
+    this.gcd = Math.max(0, this.gcd - dt);
+    this.icd = Math.max(0, this.icd - dt);
+    const c = this.spell;
+    if (c) {
+      const moved = this.moveVector().lengthSq() > 0.01 || this.input.held('Space') || !!this.dash;
+      if (this.dead || this.horse || this.dialogue) { this.spell = null; }
+      else if (moved) this.breakCast('you moved');
+      else {
+        c.t += dt;
+        if (c.t >= c.dur) { this.spell = null; this.fireSkill(c.i, c.dur); }
       }
     }
-    else if (i === 8) this.roll();
-    else if (i === 9) this.eat();
+    if (this.queuedSkill >= 0 && this.gcd <= 0 && !this.spell && !(this.attack && !this.attack.hit)) {
+      const q = this.queuedSkill; this.queuedSkill = -1;
+      this.useAbility(q);
+    }
+  }
+
+  /**
+   * Key 1: attack. Auto-attack on against your target (one ahead in reach if you have none); pressed again it keeps
+   * on (never a toggle that a quick second press turns off). Escape lets the target go and stops it. Off in
+   * Settings: a single swing each press.
+   */
+  private attackKey(): void {
+    if (this.save.settings.autoAttack === false) { this.strike(); return; }
+    const reach = this.bowInHand ? 24 : MELEE_REACH;
+    const e = this.target?.alive ? this.target : this.faceTarget(reach);
+    // (nothing about: a swing at the air, for the pots and crates)
+    if (!e) { this.strike(); return; }
+    this.target = e;
+    this.autoFoe = e;
+    if (!this.attack && this.cds.strike <= 0 && !this.spell) this.strike();
+  }
+
+  /** Target a foe and attack it: auto-attack on, and a first blow at once if it's in reach. */
+  private attackFoe(e: Enemy): void {
+    this.target = e;
+    if (this.save.settings.autoAttack !== false) this.autoFoe = e;
+    const d = Math.hypot(e.pos.x - this.player.position.x, e.pos.z - this.player.position.z);
+    if (!this.attack && this.cds.strike <= 0 && !this.spell && (this.bowInHand ? d <= 24 : d <= MELEE_REACH)) this.strike();
+  }
+  /** The foe under the first-person crosshair, if any (updateHud). */
+  private fpAim: Enemy | null = null;
+
+  /** A blow struck at your target (a skill, a right click) starts the auto-attack on it, as in WoW. */
+  private engage(): void {
+    if (this.save.settings.autoAttack === false) return;
+    const t = this.target;
+    if (t && t.alive && t.pos.distanceTo(this.player.position) < 40) this.autoFoe = t;
+  }
+
+  /** The interrupt your calling carries (key 9). */
+  private get interruptDef(): Interrupt { return INTERRUPTS[INTERRUPT_OF[this.kit.calling.id] ?? 'melee']; }
+
+  /** Key 9: break what your target is gathering (off the global cooldown). Anywhere else it's a light blow. */
+  private interruptSkill(): void {
+    if (this.mode !== 'play' || this.dead) return;
+    const I = this.interruptDef;
+    if (this.level('melee') < INTERRUPT_AT) { this.why(`${I.name} comes at level ${INTERRUPT_AT}.`); return; }
+    if (this.icd > 0) return;
+    if (!this.canPay(I.cost)) { this.why(`Not enough ${I.cost.pool} for ${I.name}.`); return; }
+    const e = this.faceTarget(I.range);
+    if (!e) { this.why(`Nothing in reach to interrupt: ${I.name} reaches ${I.range} blocks.`); return; }
+    this.dismount();
+    this.hud.pressAbility(10);
+    this.icd = I.cd;
+    if (I.cost.pool === 'stamina') this.energy = Math.max(0, this.energy - I.cost.n); else this.magicka = Math.max(0, this.magicka - I.cost.n);
+    const what = e.casting?.label;
+    const broke = e.interruptNow();
+    this.hitLabel = I.name;
+    this.dealDamage(e, this.swingPower() * 0.5, false, false, null);
+    this.hitLabel = null;
+    this.hud.combatLog(broke ? `You interrupt ${e.name}${what && what !== 'Casting' ? `: ${what} is lost` : ''}. It is exposed for three seconds.` : `${I.name} lands on ${e.name}, but it wasn't gathering anything.`, broke ? 'good' : 'miss');
+    const kind = INTERRUPT_OF[this.kit.calling.id] ?? 'melee';
+    this.fpSkill = { name: I.name, desc: I.desc, at: this.elapsed, move: kind === 'spell' ? 'cast' : kind === 'bow' ? 'throw' : 'bash' };
+    this.player.model.setState(kind === 'bow' ? 'shoot' : kind === 'spell' ? 'cast' : 'attack'); this.player.model.stateTime = 0;
+    this.sfx('hitHeavy', broke ? 0.8 : 0.4);
+    if (broke) this.rig.addShake(0.12);
+    this.engage();
   }
 
   /**
@@ -9455,6 +9620,12 @@ export class Game implements GameApi {
     this.kit.landed(quiet);
     this.target = this.target && this.target.alive ? this.target : e;
     this.floatAt(e.pos, e.model.plateHeight + 0.2, String(dmg), crit ? 'crit' : quiet ? 'tick' : '');
+    // The combat log (the chat box's Combat tab): every blow you land, by name (ticks of a burn or a bleed left out)
+    if (!quiet) {
+      const by = this.hitLabel ?? (this.elapsed - this.lastSkillAt < 1.6 ? this.lastSkill : 'attack');
+      this.hud.combatLog(`Your ${by === 'Attack' || by === 'Cleave' ? by.toLowerCase() : by} hits ${e.name} for ${dmg}${crit ? ', a critical hit' : ''}${guarded ? ' (most of it turned by its shield)' : ''}.`, crit ? 'crit' : 'hit');
+    }
+    if (e.justDied) this.hud.combatLog(`${e.name} falls.`, 'good');
     if (!quiet) this.particles.sparks(tmpV2.copy(e.pos).setY(e.pos.y + 0.8), crit ? 14 : 7, crit ? '#ffe080' : '#ffb060');
     if (crit) { e.punch = Math.max(e.punch, e.def.elite ? 0.12 : 0.24); this.hitstop = Math.max(this.hitstop, 0.08); this.rig.addShake(0.16); this.sfx('crit', 0.7); }
     if (!quiet && e.alive && this.elapsed - (this.voiced.get(e) ?? -9) > 0.9) { this.voiced.set(e, this.elapsed); this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'hurt'), e.pos.distanceTo(this.player.position), 0.7); }
@@ -9493,6 +9664,7 @@ export class Game implements GameApi {
     const cost = this.armour.rollCost;
     if (this.cds.roll > 0 || this.energy < cost) return;
     this.cancelActions();
+    this.breakCast('you rolled');
     this.energy -= cost;
     if (this.fx.has('tide')) { this.energy = Math.min(100, this.energy + 10); this.healSelf(this.maxHp * 0.04); }
     this.cds.roll = 0.8;
@@ -9516,6 +9688,7 @@ export class Game implements GameApi {
     const blade = this.blade;
     const power = this.swingPower();
     const bonus = a.kind === 'strike' ? this.kit.strikeBonus() : { mult: 1, crit: false };
+    this.hitLabel = a.kind === 'cleave' ? 'Cleave' : 'Attack';
     // A riposte after a clean dodge: this blow is a sure critical
     const riposte = a.kind === 'strike' && this.riposteUntil > this.elapsed;
     if (riposte) { this.riposteUntil = 0; bonus.crit = true; }
@@ -9574,6 +9747,7 @@ export class Game implements GameApi {
       this.rig.addShake(a.combo === 2 || a.kind === 'cleave' ? 0.18 : 0.08);
       this.lastCombat = this.elapsed;
     }
+    this.hitLabel = null;
   }
 
   /**
@@ -9720,6 +9894,7 @@ export class Game implements GameApi {
         this.energy = Math.min(100, this.energy + 8);
         this.floatAt(this.player.position, 2.4, 'Dodged!', 'dodge');
         this.sfx('click', 0.6);
+        this.hud.combatLog(`You roll through ${from.name}'s blow. Your next attack is a sure critical.`, 'good');
       }
       // Brine: an attack rolled through gives back a little health, once a roll
       if (this.gearSet === 'brine' && !this.rolledThrough) {
@@ -9731,6 +9906,7 @@ export class Game implements GameApi {
     }
     // The guard (docs/COMBAT.md): a blow from in front, held up in time, comes to nothing and staggers
     // whoever threw it; held up already, it takes half (more with a shield) for a little stamina
+    let blocked = false;
     if (this.guarding) {
       const toFoe = Math.atan2(from.pos.x - this.player.position.x, from.pos.z - this.player.position.z);
       const off = Math.abs(Math.atan2(Math.sin(toFoe - this.player.yaw), Math.cos(toFoe - this.player.yaw)));
@@ -9740,11 +9916,13 @@ export class Game implements GameApi {
         if (this.elapsed - this.guardAt < GUARD.perfect) {
           from.stun = GUARD.stagger;
           this.floatAt(this.player.position, 2.4, 'Perfect block!', 'dodge');
+          this.hud.combatLog(`A perfect block: ${from.name}'s blow comes to nothing and it reels.`, 'good');
           this.sfx('hitHeavy', 0.7);
           this.rig.addShake(0.12);
           return;
         }
         dmg *= 1 - (this.kit.calling.id === 'warden' ? GUARD.shieldCut : GUARD.cut);
+        blocked = true;
         this.floatAt(this.player.position, 2.6, 'Blocked', 'dodge');
         if (this.energy <= 0) { this.guarding = false; this.floatAt(this.player.position, 2.9, 'Guard broken', 'player'); }
       }
@@ -9766,6 +9944,9 @@ export class Game implements GameApi {
     if (ward > 0) taken = Math.max(1, Math.round(taken * (1 - ward)));
     this.hp -= taken;
     this.horseHurt(taken);
+    this.hud.combatLog(`${from.name} hits you for ${taken}${blocked ? ' (blocked)' : ''}.`, 'hurt');
+    // A blow mid-cast sets the spell back a little, a couple of times at most (data/combat.ts PUSHBACK)
+    if (this.spell && this.spell.pushes < PUSHBACK.max) { this.spell.t = Math.max(0, this.spell.t - PUSHBACK.secs); this.spell.pushes++; }
     // Verdigris: below half, a shell of green copper closes over you (data/trophies.ts)
     if (this.trophy === 'verdigris' && this.hp > 0 && this.hp < this.maxHp / 2 && this.elapsed - (this.trophyAt.verdigris ?? -999) >= 20) {
       this.trophyAt.verdigris = this.elapsed;
@@ -9843,6 +10024,9 @@ export class Game implements GameApi {
     if (this.dev.god) { this.hp = this.maxHp; return; }
     // (on the isle you're out of the match, not down: you watch the rest, game/Survival.ts)
     if (this.survival.onPlayerDown(this.elapsed - this.lastFoeAt < 3 ? this.lastFoe : null)) return;
+    // (a spell gathering is lost, and the attack stops)
+    this.spell = null; this.autoFoe = null; this.queuedSkill = -1;
+    this.hud.combatLog(this.elapsed - this.lastFoeAt < 3 && this.lastFoe ? `Knocked out by ${this.lastFoe.name}.` : 'Knocked out.', 'hurt');
     this.hp = 0;
     this.dead = true;
     this.deadTimer = 0;
@@ -10430,6 +10614,9 @@ export class Game implements GameApi {
       for (let k = 1; k <= 8; k++) if (I.pressedOnce('Digit' + k)) this.music.key(k - 1, up);
     } else {
       for (let k = 1; k <= 8; k++) if (I.pressedOnce('Digit' + k)) this.useAbility(k - 1);
+      // 9 the interrupt, 0 food (as F)
+      if (I.pressedOnce('Digit9')) this.useAbility(10);
+      if (I.pressedOnce('Digit0')) this.useAbility(9);
       if (I.pressedOnce('KeyQ')) this.useAbility(8);
       if (I.pressedOnce('KeyF')) this.useAbility(9);
     }
@@ -10473,14 +10660,27 @@ export class Game implements GameApi {
         ]);
         return;
       }
-      const picked = this.pick(I.click.x, I.click.y);
+      // (docs/COMBAT.md stage I) A click on a foe targets it; a second click on your target, a tap on a touch screen
+      // or a right click attacks it. Nothing else in the world swings: key 1 does. In first person what's under the
+      // crosshair is what you click, and a click is a blow, ESO's way.
+      const fp = this.rig.firstPerson;
+      const picked = fp ? this.fpAim ?? this.pick(innerWidth / 2, innerHeight / 2) : this.pick(I.click.x, I.click.y);
       if (picked instanceof Enemy) {
+        const again = this.target === picked;
         this.target = picked;
-        if (picked.pos.distanceTo(this.player.position) < 4) this.strike();
+        if (fp || again || document.body.classList.contains('touch')) this.attackFoe(picked);
+        else this.sfx('click', 0.4);
       } else if (picked instanceof Npc) {
         if (picked.pos.distanceTo(this.player.position) < 4.5) this.startDialogue(picked);
         else this.hud.system(`${picked.def.name} is too far away to talk to.`);
-      } else if (!this.hud.isOpen('map') && !this.horse) this.strike();
+      } else if (fp && !this.hud.isOpen('map') && !this.horse) {
+        if (this.target?.alive) this.attackFoe(this.target); else this.strike();
+      }
+    }
+    if (I.rclick && !this.horse) {
+      const picked = this.rig.firstPerson ? this.fpAim : this.pick(I.rclick.x, I.rclick.y);
+      if (picked instanceof Enemy) this.attackFoe(picked);
+      else if (picked instanceof Npc && picked.pos.distanceTo(this.player.position) < 4.5) this.startDialogue(picked);
     }
     // Moving cancels gathering and crafting.
     const mv = this.moveVector();
@@ -10582,13 +10782,19 @@ export class Game implements GameApi {
       }
     }
 
-    // Auto-attack: keep at the foe you struck while it's up, in reach and still your target
+    // The global cooldown, a cast gathering, a key waiting its turn (docs/COMBAT.md stage I)
+    this.updateCasting(dt);
+
+    // Auto-attack (WoW's): on, it swings at your target whenever it's in reach, on the weapon's own timer and
+    // through the global cooldown; change target and it goes with you; it stops when the target falls or is let go,
+    // or on key 1 again. Out of reach it waits: walk in and it picks up (never a run at the foe on its own).
     if (this.autoFoe) {
+      if (this.target && this.target !== this.autoFoe && this.target.alive) this.autoFoe = this.target;
       const e = this.autoFoe, d = Math.hypot(e.pos.x - P.position.x, e.pos.z - P.position.z);
       const bow = this.bowInHand, reach = bow ? 24 : MELEE_REACH;
-      if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > reach + (bow ? 2 : 6) || this.save.settings.autoAttack === false) this.autoFoe = null;
-      // (in reach of a swing, or of a lunge; out of both, you close in yourself and it picks up again)
-      else if (!this.attack && !this.dash && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
+      if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > 40 || this.save.settings.autoAttack === false) this.autoFoe = null;
+      // (in reach of a swing, or of a lunge; never while a spell is gathering)
+      else if (!this.attack && !this.dash && !this.spell && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
     }
 
     // Healing
@@ -11550,6 +11756,69 @@ export class Game implements GameApi {
     });
   }
 
+  /** Whom a foe is after, for the target frame: you, a henchman or a groupmate, and in a dungeon your share of its threat. */
+  private threatLine(e: Enemy): { text: string; you: boolean; mine?: number } | null {
+    const d = this.dungeons.threatOn(e);
+    if (d) return { text: d.on ? `On ${d.on}` : 'On you', you: !d.on, mine: Math.min(1.5, d.mine) };
+    const o = this.shared.onOther(e);
+    if (o !== null) return { text: `On ${this.online.remotes.get(o)?.name ?? 'a groupmate'}`, you: false };
+    if (e.state === 'chase' || e.state === 'windup' || e.state === 'attack' || e.state === 'recover') return { text: 'On you', you: true };
+    return null;
+  }
+
+  private teleRay = new THREE.Raycaster();
+  /** Standing in a foe's telegraph as it fills (the ground circle or cone you'd dodge out of): a ray down through it. */
+  private inTelegraph(): boolean {
+    const P = this.player.position;
+    this.teleRay.set(tmpV.set(P.x, P.y + 1.5, P.z), tmpV2.set(0, -1, 0));
+    this.teleRay.far = 3.5;
+    for (const e of this.enemies) {
+      if (!e.alive || e.state !== 'windup' || !e.telegraph.visible || e.pos.distanceTo(P) > 14) continue;
+      for (const h of this.teleRay.intersectObject(e.telegraph, true)) {
+        let o: THREE.Object3D | null = h.object, seen = true;
+        while (o && o !== e.telegraph) { if (!o.visible) { seen = false; break; } o = o.parent; }
+        if (seen) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * First person (docs/COMBAT.md stage I): the crosshair in the middle of the view. The foe nearest it, within a small
+   * circle and 32 blocks, is what a click strikes (fpAim); under it, the foe's name, your target's health and its cast
+   * bar, so a cast can be read and broken without looking up; and the edges go red while you stand in a telegraph.
+   */
+  private updateCrosshair(): void {
+    const on = this.rig.firstPerson && this.mode === 'play' && !this.dialogue && !this.dead && !this.horse && !this.cine;
+    this.fpAim = null;
+    if (!on) { this.hud.setCrosshair(null); return; }
+    // What's under the crosshair: the line of sight against each foe's body (feet, middle, head), so a wolf at
+    // your knees counts as well as a giant's chest; a little give further off, where bodies are small.
+    const P = this.player.position, C = this.camera.position;
+    const fwd = this.camera.getWorldDirection(tmpV2);
+    let best: Enemy | null = null, bd = Infinity;
+    for (const e of this.enemies) {
+      if (!e.alive || !e.model.root.visible || e.pos.distanceTo(P) > 32) continue;
+      const h = e.model.plateHeight, r = Math.max(0.45, h * 0.32);
+      for (const k of [0.2, 0.5, 0.8]) {
+        const dx = e.pos.x - C.x, dy = e.pos.y + h * k - C.y, dz = e.pos.z - C.z;
+        const along = dx * fwd.x + dy * fwd.y + dz * fwd.z;
+        if (along < 0.3) continue;
+        const perp = Math.hypot(dx - fwd.x * along, dy - fwd.y * along, dz - fwd.z * along);
+        if (perp > r && perp / along > 0.06) continue;
+        const score = along + perp * 4;
+        if (score < bd) { bd = score; best = e; }
+      }
+    }
+    this.fpAim = best;
+    const t = this.target?.alive ? this.target : null;
+    this.hud.setCrosshair({
+      foe: !!best, targeted: !!best && best === t, name: best ? best.name : '',
+      hp: t ? t.hp / t.def.hp : null, cast: t?.casting ?? null,
+      danger: this.inTelegraph(),
+    });
+  }
+
   private updateHud(dt: number): void {
     this.placeBubbles();
     const P = this.player.position;
@@ -11581,21 +11850,33 @@ export class Game implements GameApi {
     const t = this.target;
     // (a boss you've targeted is on the boss bar already, with its cast and stagger: the frame steps aside)
     const tel = t ? foeElement(t.def.type) : null;
-    this.hud.setTarget(t && t !== boss ? { name: t.name, level: t.def.level, hp: t.hp, max: t.def.hp, elite: t.def.elite, cast: t.casting, element: tel ? { ...ELEMENTS[tel], weak: ELEMENTS[BEATEN_BY[tel]].name, weakColor: ELEMENTS[BEATEN_BY[tel]].color } : null } : null);
+    this.hud.setTarget(t && t !== boss ? { name: t.name, level: t.def.level, hp: t.hp, max: t.def.hp, elite: t.def.elite, cast: t.casting, threat: this.threatLine(t), element: tel ? { ...ELEMENTS[tel], weak: ELEMENTS[BEATEN_BY[tel]].name, weakColor: ELEMENTS[BEATEN_BY[tel]].color } : null } : null);
+    this.updateCrosshair();
     const foodCount = this.save.inv.reduce((s, st) => s + (st && ITEMS[st.id].heal ? st.n : 0), 0);
     const L = this.level('melee');
     const lock = <T extends object>(c: T, i: number): T & { locked?: number } => (L < UNLOCK_AT[i] ? { ...c, locked: UNLOCK_AT[i] } : c);
     // What each key costs, for the pip on its corner (Cleave and Strike are free)
     const price = (i: number) => (i === 1 && !this.kit.secondSkill ? null : this.skillCost(i));
+    // The global cooldown sweeps every skill key that waits on it (a cast holds them too); a skill that needs a
+    // target is reddened when yours is out of its reach (docs/COMBAT.md stage I)
+    const gcdLeft = Math.max(this.gcd, this.spell ? this.spell.dur - this.spell.t : 0);
+    const g = <T extends { left: number; total: number }>(c: T, i: number): T => {
+      const sk = this.skillAt(i);
+      return gcdLeft > c.left && !(sk && OFF_GCD.has(sk.id)) ? { ...c, left: gcdLeft, total: Math.max(this.gcdTotal, gcdLeft) } : c;
+    };
+    const tgtD = t?.alive ? t.pos.distanceTo(P) : -1;
+    const far = (i: number): boolean => { const sk = this.skillAt(i), r = sk ? this.skillRange(sk.id) : 0; return r > 0 && tgtD > r + 0.5; };
+    const I = this.interruptDef;
     this.hud.setAbilities([
-      lock({ left: this.cds.strike, total: 0.5 }, 0),
-      lock(this.kit.secondSkill ? { ...this.kit.secondSlot(), disabled: !this.canPay(this.skillCost(1)), cost: price(1) } : { left: this.cds.cleave, total: 6, cost: null }, 1),
+      lock({ left: this.cds.strike, total: 0.5, on: !!this.autoFoe }, 0),
+      lock(g(this.kit.secondSkill ? { ...this.kit.secondSlot(), disabled: !this.canPay(this.skillCost(1)), cost: price(1), far: far(1) } : { left: this.cds.cleave, total: 6, cost: null }, 1), 1),
       // (a skill you can't pay for just now is greyed: data/combat.ts)
-      lock({ ...this.kit.weaponSlot(), disabled: !this.canPay(this.skillCost(2)), cost: price(2) }, 2),
+      lock(g({ ...this.kit.weaponSlot(), disabled: !this.canPay(this.skillCost(2)), cost: price(2), far: far(2) }, 2), 2),
       // (open by level but not unlocked with a point: marked for the skills page, T)
-      ...this.kit.slots().map((c, k) => (L >= UNLOCK_AT[3 + k] && this.kit.bar[k] && !this.skillUnlocked(this.kit.bar[k].id) ? { ...c, locked: -1 } : lock({ ...c, disabled: !this.canPay(this.skillCost(3 + k)), cost: price(3 + k) }, 3 + k))),
+      ...this.kit.slots().map((c, k) => (L >= UNLOCK_AT[3 + k] && this.kit.bar[k] && !this.skillUnlocked(this.kit.bar[k].id) ? { ...c, locked: -1 } : lock(g({ ...c, disabled: !this.canPay(this.skillCost(3 + k)), cost: price(3 + k), far: far(3 + k), casting: this.spell?.i === 3 + k }, 3 + k), 3 + k))),
       { left: this.cds.roll, total: 0.8, disabled: this.energy < this.armour.rollCost },
       { left: this.cds.eat, total: 1.5, disabled: foodCount === 0, count: foodCount },
+      L < INTERRUPT_AT ? { left: 0, total: 0, locked: INTERRUPT_AT } : { left: this.icd, total: I.cd, disabled: !this.canPay(I.cost), cost: I.cost, far: tgtD > I.range + 0.5, alert: !!t?.casting?.breakable && this.icd <= 0 && tgtD >= 0 && tgtD <= I.range + 0.5 },
     ]);
     // The weapon skill follows the weapon in hand
     const line = weaponKit(this.blade?.model?.family, this.blade?.speed);
@@ -11608,7 +11889,9 @@ export class Game implements GameApi {
     else if (this.action) this.hud.setPrompt('E', 'Stop', 'or move');
     else if (c && !this.craftAction) this.hud.setPrompt('E', c.label, c.sub ?? '', c.warn ?? '');
     else this.hud.setPrompt(null);
-    if (!this.action && !this.craftAction) this.hud.setCast(null);
+    // Your own cast (a spell with a cast time) on the bar over the keys; else gathering and crafting have it
+    if (this.spell) this.hud.setCast(this.spell.name, this.spell.t / this.spell.dur, false, true);
+    else if (!this.action && !this.craftAction) this.hud.setCast(null);
 
     // Plates
     const plates: PlateInfo[] = [];
