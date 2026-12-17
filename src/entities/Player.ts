@@ -295,6 +295,19 @@ export class Player {
       this.velocity.y = 0;
     }
     if (this.onGround && !this.collides(p.x, p.y - 0.05, p.z)) this.onGround = false;
+    // Walking down a one-block step: onto it, not a fall. Left to gravity, each step down was a quarter second in
+    // the air, in the jump pose and with a third of the grip, so going downhill on stepped ground (the Survival
+    // Games' isle) the legs stopped and you slid: owner 2026-12-16, "the char glides". The figure eases down
+    // the step as it eases up one (stepOffset).
+    if (wasGround && !this.onGround && this.velocity.y <= 0 && !this.swimming && !this.inWater && !this.onLadder) {
+      const yc = Math.floor(p.y - 0.06);
+      if (p.y - yc <= 1.05 && !this.collides(p.x, yc, p.z) && this.collides(p.x, yc - 0.05, p.z)) {
+        this.stepOffset += p.y - yc;
+        p.y = yc;
+        this.velocity.y = 0;
+        this.onGround = true;
+      }
+    }
     if (wasGround && !this.onGround) this.fallStartY = p.y;
     if (!this.onGround && this.velocity.y > 0) this.fallStartY = p.y;
     if (this.swimming) this.fallStartY = p.y;
