@@ -2,6 +2,8 @@ import { landAt, LAND_NAMES, type LandId } from '../world/land';
 import { PACKET_COURSE } from '../data/travel';
 import { CALLIS_PACKET, MORROW_OX } from '../world/morrow';
 import { WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
+import { gammerPose, type GammerPose } from '../world/gammer';
+import { GAMMER_CALLS, GAMMER_COURSE } from '../data/gammerCourse';
 
 // The world map's World view: the whole known world on one sea, as WoW's map shows both its
 // continents. Each land's chart is painted from its terrain at build time (npm run charts:
@@ -106,6 +108,13 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
     label('The Constant · a day and a night', mid[0], mid[1] + px(22), `700 ${px(14)}px "Alegreya", serif`, '#3a2408');
     hits.push({ x: mid[0], y: mid[1], name: 'The Constant', sub: 'Gullmouth to Callis: Hal Sennen, at either quay' });
     for (const [name, ix, iz] of ISLES) { const p = atWorld(ix, iz); lane([g, p], 'rgba(250, 242, 220, 0.75)'); hits.push({ x: p[0], y: p[1], name, sub: 'The island boat: Davey Penrose, Gullmouth' }); }
+    // Gammer: her round of Morrow, and where she is on it now
+    const route = GAMMER_ROUTE.map(([rx, rz]) => atWorld(rx, rz));
+    lane([...route, route[0]], 'rgba(120, 170, 110, 0.85)');
+    const gp = gammerPose(), [gx, gy] = atWorld(gp.x, gp.z);
+    turtleGlyph(x, gx, gy, dpr * 1.3, -gp.yaw);
+    label('Gammer', gx, gy + px(22), `700 ${px(13)}px "Alegreya", serif`, '#22380e');
+    hits.push({ x: gx, y: gy, name: 'Gammer', sub: gammerNote(gp) });
   }
   // The lands' names, and their towns
   for (const land of ['counties', 'morrow'] as LandId[]) {
@@ -167,5 +176,41 @@ function shipGlyph(x: CanvasRenderingContext2D, X: number, Y: number, k: number)
   x.fillStyle = '#f4ecd8';
   x.beginPath(); x.moveTo(-1, 1); x.lineTo(-1, -12); x.lineTo(8, 0); x.closePath(); x.fill(); x.stroke();
   x.beginPath(); x.moveTo(-3, 1); x.lineTo(-3, -9); x.lineTo(-10, 0); x.closePath(); x.fill(); x.stroke();
+  x.restore();
+}
+
+/**
+ * Gammer on the charts (world/gammer.ts): she swims, so she isn't on the painted charts; she's drawn where the
+ * realm clock has her, on the land map, the minimap and the World view, with a word on where she's bound.
+ */
+export function gammerNote(p: GammerPose = gammerPose()): string {
+  const mins = (s: number) => (s < 60 ? 'under a minute' : `${Math.round(s / 60)} min`);
+  const call = GAMMER_CALLS[p.next]?.name ?? 'the next harbour';
+  return p.calling !== null ? `Lying off ${call}: the rower takes you out. She leaves in ${mins(p.secs)}` : `The island that swims: off ${call} in ${mins(p.secs)}`;
+}
+
+/** Her course, every so often along it (world coordinates), for drawing her route. */
+export const GAMMER_ROUTE: [number, number][] = GAMMER_COURSE.filter((_, i) => i % 8 === 0);
+
+/** A turtle from above, bow along `ang` (canvas radians, 0 = east): shell, head and four flippers. */
+export function turtleGlyph(x: CanvasRenderingContext2D, X: number, Y: number, k: number, ang: number): void {
+  x.save(); x.translate(X, Y); x.rotate(ang); x.scale(k, k);
+  x.lineJoin = 'round';
+  x.fillStyle = '#6f8a52'; x.strokeStyle = '#1e1208'; x.lineWidth = 1.4;
+  // flippers: the fore pair long and swept back, the hind pair short
+  for (const s of [-1, 1]) {
+    x.beginPath(); x.moveTo(4, 4 * s); x.quadraticCurveTo(8, 13 * s, 0, 14 * s); x.quadraticCurveTo(2, 8 * s, -1, 5 * s); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(-6, 4 * s); x.quadraticCurveTo(-10, 9 * s, -12, 7 * s); x.lineTo(-8, 3 * s); x.closePath(); x.fill(); x.stroke();
+  }
+  // head
+  x.beginPath(); x.ellipse(11, 0, 3.6, 3, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  // shell, and the village's roofs on it
+  x.fillStyle = '#8a6a3c';
+  x.beginPath(); x.ellipse(0, 0, 9.5, 7.5, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(30, 18, 8, 0.55)'; x.lineWidth = 0.9;
+  x.beginPath(); x.ellipse(0, 0, 4.5, 3.4, 0, 0, Math.PI * 2); x.stroke();
+  for (const a of [0.6, 2.5, -0.6, -2.5]) { x.beginPath(); x.moveTo(Math.cos(a) * 4.5, Math.sin(a) * 3.4); x.lineTo(Math.cos(a) * 9.5, Math.sin(a) * 7.5); x.stroke(); }
+  x.fillStyle = '#e8dcc0'; x.fillRect(-2.2, -1.4, 2.4, 2); x.fillRect(1, 0.4, 2, 1.8);
+  x.fillStyle = '#8a4a32'; x.fillRect(-2.2, -2.2, 2.4, 1); x.fillRect(1, -0.3, 2, 0.9);
   x.restore();
 }

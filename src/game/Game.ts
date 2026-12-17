@@ -11269,6 +11269,8 @@ export class Game implements GameApi {
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
     out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
+    // Gammer, the island that swims: wherever the realm clock has her (world/gammer.ts)
+    { const gp = gammerPose(); out.push({ x: gp.x, z: gp.z, kind: 'gammer', label: 'Gammer', yaw: gp.yaw }); }
     out.push(...this.festivals.markers());
     out.push(...this.serviceMarkers().filter((m) => full || Math.hypot(m.x - this.player.position.x, m.z - this.player.position.z) < 160));
     if (full) out.push({ x: this.player.position.x, z: this.player.position.z, kind: 'player', yaw: this.player.yaw });

@@ -16,7 +16,7 @@ import { baseOf, ENCHANTS, QUALITY } from '../data/gear';
 import { levelForXp, MAX_LEVEL, RECIPES, SHOP_STOCK, SKILLS, Station, STATION_NAMES, UNLOCKS, xpForLevel } from '../data/gameplay';
 import { places } from '../data/places';
 import { continentChart } from '../world/atlas';
-import { drawWorldMap } from './worldMap';
+import { drawWorldMap, GAMMER_ROUTE, gammerNote, turtleGlyph } from './worldMap';
 import { MAP_SCALE, SQUARES, type SquareId, WMAX, WMAX_X, WMAX_Z, WMIN, WSIZE } from '../world/VoxelWorld';
 import type { Interior } from './interiorMap';
 import { POSTS } from '../data/travel';
@@ -241,7 +241,7 @@ const SERVICE_LOOK: Record<NonNullable<MapMarker['svc']>, { bg: string; fg: stri
   tavern: { bg: '#c8602a', fg: '#2a0e04', letter: 'T', name: 'Tavern: dice, cards and the Lady' },
 };
 
-export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service'; label?: string; yaw?: number; id?: string;
+export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service' | 'gammer'; label?: string; yaw?: number; id?: string;
   /** A service (kind 'service'): a bank, a place to craft, a merchant, a stable. */
   svc?: 'bank' | 'craft' | 'shop' | 'stable' | 'temple' | 'tavern';
   /** An objective's line under its quest's name, and whether it's the focused quest's. */
@@ -2089,6 +2089,13 @@ export class Hud {
         if (Math.hypot(wx, wy) > inside) continue;
         c.fillStyle = m.kind === 'waymark' ? '#3ab8ff' : '#7a8a96'; c.strokeStyle = '#21160d'; c.lineWidth = 2;
         c.beginPath(); c.moveTo(wx, wy - 8); c.lineTo(wx + 5, wy); c.lineTo(wx, wy + 8); c.lineTo(wx - 5, wy); c.closePath(); c.fill(); c.stroke();
+        continue;
+      }
+      if (m.kind === 'gammer') {
+        // Gammer: the turtle, heading her way, when she's in range
+        const [tx, ty] = at(m.x, m.z);
+        if (Math.hypot(tx, ty) > inside || I) continue;
+        turtleGlyph(c, tx, ty, 1.5, rot - (m.yaw ?? 0));
         continue;
       }
       const [x, y] = at(m.x, m.z);
@@ -4015,6 +4022,13 @@ export class Hud {
       x.letterSpacing = '0px';
       x.globalAlpha = 1;
     }
+    // Gammer's round of Morrow, faint and dashed, from far out (her marker is placed with the rest below)
+    if (!I && z < 1.6) {
+      x.save(); x.strokeStyle = 'rgba(70, 120, 60, 0.7)'; x.lineWidth = px(2); x.setLineDash([px(7), px(6)]);
+      x.beginPath();
+      GAMMER_ROUTE.forEach(([rx, rz], i) => (i ? x.lineTo(sx(rx), sy(rz)) : x.moveTo(sx(rx), sy(rz))));
+      x.closePath(); x.stroke(); x.restore();
+    }
     // Everything on the chart is gathered first, then placed by importance, the way the big games keep a map readable
     // (owner 2026-11-27: "this mess of a map its not user friendly or beginner friendly lets clean it up like triple a
     // mmo map icons"). Each thing shows from the zoom where it matters: towns, your quests, events and waymarks from
@@ -4097,6 +4111,12 @@ export class Hud {
           label: m.label && (big || m.kind === 'treasure' || m.kind === 'bossSoon' ? z > 0.35 : z > 1.2) ? { text: m.label, dy: px(21), font: `700 ${px(13)}px "Alegreya", serif`, fill: ACT_COLOR[m.kind] === '#ffd23a' ? '#5a3a00' : '#4a1208' } : undefined,
           hit: { name: m.label ?? '', sub: m.kind === 'treasure' ? 'Dig a few strides from the landmark here' : m.kind === 'task' ? 'Parish task: the locals want a hand' : m.kind === 'taskDone' ? 'Parish task: done' : m.kind === 'event' ? 'Event under way' : m.kind === 'boss' ? 'World boss: up now' : m.kind === 'bossSoon' ? 'World boss: rising soon' : 'A Shardfall: a star has come down' },
         });
+      } else if (m.kind === 'gammer' && !I) {
+        // Gammer: a turtle heading the way she swims, sized to be found from far out, and where she's bound
+        const s = Math.max(1.3, Math.min(3.2, z * 1.6));
+        add({ pri: 72, X, Y, r: px(10 * s), keep: true, draw: () => turtleGlyph(x, X, Y, dpr * s, -(m.yaw ?? 0)),
+          label: z > 0.25 ? { text: 'Gammer', dy: px(12 * s + 10), font: `700 ${px(14)}px "Alegreya", serif`, fill: '#22380e' } : undefined,
+          hit: { name: 'Gammer', sub: gammerNote() } });
       } else if (m.kind === 'giver' && on('quests') && z > 1.1) {
         add({ pri: 42, X, Y, r: px(8), draw: () => {
           x.fillStyle = '#ffd23a'; x.strokeStyle = '#3a2400'; x.lineWidth = px(2);

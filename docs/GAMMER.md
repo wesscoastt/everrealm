@@ -75,7 +75,7 @@ lives on: the only way to see them from the sea without a ship of your own.
   Conch Key). They tell you where Gammer is and when she'll be in; while she's coming in or lying off, they row you out
   and put you on the landing. From the landing, Dunstan Rook rows you ashore at whatever harbour she's lying off.
 - **Swim.** Anyone can swim out and climb the landing's steps, or walk off the stage into the sea anywhere on her round.
-- **The timetable.** The rowers, the landing and the map all tell the same time, from the realm clock.
+- **The timetable.** The rowers, the landing and the map all tell the same time, from the realm clock. On the map (M), the minimap and the World view she's a turtle where she is now, heading her way, with her round dashed along the coast; hovering her says which harbour she's making for and how soon (ui/worldMap.ts: turtleGlyph, gammerNote, GAMMER_ROUTE).
 
 ## A moving landmass (the technical decision)
 
