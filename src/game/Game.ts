@@ -38,7 +38,8 @@ import { realmNow } from '../world/clock';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
-import { callIndex, gammerPose, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld } from '../world/gammer';
+import { callIndex, gammerPose, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
+import { WHITLOW_LANDING } from '../world/morrow';
 import { characterDetail } from '../entities/lod';
 import { Activities } from './Activities';
 import { legacyChunkKey, v2ChunkKey, v3ChunkKey } from '../world/VoxelWorld';
@@ -2753,6 +2754,19 @@ export class Game implements GameApi {
    */
   gammerBoat(dir: 'out' | 'ashore', call?: string): boolean {
     const pose = gammerPose();
+    // Whitlow isn't one of her calls: she passes its point once a round, and the boats go between her and its beach then
+    if (call === 'whitlow') {
+      if (!whitlowPass().near) return false;
+      if (dir === 'out') {
+        const [x, y, z] = spotNow('landing');
+        this.ride(x, y, z, 'Annis Rudd rows you out across her wake and the Back\'s ladder comes down.');
+      } else {
+        const L = WHITLOW_LANDING, gx = L.x + 6, gz = L.z - 1;
+        const y = this.world.voxels.isLoaded(gx, gz) ? this.world.voxels.groundBelow(gx, 90, gz) : heightAt(gx, gz) + 1;
+        this.ride(gx + 0.5, y, gz + 0.5, 'Dunstan rows you in to Whitlow\'s beach and is gone again before the keel stops grating.');
+      }
+      return true;
+    }
     if (dir === 'out') {
       const i = call ? callIndex(call) : -1, n = i >= 0 ? nextCall(i) : null;
       if (!n || (!n.there && n.wait > 45)) return false;

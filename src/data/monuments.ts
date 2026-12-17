@@ -14,6 +14,7 @@ export type MonumentModel =
   | 'oarrack' | 'figurehead' | 'compassrose'
   | 'glassslab' | 'lawstone' | 'routeboard'
   | 'boundstone' | 'assemblynotice' | 'doorstep'
+  | 'whitlowbell'
   | 'longseat' | 'heightmarks' | 'findingpost'
   | 'bogoak' | 'chalklizard' | 'floodpunt'
   | 'tilewall' | 'redrock' | 'fishrack'
@@ -22,7 +23,7 @@ export type MonumentModel =
 
 export interface Monument {
   id: string;
-  town: 'ansbury' | 'callis' | 'gullmouth' | 'harrowgate' | 'hollin' | 'kelderby' | 'northgate' | 'saltpenny' | 'tenwells' | 'liftwick' | 'branchley' | 'reedwater' | 'cala' | 'conch' | 'coldharbour';
+  town: 'ansbury' | 'callis' | 'gullmouth' | 'harrowgate' | 'hollin' | 'kelderby' | 'northgate' | 'saltpenny' | 'tenwells' | 'liftwick' | 'branchley' | 'reedwater' | 'cala' | 'conch' | 'coldharbour' | 'whitlow';
   /** Placed by hand: at Gullmouth (world/sites.ts) blocks east of the coast line at z 600, north-south, facing;
    *  at Hollin Ford (world/structures.ts) the place itself, x, z and facing. */
   at?: [number, number, number];
@@ -34,6 +35,11 @@ export interface Monument {
 }
 
 export const MONUMENTS: Monument[] = [
+  // ---------------------------------------------------------------- Whitlow (world/sites.ts buildWhitlow: on its stance on the point)
+  {
+    id: 'whitlowbell', town: 'whitlow', at: [0.5, 0.5, 0], model: 'whitlowbell', title: 'The Whitlow bell',
+    body: 'No plaque. Cut into the beam, worn nearly smooth by sixty winters: WHITLOW. RING IN FOG.\n\nUnder it, smaller, in a child\'s capitals: A.R.\n\nThe rope is new. Somebody has spliced it to the old one with a sailor\'s care, and the cleat it\'s made off to is polished where a hand takes it.',
+  },
   // ---------------------------------------------------------------- Conch Key (world/sites.ts buildConch: x and z from the crossing, facing)
   // ---------------------------------------------------------------- Cold Harbour (world/sites.ts buildColdHarbour: x and z from the cove's middle, facing)
   {

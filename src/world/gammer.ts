@@ -1,6 +1,7 @@
 import { GAMMER_CALLS, GAMMER_COURSE } from '../data/gammerCourse';
 import { realmNow } from './clock';
 import { WATER_LEVEL } from './VoxelWorld';
+import { WHITLOW_BELL } from './morrow';
 
 // GAMMER, the great turtle (docs/GAMMER.md): an island that swims. Scutton, the Backfolk's village, stands on her
 // shell, and she goes round the whole of Morrow, the Keys' tail and all, calling at four harbours on the way.
@@ -156,6 +157,38 @@ export function nextCall(call: number, t = roundTime()): { wait: number; there: 
   if (t >= sp.t0 && t < sp.t1) return { wait: 0, there: true, left: sp.t1 - t };
   return { wait: (((sp.t0 - t) % ROUND) + ROUND) % ROUND, there: false, left: CALL_SECS };
 }
+
+/**
+ * When she passes a place on the shore that isn't one of her calls (Whitlow, on the Held coast: data/content/gammerRound.ts):
+ * the spell of each round when she's within r of (x, z), worked out once by stepping through the round, and where the
+ * moment t is against it. `near` while she's in reach; `wait` till she next is; `left` of this pass (or of the next).
+ */
+const passes = new Map<string, { t0: number; t1: number } | null>();
+export function passBy(x: number, z: number, r: number, t = roundTime()): { near: boolean; wait: number; left: number } | null {
+  const key = `${x},${z},${r}`;
+  let w = passes.get(key);
+  if (w === undefined) {
+    let best = Infinity, tb = 0;
+    const d = (tt: number) => { const [px, pz] = courseAt(sAt(tt).s); return Math.hypot(px - x, pz - z); };
+    for (let tt = 0; tt < ROUND; tt += 2) { const k = d(tt); if (k < best) { best = k; tb = tt; } }
+    if (best >= r) w = null;
+    else {
+      let t0 = tb, t1 = tb;
+      while (t0 > tb - ROUND / 2 && d(t0 - 1) < r) t0--;
+      while (t1 < tb + ROUND / 2 && d(t1 + 1) < r) t1++;
+      w = { t0, t1 };
+    }
+    passes.set(key, w);
+  }
+  if (!w) return null;
+  t = ((t % ROUND) + ROUND) % ROUND;
+  const into = (((t - w.t0) % ROUND) + ROUND) % ROUND, len = w.t1 - w.t0;
+  if (into <= len) return { near: true, wait: 0, left: len - into };
+  return { near: false, wait: ROUND - into, left: len };
+}
+
+/** Her pass by Whitlow's point (world/morrow.ts WHITLOW_BELL): near enough for Annis Rudd's boat, and to hear the bell. */
+export const whitlowPass = (t = roundTime()) => passBy(WHITLOW_BELL.x, WHITLOW_BELL.z, 520, t)!;
 
 /** A call by its id (GAMMER_CALLS). */
 export const callIndex = (id: string): number => GAMMER_CALLS.findIndex((c) => c.id === id);

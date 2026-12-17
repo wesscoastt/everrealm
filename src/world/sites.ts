@@ -8,7 +8,7 @@ import { HOLLIN_SHRINE, SHRINE_SOLID, type ShrineTheme } from './shrineData';
 import { hash2 } from './noise';
 import { landAt, landOf } from './land';
 import { COCKY, COCKY_BACK, HENWIFE, LANES } from '../data/cockyRoad';
-import { WH_DOOR, WH_HALLS, MORROW_OX, KINGSBARROW, CALLIS, CALLIS_PACKET, CALLIS_QUAY_X, CALLIS_RIVER_Z, CALLIS_SPOTS, CALLIS_TOWERS, BIGHT, BIGHT_BOAT, COLD_HARBOUR, COLD_SHED, COLD_TALLY, FELL_BARROWS, HOLLOW_FELL, REED_DECK, SLAB_MARKS, SLABS, TOWNS, WOLD_TREES, KB_CAMP, KB_FLOOR, KB_HALLS, KB_KING, KB_PORTAL, NG_ARCHIVE, NG_CATHEDRAL, NG_GATE, NG_WALL, NORTHGATE_TOWN, hullDoorX, SALT_COCKPIT, SALT_FLOOR, SALT_HULLS, SALT_LANDING, SALT_PIERS, SALTPENNY, VIKING, VK_SPOTS, morrowLandDist } from './morrow';
+import { WH_DOOR, WH_HALLS, MORROW_OX, KINGSBARROW, CALLIS, CALLIS_PACKET, CALLIS_QUAY_X, CALLIS_RIVER_Z, CALLIS_SPOTS, CALLIS_TOWERS, BIGHT, BIGHT_BOAT, COLD_HARBOUR, COLD_SHED, COLD_TALLY, FELL_BARROWS, HOLLOW_FELL, REED_DECK, SLAB_MARKS, SLABS, TOWNS, WOLD_TREES, KB_CAMP, KB_FLOOR, KB_HALLS, KB_KING, KB_PORTAL, NG_ARCHIVE, NG_CATHEDRAL, NG_GATE, NG_WALL, NORTHGATE_TOWN, hullDoorX, SALT_COCKPIT, SALT_FLOOR, SALT_HULLS, SALT_LANDING, SALT_PIERS, SALTPENNY, VIKING, VK_SPOTS, WHITLOW, WHITLOW_BELL, WHITLOW_HOUSE, WHITLOW_LANDING, WHITLOW_OLDMAN, morrowLandDist } from './morrow';
 import { caveKit, type CaveTheme } from './caves';
 import { type LightZone, mixHex, zoneFromLamp, type ZoneLook } from './zones';
 import { DOOR_PAINTS, MORROW_PAINTS, type DoorKind } from './doorKinds';
@@ -4866,6 +4866,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'bight', name: 'Wreckers\' Bight', x: BIGHT.x, z: BIGHT.z, r0: 16, r1: 26, build: (s, b) => buildBight(s, b) },
       { id: 'coldharbour', name: 'Cold Harbour', x: COLD_HARBOUR.x, z: COLD_HARBOUR.z, r0: 26, r1: 42, h: SEA + 2, build: (s, b) => buildColdHarbour(s, b) },
       { id: 'hollowfell', name: 'Hollow Fell', x: HOLLOW_FELL.x, z: HOLLOW_FELL.z, r0: 0, r1: 0, build: (s) => buildHollowFell(s) },
+      // Whitlow: the empty village on the Held coast that rang Gammer round the point (docs/GAMMER.md, The Round)
+      { id: 'whitlow', name: 'Whitlow', x: WHITLOW.x, z: WHITLOW.z, r0: 0, r1: 0, build: (s) => buildWhitlow(s) },
       { id: 'kingsbarrow', name: 'Kingsbarrow', x: KINGSBARROW.x, z: KINGSBARROW.z, r0: 92, r1: 122, h: KB_FLOOR, build: (s, b) => buildKingsbarrow(s, b) },
       { id: 'gd-kingsbarrow', name: 'Kingsbarrow: the king\'s barrow', x: KB_HALLS.x + 56, z: KB_HALLS.z, r0: 0, r1: 0, under: true, build: (s) => buildKingsHalls(s) },
       // The Winding House (data/dungeons.ts gd-winding): its door in the hillside south-west of Liftwick, its halls far under
@@ -7601,7 +7603,7 @@ function* planBody(): Generator<string, Plan> {
    * Stripped ('open' or 'ma'): the turf cut back to the stone, the crown broken open, and the black
    * heaped beside it.
    */
-  function barrowMound(bx: number, bz: number, r: number, state: 'shut' | 'open' | 'ma') {
+  function barrowMound(bx: number, bz: number, r: number, state: 'shut' | 'open' | 'ma' | 'bare') {
     {
       const g = heightAt(bx, bz);
       for (let dz = -r - 1; dz <= r + 1; dz++) for (let dx = -r - 1; dx <= r + 1; dx++) {
@@ -7623,12 +7625,227 @@ function* planBody(): Generator<string, Plan> {
       O.set(bx, g + 2, dz0 + 1, B.StoneBrick); O.set(bx - 1, g + 3, dz0 + 1, B.StoneBrick); O.set(bx + 1, g + 3, dz0 + 1, B.StoneBrick); O.set(bx, g + 3, dz0 + 1, B.StoneBrick);
       for (let y = g; y < g + 2; y++) O.set(bx, y, dz0 + 1, state === 'shut' ? B.Blackstone : B.DarkPlanks);
       // The stripped black, heaped beside it
-      if (state !== 'shut') for (let i = 0; i < (state === 'ma' ? 9 : 6); i++) {
+      if (state !== 'shut' && state !== 'bare') for (let i = 0; i < (state === 'ma' ? 9 : 6); i++) {
         const hx = bx + r + 2 + (i % 3), hz = bz - 1 + Math.floor(i / 3), hg = heightAt(hx, hz);
         O.set(hx, hg, hz, B.Blackstone);
         if (i % 3 === 1) O.set(hx, hg + 1, hz, B.Blackstone);
       }
     }
+  }
+
+  /**
+   * Whitlow (world/morrow.ts WHITLOW; docs/GAMMER.md, The Round): the village that rang Gammer round the Held coast, empty
+   * these sixty-one years. A bowl of a cove under a curve of cliff, opening west to a small beach where the Back's boat
+   * came in. Its cottages stand up the slope, roofless or fallen in, with snow in their rooms; one has been roofed again,
+   * with driftwood and thatch, and has smoke. At the bowl's head is the Old Man, the barrow the village grew round, its
+   * crown stripped to the gravel. A channel runs north to the point, and a built stair climbs its lip to the bell on its
+   * stance, where the turtle can see it and hear it.
+   */
+  function buildWhitlow(s: Site) {
+    const gy = (x: number, z: number) => heightAt(x, z);
+    /** The floor for a building on the slope: the middling height of the ground under it (half cut in, half built up). */
+    const floorOf = (x0: number, z0: number, w: number, d: number) => {
+      const hs: number[] = [];
+      for (let z = z0; z < z0 + d; z++) for (let x = x0; x < x0 + w; x++) hs.push(gy(x, z));
+      hs.sort((a, b) => a - b);
+      return Math.max(SEA + 2, hs[hs.length >> 1]);
+    };
+    const stone = (x: number, y: number, z: number, seed: number) => { const h = hash2(x * 5 + y, z, seed); return h < 0.42 ? B.Granite : h < 0.68 ? B.Cobble : h < 0.88 ? B.MossyCobble : B.MossyStone; };
+    /** Ground made level at `base` (its first air): cut down, or built up in dry stone, and topped with `top`. */
+    const level = (x0: number, z0: number, x1: number, z1: number, base: number, top: number = B.Snow) => {
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const g = gy(x, z);
+        for (let y = Math.min(g, base) - 1; y < base - 1; y++) O.set(x, y, z, stone(x, y, z, 971));
+        O.set(x, base - 1, z, top);
+        clearUp(x, z, base, Math.max(g, base) + 3);
+      }
+    };
+    /**
+     * A cottage of dry granite, long and low, door in the middle of one long side. `top` says how high each bit of wall
+     * still stands (blocks above the floor); `gable` raises the end walls to a point where they still stand to the eaves.
+     */
+    const cottage = (x0: number, z0: number, w: number, d: number, base: number, door: 'n' | 's' | 'e' | 'w', seed: number, top: (x: number, z: number) => number, gable = false) => {
+      const x1 = x0 + w - 1, z1 = z0 + d - 1, alongX = w >= d;
+      level(x0 - 1, z0 - 1, x1 + 1, z1 + 1, base);
+      for (let z = z0 + 1; z < z1; z++) for (let x = x0 + 1; x < x1; x++) O.set(x, base - 1, z, hash2(x, z, seed) < 0.6 ? B.Flagstone : B.Gravel);
+      const dx = door === 'n' || door === 's' ? x0 + Math.floor(w / 2) : door === 'w' ? x0 : x1;
+      const dz = door === 'e' || door === 'w' ? z0 + Math.floor(d / 2) : door === 'n' ? z0 : z1;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        if (x > x0 && x < x1 && z > z0 && z < z1) continue;
+        const end = alongX ? x === x0 || x === x1 : z === z0 || z === z1;
+        let h = top(x, z);
+        if (gable && end && h >= 3) { const t = alongX ? Math.min(z - z0, z1 - z) : Math.min(x - x0, x1 - x); h = 3 + t; }
+        for (let y = base; y < base + h; y++) {
+          if (x === dx && z === dz && y < base + 2) continue;
+          // small windows in the long walls, a block square, one in three
+          const long = alongX ? z === z0 || z === z1 : x === x0 || x === x1, k = alongX ? x - x0 : z - z0;
+          if (long && y === base + 1 && k % 3 === 1 && !(x === dx && z === dz) && Math.abs(alongX ? x - dx : z - dz) > 1) continue;
+          O.set(x, y, z, stone(x, y, z, seed));
+        }
+        if (x === dx && z === dz && h > 2) O.set(x, base + 2, z, B.DarkPlanks); // the lintel, a bit of ship's timber
+      }
+      rect(s, x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+    };
+    /** Snow blown in against a wall: a drift a block deep along the inside of the north and east walls. */
+    const drifts = (x0: number, z0: number, w: number, d: number, base: number, seed: number) => {
+      for (let z = z0 + 1; z < z0 + d - 1; z++) for (let x = x0 + 1; x < x0 + w - 1; x++)
+        if ((z === z0 + 1 || x === x0 + w - 2) && hash2(x, z, seed) < 0.7) O.set(x, base, z, B.Snow);
+    };
+    /** A stack of a chimney, at an end wall, standing `h` above the floor. */
+    const chimney = (x: number, z: number, base: number, h: number) => { for (let y = base; y < base + h; y++) { O.set(x, y, z, B.Cobble); } O.set(x, base + h, z, B.StoneBrick); };
+    /** A path of trodden gravel through the snow, two wide, from point to point. */
+    const path = (pts: [number, number][]) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az));
+        for (let k = 0; k <= n; k++) {
+          const x = Math.round(ax + ((bx - ax) * k) / n), z = Math.round(az + ((bz - az) * k) / n);
+          for (const [ox, oz] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+            const px = x + ox, pz = z + oz, g = gy(px, pz);
+            if (g <= SEA) continue;
+            O.set(px, g - 1, pz, hash2(px, pz, 972) < 0.7 ? B.Path : B.Gravel);
+          }
+        }
+      }
+    };
+
+    // ---- the landing: the beach at the bowl's mouth, a stone slip down into the sea, Annis's boat, two nousts
+    const L = WHITLOW_LANDING;
+    for (let x = L.x - 14; x <= L.x + 8; x++) for (let z = L.z - 2; z <= L.z + 1; z++) {
+      const t = (x - (L.x - 14)) / 22, top = Math.round(SEA - 2 + t * 5);
+      for (let y = Math.min(gy(x, z), top) - 2; y <= top; y++) O.set(x, y, z, y === top ? (hash2(x, z, 973) < 0.5 ? B.Flagstone : B.Cobble) : stone(x, y, z, 974));
+      clearUp(x, z, top + 1, top + 5);
+    }
+    for (const [x, z] of [[L.x - 6, L.z - 3], [L.x - 1, L.z - 3], [L.x - 6, L.z + 2]] as const) { const g = gy(x, z); for (let y = Math.min(g, SEA) - 1; y < Math.max(g, SEA) + 2; y++) O.set(x, y, z, B.OakLog); }
+    s.props.push({ t: 'boat', x: L.x - 9.5, y: SEA - 0.5, z: L.z - 3.8, ry: 0.1 });
+    s.props.push({ t: 'rope', x: L.x - 5.5, y: SEA + 1.5, z: L.z - 3.5, ry: Math.PI, len: 3.5, h: 0.5, r: 0.3 });
+    s.props.push({ t: 'lobsterPots', x: L.x + 4.5, y: gy(L.x + 4, L.z + 3), z: L.z + 3.5, ry: 0.4 }, { t: 'fishBox', x: L.x + 6.5, y: gy(L.x + 6, L.z - 3), z: L.z - 3.5, ry: 1.2 });
+    // Nousts: boat-shaped hollows on the beach, lined with stone, where the boats were drawn up for the winter. Empty.
+    for (const [nx, nz] of [[L.x + 2, L.z + 6], [L.x + 2, L.z + 11]] as const) {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -4; dx <= 4; dx++) {
+        const x = nx + dx, z = nz + dz, g = gy(x, z), rim = Math.abs(dz) === 1 || Math.abs(dx) === 4;
+        if (g <= SEA) continue;
+        if (rim) O.set(x, g, z, stone(x, g, z, 975));
+        else O.set(x, g - 1, z, hash2(x, z, 976) < 0.5 ? B.Snow : B.Gravel);
+      }
+    }
+
+    // ---- the cottages, up the slope from the beach
+    const b1 = floorOf(5458, -2110, 7, 5), b2 = floorOf(5474, -2123, 7, 5), b3 = floorOf(5477, -2096, 10, 5), b4 = floorOf(5488, -2117, 7, 6);
+    const b5 = floorOf(5516, -2113, 6, 5), b6 = floorOf(5506, -2127, 7, 5), b7 = floorOf(5552, -2117, 6, 6);
+    // The net store by the beach: low walls, the north one down to a course, nets rotted on their poles
+    cottage(5458, -2110, 7, 5, b1, 's', 978, (x, z) => (z === -2110 ? 1 : 2 + Math.floor(hash2(x, z, 979) * 2)));
+    for (const x of [5460, 5463]) for (let y = b1; y < b1 + 3; y++) O.set(x, y, -2112, B.OakLog);
+    s.props.push({ t: 'rope', x: 5460.5, y: b1 + 2.6, z: -2111.5, ry: 0, len: 3, h: 0.6, r: 0.5 }, { t: 'boat', x: 5468.5, y: b1 + 1, z: -2107.5, ry: 1.3 });
+    drifts(5458, -2110, 7, 5, b1, 980);
+    // A cottage under the headland: both gable ends still to their points, nothing between them
+    cottage(5474, -2123, 7, 5, b2, 's', 981, (x, z) => (x === 5474 || x === 5480 ? 3 : 2 + Math.floor(hash2(x, z, 982) * 2)), true);
+    chimney(5480, -2121, b2, 6);
+    rubble(5482, -2118, 983, B.Cobble);
+    drifts(5474, -2123, 7, 5, b2, 984);
+    // A cottage and its byre under one long roof once; the byre end fallen in, the house end standing
+    cottage(5477, -2096, 10, 5, b3, 'n', 985, (x, z) => (x <= 5483 ? 3 : 1 + Math.floor(hash2(x, z, 986) * 2)));
+    // (the wall between house and byre, with its doorway)
+    for (let z = -2095; z <= -2093; z++) if (z !== -2094) for (let y = b3; y < b3 + 3; y++) O.set(5483, y, z, stone(5483, y, z, 987));
+    for (let x = 5484; x <= 5485; x++) O.set(x, b3, -2093, B.Hay);
+    s.props.push({ t: 'cart', x: 5489.5, y: b3, z: -2092.5, ry: 1.9 });
+    drifts(5477, -2096, 7, 5, b3, 988);
+    // Fallen in: nothing above the sills but its chimney, still standing to its pot
+    cottage(5488, -2117, 7, 6, b4, 's', 989, (x, z) => 1 + (hash2(x, z, 990) < 0.4 ? 1 : 0));
+    chimney(5488, -2114, b4, 7);
+    for (let i = 0; i < 5; i++) O.set(5490 + (i % 3), b4, -2115 + Math.floor(i / 3), i % 2 ? B.DarkPlanks : B.Cobble);
+    // The house that was taken down for its stone: footings and a doorstep (its stone is in Annis's walls)
+    cottage(5516, -2113, 6, 5, b5, 'n', 991, () => (0));
+    for (let z = -2113; z <= -2109; z++) for (let x = 5516; x <= 5521; x++) if ((x === 5516 || x === 5521 || z === -2113 || z === -2109) && !(x === 5519 && z === -2113)) O.set(x, b5, z, stone(x, b5, z, 992));
+    // Half a roof: the west end still slated, the east end bare rafters
+    cottage(5506, -2127, 7, 5, b6, 's', 993, () => 3, true);
+    s.props.push({ t: 'roof', x: 5508, y: b6 + 3, z: -2124.5, len: 4.4, span: 6.2, ry: 0, mat: 'slate', plain: true });
+    for (const x of [5510, 5512]) for (let z = -2127; z <= -2123; z++) O.set(x, b6 + 3 + Math.min(z + 2127, -2123 - z), z, B.DarkPlanks);
+    drifts(5506, -2127, 7, 5, b6, 994);
+    // The smoke-house against the east cliff: tall walls, a tall stack, the racks still in it
+    cottage(5552, -2117, 6, 6, b7, 'w', 995, (x, z) => 4 - (x === 5557 && z > -2114 ? 2 : 0));
+    chimney(5557, -2117, b7, 9);
+    for (const x of [5554, 5556]) for (let z = -2116; z <= -2113; z++) O.set(x, b7 + 3, z, B.DarkPlanks);
+
+    // ---- between the houses: kailyards walled against the wind (one dug over this year), the well, the fish flakes
+    // on the beach, and the stone that's come down off the walls
+    const yard = (x0: number, z0: number, x1: number, z1: number, gapX: number, seed: number, dug = false) => {
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const g = gy(x, z), edge = x === x0 || x === x1 || z === z0 || z === z1;
+        if (edge) { if (!(z === z1 && x === gapX) && hash2(x, z, seed) < 0.86) { O.set(x, g, z, stone(x, g, z, seed)); if (hash2(z, x, seed) < 0.3) O.set(x, g + 1, z, stone(x, g + 1, z, seed + 1)); } }
+        else if (dug) O.set(x, g - 1, z, (z - z0) % 2 ? B.Farmland : B.Peat);
+      }
+      rect(s, x0, z0, x1, z1);
+    };
+    yard(5465, -2128, 5471, -2121, 5468, 1002);
+    yard(5488, -2110, 5495, -2104, 5491, 1003, true);
+    yard(5514, -2122, 5521, -2116, 5517, 1004);
+    { const wx = 5493, wz = -2097, g = gy(wx, wz);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dz === 0) { for (let y = g - 4; y < g; y++) O.set(wx, y, wz, y < g - 2 ? B.Water : B.Air); continue; }
+        O.set(wx + dx, g, wz + dz, B.Cobble);
+      }
+      O.set(wx - 1, g + 1, wz - 1, B.OakLog); O.set(wx + 1, g + 1, wz - 1, B.OakLog); O.set(wx - 1, g + 2, wz - 1, B.OakLog); O.set(wx + 1, g + 2, wz - 1, B.OakLog);
+      O.set(wx, g + 2, wz - 1, B.DarkPlanks);
+      rect(s, wx - 1, wz - 1, wx + 1, wz + 1);
+    }
+    for (const fz of [-2106, -2102]) for (const fx of [5449, 5452, 5455]) {
+      const g = gy(fx, fz); if (g <= SEA) continue;
+      for (let y = g; y < g + 2; y++) O.set(fx, y, fz, B.OakLog);
+      if (fx < 5455) for (let x = fx; x <= fx + 3; x++) O.set(x, g + 2, fz, B.DarkPlanks);
+    }
+    for (const [rx, rz, k] of [[5470, -2112, 1], [5486, -2124, 2], [5499, -2120, 3], [5524, -2108, 4], [5541, -2112, 5], [5462, -2098, 6], [5544, -2125, 7]] as const) rubble(rx, rz, 1010 + k);
+
+    // ---- Annis Rudd's house: the bell-keeper's, the only one with a roof. Driftwood lintels, thatch, smoke.
+    const H = WHITLOW_HOUSE, hb = floorOf(H.x, H.z, H.w, H.d);
+    cottage(H.x, H.z, H.w, H.d, hb, 's', 996, () => 3);
+    for (const x of [H.x + 2, H.x + 6]) O.set(x, hb + 1, H.z + H.d - 1, B.Glass);
+    chimney(H.x + H.w - 2, H.z + 1, hb, 7);
+    s.props.push({ t: 'roof', x: H.x + H.w / 2, y: hb + 3, z: H.z + H.d / 2, len: H.w + 1, span: H.d + 1, ry: 0, mat: 'thatch', plain: true });
+    s.props.push({ t: 'smoke', x: H.x + H.w - 1.5, y: hb + 8, z: H.z + 1.5 }, { t: 'glow', x: H.x + 4.5, y: hb + 1.5, z: H.z + 3, r: 6, color: '#ffb060', lit: true });
+    s.props.push({ t: 'furn', item: 'hearth', x: H.x + H.w - 2.5, y: hb, z: H.z + 1.6, ry: 0 }, { t: 'furn', item: 'bed', x: H.x + 1.6, y: hb, z: H.z + 2, ry: Math.PI / 2 },
+      { t: 'furn', item: 'stool', x: H.x + 5.5, y: hb, z: H.z + 2.6, ry: 0 }, { t: 'furn', item: 'table', x: H.x + 4.5, y: hb, z: H.z + 3.5, ry: 0 },
+      { t: 'furn', item: 'chest', x: H.x + 1.6, y: hb, z: H.z + 4.2, ry: Math.PI / 2 }, { t: 'furn', item: 'barrel', x: H.x + 7.4, y: hb, z: H.z + 4.3, ry: 0 });
+    // outside: the peat stack, a line with her coat on it, driftwood, a lamp by the door
+    level(H.x - 4, H.z, H.x - 1, H.z + 4, hb);
+    for (let x = H.x - 3; x <= H.x - 2; x++) for (let z = H.z + 1; z <= H.z + 3; z++) for (let y = hb; y < hb + 2; y++) O.set(x, y, z, B.Peat);
+    s.props.push({ t: 'washLine', x: H.x + H.w + 1.5, y: hb, z: H.z + 2.5, ry: Math.PI / 2, len: 4 }, { t: 'woodpile', x: H.x + H.w + 0.8, y: hb, z: H.z + H.d + 0.8, ry: 0, len: 2 });
+    s.props.push({ t: 'lantern', x: H.x + 5.5, y: hb, z: H.z + H.d + 0.6, ry: 0 });
+
+    // ---- the Old Man, at the bowl's head: the barrow the village grew round. Stripped; three beds in his crown, scraped bare.
+    const OM = WHITLOW_OLDMAN, og = gy(OM.x, OM.z), oh = Math.round(OM.r * 0.6);
+    barrowMound(OM.x, OM.z, OM.r, 'bare');
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { O.set(OM.x + dx, og + oh - 1, OM.z + dz, B.SnowGrass); clearUp(OM.x + dx, OM.z + dz, og + oh, og + oh + 3); }
+    for (const k of [-2, 0, 2]) for (let dz = -1; dz <= 1; dz++) O.set(OM.x + k, og + oh - 1, OM.z + dz, B.Gravel);
+    // the kerbstone by his west side, the one with the hands cut in it
+    for (let y = og; y < og + 2; y++) O.set(OM.x - OM.r, y, OM.z, B.StoneBrick);
+    rect(s, OM.x - OM.r - 2, OM.z - OM.r - 2, OM.x + OM.r + 2, OM.z + OM.r + 2);
+
+    // ---- the path up from the beach, past the doors to the Old Man; and north up the channel to the point
+    path([[L.x + 6, L.z - 1], [5458, -2096], [5470, -2100], [5486, -2101], [5498, -2101], [5512, -2101], [5524, -2099], [OM.x - OM.r - 2, OM.z]]);
+    path([[5518, -2104], [5524, -2116], [5528, -2130], [5529, -2150], [5529, -2163]]);
+    // The stair, built up the lip of the point where the channel ends, then the bell's stance on the point itself
+    const B0 = WHITLOW_BELL, bs = B0.y;
+    const SZ0 = -2164, ZTOP = B0.z + 5, y0 = gy(5530, SZ0), STEPS = SZ0 - ZTOP;
+    for (let k = 0; k <= STEPS; k++) {
+      const z = SZ0 - k, surf = y0 + Math.round(((bs - y0) * k) / STEPS);
+      for (let x = 5529; x <= 5531; x++) {
+        for (let y = Math.min(gy(x, z), surf) - 1; y < surf - 1; y++) O.set(x, y, z, stone(x, y, z, 997));
+        O.set(x, surf - 1, z, B.Flagstone);
+        clearUp(x, z, surf, surf + 5);
+      }
+      for (const x of [5528, 5532]) if (gy(x, z) < surf + 1) for (let y = gy(x, z) - 1; y < surf + 1; y++) O.set(x, y, z, stone(x, y, z, 998));
+    }
+    for (let z = B0.z - 4; z <= B0.z + 4; z++) for (let x = B0.x - 4; x <= B0.x + 4; x++) {
+      const edge = Math.abs(x - B0.x) === 4 || z === B0.z - 4;
+      for (let y = gy(x, z) - 1; y < bs - 1; y++) O.set(x, y, z, stone(x, y, z, 999));
+      O.set(x, bs - 1, z, hash2(x, z, 1000) < 0.7 ? B.Flagstone : B.Cobble);
+      clearUp(x, z, bs, bs + 6);
+      if (edge && (x + z) % 3 !== 0) O.set(x, bs, z, stone(x, bs, z, 1001)); // a low parapet, gapped
+    }
+    placeMonuments(s, 'whitlow', B0.x, () => bs, B0.z);
+    // Joss Rudd's cairn, at the stance's east side
+    for (const [x, z, h] of [[B0.x + 3, B0.z + 2, 2], [B0.x + 2, B0.z + 2, 1], [B0.x + 3, B0.z + 1, 1]] as const) for (let y = bs; y < bs + h; y++) O.set(x, y, z, B.Cobble);
+    rect(s, 5426, -2192, 5566, -2084);
   }
 
   /**

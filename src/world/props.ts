@@ -2010,6 +2010,27 @@ export function monument(M: PropMaterials, model: string): THREE.Group {
       g.add(mesh(box(0.5, 0.3, 0.03), flat('#c8a050'), 0, 0.35, 0.47));
       break;
     }
+    case 'whitlowbell': {
+      // Whitlow's bell on the point (docs/GAMMER.md, The Round): two ship's timbers gone grey with salt on granite
+      // footings, a beam across with a little roof of boards over it, the bell under it gone green, and its rope
+      // run down to a cleat on the east post, where a hand can reach it
+      const drift = flat('#9c978b'), driftDk = flat('#6c675d'), gran = flat('#8a8580'), green = flat('#5f8a72'), greenDk = flat('#46695a');
+      for (const k of [-1, 1]) {
+        g.add(mesh(box(0.72, 0.42, 0.72), gran, k * 1.25, 0.21, 0));
+        g.add(mesh(box(0.34, 3.7, 0.34), drift, k * 1.25, 2.25, 0, 0, 0, k * -0.025));
+        g.add(mesh(box(0.42, 0.1, 0.14), driftDk, k * 1.25, 1.2, 0.22));                     // a cleat, and old bolt-holes
+      }
+      g.add(mesh(box(3.2, 0.32, 0.42), drift, 0, 4.05, 0));
+      g.add(mesh(box(3.4, 0.06, 0.62), driftDk, 0, 4.4, 0.21, 0, 0.55));                       // the boards over it
+      g.add(mesh(box(3.4, 0.06, 0.62), driftDk, 0, 4.4, -0.21, 0, -0.55));
+      g.add(mesh(box(0.32, 0.26, 0.26), driftDk, 0, 3.78, 0));                                  // the headstock
+      g.add(mesh(cyl(0.3, 0.56, 0.86, 14), green, 0, 3.22, 0));
+      g.add(mesh(cyl(0.62, 0.62, 0.1, 14), greenDk, 0, 2.78, 0));
+      g.add(mesh(cyl(0.05, 0.05, 0.36, 6), M.iron, 0, 2.6, 0));                                 // the clapper
+      g.add(mesh(cyl(0.1, 0.1, 0.12, 8), M.iron, 0, 2.42, 0));
+      g.add(mesh(box(0.035, 2.2, 0.035), M.rope, 0.66, 2.45, 0.06, 0, 0, 0.5));                // the rope, to the cleat
+      break;
+    }
     case 'conchhorn': {
       // A driftwood post and arm, a great conch hung from it on a rope, its point cut for a mouthpiece
       const drift = flat('#a89a84'), shell = flat('#f0dcc4'), pink = flat('#e8a898');

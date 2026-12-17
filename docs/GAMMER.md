@@ -169,10 +169,19 @@ each case.
   answers, and since Hep's husband Jory died in the winter she has written them kinder than Sal said them. You carry
   Hep's letter by hand and read it aloud to Sal, who never said the kind part. The choice (`meet` | `kept`): Sal
   goes out on Nan's boat to say it to Hep's face, missing a hatching night; or Nan keeps writing them her way.
-- **The Round** (`gmRound`, Mercy Holloway): the children sing the Round, the song of her calls in order. One verse
-  names a fifth call, *Whitlow, where the bell is*, that isn't on any chart. Whitlow was the Back's own call on the
-  north coast, where the trimmers fetched their black, until the Held came down and the village emptied; the bell
-  is still hanging in the Greywaste. (Planned: the ruin on the north coast.)
+- **The Round** (`gmRound`, Mercy Holloway; src/data/content/gammerRound.ts): the children sing the Round, four calls
+  in a verse; Mercy doesn't teach the fifth line, "And Whitlow for the bell." Whitlow (world/sites.ts buildWhitlow,
+  world/morrow.ts WHITLOW*) is an empty village in a cove on the Held Country's north coast, the one land she passes
+  close to between Cold Harbour and Saltpenny. Its bell on the point rang her round the Teeth, the reef off it, in fog.
+  Sixty-one years ago the Back's boat went ashore at night (Ada Holloway at the oars, Agnes's gran H.S. in the stern)
+  and took the three capstones of black off the Old Man, Whitlow's barrow; the dead got up, the village emptied, and
+  the bell-keeper Joss Rudd died on the point ringing. His daughter Annis Rudd, seventy-three, has come back to ring
+  it. 'hep' -> 'book' (the landing book, which lies: "No bell") -> 'whitlow' (Annis) -> 'kerb' (two hands cut palms
+  down) -> 'hollow' (the same hands on three oiled stones) -> 'mercy' (Ada) -> 'agnes', the choice: `home` (carry
+  the stones back and lay them; the dead lie down; Annis rings her round the Teeth; the children sing all five) or
+  `kept` (eighty people ride on her trim; the dead still walk; Annis rings while she can climb the steps). Gammer
+  passes the point once a round (world/gammer.ts passBy/whitlowPass): Dunstan rows you ashore and Annis rows you out
+  then (Game.gammerBoat 'whitlow'). Ringing the bell while she passes turns her head.
 
 ## Ties to the other island mysteries
 
@@ -188,5 +197,5 @@ each case.
 2. [x] The moving landmass: her grid, the course, the timetable, the walker on her, carry, live places, the check.
 3. [x] Scutton built; the Backfolk aboard; the rowers at the four calls.
 4. [x] Riding High; Letters on the Round (src/data/content/gammer.ts).
-5. [ ] The Round (needs Whitlow built on the north coast).
+5. [x] The Round, and Whitlow on the north coast (src/data/content/gammerRound.ts).
 6. [ ] More of the Back: a festival when she finishes a round, fishing off the stern, her eye in first person.

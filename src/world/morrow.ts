@@ -24,6 +24,21 @@ export const MORROW_WATERS = MORROW_EDGE - 256;
 export const MORROW_WATERS_SOUTH = 4096 + 320;
 export const inMorrowWaters = (x: number, z = 0): boolean => x >= MORROW_WATERS && z < MORROW_WATERS_SOUTH;
 
+/**
+ * Whitlow (world/sites.ts buildWhitlow; docs/GAMMER.md, The Round): the empty village in a cove on the Held Country's north
+ * coast, the one stretch of land Gammer passes close to between Cold Harbour and Saltpenny. World coordinates. The bowl of
+ * the cove opens west to a small beach (the landing, where the Back's boat came in); the Old Man, the village's barrow, is
+ * at the bowl's head under the cliff; a channel runs north to the point, where the bell stands on its stance, a hundred
+ * and sixty blocks off Gammer's course.
+ */
+export const WHITLOW = { x: 5505, z: -2106 };
+export const WHITLOW_LANDING = { x: 5446, z: -2089 };
+export const WHITLOW_OLDMAN = { x: 5534, z: -2096, r: 6 };
+/** The bell's stance on the point: its floor's first air is y (the point's middling height, built up or cut to it). */
+export const WHITLOW_BELL = { x: 5531, z: -2184, y: 35 };
+/** Annis Rudd's house, the one with a roof: its corner and size, door on the south. */
+export const WHITLOW_HOUSE = { x: 5500, z: -2109, w: 9, d: 6 };
+
 const X = <T extends { x: number }>(o: T): T => ({ ...o, x: o.x + MORROW_OX });
 const P = (p: [number, number]): [number, number] => [p[0] + MORROW_OX, p[1]];
 
