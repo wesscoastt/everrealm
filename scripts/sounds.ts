@@ -10,6 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
+import { NPCS } from '../src/data/npcs';
+import '../src/data/content';
 import { AMB_RECS, DESIGN_PAUSE, SFX_RECS, VOICE_CAST, designLines, soundFile, type SoundIndex } from '../src/data/soundBank';
 
 const args = process.argv.slice(2);
@@ -94,7 +96,15 @@ async function main() {
   const seedOf = (k: string) => [...k].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 2147483647;
   // The story's cast first, then everyone else, the Counties (where players start) before Morrow and Serra
   const landOrder = ['counties', 'morrow', 'serra', 'other'];
-  const order = [...VOICE_CAST].sort((x, y) => Number(!x.story) - Number(!y.story) || landOrder.indexOf(x.land ?? 'other') - landOrder.indexOf(y.land ?? 'other'));
+  // ...and within a land, nearest Hollin Ford first (where every player starts), so people are voiced in about
+  // the order players meet them
+  const where = new Map<string, number>();
+  for (const n of NPCS as { id: string; schedule?: { at: [number, number] }[] }[]) {
+    const p = n.schedule?.[0]?.at;
+    if (p) where.set(n.id, Math.hypot(p[0] - 175, p[1] - 185));
+  }
+  const far = (c: { key: string }) => where.get(c.key) ?? 1e9;
+  const order = [...VOICE_CAST].sort((x, y) => Number(!x.story) - Number(!y.story) || landOrder.indexOf(x.land ?? 'other') - landOrder.indexOf(y.land ?? 'other') || far(x) - far(y));
   for (const c of order) {
     if (!want('voice', c.key)) continue;
     const vid = voices[c.key];
