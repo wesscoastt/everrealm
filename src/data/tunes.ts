@@ -122,6 +122,16 @@ export const TUNES: Tune[] = [
       drum: 'x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1 x:1 o:1',
     },
   },
+  {
+    id: 'theround', name: 'The Round', from: 'Mercy Holloway, the schoolroom on Gammer', bpm: 96, root: 62, mode: MODES.dorian,
+    desc: 'The Back\'s children learn it before their letters: a line for each of her calls, in order, and a fifth that was left out for sixty years.',
+    parts: {
+      lead: '0:1 2:1 4:1 4:1 5:1 4:1 2:2 0:1 2:1 4:1 4:1 6:1 5:1 4:2 7:1 6:1 5:1 4:1 5:1 4:1 2:2 4:1 2:1 1:1 2:1 0:4 4:1.5 5:0.5 4:1 2:1 1:2 0:2',
+      harmony: '2:2 4:2 2:2 4:2 2:2 4:2 3:2 2:2 4:2 3:2 2:2 0:2 2:2 -1:2 0:4 2:2 1:2 -1:2 -3:2',
+      bass: '0:4 3:4 0:4 4:4 3:4 0:4 4:4 0:4 3:4 0:4',
+      drum: 'x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2 x:2 o:2',
+    },
+  },
 ];
 
 export const TUNE_BY_ID: Record<string, Tune> = Object.fromEntries(TUNES.map((t) => [t.id, t]));

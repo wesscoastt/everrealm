@@ -159,6 +159,20 @@ export function nextCall(call: number, t = roundTime()): { wait: number; there: 
 }
 
 /**
+ * The Homecoming (data/content/gammerHome.ts): "Conch Key for home". Every round, from the moment she comes in off her
+ * last call, the Back gathers in the Long Room for HOMECOMING_SECS: on while it's going, how long till it next is, and
+ * how long it has left. `round` counts rounds of the realm clock, so a bowl from the pot is once a Homecoming.
+ */
+export const HOMECOMING_SECS = 600;
+export function homecoming(t = roundTime()): { on: boolean; wait: number; left: number } {
+  t = ((t % ROUND) + ROUND) % ROUND;
+  const sp = spells[(GAMMER_CALLS.length - 1) * 2], into = (((t - sp.t0) % ROUND) + ROUND) % ROUND;
+  if (into < HOMECOMING_SECS) return { on: true, wait: 0, left: HOMECOMING_SECS - into };
+  return { on: false, wait: ROUND - into, left: HOMECOMING_SECS };
+}
+export const roundNumber = (now = realmNow()): number => Math.floor(now / 1000 / ROUND);
+
+/**
  * When she passes a place on the shore that isn't one of her calls (Whitlow, on the Held coast: data/content/gammerRound.ts):
  * the spell of each round when she's within r of (x, z), worked out once by stepping through the round, and where the
  * moment t is against it. `near` while she's in reach; `wait` till she next is; `left` of this pass (or of the next).

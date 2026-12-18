@@ -38,7 +38,7 @@ import { realmNow } from '../world/clock';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
-import { callIndex, GAMMER_REACH, gammerPose, groundLocal, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
+import { callIndex, GAMMER_REACH, gammerPose, groundLocal, homecoming, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
 import { WHITLOW_LANDING } from '../world/morrow';
 import { characterDetail } from '../entities/lod';
 import { Activities } from './Activities';
@@ -555,6 +555,8 @@ export class Game implements GameApi {
   private torchLight = new THREE.PointLight('#ffb060', 0, 34, 0.9);
   private darkT = 0;
   private underCover = false;
+  /** Whether Gammer's Homecoming was on last frame (undefined till the first), to tell the realm when it starts. */
+  private homecomingWas: boolean | undefined;
   /** The Constant under way with you aboard, between the lands (game/Voyage.ts). */
   voyage!: Voyage;
   /** Ships of your own under sail, the raiders and the guns (game/Sailing.ts). */
@@ -9057,6 +9059,11 @@ export class Game implements GameApi {
     this.setFlag(k, Number(this.flag(k) ?? 0) + 1);
     this.hud.setTracker(this.questEntries());
   }
+  playersNear(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const o of this.online.remotes.values()) if (Math.hypot(o.model.root.position.x - x, o.model.root.position.z - z) < r) n++;
+    return n;
+  }
   compNear(x: number, z: number, r: number): boolean { return Math.hypot(this.player.position.x - x, this.player.position.z - z) < r; }
   compHour(): number { return this.world.sky.hour; }
   compOutfit(id: string, outfit: string): void { this.setFlag(`comp:${id}:outfit`, outfit); this.companions.refresh(); this.persist(); }
@@ -10350,6 +10357,17 @@ export class Game implements GameApi {
     this.seasons.update(dt, P);
     this.fair.update(dt, this.world.sky.night);
     this.gatherings.update(dt);
+    // Gammer's Homecoming (data/content/gammerHome.ts): everyone in Morrow is told when she comes in off Conch Key
+    {
+      const hc = homecoming().on;
+      if (hc !== this.homecomingWas) {
+        if (hc && this.homecomingWas !== undefined && landAt(this.player.position.x, this.player.position.z) === 'morrow') {
+          this.hud.system('Gammer has come in off Conch Key, and the round is done: the Homecoming is on in the Long Room on her back. The Back\'s boat is at Conch Key quay; all are welcome aboard.');
+          this.sfx('bell', 0.4);
+        }
+        this.homecomingWas = hc;
+      }
+    }
     this.dragonPass.update(dt);
     this.farming.update(dt);
     this.garden.update(dt);

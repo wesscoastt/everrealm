@@ -209,6 +209,9 @@ export function buildGammer(): GammerBuilt {
   for (const [x, z] of [[-42, -2], [-38, -2], [-34, -2], [-42, 1], [-38, 1], [-34, 1]]) props.push({ t: 'bench', x: x + 0.5, y: lrFloor, z: z + 0.5, ry: Math.PI / 2, n: 3 });
   props.push({ t: 'fireplace', x: -45, y: lrFloor, z: 0, ry: Math.PI / 2 });
   spot('longRoom', -28, 0);
+  // The Homecoming's places in the Long Room (data/content/gammerHome.ts): Agnes at the pot by the fire, Hep on the
+  // bench nearest it, Mercy leading the singing mid-room, Fen by the door, and the two who play at the door end
+  for (const [name, x, z] of [['hcPot', -43, -2], ['hcHep', -39, -1], ['hcMercy', -36, 3], ['hcFen', -32, 2], ['hcFiddle', -34, -4], ['hcDrum', -32, -4], ['hcMiddle', -38, 0]] as const) SPOTS[name] = [x + 0.5, lrFloor, z + 0.5];
 
   // The schoolroom on her port side: ochre wash, the Round chalked on a board by the door
   house({ x0: -30, x1: -19, z0: -34, z1: -27, h: 4, wall: B.OchrePlaster, post: B.Timber, roof: B.Thatch, door: 2 });

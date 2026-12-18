@@ -2,7 +2,7 @@ import { landAt, LAND_NAMES, type LandId } from '../world/land';
 import { PACKET_COURSE } from '../data/travel';
 import { CALLIS_PACKET, MORROW_OX } from '../world/morrow';
 import { WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
-import { gammerPose, type GammerPose } from '../world/gammer';
+import { gammerPose, homecoming, type GammerPose } from '../world/gammer';
 import { GAMMER_CALLS, GAMMER_COURSE } from '../data/gammerCourse';
 
 // The world map's World view: the whole known world on one sea, as WoW's map shows both its
@@ -186,7 +186,9 @@ function shipGlyph(x: CanvasRenderingContext2D, X: number, Y: number, k: number)
 export function gammerNote(p: GammerPose = gammerPose()): string {
   const mins = (s: number) => (s < 60 ? 'under a minute' : `${Math.round(s / 60)} min`);
   const call = GAMMER_CALLS[p.next]?.name ?? 'the next harbour';
-  return p.calling !== null ? `Lying off ${call}: the rower takes you out. She leaves in ${mins(p.secs)}` : `The island that swims: off ${call} in ${mins(p.secs)}`;
+  const hc = homecoming();
+  const home = hc.on ? `. The Homecoming is on in her Long Room: ${mins(hc.left)} left` : '';
+  return (p.calling !== null ? `Lying off ${call}: the rower takes you out. She leaves in ${mins(p.secs)}` : `The island that swims: off ${call} in ${mins(p.secs)}`) + home;
 }
 
 /** Her course, every so often along it (world coordinates), for drawing her route. */

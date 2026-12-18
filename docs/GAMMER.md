@@ -198,6 +198,9 @@ each case.
 3. [x] Scutton built; the Backfolk aboard; the rowers at the four calls.
 4. [x] Riding High; Letters on the Round (src/data/content/gammer.ts).
 5. [x] The Round, and Whitlow on the north coast (src/data/content/gammerRound.ts).
-6. [ ] More of the Back: a festival when she finishes a round, her eye in first person. (Done 2026-12-17: fishing off the
-   stern, from Jory Bligh's stage on her port quarter; the float is held in her frame, GatherAction.onGammer, and a cast
-   skips sea she covers.)
+6. [x] More of the Back (2026-12-17): fishing off the stern, from Jory Bligh's stage on her port quarter (the float is
+   held in her frame, GatherAction.onGammer, and a cast skips sea she covers); the Homecoming, ten minutes in the Long
+   Room from her arrival off Conch Key each round (world/gammer.ts homecoming; data/content/gammerHome.ts: the Backfolk's
+   own places move there, aboard() `home`; Cass Bligh and Ned Rook play The Round, a new tune; a bowl from Agnes's pot
+   once a Homecoming and the towns' fires' good company, counted with GameApi.playersNear; the realm in Morrow is told).
+7. [ ] Her eye in first person.

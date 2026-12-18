@@ -8,7 +8,7 @@ import type { RegionContent } from './types';
 import { GAMMER_CALLS } from '../gammerCourse';
 import { GAMMER_QUAYS } from '../gammerQuays';
 import { COLD_TALLY } from '../../world/morrow';
-import { callIndex, gammerPose, live, liveY, nextCall } from '../../world/gammer';
+import { callIndex, gammerPose, homecoming, live, liveY, nextCall } from '../../world/gammer';
 
 // Gammer, the great turtle who swims round Morrow with a village on her back (docs/GAMMER.md; world/gammer.ts).
 //
@@ -44,11 +44,26 @@ const callName = (i: number) => GAMMER_CALLS[i]?.name ?? 'the next harbour';
 
 // ---------------------------------------------------------------- people
 const BACK = { skin: '#c89070', eyes: '#3a3a2a', boots: '#2a2018' };
-/** One of the Back, at a live post aboard, all day. */
-const aboard = (o: Omit<NpcDef, 'schedule' | 'land' | 'aboard'> & { spot: string; face: [number, number]; anim?: NpcDef['schedule'][number]['anim'] }): NpcDef => {
-  const slot = { from: 0, to: 24, at: live(o.spot), face: o.face, anim: o.anim ?? 'idle' as const, get y() { return liveY(o.spot); } };
-  const { spot: _s, face: _f, anim: _a, ...rest } = o;
-  return { land: 'morrow', ...rest, aboard: true, schedule: [slot] };
+type Anim = NpcDef['schedule'][number]['anim'];
+/**
+ * One of the Back, at a live post aboard, all day; and, given `home`, in the Long Room for the Homecoming at the end of
+ * each round (data/content/gammerHome.ts), with what they say there. Her people ride their slot, read every frame
+ * (entities/Npc.ts ride), so the slot's getters move them in and out with no second copy of anyone.
+ */
+const aboard = (o: Omit<NpcDef, 'schedule' | 'land' | 'aboard'> & { spot: string; face: [number, number]; anim?: Anim; home?: { spot: string; anim?: Anim; barks: string[] } }): NpcDef => {
+  const at = live(o.spot), h = o.home, hat = h ? live(h.spot) : at, hface = live('hcMiddle');
+  const on = () => !!h && homecoming().on;
+  const slot = {
+    from: 0, to: 24,
+    get at() { return on() ? hat : at; },
+    get face() { return on() ? hface : o.face; },
+    get anim() { return on() ? h!.anim ?? 'idle' : o.anim ?? 'idle'; },
+    get y() { return liveY(on() ? h!.spot : o.spot); },
+  };
+  const { spot: _s, face: _f, anim: _a, home: _h, ...rest } = o;
+  const def: NpcDef = { land: 'morrow', ...rest, aboard: true, schedule: [slot as NpcDef['schedule'][number]] };
+  if (h) { const away = o.barks ?? []; Object.defineProperty(def, 'barks', { get: () => (on() ? h.barks : away), enumerable: true }); }
+  return def;
 };
 /** A rower on a quay, by the steps where the Back's boat ties up. */
 const rower = (id: string, name: string, call: string, look: NpcDef['look'], barks: string[]): NpcDef => {
@@ -57,11 +72,11 @@ const rower = (id: string, name: string, call: string, look: NpcDef['look'], bar
 };
 
 const npcs: NpcDef[] = [
-  aboard({ id: 'gm_agnes', name: 'Agnes Scutt', title: 'The Trimmer', spot: 'agnes', face: live('agnes', 0, 3), look: { ...BACK, skin: '#c08a68', hair: '#a8a49c', hairStyle: 4, tunic: '#2a3a4a', trim: '#d8d0bc', trousers: '#2a2a2e', cape: '#3a2a22', lashes: true, build: 1.02, age: 0.8 }, barks: ['Mind the wet boards.', 'Two hands. Two hands high.'] }),
-  aboard({ id: 'gm_hep', name: 'Hep Bligh', title: 'On the Brow', spot: 'hep', face: live('hep', 6, 0), anim: 'seated', look: { ...BACK, skin: '#b88462', hair: '#e8e4dc', hairStyle: 2, tunic: '#5a4a3a', trim: '#8aa0a8', trousers: '#3a3430', apron: true, lashes: true, build: 0.9, height: 0.92, age: 1 }, barks: ['Sit, if you\'re stopping.', 'There. She\'s looking at you.'] }),
-  aboard({ id: 'gm_fen', name: 'Fen Scutt', title: 'The lookout', spot: 'fen', face: live('fen', 6, 0), look: { ...BACK, hair: '#6a4a2a', hairStyle: 3, tunic: '#4a6a7a', trim: '#d8d0bc', trousers: '#3a3a3a', freckles: true, build: 0.92, age: 0.15 }, barks: ['Weed off the port bow.', 'Callis has towers. Did you know that?'] }),
+  aboard({ id: 'gm_agnes', name: 'Agnes Scutt', title: 'The Trimmer', spot: 'agnes', face: live('agnes', 0, 3), look: { ...BACK, skin: '#c08a68', hair: '#a8a49c', hairStyle: 4, tunic: '#2a3a4a', trim: '#d8d0bc', trousers: '#2a2a2e', cape: '#3a2a22', lashes: true, build: 1.02, age: 0.8 }, barks: ['Mind the wet boards.', 'Two hands. Two hands high.'], home: { spot: 'hcPot', barks: ['Bowls by the door. Bring them back.', 'It\'s fish. It\'s always fish.', 'Sit down, you\'re in the light.'] } }),
+  aboard({ id: 'gm_hep', name: 'Hep Bligh', title: 'On the Brow', spot: 'hep', face: live('hep', 6, 0), anim: 'seated', look: { ...BACK, skin: '#b88462', hair: '#e8e4dc', hairStyle: 2, tunic: '#5a4a3a', trim: '#8aa0a8', trousers: '#3a3430', apron: true, lashes: true, build: 0.9, height: 0.92, age: 1 }, barks: ['Sit, if you\'re stopping.', 'There. She\'s looking at you.'], home: { spot: 'hcHep', anim: 'seated', barks: ['Another round. I\'ve seen more than anyone.', 'Louder, Cass. Jory could hear it from the stern.'] } }),
+  aboard({ id: 'gm_fen', name: 'Fen Scutt', title: 'The lookout', spot: 'fen', face: live('fen', 6, 0), look: { ...BACK, hair: '#6a4a2a', hairStyle: 3, tunic: '#4a6a7a', trim: '#d8d0bc', trousers: '#3a3a3a', freckles: true, build: 0.92, age: 0.15 }, barks: ['Weed off the port bow.', 'Callis has towers. Did you know that?'], home: { spot: 'hcFen', barks: ['Nobody\'s on the lookout. Don\'t tell Gran.', 'She always comes home. That\'s the point of her.'] } }),
   aboard({ id: 'gm_dunstan', name: 'Dunstan Rook', title: 'The landing', spot: 'dunstan', face: live('dunstan', 0, 6), look: { ...BACK, skin: '#a87a58', hair: '#2a221c', hairStyle: 0, facial: 4, tunic: '#3a4a3a', trim: '#8a7a5a', trousers: '#2a2a26', hat: 'cap', hatColor: '#2a3a4a', build: 1.2, age: 0.55 }, barks: ['Everyone back aboard before she goes.', 'Boat\'s here.'] }),
-  aboard({ id: 'gm_mercy', name: 'Mercy Holloway', title: 'The schoolroom', spot: 'mercy', face: live('mercy', 0, 3), look: { ...BACK, skin: '#d8a888', hair: '#3a2a1e', hairStyle: 2, tunic: '#7a5a3a', trim: '#e0c890', trousers: '#3a3028', lashes: true, age: 0.4 }, barks: ['Callis for the rope.', 'From the top. All of it.'] }),
+  aboard({ id: 'gm_mercy', name: 'Mercy Holloway', title: 'The schoolroom', spot: 'mercy', face: live('mercy', 0, 3), look: { ...BACK, skin: '#d8a888', hair: '#3a2a1e', hairStyle: 2, tunic: '#7a5a3a', trim: '#e0c890', trousers: '#3a3028', lashes: true, age: 0.4 }, barks: ['Callis for the rope.', 'From the top. All of it.'], home: { spot: 'hcMercy', barks: ['Callis for the rope!', 'Cold Harbour for the stone!', 'Saltpenny for the salt!', 'Conch Key for home!'] } }),
   aboard({ id: 'gm_ines', name: 'Ines Coll', title: 'Naturalist, the Assembly of Callis', spot: 'ines', face: live('ines', 0, 3), look: { ...BACK, skin: '#e0b898', hair: '#1e1a16', hairStyle: 4, tunic: '#e8e0cc', trim: '#2a4a6a', trousers: '#2a2a30', boots: '#1e1a16', hat: 'wide', hatColor: '#d8c8a0', lashes: true, age: 0.35 }, barks: ['Don\'t touch the callipers.', 'Thirteen and a half. Again.'] }),
   rower('gm_wat', 'Wat Penny', 'callis', { ...BACK, hair: '#8a6a4a', hairStyle: 1, facial: 2, tunic: '#4a5a6a', trim: '#c8b070', trousers: '#2a2a2e', hat: 'cap', hatColor: '#3a3a3a', build: 1.1, age: 0.5 }, ['Gammer\'s boat.', 'Out to the Back?']),
   rower('gm_ruth', 'Ruth Hender', 'cold', { ...BACK, hair: '#4a3a2a', hairStyle: 4, tunic: '#3a3a3a', trim: '#7a8a8a', trousers: '#2a2a2a', hat: 'kerchief', hatColor: '#6a2a2a', lashes: true, build: 1.05, age: 0.6 }, ['Gammer\'s boat.', 'Cold out here. Colder on the water.']),

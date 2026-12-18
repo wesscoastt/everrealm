@@ -75,6 +75,8 @@ export interface GameApi {
   storyTheme(theme: 'lament' | 'wonder' | 'ruins', seconds?: number): void;
   /** Are you within r blocks of (x, z)? (A companion's story is told where it happened.) */
   compNear(x: number, z: number, r: number): boolean;
+  /** How many other players are within r of (x, z) (the company at a gathering: data/content/gammerHome.ts). */
+  playersNear(x: number, z: number, r: number): number;
   compHour(): number;
   compOutfit(id: string, outfit: string): void;
   /** Selling the house you bought (data/content/homeSale.ts): its name, what it fetches sold back, its price, the furniture out, and whether the realm is there. */
