@@ -6,13 +6,6 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
-    v: 22, date: '18 December', title: 'Somebody owns the water',
-    items: [
-      ['Peg’s Water.', 'Somebody down at Peg’s Water, on the Hagworm road south of Hollindale, has strong views about fishing. If you go, take a rod. There’s more to it than shouting, and it doesn’t end at Peg’s Water.'],
-      ['Stories you find.', 'Some stories aren’t offered. You find them by going places and talking to whoever is there. They put no marks over anyone’s head and no pins on the map. Once you’ve started one, your journal keeps your own notes on it.'],
-    ],
-  },
-  {
     v: 21, date: '18 December', title: 'Ostra’s people',
     items: [
       ['Ostra has its people, and a road.', 'The Shelvers’ road now turns north off the road from Ambry to Ambry Mouth, crosses the Shelves and comes up a flight of white steps to the Shepherds’ Gate, behind the temple on Ostra’s top step. Go round the temple and down the Lamp Stair to the rest of the city. Ketta sells grilled octopus, thyme flatbread and fig cake by the water clock in the Agora.'],
