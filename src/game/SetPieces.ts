@@ -177,7 +177,8 @@ export class SetPieces {
       case 'sign': {
         // A painted board on a post (Old Man Hargrove's): weathered planks, his words in red, a crossed-out fish
         const inner = paintedSign(p.words ?? [], { fish: p.fish, small: p.small, tint: p.tint });
-        if (p.fallen) { inner.rotation.x = -Math.PI / 2 + 0.12; inner.position.y = 0.08; }
+        // (knocked over and lying back on the reeds, tilted up enough to read over them)
+        if (p.fallen) { inner.rotation.x = -1.05; inner.rotation.z = 0.18; inner.position.y = 0.1; }
         const g = new THREE.Group(); g.add(inner);
         return { o: g };
       }

@@ -45,11 +45,11 @@ const choiceE1 = (g: GameApi) => g.flag('omh:e1') as 'intervene' | 'defend' | 'a
 // ---------------------------------------------------------------- Places (dry ground, checked by npm run sites)
 
 /** Peg's Water, south of Hollindale down the Hagworm road: the north shore, where he first is. */
-const STAN0: [number, number] = [430.5, 876.5];
-const E1: [number, number] = [433.5, 875.0];
+const STAN0: [number, number] = [438.5, 877.5];
+const E1: [number, number] = [442.0, 878.0];
 /** His hut, on the rise above the north shore, looking down at the lake. */
-const HUT: [number, number] = [444.5, 865.5];
-const HOME: [number, number] = [444.5, 868.0];
+const HUT: [number, number] = [440.5, 852.5];
+const HOME: [number, number] = [440.5, 855.0];
 /** The three boundary signs, knocked down. */
 const SIGN1: [number, number] = [446.6, 960.2]; // south-east, in the reeds
 const SIGN2: [number, number] = [382.9, 939.5]; // west, by the alders
