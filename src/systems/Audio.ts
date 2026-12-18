@@ -209,13 +209,16 @@ export class AudioSystem {
   private recLoops = new Map<AmbLayer, { gain: GainNode; src: AudioBufferSourceNode }>();
   private recVoice: AudioBufferSourceNode | null = null;
   private lastBark = '';
+  /** A designed take's lines, found at its pauses: [start, length] in seconds, by file. */
+  private phrases = new Map<string, [number, number][]>();
 
   private loadRecordings(): void {
     fetch(`${import.meta.env.BASE_URL}audio/el/index.json`).then((r) => (r.ok ? r.json() : null)).then((idx: SoundIndex | null) => {
       if (!idx) return;
       this.recIndex = idx;
-      // Effects and greetings are small: fetch them now, so the first swing or hello is already recorded. Loops load when first wanted.
-      for (const files of [...Object.values(idx.sfx), ...Object.values(idx.voice)]) for (const f of files) this.recBuf(f);
+      // Effects are small: fetch them now, so the first swing is already recorded. A person's voice loads as you come
+      // near them (warmVoice), and loops when first wanted.
+      for (const files of Object.values(idx.sfx)) for (const f of files) this.recBuf(f);
     }).catch(() => { /* no recordings: the live sounds play */ });
   }
 
@@ -287,22 +290,70 @@ export class AudioSystem {
   /** How much of a live ambience layer to keep: less where its recording is playing. */
   private live(layer: AmbLayer): number { return this.recLoops.has(layer) ? 0.4 : 1; }
 
+  /** Someone is near enough to talk to: fetch their voice now, so it's ready when you do. */
+  warmVoice(name: string, id?: string): void {
+    for (const f of this.voiceFiles(name, id)) this.recBuf(f);
+  }
+  /** A person's recordings: by their own id first (two people can share a name), then by name. */
+  private voiceFiles(name: string, id?: string): string[] {
+    return (id ? this.recIndex?.byId?.[id] : undefined) ?? this.recIndex?.voice[name] ?? [];
+  }
+
   /** A character's recorded greeting (data/soundBank.ts VOICE_CAST), never the same one twice running; false if they have none ready. */
-  bark(name: string): boolean {
-    const files = this.recIndex?.voice[name];
+  bark(name: string, id?: string): boolean {
+    const files = this.voiceFiles(name, id);
     if (!this.ctx || !files?.length) return false;
-    const pick = files.length > 1 ? files.filter((f) => f !== this.lastBark) : files;
-    const file = pick[Math.floor(Math.random() * pick.length)];
-    const buf = this.recBuf(file);
-    if (!buf) return false;
+    // every line they have: a file each, or the lines of one designed take
+    const lines: { file: string; at: number; len: number; id: string }[] = [];
+    for (const file of files) {
+      const buf = this.recBuf(file);
+      if (!buf) continue;
+      const n = this.recIndex?.split?.[file] ?? 1;
+      if (n <= 1) { lines.push({ file, at: 0, len: buf.duration, id: file }); continue; }
+      const cuts = this.phrases.get(file) ?? this.cutPhrases(file, buf, n);
+      cuts.forEach(([at, len], i) => lines.push({ file, at, len, id: file + '#' + i }));
+    }
+    if (!lines.length) { this.warmVoice(name, id); return false; }
+    const pick = lines.length > 1 ? lines.filter((l) => l.id !== this.lastBark) : lines;
+    const line = pick[Math.floor(Math.random() * pick.length)];
     try { this.recVoice?.stop(); } catch { /* already done */ }
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
-    src.buffer = buf; g.gain.value = 0.9;
+    src.buffer = this.recBuf(line.file);
+    g.gain.value = 0.9;
     src.connect(g).connect(this.sfx);
-    src.start();
+    src.start(0, line.at, line.len);
     this.recVoice = src;
-    this.lastBark = file;
+    this.lastBark = line.id;
     return true;
+  }
+
+  /**
+   * A designed take holds several lines with a long pause between each: find the n-1 longest quiet stretches and cut
+   * there, each line trimmed of the quiet around it.
+   */
+  private cutPhrases(file: string, buf: AudioBuffer, n: number): [number, number][] {
+    const data = buf.getChannelData(0), rate = buf.sampleRate, win = Math.round(rate * 0.02);
+    const frames = Math.floor(data.length / win);
+    const loud: boolean[] = [];
+    let peak = 0;
+    const rms: number[] = [];
+    for (let i = 0; i < frames; i++) { let e = 0; for (let j = i * win; j < (i + 1) * win; j++) e += data[j] * data[j]; const r = Math.sqrt(e / win); rms.push(r); peak = Math.max(peak, r); }
+    for (const r of rms) loud.push(r > peak * 0.06);
+    const first = loud.indexOf(true), last = loud.lastIndexOf(true);
+    if (first < 0) { const all: [number, number][] = [[0, buf.duration]]; this.phrases.set(file, all); return all; }
+    // the quiet stretches between the first sound and the last
+    const gaps: [number, number][] = [];
+    for (let i = first; i <= last; i++) if (!loud[i]) { let j = i; while (j <= last && !loud[j]) j++; gaps.push([i, j - i]); i = j; }
+    const seams = gaps.sort((x, y) => y[1] - x[1]).slice(0, n - 1).filter((g) => g[1] * 0.02 > 0.35).sort((x, y) => x[0] - y[0]);
+    const out: [number, number][] = [];
+    let start = first;
+    for (const [at, len] of [...seams, [last + 1, 0] as [number, number]]) {
+      const a = Math.max(0, start - 3) * 0.02, z = Math.min(frames, at + 4) * 0.02;
+      if (z - a > 0.3) out.push([a, z - a]);
+      start = at + len;
+    }
+    this.phrases.set(file, out);
+    return out;
   }
 
   unlock(): void {

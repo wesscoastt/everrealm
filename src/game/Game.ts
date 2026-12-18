@@ -1089,7 +1089,7 @@ export class Game implements GameApi {
       padMode: (on, id) => this.hud?.padUsed(on, id),
       canInteract: () => !!this.candidate,
       toggleView: () => { if (this.mode === 'play' && !this.dialogue) this.rig.toggleView(); },
-      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 held for first person. In a window, the left stick moves a pointer and A clicks.'),
+      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target). In a window, the left stick moves a pointer and A clicks.'),
     });
     // The last character played, so the menus start on them and their settings apply
     const chars = listCharacters();
@@ -7035,7 +7035,7 @@ export class Game implements GameApi {
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
     // (a main character greets you in their own voice, data/soundBank.ts; not over a story scene)
-    else this.audio.bark(npc.def.name);
+    else this.audio.bark(npc.def.name, npc.def.id);
     this.player.faceTowards(npc.pos.x, npc.pos.z);
     const first = tree.start(this);
     this.dialogue.first = first;
@@ -7529,6 +7529,7 @@ export class Game implements GameApi {
     for (const n of this.npcs) {
       const d = n.pos.distanceTo(p);
       if (d < 3.6 && n.model.root.visible) consider({ kind: 'npc', label: `Talk to ${n.def.name}`, pos: n.pos, npc: n }, d);
+      if (d < 10) this.audio.warmVoice(n.def.name, n.def.id); // (their voice fetched as you come up, ready when you talk)
     }
     const near = this.world.nodesNear(p.x, p.z);
     for (const o of near.flatMap((b) => b.ores)) {
@@ -10316,7 +10317,8 @@ export class Game implements GameApi {
 
   private frame(dt: number): void {
     this.elapsed += dt;
-    if (this.mode === 'play') this.pad?.poll(dt);
+    // (off the field, on the title and character screens, the pad works the menus)
+    this.pad?.poll(dt, this.mode !== 'play');
     this.watchGraphics(dt);
     const w = this.canvasResize();
     void w;
@@ -11201,7 +11203,7 @@ export class Game implements GameApi {
     // at a tavern table, with the cards in hand (dice and all: the keeper's games are played sat over a hand)
     else if (this.tavernT?.open && !this.horse && P.speed < 0.6) { M.setState('cards'); if (this.tavernT.handsFull) held = 'cards'; }
     else if (this.sneaking && !this.horse && !P.swimming && !this.attack) M.setState('crouch');
-    else if (this.doAnim && !this.horse) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' ? 'pickaxe' : 'none'; }
+    else if (this.doAnim && !this.horse) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' || this.doAnim.st === 'mine' ? 'pickaxe' : 'none'; }
     else if (this.music.out && !this.horse) { M.setState('perform'); held = this.music.out.item; }
     else if (this.emote && !this.horse) M.setState(this.emote.id);
     else if (this.action) {

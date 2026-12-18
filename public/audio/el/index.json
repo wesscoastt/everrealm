@@ -253,6 +253,746 @@
   "Wynn Carrow": [
    "audio/el/voice/wynn.mp3",
    "audio/el/voice/wynn-2.mp3"
+  ],
+  "Ancrum Treneer": [
+   "audio/el/voice/ver_treneer.mp3"
+  ],
+  "Hedda Lyle": [
+   "audio/el/voice/co_hedda.mp3"
+  ],
+  "Selina Pendarves": [
+   "audio/el/voice/ver_pendarves.mp3"
+  ],
+  "Nance Tolley": [
+   "audio/el/voice/wren.mp3"
+  ],
+  "Noll Bracken": [
+   "audio/el/voice/noll_bracken.mp3"
+  ],
+  "Tressa Hale": [
+   "audio/el/voice/tressa_hale.mp3"
+  ],
+  "Avis Spurr": [
+   "audio/el/voice/co_avis.mp3"
+  ],
+  "Constance Ferrars": [
+   "audio/el/voice/co_constance.mp3"
+  ],
+  "Gilbert Ashe": [
+   "audio/el/voice/co_gilbert.mp3"
+  ],
+  "Osmund Dray": [
+   "audio/el/voice/co_osmund.mp3"
+  ],
+  "Elis Prowse": [
+   "audio/el/voice/prowse.mp3"
+  ],
+  "Rhosyn Tarrant": [
+   "audio/el/voice/rhosyn_callis.mp3"
+  ],
+  "Delyth Morgan": [
+   "audio/el/voice/delyth_rim.mp3"
+  ],
+  "Captain Jenifer Morvah": [
+   "audio/el/voice/aw_morvah.mp3"
+  ],
+  "Lieutenant Hal Ennor": [
+   "audio/el/voice/aw_ennor.mp3"
+  ],
+  "Sergeant Annie Tonkin": [
+   "audio/el/voice/aw_quarter.mp3"
+  ],
+  "Dorcas Wimble": [
+   "audio/el/voice/cp_dorcas.mp3"
+  ],
+  "Aud Merrow": [
+   "audio/el/voice/aud.mp3"
+  ],
+  "Bel Tannet": [
+   "audio/el/voice/bel.mp3"
+  ],
+  "Caleb Hollis": [
+   "audio/el/voice/wat.mp3"
+  ],
+  "Garth Mallow": [
+   "audio/el/voice/garth.mp3"
+  ],
+  "Linnet Gisborne": [
+   "audio/el/voice/linnet.mp3"
+  ],
+  "Pru Askew": [
+   "audio/el/voice/pru.mp3"
+  ],
+  "Tallis Dorn": [
+   "audio/el/voice/dorn.mp3"
+  ],
+  "Brenna Carse": [
+   "audio/el/voice/nan_carse.mp3"
+  ],
+  "Ursel Hale": [
+   "audio/el/voice/ursel_post.mp3"
+  ],
+  "Arthur Pascall": [
+   "audio/el/voice/pascall.mp3"
+  ],
+  "Nan Gilly": [
+   "audio/el/voice/bf_nan.mp3"
+  ],
+  "Benet Sala": [
+   "audio/el/voice/benet_sala.mp3"
+  ],
+  "Clara Oms": [
+   "audio/el/voice/clara_oms.mp3"
+  ],
+  "Jaume Roig": [
+   "audio/el/voice/jaume_roig.mp3"
+  ],
+  "Pau Ferrer": [
+   "audio/el/voice/pau_ferrer.mp3"
+  ],
+  "Pere Coll": [
+   "audio/el/voice/pere_coll.mp3"
+  ],
+  "Aleix Ferran": [
+   "audio/el/voice/cl_aleix.mp3"
+  ],
+  "Neus Roig": [
+   "audio/el/voice/cl_neus.mp3"
+  ],
+  "Ellen Dacre": [
+   "audio/el/voice/gw_ellen.mp3"
+  ],
+  "Fiore Lunn": [
+   "audio/el/voice/ba_fiore.mp3"
+  ],
+  "Wendela Garance": [
+   "audio/el/voice/dy_wendela.mp3"
+  ],
+  "Marjolein Dekker": [
+   "audio/el/voice/fb_marjolein.mp3"
+  ],
+  "Widow Pargeter": [
+   "audio/el/voice/ag_parg.mp3"
+  ],
+  "Master Joos Ruys": [
+   "audio/el/voice/pn_ruys.mp3"
+  ],
+  "Mirte Hol": [
+   "audio/el/voice/sh_mirte.mp3"
+  ],
+  "Saskia Mol": [
+   "audio/el/voice/tp_saskia.mp3"
+  ],
+  "A bearded stranger": [
+   "audio/el/voice/dl_daejon_mew.mp3"
+  ],
+  "Daejon Love": [
+   "audio/el/voice/dl_daejon_mew.mp3"
+  ],
+  "Kezia Love": [
+   "audio/el/voice/dl_kezia.mp3"
+  ],
+  "Wat Elder": [
+   "audio/el/voice/dm_wat.mp3"
+  ],
+  "Disa Brandt": [
+   "audio/el/voice/dm_disa.mp3"
+  ],
+  "Jenna Polgrain": [
+   "audio/el/voice/downs_stable.mp3"
+  ],
+  "Montse Grau": [
+   "audio/el/voice/cb_montse.mp3"
+  ],
+  "Wilf Harker": [
+   "audio/el/voice/hk_wilf.mp3"
+  ],
+  "Becky White": [
+   "audio/el/voice/fd_becky_ghost.mp3"
+  ],
+  "??????": [
+   "audio/el/voice/fd_becky_ghost.mp3"
+  ],
+  "Agnes Scutt": [
+   "audio/el/voice/gm_agnes.mp3"
+  ],
+  "Hep Bligh": [
+   "audio/el/voice/gm_hep.mp3"
+  ],
+  "Mercy Holloway": [
+   "audio/el/voice/gm_mercy.mp3"
+  ],
+  "Kitty Lander": [
+   "audio/el/voice/cg_kitty.mp3"
+  ],
+  "Noah Quiller": [
+   "audio/el/voice/cg_noah.mp3"
+  ],
+  "Agnes Truscott": [
+   "audio/el/voice/gor_agnes.mp3"
+  ],
+  "Tressa Jago": [
+   "audio/el/voice/gor_tressa.mp3"
+  ],
+  "Agnes Pole": [
+   "audio/el/voice/agnes.mp3"
+  ],
+  "Bess Tull": [
+   "audio/el/voice/bess.mp3"
+  ],
+  "Cass Pudney": [
+   "audio/el/voice/cass.mp3"
+  ],
+  "Dunstan Hay": [
+   "audio/el/voice/dunstan.mp3"
+  ],
+  "Elspeth Cole": [
+   "audio/el/voice/elspeth.mp3"
+  ],
+  "Ivy Marsh": [
+   "audio/el/voice/ivy.mp3"
+  ],
+  "Ruth Ashcroft": [
+   "audio/el/voice/ruth.mp3"
+  ],
+  "Nell Brack": [
+   "audio/el/voice/gw_nell.mp3"
+  ],
+  "Edda Rusk": [
+   "audio/el/voice/edda_rusk.mp3"
+  ],
+  "Wat Aske": [
+   "audio/el/voice/wat_aske.mp3"
+  ],
+  "Meg Wyke": [
+   "audio/el/voice/gw_meg.mp3"
+  ],
+  "Jethro Bevin": [
+   "audio/el/voice/hw_jethro.mp3"
+  ],
+  "Ada Penrose": [
+   "audio/el/voice/cr_ada.mp3"
+  ],
+  "Thomas Prisk": [
+   "audio/el/voice/vh_thomas.mp3"
+  ],
+  "Lew Garth": [
+   "audio/el/voice/lew_garth.mp3"
+  ],
+  "Hannah Rush": [
+   "audio/el/voice/hs_hannah.mp3"
+  ],
+  "Constance Mabey": [
+   "audio/el/voice/hs_mabey.mp3"
+  ],
+  "Tamar Sweet": [
+   "audio/el/voice/tamar.mp3"
+  ],
+  "Bryony Kitto": [
+   "audio/el/voice/bryony.mp3"
+  ],
+  "Lettice Hale": [
+   "audio/el/voice/hale_gull.mp3"
+  ],
+  "Enid Rosevear": [
+   "audio/el/voice/ink_enid.mp3"
+  ],
+  "Nance Bray": [
+   "audio/el/voice/ink_nance.mp3"
+  ],
+  "Agnes Trethewey": [
+   "audio/el/voice/ink_agnes.mp3"
+  ],
+  "Nell Kitto": [
+   "audio/el/voice/nell_kitto.mp3"
+  ],
+  "Jory Tallack": [
+   "audio/el/voice/jory_tallack.mp3"
+  ],
+  "Loveday Hocking": [
+   "audio/el/voice/loveday_hocking.mp3"
+  ],
+  "Tamsyn Rowe": [
+   "audio/el/voice/kl_tamsyn.mp3"
+  ],
+  "Matthew Nankivell": [
+   "audio/el/voice/k_matthew.mp3"
+  ],
+  "Thirza Rosewarne": [
+   "audio/el/voice/k_thirza.mp3"
+  ],
+  "King Shep": [
+   "audio/el/voice/king_shep.mp3"
+  ],
+  "Ebba Platt": [
+   "audio/el/voice/ebba_thorne.mp3"
+  ],
+  "Hester Vosper": [
+   "audio/el/voice/hester_vosper.mp3"
+  ],
+  "Nan Sedge": [
+   "audio/el/voice/gl_nan.mp3"
+  ],
+  "Dora Pell": [
+   "audio/el/voice/gf_dora.mp3"
+  ],
+  "Aud Garth": [
+   "audio/el/voice/hd_aud.mp3"
+  ],
+  "Roser Soler": [
+   "audio/el/voice/lw_roser.mp3"
+  ],
+  "Walter Gilby": [
+   "audio/el/voice/mg_gilby.mp3"
+  ],
+  "Nan Dacre": [
+   "audio/el/voice/gw_nan.mp3"
+  ],
+  "Ada Moss": [
+   "audio/el/voice/ada_moss.mp3"
+  ],
+  "Cass Moran": [
+   "audio/el/voice/cass_moran.mp3"
+  ],
+  "Ennis Wade": [
+   "audio/el/voice/ennis_wade.mp3"
+  ],
+  "Ivo Larch": [
+   "audio/el/voice/ivo_larch.mp3"
+  ],
+  "Lorne Rush": [
+   "audio/el/voice/tam_rush.mp3"
+  ],
+  "Mags Briar": [
+   "audio/el/voice/mags_briar.mp3"
+  ],
+  "Pol Vidal": [
+   "audio/el/voice/pol_vidal.mp3"
+  ],
+  "Sal Mudge": [
+   "audio/el/voice/sal_mudge.mp3"
+  ],
+  "Agnes Holroyd": [
+   "audio/el/voice/mus_holroyd.mp3"
+  ],
+  "Hal Treloar": [
+   "audio/el/voice/hal_treloar.mp3"
+  ],
+  "Mercy Thwaite": [
+   "audio/el/voice/ng_mercy.mp3"
+  ],
+  "Ambrose Tilney": [
+   "audio/el/voice/tilney.mp3"
+  ],
+  "Caddy Nankervis": [
+   "audio/el/voice/nankervis.mp3"
+  ],
+  "Ewan Skene": [
+   "audio/el/voice/skene.mp3"
+  ],
+  "Peg Haddow": [
+   "audio/el/voice/haddow.mp3"
+  ],
+  "Tib Corran": [
+   "audio/el/voice/corran.mp3"
+  ],
+  "Ruby Garret": [
+   "audio/el/voice/ow_ruby.mp3"
+  ],
+  "Hal Sennen": [
+   "audio/el/voice/sennen_gull.mp3"
+  ],
+  "Wilmot Rescorla": [
+   "audio/el/voice/bell_second.mp3"
+  ],
+  "Jory Maddox": [
+   "audio/el/voice/jory.mp3"
+  ],
+  "Amos Hartley": [
+   "audio/el/voice/rd_amos.mp3"
+  ],
+  "Saul Fairclough": [
+   "audio/el/voice/rd_saul.mp3"
+  ],
+  "Eli Gaskin": [
+   "audio/el/voice/rd_eli.mp3"
+  ],
+  "Nan Ruddock": [
+   "audio/el/voice/rd_nan.mp3"
+  ],
+  "Dinah Sell": [
+   "audio/el/voice/rd_dinah.mp3"
+  ],
+  "Lizzie Dunn": [
+   "audio/el/voice/rd_lizzie.mp3"
+  ],
+  "Joan Reddy": [
+   "audio/el/voice/rw_joan.mp3"
+  ],
+  "Hessie Fenn": [
+   "audio/el/voice/rw_hessie.mp3"
+  ],
+  "Quim Ribas": [
+   "audio/el/voice/cb_quim.mp3"
+  ],
+  "Annie Coe": [
+   "audio/el/voice/annie_coe.mp3"
+  ],
+  "Dinah Lowry": [
+   "audio/el/voice/dinah_lowry.mp3"
+  ],
+  "Gil Fenner": [
+   "audio/el/voice/gil_fenner.mp3"
+  ],
+  "Jago Sweeney": [
+   "audio/el/voice/jago_sweeney.mp3"
+  ],
+  "Mara Coyle": [
+   "audio/el/voice/mara_coyle.mp3"
+  ],
+  "Ned Vey": [
+   "audio/el/voice/ned_vey.mp3"
+  ],
+  "Bess Merrin": [
+   "audio/el/voice/sp_bess.mp3"
+  ],
+  "Cobb Lark": [
+   "audio/el/voice/sp_cobb.mp3"
+  ],
+  "Morfudd Ellis": [
+   "audio/el/voice/sc_ellis.mp3"
+  ],
+  "Annis Kettlewell": [
+   "audio/el/voice/annis.mp3"
+  ],
+  "Elsie Fenwick": [
+   "audio/el/voice/elsie_fenwick.mp3"
+  ],
+  "Robin Grice": [
+   "audio/el/voice/robin_grice.mp3"
+  ],
+  "Ursula Toms": [
+   "audio/el/voice/vh_ursula.mp3"
+  ],
+  "Sampson Keast": [
+   "audio/el/voice/vh_sampson.mp3"
+  ],
+  "King Edmund Arundell": [
+   "audio/el/voice/ver_king.mp3"
+  ],
+  "Captain Jago Penhallow": [
+   "audio/el/voice/ver_capt_penhallow.mp3"
+  ],
+  "Grace Vyvyan": [
+   "audio/el/voice/vh_grace.mp3"
+  ],
+  "Hugh Carne": [
+   "audio/el/voice/vh_hugh.mp3"
+  ],
+  "Kerra Nance": [
+   "audio/el/voice/vh_kerra.mp3"
+  ],
+  "Tegen Hocking": [
+   "audio/el/voice/ver_fish_tegen.mp3"
+  ],
+  "Elin Vaughan": [
+   "audio/el/voice/sf_elin.mp3"
+  ],
+  "Emlyn Hopkin": [
+   "audio/el/voice/sf_emlyn.mp3"
+  ],
+  "Edwin Marner": [
+   "audio/el/voice/sf_edwin.mp3"
+  ],
+  "Hepzie Barron": [
+   "audio/el/voice/sf_hepzie.mp3"
+  ],
+  "Robin Pask": [
+   "audio/el/voice/sf_robin.mp3"
+  ],
+  "Gethin Vane": [
+   "audio/el/voice/gethin.mp3"
+  ],
+  "Cai Morgan": [
+   "audio/el/voice/cai.mp3"
+  ],
+  "Lark Wade": [
+   "audio/el/voice/gf_lark.mp3"
+  ],
+  "Ivo Wade": [
+   "audio/el/voice/gf_ivo.mp3"
+  ],
+  "Marta Puig": [
+   "audio/el/voice/lf_marta.mp3"
+  ],
+  "Josep Font": [
+   "audio/el/voice/josep_font.mp3"
+  ],
+  "Rosa Vidal": [
+   "audio/el/voice/rosa_vidal.mp3"
+  ],
+  "Morwen Tregear": [
+   "audio/el/voice/morwen.mp3"
+  ],
+  "Kerensa Garth": [
+   "audio/el/voice/kerensa.mp3"
+  ],
+  "Joss Trewin": [
+   "audio/el/voice/josstre.mp3"
+  ],
+  "Win Polwhele": [
+   "audio/el/voice/marypol.mp3"
+  ],
+  "Obed Gedge": [
+   "audio/el/voice/rafe.mp3"
+  ],
+  "Tilly Brewer": [
+   "audio/el/voice/tilly.mp3"
+  ],
+  "Andreu Sabater": [
+   "audio/el/voice/joan_sabater.mp3"
+  ],
+  "Kester Bligh": [
+   "audio/el/voice/kester_bligh.mp3"
+  ],
+  "Oswin Hext": [
+   "audio/el/voice/ush_hext.mp3"
+  ],
+  "Tabitha Gant": [
+   "audio/el/voice/tabitha.mp3"
+  ],
+  "Osric Penhallow": [
+   "audio/el/voice/osric.mp3"
+  ],
+  "Hulda Strake": [
+   "audio/el/voice/strake.mp3"
+  ],
+  "Perrin Gale": [
+   "audio/el/voice/perrin.mp3"
+  ],
+  "Tamsin Pargeter": [
+   "audio/el/voice/tamsin.mp3"
+  ],
+  "Hob Tannet": [
+   "audio/el/voice/hob.mp3"
+  ],
+  "Maud Ashby": [
+   "audio/el/voice/maud.mp3"
+  ],
+  "Kit Ashcroft": [
+   "audio/el/voice/kit.mp3"
+  ],
+  "Sefton Garrow": [
+   "audio/el/voice/sefton.mp3"
+  ],
+  "Ide Marrow": [
+   "audio/el/voice/ide.mp3"
+  ],
+  "Hesketh Dunmore": [
+   "audio/el/voice/hesk.mp3"
+  ],
+  "Corrie Dunmore": [
+   "audio/el/voice/corrie.mp3"
+  ],
+  "Hester Coggin": [
+   "audio/el/voice/hester.mp3"
+  ],
+  "Aud Ravn": [
+   "audio/el/voice/vs_aud.mp3"
+  ],
+  "Lasse Brekke": [
+   "audio/el/voice/vs_lasse.mp3"
+  ],
+  "Sigrun Tolle": [
+   "audio/el/voice/vs_sigrun.mp3"
+  ],
+  "Ebba Brack": [
+   "audio/el/voice/hd_ebba.mp3"
   ]
+ },
+ "split": {
+  "audio/el/voice/ver_treneer.mp3": 2,
+  "audio/el/voice/co_hedda.mp3": 2,
+  "audio/el/voice/ver_pendarves.mp3": 2,
+  "audio/el/voice/wren.mp3": 2,
+  "audio/el/voice/noll_bracken.mp3": 2,
+  "audio/el/voice/tressa_hale.mp3": 2,
+  "audio/el/voice/co_avis.mp3": 2,
+  "audio/el/voice/co_constance.mp3": 2,
+  "audio/el/voice/co_gilbert.mp3": 2,
+  "audio/el/voice/co_osmund.mp3": 2,
+  "audio/el/voice/prowse.mp3": 2,
+  "audio/el/voice/rhosyn_callis.mp3": 2,
+  "audio/el/voice/delyth_rim.mp3": 2,
+  "audio/el/voice/aw_morvah.mp3": 2,
+  "audio/el/voice/aw_ennor.mp3": 2,
+  "audio/el/voice/aw_quarter.mp3": 3,
+  "audio/el/voice/cp_dorcas.mp3": 2,
+  "audio/el/voice/aud.mp3": 2,
+  "audio/el/voice/bel.mp3": 2,
+  "audio/el/voice/wat.mp3": 2,
+  "audio/el/voice/garth.mp3": 3,
+  "audio/el/voice/linnet.mp3": 2,
+  "audio/el/voice/pru.mp3": 2,
+  "audio/el/voice/dorn.mp3": 2,
+  "audio/el/voice/nan_carse.mp3": 2,
+  "audio/el/voice/ursel_post.mp3": 2,
+  "audio/el/voice/pascall.mp3": 2,
+  "audio/el/voice/bf_nan.mp3": 2,
+  "audio/el/voice/benet_sala.mp3": 2,
+  "audio/el/voice/clara_oms.mp3": 2,
+  "audio/el/voice/jaume_roig.mp3": 2,
+  "audio/el/voice/pau_ferrer.mp3": 2,
+  "audio/el/voice/pere_coll.mp3": 2,
+  "audio/el/voice/cl_aleix.mp3": 2,
+  "audio/el/voice/cl_neus.mp3": 2,
+  "audio/el/voice/gw_ellen.mp3": 2,
+  "audio/el/voice/ba_fiore.mp3": 2,
+  "audio/el/voice/dy_wendela.mp3": 2,
+  "audio/el/voice/fb_marjolein.mp3": 2,
+  "audio/el/voice/ag_parg.mp3": 2,
+  "audio/el/voice/pn_ruys.mp3": 2,
+  "audio/el/voice/sh_mirte.mp3": 2,
+  "audio/el/voice/tp_saskia.mp3": 2,
+  "audio/el/voice/dl_daejon_mew.mp3": 2,
+  "audio/el/voice/dl_kezia.mp3": 2,
+  "audio/el/voice/dm_wat.mp3": 2,
+  "audio/el/voice/dm_disa.mp3": 2,
+  "audio/el/voice/downs_stable.mp3": 2,
+  "audio/el/voice/cb_montse.mp3": 2,
+  "audio/el/voice/hk_wilf.mp3": 2,
+  "audio/el/voice/fd_becky_ghost.mp3": 3,
+  "audio/el/voice/gm_agnes.mp3": 2,
+  "audio/el/voice/gm_hep.mp3": 3,
+  "audio/el/voice/gm_mercy.mp3": 2,
+  "audio/el/voice/cg_kitty.mp3": 2,
+  "audio/el/voice/cg_noah.mp3": 2,
+  "audio/el/voice/gor_agnes.mp3": 2,
+  "audio/el/voice/gor_tressa.mp3": 2,
+  "audio/el/voice/agnes.mp3": 2,
+  "audio/el/voice/bess.mp3": 2,
+  "audio/el/voice/cass.mp3": 3,
+  "audio/el/voice/dunstan.mp3": 2,
+  "audio/el/voice/elspeth.mp3": 2,
+  "audio/el/voice/ivy.mp3": 2,
+  "audio/el/voice/ruth.mp3": 2,
+  "audio/el/voice/gw_nell.mp3": 3,
+  "audio/el/voice/edda_rusk.mp3": 2,
+  "audio/el/voice/wat_aske.mp3": 3,
+  "audio/el/voice/gw_meg.mp3": 3,
+  "audio/el/voice/hw_jethro.mp3": 2,
+  "audio/el/voice/cr_ada.mp3": 2,
+  "audio/el/voice/vh_thomas.mp3": 3,
+  "audio/el/voice/lew_garth.mp3": 2,
+  "audio/el/voice/hs_hannah.mp3": 3,
+  "audio/el/voice/hs_mabey.mp3": 2,
+  "audio/el/voice/tamar.mp3": 2,
+  "audio/el/voice/bryony.mp3": 2,
+  "audio/el/voice/hale_gull.mp3": 2,
+  "audio/el/voice/ink_enid.mp3": 2,
+  "audio/el/voice/ink_nance.mp3": 2,
+  "audio/el/voice/ink_agnes.mp3": 2,
+  "audio/el/voice/nell_kitto.mp3": 3,
+  "audio/el/voice/jory_tallack.mp3": 2,
+  "audio/el/voice/loveday_hocking.mp3": 2,
+  "audio/el/voice/kl_tamsyn.mp3": 2,
+  "audio/el/voice/k_matthew.mp3": 2,
+  "audio/el/voice/k_thirza.mp3": 2,
+  "audio/el/voice/king_shep.mp3": 2,
+  "audio/el/voice/ebba_thorne.mp3": 3,
+  "audio/el/voice/hester_vosper.mp3": 3,
+  "audio/el/voice/gl_nan.mp3": 2,
+  "audio/el/voice/gf_dora.mp3": 2,
+  "audio/el/voice/hd_aud.mp3": 2,
+  "audio/el/voice/lw_roser.mp3": 2,
+  "audio/el/voice/mg_gilby.mp3": 2,
+  "audio/el/voice/gw_nan.mp3": 2,
+  "audio/el/voice/ada_moss.mp3": 2,
+  "audio/el/voice/cass_moran.mp3": 3,
+  "audio/el/voice/ennis_wade.mp3": 3,
+  "audio/el/voice/ivo_larch.mp3": 3,
+  "audio/el/voice/tam_rush.mp3": 3,
+  "audio/el/voice/mags_briar.mp3": 2,
+  "audio/el/voice/pol_vidal.mp3": 2,
+  "audio/el/voice/sal_mudge.mp3": 3,
+  "audio/el/voice/mus_holroyd.mp3": 2,
+  "audio/el/voice/hal_treloar.mp3": 2,
+  "audio/el/voice/ng_mercy.mp3": 2,
+  "audio/el/voice/tilney.mp3": 2,
+  "audio/el/voice/nankervis.mp3": 3,
+  "audio/el/voice/skene.mp3": 2,
+  "audio/el/voice/haddow.mp3": 2,
+  "audio/el/voice/corran.mp3": 2,
+  "audio/el/voice/ow_ruby.mp3": 2,
+  "audio/el/voice/sennen_gull.mp3": 3,
+  "audio/el/voice/bell_second.mp3": 2,
+  "audio/el/voice/jory.mp3": 3,
+  "audio/el/voice/rd_amos.mp3": 2,
+  "audio/el/voice/rd_saul.mp3": 2,
+  "audio/el/voice/rd_eli.mp3": 2,
+  "audio/el/voice/rd_nan.mp3": 2,
+  "audio/el/voice/rd_dinah.mp3": 2,
+  "audio/el/voice/rd_lizzie.mp3": 2,
+  "audio/el/voice/rw_joan.mp3": 2,
+  "audio/el/voice/rw_hessie.mp3": 3,
+  "audio/el/voice/cb_quim.mp3": 2,
+  "audio/el/voice/annie_coe.mp3": 2,
+  "audio/el/voice/dinah_lowry.mp3": 2,
+  "audio/el/voice/gil_fenner.mp3": 2,
+  "audio/el/voice/jago_sweeney.mp3": 3,
+  "audio/el/voice/mara_coyle.mp3": 3,
+  "audio/el/voice/ned_vey.mp3": 2,
+  "audio/el/voice/sp_bess.mp3": 2,
+  "audio/el/voice/sp_cobb.mp3": 3,
+  "audio/el/voice/sc_ellis.mp3": 2,
+  "audio/el/voice/annis.mp3": 2,
+  "audio/el/voice/elsie_fenwick.mp3": 3,
+  "audio/el/voice/robin_grice.mp3": 2,
+  "audio/el/voice/vh_ursula.mp3": 2,
+  "audio/el/voice/vh_sampson.mp3": 2,
+  "audio/el/voice/ver_king.mp3": 3,
+  "audio/el/voice/ver_capt_penhallow.mp3": 3,
+  "audio/el/voice/vh_grace.mp3": 3,
+  "audio/el/voice/vh_hugh.mp3": 2,
+  "audio/el/voice/vh_kerra.mp3": 3,
+  "audio/el/voice/ver_fish_tegen.mp3": 2,
+  "audio/el/voice/sf_elin.mp3": 2,
+  "audio/el/voice/sf_emlyn.mp3": 2,
+  "audio/el/voice/sf_edwin.mp3": 2,
+  "audio/el/voice/sf_hepzie.mp3": 3,
+  "audio/el/voice/sf_robin.mp3": 3,
+  "audio/el/voice/gethin.mp3": 3,
+  "audio/el/voice/cai.mp3": 3,
+  "audio/el/voice/gf_lark.mp3": 3,
+  "audio/el/voice/gf_ivo.mp3": 2,
+  "audio/el/voice/lf_marta.mp3": 2,
+  "audio/el/voice/josep_font.mp3": 3,
+  "audio/el/voice/rosa_vidal.mp3": 2,
+  "audio/el/voice/morwen.mp3": 3,
+  "audio/el/voice/kerensa.mp3": 3,
+  "audio/el/voice/josstre.mp3": 2,
+  "audio/el/voice/marypol.mp3": 3,
+  "audio/el/voice/rafe.mp3": 2,
+  "audio/el/voice/tilly.mp3": 3,
+  "audio/el/voice/joan_sabater.mp3": 2,
+  "audio/el/voice/kester_bligh.mp3": 3,
+  "audio/el/voice/ush_hext.mp3": 3,
+  "audio/el/voice/tabitha.mp3": 3,
+  "audio/el/voice/osric.mp3": 3,
+  "audio/el/voice/strake.mp3": 3,
+  "audio/el/voice/perrin.mp3": 2,
+  "audio/el/voice/tamsin.mp3": 2,
+  "audio/el/voice/hob.mp3": 2,
+  "audio/el/voice/maud.mp3": 2,
+  "audio/el/voice/kit.mp3": 2,
+  "audio/el/voice/sefton.mp3": 2,
+  "audio/el/voice/ide.mp3": 3,
+  "audio/el/voice/hesk.mp3": 2,
+  "audio/el/voice/corrie.mp3": 2,
+  "audio/el/voice/hester.mp3": 2,
+  "audio/el/voice/vs_aud.mp3": 3,
+  "audio/el/voice/vs_lasse.mp3": 3,
+  "audio/el/voice/vs_sigrun.mp3": 3,
+  "audio/el/voice/hd_ebba.mp3": 2
  }
 }

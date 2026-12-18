@@ -1,17 +1,19 @@
 import type { Input } from './Input';
+import { PadMenu } from './PadMenu';
 
 // A controller, laid out the way ESO's console controls are (owner 2026-11-12: "improve controller support where needed to
 // match ESO controls"). It drives the game through the same keys the keyboard does (Input.hold / tap), so everything the
 // keyboard can do, the pad can, and the options' key moves follow it.
 //
-//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: next target; held, first person and back.
+//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: first person and back (a click, as most games' camera button); held, the next target.
 //   RT: attack (skill 1). LT: block, held. LT + A: dodge roll.
 //   X, Y, B, RB: skills 2 to 5. Hold LB: X, Y, B are skills 6 to 8; LB + RB is skill 8 (the ultimate, as ESO's).
 //   A: talk to or use what's in reach, or jump. D-pad: up, the quick slot (food); down, the horse; left, your light;
 //   right, sheathe or draw. Start: the menu (closes a window). View: the map. LB + Start: the pack; LB + View: the journal.
 //   In a conversation: the D-pad or the left stick moves up and down the answers, A takes the one picked out, X and Y
-//   take the second and third straight off, B leaves. In a window: the left stick moves a pointer,
-//   A clicks, B closes.
+//   take the second and third straight off, B leaves. In a window (PadMenu): the D-pad or left stick moves a gold ring
+//   from one thing to the next, A presses it, B closes, LB and RB change tab, left and right work sliders and choices,
+//   the right stick scrolls. The title and character screens work the same way.
 //   Hold LB with the D-pad for the other windows: up, skills; down, the group finder; left, companions; right, social;
 //   LB and L3, talents (owner 2026-11-13: "U isn't companions on a controller").
 //   Steering (owner 2026-11-27: "whole game needs to be controller supported"): on Cocky Road, at a ship's helm and at
@@ -40,7 +42,7 @@ export interface PadHost {
   swimming?(): boolean;
   /** Seen a pad for the first time: say how it's laid out. */
   hello(name: string): void;
-  /** Into first person and out again (held R3). */
+  /** Into first person and out again (R3). */
   toggleView?(): void;
   /** The pad has become (or stopped being) what you're playing with: show its buttons, or the keys. */
   padMode(on: boolean, id?: string): void;
@@ -50,27 +52,29 @@ export class Gamepad {
   private prev: boolean[] = [];
   private sprint = false;
   private seen = false;
-  private cursor: HTMLDivElement | null = null;
-  private cx = innerWidth / 2;
-  private cy = innerHeight / 2;
+  /** The ring in menus, and how long till a held direction steps again. */
+  private menu = new PadMenu();
+  private navRepeat = -1;
+  private navDir: [number, number] | null = null;
   /** Keys held down for a button, so they're let go with it. */
   private holding = new Map<number, string>();
 
   private using = false;
   /** Holding the stick up or down in a conversation: seconds till the next answer. */
   private dlgRepeat = -1;
-  /** Seconds R3 has been held: a tap is the next target, held it is the view. */
+  /** Seconds R3 has been held: a click is the view, held it is the next target. */
   private r3Held = -1;
   constructor(private input: Input, private host: PadHost) {
     // a key or the mouse in use again: the keys back on the screen
-    const off = () => { if (this.using) { this.using = false; this.host.padMode(false); } };
+    const off = () => { if (this.using) { this.using = false; this.host.padMode(false); this.menu.clear(); } };
     addEventListener('keydown', off, true);
     addEventListener('mousedown', off, true);
   }
   private padId = '';
   private use(): void { if (!this.using) { this.using = true; this.host.padMode(true, this.padId); } }
 
-  poll(dt: number): void {
+  /** menuOnly: not playing (the title and character screens): the stick and buttons only ever work the menus. */
+  poll(dt: number, menuOnly = false): void {
     const pads = navigator.getGamepads?.() ?? [];
     const pad = [...pads].find((p) => p && p.connected && p.mapping === 'standard') ?? [...pads].find((p) => p && p.connected);
     if (!pad) { this.release(); return; }
@@ -84,23 +88,30 @@ export class Gamepad {
     if (pad.buttons.some((b) => b.pressed) || pad.axes.some((v) => Math.abs(v) > 0.5)) this.use();
     const ui = this.host.windowOpen(), talk = this.host.inDialogue();
 
-    // The pointer, in a window: the left stick moves it, A clicks what's under it, B closes the window
-    if (ui && !talk) {
-      this.showCursor(true);
-      this.cx = Math.max(0, Math.min(innerWidth - 1, this.cx + ax(0) * 900 * dt));
-      this.cy = Math.max(0, Math.min(innerHeight - 1, this.cy + ax(1) * 900 * dt));
-      this.cursor!.style.transform = `translate(${this.cx}px, ${this.cy}px)`;
-      if (down(A)) (document.elementFromPoint(this.cx, this.cy) as HTMLElement | null)?.click();
-      // (the right stick scrolls what's under the pointer)
-      const sy = ax(3);
-      if (sy) (document.elementFromPoint(this.cx, this.cy) as HTMLElement | null)?.closest('.body, .rb-list, .inv-bag, .panel, [class*="scroll"]')?.scrollBy(0, sy * 900 * dt);
+    // In a window, or on the title and character screens: a ring picks out one thing at a time (PadMenu)
+    if ((ui || menuOnly) && !talk) {
       I.moveX = I.moveY = 0;
+      this.menu.windowed = ui && !menuOnly;
+      const sx = ax(0), sy = ax(1);
+      const dir: [number, number] | null = down(UP) ? [0, -1] : down(DOWN) ? [0, 1] : down(LEFT) ? [-1, 0] : down(RIGHT) ? [1, 0] : null;
+      const stick: [number, number] | null = Math.hypot(sx, sy) > 0.6 ? (Math.abs(sx) > Math.abs(sy) ? [Math.sign(sx), 0] : [0, Math.sign(sy)]) : null;
+      if (dir) { this.menu.move(dir); this.navRepeat = 0.4; this.navDir = dir; }
+      else if (btn(UP) || btn(DOWN) || btn(LEFT) || btn(RIGHT) || stick) {
+        const d = stick ?? this.navDir;
+        if (this.navRepeat < 0 || (stick && this.navDir && (stick[0] !== this.navDir[0] || stick[1] !== this.navDir[1]))) { this.menu.move(d!); this.navRepeat = 0.4; this.navDir = d; }
+        else if ((this.navRepeat -= dt) <= 0) { this.menu.move(d!); this.navRepeat = 0.14; } // (held: on down the list)
+      } else { this.navRepeat = -1; this.navDir = null; this.menu.keep(); }
+      if (down(A)) this.menu.press();
+      if (down(LB)) this.menu.tab(-1);
+      if (down(RB)) this.menu.tab(1);
+      const ry = ax(3);
+      if (ry) this.menu.scroll(ry * 900 * dt);
       if (down(B) || down(START)) I.tap('Escape');
-      if (down(VIEW)) I.tap('KeyM');
+      if (down(VIEW) && !menuOnly) I.tap('KeyM');
       this.remember(pad);
       return;
     }
-    this.showCursor(false);
+    this.menu.clear();
 
     // Moving and looking (a touch stick in use keeps the stick)
     if (!I.stick) { I.moveX = ax(0); I.moveY = ax(1); }
@@ -172,13 +183,13 @@ export class Gamepad {
     if (down(LEFT)) I.tap(lb ? 'KeyU' : 'KeyL');
     if (down(RIGHT)) I.tap(lb ? 'KeyO' : 'KeyH');
     if (down(L3) && lb) I.tap('KeyT');
-    // R3: tapped, the next target; held half a second, into first person or out of it (owner 2026-12-17: "cant change
-    // pov on controller"); with LB, sneak
+    // R3: clicked, into first person or out of it (owner 2026-12-18: "controller button for pov"; held was too hidden);
+    // held a third of a second, the next target; with LB, sneak
     if (down(R3) && lb) I.tap('ControlLeft');
     else if (down(R3)) this.r3Held = 0;
     if (this.r3Held >= 0) {
-      if (btn(R3)) { this.r3Held += dt; if (this.r3Held >= 0.45) { this.host.toggleView?.(); this.r3Held = -1; } }
-      else { I.tap('Tab'); this.r3Held = -1; }
+      if (btn(R3)) { this.r3Held += dt; if (this.r3Held >= 0.33) { I.tap('Tab'); this.r3Held = -1; } }
+      else { this.host.toggleView?.(); this.r3Held = -1; }
     }
     if (down(START)) I.tap(lb ? 'KeyI' : 'Escape');
     if (down(VIEW)) I.tap(lb ? 'KeyJ' : 'KeyM');
@@ -193,17 +204,9 @@ export class Gamepad {
 
   private release(): void {
     for (const [id, code] of this.holding) { this.input.hold(code, false); this.holding.delete(id); }
-    this.showCursor(false);
+    this.menu.clear();
   }
 
   private remember(pad: globalThis.Gamepad): void { this.prev = pad.buttons.map((b) => b.pressed || b.value > 0.5); }
 
-  private showCursor(on: boolean): void {
-    if (on && !this.cursor) {
-      this.cursor = document.createElement('div');
-      this.cursor.id = 'pad-cursor';
-      document.body.appendChild(this.cursor);
-    }
-    if (this.cursor) this.cursor.style.display = on ? 'block' : 'none';
-  }
 }

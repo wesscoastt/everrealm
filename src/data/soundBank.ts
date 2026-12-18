@@ -3,6 +3,13 @@ import { CAST_0 } from './voices/cast0';
 import { CAST_1 } from './voices/cast1';
 import { CAST_2 } from './voices/cast2';
 import { CAST_3 } from './voices/cast3';
+import { CAST_4 } from './voices/cast4';
+import { CAST_5 } from './voices/cast5';
+import { CAST_6 } from './voices/cast6';
+import { CAST_7 } from './voices/cast7';
+import { CAST_8 } from './voices/cast8';
+import { CAST_9 } from './voices/cast9';
+import { CAST_ROLES } from './voices/castRoles';
 
 // RECORDED SOUND (owner 2026-12-17: ElevenLabs "for sound effects, ambience, and character voices where needed").
 //
@@ -35,6 +42,8 @@ export interface VoiceCast {
   sample: string;
   /** Their greetings, said when you start talking to them: under 70 characters each, true at any point in their story. */
   lines: string[];
+  /** Their other NPC ids (the same person placed twice, in two scenes): the key is the first. */
+  ids?: string[];
   /** Other names the same person goes by in the game (a ghost before she's named, a man in hiding): one voice for all. */
   aka?: string[];
   /** A ready-made voice to use instead of a designed one (the first thirteen predate designing everyone). */
@@ -216,9 +225,32 @@ const CORE_CAST: VoiceCast[] = [
 ];
 
 /** Everyone with a voice: the first thirteen, then the story's other people and every quest giver (data/voices/). */
-export const VOICE_CAST: VoiceCast[] = [...CORE_CAST, ...CAST_0, ...CAST_1, ...CAST_2, ...CAST_3];
+export const VOICE_CAST: VoiceCast[] = [...CORE_CAST, ...CAST_0, ...CAST_1, ...CAST_2, ...CAST_3, ...CAST_4, ...CAST_5, ...CAST_6, ...CAST_7, ...CAST_8, ...CAST_9, ...CAST_ROLES];
 
 /** Where a recording lives under public/ (and is served from). */
 export const soundFile = (kind: 'sfx' | 'amb' | 'voice', id: string, n = 0) => `audio/el/${kind}/${id}${n ? '-' + (n + 1) : ''}.mp3`;
 /** The index the script writes: every recording that exists, by kind and id. */
-export interface SoundIndex { sfx: Record<string, string[]>; amb: Record<string, string>; voice: Record<string, string[]> }
+export interface SoundIndex {
+  sfx: Record<string, string[]>; amb: Record<string, string>; voice: Record<string, string[]>;
+  /** The same, by the NPC's id (a cast entry's key): two different people who share a name each have their own. */
+  byId?: Record<string, string[]>;
+  /** A designed take holding several greetings: how many lines it holds, for the game to split it at its pauses. */
+  split?: Record<string, number>;
+}
+
+/** Between the greetings in a designed take: a long enough pause that the game can find the seams. */
+export const DESIGN_PAUSE = '\n\n... ...\n\n';
+/**
+ * What a person says in their designed take: their greetings, and if those come to less than the hundred characters
+ * a design needs, the start of their sample too (as one more thing they might say on meeting you).
+ */
+export function designLines(c: VoiceCast): string[] {
+  const out = [...c.lines];
+  if (out.join(DESIGN_PAUSE).length < 100 && c.sample) {
+    const sentences = c.sample.match(/[^.!?]+[.!?]+/g) ?? [c.sample];
+    let extra = '';
+    for (const x of sentences) { extra += x; if (out.join(DESIGN_PAUSE).length + DESIGN_PAUSE.length + extra.trim().length >= 100) break; }
+    out.push(extra.trim());
+  }
+  return out;
+}

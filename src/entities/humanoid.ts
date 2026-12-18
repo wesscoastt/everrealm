@@ -2881,6 +2881,17 @@ export class Humanoid {
           P.armR.rotation.z = -1.6 * v + 0.2;
           P.armL.rotation.x = -1.0;
           P.armL.rotation.z = 0.2;
+        } else if (this.state === 'mine') {
+          // A two-handed pick stroke (owner 2026-12-18: "the player smacks the pickaxe sideways along the ore"): drawn
+          // up over the shoulder with the head cocked back, then brought down so the arms finish out in front, the haft
+          // running on from them and the spike going in point first, not flat along the rock
+          P.armR.rotation.x = -1.15 - 1.85 * v;
+          P.armL.rotation.x = -1.05 - 1.8 * v;
+          P.armR.rotation.z = 0.18; P.armL.rotation.z = -0.18; // (hands together on the haft)
+          P.foreR.rotation.x = -0.25 * v; P.foreL.rotation.x = -0.35 * v;
+          P.torso.rotation.x = 0.4 * (1 - v) - 0.08 * v;
+          // the wrists: cocked back at the top, the haft in line with the arms at the strike
+          if (P.held && this.heldKind === 'pickaxe') P.held.rotation.set(Math.PI - 0.3 - (Math.PI / 2 - 0.5) * v, 0, 0);
         } else {
           P.armR.rotation.x = -2.9 * v - 0.2;
           P.armL.rotation.x = this.state === 'hammer' ? -0.6 : -2.7 * v - 0.2;
