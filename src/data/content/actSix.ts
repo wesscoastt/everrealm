@@ -37,7 +37,7 @@ const PILES = { c6Loom: { x: OLD.x + 4.5, z: OLD.z + 9.5 }, c6Cradle: { x: OLD.x
 
 // XLVI: the two books on the counting floor, by Pascall's desk. XLVII: the registry desk in the Assembly Hall, beside
 // Benet's place. XLVIII: the Corvo's demand, pinned on the plaza's board by the Assembly's notice.
-const BOND = { x: OLD.x - 5.5, z: OLD.z + 5.5 }, DAYBOOK = { x: OLD.x - 1.5, z: OLD.z + 5.5 };
+const BOND = { x: OLD.x - 3.5, z: OLD.z + 4.5 }, DAYBOOK = { x: OLD.x - 1.5, z: OLD.z + 5.5 };
 const REGISTRY = { x: P.x - 2.5, z: P.z - 18.5 }, DUN = { x: P.x - 11.5, z: P.z + 21.4 };
 const books = (g: GameApi) => (g.flag('c6Bond') ? 1 : 0) + (g.flag('c6Daybook') ? 1 : 0);
 
