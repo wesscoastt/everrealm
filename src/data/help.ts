@@ -275,5 +275,6 @@ export const HELP: [string, [string, string][]][] = [
     ['The game is slow. What can I do?', 'Open the Picture tab in this menu and lower the view distance or the quality, or turn off the shadows and light shafts.'],
     ['I\'m stuck in a wall or a hole.', 'Travel to a waymark or home from the map (M). That always gets you out.'],
     ['Is my progress saved?', 'Yes, as you play. Save and quit, under Character in this menu, takes you back to your characters.'],
+    ['Why does the music change as I travel?', 'Every region has music of its own, and so do the big towns, each land’s nights, Gammer and the open sea. Where a region has more than one piece, they take turns about every eight minutes. Fights have their own music in each land, and a heavier piece when you face something big.'],
   ]],
 ];

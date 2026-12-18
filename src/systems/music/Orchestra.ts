@@ -480,6 +480,39 @@ export class Orchestra {
     }
   }
 
+  /** A marimba (Serra's Cane Coast): a rosewood bar over its tube, the fundamental and its tuned partial, a soft mallet knock. */
+  marimba(t: number, m: number, vel: number, bus: AudioNode): void {
+    const f = mtof(m), ring = Math.min(1.6, 0.5 + 220 / f), g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    g.connect(bus);
+    for (const [r, a, d] of [[1, 1, 1], [4, 0.16, 0.35], [9.9, 0.04, 0.12]] as const) {
+      const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * r;
+      const ag = this.ctx.createGain(); ag.gain.setValueAtTime(a, t); ag.gain.exponentialRampToValueAtTime(0.0001, t + ring * d);
+      o.connect(ag).connect(g); o.start(t); o.stop(t + ring + 0.05);
+    }
+    const k = this.ctx.createBufferSource(); k.buffer = this.noise;
+    const kb = this.ctx.createBiquadFilter(); kb.type = 'bandpass'; kb.frequency.value = Math.min(2400, f * 3); kb.Q.value = 1.4;
+    const kg = this.ctx.createGain(); kg.gain.setValueAtTime(vel * 0.12, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+    k.connect(kb).connect(kg).connect(bus); k.start(t, Math.random()); k.stop(t + 0.04);
+  }
+
+  /** A recorder (Ambry's dances): plainer than the flute, no vibrato, a little chiff on the tongue. */
+  recorder(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    const f = mtof(m);
+    const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+    const o2 = this.ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g2 = this.ctx.createGain(); g2.gain.value = 0.18;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(6000, f * 4);
+    const g = this.ctx.createGain(); const end = this.env(g, t, vel * 0.8, 0.03, Math.max(0, dur - 0.08), 0.18);
+    o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(bus);
+    const ch = this.ctx.createBufferSource(); ch.buffer = this.noise;
+    const cb = this.ctx.createBiquadFilter(); cb.type = 'bandpass'; cb.frequency.value = f * 3; cb.Q.value = 3;
+    const cg = this.ctx.createGain(); cg.gain.setValueAtTime(vel * 0.22, t); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    ch.connect(cb).connect(cg).connect(bus);
+    for (const n of [o, o2]) { n.start(t); n.stop(end); }
+    ch.start(t, Math.random()); ch.stop(t + 0.07);
+  }
+
   /** A frame drum (a bodhrán, a tambour): a soft low boom, or a slap on the skin's edge. */
   frameDrum(t: number, vel: number, bus: AudioNode, slap = false): void {
     const o = this.ctx.createOscillator(); o.type = 'sine';

@@ -73,6 +73,7 @@ import { AudioSystem, Sfx, voiceOf, type Soundscape, type Bed } from '../systems
 import { interiorMap, interiorOrigin } from '../ui/interiorMap';
 import { DUNGEON_KEYS, FRAG_CHANCE, KEY_OF } from '../data/keys';
 import type { ThemeId } from '../systems/music/Score';
+import { GAMMER_MUSIC, NIGHT_MUSIC, PLACE_MUSIC, REGION_PIECE, REGION_THEME, SEA_MUSIC } from '../data/regionMusic';
 import { CameraRig } from '../systems/CameraRig';
 import { Input } from '../systems/Input';
 import { Particles } from '../systems/Particles';
@@ -250,22 +251,6 @@ type Mode = 'loading' | 'title' | 'creator' | 'intro' | 'play';
 
 /** Where the selected or new character stands on the menus, and the way the camera looks at them. */
 const STAGE = { x: 153, z: 187, dir: new THREE.Vector3(4.2, 0, 0.9).normalize() };
-/** The music for each region; the outer lands borrow a neighbour's until their own is written. */
-const REGION_THEME: Record<RegionId, ThemeId> = {
-  greenwake: 'greenwake', crownroad: 'crownroad', brambledeep: 'brambledeep', verandah: 'saltwind', saltwind: 'saltwind', redstone: 'redstone', starfall: 'starfall',
-  gannet: 'cliffs', wrath: 'fen', tolmen: 'moor', inkholm: 'fen', kell: 'redstone', sickle: 'starfall',
-  vikings: 'saltwind', keys: 'saltwind', glades: 'brambledeep', amberwold: 'brambledeep', bright: 'crownroad', sunder: 'rift', glassflats: 'redstone', greywaste: 'rift', held: 'starfall',
-  shingle: 'cliffs', sallow: 'brambledeep', hill: 'crownroad', shelves: 'highlands', cane: 'fen', pitch: 'fen', burnt: 'redstone',
-};
-
-/** Each region's other pieces, played in turn with its own theme (eight minutes each, on the realm clock). */
-const REGION_PIECE: Partial<Record<RegionId, ThemeId[]>> = {
-  greenwake: ['heartland', 'muster', 'meadow'], crownroad: ['heartland', 'meadow', 'muster'], gannet: ['heartland', 'shanty', 'crossing'], saltwind: ['heartland', 'crossing', 'shanty'],
-  brambledeep: ['wildwood', 'grove'], wrath: ['wildwood', 'brambledeep'], inkholm: ['wildwood', 'grove'],
-  starfall: ['highlands', 'weather', 'fells'], tolmen: ['highlands', 'starfall', 'muster'], redstone: ['highlands', 'weather'], kell: ['tinkers', 'highlands'], sickle: ['rime', 'weather', 'highlands'],
-  // Morrow's own
-  keys: ['keys', 'crossing', 'shanty'], bright: ['keys', 'whitecity', 'crossing'], glades: ['amber', 'grove'], amberwold: ['amber', 'grove'], sunder: ['held'], glassflats: ['caravan', 'held'], greywaste: ['held'], held: ['held', 'rime'],
-};
 /** Each land's own sound bed (systems/Audio.ts BEDS): what hangs in the air there, and what calls. */
 const REGION_BED: Partial<Record<RegionId, Bed>> = {
   crownroad: 'farm', brambledeep: 'wood', glades: 'wood', amberwold: 'autumn', starfall: 'moor', tolmen: 'moor', held: 'moor',
@@ -11367,7 +11352,7 @@ export class Game implements GameApi {
     this.listenT -= dt;
     if (this.listenT <= 0) { this.listenT = 1; this.listen(P, sky.night, sky.sheltered); }
     this.audio.ambience(dt, { night: sky.night, river, fire, underground, inTown: this.currentRegion === 'hollin' || (this.scape.crowd ?? 0) > 0, rain: underground ? 0 : wet * (sky.sheltered ? 0.6 : 1), ...this.scape, underwater: this.waterAbove() });
-    this.audio.musicContext({ theme: this.musicTheme(underground), combat: this.inCombat(), boss: this.bossFight() });
+    this.audio.musicContext({ theme: this.musicTheme(underground), combat: this.inCombat(), boss: this.bossFight(), land: landAt(this.player.position.x, this.player.position.z) });
   }
 
   /** Inkholm's relit reek-fires (data/inkholm.ts): flames on the hearth and a glow, built near the player. */
@@ -11504,26 +11489,45 @@ export class Game implements GameApi {
       : near(COLD.x, COLD.z, 40) || near(CAMP.x, CAMP.z, 30) || near(708, 572, 30) ? 'hearth'
       : near(bigIsle().x, bigIsle().z, 70) ? 'holms'
       : null;
-    if (place && this.festivals.stallNear(P, 14)) return 'festival';
+    // Morrow's and Serra's towns (data/regionMusic.ts): their own pieces, taking turns
+    const away = place ? null : PLACE_MUSIC.find((q) => near(q.x, q.z, q.r)) ?? null;
+    if ((place || away) && this.festivals.stallNear(P, 14)) return 'festival';
     // a hard moment in the story: the lament, for as long as it asked
     if (this.storyMusic && this.storyMusic.until > this.elapsed) return this.storyMusic.theme;
+    // Aboard Gammer, her own
+    if (GammerIsle.over(gammerPose(), P.x, P.y, P.z, this.player.onGround)) return GAMMER_MUSIC[Math.floor(Date.now() / 480000) % GAMMER_MUSIC.length];
     // the ruins and abandoned keeps, and the strange places (the stone rings, the wonders, the views)
-    if (!place) {
+    if (!place && !away) {
       const spot = this.musicSpot(P);
       if (spot) return spot;
     }
-    if (place && place !== 'holms' && place !== 'kirk' && this.world.sky.sheltered) return 'inn';
+    if (((place && place !== 'holms' && place !== 'kirk') || away) && this.world.sky.sheltered) return 'inn';
     const turn = Math.floor(Date.now() / 480000);
     if (place) { const all = [place, ...(PLACE_PIECE[place] ?? [])]; return all[turn % all.length]; }
-    if (this.world.sky.night > 0.65) return turn % 2 === 1 ? 'rainfall' : 'night';
-    // First light and evening have pieces of their own
+    if (away) return away.themes[turn % away.themes.length];
+    // Out of sight of land (on a ship, or swimming a long way): the open sea
+    if (this.openSea(P)) return SEA_MUSIC[turn % SEA_MUSIC.length];
+    // After dark, each land its own night
+    const land = landAt(P.x, P.z);
+    if (this.world.sky.night > 0.65) { const nights = NIGHT_MUSIC[land]; return nights[turn % nights.length]; }
+    // First light and evening have pieces of their own in the Counties (further off, the land's own music goes on)
     const h = this.world.sky.hour;
-    if (h >= 5.6 && h < 7.8) return 'dawn';
-    if (h >= 18.4 && h < 20.2) return 'dusk';
+    if (land === 'counties' && h >= 5.6 && h < 7.8) return 'dawn';
+    if (land === 'counties' && h >= 18.4 && h < 20.2) return 'dusk';
     // Out in the country, the region's own theme and its long piece take turns, eight minutes each
     const own = this.regionTheme(), r = regionAt(P.x, P.z), pieces = REGION_PIECE[r.t < 0.35 ? r.a : r.b] ?? [];
     const all = [own, ...pieces];
     return all[turn % all.length];
+  }
+
+  /** Whether there's nothing but sea for 120 blocks round (looked at once a second, for the music). */
+  private openSeaAt = { t: -1, v: false };
+  private openSea(P: THREE.Vector3): boolean {
+    if (Math.abs(this.elapsed - this.openSeaAt.t) < 1) return this.openSeaAt.v;
+    let v = heightAt(Math.floor(P.x), Math.floor(P.z)) < SEA - 2;
+    for (let i = 0; v && i < 12; i++) for (const r of [50, 120]) if (heightAt(Math.floor(P.x + Math.cos(i * Math.PI / 6) * r), Math.floor(P.z + Math.sin(i * Math.PI / 6) * r)) >= SEA - 1) { v = false; break; }
+    this.openSeaAt = { t: this.elapsed, v };
+    return v;
   }
 
   /** The story's music for a while (the lament, at a hard moment): game/quests ask for it with storyTheme. */

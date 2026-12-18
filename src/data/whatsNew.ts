@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 20, date: '18 December', title: 'Every land its own music',
+    items: [
+      ['Morrow’s own music.', 'Morrow’s regions no longer borrow the Counties’ tunes. The Glades, the Amberwold, the Bright Coast, the Sunder, the Glass Flats, the Greywaste, the Held and Viking City each have their own, and so do Callis, Cold Harbour, Northgate, Saltpenny, Conch Key and Tenwells. Nights in Morrow have a piece of their own, and dawn and dusk keep theirs in the Counties.'],
+      ['Serra’s music.', 'Serra has its own music, region by region: an alto flute and a fiddle on the Shingle Coast, a working song in Stair, the Sallow Wood in a strange, bright mode you hear nowhere else, a slow piece for brass and choir in the Hill Country that grows as it goes, a recorder and lute dance in Ambry, an oboe and the temple choir over Ostra’s white terraces, a shepherd’s pipe on the Shelves, a marimba and hand drums on the Cane Coast, a low clarinet over the Pitch, and big drums and horns in the Burnt Reach. Night in Serra has its own piece too.'],
+      ['Gammer, the open sea, and the isles.', 'Aboard Gammer there’s a slow, rocking piece of her own, and out of sight of land the open sea has one. Inkholm, the Isle of Kell, the Sickle and Verandah no longer share a neighbour’s music, and no two regions now play the same.'],
+      ['Fights sound like where they are.', 'Fights in Morrow have their own music, an uneven beat over frame drums. Serra’s are heavier, with war drums, horns and a choir. Each land has its own music for a big fight too.'],
+    ],
+  },
+  {
     v: 19, date: '17 December', title: 'Block and bash',
     items: [
       ['No swinging behind a raised guard.', 'While you hold V to block, your weapon no longer swings, and auto-attack waits until you lower your guard. You can see the guard now too: your shield or forearm comes up across your chest.'],
