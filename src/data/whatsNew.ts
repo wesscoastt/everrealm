@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 23, date: '18 December', title: 'A night at the theatre',
+    items: [
+      ['The Festival of Plays.', 'Ostra’s theatre plays every night. Find Mena in the round floor at the foot of the bowl and she’ll seat you for tonight’s play: The Goat Who Was Drawn, The Two Keepers or The Banker’s Wedding, a different one each day. Three times in the play you can call out. Call the right thing and the players answer you. Win the crowd and they change the ending for you.'],
+      ['The Fourth Play.', 'The fourth night of the Festival belongs to Kossa Vela’s last play, and its last act has gone missing from her locked box. Mena wants it found before the curtain. Whoever took it had a key, and a reason.'],
+      ['The players’ rooms.', 'Behind Ostra’s stage the Lamp Players have their dressing rooms, a door from each onto the stage. Go round the back of the stage building to find them.'],
+    ],
+  },
+  {
     v: 22, date: '18 December', title: 'Somebody owns the water',
     items: [
       ['Peg’s Water.', 'Somebody down at Peg’s Water, on the Hagworm road south of Hollindale, has strong views about fishing. If you go, take a rod. There’s more to it than shouting, and it doesn’t end at Peg’s Water.'],

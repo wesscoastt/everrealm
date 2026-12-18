@@ -4649,6 +4649,21 @@ function* planBody(): Generator<string, Plan> {
     O.set(OX + 15, A, OZ, B.Ashlar); O.set(OX + 15, A + 1, OZ, B.Ashlar); O.set(OX + 16, A, OZ, B.Ashlar); // steps up to the back door
     s.props.push({ t: 'sign', x: OX + 16.5, y: A, z: OZ + 2.5, ry: Math.PI / 2, text: 'The Theatre' });
     for (const dz of [-2, 2]) s.props.push({ t: 'lantern', x: OX + 15.5, y: A, z: OZ + dz + 0.5, ry: 0 });
+    // The players' rooms: board partitions split the stage building into a passage from the back door to the stage
+    // and a dressing room either side, each with its own door onto the stage (The Fourth Play, data/content/ostraTheatre.ts)
+    for (const d of [-3, 3]) for (const x of [OX + 11, OX + 13]) for (let y = A + 2; y < A + 6; y++) O.set(x, y, OZ + d, B.Planks);
+    const room = (x: number, z: number, item: string, ry = 0) => s.props.push({ t: 'furn', item, x: x + 0.5, y: A + 2, z: z + 0.5, ry } as PropDesc);
+    // north, where Ysa learns her lines: the costume press, a looking-glass table, the hooks of hats
+    room(OX + 12, OZ - 11, 'f_wardrobe');
+    room(OX + 13, OZ - 9, 'dresser', -Math.PI / 2); room(OX + 12, OZ - 9, 'stool');
+    room(OX + 11, OZ - 11, 'f_coatrack'); room(OX + 13, OZ - 5, 'candles');
+    // south, Pirro's: a desk with his pages on it, the bridegroom's sea-coat on its stand, Kossa Vela's locked box
+    room(OX + 13, OZ + 8, 'desk', Math.PI / 2); room(OX + 12, OZ + 8, 'chair', -Math.PI / 2);
+    room(OX + 12, OZ + 11, 'chest'); room(OX + 11, OZ + 11, 'f_armourstand');
+    room(OX + 11, OZ + 4, 'f_coatrack'); room(OX + 13, OZ + 4, 'candles');
+    // the passage: what the next play needs, waiting by the back door
+    room(OX + 13, OZ - 2, 'crate'); room(OX + 13, OZ + 2, 'barrel');
+    for (const dz of [-8, 0, 8]) s.props.push({ t: 'glow', x: OX + 12.5, y: A + 4.5, z: OZ + dz + 0.5, r: 6, color: '#ffc880', lit: true } as PropDesc);
     // ---- The gymnasium, on the Theatre step south of the bowl
     const T3 = STEPS[3].h, GX0 = 2852, GX1 = 2880, GZ0 = 6166, GZ1 = 6196, GD = 6181;
     for (let z = GZ0; z <= GZ1; z++) for (let x = GX0; x <= GX1; x++) {

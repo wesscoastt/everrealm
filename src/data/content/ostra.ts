@@ -6,6 +6,7 @@ import type { ShopDef } from '../shops';
 import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { ARCHIVE, LOT_HALL, STEPS } from '../../world/ostra';
+import { SABE_PLAY_NODES, sabePlayStart } from './ostraTheatre';
 
 // OSTRA, its people (docs/SERRA_CITIES.md, build step 4). The city is in world/sites.ts (buildOstra and the ostra*
 // builders after it); its ground and where things stand in world/ostra.ts.
@@ -185,8 +186,9 @@ const sabeNodes: Record<string, DNode> = {
   } },
 };
 const sabe: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'archive' ? 'sb1' : s === 'customs' ? 'sbWait' : s === 'done' || s === 'back' ? 'sbAfter' : 'sbHi'; },
-  nodes: sabeNodes,
+  // Drawn by Lot first, then the Fourth Play (data/content/ostraTheatre.ts), then his own greeting
+  start: (g) => { const s = at(g, Q); return s === 'archive' ? 'sb1' : s === 'customs' ? 'sbWait' : sabePlayStart(g) ?? (s === 'done' || s === 'back' ? 'sbAfter' : 'sbHi'); },
+  nodes: { ...sabeNodes, ...SABE_PLAY_NODES },
 };
 
 // ---- Lino, at the customs porch
