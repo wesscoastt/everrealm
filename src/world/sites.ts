@@ -19,7 +19,7 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
-import { HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, stepAt, stepEast, STEPS } from './ostra';
+import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LOT_HALL, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -4420,7 +4420,8 @@ function* planBody(): Generator<string, Plan> {
       if (i < 0 || inBasin(x, z) || moleAt(x, z)) continue;
       const g = STEPS[i].h;
       let foot = g;
-      for (const [nx, nz] of [[x + 1, z], [x, z - 1], [x, z + 1]]) {
+      // (west of the city's landward edge too, where the land behind the top step falls away)
+      for (const [nx, nz] of [[x + 1, z], [x, z - 1], [x, z + 1], ...(x === OSTRA_X0 ? [[x - 1, z]] : [])]) {
         const ni = stepAt(nx, nz);
         const below = ni >= 0 && ni < i ? STEPS[ni].h : g;
         foot = Math.min(foot, below, inBasin(nx, nz) ? SEA - 3 : heightAt(nx, nz));
@@ -4530,6 +4531,9 @@ function* planBody(): Generator<string, Plan> {
       O.set(x, STEPS[i].h - 1, z, hash2(x, z, 1311) < 0.3 ? B.Ashlar : hash2(x, z, 1312) < 0.08 ? B.Lime : B.Flagstone);
     }
     for (const hm of OSTRA_HOMES) ostraHouse(s, hm);
+    ostraLotHall(s);
+    ostraArchive(s);
+    ostraGate(s);
   }
 
   /**
@@ -4850,6 +4854,122 @@ function* planBody(): Generator<string, Plan> {
     }
     s.props.push({ t: 'furn', item: 'desk', x: 3008.5, y: g, z: 6029.5, ry: 0 }, { t: 'furn', item: 'letters', x: 3010.5, y: g, z: 6029.5, ry: 0 }, { t: 'crate', x: 2999.5, y: g, z: 6030.5 } as PropDesc, { t: 'barrel', x: 3001.2, y: g, z: 6030.6 } as PropDesc);
     s.props.push({ t: 'sign', x: 3016.5, y: g, z: 6033.5, ry: Math.PI / 2, text: 'The Customs Porch' });
+  }
+
+  /**
+   * The Lot hall on the High Town, north of the stair head (world/ostra.ts LOT_HALL), where every spring the
+   * Assembly's officers are drawn: ashlar walls banded in marble, a porch of nine columns onto the lane, a tiled roof
+   * with a pediment at each end. Inside, the Lot Stone along the back wall, a slot in it for every citizen's
+   * name-tile; the bean tube beside it, down which the white and black beans are poured; the clay urn the tiles go
+   * back into; the officers' table; and benches for the citizens who come to watch their names come up.
+   */
+  function ostraLotHall(s: Site) {
+    const g = STEPS[4].h, { x0, z0, w, d } = LOT_HALL, x1 = x0 + w - 1, z1 = z0 + d - 1, zc = Math.floor((z0 + z1) / 2);
+    const H = g + 7, PX = x1 + 4; // the walls' height; the porch's front, where its columns stand
+    rect(s, x0 - 1, z0 - 2, PX + 1, z1 + 2);
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= PX + 1; x++) clearUp(x, z, g, g + 22);
+    const mid = (x0 + PX) / 2, HW = (PX - x0) / 2 + 1;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= PX; x++) {
+      for (let y = Math.min(heightAt(x, z), g) - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+      const porch = x > x1, end = z === z0 || z === z1;
+      O.set(x, g - 1, z, porch ? (z % 2 ? B.Marble : B.Ashlar) : (x + z) % 2 ? B.Marble : B.Ashlar);
+      if (!porch && (x === x0 || x === x1 || end)) for (let y = g; y < H; y++) {
+        const door = x === x1 && Math.abs(z - zc) <= 1 && y < g + 4;
+        const corner = (x === x0 || x === x1) && end;
+        const win = y === g + 5 && !corner && !(x === x1 && Math.abs(z - zc) <= 2) && (end ? (x - x0) % 4 === 2 : (z - z0) % 4 === 2);
+        if (door || win) continue;
+        O.set(x, y, z, y === g + 3 || y === H - 1 ? B.Marble : B.Ashlar);
+      }
+      // the porch's columns, nine down the front, the beam over them carved along its face
+      if (x === PX && (z - z0) % 3 === 0) { for (let y = g; y < H - 1; y++) O.set(x, y, z, B.Fluted); O.set(x, H - 1, z, B.Marble); }
+      O.set(x, H, z, x === PX ? B.CarvedStone : B.Marble); // the ceiling, over the hall and the porch
+      // the roof: its ridge running north to south, a pediment of marble at each end
+      const ry = H + 1 + Math.floor((HW - Math.abs(x - mid)) / 2);
+      O.set(x, ry, z, B.TerraOrange);
+      if (end) for (let y = H + 1; y < ry; y++) O.set(x, y, z, B.Marble);
+    }
+    // ---- The Lot Stone: a slab along the back wall, a plinth and a cap of plain marble, four rows of slots between
+    for (let z = zc - 5; z <= zc + 5; z++) {
+      O.set(x0 + 1, g, z, B.Marble);
+      for (let y = g + 1; y < g + 5; y++) O.set(x0 + 1, y, z, B.LotStone);
+      O.set(x0 + 1, g + 5, z, B.Marble);
+    }
+    // the bean tube, a bronze pipe up the stone's south end with its funnel at the top; and the urn for the tiles
+    for (let y = g; y < g + 6; y++) O.set(x0 + 1, y, zc + 6, B.Brass);
+    O.set(x0 + 2, g + 5, zc + 6, B.Brass);
+    s.props.push({ t: 'furn', item: 'crocks', x: x0 + 2.5, y: g, z: zc - 7.5, ry: Math.PI / 2 } as PropDesc);
+    // the officers' table, facing the benches, the roll of citizens open on it
+    s.props.push({ t: 'furn', item: 'desk', x: x0 + 5.5, y: g, z: zc - 2.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'letters', x: x0 + 5.5, y: g, z: zc + 0.5, ry: -Math.PI / 2 } as PropDesc);
+    s.props.push({ t: 'furn', item: 'chair', x: x0 + 4.5, y: g, z: zc + 2.5, ry: Math.PI / 2 });
+    for (let z = z0 + 3; z <= z1 - 3; z += 4) for (const x of [x1 - 2, x1 - 5]) s.props.push({ t: 'bench', x: x + 0.5, y: g, z: z + 0.5, ry: Math.PI / 2 });
+    for (const dz of [-6, 6]) s.props.push({ t: 'glow', x: x0 + 3.5, y: g + 4, z: zc + dz + 0.5, r: 7, color: '#ffd090', lit: true } as PropDesc);
+    for (const dz of [-3, 3]) s.props.push({ t: 'lantern', x: PX + 1.5, y: g, z: zc + dz + 0.5, ry: 0 });
+    s.props.push({ t: 'sign', x: PX + 1.5, y: g, z: z1 - 0.5, ry: Math.PI / 2, text: 'The Lot Hall\nThe officers are drawn here at the spring\nEvery citizen over twenty has a tile in the Stone' });
+  }
+
+  /**
+   * The archive on the High Town, south of the stair head (world/ostra.ts ARCHIVE): a strongroom of ashlar with no
+   * windows a thief could use, a bronze-studded door behind two columns, and inside, pigeonholes of rolls from floor to
+   * ceiling: the roll of citizens, every Lot drawn since the first, the Assembly's minutes and the Lamp's own book.
+   */
+  function ostraArchive(s: Site) {
+    const g = STEPS[4].h, { x0, z0, w, d } = OSTRA_ARCHIVE, x1 = x0 + w - 1, z1 = z0 + d - 1, zc = Math.floor((z0 + z1) / 2);
+    const H = g + 6;
+    rect(s, x0 - 1, z0 - 1, x1 + 3, z1 + 1);
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 3; x++) clearUp(x, z, g, g + 16);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1 + 2; x++) {
+      for (let y = Math.min(heightAt(x, z), g) - 1; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+      O.set(x, g - 1, z, x > x1 ? B.Marble : (x + z) % 3 === 0 ? B.Flagstone : B.Ashlar);
+      if (x > x1) continue;
+      const e = Math.min(x - x0, x1 - x, z - z0, z1 - z);
+      if (e === 0) for (let y = g; y < H; y++) {
+        const door = x === x1 && Math.abs(z - zc) <= 1 && y < g + 3;
+        const slit = y === g + 4 && x !== x1 && (x + z) % 4 === 0 && !((x === x0 || x === x1) && (z === z0 || z === z1));
+        if (door || slit) continue;
+        O.set(x, y, z, y === H - 1 ? B.Marble : B.Ashlar);
+      } else if (e === 1 && !(x === x1 - 1 && Math.abs(z - zc) <= 2)) for (let y = g; y < g + 4; y++) O.set(x, y, z, B.Bookshelf); // the pigeonholes
+      O.set(x, H, z, e === 0 ? B.Marble : B.Ashlar); // a flat roof of slabs, its cornice in marble
+      if (e === 0) O.set(x, H + 1, z, (x + z) % 2 ? B.Marble : B.Ashlar);
+    }
+    // the porch: two columns before the door and a lintel over them
+    for (const dz of [-2, 2]) { for (let y = g; y < g + 4; y++) O.set(x1 + 2, y, zc + dz, B.Fluted); O.set(x1 + 2, g + 4, zc + dz, B.Marble); }
+    for (let z = zc - 2; z <= zc + 2; z++) for (const x of [x1 + 1, x1 + 2]) O.set(x, g + 5, z, x === x1 + 2 ? B.CarvedStone : B.Marble);
+    s.props.push({ t: 'door', x: x1 + 0.5 + 0.52, y: g, z: zc + 0.5, ry: Math.PI / 2, doorKind: 'studded', color: '#8a6a30' });
+    // inside: the keeper's desk by the door, the long table down the middle for reading, the Lamp's book in its box
+    s.props.push({ t: 'furn', item: 'desk', x: x1 - 2.5, y: g, z: zc - 3.5, ry: -Math.PI / 2 }, { t: 'furn', item: 'table', x: x0 + 5.5, y: g, z: zc + 0.5, ry: 0 } as PropDesc);
+    s.props.push({ t: 'furn', item: 'letters', x: x0 + 5.5, y: g, z: zc - 2.5, ry: 0 } as PropDesc, { t: 'furn', item: 'strongbox', x: x0 + 2.5, y: g, z: zc + 0.5, ry: Math.PI / 2 });
+    for (const dz of [-4, 4]) s.props.push({ t: 'furn', item: 'stool', x: x0 + 5.5, y: g, z: zc + dz + 0.5, ry: 0 });
+    s.props.push({ t: 'glow', x: x0 + 5.5, y: g + 3.5, z: zc + 0.5, r: 8, color: '#ffd090', lit: true } as PropDesc);
+    s.props.push({ t: 'sign', x: x1 + 3.5, y: g, z: zc - 3.5, ry: Math.PI / 2, text: 'The Archive\nCitizens may read the rolls on any day but a Lot day' });
+  }
+
+  /**
+   * The Shepherds' Gate (world/ostra.ts SHEPHERDS_GATE): where the Shelvers' road comes in from the land, on the
+   * stair's line behind the temple, so the way into Ostra runs straight through it from the gate to the sea. Two
+   * piers of ashlar and a marble lintel, and a flight down from it to the land, a step every two blocks.
+   */
+  function ostraGate(s: Site) {
+    const T = STEPS[STEPS.length - 1].h, { x: GX, z: SZ } = SHEPHERDS_GATE;
+    rect(s, GX - 30, SZ - 7, GX + 2, SZ + 7);
+    for (let k = 0; k < 30; k++) {
+      const x = GX - 1 - k, y = T - Math.ceil((k + 1) / 2);
+      if (y <= heightAt(x, SZ)) break;
+      for (let z = SZ - 4; z <= SZ + 4; z++) {
+        const side = Math.abs(z - SZ) === 4;
+        for (let yy = Math.min(heightAt(x, z), y) - 3; yy < y - 1; yy++) O.set(x, yy, z, B.Ashlar);
+        O.set(x, y - 1, z, side ? B.Ashlar : k % 2 === 0 ? B.Marble : B.Ashlar);
+        clearUp(x, z, y, y + 10);
+        if (side) O.set(x, y, z, B.Marble);
+      }
+    }
+    for (let z = SZ - 6; z <= SZ + 6; z++) for (const x of [GX, GX + 1]) {
+      O.set(x, T - 1, z, B.Ashlar);
+      if (Math.abs(z - SZ) >= 5) for (let y = T; y < T + 7; y++) O.set(x, y, z, y === T + 3 ? B.Marble : B.Ashlar);
+      else clearUp(x, z, T, T + 7);
+      O.set(x, T + 7, z, B.Marble); O.set(x, T + 8, z, x === GX ? B.CarvedStone : B.Marble); O.set(x, T + 9, z, B.Marble);
+    }
+    for (const dz of [-5, 5]) s.props.push({ t: 'lantern', x: GX + 1, y: T + 10, z: SZ + dz + 0.5, ry: 0 });
+    s.props.push({ t: 'sign', x: GX + 2.5, y: T, z: SZ + 6.5, ry: Math.PI / 2, text: 'The Shepherds’ Gate\nThe road to Ambry Mouth and Ambry' });
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */

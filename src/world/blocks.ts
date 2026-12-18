@@ -30,6 +30,8 @@ export enum T {
   // Gammer, the great turtle (docs/GAMMER.md): her shell's horn plates, the dark seams between them, the barnacle
   // crust along her rim and flanks, and her hide
   Scute, ScuteSeam, Barnacle, Hide,
+  // Ostra's Lot Stone: a marble face cut with rows of slots, a citizen's bronze name-tile in most of them
+  LotFace,
   Count,
 }
 
@@ -67,6 +69,8 @@ export enum B {
   Marble, Fluted, Ashlar, Lime,
   // Gammer's shell, its seams, the barnacles on it, and her hide (docs/GAMMER.md)
   Scute, ScuteSeam, Barnacle, Hide,
+  // Ostra's Lot Stone, the slab in the Lot hall with a slot for every citizen's name-tile (docs/SERRA_CITIES.md)
+  LotStone,
   Count,
 }
 
@@ -181,6 +185,7 @@ BLOCKS[B.Scute] = D('turtle shell', T.Scute, T.Scute, T.Scute, { jitter: 0.05 })
 BLOCKS[B.ScuteSeam] = D('shell seam', T.ScuteSeam, T.ScuteSeam, T.ScuteSeam, { jitter: 0.04 });
 BLOCKS[B.Barnacle] = D('barnacles', T.Barnacle, T.Barnacle, T.Barnacle, { jitter: 0.06 });
 BLOCKS[B.Hide] = D('turtle hide', T.Hide, T.Hide, T.Hide, { jitter: 0.04 });
+BLOCKS[B.LotStone] = D('lot stone', T.Marble, T.LotFace, T.Marble, { jitter: 0 });
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });

@@ -118,3 +118,19 @@ export const OSTRA_HOMES: OstraHome[] = [
   { who: 'the house of Nerra', trade: 'physicians', step: 4, x: 'back', z: 6158, w: 15, d: 14, paint: SKY, has: ['court', 'upper', 'garden', 'lamp'] },
   { who: 'the house of Thalla', trade: 'shepherds grown rich', step: 4, x: 'back', z: 6186, w: 15, d: 15, paint: RED, has: ['court', 'tiles', 'terrace', 'dove'] },
 ];
+
+/** The west (landward) edge of the High Town's back row over a run of rows: where a building there can start. */
+const backX0 = (z0: number, z1: number): number => {
+  let x = 0;
+  for (let z = z0 - 2; z <= z1 + 2; z++) x = Math.max(x, Math.ceil(stepEast(5, z)) + 3);
+  return x;
+};
+/**
+ * The Lot hall, on the High Town north of the stair head, where every spring the Assembly's officers are drawn: its
+ * porch on the lane, and inside, the Lot Stone (a slab with a slot for every citizen's name-tile) and the bean tube.
+ */
+export const LOT_HALL = { x0: backX0(6040, 6064), z0: 6040, w: 15, d: 25 };
+/** The archive, on the High Town south of the stair head: the city's rolls, the Lamp's book and the Assembly's minutes. */
+export const ARCHIVE = { x0: backX0(6089, 6105), z0: 6089, w: 13, d: 17 };
+/** The Shepherds' Gate, behind the temple on the stair's line, where the road from the Ambry Mouth road comes up. */
+export const SHEPHERDS_GATE = { x: OSTRA_X0, z: OSTRA.z };

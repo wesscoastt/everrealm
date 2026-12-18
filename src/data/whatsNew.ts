@@ -6,6 +6,21 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 22, date: '18 December', title: 'Somebody owns the water',
+    items: [
+      ['Peg’s Water.', 'Somebody down at Peg’s Water, on the Hagworm road south of Hollindale, has strong views about fishing. If you go, take a rod. There’s more to it than shouting, and it doesn’t end at Peg’s Water.'],
+      ['Stories you find.', 'Some stories aren’t offered. You find them by going places and talking to whoever is there. They put no marks over anyone’s head and no pins on the map. Once you’ve started one, your journal keeps your own notes on it.'],
+    ],
+  },
+  {
+    v: 21, date: '18 December', title: 'Ostra’s people',
+    items: [
+      ['Ostra has its people, and a road.', 'The Shelvers’ road now turns north off the road from Ambry to Ambry Mouth, crosses the Shelves and comes up a flight of white steps to the Shepherds’ Gate, behind the temple on Ostra’s top step. Go round the temple and down the Lamp Stair to the rest of the city. Ketta sells grilled octopus, thyme flatbread and fig cake by the water clock in the Agora.'],
+      ['The Lot hall and the archive.', 'Either side of the stair head on the High Town stand the Lot hall, where every citizen’s bronze tile sits in the Lot Stone and the city’s officers are drawn each spring, and the archive, a windowless strongroom of rolls going back to the first Lot.'],
+      ['Drawn by Lot.', 'This spring the Lot Stone gave up a tile with your name on it, for Warden of the Harbour, and strangers don’t have tiles. Iro Menos, Officer of the Lot, wants to know who put it there before the Assembly votes. What you tell the council house changes the harbour, and who keeps it.'],
+    ],
+  },
+  {
     v: 20, date: '18 December', title: 'Every land its own music',
     items: [
       ['Morrow’s own music.', 'Morrow’s regions no longer borrow the Counties’ tunes. The Glades, the Amberwold, the Bright Coast, the Sunder, the Glass Flats, the Greywaste, the Held and Viking City each have their own, and so do Callis, Cold Harbour, Northgate, Saltpenny, Conch Key and Tenwells. Nights in Morrow have a piece of their own, and dawn and dusk keep theirs in the Counties.'],

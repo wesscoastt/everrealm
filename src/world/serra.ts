@@ -116,6 +116,9 @@ export const SERRA_ROADS: [number, number][][] = [
   [[AMBRY.x + 458, AMBRY.z - 40], [AMBRY.x + 520, AMBRY.z - 30], [1900, 7420], [2400, 7380], [2800, 7380], [AMBRY_MOUTH.x - 60, AMBRY_MOUTH.z - 60]],
   [[AMBRY.x, AMBRY.z + 476], [AMBRY.x + 20, AMBRY.z + 560], [1000, 8500], [1200, 8800], [1500, 9100], [1800, 9300]],
   [[AMBRY.x - 464, AMBRY.z - 20], [AMBRY.x - 560, AMBRY.z - 30], [-100, 7300], [-500, 7100], [-800, 6900]],
+  // The Shelvers' road: off the Ambry Mouth road north over the Shelves' flats, round the ridges behind Ostra, to
+  // the foot of the flight up to the Shepherds' Gate (world/ostra.ts SHEPHERDS_GATE)
+  [[2600, 7380], [2610, 7100], [2690, 6990], [2700, 6790], [2600, 6700], [2570, 6450], [2575, 6200], [2610, 6060], [2690, 6050], [2748, 6080]],
 ];
 
 /**

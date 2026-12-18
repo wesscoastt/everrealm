@@ -653,6 +653,19 @@ const painters: Record<number, (p: Px) => void> = {
     }
     for (let i = 0; i < 10; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); set(p, x, y, hex('#e2e6ec')); }
   },
+  [T.LotFace]: (p) => {
+    // The Lot Stone's face: marble cut with three rows of four slots, each a dark recess, most with a bronze name-tile
+    // pushed into it, a little proud of the stone and catching the light along its top edge
+    painters[T.Marble](p);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      const x0 = 2 + c * 8, y0 = 4 + r * 10, tile = p.rnd() < 0.78;
+      for (let y = y0; y < y0 + 4; y++) for (let x = x0; x < x0 + 5; x++) {
+        if (!tile) { set(p, x, y, hex(y === y0 ? '#2e2a24' : '#4a453c')); continue; }
+        set(p, x, y, hex(y === y0 ? '#e0b860' : y === y0 + 3 ? '#7a5a26' : x === x0 + 2 && y === y0 + 2 ? '#6a4c20' : '#b08a40'));
+      }
+      for (let x = x0; x < x0 + 5; x++) set(p, x, y0 + 4, mul(get(p, x, y0 + 4), 0.86)); // the slot's shadow
+    }
+  },
   // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
   // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
   [T.Scute]: (p) => {
