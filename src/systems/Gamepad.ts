@@ -4,7 +4,7 @@ import type { Input } from './Input';
 // match ESO controls"). It drives the game through the same keys the keyboard does (Input.hold / tap), so everything the
 // keyboard can do, the pad can, and the options' key moves follow it.
 //
-//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: next target.
+//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: next target; held, first person and back.
 //   RT: attack (skill 1). LT: block, held. LT + A: dodge roll.
 //   X, Y, B, RB: skills 2 to 5. Hold LB: X, Y, B are skills 6 to 8; LB + RB is skill 8 (the ultimate, as ESO's).
 //   A: talk to or use what's in reach, or jump. D-pad: up, the quick slot (food); down, the horse; left, your light;
@@ -40,6 +40,8 @@ export interface PadHost {
   swimming?(): boolean;
   /** Seen a pad for the first time: say how it's laid out. */
   hello(name: string): void;
+  /** Into first person and out again (held R3). */
+  toggleView?(): void;
   /** The pad has become (or stopped being) what you're playing with: show its buttons, or the keys. */
   padMode(on: boolean, id?: string): void;
 }
@@ -57,6 +59,8 @@ export class Gamepad {
   private using = false;
   /** Holding the stick up or down in a conversation: seconds till the next answer. */
   private dlgRepeat = -1;
+  /** Seconds R3 has been held: a tap is the next target, held it is the view. */
+  private r3Held = -1;
   constructor(private input: Input, private host: PadHost) {
     // a key or the mouse in use again: the keys back on the screen
     const off = () => { if (this.using) { this.using = false; this.host.padMode(false); } };
@@ -168,7 +172,14 @@ export class Gamepad {
     if (down(LEFT)) I.tap(lb ? 'KeyU' : 'KeyL');
     if (down(RIGHT)) I.tap(lb ? 'KeyO' : 'KeyH');
     if (down(L3) && lb) I.tap('KeyT');
-    if (down(R3)) I.tap(lb ? 'ControlLeft' : 'Tab'); // (LB and R3: sneak)
+    // R3: tapped, the next target; held half a second, into first person or out of it (owner 2026-12-17: "cant change
+    // pov on controller"); with LB, sneak
+    if (down(R3) && lb) I.tap('ControlLeft');
+    else if (down(R3)) this.r3Held = 0;
+    if (this.r3Held >= 0) {
+      if (btn(R3)) { this.r3Held += dt; if (this.r3Held >= 0.45) { this.host.toggleView?.(); this.r3Held = -1; } }
+      else { I.tap('Tab'); this.r3Held = -1; }
+    }
     if (down(START)) I.tap(lb ? 'KeyI' : 'Escape');
     if (down(VIEW)) I.tap(lb ? 'KeyJ' : 'KeyM');
     this.remember(pad);

@@ -117,7 +117,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     scene, voxels: world as never, particles: new Proxy({}, { get: () => () => {} }) as never,
     player: () => P, dead: () => dead, invulnerable: () => iframes > 0, swimming: () => false, level: () => L,
     hp: () => ({ hp, max: maxHp }), calling: () => 'reaver', inCombat: () => clock - lastHitAt < 6,
-    hurtPlayer: (d: number) => { if (dead) return; hp -= Math.round(d * (1 - 15 / 55)); lastHitAt = clock; if (hp <= 0) { hp = 0; dead = true; deadFor = 0; deaths++; log.push(`${stamp()} player down`); } },
+    hurtPlayer: (d: number, from?: unknown) => { if (dead) return; hp -= Math.round(d * (1 - 15 / 55)); lastHitAt = clock; if (process.env.BOTHITS) live(`${stamp()} hit ${Math.round(d * (1 - 15 / 55))} by ${(from as { def?: { type: string } } | undefined)?.def?.type ?? (from ? String(from).slice(0, 30) : "?")} hp ${hp}`); if (hp <= 0) { hp = 0; dead = true; deadFor = 0; deaths++; log.push(`${stamp()} player down`); } },
     ground: () => {}, healPlayer: (n: number) => { if (!dead) hp = Math.min(maxHp, hp + n); },
     raise: (share: number) => { dead = false; hp = Math.round(maxHp * share); iframes = 1.2; },
     addEnemy: (e: Enemy) => { enemies.push(e); },

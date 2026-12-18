@@ -38,6 +38,15 @@ export class CameraRig {
   /** Zoomed all the way in: you see through your character's eyes. */
   get firstPerson(): boolean { return this.targetDistance < 1; }
 
+  /** The third-person distance to go back to out of first person. */
+  private lastThird = 8;
+  /** Into your own eyes and out again, at the distance you had (the controller's held R3). */
+  toggleView(): void {
+    if (this.firstPerson) { this.targetDistance = Math.max(2.5, this.lastThird); return; }
+    this.lastThird = this.targetDistance;
+    this.targetDistance = 0; this.distance = 0;
+  }
+
   zoom(steps: number): void {
     // Past the closest third-person distance the view drops into first person, and back out again
     if (this.firstPerson) { if (steps > 0) this.targetDistance = 2.5; return; }

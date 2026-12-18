@@ -47,6 +47,30 @@ export class Npc {
     return y;
   }
 
+  /**
+   * A way to face that isn't nose to a wall: standing about (idle) with a solid block right before the face, the
+   * nearest heading that has open air there instead (owner 2026-12-17: a man staring at a wall). Kept per spot and
+   * heading, so it's worked out once, not every frame. A worker at a bench or a shelf keeps the way it was set.
+   */
+  private faceFix = new Map<string, number>();
+  private notAtWall(yaw: number, anim?: string): number {
+    if (anim && anim !== 'idle') return yaw;
+    const k = `${Math.round(this.pos.x * 2)},${Math.round(this.pos.y)},${Math.round(this.pos.z * 2)},${Math.round(yaw * 20)}`;
+    const got = this.faceFix.get(k);
+    if (got !== undefined) return got;
+    const x0 = Math.floor(this.pos.x), z0 = Math.floor(this.pos.z);
+    if (!this.world.isLoaded(x0, z0)) return yaw;
+    const walled = (a: number) => [0.8, 1.4].some((r) => this.world.solidAt(this.pos.x + Math.sin(a) * r, this.pos.y + 1.5, this.pos.z + Math.cos(a) * r));
+    let out = yaw;
+    if (walled(yaw)) for (let i = 1; i <= 8; i++) {
+      const a = yaw + Math.ceil(i / 2) * (Math.PI / 4) * (i % 2 ? 1 : -1);
+      if (!walled(a)) { out = a; break; }
+    }
+    if (this.faceFix.size > 32) this.faceFix.clear();
+    this.faceFix.set(k, out);
+    return out;
+  }
+
   /** Whether something a person walks round stands `ahead` blocks off along heading `a`: a prop's barrier at their feet, or a wall. */
   private inTheWay(a: number, ahead: number): boolean {
     const y = Math.round(this.pos.y);
@@ -145,8 +169,8 @@ export class Npc {
       this.model.setHeld('none');
     } else if (atPost) {
       const face = st ? st.face : s.face;
-      if (face) this.yaw = Math.atan2(face[0] - this.pos.x, face[1] - this.pos.z);
       let anim = st ? st.anim ?? 'idle' : this.override?.anim ?? s.anim;
+      if (face) this.yaw = this.notAtWall(Math.atan2(face[0] - this.pos.x, face[1] - this.pos.z), anim);
       // Seated: on the nearest real seat within reach (a bench, a chair, a stool), facing its way and at its
       // height; with none there, down on the ground, never sitting on air (owner 2026-11-04: NPCs floated over
       // seats and sat inside furniture)
@@ -181,7 +205,7 @@ export class Npc {
       this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
       this.model.setState('talk');
     } else {
-      if (s.face) this.yaw = Math.atan2(s.face[0] - this.pos.x, s.face[1] - this.pos.z);
+      if (s.face) this.yaw = this.notAtWall(Math.atan2(s.face[0] - this.pos.x, s.face[1] - this.pos.z), s.anim);
       this.model.setState(s.anim ?? 'idle');
       this.model.setHeld(s.held ?? 'none');
     }

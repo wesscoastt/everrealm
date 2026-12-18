@@ -1087,7 +1087,8 @@ export class Game implements GameApi {
       swimming: () => !!this.player?.swimming,
       padMode: (on, id) => this.hud?.padUsed(on, id),
       canInteract: () => !!this.candidate,
-      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map. In a window, the left stick moves a pointer and A clicks.'),
+      toggleView: () => { if (this.mode === 'play' && !this.dialogue) this.rig.toggleView(); },
+      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 held for first person. In a window, the left stick moves a pointer and A clicks.'),
     });
     // The last character played, so the menus start on them and their settings apply
     const chars = listCharacters();

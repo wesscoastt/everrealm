@@ -229,6 +229,8 @@
 #ui::before, #ui::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: #070504; z-index: 40; pointer-events: none; transition: height 0.5s ease; }
 #ui::before { top: 0; } #ui::after { bottom: 0; }
 #ui.cinema::before, #ui.cinema::after { height: 9vh; }
+/* behind the bars, only the scene and what is said: the frames, map, tracker, chat, bar and nameplates fade out (owner 2026-12-17) */
+#ui.cinema .hud-only, #ui.cinema .obj-pin { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
 #chapter { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 41; opacity: 0; }
 #chapter.show { animation: chapterIn 5.2s ease forwards; }
 #chapter .k { font: 600 16px var(--px); letter-spacing: 6px; color: #9fd8f0; text-transform: uppercase; text-align: center; text-shadow: var(--hard1); }
