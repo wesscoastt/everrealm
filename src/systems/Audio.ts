@@ -1,6 +1,6 @@
 import { MusicContext, Score, Sting } from './music/Score';
 import { Instruments } from './music/Instruments';
-import type { AmbLayer, SoundIndex } from '../data/soundBank';
+import { lineHash, type AmbLayer, type SoundIndex } from '../data/soundBank';
 
 // Procedural Web Audio: every sound is synthesised live. On top of that, recorded sound (data/soundBank.ts, made
 // with ElevenLabs by `npm run sounds`): where a recording exists it plays instead of the live effect, its loops lie
@@ -298,6 +298,24 @@ export class AudioSystem {
   private voiceFiles(name: string, id?: string): string[] {
     return (id ? this.recIndex?.byId?.[id] : undefined) ?? this.recIndex?.voice[name] ?? [];
   }
+
+  /** A line of conversation, if it's been recorded (docs/VOICE_LINES.md): it takes over from the greeting, or the line
+   *  before it. False if it hasn't been, or isn't loaded yet. */
+  speakLine(text: string): boolean {
+    const file = this.recIndex?.lines?.[lineHash(text)];
+    if (!this.ctx || !file) return false;
+    const buf = this.recBuf(file);
+    if (!buf) return false;
+    try { this.recVoice?.stop(); } catch { /* already done */ }
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = buf; g.gain.value = 0.9;
+    src.connect(g).connect(this.sfx);
+    src.start();
+    this.recVoice = src;
+    return true;
+  }
+  /** Fetch the recordings of a conversation's lines ahead of time, as they come up. */
+  warmLine(text: string): void { const f = this.recIndex?.lines?.[lineHash(text)]; if (f) this.recBuf(f); }
 
   /** A character's recorded greeting (data/soundBank.ts VOICE_CAST), never the same one twice running; false if they have none ready. */
   bark(name: string, id?: string): boolean {

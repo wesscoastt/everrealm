@@ -22,6 +22,23 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 - **Greenwake, the first region new players see, has the most C grades**, its seven festival quests built from one
   template. It is the first region to rewrite.
 
+## Regraded 2026-12-18
+
+The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
+tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
+gwLetter, crHides, crStone, gfStruck. What still holds most at B: the choice is heard only from the quest's own people
+(nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
+witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
+
+Bugs the readers found, to fix first:
+- otReed can stick: Rudd appears only if otSluice's hsChoice is 'told', so 'quiet' (or skipping otSluice) leaves you at 'rudd' with no one to talk to.
+- hdFold: a fallback in actFiveB.ts sets it done and skips the rewritten ending.
+- inkScale: a hook in isleSide.ts outranks Kerra's, so she won't hand over the weight until Standing Still is done.
+- gwRing 'south': Ellen and Jos are still at Cold Harbour, Jos still in the gap. baHeat 'given': Sander says the cistern is still shut.
+- skDerby: the skBear spawn is live at the 'fish' stage. scJellies: the jellies still spawn at the comet cairns.
+- Words: scStipend's slip is signed "E. Pryce" (Aubrey Pryce); inkholm's ledger "A. Vosper" (Cyprian); lfDrop's Marta Vidal is lfFlock's Marta Puig; klMark calls Ebrel "he"; kellEscapement's "You didn't tell the Wheel" with no such choice; scRobin's 'quiet' ending says Edwin doesn't come over after he has; vsHolm's 'cure' credits a draught you never carried; cgRings' after-lines contradict Ring Forty-One; awAcorns still mentions boars; slHives' moth framing.
+- Name clashes: the Margery Dell on the same quay as the wrecked Margery; Cragsby's Tegen and Petroc Tonkin against Verandah's Tegen and Petroc Hocking.
+
 ## The order of work
 
 1. **Fix the bugs the readers found** (done 2026-12-10, except the Liftwick Martas and the Tobins, left for the region rewrites; two claims were wrong: Cragsby's inn is the Coiled Rope, and "L. Gisborne" is Linnet) (part 02's "Faults noticed in passing" and part 01's continuity list): quests
@@ -56,65 +73,65 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| baHeat | Too Hot to Bear | ambryBaths.ts:200 | quest | rewritten 2026-12-12, to regrade | Sander simply tells you the cistern was sold to the Rose House. The paid/shared choice is a bribe against a threat, not a choice between reasonable people, and its flag is read only inside the quest. |
+| baHeat | Too Hot to Bear | ambryBaths.ts:219 | quest | B (regraded 2026-12-18) | Land the choice outside the Baths (a Hill smith with a ruined hand, or Teodora's gossip), and fix Sander's after-line, which says "The cistern's still shut" on the 'given' path, where the cistern is open. |
 | dyGreen | The Green Thursday | ambryDyers.ts:231 | quest | A | Wout fouled the river under a Corvo rush order, and the private/public choice costs something either way. It lands in the Corvo Job's barge price and in Tibbe's and Femke's lines. |
-| fbDog | The Dog at the Last Mile | ambryFarBank.ts:237 | quest | rewritten 2026-12-12, to regrade | The turn is good (the drover was crimped), but you reach it through a chain of witnesses who each name the next. The giver has no stake, "split" is plain villainy, and the Corvo Job reads only that the quest is done. |
-| agPumpkin | The Thirty-First Pumpkin | ambryGardens.ts:248 | quest | rewritten 2026-12-12, to regrade | It is funny and ends on a person, but it is a student prank from start to finish, with no turn, and it lands only locally. |
+| fbDog | The Dog at the Last Mile | ambryFarBank.ts:243 | quest | B (regraded 2026-12-18) | Let the player find Floris's part (Hendrik's coat or purse in the ostler's loft, Smout going for Floris) instead of the Isbrand, Grietje, Wiebe chain, and let Hendrik's mother or the Salt Margaret read family/watch/split somewhere else. |
+| agPumpkin | The Thirty-First Pumpkin | ambryGardens.ts:266 | quest | A (regraded 2026-12-18) | Let the Harvest show, or another Ambry line, read agPumpkinTobit, so the gardens' feud is heard outside the quest's three people. |
 | pnClock | Two Minutes Fast | ambryPiazza.ts:285 | quest | A | The clock is set fast so debtors can be charged a "toll". The truth/lie choice decides whether Ruys lends the key in cjKey, and Fenna, Piet and Lapo remember it. |
 | shRing | A Nod Is a Bid | ambryShambles.ts:235 | quest | A | The auction is a set piece, and Baart's side is reasonable. Each of the three outcomes (still, bought, ran) costs something and lands with Gerrit and Baart, and Mirte gets the last beat. |
 | tpCurve | The Founder's Curve | ambryTop.ts:220 | quest | A | The error is Master Wolder's own, made as a nineteen-year-old journeyman, and you prove it from the cord, the drawing and the book. Three choices land with four people. |
 | unLadder | Booked Until Spring | ambryUniversity.ts:213 | quest | A | Varde's lectures are copied from Agathe Roon, and there are two routes to proving it. Matthijs's named/unnamed choice lands: Varde goes, the book is reprinted, and Wilma's lines change. |
 | weShort | Three Ells Short | ambryWeavers.ts:228 | quest | A | Ploeg stretches his cloth to pay a Corvo debt. Quiet or named costs either fifty looms or the seal, and lands in the Corvo gown price and in Aletta's and Dolf's lines. |
 | cjChart | What Was in the Vault | corvoJob.ts:275 | quest | A | The green-seam chart and the warm stone pay off the heist. The gazette/bassa/kept choice lands with Fenna and in the Gazette. |
-| cjPlan | The Corvo Job | corvoJob.ts:290 | quest | rewritten 2026-12-12, to regrade | A recruitment talk that completes the moment it opens: no task, no turn, no choice. |
-| cjKey | Wax and a Key | corvoJob.ts:299 | quest | rewritten 2026-12-12, to regrade | It reads pnClock well, and Nico's fountain stunt is fun, but the key is got exactly as planned, with no turn. |
+| cjPlan | The Corvo Job | corvoJob.ts:301 | quest | C (regraded 2026-12-18) | Fold it into Wax and a Key as that quest's opening scene, or mark it as the chain's hub and stop grading it as a side quest; if it stays, give Nanne something she hides that the chain uncovers. |
+| cjKey | Wax and a Key | corvoJob.ts:310 | quest | B (regraded 2026-12-18) | Show both keys on Ruys's cord, or on the nail, in the pressing scene so the player notices the crow-bowed one, and let Ruys (helped) or Nico (used) react to the robbery afterwards. |
 | cjPlans | The Builders' Book | corvoJob.ts:313 | quest | A | Abel's forty-year secret, a night at the press printing the Gazette's list of named debtors, and Marjolein's favour carried over from fbDog. |
-| cjBoat | Blue Water | corvoJob.ts:329 | quest | rewritten 2026-12-12, to regrade | Logistics whose only payoff is reading dyGreen. Nothing goes wrong, and nothing is learned. |
-| cjCloth | Four Gowns | corvoJob.ts:343 | quest | rewritten 2026-12-12, to regrade | Ploeg's price reads weShort, and Pim's gown (or Lapo walking home in a towel) is a good beat. The rest is fetching. |
+| cjBoat | Blue Water | corvoJob.ts:340 | quest | C (regraded 2026-12-18) | Make the hire book something the player finds and reads at the Woad House, and add a complication with a cost: Brecht or Tibbe learning her barge carried the Corvo's crate, and naming a price or refusing. |
+| cjCloth | Four Gowns | corvoJob.ts:354 | quest | B (regraded 2026-12-18) | Let the player find the leaf when they take the gown, and have Lapo (at the Piazza counter) or Pim answer for it afterwards: the towel walk home, or Lapo knowing his signature has gone. |
 | cjRota | The Night Rota | corvoJob.ts:358 | quest | A | Three ways in: cards, drink or kindness. Paying Stam's debt before he is named at the cross is what puts him on the door that night. |
 
 ### Verandah (`verandah`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| awKegs | Two Kegs Short | awschitzMore.ts:99 | quest | rewritten 2026-12-11, to regrade | An inventory errand (the gunner borrowed powder for drill) with terse notes ("Pellow was reported."), and it ends on a docket, not a person. |
-| awHours | The Cutter's Hours | awschitzMore.ts:118 | quest | rewritten 2026-12-11, to regrade | Looking over the boat and the Grace Vyvyan choice are good, but it only sets up the Ambrose Garland plot, never lands, and ends on "Here, for your eyes". |
-| fgFeet | Feet First | fightersGuild.ts:172 | storyline | rewritten 2026-12-11, to regrade | Kill four footpads and report. |
-| fgLights | Wreckers' Lights | fightersGuild.ts:196 | storyline | rewritten 2026-12-11, to regrade | Kill four wreckers and find a note about a clerk you never meet ("The clerk's gone"). It repeats the wreckers of the same headland in awHours and dlQuest. |
-| fgWord | The Guild's Word | fightersGuild.ts:209 | storyline | rewritten 2026-12-11, to regrade | The king/free choice is real, but it all happens in one conversation, and Ancrum's retirement gets no scene. |
-| gorDrew | The Grandson | gorranMore.ts:91 | quest | rewritten 2026-12-11, to regrade | The turn is good (Drew bet his grandmother's rent on himself), and Agnes's "I put the beef on his eye" is the right last beat. But it is a chain of people who tell you where to go next, with nothing to look at, and the choice is heard only in Agnes's after-line. |
-| gorGlass | Fight Night Glass | gorranMore.ts:104 | quest | rewritten 2026-12-11, to regrade | Pick up four lots of glass and hand them to the reeve. The soaked betting slip for Saturday is a thread to Drew that the quest never pulls. |
+| awKegs | Two Kegs Short | awschitzMore.ts:122 | quest | B (regraded 2026-12-18) | Let the barrow tracks on the jetty lead straight to the T-head and cut Ennor's stop. Show signed/reported in The Cutter's Hours (Pellow's crews at dusk). Fix 'sold', where a third keg appears under Pellow's tarpaulin though only two were taken. |
+| awHours | The Cutter's Hours | awschitzMore.ts:143 | quest | B (regraded 2026-12-18) | Pay off the hat: have Grace (Harbour Board) answer for 'all', or tie Mr Dunn to the Silent Waters stranger or Ambrose Garland in a line that reads the flag. |
+| fgFeet | Feet First | fightersGuild.ts:259 | storyline | B (regraded 2026-12-18) | Replace the kill-four with a contract the player has to work out (catch the gang at the landing, or follow the whistle), and put Wyn in the Guild hall when fgLad is 'hob'. |
+| fgLights | Wreckers' Lights | fightersGuild.ts:292 | storyline | B (regraded 2026-12-18) | Tie it to Silent Waters, where Hugh stamps a pre-written clearance: letting Hugh carry the slip to the king should matter there; and replace the kill-four with a night watch on the Head. |
+| fgWord | The Guild's Word | fightersGuild.ts:311 | storyline | B (regraded 2026-12-18) | Make king/free show later: the Guild in the king's colours sent to clear a quay or collect a debt (Gullmouth porters), or the free Guild losing a caravan contract, seen in another quest. |
+| gorDrew | The Grandson | gorranMore.ts:125 | quest | B (regraded 2026-12-18) | Make finding Drew the player's work (the slip, a bloody practice sword at the smithy, his bed unslept in), and let Kenver or the Arena read paid/told/again. |
+| gorGlass | Fight Night Glass | gorranMore.ts:138 | quest | C (regraded 2026-12-18) | Fold it into The Grandson as its opening clue (the slip found in Tressa's beans sends you to Agnes), or make bill/wall show on fight night: a man on the wall, or more glass. |
 | vhRope | The Rope on the Step | hangmansHouse.ts:87 | quest | A | The knot (seven turns, not thirteen) and the prints tell you who did it before anyone says. Both men are reasonable, the Honest path makes Thomas say what he never said, and the king strikes Will Angove's name from the roll. |
 
 ### Saltwind (`saltwind`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| fgChapter | The Gullmouth Chapter | fightersGuild.ts:187 | storyline | rewritten 2026-12-11, to regrade | Ancrum gives the turn away before you sail, and Jory confesses the moment he is asked. The human beat at the end is good. |
+| fgChapter | The Gullmouth Chapter | fightersGuild.ts:277 | storyline | B (regraded 2026-12-18) | Make the player find the Tuesday (the chapter ledger's forty marks a week, or the knot on the crane steps) instead of being told, and let Harrowgate or the porters' strike read fgJory somewhere outside the Guild. |
 | dlQuest | The Red Lamp | daejon.ts:250 | storyline | A | Twelve parts that build on each other: the red glass, Morvah's bind, the fish-basket file, the escape, the reeve, and a companion at the end. Two weak spots: the wait of eight quests is close to padding, and the 'law' and 'his' endings read almost the same. |
-| coDues | Dues | company.ts:338 | storyline | rewritten 2026-12-11, to regrade | A chain of informants (Varcoe, then Teague, then Osmund) tells you each next step. The choice does land, in coReckoning. |
-| coHen | The Black Hen's Other Owner | company.ts:422 | storyline | rewritten 2026-12-11, to regrade | Two stops that confirm C.F., which the chapter has already implied. The Black Hen is also the raider you sink in gullMargery, and neither quest knows about the other. |
-| fdQuest | Fisherman Dave | fishermanDave.ts:456 | storyline | B | It ends on two people, and Walter's bread-and-minnows scene is good comedy. But it has no choice, fifteen kills and five fish "anywhere" are padding, and the Cursekeeper has no setup before he is on the road. It is written to the owner's brief (docs/briefs/fisherman-dave.md), so changes need the owner. |
+| coDues | Dues | company.ts:364 | storyline | B (regraded 2026-12-18) | Let the choice land in coReckoning or in Avis's lines, and make Avis's hand in the book matter: she is the next chapter's trusted contact. |
+| coHen | The Black Hen's Other Owner | company.ts:469 | storyline | B (regraded 2026-12-18) | Use what the player already found: Avis wrote the false warehouse entry in Dues, so let the Exchange book or Josiah show her name beside C. F.'s, and the choice becomes whether to trust the person you're reporting to. |
+| fdQuest | Fisherman Dave | fishermanDave.ts:456 | storyline | rewritten 2026-12-18, to regrade | It ends on two people, and Walter's bread-and-minnows scene is good comedy. But it has no choice, fifteen kills and five fish "anywhere" are padding, and the Cursekeeper has no setup before he is on the road. It is written to the owner's brief (docs/briefs/fisherman-dave.md), so changes need the owner. |
 | rwPage | A Page Goes Missing | gullmouthRopewalk.ts:81 | quest | A | The "easy" test is carrying a boy's theft record so it can be used to blackmail his mother, and Silas will read it to you if you ask. Nell/burn/watch each cost something, and the watch choice shuts the Cellar's door for good. |
 | gullNell | Nell's Father | gullmouthSide.ts:94 | quest | A | Amos turns out to be Nell's father, and he asks you to tell her he is dead. All three answers are reasonable, and each ends on Nell; the 'asked' answer pays for honesty "Nobody does that down here." |
-| gullMargery | The Margery's Bell | gullmouthSide.ts:106 | quest | rewritten 2026-12-11, to regrade | The log and the polished bell are real clues, and Nessa's "Bowden's mother still sets a place" lands. But there is no choice, and six men known to be alive in Saltpenny are left there. |
+| gullMargery | The Margery's Bell | gullmouthSide.ts:147 | quest | A (regraded 2026-12-18) | Explain how Nessa knows the crew are in Saltpenny (something taken off the Hen), and pay off the polished bell ("someone who missed her"), which is never followed. |
 
 ### Crown Road (`crownroad`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| colVolume | Volume Ten | collegium.ts:256 | storyline | rewritten 2026-12-12, to regrade | A strong turn (the isle's drift printed as "nil"), but what you choose to tell Gilby is never stored. |
+| colVolume | Volume Ten | collegium.ts:255 | storyline | B (regraded 2026-12-18) | Let Ilse's reply land: her name in the next Observations or a line at Scarth Watch on 'told', and her logbooks stopping again on 'kept'. |
 | colPages | The Thirty Pages | collegium.ts:263 | storyline | A | The clue is in the world, and Marchbank's twelve-year secret comes out of it. It lands at the Sitting, with the Waits in the gallery. |
 | colFigure | A Span for Three Feet | collegium.ts:270 | storyline | A | The gauge you measure and Crewe's bribe. The choice lands at the Sitting. |
 | colSitting | The Licence | collegium.ts:277 | storyline | A | The payoff, with options opened or shut by your earlier choices. |
-| coWeight | The Clerk's Window | company.ts:254 | storyline | rewritten 2026-12-12, to regrade | The leaded weight is found by looking, and the choice changes the letter in chapter IV, but it ends on a reward toast. |
+| coWeight | The Clerk's Window | company.ts:255 | storyline | A (regraded 2026-12-18) | none |
 | coReckoning | The Reckoning | company.ts:655 | storyline | A | How much proof you bring changes the scene. Three destinations, and lasting changes to Avis and Constance. |
 
 ### Saltpenny (`saltpenny`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| coSalt | Saltpenny Keeps No Book | company.ts:497 | storyline | rewritten 2026-12-12, to regrade | A sharp turn (Constance sent you to find out what you know) that lands in VI, but it ends on a toast. |
+| coSalt | Saltpenny Keeps No Book | company.ts:548 | storyline | A (regraded 2026-12-18) | none |
 
 ### Callis (`callis`)
 
@@ -122,47 +139,47 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 |---|---|---|---|---|---|
 | coBonded | Bonded | company.ts:559 | storyline | A | The fire choice comes once and is final. Gilbert dies, Jordi lives or dies, and replacement clerks appear afterwards. |
 | clGauge | A Finger and a Half | callisSide.ts:144 | quest | A | The filed plate, the key list and the brass dust on the gloves, and Bernat's reasoning is fair. One gap: `callis.ts` READING still gives the Morning Tower 'a finger and a half' after the plate is recut. |
-| clNet | Rosa's Net | callisSide.ts:159 | quest | rewritten 2026-12-12, to regrade | Kind, the afternoon of knotting is lovely, and the mark choice lands (Pep came home). But there is no turn, and the hemp is a fetch of three. |
+| clNet | Rosa's Net | callisSide.ts:162 | quest | B (regraded 2026-12-18) | Give the mark choice a real cost (Pep's mother or Tonet Mas wanting it otherwise), or let Pep appear on the quay. Cut the hemp to one scene with the rope-sellers. |
 
 ### Bright Coast (`bright`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| tdJoan | Numbers, Not Adjectives | callis.ts:291 | quest | rewritten 2026-12-12, to regrade | It reuses the main chapter's three gauges and then a letter, with no turn and no choice. Joan's last line is the only beat. |
-| callisLetters | Off the Constant | callis.ts:307 | short | rewritten 2026-12-12, to regrade | Three deliveries with one-line replies that hint at trouble (Northgate shut, skyfarms rising, 400 pins). Good world texture, no story. |
+| tdJoan | Numbers, Not Adjectives | callis.ts:315 | quest | C (regraded 2026-12-18) | Give Joan's ask its own work (measure what the Warden doesn't: the bond vaults under the plaza, or a skyfarm slab), and fold the letter choice into what you find. |
+| callisLetters | Off the Constant | callis.ts:331 | short | A (regraded 2026-12-18) | The Isidre and Jaume letters are still one-line texture. Have one of them touch Pol's story, or cut to the one letter. |
 | cbPot | The Feast Pot | feastPot.ts:83 | quest | A | Montse can't taste and hides it, and the truth/kindness choice ends on her. Padding to cut: the leg of fetching two things and killing three jackals. |
 
 ### The Keys (`keys`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| bfArticles | Under the Black Flag, I: Sign the Articles | blackFlag.ts:141 | storyline | rewritten 2026-12-12, to regrade | A prologue: sign a book and report. |
-| bfMary | II: No Quarter | blackFlag.ts:150 | storyline | rewritten 2026-12-12, to regrade | Kill three wreckers, then good clues in the flag and the log, but no choice. |
-| bfLady | III: The Grey Lady | blackFlag.ts:163 | storyline | rewritten 2026-12-12, to regrade | Pip, then Jory, then kill three, then the articles, with no choice. It is the second of three kill-three fights in a row. |
-| bfMaroon | IV: Marooned | blackFlag.ts:180 | storyline | rewritten 2026-12-12, to regrade | Nan's betrayal is a strong turn, but nothing foreshadows it, and she is exiled off-screen without the confrontation she is owed. |
+| bfArticles | Under the Black Flag, I: Sign the Articles | blackFlag.ts:195 | storyline | B (regraded 2026-12-18) | Pay off the torn page: Ned Vey or the Table should name it when Sorrel's articles are laid down in V. Otherwise fold this chapter into II's opening. |
+| bfMary | II: No Quarter | blackFlag.ts:205 | storyline | B (regraded 2026-12-18) | Replace the kill-three with something the wreckers can be talked out of or bargained with (they have already stripped her hold, and know who did), so the first lead comes from them. |
+| bfLady | III: The Grey Lady | blackFlag.ts:218 | storyline | B (regraded 2026-12-18) | Give the player something to work out (the Swallow's tally against the Mary's manifest, or Sorrel's mark on a cask) in place of the informant chain, and let Sorrel react in V to someone having sat at his table. |
+| bfMaroon | IV: Marooned | blackFlag.ts:235 | storyline | A (regraded 2026-12-18) | Fix Nan's line that Bess "made you bosun over me": a bosun ranks below a quartermaster. |
 | bfVote | V: The Captain's Vote | blackFlag.ts:197 | storyline | A | The table, the duel in the Cockpit, a three-way judgement (gallows, marooned, careen) and Bess retiring. |
 
 ### Amberwold (`amberwold`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| bwLend | The Lending Chest | branchleyMore.ts:67 | quest | rewritten 2026-12-12, to regrade | Prints in the world and Nye the refugee as the turn, with three choices, but it is short and lands only with Mags and Nye. |
+| bwLend | The Lending Chest | branchleyMore.ts:73 | quest | B (regraded 2026-12-18) | Put Ivo on screen (on his lamp round, or at the camp) so he answers for waiting, and let up/told/moved show in another Amberwold quest. On 'moved', Nye still sits at the camp saying "Give us the morning" forever. |
 | awDark | The Dark Mile | darkMile.ts:138 | quest | A | The posts are the clues, the chandlers didn't know, the 'deal' option is reasonable, and it ends with Wat standing up. Two fixes: you walk the posts twice (look, then tallow), and 'cut' pays 600 against 420. |
 
 ### Greenwake (`greenwake`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| cpRoad | Why the Cockerel Crossed | cockyRoad.ts:82 | quest | rewritten 2026-12-10, to regrade | A delightful minigame with a funny ending (the chicks sent by carter), but nothing to decide. |
-| firstDay | First Day in Hollin Ford | firstDay.ts:125 | quest | rewritten 2026-12-10, to regrade | A tutorial checklist by design; Davy has charm. Grade it as exempt, or give it one small turn rather than rewriting it. |
-| crAmends | Salt Back | hagwormSalt.ts:180 | short | rewritten 2026-12-10, to regrade | It is the right coda for crCart, and Ada's "since my husband, and he was lying" is the best line in it, but the task is just to bring a hundred marks. |
+| cpRoad | Why the Cockerel Crossed | cockyRoad.ts:101 | quest | B (regraded 2026-12-18) | Use the thread it already has: "a clutch a carter brought me the year after. I never knew whose." Let that carter have known where Old Brass went, so there is a turn and not only a report. |
+| firstDay | First Day in Hollin Ford | firstDay.ts:156 | quest | A (regraded 2026-12-18) | The turn sits behind an optional question most players will skip; give Davy one line that makes the question hard to miss (he watches the road while he talks). |
+| crAmends | Salt Back | hagwormSalt.ts:237 | short | A (regraded 2026-12-18) | none (optional: Tobin or Joss's ordinary lines could mention the boar coming back by spring). |
 
 ### Greywaste (`greywaste`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| gwRing | The Ring of Black | coldRing.ts:85 | quest | rewritten 2026-12-12, to regrade | A strong image and three reasonable choices, but no turn: "A.P." on the cart points at Pryce and nothing follows it. It also has a kill-three of the Held, and Wat Aske never appears. |
-| gwGround | Grey Ground | greyGround.ts:80 | quest | rewritten 2026-12-12, to regrade | The plot/dug-ground choice is between two good ideas, and the seed jar ("Somebody meant to come back for it") is the right detail. But it is a fetch of three items plus three damps, with no turn. |
+| gwRing | The Ring of Black | coldRing.ts:92 | quest | B (regraded 2026-12-18) | Make the outcomes true in the world: on 'south', Ellen and Jos are still standing at Cold Harbour, and Jos still sits in the gap saying the sheep don't mind the dark. Let Wat speak to the Pryce cart. Jos also says "You looked at the cart. I saw you" even if you never did. |
+| gwGround | Grey Ground | greyGround.ts:87 | quest | A (regraded 2026-12-18) | Let the dug-ground bed or Nell's kale show outside her gate (Wat Aske, the tally shed, a Cold Harbour line), and link Pryce here to Ring of Black's A.P. |
 | gwFen | Will-Lights on Wyke Fen | greywasteMore.ts:130 | quest | A | You follow Hob's chalk to find him ("lights ahead, keep left"), and he isn't lost: he won't leave. Home, map or lamp are all fair, and Meg's after-lines ("half a son is worse than none") land each one. |
 | gwPost | To Be Called For | greywasteMore.ts:146 | quest | A | A mail round that turns into writing to a dead digger's mother for a man who can't read. The truth/north/tag choice is between kindnesses, and Wat's "Put that he sang. He couldn't sing. Put it anyway." is the bar. |
 
@@ -170,7 +187,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hkBess | Bess | fellBess.ts:73 | quest | rewritten 2026-12-12, to regrade | Prints and blood as clues and a reasonable down/stay choice, but no turn. Two bugs: Wilf's NPC speaks the grandson's 'down' line ("Grandad's down in the town with us"), and 'stay' promises hay-carrying that never happens. |
+| hkBess | Bess | fellBess.ts:98 | quest | A (regraded 2026-12-18) | Let the son, or Garth with the flock, appear once so the down/stay choice is seen outside Wilf's own bench. |
 
 ### Vikings (`vikings`)
 
@@ -183,24 +200,24 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | cgHook | The Nameless Hook | cragsbyMore.ts:139 | quest | A | The landsman's knot, Ewan's silence, and the surveyor's plan to blast the stack. Three choices: hook, book, burn. |
-| cgWall | Through the Wall | cragsbyMore.ts:154 | short | rewritten 2026-12-12, to regrade | Kill four boars, mend a wall. |
-| cgEggMoney | The Egg Money | gannetEggs.ts:103 | quest | rewritten 2026-12-12, to regrade | Four strong choices, and Morwen's report on Loveday is the right last beat. But Morwen names Petroc at the start ("I'm saying both things"), so finding him confirms rather than turns, and the robbers are a kill-three. |
-| cgRing41 | Ring Forty-One | gannetEggs.ts:116 | quest | rewritten 2026-12-12, to regrade | A real turn (the gannets are drowning in Callis long nets) and a three-way choice. But you only carry a letter between two men, there is nothing to look at, and the choice never shows up again past Noah's reply. |
-| cgRings | Brass Rings | gannetMore.ts:114 | quest | rewritten 2026-12-12, to regrade | Ringing the birds is a good hands-on task with three distinct toasts, and Jenkin's grievance about credit is fair. But there is little turn, and Ring Forty-One never reads which name went on the rings. |
+| cgWall | Through the Wall | cragsbyMore.ts:176 | short | B (regraded 2026-12-18) | Put Tegen (or Loveday) on screen and read cgLambs from The Egg Money's Tonkins; also rename the pair, since Verandah already has a Tegen and Petroc Hocking, brother and sister. |
+| cgEggMoney | The Egg Money | gannetEggs.ts:108 | quest | B (regraded 2026-12-18) | Let the choice land outside: Loveday, Petroc on the ropes or gone to Callis, read in Through the Wall's Tonkin cottage or a later Cragsby line. |
+| cgRing41 | Ring Forty-One | gannetEggs.ts:121 | quest | B (regraded 2026-12-18) | Land it in Callis: Pilar, the fleet or the Assembly reading published/pilar/lie in a Callis quest or line. |
+| cgRings | Brass Rings | gannetMore.ts:120 | quest | B (regraded 2026-12-18) | Let the book revelation lead somewhere (Noah asks the Collegium to print the grandfather's name, at a cost to him), and fix or cut Noah's stale after-lines. |
 | cgFigure | What the Sea Brought | gannetMore.ts:122 | quest | A | You look at the figurehead and read "Llum de Callis" yourself. Kitty and the Pascoe children are both in the right, and even Morwen can't choose. Kitty's after-lines (the lamp in its hands; twenty marks given back) carry it home. |
 
 ### Hagworm Wood (`brambledeep`)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hwClamp | The Collier's Night Off | hagwormColliers.ts:118 | quest | rewritten 2026-12-12, to regrade | A night watch (turves, three vents, sleeping in the hut) is a welcome change of activity, and the cake wrapped in the veil is the right ending. But nothing turns and nothing is chosen. |
+| hwClamp | The Collier's Night Off | hagwormColliers.ts:120 | quest | A (regraded 2026-12-18) | Rename Wat's ship: "the Margery Dell" sits on the same Gullmouth quay as the wrecked Margery. |
 | hwWat | Bound | hagwormColliers.ts:138 | quest | A | Jethro isn't the man Wat thinks ("Four winters, and he never asked me for a blanket"). Run or ask both land: Wat turns up on Gullmouth quay as a ship's boy, and Jethro keeps the letter with his name spelled wrong. |
 | hwShort | Short Count | hagwormMore.ts:231 | quest | A | You count the stacks yourself, the carter admits what he signed, and it opens onto Pryce and No. 1 Drift. All three choices cost something and land (Delia's line reads hgProps, and Sefton cuts the extra oaks). One line needs fixing: "Thirty-six marks a load... Twelve on every load" does not match the four props. |
-| hwSpore | Spore Season | hagwormMore.ts:256 | short | rewritten 2026-12-12, to regrade | Kill six jellies. The good joke (Sefton can hear a cough through canvas but not a tree fall) is in the wrong quest. |
-| hwBrothers | What Sefton Can't Hear | hagwormMore.ts:267 | quest | rewritten 2026-12-12, to regrade | Pell already knowing, and the slate, are a lovely human ending. But it is a two-stop delivery with no choice. |
-| crCart | The Hollin Ford Salt | hagwormSalt.ts:163 | quest | rewritten 2026-12-12, to regrade | Its strength is the choices: six ways to answer, Jem's mid-watch offer, and Ada remembering you at home. But it stays a guard job with three footpads, with no turn, and the robber options are villainy rather than a dilemma. |
+| hwSpore | Spore Season | hagwormMore.ts:275 | short | B (regraded 2026-12-18) | Replace the kill-six with a scene where the player sees Sefton not hear (a fall called on the line), so the player is the one who notices. |
+| hwBrothers | What Sefton Can't Hear | hagwormMore.ts:287 | quest | B (regraded 2026-12-18) | Show the Lammas visit: Sefton at Hollin Ford with Pell and his slate, or a Pell after-line that reads told/slate. |
+| crCart | The Hollin Ford Salt | hagwormSalt.ts:220 | quest | B (regraded 2026-12-18) | Make the sawing land and be found: let the player read the cut themselves, and have Ide Marrow and Odo Fenn (whose nephew Ada names as the culprit) speak to it at Fellers' Camp, so the 'ide' choice costs someone you can meet. |
 | hwHen | The Hen Money | hagwormSide.ts:113 | quest | A | It starts from a note found in the oak, has a gentle stake in Ide paying her father's debts, and offers two good answers (pay or put it back). It ends on "Paid. I.M." going into Ruth's tin, which keeps it warm, not grim. |
-| hwFly | Where Fly Went | hagwormSide.ts:127 | quest | rewritten 2026-12-12, to regrade | The trail is read by looking, and Fly coming home on three legs is the right image. But it is find-and-kill with no turn or choice. |
+| hwFly | Where Fly Went | hagwormSide.ts:142 | quest | B (regraded 2026-12-18) | Let the cub land in the camp: Odo or Ide react to a thornback under a feller's bench (or the 'left' cub turns up in a later event), and fix the 'left' path, where the toast has you carry Fly but the notes and Jabez say she limped home ahead. |
 
 ### Problems across regions
 
@@ -260,10 +277,10 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | hgProps | Pryce's Oak | harrowgateSide.ts:264 | quest | A | You knock the props and hear ring against thud, find the P mark, and uncover Pryce's fraud; there are three choices, and Delia's "I should have done it at Michaelmas" ends it on her. |
 | hgSpikes | Pulled Spikes | harrowgateSide.ts:281 | quest | A | The WB nail-bag leads to the stable lads, and their need against the rail's safety is a fair three-way choice. |
-| hgBlue | Dora's Blue | harrowgateSide.ts:296 | quest | rewritten 2026-12-12, to regrade | It never turns: the first explanation is the true one, and the steal-or-ask choice costs nothing later. |
+| hgBlue | Dora's Blue | harrowgateSide.ts:324 | quest | B (regraded 2026-12-18) | Give the bucket/paper choice a cost: have Pryce react to the stolen slag or to Delia's paper on the kiln wall, and let Ozias (or his glass) appear somewhere in Ansbury. |
 | rdRedDog | The Red Dog | redstoneBarrens.ts:150 | quest | A | Three signs undo the monster (a dog's prints, not a wolf's; blood that isn't the ewe's; bones beside a warm bed). The beast is guarding a dead man, and Saul's after-lines differ for home, shot and cairn. |
 | rdCornet | Second Cornet | redstoneBarrens.ts:168 | quest | A | The pawn ticket leads to Billy and then to Kemble's card school, and each of redeem, told and Delia changes how the band places at Lammas. |
-| rdOchre | The Reddest Red | redstoneMore.ts:118 | quest | rewritten 2026-12-12, to regrade | Finding the grave is a good turn, but two redbacks guard it as padding, and the choice between grave red and brown only changes the dye. |
+| rdOchre | The Reddest Red | redstoneMore.ts:131 | quest | B (regraded 2026-12-18) | Split the find from the dig so the player knows whose grave it is before choosing, put Tamar on screen, and rename her (actThree already has a Tamar). |
 | rdCisterns | The Keeper of the Thirsty Mile | redstoneMore.ts:126 | quest | A | The clue is in the narration ("He hasn't blinked once"); the culprit is a loving niece, and both told and cleaned are defensible. |
 | rdRain | Rain for Sale | redstoneRow.ts:132 | quest | A | The CLOUD POWDER sack, hazel rod and water map show the rainmaker is really a dowser. Four choices, it's funny, and Pike's "nobody's ever shaken my hand after" ends it. |
 | rdPost | The Scattered Post | redstoneRow.ts:147 | quest | A | The open letter reveals Tom Dunn is leaving, and the branch where you keep it back lands on Lizzie from Rain for Sale ("I'm going to be very calm"). |
@@ -273,51 +290,51 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | hdKnock | Three and Three | heldSide.ts:178 | quest | A | The knocking is Edda's Risen brother Col, and the choice to lay him down or "knock back" is between two kinds of love. |
-| hdFold | The Last Fold | heldSide.ts:194 | quest | rewritten 2026-12-12, to regrade | Killing three trolls is padding, nothing turns, and gate or postern cost about the same; only Ursel carrying the cat lands. |
-| hdSledge | The Late Sledge | lateSledge.ts:101 | quest | rewritten 2026-12-12, to regrade | Digging three crates and killing three wights is a template shared with The Late Caravan. Returning or keeping the torc has no visible cost, and Aud Garth is never linked to Lew Garth. |
+| hdFold | The Last Fold | heldSide.ts:212 | quest | B (regraded 2026-12-18) | Give it a turn (Ursel's real reason for keeping the gate shut, or something Lew isn't saying about the folds), and update actFiveB.ts gFold2 to send the player into 'hour'/'night' instead of straight to done. |
+| hdSledge | The Late Sledge | lateSledge.ts:111 | quest | C (regraded 2026-12-18) | Replace the 3/3 crates and 3/3 wights with one discovery (the barrow opened by Oswy's own hands, the dead walking because of it) so the torc is found, not shown. |
 | ngStrap | Ring for the Wall | northgateBell.ts:89 | quest | A | The cut strap, the H.P. whistle and the knot in Edda's roll lead to Hal at his father's peg. All three of old, rung and slip are fair, and the after-lines differ. |
 
 ### Wrath
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| hsDickon | Dickon | holmeDrain.ts:136 | quest | rewritten 2026-12-12, to regrade | Nothing turns, and you kill two jellies before anyone speaks; Peg's beats and the four choices are good. |
-| hsTraps | Empty Traps | holmeDrain.ts:150 | quest | rewritten 2026-12-12, to regrade | It turns to a starving Kezzy by a Pinchbeck-knot trail, then makes you kill two poachers beside the child before you may talk. |
+| hsDickon | Dickon | holmeDrain.ts:141 | quest | B (regraded 2026-12-18) | Put the ganger on the map: let the 'paid' path (or a stump-clue option) confront him or his paper, and have the choice read in another Holme quest or at Harrowgate. |
+| hsTraps | Empty Traps | holmeDrain.ts:155 | quest | B (regraded 2026-12-18) | Land it: Kezzy on the staithe (shared) or the Buntings gone from Stilt Fort (reeve) should show in Holme, e.g. Peg, Tilney or Dickon's Stilt Fort path. |
 | hsPunt | What the Mere Gave Back | holmeMore.ts:93 | quest | A | The GEDGE transom found "in the shallows" carries a family loss, and the choice to take it home or burn it ends on a person; the spiders are filler. |
-| hsReed | Rooted Out | holmeMore.ts:107 | short | rewritten 2026-12-12, to regrade | Kill four boars, and that is all there is. |
+| hsReed | Rooted Out | holmeMore.ts:117 | short | B (regraded 2026-12-18) | Cut the boar counter and open on the rooted beds and the sow; give Tilly a stake (she sold bundles to the drain company, or the wheat path costs her with Harrowgate). |
 | hsBab | Eel Sunday | holmeSunday.ts:145 | quest | A | Funny: the old rule on the first page, and Sim knew all along. |
 | hsTrack | The Old Road | holmeSunday.ts:162 | quest | A | The oak road and the bent spears are found by looking, the surveyor's father gives it a stake, and you choose to send it round or record it; the adders are filler. |
-| otSluice | The Sluice | outer.ts:353 | quest | rewritten 2026-12-12, to regrade | Five jellies come before the real find (an eel trap jammed in the gate). Whoever jammed it is never found, though told and quiet both land (Rudd on the gate, Peg's lines). |
-| otReed | Brittle Reed | outerSide.ts:212 | quest | rewritten 2026-12-12, to regrade | The two reeds are a good test ("what he's written down and what he's broken"), but it never turns, and the rent or gate ending is reported, not seen. |
+| otSluice | The Sluice | outer.ts:396 | quest | A (regraded 2026-12-18) | Cut the three-jelly kill counter that still opens it. |
+| otReed | Brittle Reed | outerSide.ts:224 | quest | B (regraded 2026-12-18) | BUG: Rudd's NpcDef (outer.ts) has `when: g.flag('hsChoice') === 'told'`, so anyone who chose 'quiet' in otSluice, or skipped it, is stuck at the 'rudd' stage with no Rudd to talk to; gate the quest on the same flag or make Rudd always present. |
 
 ### Inkholm
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| inkCrossing | The Crossing | inkholm.ts:227 | storyline | rewritten 2026-12-12, to regrade | A setup chapter: Reuben's stake in his brother Silas is clear, but the chapter has no turn of its own. |
-| inkGillsby | Gillsby Staithe | inkholm.ts:241 | storyline | rewritten 2026-12-12, to regrade | Fetching five grey caps is a counter, and the good turn (the fires were medicine) is simply told by Hale. |
-| inkReek | Reek-Fires | inkholm.ts:258 | storyline | rewritten 2026-12-12, to regrade | Lighting five fires is a walk with a reveal at the end ("somebody paid them to forget"), and no choice. |
+| inkCrossing | The Crossing | inkholm.ts:255 | storyline | B (regraded 2026-12-18) | Add the beat where you tell Reuben (on the boat at Gillsby) or don't, so the choice is played rather than implied. |
+| inkGillsby | Gillsby Staithe | inkholm.ts:272 | storyline | B (regraded 2026-12-18) | Replace the cap counter with one greyed person you know by name (and a choice about them), or fold the chapter into Reek-Fires. |
+| inkReek | Reek-Fires | inkholm.ts:291 | storyline | B (regraded 2026-12-18) | Make the bribe something you find at the fires (an unlit ring with Black Hythe's mark, a councillor at one fire) rather than Bryony's closing line; inkTristram is read only in Bryony's next line. Note: the ledger is signed "A. Vosper" while he is Cyprian Vosper. |
 | inkHythe | Black Hythe | inkholm.ts:275 | storyline | A | Vosper's evasions and the ledger in his office are found by looking, and the Charter-or-Bryony choice is read in later chapters. |
 | inkPriory | Corra Priory | inkholm.ts:291 | storyline | A | The tomb inscription ("IF THIS STONE IS MOVED, BURN IT AGAIN") makes the boss fight mean something, and it ends on Tristram asleep. |
-| inkScale | Short Weight | inkholmMore.ts:147 | quest | rewritten 2026-12-12, to regrade | The sealed stone and the filed beam are good clues, but it has the same shape as Store Ink (the company cheats the pickers, with a council option). |
+| inkScale | Short Weight | inkholmMore.ts:151 | quest | A (regraded 2026-12-18) | Fix the numbers (Nance says half a stone short in three, the beam shows 13 lb on 14) and the hook order: isleSide's Kerra hook (registered later) opens Standing Still whenever inkPriory is done, so Kerra won't hand over the weight until isJowan is finished. |
 | inkSummer | What the Summer Kept | inkholmMore.ts:162 | quest | A | The whistle, the E and L notches and Lowdy make you piece the summer together, and three fair choices follow. |
 | inkGall | Store Ink | inkholmThird.ts:159 | quest | A | The ink fading on the racks is found by looking, Agnes is complicit rather than evil, and Mary's tally gives the human cost. |
 | inkLong | The Long Reek | inkholmThird.ts:174 | quest | A | The salt ash and the T.K. bucket lead to a grandfather's story. Bug: Tristram is 22 in inkholm.ts but 15 here. |
-| isJowan | Standing Still | isleSide.ts:121 | quest | rewritten 2026-12-12, to regrade | A straight rescue with no turn, and the same mechanic and choice as What the Summer Kept. |
+| isJowan | Standing Still | isleSide.ts:158 | quest | B (regraded 2026-12-18) | Change the decision to something other than truth/kind lie (e.g. whether Jowan may sit with Senna at Hale's against the doctor's quarantine) and let Senna's fate show later. |
 
 ### Kell
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| isCog | The Wheel's Cog | isleSide.ts:137 | quest | rewritten 2026-12-12, to regrade | Kill four mites and fetch a badge from their hoard; one line about Hedra's vote is all the story there is. |
-| kellCrossing | The Island That Smokes | kell.ts:228 | storyline | rewritten 2026-12-12, to regrade | A setup chapter; Jory's "they never say why" is the only hook. |
-| kellVents | Let It Out Slow | kell.ts:234 | storyline | rewritten 2026-12-12, to regrade | Turn three valves with no people present. |
-| kellCogs | Worn on One Side | kell.ts:246 | storyline | rewritten 2026-12-12, to regrade | Fetching six cogs is a counter, though the teeth worn on one side are a real clue. |
+| isCog | The Wheel's Cog | isleSide.ts:174 | quest | A (regraded 2026-12-18) | Small bug: on the 'kenver' path the cog is never taken from the player (hdK says "give him the cog"); take it and let Kenver wear it in kell.ts. |
+| kellCrossing | The Island That Smokes | kell.ts:256 | storyline | C (regraded 2026-12-18) | Fold it into Let It Out Slow as its opening, or give Jory a stake of his own on the crossing. |
+| kellVents | Let It Out Slow | kell.ts:262 | storyline | B (regraded 2026-12-18) | Put a person at the valves (Kenver caught trying the Stack again, or a Kilnfolk who won't pass the automata) so the spanner clue becomes a scene. |
+| kellCogs | Worn on One Side | kell.ts:274 | storyline | B (regraded 2026-12-18) | Replace the mite drop with taking the cogs from the stripped spares in the stores (or the mites' hoard from isCog), so looking, not killing, gets the evidence. |
 | kellHext | Page Four | kell.ts:263 | storyline | A | Page four is found by reading, and the choice between Hext and Kenver is read in later scenes. |
-| kellEscapement | The Escapement | kell.ts:280 | storyline | rewritten 2026-12-12, to regrade | A group-dungeon climax whose human beat (Kenver on the step) is told secondhand. |
-| klMark | The Apprentice's Mark | kellMore.ts:131 | quest | rewritten 2026-12-12, to regrade | Three mites are a pretext, and Tamsyn simply confesses, so nothing is found by looking; the choices and Gerens's last line are strong. |
+| kellEscapement | The Escapement | kell.ts:308 | storyline | A (regraded 2026-12-18) | Kenver's line "You saw the board. You didn't tell the Wheel" claims a choice the player was never offered; add the option to tell Ebrel about the board, or cut the line. |
+| klMark | The Apprentice's Mark | kellMore.ts:135 | quest | A (regraded 2026-12-18) | Pronoun bug: Ebrel is a woman (voices/cast5.ts) but the 'wheel' after-line says "he said it was honest" (and tW's "He'll know my hand" reads oddly); landing outside Brasswick would lift it further. |
 | klTick | Old Tick | kellMore.ts:139 | quest | A | Agnes's brass for nine roofs against a child's mechanical friend is a hard choice, with a slates third way and Demelza's "Go away." |
-| klTallow | Eleven Hours Fast | keysKellSide.ts:143 | quest | rewritten 2026-12-12, to regrade | The fourth kill-the-brass-mites errand on Kell, with no turn; the town-or-works choice and Loveday's after-lines are good. |
+| klTallow | Eleven Hours Fast | keysKellSide.ts:147 | quest | A (regraded 2026-12-18) | none (optional: the town choice could show in Brasswick's actual lamp timing). |
 
 ### Verandah
 
@@ -325,8 +342,8 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | kBeacon | The Quarter Hour | kestle.ts:170 | quest | A | The jackdaw nest is a red herring before Kensa's practice fire; her uncle at Carn Hold gives the stake, and naming the pony "Quarter" ends it. |
 | kFolds | Bad Ground | kestle.ts:185 | quest | A | The offal sack and pony tracks lead to the butcher buying fallen stock, and Thirza's "I'll sell him lambs in the spring" ends on a person. |
-| mgHum | Touch Nothing That Hums | magesGuild.ts:158 | storyline | rewritten 2026-12-11, to regrade | An induction rubbing; Selina reading the edges is nice, but nothing turns. |
-| mgSink | Where the Ground Sinks | magesGuild.ts:175 | storyline | rewritten 2026-12-11, to regrade | Three rubbings joining into one line is a great idea, but it is buried under kill three and fetch, with no choice; Kestle never mentions its sinking turf. |
+| mgHum | Touch Nothing That Hums | magesGuild.ts:183 | storyline | C (regraded 2026-12-18) | Send the novice to one named stone that hums when rubbed (a toast or sound), so the truth/lie answer is a real choice about something the player felt. |
+| mgSink | Where the Ground Sinks | magesGuild.ts:201 | storyline | B (regraded 2026-12-18) | Let Kestle (Thirza Rosewarne's fold) show case or back, and fix slEnd's 'burn' line, which says "the stone in the case" even when you put it back under the turf. |
 | mgSlow | The Slow Teaching | magesGuild.ts:197 | storyline | A | Peder's floor; burn or teach is a real dilemma ("cruellest thing I've ever done"). |
 
 ### Keys
@@ -334,34 +351,34 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | kyCount | The Count | keysKellSide.ts:160 | quest | A | Nineteen against sixty, and Sal can't read the page, so an honest book becomes the turn; the crabs are minor filler. |
-| conchCrabs | Hatchlings | morrowTowns.ts:105 | quest | rewritten 2026-12-12, to regrade | Cull six (the cull() template). |
-| dinahSalt | An X on the Key | saltpenny.ts:220 | short | rewritten 2026-12-12, to regrade | A tutorial dig; the tin of her own buttons is a nice joke but not a story. |
-| dinahKeys | The Keys' Own | saltpenny.ts:228 | quest | rewritten 2026-12-12, to regrade | Dig two X's, and Gale's page turns up in your pockets without being looked for. |
-| dinahGale | Gale's Last | saltpenny.ts:236 | quest | rewritten 2026-12-12, to regrade | The hoard and cloak are a good reward ("She'd want it worn, not framed"), but nothing turns, there is no choice, and Gale never becomes a person. |
+| conchCrabs | Hatchlings | morrowTowns.ts:117 | quest | B (regraded 2026-12-18) | Cut or shorten the six-crab cull so the nest is the start, and gate the "watch after dark" step to night (it works at noon). |
+| dinahSalt | An X on the Key | saltpenny.ts:248 | short | B (regraded 2026-12-18) | Fold it into The Keys' Own as that quest's first dig, or give the first find a small turn. |
+| dinahKeys | The Keys' Own | saltpenny.ts:256 | quest | B (regraded 2026-12-18) | Add a choice, for example whether to tell Dinah what the page says now or after Gale's Last. |
+| dinahGale | Gale's Last | saltpenny.ts:265 | quest | B (regraded 2026-12-18) | Offer the dilemma the scene already voices (does the Mercy learn who she is?), have someone outside saltpenny.ts read it, and end on Dinah, not her shop line; rename her (redstoneRow has Dinah Sell). |
 
 ### Crownroad
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | ksRam | The Ram That Was | kingShep.ts:127 | quest | A | Funny, and the tally line "To the pot. J. Varley" is the turn; the choice between truth and legend lands in the next quest and the after-lines. |
-| ksFlock | The Flock Shall Rise | kingShep.ts:138 | short | rewritten 2026-12-12, to regrade | Kill four wolves for a title. |
-| lampBell | The Second Bell | lamplighters.ts:249 | storyline | rewritten 2026-12-12, to regrade | An induction (light six lamps at dusk) with no turn; the chalk "Light the poor streets first" sets up later chapters well. |
+| ksFlock | The Flock Shall Rise | kingShep.ts:171 | short | B (regraded 2026-12-18) | Make the wolves part of finding Varley's ewes rather than a 0/4 counter, and spawn Varley in the fleece for 'met' (the crowning and after-line say he is standing there, but his NPC only exists at the 'varley' stage). |
+| lampBell | The Second Bell | lamplighters.ts:261 | storyline | B (regraded 2026-12-18) | Let told/kept change something real in Short Measure or The Warden's Hand (who Pike suspects, whether Hester trusts you with the keys), and fix Hester's "three is what they took" when you saw four barrels go. |
 | lampMeasure | Short Measure | lamplighters.ts:261 | storyline | A | Kit and Sam are both right (the ladder against the ledger), and Clement copying "everything I don't like" ends on him. |
 | lampHand | The Warden's Hand | lamplighters.ts:290 | storyline | A | Pike, four endings including Kit taking the blame, and the candles on Tanners' Row; it is read in Muster. |
 | mgPetition | The Collegium's Petition | magesGuild.ts:166 | storyline | A | Gilby is not the thief (the sailor and the shilling prove it), and a misread third mark proves the copy; share or expose are both fair. |
-| musRoll | Sign the Roll | muster.ts:213 | storyline | rewritten 2026-12-12, to regrade | An induction: kill four wolves; Nat's "Wolves can count buttons" is the best of it. |
+| musRoll | Sign the Roll | muster.ts:231 | storyline | B (regraded 2026-12-18) | Let the twine lead to a face (a Warden or Works butcher seen in this chapter) rather than leaving the feeder unnamed until the last chapter. |
 | musTwice | Paid Twice | muster.ts:221 | storyline | A | Pryce's pay list ("D. Rowe, intelligence, 3s") and Davy's "they pay me with her rent" turn a hero into an informer, and struck-or-turned is read in The Muster Stands. |
-| musToll | The Long Stretch | muster.ts:228 | storyline | rewritten 2026-12-12, to regrade | Taking or refusing Ivo's toll is a real dilemma that is read later, but killing four footpads is filler and nothing turns. |
+| musToll | The Long Stretch | muster.ts:246 | storyline | B (regraded 2026-12-18) | Let the cutting be talked down or end with Ossie alive and recognised, so the choice about the toll is made with a cut rider in front of you, not after you killed him. |
 | musBanner | The Muster Stands | muster.ts:236 | storyline | A | It calls in Kit or Sam (reading lampEnd), Ivo and Clement: the world remembers across two factions. |
 
 ### Glades
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| glLantern | The Lantern Pool | lanternPool.ts:83 | quest | rewritten 2026-12-12, to regrade | The signs are good (sacks stamped WORKS LIFTWICK), and rest-or-sell lands, but four glims are filler, Liftwick never answers, and Nan hides nothing. |
-| mwFlood | Flood Marks | morrowSide.ts:164 | quest | rewritten 2026-12-12, to regrade | Reading three flood-stones is real looking, but Orla hides nothing and nothing turns. |
-| reedLizards | Sawgrass | morrowTowns.ts:53 | quest | rewritten 2026-12-12, to regrade | Cull six. |
-| rwRoofs | The Reed Roofs | reedRoofs.ts:72 | quest | rewritten 2026-12-12, to regrade | A strong fire set piece whose loss persists (eastwalkburnt), but there is no turn or choice, and nobody asks why the reed was cut late. |
+| glLantern | The Lantern Pool | lanternPool.ts:98 | quest | B (regraded 2026-12-18) | Put Wenn on screen (the told/kept choice is about a boy you never meet), and fix the told path, where Nan says Wenn will dig the sacks out and then asks you to "pull the sacks for me"; Liftwick and the Callis buyers still never read the result. |
+| mwFlood | Flood Marks | morrowSide.ts:185 | quest | B (regraded 2026-12-18) | The result lands only in Orla's after-line; have Callis (the Assembly, or Marta Vidal's tower readings) or Reedwater's own people read mwFlood. |
+| reedLizards | Sawgrass | morrowTowns.ts:54 | quest | C (regraded 2026-12-18) | Make the ring a world find on one marked lizard and put Lorne in the scene (his shop dialogue should read reedLorne). |
+| rwRoofs | The Reed Roofs | reedRoofs.ts:95 | quest | B (regraded 2026-12-18) | Let the player find the closure notice, and give the "bill" side a person who loses by it so the choice costs something. |
 | rwNails | The Bright Nails | reedwaterMore.ts:69 | quest | A | The pincer bruises and lamp-oil drips lead to Hessie; kept, back and waiting are all fair, and it feeds The Fenn Boys. |
 | rwSons | The Fenn Boys | reedwaterSons.ts:70 | quest | A | Joss at the trough tells why the letters stopped, and the letter, spared and home endings each land on Hessie ("You pressed too hard. Come home at Lammas."). |
 
@@ -369,33 +386,33 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| gfCaravan | The Late Caravan | lateCaravan.ts:77 | quest | rewritten 2026-12-12, to regrade | Sam volunteers the turn instead of you finding it, both choices leave the drovers paid, and kill three glassbacks is filler. |
-| mwSalt | The Fourth Well | morrowSide.ts:191 | quest | rewritten 2026-12-12, to regrade | Tasting the brine and the white-hand sacks are good looking, but the reavers are faceless kill-three targets. |
-| tenReavers | Salt and Glass | morrowTowns.ts:96 | quest | rewritten 2026-12-12, to regrade | Cull six. |
+| gfCaravan | The Late Caravan | lateCaravan.ts:81 | quest | B (regraded 2026-12-18) | The choice lands only in Dora's after-line (nothing else reads gfCaravan or Whetstone), and Sam is narrator text, never a person you talk to. |
+| mwSalt | The Fourth Well | morrowSide.ts:212 | quest | C (regraded 2026-12-18) | Reconcile mwSalt with twFirst (tenwellsMore.ts): either Ennis paid Dace to pour it and Drinks First reads mwSaltEnnis, or drop the Ennis reveal; and let the reavers at the wells be talked to, not just killed. |
+| tenReavers | Salt and Glass | morrowTowns.ts:104 | quest | B (regraded 2026-12-18) | Make the hood a find, or better, have one of the six be Orpah Avery's boy, who can be spared, so the turn happens in the field instead of at the hand-in. |
 
 ### Amberwold
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | abOats | Off Her Oats | offOats.ts:71 | quest | A | The bitter powder, the yard's own key and Quick's board point to Jenna's own lad; stewards or keep each change where Salt Lick finishes. |
-| mwNights | The Long Nights | morrowSide.ts:176 | quest | rewritten 2026-12-12, to regrade | Paint three posts and get a brush; the widow Fenn's curtain is the only human touch. |
-| woldLamps | Lampwick | morrowTowns.ts:65 | quest | rewritten 2026-12-12, to regrade | Collect six moth dust. |
+| mwNights | The Long Nights | morrowSide.ts:197 | quest | B (regraded 2026-12-18) | Make the widow Fenn a person you speak to at her post, so the reveal is a scene, not a toast. |
+| woldLamps | Lampwick | morrowTowns.ts:63 | quest | B (regraded 2026-12-18) | Replace the 0/6 dust count with a dusk round alongside Ivo where the player can notice his eyes before he says it. |
 
 ### Bright
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| miradorLight | Someone on the Bench | mirador.ts:242 | quest | rewritten 2026-12-12, to regrade | Find the sleeper and fetch the tin; choosing quiet has no cost, the box is never opened, and Clara Ferrer is never tied to the harbourmaster Pau Ferrer. |
+| miradorLight | Someone on the Bench | mirador.ts:251 | quest | B (regraded 2026-12-18) | Give the three options a cost: Pau can refuse, the office job can cost Clara the bench or the letters, or 'quiet' can leave her out in the winter, shown in a later visit. |
 | miradorShip | The Bona Sort | mirador.ts:256 | quest | A | Short, with one sharp turn (he wasn't lost five years ago, he signed on): "Or he's decided to." |
-| calaJackals | The Racks | morrowTowns.ts:87 | quest | rewritten 2026-12-12, to regrade | Cull six. |
+| calaJackals | The Racks | morrowTowns.ts:95 | quest | C (regraded 2026-12-18) | Put the den and the press-marked cloth in the vines to be found, and make the choice about Vicent and his vines, with a cost either way. |
 | cbBrand | The Roja Brand | rojaBrand.ts:82 | quest | A | The R is cut backwards from a print, and Quim knows the young hand on the tally before he reads it; guild or family is fair. (It has the same three-finds-then-two-choices skeleton as Off Her Oats, and Biel never appears.) |
 
 ### Sunder
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| lwKitchen | Neus's Kitchen | liftwickKitchen.ts:77 | quest | rewritten 2026-12-12, to regrade | A lovely single scene with a pins clue and three choices, but it never turns: she is exactly where and why Roser says. |
-| liftSlabs | Higher This Summer | morrowTowns.ts:121 | quest | rewritten 2026-12-12, to regrade | Read three plumb marks with no one involved. |
+| lwKitchen | Neus's Kitchen | liftwickKitchen.ts:82 | quest | B (regraded 2026-12-18) | Give the down/hearth/stayed choice a real cost (for example the lease money, the skyfarmers, or Neus refusing Roser) so it is a choice between reasonable people, not three kind endings. |
+| liftSlabs | Higher This Summer | morrowTowns.ts:219 | quest | A (regraded 2026-12-18) | Small: the hand-in narration names Ada Moss as the one who moved the cord before you have any evidence; a clue on the cord (her hive hitch) would let the player work it out. |
 
 ### Greywaste
 
@@ -407,34 +424,34 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| otRope | The Long Rope | outer.ts:338 | quest | rewritten 2026-12-12, to regrade | Three conger skins, then five foxes "while you were in the sea"; the wire-rope offer that could make a choice is never used. |
-| otEggs | One in Three | outerSide.ts:197 | quest | rewritten 2026-12-12, to regrade | The slip's initials name the thief outright, so nothing is worked out. Bug: the header and notes call him Jenkin Kemp, but the dialogue calls him Wat. |
+| otRope | The Long Rope | outer.ts:376 | quest | B (regraded 2026-12-18) | End on Skene or Jenkin rather than the "your share of the season's eggs" reward line, and give the "cut" choice something visible on the cliff; also delete the unused 'foxes' spawn. |
+| otEggs | One in Three | outerSide.ts:209 | quest | B (regraded 2026-12-18) | Make the slip ambiguous (a mark, a tally, a hand) so the player has to compare it to something before they know it's Jenkin; have someone besides Loveday read otEggs. |
 
 ### Tolmen
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| otStone | The Holed Stone | outer.ts:372 | quest | rewritten 2026-12-12, to regrade | Five wolves and then a choice, with nothing found and no turn; chalk or setts does land (Polgrain's "a season's pay for six men"). |
+| otStone | The Holed Stone | outer.ts:418 | quest | B (regraded 2026-12-18) | Replace the five wolves with a reason to be at the stone, and let stChoice show outside outer.ts's own three speakers. |
 | otCroup | Croup Winter | outerSide.ts:231 | quest | A | Stone or kettle, and the old keeper concedes: "It never cured one. It told them where they were from." |
 | bellRung | The Passing Bell | passingBell.ts:208 | storyline | A | The roofless chapel, the penny and the "Jenna" slate, waiting until night, the Second's test, and a dog "with a stone tied to it". |
 | bellPrice | What the Bell Costs | passingBell.ts:215 | storyline | A | The ring under the good shirt; law or Bell is the best grey choice in the set, and Morwenna's after-line differs. |
 | bellFire | The Third's Fire | passingBell.ts:222 | storyline | A | Elias with the oil, and Pryce's pay book ("props, oak, 9 ft, deferred"); stopped and burned are both arguable. |
-| bellTenor | The Tenor | passingBell.ts:229 | storyline | rewritten 2026-12-12, to regrade | One conversation with nothing to find or do; the choice between hidden and open is good, but bellEnd is read nowhere. |
+| bellTenor | The Tenor | passingBell.ts:239 | storyline | B (regraded 2026-12-18) | Put Mylor on screen as a person rather than a toast through a door, and let the Tor moot, Wilmot or Joss answer bellEnd. |
 
 ### Vikings (Outlaw Fortnight event)
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| owWanted | Wanted: Garret and Calloway | outlawFortnight.ts:153 | quest | rewritten 2026-12-12, to regrade | A setup and side pick with no turn of its own. |
-| owJob | The Pay Cart | outlawFortnight.ts:165 | quest | rewritten 2026-12-12, to regrade | A heist set piece with nothing found and no turn. |
-| owHunt | The Charter's Business | outlawFortnight.ts:181 | quest | rewritten 2026-12-12, to regrade | Kill four of the gang to reach Hob. |
+| owWanted | Wanted: Garret and Calloway | outlawFortnight.ts:168 | quest | B (regraded 2026-12-18) | Let the player find Leah's part (a token, a ledger, a witness), and give a way to act on it, to confront or expose her, that a later ending reads. |
+| owJob | The Pay Cart | outlawFortnight.ts:180 | quest | B (regraded 2026-12-18) | Explain why Ruby's pardon is in the counting-house box, and have the Fortnight's ending, or Ruby herself, answer owPardon. |
+| owHunt | The Charter's Business | outlawFortnight.ts:196 | quest | B (regraded 2026-12-18) | Give the Charter route a scene of its own (someone with a stake in the bounty) instead of a fight between two story beats. |
 | owLast | The Last Ride | outlawFortnight.ts:195 | quest | A | Ruby selling Hob is the turn, with three endings per side, broadsheet cartoons that change, and the coats. |
 
 ### Saltwind
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| navalFirst | First Command | naval.ts:186 | quest | rewritten 2026-12-11, to regrade | A sailing tutorial: sink a raider; "she handled well". |
+| navalFirst | First Command | naval.ts:221 | quest | B (regraded 2026-12-18) | Show the sternpost mark when the raider goes down, and have Nessa or the Kell boats read halMark. |
 
 ---
 
@@ -523,193 +540,193 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gwNotch1 | Three Winters | src/data/content/greenwake/ashcroft.ts:173 | storyline | rewritten 2026-12-10, to regrade | The tracking is real (fleece on the post, the toeless print, the chewed ewe bell), but it doesn't turn, and the missing toe from her brother's trap is the only surprise. |
-| gwNotch2 | The Torn Ear | src/data/content/greenwake/ashcroft.ts:191 | storyline | rewritten 2026-12-10, to regrade | Kill one wolf and hand in the fang; the door-or-keep choice changes only Ruth's idle line. |
+| gwNotch1 | Three Winters | greenwake/ashcroft.ts:235 | storyline | A (regraded 2026-12-18) | none |
+| gwNotch2 | The Torn Ear | greenwake/ashcroft.ts:253 | storyline | B (regraded 2026-12-18) | Make Notch a prepared hunt (bait, a hide, a night watch) rather than a kill-one. |
 | gwDuchess | Duchess | src/data/content/greenwake/ashcroft.ts:205 | quest | A | Works: the lost hen turns out to be Dilly hiding her from the pot. Telling the truth saves the hen but costs Dilly a chore, and lying saves Dilly but costs the hen. It ends on Dilly: "You said you'd find her and you did, and then she went in the pot." |
-| gwStrays | Thirty Sheep | src/data/content/greenwake/ashcroft.ts:225 | short | rewritten 2026-12-10, to regrade | The thirty-first ewe (Ruth's, which Elspeth will walk back "slowly, so she sees") is a good small turn, but it is fetch-three with no choice. |
-| gwMoot1 | The Third Item | src/data/content/greenwake/moot.ts:136 | storyline | rewritten 2026-12-12, to regrade | Reading the lease yourself is good, but on its own the part is a relay to Hesk and back; it is setup for Matter of Urgency. |
-| gwMoot2 | Matter of Urgency | src/data/content/greenwake/moot.ts:152 | storyline | rewritten 2026-12-12, to regrade | Strong turn and finding-out (Maud's straightened peg, Pell's "like sugar", the orange-stained piles), but the decision waits for the next part. |
+| gwStrays | Thirty Sheep | greenwake/ashcroft.ts:288 | short | A (regraded 2026-12-18) | none |
+| gwMoot1 | The Third Item | greenwake/moot.ts:187 | storyline | B (regraded 2026-12-18) | Give the Hesk leg something to find, or fold it into Matter of Urgency. |
+| gwMoot2 | Matter of Urgency | greenwake/moot.ts:203 | storyline | A (regraded 2026-12-18) | none |
 | gwMoot3 | The Moot | src/data/content/greenwake/moot.ts:170 | storyline | A | Works: a three-way vote between people who are each right. The 'ponds' option is earned through Hesk's letters, and `mootChoice` changes the Hollin Ford notice board, Hesk, Pell and Ivy. |
-| gwFord | The Ford Post | src/data/content/greenwake/moot.ts:190 | short | rewritten 2026-12-10, to regrade | A fine ten-minute beat ("Forty-one years I've believed them"), but there is no choice and nothing later remembers it. |
-| gwSupper | Fourthday Supper | src/data/content/greenwake/vale.ts:212 | short | rewritten 2026-12-10, to regrade | Cook three trout and hand them in; Agnes has no stake beyond a missing cook. |
-| gwClamp | The Clamp | src/data/content/greenwake/vale.ts:222 | quest | rewritten 2026-12-10, to regrade | Bram's old price against Harrowgate's rent is a fair choice and Bram answers it, but it opens on fetch-four-oak and nothing turns. |
-| gwPin | Brake Pin | src/data/content/greenwake/vale.ts:234 | short | rewritten 2026-12-10, to regrade | Smelt a bar and carry a pin; Nance's stamped W is the only story and it belongs to Hinges. |
-| gwSalt | Six Fingers | src/data/content/greenwake/vale.ts:247 | quest | rewritten 2026-12-10, to regrade | Fetch salt, kill three jellies, salt two ditches; Noll has no stake beyond the cows and the gauge never matters again. |
+| gwFord | The Ford Post | greenwake/moot.ts:242 | short | B (regraded 2026-12-18) | Give rope/left a cost someone pays (Ivy's crossing, a cart that can't get through). |
+| gwSupper | Fourthday Supper | greenwake/vale.ts:302 | short | B (regraded 2026-12-18) | Cut the cooking counter to one dish and add a choice at the supper. |
+| gwClamp | The Clamp | greenwake/vale.ts:316 | quest | A (regraded 2026-12-18) | Drop the four-oak fetch at the start. |
+| gwPin | Brake Pin | greenwake/vale.ts:328 | short | A (regraded 2026-12-18) | none |
+| gwSalt | Six Fingers | greenwake/vale.ts:343 | quest | A (regraded 2026-12-18) | Cut the three jellies. |
 | gwInitials | Initials | src/data/content/greenwake/vale.ts:266 | short | A | Works: a boy's dare turns up "J.W. + R.A." in a heart. The tell-or-keep choice lands on Tobin, Joss and Ruth, who "looks at you for exactly as long as it takes to know you do". |
-| gwCreel | The Summer of the Low Water | src/data/content/greenwake/vale.ts:276 | short | rewritten 2026-12-10, to regrade | A good hidden find with a human end (Pell's "Keep it. No, give it here. No. Keep it."), and Agnes picks it up, but there is no choice. |
-| gwLetter | Letter for the Foreman | src/data/content/greenwake/vale.ts:282 | short | rewritten 2026-12-10, to regrade | A delivery; Corrie's letter reads `fairPrice`, but nothing turns and there is nothing to decide. |
-| gwHinges | Hinges | src/data/content/greenwake/vale.ts:288 | quest | rewritten 2026-12-10, to regrade | Nance stepping out from under Bram's name is a real arc with a good last beat ("From him that's a parade"), but the quest is fetch-two-bars with no turn or choice. |
-| gwBench | The Good Bench | src/data/content/greenwake/village.ts:104 | quest | rewritten 2026-12-10, to regrade | Gil's locked door and Joss's father carving the first bench for his own brother are lovely, but there is nothing to find (Gil is simply under the Oak) and the kind branch is fetch-three-oak. |
-| gwHands | Hands Wanted | src/data/content/greenwake/village.ts:126 | short | rewritten 2026-12-10, to regrade | Mine five copper for three marks; a tutorial posting. |
-| gwRust | Upper Gallery | src/data/content/greenwake/village.ts:144 | short | rewritten 2026-12-10, to regrade | Kill three rustbacks; Hesk's joke about Gil's lucky fourth is the only story. |
+| gwCreel | The Summer of the Low Water | greenwake/vale.ts:376 | short | A (regraded 2026-12-18) | none |
+| gwLetter | Letter for the Foreman | greenwake/vale.ts:392 | short | C (regraded 2026-12-18) | Fold it into Under the Counter. |
+| gwHinges | Hinges | greenwake/vale.ts:398 | quest | B (regraded 2026-12-18) | Give the hinges a turn (the bars are short weight, or the wrong mark) the player finds. |
+| gwBench | The Good Bench | greenwake/village.ts:123 | quest | A (regraded 2026-12-18) | Make the player look for Gil instead of marking him under the Oak. |
+| gwHands | Hands Wanted | greenwake/village.ts:145 | short | B (regraded 2026-12-18) | Let the player read the steelyard beam themselves. |
+| gwRust | Upper Gallery | greenwake/village.ts:163 | short | B (regraded 2026-12-18) | Drop the kill-three and add a choice at the nest. |
 | gwCopper | Under the Counter | src/data/content/greenwake/village.ts:155 | quest | A | Works: the "G.S., 1m" tally under Tamsin's onions leads to Gil paying a debt in the Pit's copper. You choose between Hesk, silence and Tamsin, and `copperChoice` changes Gil's own line ("Tamsin. I'm frightened."). |
-| festShrove | The Pancake Bell | src/data/content/seasons.ts:43 (QuestDef built at :231) | quest | rewritten 2026-12-10, to regrade | The festival template: fetch three pans, kill Jack-a-Lent, take a hat; no turn and no choice. |
-| festLambing | Three Ewes | src/data/content/seasons.ts:62 | quest | rewritten 2026-12-10, to regrade | The festival template: check three ewes, drive off the fox, take a hat. |
-| festMidsummer | Fern Seed | src/data/content/seasons.ts:81 | quest | rewritten 2026-12-10, to regrade | The festival template; the Hob laughing in the hedge is a nice touch but leads only to a boss kill. |
-| festHarvest | The Last Sheaf | src/data/content/seasons.ts:120 | quest | rewritten 2026-12-10, to regrade | The festival template: cut, plait, hang, kill the Corn Wolf. |
-| festLantern | The Lantern Man | src/data/content/seasons.ts:139 | quest | rewritten 2026-12-10, to regrade | The festival template: light three candles, kill the Lantern Man; Absalom has no stake of his own. |
-| festGoose | Jack's Wives | src/data/content/seasons.ts:158 | quest | rewritten 2026-12-10, to regrade | The festival template: catch three geese, catch the gander. |
-| festFrost | Thin Ice | src/data/content/seasons.ts:177 | quest | rewritten 2026-12-10, to regrade | The festival template: test three spots, kill Old Rime. |
+| festShrove | The Pancake Bell | src/data/content/seasons.ts:48 (QuestDef built by quest() at 307) | quest | B (regraded 2026-12-18) | Answer who stuffed Jack (the slips mystery never pays off), and let the festChoice:shrove flag land outside seasons.ts, since right now only Hannah reads it. |
+| festLambing | Three Ewes | src/data/content/seasons.ts:75 | quest | B (regraded 2026-12-18) | Give Sukey a scene of her own, since she exists only in narration, and make killing Reynard optional once you know about the vixen. |
+| festMidsummer | Fern Seed | src/data/content/seasons.ts:102 | quest | B (regraded 2026-12-18) | Let the turn change the fight with the hob (talk it down or make the offering) instead of collect-three into a kill whatever you learn. |
+| festHarvest | The Last Sheaf | seasons.ts:156 | quest | B (regraded 2026-12-18) | Tie the boss to Ben (what he saw the year he cut it) so the fight is the turn; like every festival story, it ends on the reward line (b1) after the choice, not on the person. |
+| festLantern | The Lantern Man | seasons.ts:182 | quest | B (regraded 2026-12-18) | Let the Lantern Man scene touch Ellin (it calls his name, then nothing comes of it), and have Tobin Wether exist and react to give/keep; end after the choice, not on the reward line. |
+| festGoose | Jack's Wives | seasons.ts:208 | quest | A (regraded 2026-12-18) | Put Martha's father on screen so the choice lands with someone besides Martha, and end on her, not the hat line. |
+| festFrost | Thin Ice | seasons.ts:235 | quest | B (regraded 2026-12-18) | Put the two children on screen so the choice lands with them (not only in Prudence's line), and end after the choice, not on the reward line. |
 
 ### crownroad
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| waitsAudition | The Audition | src/data/content/waits.ts:363 | storyline | rewritten 2026-12-10, to regrade | A songbook tutorial: play "Lady Day" at the bandstand and come back; Tabitha Gant wants nothing beyond a sixth Wait. |
-| waitsBook | The Missing Pages | src/data/content/waits.ts:378 | storyline | rewritten 2026-12-12, to regrade | Three warm stops (Bet Polglase's drowned Jory, the Hale pipes, Sefton Garrow hiding his deafness), but it is collect-three, and who cut the pages is answered in collegium.ts. |
-| waitsSitting | Three Marks in Ten | src/data/content/waits.ts:433 | storyline | rewritten 2026-12-10 (the Hours pays off the wage), to regrade | The best Waits part (Hugh Kellet's polite threat, ballad or March), but `waitsEnd` changes only Tabitha's and Amos's next lines and never the Waits' schedule or wage. |
-| waitsHours | The Hours | src/data/content/waits.ts:455 | storyline | rewritten 2026-12-10, to regrade | A ceremony: play at dawn and receive the harp; nothing to find or decide. |
-| ushDoor | Who Came Late | src/data/content/ushers.ts:126 | storyline | rewritten 2026-12-10, to regrade | One click on the door gives a toast naming everyone; Clement Fry exists nowhere else in src. |
-| ushSeal | Under Seal | src/data/content/ushers.ts:133 | storyline | rewritten 2026-12-10, to regrade | Steaming the seal is a good verb and the bargain is a turn, but printing it changes nothing you can see, and the 'amos' stage is never set. |
-| ushHall | Usher of the Hall | src/data/content/ushers.ts:140 | storyline | rewritten 2026-12-10, to regrade | One talk with Oswin Hext; the 'charter' ending promises a porch book that doesn't exist in the world. |
-| crGis1 | Cold Furnace | src/data/content/crownroad/city.ts:245 | storyline | rewritten 2026-12-10, to regrade | Fetch six oak; Gisborne paying you behind Dorcas's back is only setup. |
-| crGis2 | The Founder's Mark | src/data/content/crownroad/city.ts:262 | storyline | rewritten 2026-12-10, to regrade | A real turn found by looking (Gisborne poured the cheap marked rings at night to pay Dorcas's wages), but "Tell her or don't" offers no actual choice. |
-| crGis3 | Under Whose Mark | src/data/content/crownroad/city.ts:281 | storyline | rewritten 2026-12-10 (the purse, Hilda's offer, three marks), to regrade | `foundryChoice` visibly changes the Charter Market board and Perrin's line, but the part is one decision, and Dorcas signs "L. Gisborne". |
-| crStone | The Ansbury Stone | src/data/content/crownroad/city.ts:299 | quest | rewritten 2026-12-10, to regrade | A carry errand whose one reveal ("two grains heavy") assumes `hwChoice` 'quiet' even after 'refund'. |
-| crPie | Weighhouse Pies | src/data/content/crownroad/city.ts:314 | short | rewritten 2026-12-10, to regrade | Bring four trout to Dory Pask; one joke. |
-| crPerrin | Word to Hollin Ford | src/data/content/crownroad/city.ts:323 | short | rewritten 2026-12-10, to regrade | Carry a list to Tamsin and her reply back; the apprentice rivalry is charming but nothing turns. |
-| crTan1 | A Letter for Davy | src/data/content/crownroad/cotters.ts:206 | storyline | rewritten 2026-12-10, to regrade | Deliver a letter; Bel's "His dad isn't fine. Tell him anyway." is the only story. |
-| crTan2 | Cracked Axle | src/data/content/crownroad/cotters.ts:214 | storyline | rewritten 2026-12-10, to regrade | Bring Garth four oak and carry the axle, only to reach Davy's thirty-four marks on the company slate. |
-| crTan3 | Company Time | src/data/content/crownroad/cotters.ts:229 | storyline | rewritten 2026-12-10, to regrade | A real choice (sell the cart, work off the slate, or walk) that lands in people.ts, but nobody hides anything and nothing turns. |
-| crHides | Harness Leather | src/data/content/crownroad/cotters.ts:252 | short | rewritten 2026-12-10, to regrade | Three boar hides for Bel. |
-| crSpokes | Spokes | src/data/content/crownroad/cotters.ts:261 | short | rewritten 2026-12-10, to regrade | Four birch for Garth. |
+| waitsAudition | The Audition | src/data/content/waits.ts:451 | storyline | A (regraded 2026-12-18) | none |
+| waitsBook | The Missing Pages | src/data/content/waits.ts:469 | storyline | B (regraded 2026-12-18) | Give one of the three songs a secret (why it was cut, or who cut it) so the chain turns here and not only later. |
+| waitsSitting | Three Marks in Ten | src/data/content/waits.ts:527 | storyline | A (regraded 2026-12-18) | waitsEnd is read only inside waits.ts. Let the Speaker, Pryce or the Ansbury town NPCs remember the ballad. |
+| waitsHours | The Hours | src/data/content/waits.ts:549 | storyline | A (regraded 2026-12-18) | waitsHours is read only in Tabitha's idle line; the bakers or Kellet should show it. |
+| ushDoor | Who Came Late | src/data/content/ushers.ts:235 | storyline | A (regraded 2026-12-18) | The door watch is a single-click toast; make it a short scene you take part in. |
+| ushSeal | Under Seal | src/data/content/ushers.ts:250 | storyline | A (regraded 2026-12-18) | none |
+| ushHall | Usher of the Hall | src/data/content/ushers.ts:276 | storyline | A (regraded 2026-12-18) | none |
+| crGis1 | Cold Furnace | crownroad/city.ts:298 | storyline | B (regraded 2026-12-18) | Replace the six-oak fetch with a reason the furnace is cold that the player finds. |
+| crGis2 | The Founder's Mark | crownroad/city.ts:317 | storyline | A (regraded 2026-12-18) | none |
+| crGis3 | Under Whose Mark | crownroad/city.ts:338 | storyline | B (regraded 2026-12-18) | Put Gisborne in the room for the decision so someone answers it to your face. |
+| crStone | The Ansbury Stone | crownroad/city.ts:356 | quest | C (regraded 2026-12-18) | Fold it into the Gisborne or Honest Weight story as a beat there, or give the carry a turn (the stone isn't what Osric says). |
+| crPie | Weighhouse Pies | crownroad/city.ts:371 | short | C (regraded 2026-12-18) | Fold it into Word to Hollin Ford as that quest's opening, or cut it. |
+| crPerrin | Word to Hollin Ford | crownroad/city.ts:380 | short | B (regraded 2026-12-18) | Make "watch her hands" something the player has to do (it is the only dialogue option), and cut a leg of the relay. |
+| crTan1 | A Letter for Davy | crownroad/cotters.ts:288 | storyline | B (regraded 2026-12-18) | Fold it into The Company Slate as its opening scene. |
+| crTan2 | Cracked Axle | crownroad/cotters.ts:296 | storyline | A (regraded 2026-12-18) | none |
+| crTan3 | Company Time | crownroad/cotters.ts:315 | storyline | A (regraded 2026-12-18) | none |
+| crHides | Harness Leather | crownroad/cotters.ts:339 | short | C (regraded 2026-12-18) | Fold it into The Askew Barley, or let the player find the ear-mark on a hide themselves. |
+| crSpokes | Spokes | crownroad/cotters.ts:350 | short | C (regraded 2026-12-18) | Fold it into Dropped Post as the clue it already is. |
 | crPage | Page One Hundred and Twelve | src/data/content/crownroad/gate.ts:177 | quest | A | Works: you decode "empty cart, second bell" from the marks pressed into page 113 with Strake's key, and Ferris lies about the wind. The cut page hides a mercy (Bee Mallow's croup), and each of the three endings costs someone. |
-| crChalk | The Chalk Hand | src/data/content/crownroad/gate.ts:202 | short | rewritten 2026-12-10, to regrade | Short, kind and solved by looking (the misspelled chalk leads to Tansy Wade), but there is no choice. |
-| crWolves | The Hollin Ford Road | src/data/content/crownroad/gate.ts:223 | short | rewritten 2026-12-10, to regrade | Kill four wolves for the bounty. |
+| crChalk | The Chalk Hand | crownroad/gate.ts:211 | short | A (regraded 2026-12-18) | none (optionally let the board show the chalk). |
+| crWolves | The Hollin Ford Road | crownroad/gate.ts:236 | short | B (regraded 2026-12-18) | Make it a hunt (tracks, the den found by following them) instead of a kill-four counter. |
 | crElope | The Morning Post | src/data/content/crownroad/gate.ts:234 | quest | A | Works: Osric sends you to bring Rosie home with a sealed letter that tells her to go. The giver's hidden stake is the turn, and `rosieChoice` moves Rosie and Jem in people.ts and ropewalk.ts. |
-| crLamp1 | Unlit | src/data/content/crownroad/road.ts:228 | storyline | rewritten 2026-12-10, to regrade | Light three lamps; the drained Downs lamp and boot prints are only the hook. |
+| crLamp1 | Unlit | crownroad/road.ts:259 | storyline | B (regraded 2026-12-18) | Merge it into crLamp2. |
 | crLamp2 | The Toll Tower | src/data/content/crownroad/road.ts:241 | storyline | A | Works: boot prints and a brass-buttoned Charter coat lead to Caleb Hollis, whose pension stopped the same winter as Aud's oil money. `lampChoice` puts him in a cell or on the lamp round. |
-| crTolls | The Last Page | src/data/content/crownroad/road.ts:263 | short | rewritten 2026-12-10, to regrade | The tower's last entry, Hob's father's three sacks "paid in full", is a hidden grace note, but there is no turn or choice, and it is signed "W.H.", not Caleb Hollis. |
-| crPost | Dropped Post | src/data/content/crownroad/road.ts:272 | quest | rewritten 2026-12-10, to regrade | Pick up four letters; the payoff is a joke. |
-| crAskew | The Askew Barley | src/data/content/crownroad/road.ts:290 | quest | rewritten 2026-12-10, to regrade | Kill three boars, then kill the sow or fetch six oak; `sowChoice` is read only by Pru Askew's idle line. |
+| crTolls | The Last Page | crownroad/road.ts:294 | short | B (regraded 2026-12-18) | Give one side a price (Caleb's job, Hob's trust) that the player sees before choosing. |
+| crPost | Dropped Post | crownroad/road.ts:305 | quest | A (regraded 2026-12-18) | Cut the Hetty-to-Strake relay leg. |
+| crAskew | The Askew Barley | crownroad/road.ts:331 | quest | B (regraded 2026-12-18) | Drop the boar counter and the oak fetch; open on the askew rows themselves. |
 
 ### tolmen
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| waitsMoor | From the Moor | src/data/content/waits.ts:412 | storyline | rewritten 2026-12-12, to regrade | A strange, lovely find (the bone whistle in Carne Barrow, the Ketley Arches singing back), but Wynn Carrow tells you where to go and there is no choice. |
-| tlBarrow | The Children's Barrow | src/data/content/tolmenMore.ts:121 | quest | rewritten 2026-12-12, to regrade | Four well-defended endings that Kenwyn and the morality system remember, but Kenwyn tells the whole story in his first lines and the middle is one kill. |
+| waitsMoor | From the Moor | src/data/content/waits.ts:503 | storyline | A (regraded 2026-12-18) | The moorwolves at Carne are padding; cut them or give them a reason. |
+| tlBarrow | The Children's Barrow | src/data/content/tolmenMore.ts:124 | quest | A (regraded 2026-12-18) | Cut the cairn kill. |
 | tlTurf | The Widows' Turf | src/data/content/tolmenMore.ts:135 | quest | A | Works: a yearly chore turns at the third house into Win's forty-year grudge against Mother Treen. The choice lands in Treen's own lines, and the Kind ending ("Your mother was the better woman.") ends on two people. The turf-cutting is a little padded. |
 
 ### starfall
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| scComet | A Name for the Comet | src/data/content/scarthKirk.ts:98 | quest | rewritten 2026-12-12, to regrade | Three sightings and two shard jellies with no turn; Tom Blewitt appears only as a naming option, and the line about the "same hour each night" is not tracked. |
-| scPilgrim | Snow-Blind | src/data/content/scarthKirk.ts:109 | quest | rewritten 2026-12-12, to regrade | The lost pilgrim turning out to be the deserter Tobit Cragg is a strong turn, but Holroyd and muster.ts never mention him, and it ends on a generic line from Sela. |
-| scClaim | Ellis's Stones | src/data/content/scarthMore.ts:120 | quest | rewritten 2026-12-12, to regrade | A fair custom-against-licence choice between Morfudd Ellis and Walter Pugh, but the dispute is told up front and the two white bears are filler. |
-| scRobin | The Other Skate | src/data/content/scarthMore.ts:133 | quest | rewritten 2026-12-12, to regrade | Robin Pask's confession and Edwin's "I'm waiting for him to say" are excellent, but it has no turn of its own and the shore wolves are a second kill-two. |
-| scStipend | Three Quarters Late | src/data/content/scarthSide.ts:168 | quest | rewritten 2026-12-12, to regrade | The 'pryce' choice is read in Ilse's Act II confession, but the quest's own finding-out is one question to Clement Fry, and his answer is no turn. |
-| scOwen | Owen's Crook | src/data/content/scarthSide.ts:183 | quest | rewritten 2026-12-12, to regrade | The Hale mark on the crook (Owen was Bryn's estranged brother) is a real turn, but Bryn never reads `scOwen`. |
-| sfStane | The Grandmother Stane | src/data/content/starfallLight.ts:159 | quest | rewritten 2026-12-12, to regrade | Kill a rime cairn and carry its heart home, with no turn; the 'halves' line names Huw Gethin even if you never met him. |
-| sfLamp | A Lamp at Ten | src/data/content/starfallLight.ts:175 | quest | rewritten 2026-12-12, to regrade | The letter read at Tomos Lloyd's gate is a fine turn and last beat ("Tell him to come in daylight, then"), but Mari and Tomos never change afterwards. |
+| scComet | A Name for the Comet | scarthKirk.ts:104 | quest | B (regraded 2026-12-18) | Delete the leftover scJellies spawn (`when: at(g, COMET) === 'cairns'`), which still puts jellies at the cairns and contradicts the header; let someone besides Ilse use the comet's name. |
+| scPilgrim | Snow-Blind | scarthKirk.ts:115 | quest | B (regraded 2026-12-18) | Replace the frost-wolf kill-two, and end on Sela rather than a mechanical "It's done." option. |
+| scClaim | Ellis's Stones | scarthMore.ts:126 | quest | B (regraded 2026-12-18) | Let the player put the peg to Ellis, and offer an option that turns on "Pugh was first", so the find changes the argument; scClaim is read only by Ellis and Pugh (delete the unused BEARS/WOLVES consts and the dead 'bears' stage). |
+| scRobin | The Other Skate | scarthMore.ts:139 | quest | A (regraded 2026-12-18) | Fix a continuity slip: t1 has Edwin walk over and stop a yard off, but the 'quiet' ending (tQuiet) says "He doesn't come over"; also the turn is told by Edwin, not found. |
+| scStipend | Three Quarters Late | scarthSide.ts:192 | quest | A (regraded 2026-12-18) | Name bug: the slip is signed "E. Pryce", but the NPC is Aubrey Pryce ("A. Pryce" is used 23 times elsewhere); make it "A. Pryce". |
+| scOwen | Owen's Crook | scarthSide.ts:207 | quest | B (regraded 2026-12-18) | Let the player find whose mark it is in Kelderby (a fold gate, a fleece, the wall the brothers fought over) instead of a marker straight to Tressa. |
+| sfStane | The Grandmother Stane | src/data/content/starfallLight.ts:167 | quest | B (regraded 2026-12-18) | Unlock the halves answer for every player, not only the Generous trait. |
+| sfLamp | A Lamp at Ten | src/data/content/starfallLight.ts:183 | quest | A (regraded 2026-12-18) | The read path is gated by compassion; let other players reach it too. |
 | sfSkate | What the Tarn Keeps | src/data/content/starfallMore.ts:133 | quest | A | Works: "C. M. & R. P." on the found skate turns a keepsake errand into a secret, and the told/worn choice lands in Robin's dialogue, The Other Skate and morality.ts. |
-| sfCairn | A Stone for the High Cairn | src/data/content/starfallMore.ts:141 | quest | rewritten 2026-12-12, to regrade | Lionel Ord's posts against Hepzie's cairns is a model choice, but no posts appear in the world and Ord's line never changes. |
+| sfCairn | A Stone for the High Cairn | src/data/content/starfallMore.ts:146 | quest | B (regraded 2026-12-18) | The 'beside' answer costs nothing, which gives the choice a free way out. Make it cost something, and put the posts in the world. |
 
 ### sickle
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| sickleBell | The Bell Under the Ice | src/data/content/sickle.ts:82 | storyline | rewritten 2026-12-12, to regrade | Ebba Lind's peal is a good turn that lands all over Hookness, but 'rung' has no real cost against 'cut' beyond 120 marks. |
-| skCalf | The Calf in the Bay | src/data/content/sickleMore.ts:99 | quest | rewritten 2026-12-12, to regrade | Annis's case for three hundred gallons makes a real dilemma, but nothing reads `skCalf`, and her after line (`acAfter`) can't be reached. |
-| skDerby | The Char Derby | src/data/content/sickleMore.ts:114 | quest | rewritten 2026-12-12, to regrade | One sharp turn at the weigh-in, but three pitches and a bear are padding, and it ignores whether Annis barred Pip from the ice. |
-| sickleAlf | Iron for Alf | src/data/content/sickleSide.ts:76 | quest | rewritten 2026-12-12, to regrade | Kill a wight and take the harpoon; nobody says the wight was Alf, and it still walks after the bell stops the drowned. |
-| sickleIce | Past the Red Flags | src/data/content/sickleSide.ts:94 | quest | rewritten 2026-12-12, to regrade | Rescue Pip and kill a bear, then tell Annis or don't; there is no turn, and Annis never mentions it. |
-| sickleOil | Short Measure | src/data/content/sickleSide.ts:112 | quest | rewritten 2026-12-12, to regrade | Knocking on the casks and Tobias Gunn's reason (his mother's passage south) work, but Annis never reacts and his "I owe you" is never paid. |
-| sickleMeg | Grey Meg | src/data/content/sickleSide.ts:129 | quest | rewritten 2026-12-12, to regrade | A plain boss hunt and report back. |
-| sickleNames | The Names on the Stones | src/data/content/sickleSide.ts:145 | quest | rewritten 2026-12-12, to regrade | Read five kerbstones and report to Ida; Ebba Lind's missing barrow leads nowhere. |
-| sickleWells | Warm Water | src/data/content/sickleSide.ts:161 | short | rewritten 2026-12-12, to regrade | A pure fetch, and Robin Grice never mentions his sick son. |
+| sickleBell | The Bell Under the Ice | src/data/content/sickle.ts:81 | storyline | B (regraded 2026-12-18) | Make the cost something you can see in the world or in another quest, and let the player find something out instead of having Ida explain it. |
+| skCalf | The Calf in the Bay | src/data/content/sickleMore.ts:105 | quest | B (regraded 2026-12-18) | The player names a "hookman's hitch" to Annis, but the skHole toast never shows one. Put the hitch in that toast, so the player cites a clue they actually saw. |
+| skDerby | The Char Derby | src/data/content/sickleMore.ts:120 | quest | B (regraded 2026-12-18) | Bug: the skBear spawn is still active at the 'fish' stage, although the comment says there is no bear. Fix that, then give Robin something to lose. |
+| sickleAlf | Iron for Alf | src/data/content/sickleSide.ts:88 | quest | B (regraded 2026-12-18) | Show the smock at the kill site as a thing you find, so the turn is discovered rather than reported. |
+| sickleIce | Past the Red Flags | src/data/content/sickleSide.ts:106 | quest | B (regraded 2026-12-18) | Cut the compulsory bear, or make it the result of the flags being moved, and it reaches A. |
+| sickleOil | Short Measure | src/data/content/sickleSide.ts:124 | quest | A (regraded 2026-12-18) | none |
+| sickleMeg | Grey Meg | src/data/content/sickleSide.ts:141 | quest | B (regraded 2026-12-18) | Add a choice at the collar: what Annis is told, or what becomes of Meg. |
+| sickleNames | The Names on the Stones | src/data/content/sickleSide.ts:159 | quest | B (regraded 2026-12-18) | namesStone is read nowhere: let Ida or Ebba react to the cut or uncut name in a later scene. |
+| sickleWells | Warm Water | src/data/content/sickleSide.ts:175 | short | B (regraded 2026-12-18) | Replace the overused truth-or-kind-lie choice with a dilemma that belongs to the Sickle. |
 
 ### verandah
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| swGrace | The Silent Waters: The Little Grace | src/data/content/silentWaters.ts:106 | storyline | rewritten 2026-12-12, to regrade | The truth/gentle choice never reaches Petroc's homecoming, and the crab clearing repeats Off Station on the same strip of sand. |
-| swIntent | The Silent Waters: Late Cargo | src/data/content/silentWaters.ts:124 | storyline | rewritten 2026-12-12, to regrade | Pressing or sparing Hugh is forgotten (his confession in swUnder plays the same), and it ends on a hand-off to Morvah. |
-| swLights | The Silent Waters: False Lights | src/data/content/silentWaters2.ts:100 | storyline | rewritten 2026-12-12, to regrade | The turn comes as Nicky's confession after a kill-three, and his tip ("Feed the dogs first") changes nothing in the Keep. |
-| swKeep | The Silent Waters: Black Gull Keep | src/data/content/silentWaters2.ts:115 | storyline | rewritten 2026-12-12, to regrade | A boss kill with no choice, saved by Tegen boxing Petroc's ear "for Grase. With an S." |
-| swTally | The Silent Waters: The Tally | src/data/content/silentWaters3.ts:130 | storyline | rewritten 2026-12-11, to regrade | A strong reveal found by reading ("If found, Carn Hold"), but how you got the book from Mab (`swTally`) is read nowhere. |
+| swGrace | The Silent Waters: The Little Grace | src/data/content/silentWaters.ts:117 | storyline | B (regraded 2026-12-18) | Give Tegen something to hide, and swap the truth-or-kind-lie choice for one that belongs to the story. |
+| swIntent | The Silent Waters: Late Cargo | src/data/content/silentWaters.ts:132 | storyline | B (regraded 2026-12-18) | It still walks Hugh, Kerra, Hugh and ends on a hand-off to Morvah. End on Hugh instead. |
+| swLights | The Silent Waters: False Lights | src/data/content/silentWaters2.ts:143 | storyline | B (regraded 2026-12-18) | Let the hammer clue change what happens (who is blamed, or what Nicky is offered). Right now it changes nothing. |
+| swKeep | The Silent Waters: Black Gull Keep | src/data/content/silentWaters2.ts:158 | storyline | A (regraded 2026-12-18) | Continuity: Tegen calls Petroc "Fifty years old" and calls the Little Grace a boat he owns, but it is a Vyvyan boat. |
+| swTally | The Silent Waters: The Tally | src/data/content/silentWaters3.ts:141 | storyline | B (regraded 2026-12-18) | Pay off Mab's "don't tell my boy": Penhallow should learn, or not learn, that she gave it up. |
 | swTwo | The Silent Waters: Two Captains | src/data/content/silentWaters3.ts:141 | storyline | A | Works: law tonight against a son's one day for his mother, between two decent captains, with a gated third way. It lands in Morvah's and Penhallow's lines and in Chirgwin's in smugglersDen.ts. |
-| swUnder | The Silent Waters: The Underwriters | src/data/content/silentWaters4.ts:123 | storyline | rewritten 2026-12-12, to regrade | Five legs including a pure relay through Ada Blackwell, no choice, and Lewis Tregarthen, blamed since chapter 2, is never met. |
-| swCouncil | The Silent Waters: The King's Council | src/data/content/silentWaters4.ts:140 | storyline | rewritten 2026-12-12, to regrade | `swCouncil` lands in Grace's and the king's lines, but `swTreg` and `swHugh` are read nowhere, and a dismissed Hugh still works the customs desk. |
-| vhTower | The Tower Book | src/data/content/skyTower.ts:78 | quest | rewritten 2026-12-11, to regrade | Strange and right for the place, but the investigation is two one-line relays and the choice shows only in Ursula's after-line. |
-| vhBeacon | Wet Wood | src/data/content/verandahCarn.ts:160 | quest | rewritten 2026-12-11, to regrade | Good subtext (Sampson: "He's my sister's boy"), but it opens as a two-item fetch and kestle.ts never reads `vhBeacon`. |
-| vhNight | The Night Cart | src/data/content/verandahCarn.ts:176 | quest | rewritten 2026-12-11, to regrade | Good looking (two horses walking, no Customs seal), but the ring-and-cross mark never appears again and `vhNight` is read nowhere. |
+| swUnder | The Silent Waters: The Underwriters | src/data/content/silentWaters4.ts:182 | storyline | A (regraded 2026-12-18) | Cut the kill-2 at the pier and shorten Garland's speech. |
+| swCouncil | The Silent Waters: The King's Council | src/data/content/silentWaters4.ts:200 | storyline | A (regraded 2026-12-18) | k1 should read swTwo: Morvah and Penhallow "don't look at each other" even on 'both'. |
+| vhTower | The Tower Book | src/data/content/skyTower.ts:89 | quest | B (regraded 2026-12-18) | Give Ursula a stake in the answer. Right now she only commissions it, and the turn is mild. |
+| vhBeacon | Wet Wood | src/data/content/verandahCarn.ts:162 | quest | B (regraded 2026-12-18) | It still opens with the two-item fetch (Digory and Gwen). Replace that fetch with the investigation. |
+| vhNight | The Night Cart | src/data/content/verandahCarn.ts:178 | quest | A (regraded 2026-12-18) | Cut the kill-2. |
 | vhCask | Short Measure | src/data/content/verandahHarbour.ts:254 | quest | A | Works: you gauge the cask yourself, and the thief is Josh Teague stealing for his mother's medicine. The four-way choice each has a cost, and Hugh ends it: "I hoped it would be somebody without a reason. It never is." |
-| vhBuoy | Off Station | src/data/content/verandahHarbour.ts:271 | quest | rewritten 2026-12-11, to regrade | Clear crabs and bring back a shackle; Kerra has no stake and nobody ever says who drew the pin. |
+| vhBuoy | Off Station | src/data/content/verandahHarbour.ts:293 | quest | A (regraded 2026-12-18) | Cut the padding of clearing three crabs. |
 
 ### saltwind
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| rockLetter | A Letter for Gullmouth | src/data/content/skua.ts:223 | quest | rewritten 2026-12-11, to regrade | A delivery with no turn or choice, though Jenna Penhale reading Dory's letter is a lovely last beat. |
+| rockLetter | A Letter for Gullmouth | src/data/content/skua.ts:255 | quest | A (regraded 2026-12-18) | none |
 
 ### keys
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| spCat | The Admiral | src/data/content/saltpennyCat.ts:133 | quest | rewritten 2026-12-12, to regrade | The kittens give it a real turn and the trail has clues, but the captains Rook and Fitch never appear, and only Bess reads the choice. |
-| spVerse | A Verse for the Mast | src/data/content/saltpennyCat.ts:149 | quest | rewritten 2026-12-12, to regrade | Fetch three boasts, and each captain confesses the truth in the next line, so nothing is found out. |
-| teethUnpaid | The Unpaid | src/data/content/teeth.ts:88 | storyline | rewritten 2026-12-12, to regrade | A good turn (the Assembly cutter pays Merrick a pardon per ship), but you must kill Sabat's crew, and on 'pardon' Merrick stays on Gallows Key. |
-| teethTide | Before the Tide | src/data/content/teeth.ts:112 | quest | rewritten 2026-12-12, to regrade | A pure fetch of rope and timber. |
-| teethLights | False Lights | src/data/content/teeth.ts:128 | quest | rewritten 2026-12-12, to regrade | A strong turn found by looking (WILF VOSSE, SHIP'S BOY on the figurehead), but `gertLight` is read nowhere and The Unpaid ignores that Gert keeps the same beacon. |
-| teethRose | The Compass Rose | src/data/content/teeth.ts:143 | quest | rewritten 2026-12-12, to regrade | The puzzle's answer is the clue read out, with no turn or choice. |
-| teethClerk | Prize Crew | src/data/content/teeth.ts:158 | short | rewritten 2026-12-12, to regrade | Pay or use the signal book, and the clerk vanishes; the closing note promises a favour no flag tracks. |
+| spCat | The Admiral | saltpennyCat.ts:157 | quest | A (regraded 2026-12-18) | Allow exposing their lies. |
+| spVerse | A Verse for the Mast | saltpennyCat.ts:173 | quest | B (regraded 2026-12-18) | Make the verse choice cost someone, and let the boasters react to it. |
+| teethUnpaid | The Unpaid | src/data/content/teeth.ts:103 | storyline | A (regraded 2026-12-18) | none |
+| teethTide | Before the Tide | src/data/content/teeth.ts:131 | quest | B (regraded 2026-12-18) | The rope must be bought at Rook's Ropewalk in Gullmouth, on the first continent. Source it on the Teeth instead of sending the player across the sea to shop. |
+| teethLights | False Lights | src/data/content/teeth.ts:147 | quest | A (regraded 2026-12-18) | Let the choice land outside teeth.ts. |
+| teethRose | The Compass Rose | src/data/content/teeth.ts:162 | quest | B (regraded 2026-12-18) | teethGlass is read nowhere; give it a consequence. |
+| teethClerk | Prize Crew | src/data/content/teeth.ts:177 | short | B (regraded 2026-12-18) | Add a discovery inside the quest that changes what the clerk is to you. |
 
 ### saltpenny
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
 | sbBowden | Washed | src/data/content/saltpennyMore.ts:78 | quest | A | Works: a chowder bowl that comes back washed leads, by oar grease and salt prints, to the Margery's six pressed men chained under Annie's own pier. It pays off Gullmouth's The Margery's Bell and ends on Sam: "Tell her it was very good." |
-| sbKit | Always Buys | src/data/content/saltpennyMore.ts:93 | quest | rewritten 2026-12-12, to regrade | The betting board that is really Gil Fenner's ledger is the best "notice what doesn't fit" moment here, but Kit Rowe's duel in duels.ts never reads `sbKit`. |
+| sbKit | Always Buys | saltpennyMore.ts:103 | quest | A (regraded 2026-12-18) | none |
 
 ### vikings
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| vsCrate | A Light Crate | src/data/content/vikingCity.ts:458 | storyline | rewritten 2026-12-12, to regrade | A strong hook (Lasse Brekke dying on the quay), but it is all setup: no choice, nothing to find, and it ends on Ketil giving you a job. |
-| vsProw | The Golden Prow | src/data/content/vikingCity.ts:468 | storyline | rewritten 2026-12-12, to regrade | Nearly A (Arne Sund is the skimmer who sold Lasse out), but `vsArne` changes one line each from Ketil and Arne and nothing else. |
-| vsAud | Cold Hands | src/data/content/vikingCity.ts:484 | storyline | rewritten 2026-12-12, to regrade | What's in the ballast sack reads `tdEnd` from Kingsbarrow, but you get in through a kill-three and there is no choice. |
-| vsCook | Cold Key | src/data/content/vikingCity.ts:497 | storyline | rewritten 2026-12-12, to regrade | `vsDolors` lands in the Holm, but after a kill-three Dolors Mir explains the glim trade in four long speeches instead of you finding it. |
-| vsNight | Sundown | src/data/content/vikingCity.ts:512 | storyline | rewritten 2026-12-12, to regrade | Kill four on the north bridge with no option, and the beat that matters (Ketil gone to the Holm) is told to you afterwards. |
-| vsHolm | The Holm | src/data/content/vikingCity.ts:523 | storyline | rewritten 2026-12-12, to regrade | `shiverEnd` changes four people's lines, but it is one conversation, and the Jarl ending promises monthly hall money that nothing pays. |
-| festSundown | The Twelfth Boat | src/data/content/seasons.ts:100 | quest | rewritten 2026-12-10, to regrade | The only festival story with clues in the world (the wide wet prints, too many notches, the LOST slip) and a turn ("Nobody ever told him he lost"), but it ends on a boss kill with no choice. |
+| vsCrate | A Light Crate | src/data/content/vikingCity.ts:518 | storyline | B (regraded 2026-12-18) | It is a chain opener that ends on Ketil handing you the next job. Give it its own turn or a human last beat. |
+| vsProw | The Golden Prow | src/data/content/vikingCity.ts:528 | storyline | A (regraded 2026-12-18) | none |
+| vsAud | Cold Hands | src/data/content/vikingCity.ts:544 | storyline | A (regraded 2026-12-18) | none |
+| vsCook | Cold Key | src/data/content/vikingCity.ts:556 | storyline | A (regraded 2026-12-18) | Dolors' talk (dm2 to dm6) is still five lines; trim it. |
+| vsNight | Sundown | src/data/content/vikingCity.ts:570 | storyline | B (regraded 2026-12-18) | It ends on "go back to Sigrun". Give the night its own human last beat, and Signe a stake beyond her mother's orders. |
+| vsHolm | The Holm | src/data/content/vikingCity.ts:583 | storyline | A (regraded 2026-12-18) | The 'cure' deed note says you "brought Dolors Mir's draught", but no step does. Add the carry, or reword the note. |
+| festSundown | The Twelfth Boat | seasons.ts:128 | quest | B (regraded 2026-12-18) | Toke says "Tell him" but the objective is to bring the Helmsman down, so let the player tell him instead of killing him; the choice is cheap (forty of Toke's marks) and lands only in Toke's own line. |
 
 ### sunder
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| lfFlock | The Slab Flock | src/data/content/slabFlock.ts:78 | quest | rewritten 2026-12-12, to regrade | Fetch three goats and kill three crawlers, then a slab-or-rim choice that only Marta's after-line reads; Marta has no part in the trouble. |
-| lfRopes | Frayed Ropes | src/data/content/sunderSide.ts:158 | quest | rewritten 2026-12-12, to regrade | The clean-cut anchor and Pol's horn button make a real turn and a hard choice, recorded in morality.ts, but it opens on a kill-six and Pol himself never speaks of it. |
-| lfDrop | What the Rift Keeps | src/data/content/sunderSide.ts:173 | quest | rewritten 2026-12-12, to regrade | Joan Vidal's book and unsent letter give a human end and a fair read/send choice, but a kill-four comes first, and nothing outside Rosa's after-line reads `lfDrop`. |
-| slHives | Hives on the Hanging Stone | src/data/content/wastesSide.ts:160 | quest | rewritten 2026-12-12, to regrade | Smoke three hives and kill five moths, then a ground-or-stone choice that lands only in Ada's after-line. |
+| lfFlock | The Slab Flock | src/data/content/slabFlock.ts:84 | quest | B (regraded 2026-12-18) | Put Josep in a scene, so the choice lands on him and not only in Marta's line, and drop the stale crawler mention from the white-kid toast. |
+| lfRopes | Frayed Ropes | src/data/content/sunderSide.ts:160 | quest | A (regraded 2026-12-18) | Josep's r7 is narration written in his own voice; make it narrator text. |
+| lfDrop | What the Rift Keeps | src/data/content/sunderSide.ts:173 | quest | B (regraded 2026-12-18) | Name clash: Marta Vidal here, Marta Puig in lfFlock, and the notes say only "Marta". Also, Rosa's d6/dRead are narration in her voice. |
+| slHives | Hives on the Hanging Stone | src/data/content/wastesSide.ts:186 | quest | B (regraded 2026-12-18) | Let Pol or liftSlabs react to 'stone' or 'ground'. Also remove the dead moths() helper and the moth framing in hv1. |
 
 ### glassflats
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gfStruck | Struck Glass | src/data/content/struckGlass.ts:79 | quest | rewritten 2026-12-12, to regrade | Find three glass and kill three glassbacks, then an east-or-north choice; Lark has no stake and nothing turns. |
+| gfStruck | Struck Glass | src/data/content/struckGlass.ts:88 | quest | C (regraded 2026-12-18) | Give Lark a stake and put Hab on stage, so the player finds the hammer star's meaning instead of being told it. |
 | twFirst | Drinks First | src/data/content/tenwellsMore.ts:62 | quest | A | Works: the reaver drinking at the salted well is the man who salted it, and the water law on the stone sets Ennis against Cass. All three endings cost something, and Dace stays to keep the eleventh well if you let him dig. |
 | gfMap | Wade's Map | src/data/content/wadeMap.ts:83 | quest | A | Works: Ivo's own W on cairns thirty paces off the road turns into "the glass moved, not my cairns", and the Sorrels' lost caravan was on his road. The name-or-quiet choice costs his pension or his honesty. |
-| gfGlare | Out in the Glare | src/data/content/woldSide.ts:164 | quest | rewritten 2026-12-12, to regrade | Following Bel's skin, harness and salt cairn is real tracking and Cass's ride-or-wells choice is fair, but nothing turns and only Cass's after-line remembers. |
+| gfGlare | Out in the Glare | src/data/content/woldSide.ts:184 | quest | B (regraded 2026-12-18) | Bel exists only as a toast; give her a spoken scene, and land the choice outside Cass's own line. |
 
 ### greywaste
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gwNames | Eleven Names | src/data/content/wastesSide.ts:148 | quest | rewritten 2026-12-12, to regrade | Finding CALLIS scratched under PROUT is a fine find and Wat's last line lands, but the quest is three posts and a harbour-or-fell choice only Wat remembers. |
+| gwNames | Eleven Names | src/data/content/wastesSide.ts:174 | quest | A (regraded 2026-12-18) | The stone itself never appears in the world; place it at the harbour or on the fell. |
 
 ### held
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| hdRounds | The Winter Rounds | src/data/content/winterRounds.ts:82 | quest | rewritten 2026-12-12, to regrade | The garrison-or-Callis choice is one of the best in Morrow (her mother's price against Tam staying off the mines), but the trolls and the count are told up front and nothing turns. |
+| hdRounds | The Winter Rounds | src/data/content/winterRounds.ts:100 | quest | B (regraded 2026-12-18) | Nothing outside the file reads hdRounds. Have Mercy Thwaite and the Northgate garrison remember the wall/Callis choice. |
 
 ### amberwold
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| awAcorns | One for Each | src/data/content/woldSide.ts:150 | quest | rewritten 2026-12-12, to regrade | The acorn-per-child custom is great material, but the quest is plant-three, kill-four and a fence-or-two choice only Mags remembers. |
+| awAcorns | One for Each | src/data/content/woldSide.ts:168 | quest | B (regraded 2026-12-18) | Juniper Larch never appears; give her a scene. Also fix the stale boar lines ("see off the boars" in ac3, "the boars are thinner" in the option). |
 
 ### Fold together
 

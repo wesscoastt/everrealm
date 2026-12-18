@@ -7034,8 +7034,9 @@ export class Game implements GameApi {
     npc.talking = true;
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
-    // (a main character greets you in their own voice, data/soundBank.ts; not over a story scene)
-    else this.audio.bark(npc.def.name, npc.def.id);
+    // (they greet you in their own voice, data/soundBank.ts: in a story scene too, as a quest giver does in WoW; owner
+    // 2026-12-18, on the early quests: "i dont hear the voices")
+    this.audio.bark(npc.def.name, npc.def.id);
     this.player.faceTowards(npc.pos.x, npc.pos.z);
     const first = tree.start(this);
     this.dialogue.first = first;
@@ -7080,6 +7081,9 @@ export class Game implements GameApi {
     }
     // Resolve the line before the node's effect runs, so a greeting can check a "met" flag the effect sets.
     this.dialogue.text = typeof node.text === 'function' ? node.text(this) : node.text;
+    // (said aloud, if it's been recorded; and the lines it leads to fetched, so they're ready: docs/VOICE_LINES.md)
+    this.audio.speakLine(this.dialogue.text);
+    for (const nx of [node.next, ...(node.options ?? []).map((o) => o.next)]) { const n2 = nx ? this.dialogue.tree.nodes[nx] : null; if (n2 && typeof n2.text === 'string') this.audio.warmLine(n2.text); }
     node.effect?.(this);
     if (!this.dialogue) return;
     this.renderNode(node);
@@ -7246,7 +7250,7 @@ export class Game implements GameApi {
     const M = this.player.model, a = this.attack, sky = this.world.sky;
     this.fp.update(dt, {
       // (sheathed with H, the hand keeps the weapon and carries it down out of the view, ESO's way; owner 2026-11-27: "neeed to be able to sheathe in 1st pov")
-      look: this.wornLook(), held: this.fpSheathed() ?? M.heldKind, offhand: M.offhandKind, anim: M.state, animT: M.stateTime, sheathed: this.fpSheathed() !== null,
+      look: this.wornLook(), held: this.fpSheathed() ?? M.heldKind, offhand: M.offhandKind, torch: M.torchLit, anim: M.state, animT: M.stateTime, sheathed: this.fpSheathed() !== null,
       swing: a ? { u: Math.min(1, a.t / a.dur), combo: a.combo, cleave: a.kind === 'cleave' } : null,
       blocking: this.guarding, speed: Math.hypot(this.player.velocity.x, this.player.velocity.z),
       sprint: this.input.held('ShiftLeft') || this.input.held('ShiftRight'),

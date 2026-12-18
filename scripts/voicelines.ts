@@ -1,0 +1,128 @@
+// npm run voicelines
+//
+// Every line people say in conversation, listed for recording: each line of every dialogue tree, whose voice says it
+// (the tree's own person, a companion or another person in the scene, or the narrator), and how many characters it
+// costs, in the order players meet them, from Hollin Ford (where every player starts) outward. Owner 2026-12-18:
+// "arent quests supposed to be voiced too? We need to start from the player spawn area and work our ways outward, and
+// also lets make notes of any changes in voicing like quests chanegs etc for next month so we can knock out a lot".
+//
+// It writes docs/VOICE_LINES.md: what to record, in what order, how many months of credits. Once a line is recorded
+// its words are kept in public/audio/el/lines.json (by its key: tree.node); a line whose text has changed since is listed under "Changed since recorded",
+// so it can be recorded again in the next batch. Run it after any change to what people say.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { DIALOGUE } from '../src/data/dialogue';
+import { NPCS } from '../src/data/npcs';
+import '../src/data/content';
+import { lineHash, VOICE_CAST } from '../src/data/soundBank';
+
+/** Where players start (Hollin Ford), as scripts/sounds.ts orders the greetings. */
+const SPAWN: [number, number] = [175, 185];
+/** The plan's characters a month (ElevenLabs Starter), less what's kept back for effects and new greetings. */
+const MONTH = 40000, KEEP = 5000;
+
+type Line = { key: string; tree: string; node: string; voice: string; text: string; chars: number; hash: string; varies: boolean };
+
+const npcById = new Map(NPCS.map((n) => [n.id, n] as const));
+const castKeyOf = new Map<string, string>();
+for (const c of VOICE_CAST) for (const id of [c.key, ...(c.ids ?? [])]) castKeyOf.set(id, c.key);
+const hash = lineHash;
+
+/** A line whose words depend on what's happened: every quoted sentence in it, as the variants that may be said. */
+function variants(fn: (...a: never[]) => unknown): string[] {
+  const src = fn.toString(), out: string[] = [];
+  for (const m of src.matchAll(/'((?:[^'\\]|\\.){12,})'|`((?:[^`\\]|\\.){12,})`/g)) {
+    const s = (m[1] ?? m[2]).replace(/\\'/g, "'").replace(/\$\{[^}]*\}/g, '…');
+    if (/[a-z]/.test(s) && /\s/.test(s) && !/^[a-z_:.]+$/i.test(s)) out.push(s);
+  }
+  return out;
+}
+
+const lines: Line[] = [];
+for (const [tree, t] of Object.entries(DIALOGUE)) {
+  if (tree.startsWith('board:')) continue; // (notice boards are read, not spoken)
+  for (const [node, n] of Object.entries(t.nodes)) {
+    const voice = n.speaker === 'narrator' ? 'narrator' : n.as ?? tree;
+    const texts = typeof n.text === 'string' ? [n.text] : variants(n.text as never);
+    texts.forEach((text, i) => {
+      const key = texts.length > 1 || typeof n.text !== 'string' ? `${tree}.${node}#${i}` : `${tree}.${node}`;
+      lines.push({ key, tree, node, voice, text, chars: text.length, hash: hash(text), varies: typeof n.text !== 'string' });
+    });
+  }
+}
+
+// How far each tree's person stands from the spawn (their first place in the day); trees with no person go last
+const far = (tree: string) => {
+  const p = npcById.get(tree)?.schedule?.[0]?.at;
+  return p ? Math.hypot(p[0] - SPAWN[0], p[1] - SPAWN[1]) : 1e9;
+};
+const trees = [...new Set(lines.map((l) => l.tree))].sort((a, b) => far(a) - far(b));
+const order = new Map(trees.map((t, i) => [t, i] as const));
+lines.sort((a, b) => order.get(a.tree)! - order.get(b.tree)!);
+
+// What's been recorded, with the words it was recorded from
+const REC = 'public/audio/el/lines.json';
+const recorded: Record<string, { hash: string; text: string }> = existsSync(REC) ? JSON.parse(readFileSync(REC, 'utf8')) : {};
+const changed = lines.filter((l) => recorded[l.key] && recorded[l.key].hash !== l.hash);
+const gone = Object.keys(recorded).filter((k) => !lines.some((l) => l.key === k));
+const todo = lines.filter((l) => !recorded[l.key] || recorded[l.key].hash !== l.hash);
+
+// The batches: a month's characters each, in order out from the spawn
+const perMonth = MONTH - KEEP;
+const batches: { trees: string[]; chars: number; lines: number }[] = [];
+for (const t of trees) {
+  const ls = todo.filter((l) => l.tree === t);
+  if (!ls.length) continue;
+  const c = ls.reduce((a, l) => a + l.chars, 0);
+  let b = batches[batches.length - 1];
+  if (!b || (b.chars + c > perMonth && b.chars > 0)) batches.push((b = { trees: [], chars: 0, lines: 0 }));
+  b.trees.push(t); b.chars += c; b.lines += ls.length;
+}
+const name = (t: string) => npcById.get(t)?.name ?? t;
+const voices = new Set(todo.map((l) => l.voice));
+const noVoice = [...voices].filter((v) => v !== 'narrator' && !castKeyOf.has(v));
+const total = todo.reduce((a, l) => a + l.chars, 0);
+const near = (r: number) => todo.filter((l) => far(l.tree) <= r).reduce((a, l) => a + l.chars, 0);
+
+const md = [
+  '# Voicing every line (generated by `npm run voicelines`; do not edit by hand)',
+  '',
+  'Owner 2026-12-18: "arent quests supposed to be voiced too? We need to start from the player spawn area and work our',
+  'ways outward, and also lets make notes of any changes in voicing like quests chanegs etc for next month so we can',
+  'knock out a lot". Today each person greets you in their own voice (data/soundBank.ts) but the conversation itself',
+  'is text. This is the list for recording every spoken line, nearest Hollin Ford first.',
+  '',
+  `**To record: ${todo.length} lines, ${total.toLocaleString('en-GB')} characters, ${voices.size} voices.** At about ${perMonth.toLocaleString('en-GB')} characters a month`,
+  `(the Starter plan's ${MONTH.toLocaleString('en-GB')}, keeping ${KEEP.toLocaleString('en-GB')} back for effects and new greetings) that is ${batches.length} months; a bigger plan`,
+  'would shorten it, which is the owner\'s call. Nearest first:',
+  '',
+  `- within 150 blocks of the spawn (Hollin Ford and round it): ${near(150).toLocaleString('en-GB')} characters`,
+  `- within 400 (the first region): ${near(400).toLocaleString('en-GB')}`,
+  `- within 800: ${near(800).toLocaleString('en-GB')}`,
+  '',
+  '## Before recording',
+  '',
+  '- **A saved voice each.** A line at a time needs the person\'s voice saved to the account, so every line sounds like',
+  `  the same person. ${noVoice.length} of the speakers have no voice in the cast yet (data/voices), and the Starter plan holds`,
+  '  ten saved voices; the rest of the cast were recorded from a design, which can\'t be called up again line by line.',
+  '  Either a plan with more voice slots, or a batch at a time: save the batch\'s voices, record, then free the slots',
+  '  (a recorded line keeps its sound). Recording a person\'s design again as a saved voice keeps them sounding the same.',
+  '- **Lines that vary** (marked ~ below) are said differently depending on what you\'ve done; each wording is listed',
+  '  and recorded on its own.',
+  '- **The narrator** reads the italic scene lines: one saved voice, used everywhere.',
+  '',
+  '## Changed since recorded',
+  '',
+  changed.length || gone.length ? '' : 'Nothing yet: no conversation has been recorded line by line. Once it has, any line whose words change shows here, to go in the next batch.',
+  ...changed.map((l) => `- \`${l.key}\` (${name(l.tree)}): was "${recorded[l.key].text}", now "${l.text}"`),
+  ...gone.map((k) => `- \`${k}\`: recorded, but no longer in the game`),
+  '',
+  '## The batches, a month each',
+  '',
+  ...batches.flatMap((b, i) => [`### Month ${i + 1}: ${b.lines} lines, ${b.chars.toLocaleString('en-GB')} characters`, '', b.trees.map((t) => {
+    const ls = todo.filter((l) => l.tree === t);
+    return `${name(t)} (\`${t}\`, ${ls.reduce((a, l) => a + l.chars, 0)}${ls.some((l) => l.varies) ? ' ~' : ''})`;
+  }).join(', '), '']),
+].join('\n');
+writeFileSync('docs/VOICE_LINES.md', md + '\n');
+console.log(`${lines.length} lines in all; ${todo.length} to record (${total} characters, ${voices.size} voices) in ${batches.length} monthly batches; ${changed.length} changed since recorded. docs/VOICE_LINES.md written.`);

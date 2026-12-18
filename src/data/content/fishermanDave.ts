@@ -22,9 +22,9 @@ import type { RegionContent } from './types';
 //   (none)      The Unknown Woman          meet ?????? in Gullmouth
 //   ford        A Guardian's Concern       Ford T. Justin, at the top of the quay road
 //   dave        The Fisherman              Fisherman Dave, in his net shed above the slip; he joins
-//   train       Getting Back in Shape      fifteen kills with Dave beside you (anywhere)
+//   train       Getting Back in Shape      the grey lights on the south road, with Dave, and the scythe-cut they leave (2026-12-18)
 //   trained     (Dave's done)              talk to Dave
-//   fish        A Little Fishing           five fish with Dave beside you (anywhere)
+//   fish        A Little Fishing           Becky's bench at the slip's end, then three fish with Dave (2026-12-18)
 //   fished      (Dave's done)              talk to Dave
 //   walter      Walter's Gift              Walter White at the ranch north-west of town: 4 bread, 17 minnows
 //   woods       The Ritual                 the copse west of town, with Dave
@@ -34,6 +34,12 @@ import type { RegionContent } from './types';
 //   curse       The Cursekeeper            on the road back; he falls only to someone wearing the hat
 //   freed       Becky's Freedom            Becky, human
 //   done
+//
+// Past the brief (owner 2026-12-18, "Yes, improve it", to the side quest bar): the Cursekeeper is set up before he
+// appears (the grey lights and the scythe-cut on the road where he later waits; Becky's "He'll know you've seen me");
+// the man in the copse is Jed Lacey, who comes to Ford with years taken off him; and the end is a choice: Becky goes
+// to Jed and tells him, or Dave keeps it buried (flag fd:abel = 'told' | 'kept'), heard after from Jed, Ford, Becky,
+// Walter and Dave.
 
 const Q = 'fdQuest';
 const DAVE = 'fdave';
@@ -46,10 +52,15 @@ const RITUAL: [number, number] = [1612.5, 700.5];       // the copse west of tow
 const RUIN: [number, number] = [1694.5, 792.5];         // the old ruin south of town
 const CURSE_ROAD: [number, number] = [1712.5, 720.5];   // the road back, between the ruin and the Light
 const BECKY_HOME: [number, number] = [1784.5, 609.5];   // Gullmouth quay, after
+const BENCH: [number, number] = [1774.5, 645.5];        // Becky's bench, at the slip's end below Dave's shed
+const ABEL_AT: [number, number] = [1758.5, 600.5];      // Jed Lacey, come to Ford's post
+/** The grey lights on the south road, where the Cursekeeper walks (and where he waits later). */
+const LIGHTS: [number, number][] = [[CURSE_ROAD[0] + 3, CURSE_ROAD[1]], [CURSE_ROAD[0] - 3, CURSE_ROAD[1] + 2], [CURSE_ROAD[0], CURSE_ROAD[1] - 4], [CURSE_ROAD[0] + 2, CURSE_ROAD[1] + 4]];
 
 const stage = (g: GameApi) => at(g, Q);
 const daveWith = (g: GameApi) => g.compActive() === DAVE;
-const kills = (g: GameApi) => Math.max(0, Number(g.flag('comp_kills:' + DAVE) ?? 0) - Number(g.flag('fd:k0') ?? 0));
+const lights = (g: GameApi) => Math.min(4, killed(g, 'fdLights'));
+const abel = (g: GameApi) => g.flag('fd:abel') as 'told' | 'kept' | undefined;
 const fish = (g: GameApi) => Math.max(0, Number(g.flag('comp_fish:' + DAVE) ?? 0) - Number(g.flag('fd:f0') ?? 0));
 /** Somebody in the fight is wearing the Magical Pilgrim Hat: you, or Dave. */
 export const hatInFight = (g: GameApi) => g.flag('fd:hatOn') === 'dave' || g.flag('fd:hatOn') === 'player';
@@ -105,11 +116,18 @@ const npcs: NpcDef[] = [
     when: (g) => stage(g) === 'woods',
   },
   {
-    id: 'fd_victim', name: 'Abel Crane', title: 'Tinker',
+    id: 'fd_victim', name: 'Jed Lacey', title: 'Tinker',
     look: { skin: '#d8a888', hair: '#8a7a5a', hairStyle: 0, facial: 2, eyes: '#4a5a3a', tunic: '#6a5a3a', trim: '#4a3a22', trousers: '#3a3022', boots: '#2a2018', hat: 'cap', hatColor: '#4a3a22', age: 0.6 },
     schedule: [{ from: 0, to: 24, at: [RITUAL[0] + 2, RITUAL[1]], face: [RITUAL[0], RITUAL[1]], anim: 'crouch' }],
     barks: ['Help! Help me!'],
     when: (g) => stage(g) === 'woods',
+  },
+  {
+    id: 'fd_abel', name: 'Jed Lacey', title: 'Tinker',
+    look: { skin: '#d8a888', hair: '#c8c4bc', hairStyle: 0, facial: 2, eyes: '#4a5a3a', tunic: '#6a5a3a', trim: '#4a3a22', trousers: '#3a3022', boots: '#2a2018', hat: 'cap', hatColor: '#4a3a22', age: 0.85 },
+    schedule: [{ from: 0, to: 24, at: ABEL_AT, face: [FORD_POST[0], FORD_POST[1]], anim: 'idle' }],
+    barks: ['My hair was brown on Tuesday.', 'There\'s something in that copse.'],
+    when: (g) => ['ford2', 'hat', 'curse', 'freed', 'done'].includes(stage(g) ?? ''),
   },
   {
     id: 'fd_becky_freed', name: 'Becky White', title: 'Human again',
@@ -181,7 +199,11 @@ const ford: DialogueTree = {
     waitDave: { text: 'The net shed above the slip. Knock loudly. He\'ll be asleep, or he\'ll be pretending to be.' },
     // ---- IX. The Old Pilgrim Hat
     h1: { text: 'Back again? I take it you\'ve found something.', options: [{ text: 'We found Becky. She was performing a ritual in the woods.', next: 'h2' }] },
-    h2: { text: 'Then the reports were true.', next: 'h3' },
+    h2: { text: 'Then the reports were true. And I know what she was doing there.', next: 'h2b' },
+    h2b: { speaker: 'narrator', text: 'He nods at the man by the Post office wall: a tinker, sixty if he\'s a day, his hair gone white in streaks, holding his cap in both hands.', next: 'h2c' },
+    h2c: { text: 'Jed Lacey. An hour ago he told me a ghost had him down in the copse. On Tuesday his hair was brown.', next: 'h2d' },
+    h2d: { as: DAVE, text: 'It\'s Becky.', next: 'h2e' },
+    h2e: { text: 'I know. I haven\'t told him. I\'d like a better answer first.', next: 'h3' },
     h3: { as: DAVE, text: 'She had my hat.', next: 'h4' },
     h4: { text: 'Your hat?', next: 'h5' },
     h5: { as: DAVE, text: 'Yes, my hat. It\'s a long story.', next: 'h6' },
@@ -204,7 +226,11 @@ const ford: DialogueTree = {
     h22: { as: DAVE, text: 'Well, I certainly hope it likes me.', next: 'h23' },
     h23: { text: 'Just be careful. An artifact that old should not be treated lightly.', options: [{ text: 'We\'ll be careful.', effect: (g) => g.setStage(Q, 'hat') }] },
     waitHat: { text: 'The ruin south of town, past the Light. Under the fallen arch. Be careful.' },
-    after: { text: 'Becky White on the quay, alive. I\'ve kept this road twenty years and never once seen anything I couldn\'t explain. I\'d like it to stay at one.' },
+    after: { text: (g) => (abel(g) === 'told'
+      ? 'Becky White came up this road with Dave and knocked on Jed Lacey\'s door, and stood there while he said what he had to say. I\'ve kept this road twenty years. That\'s the bravest thing I\'ve seen on it.'
+      : abel(g) === 'kept'
+        ? 'Jed Lacey tells anyone who\'ll stand still that there\'s a witch in the copse. I tell him it\'s been dealt with. It isn\'t a lie. It isn\'t the truth, either, and I\'m the one who has to keep this road.'
+        : 'Becky White on the quay, alive. I\'ve kept this road twenty years and never once seen anything I couldn\'t explain. I\'d like it to stay at one.') },
   },
 };
 
@@ -284,7 +310,7 @@ const walter: DialogueTree = {
     f21: { text: 'If you\'re going to continue this, Dave, you may need something more than determination.', next: 'f22' },
     f22: { as: DAVE, text: 'Well, I\'ve got plenty of that.', next: 'f23' },
     f23: { text: 'Yes. I\'ve noticed.', options: [{ text: 'We\'ll go to Ford.', effect: (g) => g.setStage(Q, 'ford2') }] },
-    after: { text: (g) => (g.flag('fd:walterAfter') ? 'She came out to the ranch on Sunday. Sat on the fence and laughed at the sheep. I hadn\'t heard that laugh in seven years. I didn\'t say anything. I find I can\'t, much, lately.' : 'She\'s back. My girl\'s back. I\'ve been standing in this field since I heard, and I don\'t intend to sit down until it feels real.'), effect: (g) => g.setFlag('fd:walterAfter', 1) },
+    after: { text: (g) => (abel(g) === 'told' && g.flag('fd:walterAfter') ? 'She told me about Jed Lacey. Then she went and told him. She gets that from her mother. I\'d have hidden it under the floor.' : g.flag('fd:walterAfter') ? 'She came out to the ranch on Sunday. Sat on the fence and laughed at the sheep. I hadn\'t heard that laugh in seven years. I didn\'t say anything. I find I can\'t, much, lately.' : 'She\'s back. My girl\'s back. I\'ve been standing in this field since I heard, and I don\'t intend to sit down until it feels real.'), effect: (g) => g.setFlag('fd:walterAfter', 1) },
   },
 };
 
@@ -323,7 +349,8 @@ const ritual: DialogueTree = {
     z2: { text: 'You don\'t understand.', next: 'z3' },
     z3: { as: DAVE, text: 'Then explain it to me.', next: 'z4' },
     z4: { speaker: 'narrator', text: 'Becky looks at him for a long moment.', next: 'z5' },
-    z5: { text: 'I can\'t.', next: 'z6' },
+    z5: { text: 'I can\'t.', next: 'z5b' },
+    z5b: { text: 'He\'ll know you\'ve seen me. Go home, Dave. Please.', next: 'z6' },
     z6: { speaker: 'narrator', text: 'She begins to fade, red motes falling from her like sparks from a dying fire, and the green cap drops out of the air where her hands were and lands in the leaves.', next: 'z7' },
     z7: { as: DAVE, text: 'Becky! Wait!', next: 'z8' },
     z8: { speaker: 'narrator', text: 'She is gone. Dave stands for a long time without moving. Then he bends and picks up his hat, and turns it over in his hands, and puts it on.', options: [{ text: 'Dave.', next: 'z9' }] },
@@ -366,9 +393,33 @@ const freed: DialogueTree = {
     y: { text: 'Thank you for helping him. And thank you for helping me.', next: 'z' },
     z: { speaker: 'narrator', text: 'She looks back at Dave.', next: 'z1' },
     z1: { text: 'I have so much to tell you.', next: 'z2' },
-    z2: {
-      as: DAVE, text: 'Well, we\'ve got time. Apparently, we\'ve got a whole lot of time.',
-      options: [{ text: '(Walk them home to Gullmouth)', effect: (g) => { g.addMarks(600); g.compRapport(DAVE, 15); g.storyTheme('wonder', 180); g.setStage(Q, 'done'); } }],
+    z2: { as: DAVE, text: 'Well, we\'ve got time. Apparently, we\'ve got a whole lot of time.', next: 'z3' },
+    z3: { speaker: 'narrator', text: 'Becky\'s smile goes. She is looking past Dave, up the road toward the copse.', next: 'z4' },
+    z4: { text: 'The man in the woods. Jed Lacey. I was taking years out of him for that thing. He made me. I still did it.', next: 'z5' },
+    z5: { text: 'And not only Jed. I don\'t know how many. I remember their faces.', next: 'z6' },
+    z6: { as: DAVE, text: 'That wasn\'t you. That was the curse. It\'s gone now, and nobody needs to know it had your face.', next: 'z7' },
+    z7: { text: 'Jed knows something had my face.', next: 'z8' },
+    z8: { speaker: 'narrator', text: 'They both look at you.', options: [
+      {
+        text: 'Go to Jed together. Tell him it was you, and that it\'s over.',
+        moral: { id: 'fdAbel:told', tr: { honesty: 4, courage: 2 }, npc: { fd_ford: 15, fd_walter: 10 } },
+        effect: (g) => { g.setFlag('fd:abel', 'told'); g.compRapport(DAVE, 8); },
+        next: 'told1',
+      },
+      {
+        text: 'Dave\'s right. It was the curse. Let it be buried with him.',
+        moral: { id: 'fdAbel:kept', tr: { loyalty: 3, honesty: -2 }, npc: { fd_ford: -5 } },
+        effect: (g) => { g.setFlag('fd:abel', 'kept'); g.compRapport(DAVE, 12); },
+        next: 'kept1',
+      },
+    ] },
+    told1: { text: 'Yes. Tomorrow, before I lose my nerve. Will you come, Dave?', next: 'told2' },
+    told2: { as: DAVE, text: 'I\'ll stand right next to you. If he throws something, I\'ll catch it. I\'m getting better at catching things.', next: 'end' },
+    kept1: { text: 'All right. All right.', next: 'kept2' },
+    kept2: { speaker: 'narrator', text: 'She takes Dave\'s arm. She doesn\'t look up the road again, and you notice that she doesn\'t.', next: 'end' },
+    end: {
+      speaker: 'narrator', text: 'You walk them home to Gullmouth, the long way, by the shore.',
+      options: [{ text: '(Walk them home)', effect: (g) => { g.addMarks(600); g.compRapport(DAVE, 7); g.storyTheme('wonder', 180); g.setStage(Q, 'done'); } }],
     },
   },
 };
@@ -384,7 +435,11 @@ const BECKY_LINES = [
 const becky: DialogueTree = {
   start: (g) => (daveWith(g) ? 'withDave' : 'a'),
   nodes: {
-    a: { text: (g) => { const n = Number(g.flag('fd:beckyTalk') ?? 0); return BECKY_LINES[n % BECKY_LINES.length]; }, effect: (g) => g.setFlag('fd:beckyTalk', Number(g.flag('fd:beckyTalk') ?? 0) + 1) },
+    a: { text: (g) => {
+      const n = Number(g.flag('fd:beckyTalk') ?? 0);
+      const lines = [...BECKY_LINES, abel(g) === 'told' ? 'Jed Lacey let me mend his kettle. He watched me the whole time. It\'s a start.' : abel(g) === 'kept' ? 'I passed Jed Lacey on the quay today. He didn\'t know me. I wish he had.' : 'I\'m just happy.'];
+      return lines[n % lines.length];
+    }, effect: (g) => g.setFlag('fd:beckyTalk', Number(g.flag('fd:beckyTalk') ?? 0) + 1) },
     withDave: { text: 'Dave, are you wearing that hat again?', next: 'w2' },
     w2: { as: DAVE, text: 'Of course. It\'s a very important hat.', next: 'w3' },
     w3: { text: 'I know. I remember.' },
@@ -446,6 +501,17 @@ const sceneCurse: DialogueTree = {
   },
 };
 
+// ==================================================================== Jed Lacey, at Ford's post
+const abelTalk: DialogueTree = {
+  start: (g) => (stage(g) === 'done' ? (abel(g) === 'told' ? 'told' : 'kept') : 'a'),
+  nodes: {
+    a: { text: 'It had me on my back in the leaves, pulling something out of me in red threads. My hair was brown on Tuesday.', next: 'a2' },
+    a2: { text: 'It had a woman\'s face. I\'d know it again. I\'ll know it till I die, which is sooner now than it was.' },
+    told: { text: 'She came to my door with Dave behind her and told me it was her. She waited while I found words. I don\'t forgive her. I might. Ask me in a year.' },
+    kept: { text: 'There\'s a witch in that copse, whatever Ford says. I tell everyone. Nobody believes me but Ford, and Ford looks at his boots.' },
+  },
+};
+
 const NAMES: Record<string, string> = {
   ford: 'A Guardian\'s Concern', dave: 'The Fisherman', train: 'Getting Back in Shape', trained: 'Getting Back in Shape', fish: 'A Little Fishing', fished: 'A Little Fishing',
   walter: 'Walter\'s Gift', woods: 'The Ritual', father: 'A Father\'s Concern', ford2: 'The Old Pilgrim Hat', hat: 'The Magical Pilgrim Hat', curse: 'The Cursekeeper', freed: 'Becky\'s Freedom', done: 'Becky\'s Freedom',
@@ -458,25 +524,25 @@ const quests: Record<string, QuestDef> = {
       const t = NAMES[s] ? NAMES[s] + '. ' : '';
       if (s === 'ford') return t + 'A woman on Gullmouth\'s green, glowing red, her feet not on the grass, holding something green. She said she finally had something to remember him by, and now she could leave the man she loved in peace. Then she was gone. Somebody who keeps watch in this town might know.';
       if (s === 'dave') return t + 'Ford T. Justin has seen her too, or something like her. He thinks it might be Becky White, who died. He can\'t leave his post, and sent me to Fisherman Dave, in his net shed above the slip. Dave has been drinking since Becky died.';
-      if (s === 'train') return t + `Dave used to be a fighter. He wants me to get him back into shape: fifteen fights with him beside me, anywhere. ${Math.min(15, kills(g))} of fifteen.`;
-      if (s === 'trained') return t + 'Dave didn\'t fall over. He\'s remembering some of it. He wants to tell me something.';
-      if (s === 'fish') return t + `Dave wants to celebrate the only way he knows: fishing. Five fish with him beside me, any water. ${Math.min(5, fish(g))} of five.`;
-      if (s === 'fished') return t + 'Five fish. Dave feels a little more like the man he used to be. He has something to say.';
+      if (s === 'train') return t + `Dave used to be a fighter. The fishermen won't use the south road at night: there are lights on it, and the grass goes grey. Dave wants to start there. ${lights(g)} of four lights put out.`;
+      if (s === 'trained') return t + 'Dave didn\'t fall over. Where the lights were, a long curved cut runs through grey grass, as if something walked the road with a blade. Dave has something to say.';
+      if (s === 'fish') return t + `Dave wants to fish from Becky's bench at the end of the slip, the way they used to. ${g.flag('fd:bench') ? Math.min(3, fish(g)) + ' of three fish.' : ''}`;
+      if (s === 'fished') return t + 'Three fish off Becky\'s bench. Dave feels a little more like the man he used to be. He has something to say.';
       if (s === 'walter') return t + 'Dave wants to see Walter White, Becky\'s father, at his ranch north-west of Gullmouth.';
       if (s === 'woods') return t + 'Walter gave us four pieces of bread and seventeen minnows, and the advice to cook the minnows. Folk see things in the copse west of town, by Brock\'s smokehouse. If Becky is anywhere, she\'s there.';
       if (s === 'father') return t + 'It was Becky. She was doing something to a man in the copse; he got away. She had Dave\'s hat, and left it for him. She says she can\'t come back and he has to move on. He won\'t. We\'re going back to Walter.';
-      if (s === 'ford2') return t + 'Walter thinks someone may be keeping a curse on Becky, and that Ford T. Justin once told a story about a magical Pilgrim Hat nobody has used in hundreds of years.';
+      if (s === 'ford2') return t + 'The man in the copse got away. Walter thinks someone may be keeping a curse on Becky, and that Ford T. Justin once told a story about a magical Pilgrim Hat nobody has used in hundreds of years.';
       if (s === 'hat') return t + 'Ford knows where the hat is: under the fallen arch in the old ruin south of town, past the Light. If it accepts Dave, it will become his.';
       if (s === 'curse') return t + 'The Magical Pilgrim Hat is ours. On the way back toward town, something is waiting. Whoever wears the hat, Dave or me, can hurt what keeps the curse.';
       if (s === 'freed') return t + 'The Cursekeeper is gone. Something is happening to the air on the road.';
-      if (s === 'done') return 'Becky White is human again, and back in Gullmouth with Fisherman Dave. The curses on her are broken. The Magical Pilgrim Hat is ours to keep.';
+      if (s === 'done') return 'Becky White is human again, and back in Gullmouth with Fisherman Dave. The curses on her are broken. The Magical Pilgrim Hat is ours to keep. ' + (abel(g) === 'told' ? 'She went to Jed Lacey with Dave and told him it was her.' : abel(g) === 'kept' ? 'What she did to Jed Lacey stays between the three of us.' : '');
       return '';
     },
     objectives: (g, s) => (s === 'ford' ? [{ text: 'Find someone who keeps watch in Gullmouth: Ford T. Justin, at the top of the quay road', marker: 'fd_ford' }]
       : s === 'dave' ? [{ text: 'Find Fisherman Dave in his net shed above the slip', marker: 'comp_fdave' }]
-      : s === 'train' ? [{ text: `Defeat enemies with Fisherman Dave as your companion (${Math.min(15, kills(g))}/15)`, done: kills(g) >= 15 }]
+      : s === 'train' ? [{ text: `Put out the grey lights on the south road, with Dave (${lights(g)}/4)`, done: lights(g) >= 4, marker: 'fdGrey' }, ...(lights(g) >= 4 ? [{ text: 'Look at the road where they were', done: !!g.flag('fd:grey'), marker: 'fdGrey' }] : [])]
       : s === 'trained' || s === 'fished' ? [{ text: 'Talk to Fisherman Dave', marker: 'comp_fdave' }]
-      : s === 'fish' ? [{ text: `Catch fish with Fisherman Dave as your companion (${Math.min(5, fish(g))}/5)`, done: fish(g) >= 5 }]
+      : s === 'fish' ? [{ text: 'Sit on Becky\'s bench at the end of the slip, with Dave', done: !!g.flag('fd:bench'), marker: 'fdBench' }, ...(g.flag('fd:bench') ? [{ text: `Catch fish with Dave beside you (${Math.min(3, fish(g))}/3)`, done: fish(g) >= 3 }] : [])]
       : s === 'walter' ? [{ text: 'Speak with Walter White at his ranch, with Dave', marker: 'fd_walter' }]
       : s === 'woods' ? [{ text: 'Search the copse west of town for Becky, with Dave', marker: 'fd_becky_ghost' }]
       : s === 'father' ? [{ text: 'Return to Walter and tell him what happened', marker: 'fd_walter' }]
@@ -484,21 +550,36 @@ const quests: Record<string, QuestDef> = {
       : s === 'hat' ? [{ text: 'Find the hidden Magical Pilgrim Hat in the ruin south of town, with Dave', marker: 'fdHat' }]
       : s === 'curse' ? [{ text: 'Return toward town, and face the Cursekeeper', marker: 'fdCurse' }]
       : s === 'freed' ? [{ text: 'Go to Becky', marker: 'fd_becky_freed' }] : []),
-    advance: (g, s) => (s === 'train' && kills(g) >= 15 ? 'trained' : s === 'fish' && fish(g) >= 5 ? 'fished' : s === 'curse' && killed(g, 'fdCursekeeper') >= 1 ? 'freed' : null),
+    advance: (g, s) => (s === 'train' && lights(g) >= 4 && g.flag('fd:grey') ? 'trained' : s === 'fish' && g.flag('fd:bench') && fish(g) >= 3 ? 'fished' : s === 'curse' && killed(g, 'fdCursekeeper') >= 1 ? 'freed' : null),
     marks: (_g, s): Marks => (!s ? { fd_becky_unknown: '!' } : s === 'ford' || s === 'ford2' ? { fd_ford: '?' } : s === 'dave' || s === 'trained' || s === 'fished' ? { comp_fdave: '?' }
       : s === 'walter' || s === 'father' ? { fd_walter: '?' } : s === 'woods' ? { fd_becky_ghost: '!' } : s === 'freed' ? { fd_becky_freed: '?' } : {}),
-    walk: { cast: ['fd_becky_unknown', 'fd_ford', 'comp_fdave', 'fd_walter', 'fd_becky_ghost', 'fd_becky_freed'] },
+    walk: { cast: ['fd_becky_unknown', 'fd_ford', 'comp_fdave', 'fd_walter', 'fd_becky_ghost', 'fd_becky_freed', 'fd_abel'] },
   },
 };
 
 const spawns: QuestSpawn[] = [
+  { tag: 'fdLights', type: 'fd_greylight', at: LIGHTS, when: (g) => stage(g) === 'train' },
   { tag: 'fdCursekeeper', type: 'fd_cursekeeper', at: [CURSE_ROAD], when: (g) => stage(g) === 'curse' && !!g.flag('fd:curseMet') },
 ];
 
 export const FISHERMAN_DAVE: RegionContent = {
   id: 'fishermanDave', items, npcs, quests, spawns,
-  dialogue: { fd_becky_unknown: unknown, fd_ford: ford, fd_walter: walter, fd_becky_ghost: ritual, fd_becky_freed: freed, fd_becky: becky, fd_scene_hat: sceneHat, fd_scene_curse: sceneCurse },
+  dialogue: { fd_abel: abelTalk, fd_becky_unknown: unknown, fd_ford: ford, fd_walter: walter, fd_becky_ghost: ritual, fd_becky_freed: freed, fd_becky: becky, fd_scene_hat: sceneHat, fd_scene_curse: sceneCurse },
+  readables: {
+    fdGrey: {
+      title: 'The south road',
+      body: 'Where the lights were, the grass at the road\'s edge has gone grey, as grey as ash, and it crumbles when you touch it.\n\nThrough the middle of it runs one long curved cut, a stride wide, clean as a mown swathe. Nothing grows in the cut at all.\n\nDave crouches beside it for a long time. "That isn\'t a cart," he says.',
+      effect: (g) => g.setFlag('fd:grey', 1),
+    },
+    fdBench: {
+      title: 'Becky\'s bench',
+      body: 'A plank on two lobster pots at the end of the slip, worn pale where somebody sat a lot. Somebody has carved a fish into the end of it, badly, and under it, better: B.W.\n\nDave sits down on the other end, the way he must have done, and leaves her half empty. "She used to tell me I was doing it wrong," he says. "I was, mostly."',
+      effect: (g) => { g.setFlag('fd:bench', 1); g.setFlag('fd:f0', Number(g.flag('comp_fish:' + DAVE) ?? 0)); },
+    },
+  },
   things: [
+    { id: 'fdGrey', x: CURSE_ROAD[0] + 0.5, z: CURSE_ROAD[1] + 1.5, label: 'Look at the grey grass', radius: 3, read: 'fdGrey', look: 'scorch', when: (g: GameApi) => stage(g) === 'train' && lights(g) >= 4 && !g.flag('fd:grey') },
+    { id: 'fdBench', x: BENCH[0], z: BENCH[1], label: 'Sit on Becky\'s bench', radius: 2.4, read: 'fdBench', when: (g: GameApi) => stage(g) === 'fish' && !g.flag('fd:bench') && daveWith(g) },
     {
       // X. The Magical Pilgrim Hat
       id: 'fdHat', x: RUIN[0], z: RUIN[1], label: 'Look under the fallen arch', radius: 4, look: 'glint',

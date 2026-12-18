@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heldFamily, heldObject, offhandObject, type Appearance, type WeaponFamily } from '../entities/humanoid';
+import { brandTorch, heldFamily, heldObject, offhandObject, type Appearance, type WeaponFamily } from '../entities/humanoid';
 import { buildArm } from './fpArms';
 
 // First person, your own hands (owner 2026-11-27: "work on first person"; "the crawler kit could prob help the first
@@ -146,6 +146,9 @@ const REST: Partial<Record<WeaponFamily, Pose>> = {
 const TWO_HANDED = new Set<WeaponFamily>(['greatsword', 'greataxe', 'hammer', 'spear']);
 const LEFT_SHIELD: Pose = [-0.56, -0.3, -0.72, 0.25, 0.12, -0.96];
 const LEFT_BLOCK: Pose = [-0.14, -0.3, -0.5, 0.05, 0.05, -1];
+/** A torch after dark (owner 2026-12-18: "need to see torch you hold when in first"): up on the left, the brand upright and
+ *  leaning a little out, the flame high enough to see by without filling the view. */
+const LEFT_TORCH: Pose = [-0.52, -0.26, -0.8, -0.14, 0.95, -0.28];
 /** The shoulders the forearms are solved from: below and to the side of the view, a little behind the eyes. */
 // Where each elbow is: out of the view below and to the side, a little ahead of the eye. Every forearm is aimed straight
 // at its elbow, so the arm always runs off the bottom corner to the body it belongs to, and the elbow follows the hand a
@@ -180,6 +183,8 @@ export interface FirstPersonState {
   shade: number;
   /** A skill being used: its move (moveFor), how long since it went off, and its colour (the calling's element, or gold). */
   skill: { move: string; t: number; color: string } | null;
+  /** A torch lit in the left hand (Humanoid.torchLit): it takes the off hand's place. */
+  torch?: boolean;
   /** Sheathed (H): the weapon carried down to the side and out of the view, the off hand lowered too; drawn again by H or a blow. */
   sheathed?: boolean;
   /** A spell being cast (docs/COMBAT.md, stage I): how far through (0..1) and its colour. The off hand comes up and gathers it. */
@@ -231,6 +236,10 @@ export class FirstPerson {
   /** What family of weapon is in the right hand, and whether it takes both hands. */
   private fam: WeaponFamily | null = null;
   private twoH = false;
+  /** The torch's three tongues of flame, licking on their own beats, and the warm light it throws on your hands. */
+  private flames: THREE.Object3D[] = [];
+  private readonly torchGlow = new THREE.PointLight('#ffa040', 0, 2.6, 1);
+  private torchHeld = false;
   /** A light that's always with you, so your own arms never go black at night or in a cellar (the sky's lights on top). */
   private readonly fill = new THREE.AmbientLight('#fff2e0', 0.5);
   private trail: THREE.Mesh;
@@ -239,7 +248,7 @@ export class FirstPerson {
   visible = false;
 
   constructor() {
-    this.scene.add(this.hemi, this.sun, this.sun.target, this.fill, this.right.root, this.left.root, this.right.fore, this.left.fore);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.fill, this.right.root, this.left.root, this.right.fore, this.left.fore, this.torchGlow);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 2 * 3), 3));
     geo.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(16 * 2), 1));
@@ -262,7 +271,9 @@ export class FirstPerson {
   /** Build the forearms and what's in the hands again when the look or the gear changes. */
   private rebuild(s: FirstPersonState): void {
     this.fam = heldFamily(s.held);
-    this.twoH = !!this.fam && TWO_HANDED.has(this.fam) && !s.offhand;
+    this.torchHeld = !!s.torch;
+    this.flames = [];
+    this.twoH = !!this.fam && TWO_HANDED.has(this.fam) && !s.offhand && !this.torchHeld;
     for (const [h, side, item] of [[this.right, 1, s.held], [this.left, -1, s.offhand]] as const) {
       for (const g of [h.fist, h.closed, h.open, h.glow, h.foreInner]) g.clear();
       h.fist.add(h.closed, h.open, h.glow);
@@ -285,12 +296,12 @@ export class FirstPerson {
       if (side < 0) { const disc = new THREE.Mesh(WARD_DISC, new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); disc.position.set(0, -0.12, 0.42); disc.name = 'ward'; h.glow.add(disc); }
       h.glow.visible = false;
       h.held = null;
-      const o = side > 0 ? heldObject(item ?? 'none') : { mesh: offhandObject(item), bow: false };
+      const o = side > 0 ? heldObject(item ?? 'none') : { mesh: this.torchHeld ? this.torchMesh() : offhandObject(item), bow: false };
       if (side > 0) this.bow = o.bow;
       if (o.mesh) {
         // as the figure holds it (Humanoid.setHeld: laid along the hand's +Z), so the same model and the same grip
         o.mesh.rotation.x = Math.PI / 2;
-        if (side < 0) o.mesh.rotation.set(0, 0, 0); // (an offhand sits in the hand as it's built: its face along +Z, ahead)
+        if (side < 0 && !this.torchHeld) o.mesh.rotation.set(0, 0, 0); // (an offhand sits in the hand as it's built: its face along +Z, ahead)
         h.closed.add(o.mesh);
         h.held = o.mesh;
         const b = new THREE.Box3().setFromObject(o.mesh);
@@ -300,6 +311,17 @@ export class FirstPerson {
       h.fore.visible = true;
     }
     for (const h of [this.right, this.left]) { h.root.scale.setScalar(SCALE); h.fore.scale.setScalar(SCALE); }
+  }
+
+  /** The torch the figure carries (humanoid.ts brandTorch), gripped a hand's width up the brand, with a soft glow round its fire. */
+  private torchMesh(): THREE.Object3D {
+    const g = brandTorch();
+    // (built standing on +Y; laid along +Z with the weapons, then slid down so the fist closes a little way up the stick)
+    g.children.forEach((c) => (c.position.y -= 0.16));
+    this.flames = g.children.slice(-3);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ffb060', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.setScalar(0.42); halo.position.y = 0.66; g.add(halo);
+    return g;
   }
 
   private sample(keys: Key[], t: number): Pose {
@@ -361,7 +383,7 @@ export class FirstPerson {
     this.t += dt;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
-    const key = JSON.stringify([s.look, s.held, s.offhand]);
+    const key = JSON.stringify([s.look, s.held, s.offhand, !!s.torch]);
     if (key !== this.key) { this.key = key; this.rebuild(s); }
 
     // The lights: the sky's own, as much as reaches you
@@ -377,7 +399,7 @@ export class FirstPerson {
     // Where each hand wants to be
     const A = s.anim;
     let R: Pose = this.bow ? [...BOW_HOLD] as Pose : [...(this.fam && REST[this.fam] ? REST[this.fam]! : READY)] as Pose, kR = 14;
-    let L: Pose = this.left.held ? [...LEFT_SHIELD] as Pose : [...LIDLE] as Pose, kL = 12;
+    let L: Pose = this.torchHeld ? [...LEFT_TORCH] as Pose : this.left.held ? [...LEFT_SHIELD] as Pose : [...LIDLE] as Pose, kL = 12;
     // A skill's own move, both hands, over its own length
     const mv = s.skill && !s.swing ? MOVES[s.skill.move] : null, mt = s.skill?.t ?? 0;
     let glowR = 0, glowL = 0, ward = 0, trailOn = false;
@@ -470,8 +492,25 @@ export class FirstPerson {
     this.left.root.visible = this.left.fore.visible = (twoGrip && !sheathe) || this.left.pose[1] > -0.8;
     this.place(this.right, this.right.pose, ELBOW_R);
     if (twoGrip) this.gripBelow(); else this.place(this.left, this.left.pose, ELBOW_L);
+    this.burn();
     this.updateTrail(dt, ((!!s.swing && s.swing.u > 0.15 && s.swing.u < 0.62) || trailOn) && !!this.right.held && !this.bow);
     this.visible = true;
+  }
+
+  /** The torch's fire on the move, as the figure's own (Humanoid.burn), and the warm light it throws back on your hands. */
+  private burn(): void {
+    const on = this.torchHeld && this.left.root.visible && this.flames.length > 0;
+    this.torchGlow.intensity = 0;
+    if (!on) return;
+    const now = performance.now() * 0.001;
+    this.flames.forEach((m, i) => {
+      const k = now * (7 + i * 3.1) + i * 1.7;
+      const lick = 0.88 + Math.sin(k) * 0.08 + Math.sin(k * 2.3 + 1) * 0.06 + Math.sin(k * 5.1) * 0.03;
+      m.scale.set(1 - (lick - 0.9) * 0.6, lick, 1 - (lick - 0.9) * 0.6);
+      m.rotation.set(Math.sin(k * 0.7 + 2) * 0.12, k * 0.2, Math.sin(k * 0.9) * 0.12);
+    });
+    this.flames[0].getWorldPosition(this.torchGlow.position);
+    this.torchGlow.intensity = 2.2 + Math.sin(now * 20) * 0.18 + Math.sin(now * 47) * 0.12;
   }
 
   /** How far through the current move it was last frame (for its kick), and the kick owed to the camera. */

@@ -12,7 +12,7 @@ export type ClueLook = 'tracks' | 'hoofprints' | 'blood' | 'satchel' | 'letter' 
  * figurehead, the Company's scale), and the glint only says "this one".
  */
 export const LOOK_BY_ID: Record<string, ClueLook> = {
-  c6Loom: 'cloth', c6Cradle: 'crate', c6Chair: 'crate', kbCart: 'harness', holmWeigh: 'gauge', dpSlab1: 'slab', dpSlab2: 'slab', dpSlab3: 'slab', ngRollLate: 'letter', ngRollMid: 'letter', ngRollFirst: 'letter', c6Bond: 'letter', c6Daybook: 'letter', c6Papers: 'letter', c6Dun: 'letter', a5Carts: 'saltcart', a5Fire: 'scorch', a5Shed: 'cloth', a5Rut1: 'tracks', a5Rut2: 'tracks', b5Maddy: 'cloth', b5Sim: 'tracks', b5Packs: 'harness',
+  c6Loom: 'cloth', c6Cradle: 'crate', c6Chair: 'crate', kbCart: 'harness', holmWeigh: 'gauge', dpSlab1: 'slab', dpSlab2: 'slab', dpSlab3: 'slab', ngRollLate: 'letter', ngRollMid: 'letter', ngRollFirst: 'letter', c6Bond: 'letter', c6Daybook: 'letter', c6Papers: 'letter', c6Dun: 'letter', a5Carts: 'saltcart', a5Fire: 'scorch', a5Shed: 'cloth', a5Rut1: 'tracks', a5Rut2: 'tracks', b5Maddy: 'cloth', b5Sim: 'tracks', b5Packs: 'harness', fdBench: 'basket',
   chalkWell: 'chalk', chalkSteps: 'chalk', otChalk: 'chalk', hgSetA: 'chalk', hgSetB: 'chalk', hgSetC: 'chalk',
   gwPost1: 'tags', gwPost2: 'tags', gwPost3: 'tags',
   gfSkin: 'skin', gfHarness: 'harness', gfCairn: 'cairn',

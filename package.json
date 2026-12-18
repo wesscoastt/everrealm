@@ -33,6 +33,7 @@
     "standing": "rolldown scripts/standcheck.ts --platform node --format esm --file .walker/standcheck.mjs --logLevel warn && node .walker/standcheck.mjs",
     "gammer": "rolldown scripts/gammercourse.ts --platform node --format esm --file .walker/gammercourse.mjs --logLevel warn && node .walker/gammercourse.mjs",
     "gammer-check": "rolldown scripts/gammercheck.ts --platform node --format esm --file .walker/gammercheck.mjs --logLevel warn && node .walker/gammercheck.mjs",
+    "voicelines": "rolldown scripts/voicelines.ts --platform node --format esm --file .walker/voicelines.mjs --logLevel warn && node .walker/voicelines.mjs",
     "sounds": "rolldown scripts/sounds.ts --platform node --format esm --file .walker/sounds.mjs --logLevel warn --external @elevenlabs/elevenlabs-js && node .walker/sounds.mjs"
   },
   "dependencies": {

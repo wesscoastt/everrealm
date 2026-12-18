@@ -236,6 +236,16 @@ export interface SoundIndex {
   byId?: Record<string, string[]>;
   /** A designed take holding several greetings: how many lines it holds, for the game to split it at its pauses. */
   split?: Record<string, number>;
+  /** Conversation recorded a line at a time (scripts/voicelines.ts): the file for each line, by lineHash of its words.
+   *  Found by the words themselves, so a line rewritten since it was recorded goes quiet rather than say the old words. */
+  lines?: Record<string, string>;
+}
+
+/** A line's words, hashed (FNV-1a), to find its recording: the same in the game and in the scripts. */
+export function lineHash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
 }
 
 /** Between the greetings in a designed take: a long enough pause that the game can find the seams. */
