@@ -1,5 +1,5 @@
 import { VERANDAH_FURN } from '../data/content/verandahFurn';
-import { CISTERN_LADDER } from './ladders';
+import { CISTERN_LADDER, holmCutLadder } from './ladders';
 import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_AT as DOWNS_POST } from '../data/races';
 import { B, BLOCKS } from './blocks';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
@@ -10967,11 +10967,14 @@ function* planBody(): Generator<string, Plan> {
           O.set(sx, top, sz, B.MossyStone); O.set(sx, top + 1, sz, B.StoneBrick);
         }
         O.set(ix + 2, top, iz + 2, B.MossyStone); O.set(ix + 3, top, iz + 2, B.MossyStone);
-        // Harrowgate's cut: a square hole in the paving east of the crystal, raw crystal at the bottom
+        // Harrowgate's cut: a square hole in the paving east of the crystal, raw crystal at the bottom, and
+        // the ladder down into it the story speaks of (content/weatherholms.ts). There was only a rope, and
+        // two blocks deep with nothing to climb, whoever fell in stayed in (owner 2026-12-17, "stuck in
+        // hole here"): the ladder climbs (world/ladders.ts, HOLM_CUT_LADDER)
         for (let dx = 2; dx <= 3; dx++) for (let dz = -2; dz <= -1; dz++) {
           O.set(ix + dx, top - 1, iz + dz, B.Air); O.set(ix + dx, top - 2, iz + dz, B.Air); O.set(ix + dx, top - 3, iz + dz, B.Crystal);
         }
-        s.props.push({ t: 'rope', x: ix + 2.2, y: top + 0.6, z: iz - 1.5, ry: 0, len: 0.2, h: 2.6, r: 0.05 });
+        { const L = holmCutLadder(); for (let y = L.y0; y <= L.y1; y++) s.props.push({ t: 'mcladder', x: L.x, y, z: L.z, ry: L.ry } as PropDesc); }
         s.props.push({ t: 'glow', x: ix + 3, y: top - 2, z: iz - 1, r: 2.2, color: '#c8b8ff' });
         // The crew's things by the bridge: crates of crystal waiting for the basket, a barrel of water
         const dirX = Math.sign(hoistSpot().x - ix), dirZ = Math.sign(hoistSpot().z - iz);
@@ -11046,10 +11049,27 @@ function* planBody(): Generator<string, Plan> {
     const back = (k: number, w: number): [number, number] => [x0 + 0.5 - H.dx * k + (H.dz !== 0 ? w : 0), z0 + 0.5 - H.dz * k + (H.dx !== 0 ? w : 0)];
     const [wx, wz] = back(4, -2), [ex, ez] = back(4, 2.5);
     s.props.push({ t: 'cart', x: wx, y: g, z: wz, ry: along }, { t: 'barrel', x: ex, y: g, z: ez });
-    // The camp: two tents, a fire, and the crystal store (crates, stacked)
-    const [tx1, tz1] = back(9, -4), [tx2, tz2] = back(9, 4), [fx, fz] = back(7, 0);
-    s.props.push({ t: 'tent', x: tx1, y: heightAt(tx1, tz1), z: tz1, ry: along, color: '#4a4a52' }, { t: 'tent', x: tx2, y: heightAt(tx2, tz2), z: tz2, ry: along, color: '#6a5a3a' });
+    // The camp: two tents either side of the fire (the story's FIRE, content/actTwo.ts), and the crystal
+    // store (crates, stacked). The tents stood on the raw slope past the yard, sunk into the snow and with
+    // nothing to stop you walking through them: now a trodden pad at the yard's height under the camp, and
+    // each tent open at the front, turned to the fire, its bedroll laid out inside, the canvas solid
+    // (owner 2026-12-17: "open the tent so you can see a bedroll and a fire he has, because it's cold")
+    for (let k = 4; k <= 11; k++) for (let w = -7; w <= 7; w++) {
+      const x = x0 - H.dx * k + (H.dz !== 0 ? w : 0), z = z0 - H.dz * k + (H.dx !== 0 ? w : 0);
+      for (let y = Math.min(heightAt(x, z), g) - 3; y < g; y++) O.set(x, y, z, y === g - 1 ? B.Gravel : B.Dirt);
+      clearUp(x, z, g, g + 6);
+    }
+    const [fx, fz] = back(7, 0);
     s.props.push({ t: 'firepit', x: fx, y: g, z: fz });
+    const wx0 = H.dz !== 0 ? 1 : 0, wz0 = H.dx !== 0 ? 1 : 0; // the way w runs
+    for (const [w, color] of [[-5, '#4a4a52'], [5, '#6a5a3a']] as const) {
+      const [tx, tz] = back(7, w), sg = -Math.sign(w);
+      s.props.push({ t: 'tent', x: tx, y: g, z: tz, ry: Math.atan2(sg * wx0, sg * wz0), color, open: true });
+      for (let k = 6; k <= 8; k++) for (let dw = -1; dw <= 1; dw++) {
+        const x = x0 - H.dx * k + (H.dz !== 0 ? w + dw : 0), z = z0 - H.dz * k + (H.dx !== 0 ? w + dw : 0);
+        O.set(x, g, z, B.Barrier); O.set(x, g + 1, z, B.Barrier);
+      }
+    }
     const [sx, sz] = back(-1, 5);
     for (let k = 0; k < 5; k++) s.props.push({ t: 'crate', x: sx + (k % 3) * 0.75, y: g + (k >= 3 ? 0.62 : 0), z: sz + (k >= 3 ? 0.35 : 0), ry: k * 0.3 });
     s.props.push({ t: 'glow', x: sx + 0.7, y: g + 1, z: sz, r: 2, color: '#9fe8ff' });

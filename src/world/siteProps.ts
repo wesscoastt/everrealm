@@ -217,7 +217,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         break;
       }
       case 'waymark': place(waymarkShrine(M, d.theme ?? 'crownroad'), d.x, d.y, d.z, d.ry); break;
-      case 'tent': place(P.tent(M, d.color ?? '#8a6a3a'), d.x, d.y, d.z, d.ry); break;
+      case 'tent': place(P.tent(M, d.color ?? '#8a6a3a', !!d.open), d.x, d.y, d.z, d.ry); break;
       case 'headframe': place(P.mineHeadframe(M, d.text ?? 'HARROWGATE WORKS\nNo. 1 Drift'), d.x, d.y, d.z, d.ry); break;
       case 'reekhearth': place(P.reekHearth(M), d.x, d.y, d.z, d.ry); break;
       case 'cart': place(ORE_SITES.test(site.id) || site.act ? P.cart(M) : P.cart(M, false, h3(d.x, d.z, 51)), d.x, d.y, d.z, d.ry); break;

@@ -3532,8 +3532,34 @@ export function waterWheel(M: PropMaterials, axleLen = 5): THREE.Group {
   return g;
 }
 
-export function tent(M: PropMaterials, color: string): THREE.Group {
+export function tent(M: PropMaterials, color: string, open = false): THREE.Group {
   const g = new THREE.Group();
+  if (open) {
+    // Its door flaps tied back, so you see in: a bedroll laid out on a groundsheet, a rolled coat
+    // for a pillow, a fleece thrown over the foot, and a pack by the pole (owner 2026-12-17)
+    const canvas = flat(color, { side: THREE.DoubleSide }), slope = Math.hypot(1.3, 1.8), lean = Math.atan2(1.3, 1.8);
+    for (const s of [-1, 1]) g.add(mesh(box(0.05, slope, 2.6), canvas, s * 0.65, 0.9, 0, 0, 0, s * lean));
+    const back = new THREE.Shape();
+    back.moveTo(-1.3, 0); back.lineTo(1.3, 0); back.lineTo(0, 1.8); back.closePath();
+    g.add(mesh(new THREE.ShapeGeometry(back), canvas, 0, 0, -1.3));
+    for (const s of [-1, 1]) {
+      const flap = new THREE.Shape();
+      flap.moveTo(0, 0); flap.lineTo(0.7, 0); flap.lineTo(0, 0.95); flap.closePath();
+      const f = mesh(new THREE.ShapeGeometry(flap), canvas, s * 1.2, 0, 1.32, s > 0 ? -0.5 : Math.PI + 0.5);
+      g.add(f);
+      g.add(mesh(box(0.05, 0.05, 0.3), M.rope, s * 1.5, 0.9, 1.4, s * 0.4));
+    }
+    g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, 1.35));
+    g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, -1.35));
+    g.add(mesh(box(2.2, 0.02, 2.5), flat('#4a4436'), 0, 0.01, 0)); // the groundsheet
+    g.add(mesh(box(0.85, 0.1, 1.9), flat('#7a3a2e'), -0.35, 0.07, -0.15)); // the blanket, red wool
+    g.add(mesh(box(0.86, 0.04, 0.5), flat('#d8d0bc'), -0.35, 0.13, 0.55)); // turned down at the head
+    g.add(mesh(cyl(0.16, 0.16, 0.8, 8), flat('#5a4a3a'), -0.35, 0.18, -1.0, 0, 0, Math.PI / 2)); // the rolled coat
+    g.add(mesh(box(0.95, 0.12, 0.7), flat('#c8bca0'), -0.32, 0.16, -0.45, 0.2)); // a fleece over his feet
+    g.add(mesh(box(0.5, 0.6, 0.35), flat('#5a4630'), 0.6, 0.3, -0.9, -0.3)); // his pack
+    g.add(mesh(cyl(0.09, 0.09, 0.5, 8), M.iron, 0.75, 0.25, -0.35)); // a tin cup and flask
+    return g;
+  }
   const shape = new THREE.Shape();
   shape.moveTo(-1.3, 0); shape.lineTo(1.3, 0); shape.lineTo(0, 1.8); shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.6, bevelEnabled: false });

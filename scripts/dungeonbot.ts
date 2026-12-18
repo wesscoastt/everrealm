@@ -206,6 +206,26 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     P.x += ((g.x - P.x) / d) * Math.min(d, speed * dt); P.z += ((g.z - P.z) / d) * Math.min(d, speed * dt);
     P.y = g.y;
   };
+  /** Where to step this tick, if the floor is about to hurt: the nearest open ground clear of every telegraph, or into a shared circle. */
+  const dodgeTo = (): THREE.Vector3 | null => {
+    const run = dungeons.run as unknown as { hazards: { at: THREE.Vector3; r: number; t: number; windup: number; shape?: string; mark?: unknown }[] } | null;
+    const hz = run?.hazards ?? [];
+    if (!hz.length) return null;
+    const dg = dungeons as unknown as { inside(h: unknown, p: THREE.Vector3, pad?: number): boolean };
+    const stand = (x: number, z: number) => !solid(x, P.y, z) && !solid(x, P.y + 1, z) && solid(x, P.y - 1, z);
+    const share = hz.find((h) => h.shape === 'stack' && h.windup - h.t < 2.4 && Math.hypot(P.x - h.at.x, P.z - h.at.z) < 18);
+    if (share) return Math.hypot(P.x - share.at.x, P.z - share.at.z) > share.r * 0.45 ? share.at.clone() : null;
+    const bad = (p: THREE.Vector3) => hz.some((h) => h.shape !== 'stack' && dg.inside(h, p, 0.6));
+    if (!bad(P)) return null;
+    let best: THREE.Vector3 | null = null;
+    for (let r = 1; r <= 9 && !best; r += 1) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2, q = new THREE.Vector3(P.x + Math.sin(a) * r, P.y, P.z + Math.cos(a) * r);
+      let open = true;
+      for (let s = 0.5; s <= r && open; s += 0.5) open = stand(P.x + Math.sin(a) * s, P.z + Math.cos(a) * s);
+      if (open && !bad(q)) { best = q; break; }
+    }
+    return best;
+  };
   for (let step = 0; step < 30 * 60 * 30 && phase !== 'done'; step++) {
     clock += dt;
     B?.pre();
@@ -224,7 +244,13 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
       if (engaged.length && phase === 'clear') {
         if (!target || !target.alive || !engaged.includes(target)) { target = engaged.sort((a, b) => a.pos.distanceTo(P) - b.pos.distanceTo(P))[0]; repathIn = 0; }
         const d = Math.hypot(target.pos.x - P.x, target.pos.z - P.z);
-        if (d > 2.4) {
+        // A player reads the floor: out of a circle, cone or lane coming down, into a shared one (DODGE=0 turns it off)
+        const dodge = process.env.DODGE === '0' ? null : dodgeTo();
+        if (dodge) {
+          const dd = Math.hypot(dodge.x - P.x, dodge.z - P.z);
+          if (dd > 0.05) { P.x += ((dodge.x - P.x) / dd) * Math.min(dd, 6 * dt); P.z += ((dodge.z - P.z) / dd) * Math.min(dd, 6 * dt); }
+          path = []; repathIn = 0;
+        } else if (d > 2.4) {
           if (repathIn <= 0) { repathIn = 0.5; const T = target; path = route(P, (x, y, z) => Math.hypot(x + 0.5 - T.pos.x, z + 0.5 - T.pos.z) < 2 && Math.abs(y - T.pos.y) < 2) ?? []; }
           stepAlong(6);
         }
