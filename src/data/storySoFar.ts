@@ -140,21 +140,20 @@ export const ACTS: ActDef[] = [
       ['storyCountingFloor', 46, 'The Counting Floor', (g) => 'Pascall showed you the ledger behind everything. Harrowgate had sold ' + (f(g, 'charterEnd') === 'paid' ? 'its claim on the Charter’s levy, the thirteen thousand marks it was owed for being paid off,' : 'the Charter’s debt') + ' on to the Assembly of Callis, on papers from your own Speaker, and Callis had been taking its payment in the black off the dead. ' + (f(g, 'pascallEnd') === 'arrest' ? 'Benet took Pascall off the floor.' : 'Pascall stayed at his ledgers.')],
       ['storyRhosynHand', 47, 'Rhosyn’s Hand', (g) => 'Rhosyn Tarrant admitted she signed the papers. She meant to move the Charter’s debt from Hilda, who never forgives, to the Assembly, which she thought would. She didn’t know Callis would want paying in grave-black. ' + (f(g, 'rhosynSecret') === 'told' ? 'You told her you would tell the sitting yourself.' : 'You gave her six days to tell it herself.')],
       ['storyPryceTruth', 48, 'Pryce Tells the Truth', () => 'Pryce told you the rest. Callis’s towers were built on money lent by the banks of Ambry, in the south. Three months ago every bank in Ambry called in its loans in the same week, and nobody knows why. That is why Callis was so desperate for black.'],
-      ['storyLiftTowers', 49, 'The Lift Towers', () => 'A storm hit Callis, and the Old Tower’s gauge jumped a finger in an hour. Marta showed you the brake in its core, counterweights on chains, that could hold it.'],
-      ['storyTowerFalls', 50, 'The Old Tower Falls', (g) => {
+      ['storyTowerFalls', 49, 'The Old Tower Falls', (g) => {
         const t = f(g, 'towerFall');
-        const head = 'The brake slipped and the landing cracked under the last eleven clerks, and you could only be in one place. ';
+        const head = 'A storm hit Callis, and the Old Tower’s gauge jumped a finger in an hour. Marta Vidal took you into the core, to the brake her builders left. The brake slipped and the landing cracked under the last eleven clerks, and you could only be in one place. ';
         if (t === 'book') return head + 'You jammed Pryce’s book into the brake drum. Everyone lived, and the book was lost.';
         if (t === 'tam' || t === 'clerks') return head + 'You ran for the lever. The tower held, but the landing fell, and the eleven clerks died.';
         if (t === 'wenna' || t === 'companion') return head + 'You ran for the clerks and saved them. Marta Vidal died holding the lever.';
         return head + 'You brought the clerks down. Marta Vidal held the brake alone, and died.';
       }],
-      ['storySittingCallis', 51, 'What the Charter Owes Callis', (g) => {
+      ['storySittingCallis', 50, 'What the Charter Owes Callis', (g) => {
         const sp = f(g, 'speaker');
         return 'The Charter sat on the steps of Callis’s Assembly Hall. Rhosyn told the truth, and Benet wrote off half the debt, taking the rest in black at the posted rate. ' + (sp === 'nessa' ? 'Nessa Crane is the Charter’s new Speaker.' : sp === 'sela' ? 'Sela Orme is the Charter’s new Speaker.' : 'Rhosyn stays Speaker until the debt is settled, then goes.');
       }],
-      ['storyDeliaReads', 52, 'Delia Reads', () => 'Delia brought a letter: the Corvo bank of Ambry was calling in Harrowgate’s loan too. Hilda had gone south with the company’s books, and Joan was going after her. You agreed to follow, but no ship would sail south this season.'],
-      ['storyCamp6', 53, 'Sixth Camp', () => 'From the lookout, Pau Ferrer showed you a bank of cloud that hasn’t moved from over Ambry in a week. No captain will sail into it.'],
+      ['storyDeliaReads', 51, 'Delia Reads', () => 'Delia brought a letter: the Corvo bank of Ambry was calling in Harrowgate’s loan too. Hilda had gone south with the company’s books, and Joan was going after her. You agreed to follow, but no ship would sail south this season.'],
+      ['storyCamp6', 52, 'Sixth Camp', () => 'From the lookout, Pau Ferrer showed you a bank of cloud that hasn’t moved from over Ambry in a week. No captain will sail into it.'],
     ],
   },
 ];

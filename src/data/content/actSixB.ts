@@ -8,7 +8,7 @@ import { COMPANIONS } from '../companions';
 
 // THE TALL CITY, second half (docs/STORY_PLAN.md, Act VI):
 //
-//   L     The Old Tower Falls (storyTowerFalls): the brake in the core slips, the counting floor's stair is
+//   XLIX  The Old Tower Falls (storyTowerFalls): the brake in the core slips, the counting floor's stair is
 //         jammed with clerks, and you can only be in one place. With Wenna and Tam both beside you, one of
 //         them you can't reach, unless both trust you completely and their own stories are done: then the
 //         brass-bound last volume of Pryce's book goes into the brake drum as a wedge, and the book is lost.
@@ -19,12 +19,12 @@ import { COMPANIONS } from '../companions';
 //         eleven clerks died on the landing, Tam hurt) | 'book' (the book was lost) | 'clerks' (eleven clerks
 //         died; your companion was fine) | 'companion' (the clerks lived; Marta died at the brake beside your
 //         companion, who was hurt) | 'marta' (Marta held it alone and died).
-//   LI    What the Charter Owes Callis (storySittingCallis): the Charter's first sitting abroad. Flags
+//   L     What the Charter Owes Callis (storySittingCallis): the Charter's first sitting abroad. Flags
 //         rhosynFate = 'resign' | 'finish' (she stays to settle the debt with Callis, then goes); speaker =
 //         'nessa' | 'sela' | 'rhosyn'.
-//   LII   Delia Reads (storyDeliaReads): Delia Harrowgate comes over with a letter from the Corvo bank of
+//   LI    Delia Reads (storyDeliaReads): Delia Harrowgate comes over with a letter from the Corvo bank of
 //         Ambry, calling her loan early. Hilda has already gone south.
-//   LIII  Sixth Camp (storyCamp6): the Mirador lookout over the city, the place at the fire that's empty.
+//   LII   Sixth Camp (storyCamp6): the Mirador lookout over the city, the place at the fire that's empty.
 //         Staged (OWED 4o: every act ends on something you see happen): as you come up to the lookout, Delia
 //         has brought Pau Ferrer, the harbourmaster, up from the quay. He shows you the cloud that has sat over
 //         Ambry for a week, and tells how Joan tried to buy a boat south at noon and nobody would sell. Then
@@ -52,7 +52,7 @@ function hurt(g: GameApi, id: string): void {
 /** Whichever of the two came with you alone (the one-companion fall). */
 const theOne = (g: GameApi) => (alive(g, 'wenna') ? 'wenna' : 'tam');
 
-// ================================================================ L. THE OLD TOWER FALLS
+// ================================================================ XLIX. THE OLD TOWER FALLS
 
 const fallNodes: Record<string, DNode> = {
   tf_f1: { speaker: 'narrator', text: 'Inside the Old Tower\'s core the chains of the counterweights run up into the dark, and the brake drum shrieks every time the wind leans on the tower. Above you, eleven storeys up, forty clerks are carrying ledgers down one narrow stair.', next: 'tf_f2' },
@@ -101,7 +101,7 @@ const fallNodes: Record<string, DNode> = {
   tf_m1: { speaker: 'narrator', text: 'You get the clerks down, all forty, the last of them carrying Pascall\'s first ledger in both arms like a child. When you come back into the core, the brake is holding, and the Warden of the Towers is holding it, and doesn\'t let go.', effect: (g) => { g.setFlag('towerFall', 'marta'); g.setFlag('martaDead', 1); g.setStage(FALL, 'done'); } },
 };
 
-// ================================================================ LI. WHAT THE CHARTER OWES CALLIS
+// ================================================================ L. WHAT THE CHARTER OWES CALLIS
 
 const sitNodes: Record<string, DNode> = {
   s1: { speaker: 'narrator', text: 'The Charter sits on the steps of the Assembly Hall, the first time it has ever sat outside Ansbury. Half of Callis has come to watch. The Old Tower stands at the end of the plaza with its top storeys gone, like a broken tooth.', next: 's2' },
@@ -123,7 +123,7 @@ const sitNodes: Record<string, DNode> = {
   s_sela: { text: 'Sela Orme, who hadn\'t left her hill in six years until you walked her down it. Yes. The Charter could do worse. It has.', effect: (g) => { g.setFlag('rhosynFate', 'resign'); g.setFlag('speaker', 'sela'); g.compRapport('ottilie', 4); g.setStage(SIT, 'done'); } },
 };
 
-// ================================================================ LII. DELIA READS
+// ================================================================ LI. DELIA READS
 
 const delia: DialogueTree = {
   start: (g) => (at(g, DELIA) === 'delia' ? 'd1' : 'dAfter'),
@@ -141,7 +141,7 @@ const delia: DialogueTree = {
   },
 };
 
-// ================================================================ LIII. SIXTH CAMP
+// ================================================================ LII. SIXTH CAMP
 
 const campOtt: DialogueTree = {
   start: (g) => (g.flag('camp6O') ? 'co_again' : 'co1'),
@@ -184,9 +184,10 @@ const campTam: DialogueTree = {
 
 const QUESTS: Record<string, QuestDef> = {
   [FALL]: {
-    id: FALL, name: 'The Old Tower Falls', story: { chapter: 50, title: 'The Old Tower Falls', act: ACT }, next: [SIT, 'sitting'],
+    id: FALL, name: 'The Old Tower Falls', story: { chapter: 49, title: 'The Old Tower Falls', act: ACT }, next: [SIT, 'sitting'],
     notes: (g, s) => {
-      if (s === 'core') return 'The storm is on Callis. Marta Vidal is in the Old Tower\'s core, at the brake.';
+      if (s === 'storm') return 'A storm is coming in off the bay. Marta Vidal is at the foot of the Old Tower.';
+      if (s === 'core') return 'The storm is on Callis, and the Old Tower\'s gauge jumped a finger in an hour. Marta Vidal is in the core, at the brake, and needs one pair of hands there and one on the counting floor\'s stair.';
       const f = g.flag('towerFall');
       if (f === 'wenna') return 'I went up the stair, and every clerk came down. Marta Vidal held the brake with Wenna and died under it. Wenna lived, with her ribs broken: she\'ll be at the camp, but not at my side till then.';
       if (f === 'tam') return 'I went to the brake, and the eighth landing came down through the core with eleven clerks on it, and Tam. Tam lived, with both legs broken: he\'ll be at the camp, but not at my side till then.';
@@ -195,26 +196,26 @@ const QUESTS: Record<string, QuestDef> = {
       if (f === 'companion') return 'I got the clerks across. Marta Vidal went to the lever beside the one holding it, and died under it. My companion lived, badly hurt, and won\'t be at my side till the camp.';
       return 'Marta Vidal held the brake on her own tower, and didn\'t let go.';
     },
-    objectives: (_g, s) => (s === 'core' ? [{ text: 'Go into the Old Tower\'s core with Marta', marker: 'marta_vidal' }] : []),
-    marks: (_g, s): Marks => (s === 'core' ? { marta_vidal: '?' } : {}),
-    walk: { from: { quests: { storyLiftTowers: 'done', [FALL]: 'core' }, flags: { 'comp:wenna:joined': 1, 'comp:tam:joined': 1 } } },
+    objectives: (_g, s) => (s === 'storm' ? [{ text: 'Meet Marta Vidal at the Old Tower in the storm', marker: 'marta_vidal' }] : s === 'core' ? [{ text: 'Go into the Old Tower\'s core with Marta', marker: 'marta_vidal' }] : []),
+    marks: (_g, s): Marks => (s === 'storm' || s === 'core' ? { marta_vidal: '?' } : {}),
+    walk: { from: { quests: { storyPryceTruth: 'done', [FALL]: 'storm' }, flags: { 'comp:wenna:joined': 1, 'comp:tam:joined': 1 } } },
   },
   [SIT]: {
-    id: SIT, name: 'What the Charter Owes Callis', story: { chapter: 51, title: 'What the Charter Owes Callis', act: ACT }, next: [DELIA, 'delia'],
+    id: SIT, name: 'What the Charter Owes Callis', story: { chapter: 50, title: 'What the Charter Owes Callis', act: ACT }, next: [DELIA, 'delia'],
     notes: (g, s) => (s === 'sitting' ? 'The Charter sits on the steps of the Assembly Hall in Callis, the first time it has ever sat abroad.' : `The Assembly takes the Charter's debt down a storey at a time: half written off, half paid in black at the posted rate. ${g.flag('speaker') === 'nessa' ? 'Nessa Crane is Speaker.' : g.flag('speaker') === 'sela' ? 'Sela Orme is Speaker.' : 'Rhosyn stays until it\'s settled, then goes.'}`),
     objectives: (_g, s) => (s === 'sitting' ? [{ text: 'Speak at the sitting on the Assembly Hall\'s steps', marker: 'rhosyn_callis' }] : []),
     marks: (_g, s): Marks => (s === 'sitting' ? { rhosyn_callis: '?' } : {}),
     walk: { from: { quests: { [FALL]: 'done', [SIT]: 'sitting' }, flags: { rhosynSecret: 'kept' } } },
   },
   [DELIA]: {
-    id: DELIA, name: 'Delia Reads', story: { chapter: 52, title: 'Delia Reads', act: ACT }, next: [CAMP, 'lookout'],
+    id: DELIA, name: 'Delia Reads', story: { chapter: 51, title: 'Delia Reads', act: ACT }, next: [CAMP, 'lookout'],
     notes: (_g, s) => (s === 'delia' ? 'Delia Harrowgate has come over on the packet, with a letter.' : 'The Corvo bank of Ambry has called in Harrowgate\'s loan early. Hilda went south a fortnight ago; Joan is going after her. No packet sails south this season: "the weather" over Ambry.'),
     objectives: (_g, s) => (s === 'delia' ? [{ text: 'Talk to Delia Harrowgate in the plaza', marker: 'delia_callis' }] : []),
     marks: (_g, s): Marks => (s === 'delia' ? { delia_callis: '?' } : {}),
     walk: { from: { quests: { [SIT]: 'done', [DELIA]: 'delia' } } },
   },
   [CAMP]: {
-    id: CAMP, name: 'Sixth Camp', story: { chapter: 53, title: 'Sixth Camp', act: ACT },
+    id: CAMP, name: 'Sixth Camp', story: { chapter: 52, title: 'Sixth Camp', act: ACT },
     notes: (_g, s) => (s === 'lookout' ? 'A fire at the Mirador\'s lookout, over the whole city, the night after the sitting.' : s === 'camp' ? 'The Mirador lookout, at night, the broken Old Tower below.' : 'The next packet south is months away. Something is wrong with the weather over Ambry.'),
     objectives: (g, s) => {
       if (s === 'lookout') return [{ text: 'Go up to the Mirador\'s lookout', marker: 'camp6Fire' }];

@@ -19,10 +19,11 @@ import { CALLIS_FLOOR, CALLIS_SPOTS, CALLIS_TOWERS } from '../../world/morrow';
 //          rhosynSecret = 'kept' (until after the sitting) | 'told' (you won't keep it).
 //   XLVIII Pryce Tells the Truth (storyPryceTruth): Aubrey Pryce, come over as a witness: the Assembly
 //          holds the Charter's debt now, and the banks of Ambry, in the south, hold the Assembly's.
-//   XLIX   The Lift Towers (storyLiftTowers): a storm comes in off the bay, and the Old Tower's gauge
-//          jumps a finger in an hour. Marta needs hands on the brake in the core and on the counting
-//          floor's stair. The fall is the next chapter (content/actSixB.ts).
+//   (The Lift Towers, storyLiftTowers, was chapter XLIX, a single talk with Marta in the storm. Folded
+//   2026-12-18 into XLIX, The Old Tower Falls (content/actSixB.ts), as its first stage, 'storm'. The quest
+//   is kept so a save that had it under way can finish it: nothing starts it now.)
 
+const FALL = 'storyTowerFalls';
 const DOWN = 'storyDownStorey', COUNT = 'storyCountingFloor', HAND = 'storyRhosynHand', TRUTH = 'storyPryceTruth', LIFT = 'storyLiftTowers';
 const ACT = 'The Tall City';
 
@@ -153,7 +154,7 @@ const martaLift = {
   c6l1: { speaker: 'narrator' as const, text: 'The storm comes in off the bay in the afternoon, and by dark the rain is going sideways across the plaza. Marta Vidal meets you at the foot of the Old Tower with her hood down and the gauge in her hand.', next: 'c6l2' },
   c6l2: { text: 'A finger in an hour. A whole finger. It\'s never done that. The wind\'s working it like a cork in a bucket.', next: 'c6l3' },
   c6l3: { text: 'There\'s a brake in the core: counterweights on chains, from when they built it. If somebody holds the brake, the tower stays on its keys a while longer. And there are forty clerks on the counting floor who think a storm is a reason to stay indoors.', next: 'c6l4' },
-  c6l4: { text: 'I need one pair of hands on the brake and one on the counting floor\'s stair. I\'ll take the gauge. Tell your people. Then come.', effect: (g: GameApi) => g.setStage(LIFT, 'done') },
+  c6l4: { text: 'I need one pair of hands on the brake and one on the counting floor\'s stair. I\'ll take the gauge. Tell your people. Then come.', effect: (g: GameApi) => (at(g, LIFT) === 'storm' ? g.setStage(LIFT, 'done') : g.setStage(FALL, 'core')) },
 };
 
 // ================================================================ The chapters
@@ -202,7 +203,7 @@ const QUESTS: Record<string, QuestDef> = {
     walk: { from: { quests: { [COUNT]: 'done', [HAND]: 'speaker' }, flags: { 'comp:wenna:joined': 1 } } },
   },
   [TRUTH]: {
-    id: TRUTH, name: 'Pryce Tells the Truth', story: { chapter: 48, title: 'Pryce Tells the Truth', act: ACT }, next: [LIFT, 'storm'],
+    id: TRUTH, name: 'Pryce Tells the Truth', story: { chapter: 48, title: 'Pryce Tells the Truth', act: ACT }, next: [FALL, 'storm'],
     notes: (_g, s) => (s === 'pryce' ? 'Aubrey Pryce has come to Callis as the Charter\'s witness. He says he has the part nobody else will tell.' : 'The Assembly owes the banks of Ambry, in the south. Three months ago every bank in Ambry called in everything it was owed, in the same week.'),
     objectives: (_g, s) => (s === 'pryce' ? [{ text: 'Talk to Aubrey Pryce by the fountain', marker: 'pryce_callis' }] : []),
     marks: (_g, s): Marks => (s === 'pryce' ? { pryce_callis: '?' } : {}),
@@ -261,7 +262,7 @@ export const ACT_SIX: RegionContent = {
       if (d === 'letter') return 'c6m1';
       if (d === 'gauge') return g.flag('c6Gauge') ? 'c6mRead' : 'c6mWait';
       if (d === 'carry') return CARRY.every((c) => g.flag(c)) ? 'c6mCarried' : 'c6mCarryWait';
-      if (at(g, LIFT) === 'storm') return 'c6l1';
+      if (at(g, LIFT) === 'storm' || at(g, FALL) === 'storm') return 'c6l1';
       return undefined;
     }, { ...martaNodes, ...martaLift });
     hook(D, 'benet_sala', (g) => (at(g, COUNT) === 'benet' ? 'c6b1' : undefined), benetNodes);
