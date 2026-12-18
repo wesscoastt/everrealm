@@ -7,9 +7,11 @@ import { actFourDone } from './actFour';
 
 // THE HELD, the main story's fifth act (docs/STORY_PLAN.md), first half.
 //
-// The black went back on Ma's barrow and the dead round it lay down. Not all of them: the first to get
-// up, out of the barrows stripped earliest, had already walked off the fell, south, before the black
-// went back. And somebody is lifting slabs again, and signing for them "A.P."
+// However Act IV ended (tdEnd), some of the Held are still up: the first to get up, out of the barrows
+// stripped earliest, walked off the fell, south, before anything was decided. 'back': the black went back
+// and the rest lay down. 'hold': Northgate shut its gate, but the wall is north of them and the Greywaste
+// was given up. 'sink': the rest are lying down, slowly. Wat says which at Cold Harbour (a5w3). And
+// somebody is lifting slabs again, and signing for them "A.P."
 //
 //   XXXVI   The Ones Who Walked (storyWalked): the risen come down to Cold Harbour at night, where
 //           families from the Greywaste farms have come to the shore to get away south. Flag
@@ -30,6 +32,9 @@ import { actFourDone } from './actFour';
 const WALK = 'storyWalked', AP = 'storySecondAP', ROLLS = 'storyRolls', LEND = 'storyLendBlack';
 const ACT = 'The Held';
 
+type End = 'back' | 'hold' | 'sink';
+const by = <T>(g: GameApi, v: Record<End, T>): T => v[(g.flag('tdEnd') as End | undefined) ?? 'hold'];
+
 const [MA] = FELL_BARROWS.filter((b) => b[3] === 'ma');
 const SHED = { x: COLD_SHED.x + COLD_SHED.w + 2.5, z: COLD_SHED.z + 3.5 }; // Wat's place
 const NAN = { x: COLD_SHED.x + COLD_SHED.w + 6.5, z: COLD_SHED.z + 9.5 };
@@ -39,7 +44,11 @@ const NAN = { x: COLD_SHED.x + COLD_SHED.w + 6.5, z: COLD_SHED.z + 9.5 };
 const watNodes = {
   a5w1: { text: 'You came. I wrote to the Gatekeeper, and she wrote to her niece, and here you are. Look at the harbour.', next: 'a5w2' },
   a5w2: { speaker: 'narrator' as const, text: 'The shingle is full: carts, a cow, bedding in heaps, thirty or forty people from the farms along the Greywaste with everything they could carry.', next: 'a5w3' },
-  a5w3: { text: 'When the black went back on Ma\'s barrow, the ones round it lay down. But the first to get up, off the first barrows we stripped, had already walked. South. Down the valleys to the farms.', next: 'a5w4' },
+  a5w3: { text: (g: GameApi) => by(g, {
+    back: 'When the black went back on Ma\'s barrow, the ones round it lay down. But the first to get up, off the first barrows we stripped, had already walked. South. Down the valleys to the farms.',
+    hold: 'Northgate shut its gate, and the king\'s black went south under licence. The wall holds the Held, they said. The Greywaste was given up, they said, nobody lives there. But the first ones up off the fell never went north to the wall. They walked south. Down the valleys to the farms, where forty people live that nobody counted.',
+    sink: 'The king\'s black is at the bottom of the sea, and up on the fell they\'re lying down. Slowly. A few a night. But the first to get up, off the first barrows we stripped, walked before any of that. South. Down the valleys to the farms.',
+  }), next: 'a5w4' },
   a5w4: { text: 'They come down to the shore at night now. Brenna Carse brought her people here because there\'s a boat. The boat won\'t take them. Talk to Brenna. Then help me keep them alive till morning.', effect: (g: GameApi) => g.setStage(WALK, 'nan') },
   a5wWait: { text: 'Brenna Carse, by the carts. Then the dark. They come when it\'s dark.' },
   a5wFight: { text: 'There. Up from the track. Keep them off the carts!' },
@@ -120,7 +129,11 @@ const QUESTS: Record<string, QuestDef> = {
   [WALK]: {
     id: WALK, name: 'The Ones Who Walked', story: { chapter: 36, title: 'The Ones Who Walked', act: ACT }, next: [AP, 'wat'],
     notes: (g, s) => {
-      if (s === 'harbour') return 'Wat Aske has written from Cold Harbour: the first of the Held to get up walked south off the fell before the black went back.';
+      if (s === 'harbour') return by(g, {
+        back: 'Wat Aske has written from Cold Harbour: the black went back and the Held lay down, but the first of them to get up had already walked south off the fell.',
+        hold: 'Wat Aske has written from Cold Harbour: Northgate\'s wall holds the Held to the north, but the first of them to get up walked south off the fell, onto farms that were given up.',
+        sink: 'Wat Aske has written from Cold Harbour: the Held are lying down slowly, but the first of them to get up walked south off the fell before any of it.',
+      });
       if (s === 'nan') return 'Families from the Greywaste farms have come down to Cold Harbour to get away south. Brenna Carse speaks for them.';
       if (s === 'night') return 'The Held come down the track to the harbour after dark. Keep them off the carts until morning.';
       if (s === 'morning') return 'Morning at Cold Harbour, and everyone counted. The Kittiwake comes in at noon. Brenna has sixty marks and forty people.';

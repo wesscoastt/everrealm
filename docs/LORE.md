@@ -418,7 +418,7 @@ The owner played the acts and found the crystal thread confusing. These are the 
 - **Green** (Serra): white that lay in warm ground, over the Old Mother's heat. It makes things grow. Not yet named in the Counties or Morrow.
 - **The debt's path**: the guilds lent the Charter forty thousand marks for the Turnpike; Harrowgate bought the debt at three in ten; the Third Daughter carried it across the sea on papers signed by Rhosyn Tarrant, the Charter's Speaker, and Harrowgate sold it to the Assembly of Callis at five in ten. Callis owes the banks of Ambry, which called in everything in one week.
 
-Still to settle (docs/OWED.md): Act V opens the same way whatever `tdEnd` says, and under `charterEnd='paid'` the debt Callis holds should be what was left after the Charter paid Harrowgate.
+Settled 2026-12-18: Act V opens on what `tdEnd` says (Wat, a5w3). Under `charterEnd='paid'` the Charter paid Harrowgate twelve thousand and a tenth by levy over a year; Hilda wouldn't wait, and Harrowgate sold its claim on the levy (13,200) to the Assembly at five in ten. That claim is what Callis holds.
 
 ## The main story: The Charter's Debt [in game]
 
@@ -430,7 +430,7 @@ Eleven chapters: the first six above, and five between them where the companions
 - **Star crystal is light**, "like a cork held under water" (Ilse Blewitt). The rock over a crystal body, the **cap**, holds the ground down. Strip the cap and the ground lifts: Joan Harrowgate measured one span of lift for every three feet of cap taken.
 - **The old builders.** About eight hundred years ago a people who didn't write (they drew and counted) mined crystal in what are now Hagworm Wood and the Raddle Barrens. Nobody knows what they called themselves; they are named after the places they left. They tied their fields down with ropes to **mooring arches**: Ketley's "gates" have rope grooves on the north face of each lintel.
 - **Gallows Knap** was their hill and their workings. They cut the crown of stones off the hill and stripped the cap. The ground lifted, they cut the ropes, and a field went up with **forty-one** people on it. Their tally wall under the ruin records it.
-- **The Weatherholms** are Ketley's lifted fields, still drifting about a stride a year. Ilse has thirty years of it in her log. The largest isle carries a mooring arch.
+- **The Weatherholms** are Ketley's lifted fields (Ketley's fields ran from the arches in Hagworm Wood to Gallows Knap; the forty-one's field, off the Knap, is the great isle with the ring), still drifting about a stride a year. Ilse has thirty years of it in her log. The largest isle carries a mooring arch.
 - **The Glass Kirk** sits on the largest crystal fall Ilse has counted. Pilgrims come to put a hand on the exposed crystal. Sela Orme keeps the floor and a book of their names.
 - **The Hollow Oak** has been Hagworm Wood's post box since before the Charter: letters, debts and apologies are left inside it. The oldest thing in it was a Ketley slate.
 - **The lift.** In Chapter V, Hilda's foreman strips the Kirk's test cut before the vote. The floor east of the crystal rises two feet in four seconds, and shard jellies and **Old Glass** come up out of the crack. The raised floor stays raised.
@@ -475,7 +475,7 @@ Six chapters after the sitting. The quest ids are `storyStride`, `storyHoist`, `
 - **Crystal is lift, both ways.** Take crystal off an isle and it sinks. Ilse logged the big isle dropping nine feet in a month, then four in an afternoon. Joan's reckoning: it isn't a straight line; six more baskets and the isle comes down, on the tower and the camp.
 - **The forty-one.** They lived on the field for generations. The ring's counting stones record forty-one, then up to sixty-three, then down: thirty, twenty-two, nine. They kept sheep, dug a well, buried their dead, and spun rope from their own wool for three lifetimes until it reached the ground.
 - **The Ketley arches.** The last nine climbed down the rope and built the five arches at Ketley, to tie down the fields that were still on the ground, so that nobody else would go up. The fourth stone, under the crystal in the ring, shows nine strokes, a rope, and five arches. Wynn Carrow: "They're a promise."
-- **The Keel.** The crystal mass under the ring floor, woken by Harrowgate's cut; it comes up out of the cut when the isle lurches.
+- **The Keel.** A shard jelly grown huge in the crystal under the ring floor, like the Kirk's Old Glass: an animal, not the crystal. Harrowgate's cut opens its roof, and it comes up when the isle lurches. The crew name it.
 
 ### People
 

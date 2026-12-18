@@ -25,11 +25,11 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 
 - [x] The journal's "The story so far": the short version, What we know (the world's rules in plain words) and every finished chapter retold to your choices (data/storySoFar.ts; keep it current with every new chapter).
 - [x] The crystal said plainly: what it's worth and who buys it (Hilda), the whole chain from the start (Ilse, "Say it plainly"), why Holmsey rises (Tamar), why the Kirk floor stays (Sela), the black (Clara Oms), why Callis lifts this year (Marta: the bond vaults took the cap off), why the dead walk (Wat), Brenna's mother-in-law (the carts' white dust), the book's first page agreeing with Delia and Pascall. Canon: LORE.md, "The rules of the strange".
-- [ ] Act V opens the same whatever `tdEnd` says (NARRATIVE_REVIEW 3): give `back`, `hold` and `sink` their own opening at Cold Harbour.
-- [ ] Under `charterEnd='paid'` the Charter paid Harrowgate off in Act I, yet Callis holds the whole forty thousand in Act VI: Pascall's ledger should say what Callis actually bought.
-- [ ] Act II: whether the forty-one went up from Gallows Knap or from Ketley's fields (Act I says the Knap; Act II says Ketley's fields) — one line to settle it; Hilda's "forty thousand marks short" to follow `charterEnd`; the Keel to be an animal like Old Glass, not "the crystal".
+- [x] (2026-12-18) Act V opens the same whatever `tdEnd` says (NARRATIVE_REVIEW 3): give `back`, `hold` and `sink` their own opening at Cold Harbour.
+- [x] (2026-12-18: Harrowgate sold its claim on the year's levy, 13,200) Under `charterEnd='paid'` the Charter paid Harrowgate off in Act I, yet Callis holds the whole forty thousand in Act VI: Pascall's ledger should say what Callis actually bought.
+- [x] (2026-12-18: the Knap's field was one of Ketley's, the Speaker says so) Act II: whether the forty-one went up from Gallows Knap or from Ketley's fields (Act I says the Knap; Act II says Ketley's fields) — one line to settle it; Hilda's "forty thousand marks short" to follow `charterEnd`; the Keel to be an animal like Old Glass, not "the crystal".
 - [ ] The slow parts, tightened: relays of talk-to-X-then-Y (Act II chapters 15–16, Act III chapter 24, Act IV chapters 28 and 31, Act VI chapters 45–49 have almost no play), kill-only chapters (V: 36, 37, 41, 42). Fold Act VI's 49 into 50; give 45–48 something to do in the tall city. Ask the owner which parts they found boring.
-- [ ] Companions speak only when they're with you (Wenna at the postern and in Rhosyn's scene speak whether joined or not).
+- [x] (2026-12-18: DNode.ifWith; Wenna at the postern and to Rhosyn) Companions speak only when they're with you (Wenna at the postern and in Rhosyn's scene speak whether joined or not).
 - [ ] Side quests to the same bar (docs/NARRATIVE_STYLE.md, "Side quests: their own stories"): grade the C-grade ones and rewrite or fold them, a mix of long and short.
 
 ## Co-op everywhere (owner 2026-10-31: "make sure everything in game works co op, its a mmo. so work on group tower etc grouping and socializing is wanted"; WoW and GW2 the models)

@@ -7071,6 +7071,13 @@ export class Game implements GameApi {
     this.dialogue.node = id;
     const node = this.dialogue.tree.nodes[id];
     if (!node) { this.endDialogue(); return; }
+    // A companion's line in a scene, and they aren't with you: they don't say it (owner: companions speak only when with you)
+    if (node.ifWith && node.as && this.save.flags['comp:active'] !== node.as) {
+      node.effect?.(this);
+      if (!this.dialogue) return;
+      if (node.next) this.enterNode(node.next); else this.endDialogue();
+      return;
+    }
     // Resolve the line before the node's effect runs, so a greeting can check a "met" flag the effect sets.
     this.dialogue.text = typeof node.text === 'function' ? node.text(this) : node.text;
     node.effect?.(this);

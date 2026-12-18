@@ -30,6 +30,10 @@ const P = CALLIS_SPOTS.plaza, OLD = { x: P.x + CALLIS_TOWERS.old.dx, z: P.z + CA
 // The gauge at the foot of the stair, by the Warden's place, on the tower's floor
 const GAUGE = { x: OLD.x + 2.5, z: OLD.z + 2.5 };
 
+// Chapter XLV's carrying: the top storey's things, lowered to the foot of the Old Tower (outside its south door)
+const CARRY = ['c6Loom', 'c6Cradle', 'c6Chair'];
+const PILES = { c6Loom: { x: OLD.x + 4.5, z: OLD.z + 9.5 }, c6Cradle: { x: OLD.x + 1.5, z: OLD.z + 11 }, c6Chair: { x: OLD.x - 1.5, z: OLD.z + 9.5 } };
+
 const lent = (g: GameApi) => g.flag('lendBlack') as 'tower' | 'bought' | 'none' | undefined;
 
 // ================================================================ XLV. DOWN A STOREY
@@ -45,7 +49,10 @@ const martaNodes = {
   c6m3: { text: 'Read the gauge for me. My eyes say three. I want somebody else\'s eyes to say it, so I can tell Benet it isn\'t only me.', effect: (g: GameApi) => g.setStage(DOWN, 'gauge') },
   c6mWait: { text: 'The gauge, at the foot of the stair. The bob against the scale. Read it twice.' },
   c6mRead: { text: 'Three and a half. You see? It\'s moved since breakfast.', next: 'c6mRead2' },
-  c6mRead2: { text: 'The families go down first, that\'s settled. But the Assembly\'s counting floor is on the eleventh storey, and the clerks won\'t move their books for anyone but Pascall. Go up and tell Pascall from me: the floor comes down next.', effect: (g: GameApi) => g.setStage(DOWN, 'done') },
+  c6mRead2: { text: 'The families go down first, and it\'s today. The top storey are lowering their things on the hoist rope to the foot of the tower. Three households, and nobody to carry. Help them get it out to the carts on the plaza, would you? Then come back to me.', effect: (g: GameApi) => g.setStage(DOWN, 'carry') },
+  c6mCarryWait: { text: 'The Ferrers\' loom, the Oms baby\'s cradle, and Nuria Fiol\'s chair, with Nuria in it if she has her way. At the foot of the tower.' },
+  c6mCarried: { text: (g: GameApi) => `That's the top storey out. Nuria sent you a fig. ${g.flag('c6Nuria') ? 'She says you carried her like a sack of meal, and she\'d have you again.' : 'She says thank you, which she doesn\'t say to me.'}`, next: 'c6mCarried2' },
+  c6mCarried2: { text: 'Now the hard one. The Assembly\'s counting floor is on the eleventh storey, and the clerks won\'t move their books for anyone but Pascall. He keeps his desk at the tower door. Tell him from me: the floor comes down next.', effect: (g: GameApi) => g.setStage(DOWN, 'done') },
 };
 
 // ================================================================ XLVI. THE COUNTING FLOOR
@@ -62,7 +69,9 @@ const pascall: DialogueTree = {
     a0: { text: 'If it\'s about a bond, the window. If it\'s about the tower, the Warden. If it\'s about me, I\'ve no time.' },
     a1: { text: 'Arthur Pascall, clerk of the Assembly\'s bonds. The Warden sent you. The Warden thinks books can be carried down eleven storeys by Thursday. They can\'t.', next: 'a2' },
     a2: { speaker: 'narrator', text: 'He shows you anyway, because nobody has asked him to explain his work in years. Rows of ledgers, each a debt somebody owes somebody, bought and sold on this floor by the week.', next: 'a3' },
-    a3: { text: 'This one is the Charter\'s. Forty thousand marks, paving the Turnpike, twelve years ago. The guilds sold it. Harrowgate bought it at three in ten. And last spring Harrowgate sold it here, to the Assembly, at five in ten, on papers from your own Speaker.', next: 'a4' },
+    a3: { text: (g: GameApi) => (g.flag('charterEnd') === 'paid'
+      ? 'This one is the Charter\'s. Your Charter paid Harrowgate off: twelve thousand and a tenth, by levy, over a year. Hilda doesn\'t wait a year for anything. Last spring Harrowgate sold its claim on that levy here, to the Assembly, at five in ten, on papers from your own Speaker. Thirteen thousand two hundred marks, coming in a cart at a time.'
+      : 'This one is the Charter\'s. Forty thousand marks, paving the Turnpike, twelve years ago. The guilds sold it. Harrowgate bought it at three in ten. And last spring Harrowgate sold it here, to the Assembly, at five in ten, on papers from your own Speaker.'), next: 'a4' },
     a4: { text: 'The Assembly holds the Charter\'s debt. I hold the Assembly\'s ledger. The black from the fell was the interest, if you like. I signed for it. A.P. It\'s my initials. I didn\'t think about it.', next: 'a5' },
     a5: {
       text: 'You want me to say I\'m sorry about the dead getting up. I am. I also kept forty families in the Morning Tower. Somebody had to sign for something.',
@@ -94,9 +103,11 @@ const rhosyn: DialogueTree = {
   start: (g) => (at(g, HAND) === 'speaker' ? 'r1' : 'rAfter'),
   nodes: {
     r1: { text: 'There you are. I\'d wondered when you\'d find me. You read Mr Pryce\'s book. Delia sent me a copy of the first page with a note that said nothing at all, which is how Harrowgates are furious.', next: 'r2' },
-    r2: { text: 'Yes. I signed the Third Daughter\'s papers. Harrowgate could sell the Charter\'s debt on to the Assembly, at five in ten, if a Charter ship came with it. The Charter would owe Callis instead of Hilda.', next: 'r3' },
-    r3: { text: 'Callis forgives. Hilda doesn\'t. I thought I was moving forty thousand marks to a kinder creditor. I didn\'t know what the Assembly would want to be paid in.', next: 'r4' },
-    r4: { as: 'wenna', text: 'Cold Harbour. The fell. A woman behind a gate. That\'s what they wanted to be paid in.', next: 'r5' },
+    r2: { text: (g) => (g.flag('charterEnd') === 'paid'
+      ? 'Yes. I signed the Third Daughter\'s papers. Hilda wouldn\'t wait a year for the levy, and the carters couldn\'t pay it any faster. So Harrowgate could sell its claim on the levy to the Assembly, at five in ten, if a Charter ship came with it. The Charter would owe Callis instead of Hilda.'
+      : 'Yes. I signed the Third Daughter\'s papers. Harrowgate could sell the Charter\'s debt on to the Assembly, at five in ten, if a Charter ship came with it. The Charter would owe Callis instead of Hilda.'), next: 'r3' },
+    r3: { text: (g) => `Callis forgives. Hilda doesn't. I thought I was moving ${g.flag('charterEnd') === 'paid' ? 'thirteen thousand' : 'forty thousand'} marks to a kinder creditor. I didn't know what the Assembly would want to be paid in.`, next: 'r4' },
+    r4: { as: 'wenna', ifWith: true, text: 'Cold Harbour. The fell. A woman behind a gate. That\'s what they wanted to be paid in.', next: 'r5' },
     r5: {
       text: (g) => (g.flag('urselDead') ? 'I know about the Gatekeeper. I read every word of it. I\'ll read it every night, if that helps.' : 'I know. I\'ve read every report.'),
       next: 'r6',
@@ -153,14 +164,23 @@ const QUESTS: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'letter') return 'A letter from Callis under the Assembly\'s seal: the Old Tower has moved. Marta Vidal, the Warden of the Towers, wants me.';
       if (s === 'gauge') return 'The Assembly is taking its towers down a storey at a time. Marta wants somebody else to read the Old Tower\'s gauge.';
-      return 'The Old Tower is three and a half fingers off its mark. The Assembly\'s counting floor is on its eleventh storey, and Arthur Pascall\'s clerks won\'t move.';
+      if (s === 'carry') return 'The Old Tower is three and a half fingers off its mark, and its top storey is coming down first. Three families are lowering their things to the tower\'s foot, with nobody to carry them.';
+      return 'The top storey\'s families are out. The Assembly\'s counting floor is on the Old Tower\'s eleventh storey, and Arthur Pascall\'s clerks won\'t move.';
     },
     objectives: (g, s) => {
       if (s === 'letter') return [{ text: 'Find Marta Vidal at the Old Tower in Callis', marker: 'marta_vidal' }];
       if (s === 'gauge') return g.flag('c6Gauge') ? [{ text: 'Tell Marta what the gauge says', marker: 'marta_vidal' }] : [{ text: 'Read the Old Tower\'s gauge', marker: 'c6Gauge' }];
+      if (s === 'carry') {
+        const n = CARRY.filter((c) => g.flag(c)).length;
+        return n >= 3 ? [{ text: 'Go back to Marta Vidal', marker: 'marta_vidal' }] : [
+          { text: 'Carry the Ferrers\' loom to the carts', done: !!g.flag('c6Loom'), marker: 'c6Loom' },
+          { text: 'Carry the Oms family\'s cradle to the carts', done: !!g.flag('c6Cradle'), marker: 'c6Cradle' },
+          { text: 'Carry Nuria Fiol\'s chair to the carts', done: !!g.flag('c6Chair'), marker: 'c6Chair' },
+        ];
+      }
       return [];
     },
-    marks: (g, s): Marks => (s === 'letter' || (s === 'gauge' && g.flag('c6Gauge')) ? { marta_vidal: '?' } : {}),
+    marks: (g, s): Marks => (s === 'letter' || (s === 'gauge' && g.flag('c6Gauge')) || (s === 'carry' && CARRY.every((c) => g.flag(c))) ? { marta_vidal: '?' } : {}),
     walk: { from: { quests: { storyCamp5: 'done', [DOWN]: 'letter' }, flags: { lendBlack: 'tower' } } },
   },
   [COUNT]: {
@@ -215,8 +235,24 @@ export const ACT_SIX: RegionContent = {
       body: 'A brass bob on a long line, hanging in a slot cut through four storeys of stone, against a scale marked in fingers from the midsummer mark.\n\nYou read it twice. The bob hangs three and a half fingers off the mark. While you watch, it swings, and settles, and doesn\'t come back.',
       effect: (g) => g.setFlag('c6Gauge', 1),
     },
+    c6Loom: {
+      title: 'The Ferrers\' loom',
+      body: 'A narrow loom, taken down to its frame and roped, with a half-woven blanket still on it. Mercè Ferrer has wound the loose threads round a spool so none of it comes undone on the way.\n\nShe takes one end and you take the other, out across the plaza to the carts. Halfway there she says the blanket was for the new flat, and the new flat is a room over the fish market, and she will finish it anyway.',
+      effect: (g) => g.setFlag('c6Loom', 1),
+    },
+    c6Cradle: {
+      title: 'A cradle',
+      body: 'A cradle carved with the two stones of Callis, older than the tower. Inside it, wrapped in a shawl, is every plate the Oms family owns.\n\nPau Oms carries the baby. You carry the cradle, and the plates, and he walks beside you watching the plates the whole way. Not one breaks. He looks back at the tower from the cart, and up, and counts the storeys twice.',
+      effect: (g) => g.setFlag('c6Cradle', 1),
+    },
+    c6Chair: {
+      title: 'Nuria Fiol\'s chair',
+      body: 'A high-backed chair, and in it, Nuria Fiol, ninety-one, who came down on the hoist in it because she said she was not going to be lowered without it.\n\nShe does not get out. You take the chair by its back legs and tip it, and walk her across the plaza like a barrow, and she tells everyone you pass that she was born on the eleventh storey and will die on the ground floor of somewhere, and isn\'t that a fine thing to happen to a person.',
+      effect: (g) => { g.setFlag('c6Chair', 1); g.setFlag('c6Nuria', 1); },
+    },
   },
   things: [
+    ...CARRY.map((id) => ({ land: 'morrow' as const, id, x: PILES[id as keyof typeof PILES].x, z: PILES[id as keyof typeof PILES].z, y: CALLIS_FLOOR, label: id === 'c6Chair' ? 'Carry Nuria Fiol\'s chair' : id === 'c6Loom' ? 'Carry the Ferrers\' loom' : 'Carry the cradle', radius: 2, read: id, when: (g: GameApi) => at(g, DOWN) === 'carry' && !g.flag(id) })),
     { land: 'morrow', id: 'c6Gauge', x: GAUGE.x, z: GAUGE.z, y: CALLIS_FLOOR, label: 'Read the Old Tower\'s gauge', radius: 2.2, read: 'c6Gauge', when: (g) => at(g, DOWN) === 'gauge' && !g.flag('c6Gauge') },
   ],
   hooks: (D) => {
@@ -224,6 +260,7 @@ export const ACT_SIX: RegionContent = {
       const d = at(g, DOWN);
       if (d === 'letter') return 'c6m1';
       if (d === 'gauge') return g.flag('c6Gauge') ? 'c6mRead' : 'c6mWait';
+      if (d === 'carry') return CARRY.every((c) => g.flag(c)) ? 'c6mCarried' : 'c6mCarryWait';
       if (at(g, LIFT) === 'storm') return 'c6l1';
       return undefined;
     }, { ...martaNodes, ...martaLift });

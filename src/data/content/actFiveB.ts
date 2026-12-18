@@ -80,14 +80,14 @@ const urselPost: DialogueTree = {
     p2: { as: 'ebba_thorne', text: 'Tobin. Where\'s Tobin? He was behind me on the road. He was right behind me.', next: 'p3' },
     p3: { speaker: 'narrator', text: 'Out on the road, a long way back, something small is running. Behind it the road is full of the Kneeling, in rows, the way they knelt.', next: 'p4' },
     p4: {
-      text: (g) => (joined(g, 'wenna') ? 'I\'ll go. I\'m the Gatekeeper; it\'s my road. Wenna, Elwyn\'s girl, you get inside. You too. When I push him through, you bar it. Whatever you hear.' : 'I\'ll go. I\'m the Gatekeeper; it\'s my road. Get inside. When I push him through, you bar it. Whatever you hear.'),
+      text: (g) => (g.flag('comp:active') === 'wenna' ? 'I\'ll go. I\'m the Gatekeeper; it\'s my road. Wenna, Elwyn\'s girl, you get inside. You too. When I push him through, you bar it. Whatever you hear.' : 'I\'ll go. I\'m the Gatekeeper; it\'s my road. Get inside. When I push him through, you bar it. Whatever you hear.'),
       next: 'p5',
     },
     p5: {
-      as: 'wenna', text: 'No. Ursel, no. Let me go. I\'m quicker than you.',
+      as: 'wenna', ifWith: true, text: 'No. Ursel, no. Let me go. I\'m quicker than you.',
       next: 'p6',
     },
-    p6: { text: 'You\'re quicker. I\'m older. Forty years I\'ve kept this gate. Let me keep it.', effect: (g) => g.setStage(POST, 'bar') },
+    p6: { text: (g) => (g.flag('comp:active') === 'wenna' ? 'You\'re quicker. I\'m older. Forty years I\'ve kept this gate. Let me keep it.' : 'Forty years I\'ve kept this gate. Let me keep it.'), effect: (g) => g.setStage(POST, 'bar') },
   },
 };
 

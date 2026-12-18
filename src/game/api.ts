@@ -206,6 +206,9 @@ export interface DNode {
   noWalk?: boolean;
   /** Somebody else in the scene says this line: a companion's id, or another person's NPC id. */
   as?: string;
+  /** With `as` a companion: only said if that companion is travelling with you; otherwise the line is passed over
+   *  (its effect still runs) and the scene goes on to `next`. */
+  ifWith?: boolean;
   options?: DOption[];
   next?: string;
   effect?: (g: GameApi) => void;

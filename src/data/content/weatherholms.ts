@@ -216,9 +216,9 @@ const delyth: DialogueTree = {
       next: 'z8',
     },
     z8: { speaker: 'narrator', text: 'Up out of the cut comes something glassy and violet, wider than the hole it climbs out of, and more behind it.', next: 'z9' },
-    z9: { text: 'That\'s the crystal. That\'s the crystal we were cutting. Don\'t let it near the bridge.', effect: (g) => g.setStage(FORTY, 'keel') },
+    z9: { text: 'That isn\'t the crystal. That\'s what lives in it. A shard jelly, like the Kirk\'s Old Glass, grown huge down there in the dark. We cut the roof off its house. Don\'t let it near the bridge.', effect: (g) => g.setStage(FORTY, 'keel') },
     kWait: { text: 'Keep it off the bridge. If the bridge goes, so does the only way down that isn\'t quick.' },
-    a1: { text: 'It\'s gone back into the cut. Or it is the cut. I don\'t want to know which.', next: 'a2' },
+    a1: { text: 'It\'s dead. It lived in that cut longer than anyone\'s lived on this isle, and we opened the roof on it. The crew call it the Keel. I\'d rather they didn\'t name it.', next: 'a2' },
     a2: { text: 'Gethin felt that. Everyone in Kelderby felt that. Go down and tell him what happened before he sends the basket up empty to look.', next: 'a3' },
     a3: {
       text: 'Take my copy. Somebody down there should read it before they send another basket. Bring it back. It\'s the only one.',
@@ -256,7 +256,7 @@ const hilda: DialogueTree = {
     e2b: { text: 'My sister is usually right. It\'s the worst thing about her. Six baskets, she says, and down it comes.', next: 'ev' },
     e3: { speaker: 'narrator', text: 'She turns the grey pages slowly. At the coils of rope, she stops.', effect: (g) => { g.setFlag('holmShownCopy'); g.setFlag('holmShown'); }, next: 'e3b' },
     e3b: { text: 'Delyth reads these to the crew at supper. I\'ve heard her. Forty-one people, eight hundred years ago.', next: 'e3c' },
-    e3c: { text: 'I\'m not a monster. I\'m forty thousand marks short of being anything at all.', next: 'ev' },
+    e3c: { text: (g) => (g.flag('charterEnd') === 'paid' ? 'I\'m not a monster. Your Charter paid me what I paid, and a tenth, and called it fair. I\'m twenty-seven thousand marks short of being anything at all.' : g.flag('charterEnd') === 'joan' ? 'I\'m not a monster. I\'m twenty years of crystal, at my sister\'s pace, short of being anything at all.' : 'I\'m not a monster. I\'m forty thousand marks short of being anything at all.'), next: 'ev' },
     decide: {
       text: 'The Charter has no claim above the ground. The notice says so and the notice is correct. What do you want from me?',
       options: [
@@ -592,7 +592,7 @@ export const WEATHERHOLMS: RegionContent = {
       ...rhosynLetter,
       wh_k1: { text: 'Hilda Harrowgate says the Charter has no claim above the ground. She\'s quite right. It never needed one.', next: 'wh_k2' },
       wh_k2: { speaker: 'narrator', text: 'Lowen Pike brings her the Charter roll. She reads the first line aloud: the Charter runs "to the counties, their lands and their roads".', next: 'wh_k3' },
-      wh_k3: { text: 'Their lands. The Weatherholms were Ketley\'s fields before they were anybody\'s sky. They are land. Ketley is in the Charter.', next: 'wh_k4' },
+      wh_k3: { text: 'Their lands. The Weatherholms were Ketley\'s fields before they were anybody\'s sky. Ketley\'s fields ran from the arches in Hagworm Wood to Gallows Knap, and the field that went up off the Knap with forty-one people on it is the great isle with the ring. They are land. Ketley is in the Charter.', next: 'wh_k4' },
       wh_k4: { text: 'So. The isles are the Charter\'s. The ring is to be left as it is. The crystal goes back up at the company\'s cost.', next: 'wh_k5' },
       wh_k5: { text: 'And the hoist is the Charter\'s, at a fair price, and runs at a mark a ride for anyone. Clerk, write that down before I think better of it.', effect: (g) => g.setStage(BASKETS, 'done') },
     });
