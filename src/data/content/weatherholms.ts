@@ -68,7 +68,14 @@ const ilseNodes = {
     text: (g: GameApi) => (g.flag('holmQuake') ? 'I felt it from here. The needle on the storm glass jumped. Four feet, this afternoon, on top of nine.' : 'Thirteen feet, now.'),
     next: 'wh_d2',
   },
-  wh_d2: { text: 'Thirteen feet in a month. Before this summer it rose an inch in ten years, if it rose at all.', next: 'wh_d3' },
+  wh_d2: { text: 'Thirteen feet in a month. Before this summer it rose an inch in ten years, if it rose at all.', next: 'wh_d2b' },
+  wh_d2b: { text: 'Tonight\'s line isn\'t in it yet, and my hands won\'t hold the screws still after a day like this one.', next: 'wh_d2c' },
+  wh_d2c: {
+    text: 'You read it. Find where the isle\'s underside crosses the scale on the left of the glass, and tell me the number.',
+    effect: (g: GameApi) => g.setFlag('holmIlseAsk', true),
+  },
+  wh_dGlass: { text: 'The scale on the left. Where the underside of the isle crosses it. Don\'t touch the screws.' },
+  wh_dRead: { speaker: 'narrator' as const, text: 'You give her the number. She writes it under last night\'s, takes one from the other, and underlines it.', next: 'wh_d3' },
   wh_d3: {
     text: 'Here. Every night\'s reading since midsummer, signed. If your foreman wants a number he can\'t argue with, he can argue with this.',
     effect: (g: GameApi) => { g.give('ilse_droplog'); },
@@ -78,8 +85,14 @@ const ilseNodes = {
 
 const joanNodes = {
   wh_j1: { text: 'Hilda\'s on the Weatherholms. I heard from Corrie. I hear about my sister from everybody except my sister.', next: 'wh_j2' },
-  wh_j2: { text: 'Give me the numbers. How many baskets down, how far has it dropped?', next: 'wh_j3' },
-  wh_j3: { speaker: 'narrator' as const, text: 'You tell her: twenty-four baskets, thirteen feet, four of them this afternoon.', next: 'wh_j4' },
+  wh_j2: {
+    text: 'Give me the numbers. Baskets down, feet dropped, and what a basket weighs.',
+    options: [
+      { text: 'Twenty-four baskets. Thirteen feet. Three and a half hundredweight a basket.', next: 'wh_j3', cond: (g: GameApi) => !!g.flag('holmWeighed') },
+      { text: 'Twenty-four baskets, thirteen feet. I don\'t know what one weighs.', next: 'wh_jWeigh', cond: (g: GameApi) => !g.flag('holmWeighed') },
+    ],
+  },
+  wh_j3: { speaker: 'narrator' as const, text: 'She makes you say the four feet twice: this afternoon, all at once.', next: 'wh_j4' },
   wh_j4: { speaker: 'narrator' as const, text: 'She writes it down twice on the back of a survey sheet and does a sum you can\'t follow.', next: 'wh_j5' },
   wh_j5: { text: 'It isn\'t a straight line. The less crystal there is, the more each basket costs it. That\'s why four feet today.', next: 'wh_j6' },
   wh_j6: { text: 'Six more baskets and what\'s left won\'t hold it up. It won\'t drift down. It\'ll come down, on the tower and the camp.', next: 'wh_j7' },
@@ -87,6 +100,9 @@ const joanNodes = {
     text: 'There. My reckoning, signed with my name, which Hilda will hate. Tell her she can come and argue with me.',
     effect: (g: GameApi) => { g.give('joan_reckoning'); },
   },
+  wh_jWeigh: { text: 'Then I can\'t do the sum. Don\'t guess. Gethin keeps a steelyard by his store. Weigh one and come back.', effect: (g: GameApi) => g.setFlag('holmJoanAsk', true) },
+  wh_jBack: { text: 'Three and a half hundredweight a basket. Good. Twenty-four of them, and thirteen feet.', next: 'wh_j4' },
+  wh_jWeighWait: { text: 'A basket\'s weight, off Gethin\'s steelyard. I can\'t do sums with "heavy".' },
   wh_jWait: { text: 'Ilse Blewitt\'s log and my reckoning. Gethin Vane will stop for paper. He won\'t stop for shouting.' },
   // XI, if the player leaves the rate to Joan
   wh_r1: { text: 'Hilda agreed to my terms? Out loud? Was anybody there to hear it?', next: 'wh_r2' },
@@ -150,13 +166,17 @@ const gethin: DialogueTree = {
     d3: { speaker: 'narrator', text: 'He shows you the order slip, folded small. "Thirty baskets before the frost. H.H."', next: 'd4' },
     d4: { text: 'I stop when she says stop. Or when somebody shows me a number I can\'t argue with. I can argue with most numbers.', next: 'd5' },
     d5: {
-      text: 'Ilse Blewitt at the Watch keeps a log of those isles. And Hilda\'s sister knows what crystal weighs. Bring me paper from both.',
+      text: 'Ilse Blewitt at the Watch keeps a log of those isles. And Hilda\'s sister can tell you what a basket costs in feet. Bring me paper from both.',
+      next: 'd6',
+    },
+    d6: {
+      text: 'Joan will ask what a basket weighs before she says hello. Steelyard\'s by the store. Hang one off it before you go.',
       effect: (g) => g.setStage(DROP, 'proof'),
     },
     dWait: {
       text: (g) => {
         const n = (g.has('ilse_droplog') ? 1 : 0) + (g.has('joan_reckoning') ? 1 : 0);
-        return n === 0 ? 'Ilse Blewitt\'s log, and Joan Harrowgate\'s figures. No baskets till then. I\'ve told the crew it\'s the rope.' : 'One of two. The crew think the rope\'s fraying. I\'m not correcting them.';
+        return !g.flag('holmWeighed') && !g.has('joan_reckoning') ? 'Steelyard first, by the store. Joan won\'t say hello till she has a weight.' : n === 0 ? 'Ilse Blewitt\'s log, and Joan Harrowgate\'s figures. No baskets till then. I\'ve told the crew it\'s the rope.' : 'One of two. The crew think the rope\'s fraying. I\'m not correcting them.';
       },
     },
     // XI, sending it back up
@@ -416,19 +436,22 @@ const quests: Record<string, QuestDef> = {
     notes: (g: GameApi, s: string) => {
       if (s === 'gethin') return 'The isle dropped four feet in an afternoon. Gethin Vane should hear what happened up there.';
       const parts = ['Gethin stops the hoist when Hilda says, or for a number he can\'t argue with. Hilda\'s order is thirty baskets; twenty-four are down.'];
-      if (!g.has('ilse_droplog')) parts.push('Ilse Blewitt logs the isles every night.');
-      if (!g.has('joan_reckoning')) parts.push('Joan Harrowgate at the Glass Kirk can say what a basket of crystal is worth in feet.');
+      if (!g.has('ilse_droplog')) parts.push(g.flag('holmIlseAsk') && !g.flag('holmDropRead') ? 'Ilse wants me to take tonight\'s reading through her glass myself.' : 'Ilse Blewitt logs the isles every night.');
+      if (!g.has('joan_reckoning')) parts.push(g.flag('holmWeighed') ? 'Joan Harrowgate at the Glass Kirk can say what a basket of crystal is worth in feet. A basket weighs three and a half hundredweight.' : 'Joan Harrowgate at the Glass Kirk can say what a basket of crystal is worth in feet, if I bring her the weight of one off the steelyard by Gethin\'s store.');
       return parts.join(' ');
     },
     objectives: (g: GameApi, s: string) => {
       if (s === 'gethin') return [{ text: 'Tell Gethin Vane what happened on the isle', marker: 'gethin' }];
+      const log = g.has('ilse_droplog'), sums = g.has('joan_reckoning');
       return [
-        { text: 'Get Ilse Blewitt\'s log of the isle', done: g.has('ilse_droplog'), marker: 'ilse' },
-        { text: 'Get Joan Harrowgate\'s reckoning', done: g.has('joan_reckoning'), marker: 'joan' },
+        ...(g.flag('holmIlseAsk') && !log ? [{ text: 'Read the drop through Ilse\'s glass', done: !!g.flag('holmDropRead'), marker: 'ilseGlass3' }] : []),
+        { text: 'Get Ilse Blewitt\'s log of the isle', done: log, marker: 'ilse' },
+        ...(!sums ? [{ text: 'Weigh a basket of crystal on the steelyard', done: !!g.flag('holmWeighed'), marker: 'holmWeigh' }] : []),
+        { text: 'Get Joan Harrowgate\'s reckoning', done: sums, marker: 'joan' },
       ];
     },
     advance: (g: GameApi, s: string) => (s === 'proof' && g.has('ilse_droplog') && g.has('joan_reckoning') ? 'done' : null),
-    marks: (g: GameApi, s: string | undefined): Marks => (s === 'gethin' ? { gethin: '?' } : s === 'proof' ? { ...(g.has('ilse_droplog') ? {} : { ilse: '?' }), ...(g.has('joan_reckoning') ? {} : { joan: '?' }) } : {}),
+    marks: (g: GameApi, s: string | undefined): Marks => (s === 'gethin' ? { gethin: '?' } : s === 'proof' ? { ...(g.has('ilse_droplog') || (g.flag('holmIlseAsk') && !g.flag('holmDropRead')) ? {} : { ilse: '?' }), ...(g.has('joan_reckoning') || (g.flag('holmJoanAsk') && !g.flag('holmWeighed')) ? {} : { joan: '?' }) } : {}),
     walk: { from: { quests: { storySitting: 'done', [STRIDE]: 'done', [HOIST]: 'done', [FORTY]: 'done', [DROP]: 'gethin' }, flags: { holmPass: true, holmQuake: true }, items: [['tally_copy', 1]] } },
   },
   [BASKETS]: {
@@ -526,6 +549,11 @@ export const WEATHERHOLMS: RegionContent = {
       body: 'The big isle, close enough to count the columns on it. Beside it, a timber tower as tall as the isle is high, with a plank walk from its top onto the grass.\n\nA basket goes down the middle of the tower as you watch, slowly. Something in it catches the light.',
       effect: (g) => { if (at(g, STRIDE) === 'glass') g.setStage(STRIDE, 'hoist'); },
     },
+    ilseGlass3: {
+      title: 'Through Ilse\'s glass, tonight',
+      body: 'The big isle fills the glass. Down its left edge runs Ilse\'s scale, painted on a lath and lit from behind by the ridge.\n\nThe underside of the isle crosses it at the forty-nine. Last night\'s line in her log says forty-five.\n\nWhile you watch, the basket comes down the tower, empty.',
+      effect: (g) => g.setFlag('holmDropRead', true),
+    },
     holmT1: {
       title: 'The first stone',
       body: 'Forty-one strokes in rows of ten, and one left over.\n\nUnder them, pictures: a well being dug. A fire. A ram and nine ewes, with legs too short. A field with ropes coming off its edges, cut through.',
@@ -564,6 +592,12 @@ export const WEATHERHOLMS: RegionContent = {
       when: (g) => mayRide(g),
       use: (g) => g.ride(H.down[0], H.down[1], H.down[2], 'Down the middle of the tower, the rope singing over the wheel.'),
     },
+    { id: 'ilseGlass3', x: 603.5, z: 1709.5, label: 'Read tonight\'s drop', radius: 2.4, read: 'ilseGlass3', when: (g) => at(g, DROP) === 'proof' && !!g.flag('holmIlseAsk') && !g.flag('holmDropRead') },
+    {
+      id: 'holmWeigh', x: STORE[0] + 1.5, z: STORE[1] + 1.5, y: H.ground, label: 'Weigh a basket on the steelyard', radius: 2.4,
+      when: (g) => at(g, DROP) === 'proof' && !g.has('joan_reckoning') && !g.flag('holmWeighed'),
+      use: (g) => { g.setFlag('holmWeighed', true); g.toast('You hang a full basket from the steelyard and walk the weight out along the arm. It balances at three and a half hundredweight. Gethin writes it on your hand.'); },
+    },
     { id: 'holmT1', x: T1[0], z: T1[1], y: I.top, label: 'Read the stone', radius: 2.2, read: 'holmT1', when: (g) => at(g, FORTY) === 'stones' || !!g.flag('holmT1') },
     { id: 'holmT2', x: T2[0], z: T2[1], y: I.top, label: 'Read the stone', radius: 2.2, read: 'holmT2', when: (g) => at(g, FORTY) === 'stones' || !!g.flag('holmT2') },
     { id: 'holmT3', x: T3[0], z: T3[1], y: I.top, label: 'Read the stone', radius: 2.2, read: 'holmT3', when: (g) => at(g, FORTY) === 'stones' || !!g.flag('holmT3') },
@@ -598,9 +632,9 @@ export const WEATHERHOLMS: RegionContent = {
     });
     // VII and X: Ilse
     hook(D, 'ilse', (g) => (at(g, STRIDE) === 'ilse' ? 'wh_s1' : at(g, STRIDE) === 'glass' ? 'wh_sWait'
-      : at(g, DROP) === 'proof' && !g.has('ilse_droplog') ? 'wh_d1' : at(g, DROP) === 'proof' && !g.has('joan_reckoning') ? 'wh_dWait' : undefined), ilseNodes);
+      : at(g, DROP) === 'proof' && !g.has('ilse_droplog') ? (!g.flag('holmIlseAsk') ? 'wh_d1' : g.flag('holmDropRead') ? 'wh_dRead' : 'wh_dGlass') : at(g, DROP) === 'proof' && !g.has('joan_reckoning') ? 'wh_dWait' : undefined), ilseNodes);
     // X and XI: Joan
-    hook(D, 'joan', (g) => (at(g, DROP) === 'proof' && !g.has('joan_reckoning') ? 'wh_j1' : at(g, DROP) === 'proof' ? 'wh_jWait'
+    hook(D, 'joan', (g) => (at(g, DROP) === 'proof' && !g.has('joan_reckoning') ? (!g.flag('holmJoanAsk') ? 'wh_j1' : g.flag('holmWeighed') ? 'wh_jBack' : 'wh_jWeighWait') : at(g, DROP) === 'proof' ? 'wh_jWait'
       : at(g, BASKETS) === 'joan' ? 'wh_r1' : end(g) === 'joan' && at(g, BASKETS) === 'done' ? 'wh_rWait' : undefined), joanNodes);
     // Cai: his daughter's on the crew
     hook(D, 'cai', (g) => (at(g, FORTY) || at(g, HOIST) === 'basket' ? (at(g, LAST) === 'done' ? 'wh_hDone' : 'wh_hGirl') : undefined), {

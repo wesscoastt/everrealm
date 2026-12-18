@@ -22,6 +22,9 @@ import { COLD_SHED, COLD_TALLY, FELL_BARROWS, FELL_LAY, NG_ARCHIVE, NG_GATE } fr
 const HELD = 'tdHeld';
 const ACT = 'The Third Daughter';
 const [MA] = FELL_BARROWS.filter((b) => b[3] === 'ma');
+// The Archive's three shelves (world/sites.ts buildNorthgate), and a roll on each: two on ash, the first on black
+const ROLLS: [string, number, number][] = [['ngRollLate', NG_ARCHIVE.x - 1.5, NG_ARCHIVE.z - 1.5], ['ngRollMid', NG_ARCHIVE.x + 2.5, NG_ARCHIVE.z - 1.5], ['ngRollFirst', NG_ARCHIVE.x + 2.5, NG_ARCHIVE.z + 1.5]];
+const rolls = (g: GameApi) => ROLLS.filter(([id]) => g.flag(id)).length;
 
 const wat: DialogueTree = {
   start: (g) => {
@@ -84,12 +87,17 @@ const maud: DialogueTree = {
 };
 
 const edda: DialogueTree = {
-  start: (g) => (at(g, HELD) === 'archive' ? 'e1' : at(g, HELD) === 'maud' || at(g, HELD) === 'done' ? 'eDone' : 'e0'),
+  start: (g) => {
+    const s = at(g, HELD);
+    return s === 'archive' ? 'e1' : s === 'shelves' ? 'eShelves' : s === 'read' ? 'eRead' : s === 'maud' || s === 'done' ? 'eDone' : 'e0';
+  },
   nodes: {
     e0: { text: 'Edda Rusk, keeper of the Archive. Three hundred years of Gatekeepers\' rolls, and nobody reads them. Sit, if you like.' },
     e1: { text: 'Edda Rusk, keeper of the Archive. Ursel sent you. She sends me everyone she doesn\'t want to argue with.', next: 'e2' },
-    e2: { text: 'Here. The Gatekeepers\' roll, the oldest we have. Read the first page. It\'s short.', next: 'e3', effect: (g) => g.give('gatekeepers_roll') },
-    e3: { speaker: 'narrator', text: 'The first page, in a hand three hundred years old: the old king\'s people laid the black over their dead so they would lie still. And they did.', next: 'e4' },
+    e2: { text: 'There\'s a roll for every Gatekeeper on those shelves. The first one is rolled on a stick of black. The rest are on ash.', next: 'e2b' },
+    e2b: { text: 'Read your way back to it. Nobody does, and they should. You\'ll see where we stopped paying attention.', effect: (g) => g.setStage(HELD, 'shelves') },
+    eShelves: { text: (g) => (rolls(g) ? 'Keep going. The first one\'s the one on black.' : 'The shelves. Start anywhere. They all end up in the same place.') },
+    eRead: { text: 'So now you know. The barrow watch rode every spring for two hundred years, and then it didn\'t.', next: 'e4' },
     e4: { text: 'The wall came after, when the old kingdom fell, in case anyone forgot. Everyone forgot. That\'s what walls are for.', next: 'e5' },
     e5: { text: 'Kingsbarrow is the old king\'s own, under the deepest black in Morrow. If your Mr Pryce lifts it, the whole Held gets up. All at once.', next: 'e6' },
     e6: { text: 'Tell Ursel you\'ve read it. She\'ll open the postern. She was always going to. She wanted someone to have read it first.', effect: (g) => g.setStage(HELD, 'maud') },
@@ -106,10 +114,14 @@ const quests: Record<string, QuestDef> = {
       if (s === 'wat') return 'I laid the black back over Ma\'s barrow, and the dead round it lay down. Wat Aske should know.';
       if (s === 'gate') return 'It\'s the black: with it off them, the dead walk. Pryce took his hardest diggers north to Kingsbarrow, the old king\'s barrow, past Northgate. Northgate has shut its gate.';
       if (s === 'archive') return 'Ursel Hale, the Gatekeeper of Northgate, won\'t open the postern until I\'ve seen Edda Rusk at the Gatekeepers\' Archive.';
+      if (s === 'shelves') return 'Edda Rusk wants me to read the Gatekeepers\' rolls back to the first, the one rolled on black.';
+      if (s === 'read') return 'The first roll says to ride the barrow watch every spring, and to shut the gate if the black is lifted. The later rolls stopped riding it. Edda Rusk is at her desk.';
       if (s === 'maud') return 'The oldest Gatekeepers\' roll: the old kingdom laid the black on its dead so they\'d lie still, and built the wall in case anyone forgot. If Pryce lifts the king\'s black at Kingsbarrow, the whole Held gets up at once.';
       return 'Ursel Hale has opened Northgate\'s postern to me. Pryce is at Kingsbarrow, digging toward the old king.';
     },
-    objectives: (_g, s) => {
+    objectives: (g, s) => {
+      if (s === 'shelves') return [{ text: `Read the Gatekeepers' rolls back to the first (${rolls(g)}/3)`, done: rolls(g) >= 3, marker: (ROLLS.find(([id]) => !g.flag(id)) ?? ROLLS[0])[0] }];
+      if (s === 'read') return [{ text: 'Talk to Edda Rusk', marker: 'edda_rusk' }];
       if (s === 'harbour') return [{ text: 'Find out what happened at Cold Harbour', marker: 'wat_aske' }];
       if (s === 'fell') return [{ text: 'Lay the black back over Ma\'s barrow on Hollow Fell', marker: 'fellLay' }];
       if (s === 'wat') return [{ text: 'Tell Wat Aske', marker: 'wat_aske' }];
@@ -118,8 +130,8 @@ const quests: Record<string, QuestDef> = {
       if (s === 'maud') return [{ text: 'Tell Ursel Hale you\'ve read the roll', marker: 'maud_hale' }];
       return [];
     },
-    advance: (g, s) => (s === 'fell' && g.flag('fellLaid') ? 'wat' : null),
-    marks: (_g, s): Marks => (s === 'harbour' || s === 'wat' ? { wat_aske: '?' } : s === 'gate' || s === 'maud' ? { maud_hale: '?' } : s === 'archive' ? { edda_rusk: '?' } : {}),
+    advance: (g, s) => (s === 'fell' && g.flag('fellLaid') ? 'wat' : s === 'shelves' && rolls(g) >= 3 ? 'read' : null),
+    marks: (_g, s): Marks => (s === 'harbour' || s === 'wat' ? { wat_aske: '?' } : s === 'gate' || s === 'maud' ? { maud_hale: '?' } : s === 'archive' || s === 'read' ? { edda_rusk: '?' } : {}),
     walk: { from: { quests: { storyBell: 'done', tdCrew: 'done', tdCallis: 'done', tdSalt: 'done', [HELD]: 'harbour' }, flags: { 'comp:wenna:joined': 1 } } },
   },
 };
@@ -158,12 +170,28 @@ export const GREYWASTE_CONTENT: RegionContent = {
   dialogue: { wat_aske: wat, maud_hale: maud, edda_rusk: edda },
   quests,
   readables: {
+    ngRollLate: {
+      title: 'A Gatekeeper\'s roll, on ash',
+      body: 'The two hundred and sixtieth year of the wall.\n\nGate shut eleven days for snow. A herder\'s boy turned back at the postern, crying, and fetched in again by the Gatekeeper\'s own hand.\n\nThe barrow watch: not ridden. No call for it. The riders\' horses sold to the Greywaste post.',
+      effect: (g) => g.setFlag('ngRollLate', true),
+    },
+    ngRollMid: {
+      title: 'A Gatekeeper\'s roll, on ash',
+      body: 'The sixtieth year of the wall.\n\nThe barrow watch rode the Held at Lady Day, as every year: twelve riders, nine days. All the black in its place on Hollow Fell. One slab slipped on the long barrow, and set right.\n\nThe wall mended at the Knuckle. Two masons, paid.',
+      effect: (g) => g.setFlag('ngRollMid', true),
+    },
+    ngRollFirst: {
+      title: 'The first Gatekeepers\' roll, on black',
+      body: 'The first year of the wall.\n\nThe old king\'s people laid the black over their dead, that they might lie still, and still they lay.\n\nWe build this wall so that whoever comes after us will ask why it stands. Ride the barrow watch every Lady Day. If the black is lifted, shut the gate, and do not open it to the one who lifted it.',
+      effect: (g) => { g.setFlag('ngRollFirst', true); if (!g.has('gatekeepers_roll')) g.give('gatekeepers_roll'); },
+    },
     coldTally: {
       title: 'The tally board at Cold Harbour',
       body: 'LOADS DOWN, HOLLOW FELL TO THE SHINGLE\n\nThe long barrow. 4 cart. A.P.\nThe two sisters. 6 cart. A.P.\nThe ring barrow. 5 cart. A.P.\nThe shepherd\'s. 3 cart. A.P.\nMa\'s barrow. 6 cart. A.P.\n\nUnder it, in chalk, another hand: "Wat says no more."\nUnder that, in ink: "Double. A.P."\n\nThe rest of the board is empty.',
     },
   },
   things: [
+    ...ROLLS.map(([id, x, z]) => ({ land: 'morrow' as const, id, x, z, y: 28, label: 'Take down the roll', radius: 2, read: id, when: (g: GameApi) => at(g, HELD) === 'shelves' && !g.flag(id) })),
     { land: 'morrow', id: 'coldTally', x: COLD_TALLY.x, z: COLD_TALLY.z, label: 'Read the tally board', radius: 2.2, read: 'coldTally' },
     {
       land: 'morrow', id: 'fellLay', x: FELL_LAY.x, z: FELL_LAY.z, label: 'Lay the black back over the barrow', radius: 3.2,

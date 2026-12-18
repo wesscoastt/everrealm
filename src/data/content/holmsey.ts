@@ -31,6 +31,10 @@ const VESTRY = { x: 1558.5, z: 1517.5, y: 3 }; // the nave's far end, by the par
 const KIRK_BOOK = { x: 1186.5, z: 1807.5 }; // beside Sela Orme
 const NESSA = { x: 1768.4, z: 603 };
 
+// The Kirk floor's slabs that still show the Holmsey diggers' marks, where the lead has worn back from the edge
+const SLABS: [string, number, number][] = [['dpSlab1', 1180.5, 1802.5], ['dpSlab2', 1194.5, 1796.5], ['dpSlab3', 1193.5, 1804.5]];
+const slabs = (g: GameApi) => SLABS.filter(([id]) => g.flag(id)).length;
+
 const end = (g: GameApi) => g.flag('parishEnd') as 'rise' | 'hold' | 'sink' | undefined;
 
 // ================================================================ XIII. LOW WATER
@@ -167,7 +171,9 @@ const selaNodes = {
   dp_s2: { text: 'The white. You mean the floor. The floor came from the Fennick estate, in my great-grandfather\'s day. The building book says so.', next: 'dp_s3' },
   dp_s3: { text: 'It\'s on the desk. Read it yourself. I\'d rather not read it aloud.', effect: (g: GameApi) => g.setStage(LOADS, 'book') },
   dp_sBook: { text: 'The book\'s on the desk beside me.' },
-  dp_sRead: { text: 'Candlemas. The floor was blessed at Candlemas. I\'ve stood on it every morning for thirty years.', next: 'dp_sRead2' },
+  dp_sFloor: { text: (g: GameApi) => (slabs(g) ? 'You\'ve found marks. Under the lead, at the edges. I never knelt that close.' : 'Thirty-eight loads. If they were cut at Holmsey, somebody will have marked them. Look along the edges, where the lead\'s worn.') },
+  dp_sRead: { text: 'Candlemas. The floor was blessed at Candlemas. I\'ve stood on it every morning for thirty years.', next: 'dp_sReadM' },
+  dp_sReadM: { text: 'And it was their own men who cut it. A mark the load to the estate, and a day\'s wage to Holmsey for digging out its own ground.', next: 'dp_sRead2' },
   dp_sRead2: { speaker: 'narrator' as const, text: 'She looks down at the crystal under her feet, and doesn\'t move them.', next: 'dp_sRead2b' },
   dp_sRead2b: { text: 'Thin slabs, set in lead on the rock, too thin to pull. The great fall is under all of it, still under its cap. That\'s what the pilgrims come to touch, where it shows through by the star. The floor was only ever the frame.', next: 'dp_sRead3' },
   dp_sRead3: { text: 'It doesn\'t come up again. Not for anyone. But you can tell her the Kirk knows now, and that I\'ll put Holmsey in the book of names.', effect: (g: GameApi) => g.setStage(LOADS, 'tamar') },
@@ -231,6 +237,7 @@ const quests: Record<string, QuestDef> = {
     notes: (g: GameApi, s: string) => {
       if (s === 'sela') return 'Sela Orme keeps the Glass Kirk. Tamar wants the Kirk asked where its floor came from.';
       if (s === 'book') return 'Sela Orme says the Kirk\'s floor came from the Fennick estate. The building book is on her desk.';
+      if (s === 'floor') return 'The building book says thirty-eight loads of Holmsey\'s white went into the Kirk\'s floor. If Holmsey men cut it, they will have marked the slabs.';
       if (s === 'read') return 'The Kirk\'s floor is Holmsey\'s white: thirty-eight loads at a mark the load, blessed at Candlemas. Sela Orme is standing on it.';
       if (s === 'tamar') return 'The Kirk\'s floor is Holmsey\'s white: thirty-eight loads at a mark the load, blessed at Candlemas, the same Candlemas the clerk baptised a child in the tower because the nave was under. Sela will put Holmsey in the book of names. Tamar should hear it.';
       if (s === 'nessa') return 'Tamar wants Holmsey left to come up. Hilda Harrowgate is at Gullmouth and wants to dredge the white while it\'s shallow. Nessa Crane decides what happens in her water, and wants to hear from me.';
@@ -239,14 +246,16 @@ const quests: Record<string, QuestDef> = {
       if (e === 'hold') return 'Gullmouth\'s barges will lay stone along Holmsey\'s lane until it stops rising. The bell will ring at low water.';
       return 'Harrowgate will dredge Holmsey\'s white and pay the Charter a fifth. The parish will go back under.';
     },
-    objectives: (_g: GameApi, s: string) => {
+    objectives: (g: GameApi, s: string) => {
       if (s === 'sela') return [{ text: 'Ask Sela Orme at the Glass Kirk about the white', marker: 'sela' }];
+      if (s === 'floor') return [{ text: `Find the diggers' marks in the Kirk floor (${slabs(g)}/3)`, done: slabs(g) >= 3, marker: (SLABS.find(([id]) => !g.flag(id)) ?? SLABS[0])[0] }];
       if (s === 'book') return [{ text: 'Read the Kirk\'s building book', marker: 'kirkBook' }];
       if (s === 'read') return [{ text: 'Talk to Sela Orme', marker: 'sela' }];
       if (s === 'tamar') return [{ text: 'Tell Tamar Sweet what the book says', marker: 'tamar' }];
       if (s === 'nessa') return [{ text: 'Tell Nessa Crane at Gullmouth what to do about Holmsey', marker: 'nessa' }];
       return [];
     },
+    advance: (g: GameApi, s: string) => (s === 'floor' && slabs(g) >= 3 ? 'read' : null),
     marks: (_g: GameApi, s: string | undefined): Marks => (s === 'sela' || s === 'read' ? { sela: '?' } : s === 'tamar' ? { tamar: '?' } : s === 'nessa' ? { nessa: '?' } : {}),
     walk: { from: { quests: { storyLastMark: 'done', [LOW]: 'done', [REG]: 'done', [LOADS]: 'sela' }, items: [['holmsey_register', 1]] }, cast: ['hildaGull'] },
   },
@@ -313,15 +322,31 @@ export const HOLMSEY: RegionContent = {
       body: 'Kept by R. Sweet, clerk. The last pages are dry: someone wrapped them in oilcloth.\n\nMichaelmas. The estate\'s agent has let the Kirk builders into the marsh pits for the white. A mark the load to the estate.\n\nMartinmas. Thirty-eight loads gone up the Kirk road. The lane at the cross is down a foot. The agent says it\'s the frost.\n\nSt Thomas. Water in the churchyard at the spring tide. Buried Ann Vosper in the high corner.\n\nTwelfth Night. The dyke went by the Bell. Nine houses out. The agent hasn\'t come.\n\nCandlemas. Baptised: Mary, daughter of Ralph and Jane Sweet, in the tower, the nave being under.\n\nLady Day. Rang the bell from the tower for the last time. We go up the cliff tomorrow. R. Sweet.',
       effect: (g) => { if (at(g, REG) === 'dive' && !g.has('holmsey_register')) g.give('holmsey_register'); },
     },
+    dpSlab1: {
+      title: 'A slab by the west columns',
+      body: 'The lead has worn back from one edge. Cut into the crystal there, small and neat: a bell, the kind on an inn sign.\n\nHolmsey\'s inn was the Bell. The register says the dyke went by it.',
+      effect: (g) => g.setFlag('dpSlab1', true),
+    },
+    dpSlab2: {
+      title: 'A slab near the star',
+      body: 'Two letters scratched into the edge, J.V., and a tally of strokes beside them: eleven. Eleven loads, by one man.\n\nThe register buried Ann Vosper in the high corner of the churchyard, at St Thomas, with the water already in.',
+      effect: (g) => g.setFlag('dpSlab2', true),
+    },
+    dpSlab3: {
+      title: 'A slab by the east columns',
+      body: 'The number 38, cut deep, and under it the words LAST LOAD, in a hand that took its time.\n\nBeside them, smaller, a cross, and the date: Martinmas. The register says the lane at the cross was down a foot by then.',
+      effect: (g) => g.setFlag('dpSlab3', true),
+    },
     kirkBook: {
       title: 'The Glass Kirk: building book',
       body: 'THE NEW FLOOR. Accounts.\n\nOf the Fennick estate, by its agent: the white from the Holmsey pits, thirty-eight loads at a mark the load. 38 marks.\n\nCarting, the Kirk road: 20 marks.\n\nLaying and polishing: 12 marks.\n\nThe floor blessed at Candlemas, and the first pilgrims admitted.',
-      effect: (g) => { if (at(g, LOADS) === 'book') g.setStage(LOADS, 'read'); },
+      effect: (g) => { if (at(g, LOADS) === 'book') g.setStage(LOADS, 'floor'); },
     },
   },
   things: [
     { id: 'holmseyBell', x: TOWER.x + 1.5, z: TOWER.z + 1.5, y: TOWER.y, label: 'Pull the bell rope', radius: 2.4, read: 'holmseyBell', when: (g) => !!at(g, LOW) && at(g, LOW) !== 'nessa' && at(g, LOW) !== 'tamar' },
     { id: 'holmseyRegister', x: VESTRY.x, z: VESTRY.z, y: VESTRY.y, label: 'Open the parish chest\'s inner box', radius: 2.4, read: 'holmseyRegister', when: (g) => at(g, REG) === 'dive' && !g.has('holmsey_register') },
+    ...SLABS.map(([id, x, z]) => ({ id, x, z, label: 'Look at the slab\'s edge', radius: 2.2, read: id, when: (g: GameApi) => at(g, LOADS) === 'floor' && !g.flag(id) })),
     { id: 'kirkBook', x: KIRK_BOOK.x, z: KIRK_BOOK.z, label: 'Read the Kirk\'s building book', radius: 2.4, read: 'kirkBook', when: (g) => at(g, LOADS) === 'book' },
   ],
   hooks: (D) => {
@@ -334,6 +359,6 @@ export const HOLMSEY: RegionContent = {
       return undefined;
     }, nessaNodes);
     // XV: Sela and the building book
-    hook(D, 'sela', (g) => (at(g, LOADS) === 'sela' ? 'dp_s1' : at(g, LOADS) === 'book' ? 'dp_sBook' : at(g, LOADS) === 'read' ? 'dp_sRead' : at(g, LOADS) && at(g, LOADS) !== 'sela' && at(g, BELL) === 'done' ? 'dp_sAfter' : undefined), selaNodes);
+    hook(D, 'sela', (g) => (at(g, LOADS) === 'sela' ? 'dp_s1' : at(g, LOADS) === 'book' ? 'dp_sBook' : at(g, LOADS) === 'floor' ? 'dp_sFloor' : at(g, LOADS) === 'read' ? 'dp_sRead' : at(g, LOADS) && at(g, LOADS) !== 'sela' && at(g, BELL) === 'done' ? 'dp_sAfter' : undefined), selaNodes);
   },
 };
