@@ -199,6 +199,7 @@ import { REEKS } from '../data/inkholm';
 import { Dungeons } from './Dungeons';
 import { Breakables } from './Breakables';
 import { SetPieces } from './SetPieces';
+import { Hargrove } from './Hargrove';
 import { SharedMobs } from './SharedMobs';
 import { QuartersTable } from './QuartersTable';
 import { TavernTable } from './TavernTable';
@@ -774,6 +775,8 @@ export class Game implements GameApi {
   breakables!: Breakables;
   /** Story set pieces: things that stand in the world only while a chapter needs them. */
   private setPieces!: SetPieces;
+  /** Old Man Hargrove, wherever he is today (game/Hargrove.ts, data/content/hargrove.ts). */
+  private hargrove!: Hargrove;
   scenes!: Scenes;
   /** Vents, bogs and loose cliffs (game/Hazards.ts). */
   private hazards!: Hazards;
@@ -1709,6 +1712,11 @@ export class Game implements GameApi {
       now: () => this.elapsed,
     });
     this.setPieces = new SetPieces(this.scene, this.world.voxels, this.world.props, SET_PIECES);
+    this.hargrove = new Hargrove({
+      api: this, npcs: () => this.npcs, player: () => this.player.position,
+      shout: (at, who, text) => { this.floatAt(at, 2.4, text, 'chatter'); this.hud.chat(who, text, 'local'); },
+      voice: (text) => { if (!this.audio.speakLine(text)) this.audio.bark('Old Man Hargrove'); },
+    });
     this.scenes = new Scenes({
       api: this,
       npc: (id) => this.npcs.find((n) => n.id === id && n.placed !== false),
@@ -2142,10 +2150,16 @@ export class Game implements GameApi {
       // The next chapter opens a moment later, on the game clock (browser timers stall in background tabs).
       if (def.next && !this.stage(def.next[0])) this.chapterQueue.push({ q: def.next[0], s: def.next[1], t: 2.6 });
     } else if (s === 'done') {
-      this.hud.banner('Quest complete', def.name, true);
+      this.hud.banner(def.secret ? 'Secret found' : 'Quest complete', def.name, true);
       this.sfx('quest');
       this.companions?.event('quest');
       if (this.companions?.active) this.companions.addXp(this.companions.active, COMP_XP.quest);
+    } else if (def.secret && !prev) {
+      // Found, not offered (data/quests.ts secret): no banner, only a line, and the journal keeps your notes
+      this.hud.system(`Something to look into: ${def.name}. (In your journal.)`);
+      this.sfx('pickup');
+    } else if (def.secret) {
+      this.sfx('pickup');
     } else if (!prev && def.story) {
       this.hud.chapterCard(`${def.story.act ?? 'The Charter\'s Debt'} · Chapter ${ROMAN[def.story.chapter]}`, def.story.title);
       this.sfx('levelUp');
@@ -8037,6 +8051,7 @@ export class Game implements GameApi {
       this.player.faceTowards(a.spot!.x, a.spot!.z);
       this.sfx('cast');
       this.beginCast(act);
+      this.hargrove.cast();
     }
   }
 
@@ -10439,6 +10454,7 @@ export class Game implements GameApi {
     if (this.survivalOut) this.hp = this.maxHp; // (out and watching: nothing touches you, and the bar says so)
     this.survival.tick();
     this.setPieces.update(dt, this, this.player.position);
+    this.hargrove.update(dt);
     if (!this.dead && !this.inInstance()) this.scenes.update(dt);
     this.shared.update(dt);
     // Out of a cleared dungeon with a click, not a walk back to the ladder

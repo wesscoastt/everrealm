@@ -26,6 +26,8 @@ export interface QuestDef {
   region?: string;
   /** How substantial it is: a short job, a multi-stage quest, or part of a storyline. */
   depth?: 'short' | 'quest' | 'storyline';
+  /** Found, not offered (Old Man Hargrove's: data/content/hargrove.ts): no banner when it starts, no map pins or marks over heads; the journal keeps only your own notes. */
+  secret?: boolean;
   /** Hints for the headless quest walker (scripts/questwalk.ts). */
   walk?: QuestWalk;
 }

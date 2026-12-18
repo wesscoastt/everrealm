@@ -457,4 +457,59 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Gate\'s shut, and the postern\'s barred. She always tried the bar twice. Every night, forty years. I try it three times. Quiet out there tonight. I don\'t like it quiet. Quiet means they\'re thinking.',
     lines: ['Gate\'s shut. Postern too.', 'Quiet out there tonight. I don\'t like it quiet.', 'She always tried the bar twice. So do I.'],
   },
+  // ---------------------------------------------------------------- Old Man Hargrove (data/content/hargrove.ts)
+  {
+    key: 'omh_hargrove', name: 'Old Man Hargrove', land: 'counties',
+    describe: 'A furious, gravelly old landowner of eighty-one from the Yorkshire Dales. Loud, cracked, outraged bellow, completely serious, never once joking; every sentence an accusation, then a sudden mutter.',
+    sample: 'WHO TOLD YOU YOU COULD FISH HERE? THIS IS PRIVATE PROPERTY! Put that rod down. You got a permit? No? Then you ain\'t fishing. I don\'t care what the King said. This is my water. All of it. That duck is trespassing too.',
+    lines: ['WHO TOLD YOU YOU COULD FISH HERE?! THIS IS PRIVATE PROPERTY!', 'PUT THAT FISHING ROD DOWN!', 'You got a permit? No? Then you ain\'t fishing!', 'THAT DUCK IS TRESPASSING TOO!'],
+  },
+  {
+    key: 'omh_stan', name: 'Stan Ambler', land: 'counties', ids: ['omh_stan', 'omh_stan2'],
+    describe: 'A mild, patient angler in his fifties from rural Shropshire. Soft, slow, unbothered tenor, a man who has been shouted at for ten years and has made his peace with it.',
+    sample: 'Morning. Don\'t mind him. I\'ve fished here eleven years, and he\'s shouted at me for ten of them. The first year he had a cold. Lovely, that summer was. Best float I ever had, this.',
+    lines: ['Morning. Don\'t mind him.', 'Far side today. It\'s a big lake.'],
+  },
+  {
+    key: 'omh_dot', name: 'Dot Crabb', land: 'counties',
+    describe: 'A brisk, solid woman in her forties from the Black Country who hires out rods from a landing. Flat, dry, unimpressed alto; reads anything aloud in a perfectly flat voice.',
+    sample: 'Rods for hire, two pennies. Bait\'s a penny. The shouting\'s free. You are hereby notified that your planks are trespassing. He\'s underlined planks three times. That\'s eleven. It goes on the post with the others.',
+    lines: ['Rods for hire. Two pennies.', 'Let me guess. You\'ve a piece of paper for me.'],
+  },
+  {
+    key: 'omh_joe', name: 'Joe Bunce', land: 'counties',
+    describe: 'A nervous smallholder in his forties from rural Lincolnshire. Hushed, quick, jumpy baritone that keeps dropping to a whisper and glancing over its shoulder.',
+    sample: 'We\'re not fishing. We\'re looking at the water. For pleasure. Is he with you? Is he behind you? Look behind you. We fish at dusk now. We\'ve painted the rods green.',
+    lines: ['We\'re not fishing. We\'re looking.', 'Is he with you? Look behind you.'],
+  },
+  {
+    key: 'omh_len', name: 'Len Ablett', land: 'counties',
+    describe: 'A wiry old angler of about seventy from the Lake District. Dry, amused, gravelly tenor; has argued with the same man every summer for forty-one years and enjoys every minute of it.',
+    sample: 'Forty-one summers I\'ve fished this tarn. Forty-one summers he\'s told me not to. It\'s a good arrangement. First summer he took my rod off me. Second summer I took it back off his wall.',
+    lines: ['Tuesday. He\'ll be here Tuesday.', 'Forty-one summers. Good arrangement.'],
+  },
+  {
+    key: 'omh_ada', name: 'Sergeant Ada Treadwell', land: 'counties',
+    describe: 'A level-headed watch sergeant in her forties from the English Midlands. Firm, tired, deadpan alto; polite to a fault and quietly exasperated.',
+    sample: 'He has lodged forty-one complaints with the watch this year. One of them is about a cloud. I have told him the watch doesn\'t do fish. It\'s common water, and he\'s a nuisance. Politely.',
+    lines: ['South gate. Keep moving.', 'The watch doesn\'t do fish.'],
+  },
+  {
+    key: 'omh_win', name: 'Win Hargrove', land: 'counties',
+    describe: 'A gentle retired schoolmistress of eighty-four from the Yorkshire coast. Soft, warm, wry, slightly quavering; kind, knowing, a little sad underneath.',
+    sample: 'You\'ve seen the deed, then. The purple thumb\'s mine. Blackberry. I was nine. Father sat up all night with my paints. The seal\'s the lid off Mother\'s gooseberry jar. I never told him. You don\'t take a thing like that off a man.',
+    lines: ['Is he eating? Somebody should ask.', 'You\'ve met my brother. I can always tell.'],
+  },
+  {
+    key: 'omh_beadle', name: 'Tom Beadle', land: 'counties',
+    describe: 'A harassed harbour clerk in his thirties from Cornwall. Thin, fast, fretful tenor, permanently at the end of his tether but trying to stay official.',
+    sample: 'Two boats turned back since dawn. He shouts at them through a funnel. Mister Hargrove, the harbour grants you the rain over Gullmouth. All of it. For ever. If the boats come in. Don\'t.',
+    lines: ['Two boats since dawn.', 'Please tell me you\'re here about the deed.'],
+  },
+  {
+    key: 'omh_lou', name: 'Lou Oddie', land: 'counties',
+    describe: 'A broad, weathered Cornish fishwife in her fifties. Loud, warm, unimpressed contralto, used to shouting over gulls.',
+    sample: 'It\'s the sea, Mister Hargrove. My brother\'s out there in that boat and he wants his tea. One fish? From every boat? The second biggest. We\'ll see about the lemon.',
+    lines: ['My brother\'s out there.', 'It\'s the sea, Mr Hargrove.'],
+  },
 ];

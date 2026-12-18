@@ -12,6 +12,63 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 
 const NEAR = 170;
 
+/** A painted board on a post, its front along +z: weathered planks, the words in capitals, and (fish) a fish crossed out. */
+function paintedSign(words: string[], o: { fish?: boolean; small?: boolean; tint?: string; ink?: string } = {}): THREE.Group {
+  const g = new THREE.Group(), k = o.small ? 0.42 : 1, post = P.flat('#5a4630');
+  const w = 1.15 * k, h = (o.fish ? 0.8 : 0.62) * k, top = (o.small ? 0.55 : 1.55);
+  g.add(new THREE.Mesh(P.box(0.1 * k + 0.02, top, 0.1 * k + 0.02), post).translateY(top / 2));
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w);
+  const c = cv.getContext('2d')!;
+  c.fillStyle = o.tint ?? '#c2aa80'; c.fillRect(0, 0, cv.width, cv.height);
+  // the grain, and the planks' joins
+  for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(70,50,30,${0.05 + (i % 5) * 0.02})`; c.fillRect(0, (i * 37) % cv.height, cv.width, 1 + (i % 3)); }
+  c.fillStyle = 'rgba(60,40,24,0.35)'; for (let y = cv.height / 3; y < cv.height; y += cv.height / 3) c.fillRect(0, y, cv.width, 2);
+  c.fillStyle = o.ink ?? '#8a1c16'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const lines = words.length || 1, room = o.fish ? cv.height * 0.62 : cv.height;
+  words.forEach((t, i) => {
+    let size = Math.min(40, room / (lines + 0.6));
+    c.font = `bold ${size}px Georgia, serif`;
+    while (c.measureText(t).width > cv.width - 18 && size > 10) { size -= 2; c.font = `bold ${size}px Georgia, serif`; }
+    c.fillText(t, cv.width / 2, (room / (lines + 1)) * (i + 1) + 4);
+  });
+  if (o.fish) {
+    const cx = cv.width / 2, cy = cv.height * 0.8;
+    c.strokeStyle = c.fillStyle as string; c.lineWidth = 4;
+    c.beginPath(); c.ellipse(cx - 6, cy, 30, 13, 0, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(cx + 22, cy); c.lineTo(cx + 40, cy - 12); c.lineTo(cx + 40, cy + 12); c.closePath(); c.stroke();
+    c.lineWidth = 6; c.beginPath(); c.moveTo(cx - 44, cy + 20); c.lineTo(cx + 48, cy - 20); c.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Group(); board.position.y = top - h * 0.35;
+  board.add(new THREE.Mesh(P.box(w + 0.06, h + 0.06, 0.06), P.flat('#6a5238')));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex }));
+  face.position.z = 0.032; board.add(face);
+  const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.032; board.add(back);
+  g.add(board);
+  return g;
+}
+
+/** Hargrove's map of the Counties' waters: every one ringed in red and marked MINE. */
+function mapTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#e2d4b0'; c.fillRect(0, 0, 256, 160);
+  c.strokeStyle = 'rgba(90,70,40,0.5)'; c.lineWidth = 2; c.strokeRect(4, 4, 248, 152);
+  // the Wend and the Rill, and the waters on them
+  c.strokeStyle = '#5a7aa8'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(40, 10); c.bezierCurveTo(60, 60, 50, 100, 80, 150); c.stroke();
+  c.beginPath(); c.moveTo(150, 150); c.bezierCurveTo(180, 110, 220, 100, 250, 80); c.stroke();
+  const waters: [number, number, number, string][] = [[70, 118, 16, 'MINE'], [150, 52, 10, 'MINE'], [120, 128, 11, 'MINE'], [205, 30, 8, 'MINE?'], [30, 60, 5, 'MINE'], [180, 90, 4, 'SMALL']];
+  for (const [x, y, r, t] of waters) {
+    c.fillStyle = '#6a8ab8'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#c41e1a'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r + 6, r * 0.7 + 6, 0.2, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#a81812'; c.font = 'bold 11px Georgia, serif'; c.fillText(t, x + r + 6, y - r * 0.7 - 2);
+  }
+  c.fillStyle = '#3a5a8a'; c.fillRect(236, 0, 20, 160); c.fillStyle = '#a81812'; c.font = 'bold 12px Georgia, serif'; c.save(); c.translate(248, 120); c.rotate(-Math.PI / 2); c.fillText('THE SEA ??', 0, 0); c.restore();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class SetPieces {
   private live = new Map<string, { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel }>();
   private t = 0;
@@ -117,6 +174,77 @@ export class SetPieces {
       }
       case 'tent':
         return { o: P.tent(M, p.tint ?? '#c8b890') };
+      case 'sign': {
+        // A painted board on a post (Old Man Hargrove's): weathered planks, his words in red, a crossed-out fish
+        const inner = paintedSign(p.words ?? [], { fish: p.fish, small: p.small, tint: p.tint });
+        if (p.fallen) { inner.rotation.x = -Math.PI / 2 + 0.12; inner.position.y = 0.08; }
+        const g = new THREE.Group(); g.add(inner);
+        return { o: g };
+      }
+      case 'puddle': {
+        const r = p.small ? 0.45 : 1.1;
+        const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshStandardMaterial({ color: '#5a7890', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.85 }));
+        m.rotation.x = -Math.PI / 2; m.position.y = 0.025; m.scale.set(1, 0.72, 1);
+        const g = new THREE.Group(); g.add(m);
+        return { o: g };
+      }
+      case 'duck': {
+        // a mallard on the water, turning about where it floats
+        const c = new CreatureModel('duck', { a: p.tint ?? '#8a7a5e', b: '#e8a030' });
+        const g = new THREE.Group(); g.add(c.root);
+        return { o: g, goose: c };
+      }
+      case 'jetty': {
+        // Dot Crabb's landing: planks on posts out from the bank (along +z), ten of Hargrove's notices nailed up its posts, a
+        // board at the shore end, and her rods for hire in a rack
+        const g = new THREE.Group(), deck = P.flat('#8a6e4a'), post = P.flat('#5a4630');
+        g.add(new THREE.Mesh(P.box(1.8, 0.12, 7.0), deck).translateY(0.12).translateZ(3.3));
+        for (let i = 0; i < 8; i++) g.add(new THREE.Mesh(P.box(1.82, 0.02, 0.04), P.flat('#5e4a32')).translateY(0.19).translateZ(i * 0.9));
+        let k = 0;
+        for (const z of [0.5, 2.5, 4.5, 6.5]) for (const x of [-0.85, 0.85]) {
+          g.add(new THREE.Mesh(P.box(0.18, 5.0, 0.18), post).translateX(x).translateY(-1.9).translateZ(z));
+          g.add(new THREE.Mesh(P.box(0.14, 0.7, 0.14), post).translateX(x).translateY(0.55).translateZ(z));
+          for (let j = 0; j < (k < 2 ? 2 : 1) && k < 10; j++, k++) {
+            const note = new THREE.Mesh(P.box(0.2, 0.26, 0.01), P.flat(k < 3 ? '#a8a888' : '#efe6d0'));
+            note.position.set(x + (x < 0 ? -0.08 : 0.08), 0.62 - j * 0.3, z); note.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; note.rotation.z = (k % 3 - 1) * 0.12;
+            g.add(note);
+          }
+        }
+        const board = paintedSign(['PUBLIC LANDING', 'RODS FOR HIRE 2d'], { tint: '#b8a47e', ink: '#2a2a3a' });
+        board.position.set(-1.4, 0, -0.3); board.rotation.y = Math.PI; g.add(board);
+        const rack = new THREE.Group(); rack.position.set(1.4, 0, -0.4);
+        rack.add(new THREE.Mesh(P.box(0.9, 0.06, 0.06), post).translateY(1.0));
+        for (const x of [-0.4, 0.4]) rack.add(new THREE.Mesh(P.box(0.06, 1.0, 0.06), post).translateX(x).translateY(0.5));
+        for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(P.cyl(0.015, 0.025, 2.0, 5), P.flat('#8a6a3a')); r.position.set(-0.25 + i * 0.25, 1.0, 0.12); r.rotation.x = -0.25; rack.add(r); }
+        g.add(rack);
+        return { o: g };
+      }
+      case 'hut': {
+        // Hargrove's lean-to (open along +z): plank walls, a sloping roof, the maps of every water he's claimed pinned up
+        // the back wall, more on the table, a chest of deeds, and a pale shape between two nails where a rod once hung
+        const g = new THREE.Group(), plank = P.flat('#6e5236'), dark = P.flat('#4a3624');
+        g.add(new THREE.Mesh(P.box(3.2, 2.3, 0.12), plank).translateY(1.15).translateZ(-1.0));
+        for (const x of [-1.55, 1.55]) g.add(new THREE.Mesh(P.box(0.12, 2.0, 2.0), plank).translateX(x).translateY(1.0));
+        for (const x of [-1.55, 1.55]) g.add(new THREE.Mesh(P.box(0.14, 2.0, 0.14), dark).translateX(x).translateY(1.0).translateZ(1.0));
+        const roof = new THREE.Mesh(P.box(3.6, 0.1, 2.7), P.flat('#5a4a3a')); roof.position.set(0, 2.22, 0.05); roof.rotation.x = 0.2; g.add(roof);
+        const map = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshLambertMaterial({ map: mapTexture() }));
+        map.position.set(0.25, 1.35, -0.935); g.add(map);
+        for (const x of [-1.45, -0.25]) g.add(new THREE.Mesh(P.box(0.03, 0.03, 0.05), P.flat('#3a3a3a')).translateX(x).translateY(2.0).translateZ(-0.92));
+        g.add(new THREE.Mesh(P.box(1.15, 0.035, 0.005), P.flat('#a88a64')).translateX(-0.85).translateY(1.99).translateZ(-0.935));
+        const table = new THREE.Group(); table.position.set(0, 0, -0.3);
+        table.add(new THREE.Mesh(P.box(1.3, 0.06, 0.7), plank).translateY(0.76));
+        for (const [x, z] of [[-0.58, -0.28], [0.58, -0.28], [-0.58, 0.28], [0.58, 0.28]]) table.add(new THREE.Mesh(P.box(0.06, 0.74, 0.06), dark).translateX(x).translateZ(z).translateY(0.37));
+        [[-0.3, 0.05, 0.25], [0.1, -0.1, -0.15], [0.35, 0.12, 0.4]].forEach(([x, z, r]) => { const s = new THREE.Mesh(P.box(0.42, 0.006, 0.3), P.flat('#e6dcc0')); s.position.set(x, 0.795, z); s.rotation.y = r; table.add(s); });
+        for (const [x, z] of [[-0.25, 0.02], [0.05, -0.12], [0.4, 0.15], [0.3, 0.05]]) table.add(new THREE.Mesh(P.cyl(0.015, 0.015, 0.05, 6), P.flat('#c41e1a')).translateX(x).translateY(0.82).translateZ(z));
+        g.add(table);
+        const chest = new THREE.Group(); chest.position.set(1.1, 0, -0.55);
+        chest.add(new THREE.Mesh(P.box(0.8, 0.5, 0.5), dark).translateY(0.25));
+        chest.add(new THREE.Mesh(P.box(0.82, 0.06, 0.52), P.flat('#c8a050')).translateY(0.42));
+        chest.add(new THREE.Mesh(P.box(0.5, 0.02, 0.36), P.flat('#e6dcc0')).translateY(0.51).translateZ(0.02));
+        g.add(chest);
+        const stool = new THREE.Mesh(P.cyl(0.2, 0.2, 0.45, 8), plank); stool.position.set(-0.9, 0.22, 0.1); g.add(stool);
+        return { o: g };
+      }
       case 'rope': {
         // A rope hanging straight down from an edge, a knot at the top and a loose coil at the foot
         const g = new THREE.Group(), len = p.len ?? 6, hemp = P.flat('#b8a070');

@@ -213,7 +213,9 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'hammer' | 'tongs' | 'cards';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards';
+/** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
+export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
 /** Length of a dodge roll in seconds (the player's movement uses the same figure). */
 export const ROLL_TIME = 0.55;
@@ -1046,7 +1048,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'hammer', 'tongs', 'cards']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1076,6 +1078,17 @@ function heldMesh(kind: HeldItem): THREE.Group {
       add(new THREE.CylinderGeometry(0.018, 0.03, 2.2, 5), '#8a6a3a', 0, 1.0, 0);
       add(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8), dark, 0, 0.1, 0.06, 0, Math.PI / 2);
       break;
+    case 'forbiddenRod': {
+      // The Forbidden Fishing Rod (data/content/hargrove.ts): tarred black, banded red and white like a toll bar, a brass
+      // padlock hung off the reel and a paper tag on a string. The same length as any rod, so the line leaves its tip.
+      add(new THREE.CylinderGeometry(0.018, 0.03, 2.2, 6), '#1e1a18', 0, 1.0, 0);
+      for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(0.026 - i * 0.0018, 0.027 - i * 0.0018, 0.1, 6), i % 2 ? '#f2ece0' : '#c41e1a', 0, 0.45 + i * 0.26, 0);
+      add(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 10), '#3a3430', 0, 0.1, 0.06, 0, Math.PI / 2);
+      add(rbox(0.07, 0.07, 0.03, 0.01), '#d8b04a', 0, 0.0, 0.13);
+      add(new THREE.TorusGeometry(0.022, 0.007, 4, 8, Math.PI), '#c8c4bc', 0, 0.045, 0.13);
+      add(rbox(0.07, 0.04, 0.004, 0.002), '#efe6d0', 0.05, 0.28, 0.03, 0, 0.3);
+      break;
+    }
     case 'hammer':
       add(rbox(0.05, 0.55, 0.05, 0.02), wood, 0, 0.18, 0);
       add(rbox(0.14, 0.12, 0.26, 0.02), dark, 0, 0.45, 0.04);
@@ -3361,7 +3374,7 @@ export class Humanoid {
   /** Approximate world position of the held item tip (used for sparks, fishing line origin). */
   heldTip(out: THREE.Vector3): THREE.Vector3 {
     if (!this.held) return this.handR.getWorldPosition(out);
-    const local = new THREE.Vector3(0, this.heldKind === 'rod' ? 2.1 : 0.75, 0);
+    const local = new THREE.Vector3(0, isRod(this.heldKind) ? 2.1 : 0.75, 0);
     return this.held.localToWorld(out.copy(local));
   }
 }

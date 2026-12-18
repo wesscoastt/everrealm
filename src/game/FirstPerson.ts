@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { brandTorch, heldFamily, heldObject, offhandObject, type Appearance, type WeaponFamily } from '../entities/humanoid';
+import { brandTorch, heldFamily, heldObject, isRod, offhandObject, type Appearance, type WeaponFamily } from '../entities/humanoid';
 import { buildArm } from './fpArms';
 
 // First person, your own hands (owner 2026-11-27: "work on first person"; "the crawler kit could prob help the first
@@ -441,7 +441,7 @@ export class FirstPerson {
     else if (A === 'mine' || A === 'chop' || A === 'hammer' || A === 'dig') { R = this.sample(SWINGS.chop, s.animT % 0.8); kR = 40; }
     else if (A === 'cast' || A === 'heal' || A === 'throw' || A === 'stomp') { R = this.sample(SWINGS.cast, Math.min(s.animT, 0.7)); kR = 40; }
     else if (A === 'fishCast') { R = this.sample(SWINGS.fishCast, s.animT); kR = 30; }
-    else if (A === 'fishWait' || s.held === 'rod') { R = [...ROD_HOLD] as Pose; R[1] += Math.sin(this.t * 1.3) * 0.01; }
+    else if (A === 'fishWait' || isRod(s.held)) { R = [...ROD_HOLD] as Pose; R[1] += Math.sin(this.t * 1.3) * 0.01; }
     if (A === 'gather' || A === 'open' || A === 'petting' || A === 'water' || A === 'cook' || A === 'read') { L = this.sample(SWINGS.reach, Math.min(s.animT, 1.1)); kL = 22; }
     if (s.blocking) {
       // a two-hander is held across the body to take the blow; a shield comes up; an empty off hand comes up with the blade

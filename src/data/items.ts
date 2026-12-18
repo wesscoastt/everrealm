@@ -44,7 +44,7 @@ export interface ItemDef {
    * chance, and the share of damage dealt that comes back as health. See GEAR_BUDGET.
    */
   weapon?: { damage: number; speed: number; held: 'sword' | 'bronzeSword'; reach?: number; crit?: number; leech?: number; model?: WeaponModel };
-  tool?: { skill: SkillId; power: number; level: number; held: 'pickaxe' | 'hatchet' | 'rod' };
+  tool?: { skill: SkillId; power: number; level: number; held: 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' };
   /** Armour traits: damage taken off each hit, extra maximum health, energy regained (share faster), extra seconds of roll; its weight and how it shows (data/armour.ts). */
   armor?: { slot: ArmourSlot; defense: number; vigor?: number; wind?: number; roll?: number; weight?: ArmourWeight; look?: Partial<Appearance> };
   /** The piece's level (owner 2026-11-14: "gear should have levels"): what you must be to wear it, and what its numbers are

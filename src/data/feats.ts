@@ -8,6 +8,7 @@ import { REGION_INFO, type RegionId } from '../world/terrain';
 import { bestiaryRoster } from './bestiary';
 import { TILES } from './cards';
 import { MORROW_REGIONS } from '../world/morrowLocal';
+import { OMH_RECURRING } from './content/hargrove';
 
 // Achievements (the journal\'s page; "feats" in the code): long goals for exploring and joining in. Each pays out marks
 // once, adds its points to your tally, and gives a title to wear under your name; some unlock a dye for the wardrobe
@@ -148,6 +149,9 @@ export const FEATS: FeatDef[] = [
   { id: 'hArithmetic', name: 'Arithmetic', group: 'Hidden', desc: 'Let Kit Bawden stand up for the casks.', need: 1, have: (g) => (g.flag('lampEnd') === 'kit' ? 1 : 0), marks: 50, title: 'the Quiet One', hidden: true },
   { id: 'hSand', name: 'Sand by the Door', group: 'Hidden', desc: 'Keep the lifting mark, and teach it.', need: 1, have: (g) => (g.flag('mgEnd') === 'teach' ? 1 : 0), marks: 50, title: 'the Bold Teacher', hidden: true },
   { id: 'hFree', name: 'Poor and Free', group: 'Hidden', desc: 'Turn down a king.', need: 1, have: (g) => (g.flag('fgEnd') === 'free' ? 1 : 0), marks: 50, title: 'Nobody\'s Sword', hidden: true, dye: ['#c8c0a8', 'Unbleached'] },
+  // Old Man Hargrove (data/content/hargrove.ts): the end of the Great Property Dispute, whichever end; and every place he turns up
+  { id: 'hLake', name: 'Lake Protector', group: 'Hidden', desc: 'See the Great Property Dispute through to the sea.', need: 1, have: (g) => (g.flag('omh:end') ? 1 : 0), marks: 120, title: 'Lake Protector', hidden: true, dye: ['#3a5a8a', 'Dungaree Blue'] },
+  { id: 'hUnwelcome', name: 'The Unwelcome Guest', group: 'Hidden', desc: 'Be shouted at by Old Man Hargrove everywhere he turns up: at home, at a river, a tarn, a pond, a puddle, a tree and a sign.', need: OMH_RECURRING.length, have: (g) => OMH_RECURRING.filter((k) => g.flag('omh:seen:' + k)).length, marks: 200, title: 'the Unwelcome Guest', hidden: true },
   { id: 'hWarden', name: 'A Year in Office', group: 'Hidden', desc: 'Be drawn by the Lot in Ostra, and serve a year as Warden of the Harbour.', need: 1, have: (g) => (g.flag('osLot') === 'serve' ? 1 : 0), marks: 50, title: 'Warden of the Harbour', hidden: true },
   { id: 'hGazette', name: 'Thursday’s Gazette', group: 'Hidden', desc: 'Give the Corvo chart to the Lisse Gazette.', need: 1, have: (g) => (g.flag('cj:end') === 'gazette' ? 1 : 0), marks: 50, title: 'the Printer’s Friend', hidden: true },
   { id: 'hBassa', name: 'Across the Square', group: 'Hidden', desc: 'Sell the Corvo chart to the Bassa.', need: 1, have: (g) => (g.flag('cj:end') === 'bassa' ? 1 : 0), marks: 50, title: 'Bassa-Bought', hidden: true },

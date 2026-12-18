@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NpcDef, ScheduleSlot } from '../data/npcs';
 import { VoxelWorld } from '../world/VoxelWorld';
-import { Humanoid, type AnimState } from './humanoid';
+import { Humanoid, isRod, type AnimState } from './humanoid';
 import { B } from '../world/blocks';
 
 const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves]);
@@ -19,7 +19,7 @@ export class Npc {
   /** False until the NPC has been dropped onto loaded ground. */
   placed = false;
   /** Extra animation override while something special is happening (casting the bell). */
-  override: { anim: 'hammer' | 'bellows' | 'idle'; held?: 'hammer' | 'tongs' | 'none' } | null = null;
+  override: { anim: AnimState; held?: string } | null = null;
   /** A staged scene's direction (game/Scenes.ts): where to stand, which way to face and what to do there; null to go back to the day. */
   stage: { at: [number, number]; face?: [number, number]; anim?: AnimState } | null = null;
   private staged: Npc['stage'] = null;
@@ -163,7 +163,7 @@ export class Npc {
     if (this.talking) {
       this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
       this.model.setState('talk');
-      this.model.setHeld(this.model.heldKind === 'rod' ? 'rod' : 'none');
+      this.model.setHeld(isRod(this.model.heldKind) ? this.model.heldKind : 'none');
     } else if (speed > 0) {
       this.model.setState('walk');
       this.model.setHeld('none');

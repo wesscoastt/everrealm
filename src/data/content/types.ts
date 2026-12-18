@@ -46,12 +46,20 @@ export interface SetPiece {
   id: string;
   kind: 'wagon' | 'barrels' | 'campfire' | 'bedroll' | 'tent' | 'rope' | 'goose'
     /** A looking glass on its stand, with a stool and a little table of combs and pots (data/content/lookingGlass.ts). */
-    | 'glass';
+    | 'glass'
+    /** Old Man Hargrove's (data/content/hargrove.ts): a painted sign on a post (words, a crossed-out fish; small for a stake by a
+     *  puddle; fallen, lying in the reeds), his lean-to with its maps, a landing on posts, a duck on the water, a puddle. */
+    | 'sign' | 'hut' | 'jetty' | 'duck' | 'puddle';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */
   y?: number;
   ry?: number;
+  /** A sign's painted lines, a crossed-out fish under them, small (a stake), or fallen flat; a small puddle. */
+  words?: string[];
+  fish?: boolean;
+  small?: boolean;
+  fallen?: boolean;
   /** A rope's length, hanging down from y. */
   len?: number;
   /** A colour: the wagon's paint, the blanket, the tent's canvas. */
