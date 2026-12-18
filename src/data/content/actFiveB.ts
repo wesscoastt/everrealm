@@ -2,7 +2,7 @@ import type { DialogueTree, GameApi } from '../../game/api';
 import type { QuestDef } from '../quests';
 import { at, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
-import { FELL_BARROWS, KB_CAMP, NG_GATE } from '../../world/morrow';
+import { FELL_BARROWS, KB_CAMP, KB_FLOOR, NG_GATE } from '../../world/morrow';
 import { COMPANIONS } from '../companions';
 import { heightAt } from '../../world/terrain';
 
@@ -35,6 +35,15 @@ const LAY = OPEN.map(([x, z, r], i) => ({ id: `fellLay${i}`, x: x + 0.5, z: z + 
 const OUT = { x: NG_GATE.x - 1.5, z: NG_GATE.z - 4.5 };
 const IN = { x: NG_GATE.x - 1.5, z: NG_GATE.z + 3.5 };
 const FIRE = { x: NG_GATE.x + 8.5, z: NG_GATE.z + 16.5 };
+// Chapter XLI: what has to be done in the diggers' camp before nineteen people can run (beside the camp's firepit,
+// its first tent and its cart: world/sites.ts, the diggers' camp)
+const BREAK = [
+  { id: 'kbFire', x: KB_CAMP.x + 0.5, z: KB_CAMP.z + 2.5, label: 'Smother the camp fire', task: 'Smother the camp fire' },
+  { id: 'kbSim', x: KB_CAMP.x - 4, z: KB_CAMP.z - 1.5, label: 'Wake Old Sim', task: 'Wake Old Sim in his tent' },
+  { id: 'kbCart', x: KB_CAMP.x - 9.5, z: KB_CAMP.z + 6, label: 'Hitch the mule to the cart', task: 'Hitch the mule to the cart' },
+];
+const broken = (g: GameApi) => BREAK.filter((b) => g.flag(b.id)).length;
+const ready = (g: GameApi) => killed(g, 'kneel') >= 6 && broken(g) >= BREAK.length;
 
 const joined = (g: GameApi, id: string) => !!g.flag(`comp:${id}:joined`) && !g.flag(`comp:${id}:gone`);
 const laid = (g: GameApi) => LAY.filter((l) => g.flag(l.id)).length;
@@ -65,8 +74,10 @@ const watNodes = {
 
 const ebbaNodes = {
   b5e1: { text: 'You! Pascall\'s men came up a week ago with Assembly paper and a gang from the Keys. They went into the Hall of the Kneeling for the guards\' black. The Kneeling don\'t kneel any more.', next: 'b5e2' },
-  b5e2: { text: 'There\'s nineteen of us left in this camp. Diggers who wouldn\'t go back down, and their families. We\'re going for the wall. Clear the road and we\'ll run.', effect: (g: GameApi) => g.setStage(KNEEL, 'camp') },
-  b5eWait: { text: 'Clear them off the road! We\'re ready when you are!' },
+  b5e2: { text: 'There\'s nineteen of us left in this camp. Diggers who wouldn\'t go back down, and their families. We\'re going for the wall.', next: 'b5e3' },
+  b5e3: { text: 'They come to light, so the fire has to go out. Old Sim\'s asleep in the first tent, deaf as a post. Somebody has to shake him.', next: 'b5e4' },
+  b5e4: { text: 'Maddy\'s ankle is broken, so the mule goes in the cart. I\'ve two hands. Clear the road, help me with the rest, and we run.', effect: (g: GameApi) => g.setStage(KNEEL, 'camp') },
+  b5eWait: { text: (g: GameApi) => (killed(g, 'kneel') >= 6 ? 'Road\'s clear. Now the camp: the fire, Sim, the mule. Quick!' : 'Clear them off the road! The fire, Sim, the mule, and then we run!') },
   b5eRun: { text: 'That\'s the road clear. Everyone, now! Take nothing you can\'t run with. The postern, it\'s the postern or nothing.', effect: (g: GameApi) => g.setStage(KNEEL, 'done') },
 };
 
@@ -193,10 +204,14 @@ const QUESTS: Record<string, QuestDef> = {
     },
     objectives: (g, s) => {
       if (s === 'north') return [{ text: 'Go to the diggers\' camp at Kingsbarrow', marker: 'ebba_thorne' }];
-      if (s === 'camp') { const k = Math.min(6, killed(g, 'kneel')); return k >= 6 ? [{ text: 'Tell Ebba the road is clear', marker: 'ebba_thorne' }] : [{ text: `Clear the Kneeling off the road (${k}/6)`, marker: 'ebba_thorne' }]; }
+      if (s === 'camp') {
+        const k = Math.min(6, killed(g, 'kneel'));
+        if (ready(g)) return [{ text: 'Tell Ebba the camp can run', marker: 'ebba_thorne' }];
+        return [{ text: `Clear the Kneeling off the road (${k}/6)`, done: k >= 6, marker: 'ebba_thorne' }, ...BREAK.map((b) => ({ text: b.task, done: !!g.flag(b.id), marker: b.id }))];
+      }
       return [];
     },
-    marks: (g, s): Marks => (s === 'north' || (s === 'camp' && killed(g, 'kneel') >= 6) ? { ebba_thorne: '?' } : {}),
+    marks: (g, s): Marks => (s === 'north' || (s === 'camp' && ready(g)) ? { ebba_thorne: '?' } : {}),
     walk: { from: { quests: { [FELLS]: 'done', [KNEEL]: 'north' } } },
   },
   [POST]: {
@@ -296,6 +311,9 @@ export const ACT_FIVE_B: RegionContent = {
   dialogue: { ursel_post: urselPost, wenna_wall: wennaWall, ng_gatekeeper: gyda, camp5_edda: campEdda, camp5_wenna: campWenna },
   quests: QUESTS,
   readables: {
+    kbFire: { title: 'The camp fire', body: 'You kick the fire apart and throw the wash water over it, and then the sand from the pail. The camp goes dark. Out on the road, something that was walking towards the light stops, and stands, and turns its head.', effect: (g) => g.setFlag('kbFire', 1) },
+    kbSim: { title: 'Old Sim', body: 'Old Sim is asleep on his back with his boots on, the way diggers sleep. You shake him and he comes up swinging, then sees your face and the dark where the fire was, and understands without a word. He has his pick and his tin cup in his hands before you\'re out of the tent. Nothing else. "Never owned anything worth dying for," he says, much too loud.', effect: (g) => g.setFlag('kbSim', 1) },
+    kbCart: { title: 'The cart', body: 'The mule doesn\'t want the shafts, and then it smells the road and wants them very much. You back it in and buckle it, and two of the diggers lift Maddy Platt into the bed with her ankle strapped to a shovel handle. She takes the reins. "I\'ve driven worse," she says, "but not much."', effect: (g) => g.setFlag('kbCart', 1) },
     ...Object.fromEntries(LAY.map((l) => [l.id, {
       title: 'The barrow',
       body: 'Slab by slab, over the crown, like a blanket: Wat hands them up off the cart and you set them, edge to edge. Before the last one is down, the ones round the barrow have stopped. They kneel in the heather, and then they lie down.',
@@ -313,6 +331,7 @@ export const ACT_FIVE_B: RegionContent = {
     },
   },
   things: [
+    ...BREAK.map((b) => ({ land: 'morrow' as const, id: b.id, x: b.x, z: b.z, y: KB_FLOOR, label: b.label, radius: 2.4, read: b.id, when: (g: GameApi) => at(g, KNEEL) === 'camp' && !g.flag(b.id) })),
     ...LAY.map((l, i) => ({ land: 'morrow' as const, id: l.id, x: l.x, z: l.z, label: 'Lay the black back over the barrow', radius: 2.6, read: l.id, when: (g: GameApi) => at(g, FELLS) === 'lay' && !g.flag(l.id) && i < toLay(g) })),
     // (the gate's yard is paved up eight blocks over the hillside it stands on)
     { land: 'morrow', id: 'b5Bar', x: IN.x, z: NG_GATE.z + 8, y: Math.floor(heightAt(IN.x, NG_GATE.z + 8)) + 8, label: 'Bar the postern', radius: 3.6, read: 'b5Bar', when: (g) => at(g, POST) === 'bar' },
@@ -337,7 +356,7 @@ export const ACT_FIVE_B: RegionContent = {
     hook(D, 'ebba_thorne', (g) => {
       const k = at(g, KNEEL);
       if (k === 'north') return 'b5e1';
-      if (k === 'camp') return killed(g, 'kneel') >= 6 ? 'b5eRun' : 'b5eWait';
+      if (k === 'camp') return ready(g) ? 'b5eRun' : 'b5eWait';
       return undefined;
     }, ebbaNodes);
   },

@@ -50,10 +50,12 @@ const martaNodes = {
   c6m3: { text: 'Read the gauge for me. My eyes say three. I want somebody else\'s eyes to say it, so I can tell Benet it isn\'t only me.', effect: (g: GameApi) => g.setStage(DOWN, 'gauge') },
   c6mWait: { text: 'The gauge, at the foot of the stair. The bob against the scale. Read it twice.' },
   c6mRead: { text: 'Three and a half. You see? It\'s moved since breakfast.', next: 'c6mRead2' },
-  c6mRead2: { text: 'The families go down first, and it\'s today. The top storey are lowering their things on the hoist rope to the foot of the tower. Three households, and nobody to carry. Help them get it out to the carts on the plaza, would you? Then come back to me.', effect: (g: GameApi) => g.setStage(DOWN, 'carry') },
+  c6mRead2: { text: 'The families go down first, and it\'s today. The top storey are lowering their things on the hoist rope to the foot of the tower.', next: 'c6mRead3' },
+  c6mRead3: { text: 'Three households, and nobody to carry. Help them out to the carts on the plaza, would you? Then come back to me.', effect: (g: GameApi) => g.setStage(DOWN, 'carry') },
   c6mCarryWait: { text: 'The Ferrers\' loom, the Oms baby\'s cradle, and Nuria Fiol\'s chair, with Nuria in it if she has her way. At the foot of the tower.' },
   c6mCarried: { text: (g: GameApi) => `That's the top storey out. Nuria sent you a fig. ${g.flag('c6Nuria') ? 'She says you carried her like a sack of meal, and she\'d have you again.' : 'She says thank you, which she doesn\'t say to me.'}`, next: 'c6mCarried2' },
-  c6mCarried2: { text: 'Now the hard one. The Assembly\'s counting floor is on the eleventh storey, and the clerks won\'t move their books for anyone but Pascall. He keeps his desk at the tower door. Tell him from me: the floor comes down next.', effect: (g: GameApi) => g.setStage(DOWN, 'done') },
+  c6mCarried2: { text: 'Now the hard one. The Assembly\'s counting floor is on the eleventh storey, and the clerks won\'t move their books for anyone but Pascall.', next: 'c6mCarried3' },
+  c6mCarried3: { text: 'He keeps his desk at the tower door. Tell him from me: the floor comes down next.', effect: (g: GameApi) => g.setStage(DOWN, 'done') },
 };
 
 // ================================================================ XLVI. THE COUNTING FLOOR
