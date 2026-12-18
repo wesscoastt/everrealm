@@ -383,6 +383,15 @@
   "Saskia Mol": [
    "audio/el/voice/tp_saskia.mp3"
   ],
+  "Matthijs Brand": [
+   "audio/el/voice/un_matthijs.mp3"
+  ],
+  "Lenert Maas": [
+   "audio/el/voice/we_lenert.mp3"
+  ],
+  "Nanne Corsini": [
+   "audio/el/voice/cj_nanne.mp3"
+  ],
   "A bearded stranger": [
    "audio/el/voice/dl_daejon_mew.mp3"
   ],
@@ -808,6 +817,126 @@
   ],
   "Ebba Brack": [
    "audio/el/voice/hd_ebba.mp3"
+  ],
+  "Bram Tolley": [
+   "audio/el/voice/bram.mp3"
+  ],
+  "Pell Garrow": [
+   "audio/el/voice/pell.mp3"
+  ],
+  "Joss Wether": [
+   "audio/el/voice/joss.mp3"
+  ],
+  "Gil Saxby": [
+   "audio/el/voice/gil.mp3"
+  ],
+  "Gideon Wray": [
+   "audio/el/voice/wray.mp3"
+  ],
+  "Morwenna Tregear": [
+   "audio/el/voice/tregear.mp3"
+  ],
+  "Silas Pound": [
+   "audio/el/voice/pound.mp3"
+  ],
+  "Bett Rook": [
+   "audio/el/voice/bett.mp3"
+  ],
+  "Morwenna Veale": [
+   "audio/el/voice/dbl_veale.mp3"
+  ],
+  "Aldous Penberthy": [
+   "audio/el/voice/dl_penberthy.mp3"
+  ],
+  "Bet Polglase": [
+   "audio/el/voice/bet.mp3"
+  ],
+  "Hamon Kessell": [
+   "audio/el/voice/fg_jory.mp3"
+  ],
+  "Wick Abery": [
+   "audio/el/voice/wick.mp3"
+  ],
+  "Lewin Feld": [
+   "audio/el/voice/tamFeld.mp3"
+  ],
+  "Doll Hobday": [
+   "audio/el/voice/doll.mp3"
+  ],
+  "Rob Haig": [
+   "audio/el/voice/tamhaig.mp3"
+  ],
+  "Ada Cleave": [
+   "audio/el/voice/adacleave.mp3"
+  ],
+  "Walt Brindley": [
+   "audio/el/voice/stable_harrowgate.mp3"
+  ],
+  "Cora Gaskin": [
+   "audio/el/voice/rd_cora.mp3"
+  ],
+  "Odo Fenn": [
+   "audio/el/voice/odo.mp3"
+  ],
+  "Bryn Hale": [
+   "audio/el/voice/bryn.mp3"
+  ],
+  "Nia Prosser": [
+   "audio/el/voice/nia.mp3"
+  ],
+  "Lionel Ord": [
+   "audio/el/voice/sf_ord.mp3"
+  ],
+  "Gisborne": [
+   "audio/el/voice/gisborne.mp3"
+  ],
+  "Ferris Wade": [
+   "audio/el/voice/ferris.mp3"
+  ],
+  "Dory Pask": [
+   "audio/el/voice/dory.mp3"
+  ],
+  "Rosie Penhallow": [
+   "audio/el/voice/rosieHome.mp3"
+  ],
+  "Linus Tannet": [
+   "audio/el/voice/davyHome.mp3"
+  ],
+  "Jem Mallow": [
+   "audio/el/voice/jem.mp3"
+  ],
+  "Hetty Brannock": [
+   "audio/el/voice/hetty.mp3"
+  ],
+  "Mercy Haddow": [
+   "audio/el/voice/mercy_ansbury.mp3"
+  ],
+  "Rafe Pellow": [
+   "audio/el/voice/stable_ansbury.mp3"
+  ],
+  "Nan Treloar": [
+   "audio/el/voice/stable_gullmouth.mp3"
+  ],
+  "Roley Spence": [
+   "audio/el/voice/roley.mp3"
+  ],
+  "Jenet Pym": [
+   "audio/el/voice/dorcas.mp3"
+  ],
+  "Perran Truscott": [
+   "audio/el/voice/hal.mp3"
+  ],
+  "Amos Hollis": [
+   "audio/el/voice/amos.mp3"
+  ],
+  "Hugh Kellet": [
+   "audio/el/voice/kellet.mp3"
+  ],
+  "Nan Pargeter": [
+   "audio/el/voice/nan.mp3"
+  ],
+  "Clement Fry": [
+   "audio/el/voice/clement.mp3"
   ]
  },
  "split": {
@@ -854,6 +983,9 @@
   "audio/el/voice/pn_ruys.mp3": 2,
   "audio/el/voice/sh_mirte.mp3": 2,
   "audio/el/voice/tp_saskia.mp3": 2,
+  "audio/el/voice/un_matthijs.mp3": 2,
+  "audio/el/voice/we_lenert.mp3": 2,
+  "audio/el/voice/cj_nanne.mp3": 2,
   "audio/el/voice/dl_daejon_mew.mp3": 2,
   "audio/el/voice/dl_kezia.mp3": 2,
   "audio/el/voice/dm_wat.mp3": 2,
@@ -993,6 +1125,778 @@
   "audio/el/voice/vs_aud.mp3": 3,
   "audio/el/voice/vs_lasse.mp3": 3,
   "audio/el/voice/vs_sigrun.mp3": 3,
-  "audio/el/voice/hd_ebba.mp3": 2
+  "audio/el/voice/hd_ebba.mp3": 2,
+  "audio/el/voice/bram.mp3": 2,
+  "audio/el/voice/pell.mp3": 3,
+  "audio/el/voice/joss.mp3": 2,
+  "audio/el/voice/gil.mp3": 3,
+  "audio/el/voice/wray.mp3": 3,
+  "audio/el/voice/tregear.mp3": 3,
+  "audio/el/voice/pound.mp3": 3,
+  "audio/el/voice/bett.mp3": 2,
+  "audio/el/voice/dbl_veale.mp3": 3,
+  "audio/el/voice/dl_penberthy.mp3": 3,
+  "audio/el/voice/bet.mp3": 3,
+  "audio/el/voice/fg_jory.mp3": 3,
+  "audio/el/voice/wick.mp3": 3,
+  "audio/el/voice/tamFeld.mp3": 2,
+  "audio/el/voice/doll.mp3": 3,
+  "audio/el/voice/tamhaig.mp3": 3,
+  "audio/el/voice/adacleave.mp3": 2,
+  "audio/el/voice/stable_harrowgate.mp3": 2,
+  "audio/el/voice/rd_cora.mp3": 2,
+  "audio/el/voice/odo.mp3": 2,
+  "audio/el/voice/bryn.mp3": 3,
+  "audio/el/voice/nia.mp3": 2,
+  "audio/el/voice/sf_ord.mp3": 3,
+  "audio/el/voice/gisborne.mp3": 3,
+  "audio/el/voice/ferris.mp3": 3,
+  "audio/el/voice/dory.mp3": 3,
+  "audio/el/voice/rosieHome.mp3": 2,
+  "audio/el/voice/davyHome.mp3": 2,
+  "audio/el/voice/jem.mp3": 2,
+  "audio/el/voice/hetty.mp3": 3,
+  "audio/el/voice/mercy_ansbury.mp3": 3,
+  "audio/el/voice/stable_ansbury.mp3": 2,
+  "audio/el/voice/stable_gullmouth.mp3": 3,
+  "audio/el/voice/roley.mp3": 2,
+  "audio/el/voice/dorcas.mp3": 3,
+  "audio/el/voice/hal.mp3": 3,
+  "audio/el/voice/amos.mp3": 3,
+  "audio/el/voice/kellet.mp3": 3,
+  "audio/el/voice/nan.mp3": 3,
+  "audio/el/voice/clement.mp3": 3
+ },
+ "byId": {
+  "lowen": [
+   "audio/el/voice/lowen.mp3",
+   "audio/el/voice/lowen-2.mp3"
+  ],
+  "hilda": [
+   "audio/el/voice/hilda.mp3",
+   "audio/el/voice/hilda-2.mp3"
+  ],
+  "joan": [
+   "audio/el/voice/joan.mp3",
+   "audio/el/voice/joan-2.mp3"
+  ],
+  "ilse": [
+   "audio/el/voice/ilse.mp3",
+   "audio/el/voice/ilse-2.mp3"
+  ],
+  "wenna": [
+   "audio/el/voice/wenna.mp3",
+   "audio/el/voice/wenna-2.mp3"
+  ],
+  "tam": [
+   "audio/el/voice/tam.mp3",
+   "audio/el/voice/tam-2.mp3"
+  ],
+  "ottilie": [
+   "audio/el/voice/ottilie.mp3",
+   "audio/el/voice/ottilie-2.mp3"
+  ],
+  "pryce": [
+   "audio/el/voice/pryce.mp3",
+   "audio/el/voice/pryce-2.mp3"
+  ],
+  "marta": [
+   "audio/el/voice/marta.mp3",
+   "audio/el/voice/marta-2.mp3"
+  ],
+  "nessa": [
+   "audio/el/voice/nessa.mp3",
+   "audio/el/voice/nessa-2.mp3"
+  ],
+  "sela": [
+   "audio/el/voice/sela.mp3",
+   "audio/el/voice/sela-2.mp3"
+  ],
+  "delia": [
+   "audio/el/voice/delia.mp3",
+   "audio/el/voice/delia-2.mp3"
+  ],
+  "wynn": [
+   "audio/el/voice/wynn.mp3",
+   "audio/el/voice/wynn-2.mp3"
+  ],
+  "ver_treneer": [
+   "audio/el/voice/ver_treneer.mp3"
+  ],
+  "co_hedda": [
+   "audio/el/voice/co_hedda.mp3"
+  ],
+  "ver_pendarves": [
+   "audio/el/voice/ver_pendarves.mp3"
+  ],
+  "wren": [
+   "audio/el/voice/wren.mp3"
+  ],
+  "noll_bracken": [
+   "audio/el/voice/noll_bracken.mp3"
+  ],
+  "tressa_hale": [
+   "audio/el/voice/tressa_hale.mp3"
+  ],
+  "co_avis": [
+   "audio/el/voice/co_avis.mp3"
+  ],
+  "co_constance": [
+   "audio/el/voice/co_constance.mp3"
+  ],
+  "co_gilbert": [
+   "audio/el/voice/co_gilbert.mp3"
+  ],
+  "co_osmund": [
+   "audio/el/voice/co_osmund.mp3"
+  ],
+  "prowse": [
+   "audio/el/voice/prowse.mp3"
+  ],
+  "rhosyn_callis": [
+   "audio/el/voice/rhosyn_callis.mp3"
+  ],
+  "delyth_rim": [
+   "audio/el/voice/delyth_rim.mp3"
+  ],
+  "aw_morvah": [
+   "audio/el/voice/aw_morvah.mp3"
+  ],
+  "aw_ennor": [
+   "audio/el/voice/aw_ennor.mp3"
+  ],
+  "aw_quarter": [
+   "audio/el/voice/aw_quarter.mp3"
+  ],
+  "cp_dorcas": [
+   "audio/el/voice/cp_dorcas.mp3"
+  ],
+  "aud": [
+   "audio/el/voice/aud.mp3"
+  ],
+  "bel": [
+   "audio/el/voice/bel.mp3"
+  ],
+  "wat": [
+   "audio/el/voice/wat.mp3"
+  ],
+  "garth": [
+   "audio/el/voice/garth.mp3"
+  ],
+  "linnet": [
+   "audio/el/voice/linnet.mp3"
+  ],
+  "pru": [
+   "audio/el/voice/pru.mp3"
+  ],
+  "dorn": [
+   "audio/el/voice/dorn.mp3"
+  ],
+  "nan_carse": [
+   "audio/el/voice/nan_carse.mp3"
+  ],
+  "ursel_post": [
+   "audio/el/voice/ursel_post.mp3"
+  ],
+  "pascall": [
+   "audio/el/voice/pascall.mp3"
+  ],
+  "bf_nan": [
+   "audio/el/voice/bf_nan.mp3"
+  ],
+  "benet_sala": [
+   "audio/el/voice/benet_sala.mp3"
+  ],
+  "clara_oms": [
+   "audio/el/voice/clara_oms.mp3"
+  ],
+  "jaume_roig": [
+   "audio/el/voice/jaume_roig.mp3"
+  ],
+  "pau_ferrer": [
+   "audio/el/voice/pau_ferrer.mp3"
+  ],
+  "pere_coll": [
+   "audio/el/voice/pere_coll.mp3"
+  ],
+  "cl_aleix": [
+   "audio/el/voice/cl_aleix.mp3"
+  ],
+  "cl_neus": [
+   "audio/el/voice/cl_neus.mp3"
+  ],
+  "gw_ellen": [
+   "audio/el/voice/gw_ellen.mp3"
+  ],
+  "ba_fiore": [
+   "audio/el/voice/ba_fiore.mp3"
+  ],
+  "dy_wendela": [
+   "audio/el/voice/dy_wendela.mp3"
+  ],
+  "fb_marjolein": [
+   "audio/el/voice/fb_marjolein.mp3"
+  ],
+  "ag_parg": [
+   "audio/el/voice/ag_parg.mp3"
+  ],
+  "pn_ruys": [
+   "audio/el/voice/pn_ruys.mp3"
+  ],
+  "sh_mirte": [
+   "audio/el/voice/sh_mirte.mp3"
+  ],
+  "tp_saskia": [
+   "audio/el/voice/tp_saskia.mp3"
+  ],
+  "un_matthijs": [
+   "audio/el/voice/un_matthijs.mp3"
+  ],
+  "we_lenert": [
+   "audio/el/voice/we_lenert.mp3"
+  ],
+  "cj_nanne": [
+   "audio/el/voice/cj_nanne.mp3"
+  ],
+  "dl_daejon_mew": [
+   "audio/el/voice/dl_daejon_mew.mp3"
+  ],
+  "dl_kezia": [
+   "audio/el/voice/dl_kezia.mp3"
+  ],
+  "dm_wat": [
+   "audio/el/voice/dm_wat.mp3"
+  ],
+  "dm_disa": [
+   "audio/el/voice/dm_disa.mp3"
+  ],
+  "downs_stable": [
+   "audio/el/voice/downs_stable.mp3"
+  ],
+  "cb_montse": [
+   "audio/el/voice/cb_montse.mp3"
+  ],
+  "hk_wilf": [
+   "audio/el/voice/hk_wilf.mp3"
+  ],
+  "fd_becky_ghost": [
+   "audio/el/voice/fd_becky_ghost.mp3"
+  ],
+  "gm_agnes": [
+   "audio/el/voice/gm_agnes.mp3"
+  ],
+  "gm_hep": [
+   "audio/el/voice/gm_hep.mp3"
+  ],
+  "gm_mercy": [
+   "audio/el/voice/gm_mercy.mp3"
+  ],
+  "cg_kitty": [
+   "audio/el/voice/cg_kitty.mp3"
+  ],
+  "cg_noah": [
+   "audio/el/voice/cg_noah.mp3"
+  ],
+  "gor_agnes": [
+   "audio/el/voice/gor_agnes.mp3"
+  ],
+  "gor_tressa": [
+   "audio/el/voice/gor_tressa.mp3"
+  ],
+  "agnes": [
+   "audio/el/voice/agnes.mp3"
+  ],
+  "bess": [
+   "audio/el/voice/bess.mp3"
+  ],
+  "cass": [
+   "audio/el/voice/cass.mp3"
+  ],
+  "dunstan": [
+   "audio/el/voice/dunstan.mp3"
+  ],
+  "elspeth": [
+   "audio/el/voice/elspeth.mp3"
+  ],
+  "ivy": [
+   "audio/el/voice/ivy.mp3"
+  ],
+  "ruth": [
+   "audio/el/voice/ruth.mp3"
+  ],
+  "gw_nell": [
+   "audio/el/voice/gw_nell.mp3"
+  ],
+  "edda_rusk": [
+   "audio/el/voice/edda_rusk.mp3"
+  ],
+  "wat_aske": [
+   "audio/el/voice/wat_aske.mp3"
+  ],
+  "gw_meg": [
+   "audio/el/voice/gw_meg.mp3"
+  ],
+  "hw_jethro": [
+   "audio/el/voice/hw_jethro.mp3"
+  ],
+  "cr_ada": [
+   "audio/el/voice/cr_ada.mp3"
+  ],
+  "vh_thomas": [
+   "audio/el/voice/vh_thomas.mp3"
+  ],
+  "lew_garth": [
+   "audio/el/voice/lew_garth.mp3"
+  ],
+  "hs_hannah": [
+   "audio/el/voice/hs_hannah.mp3"
+  ],
+  "hs_mabey": [
+   "audio/el/voice/hs_mabey.mp3"
+  ],
+  "tamar": [
+   "audio/el/voice/tamar.mp3"
+  ],
+  "bryony": [
+   "audio/el/voice/bryony.mp3"
+  ],
+  "hale_gull": [
+   "audio/el/voice/hale_gull.mp3"
+  ],
+  "ink_enid": [
+   "audio/el/voice/ink_enid.mp3"
+  ],
+  "ink_nance": [
+   "audio/el/voice/ink_nance.mp3"
+  ],
+  "ink_agnes": [
+   "audio/el/voice/ink_agnes.mp3"
+  ],
+  "nell_kitto": [
+   "audio/el/voice/nell_kitto.mp3"
+  ],
+  "jory_tallack": [
+   "audio/el/voice/jory_tallack.mp3"
+  ],
+  "loveday_hocking": [
+   "audio/el/voice/loveday_hocking.mp3"
+  ],
+  "kl_tamsyn": [
+   "audio/el/voice/kl_tamsyn.mp3"
+  ],
+  "k_matthew": [
+   "audio/el/voice/k_matthew.mp3"
+  ],
+  "k_thirza": [
+   "audio/el/voice/k_thirza.mp3"
+  ],
+  "king_shep": [
+   "audio/el/voice/king_shep.mp3"
+  ],
+  "ebba_thorne": [
+   "audio/el/voice/ebba_thorne.mp3"
+  ],
+  "hester_vosper": [
+   "audio/el/voice/hester_vosper.mp3"
+  ],
+  "gl_nan": [
+   "audio/el/voice/gl_nan.mp3"
+  ],
+  "gf_dora": [
+   "audio/el/voice/gf_dora.mp3"
+  ],
+  "hd_aud": [
+   "audio/el/voice/hd_aud.mp3"
+  ],
+  "lw_roser": [
+   "audio/el/voice/lw_roser.mp3"
+  ],
+  "mg_gilby": [
+   "audio/el/voice/mg_gilby.mp3"
+  ],
+  "gw_nan": [
+   "audio/el/voice/gw_nan.mp3"
+  ],
+  "ada_moss": [
+   "audio/el/voice/ada_moss.mp3"
+  ],
+  "cass_moran": [
+   "audio/el/voice/cass_moran.mp3"
+  ],
+  "ennis_wade": [
+   "audio/el/voice/ennis_wade.mp3"
+  ],
+  "ivo_larch": [
+   "audio/el/voice/ivo_larch.mp3"
+  ],
+  "tam_rush": [
+   "audio/el/voice/tam_rush.mp3"
+  ],
+  "mags_briar": [
+   "audio/el/voice/mags_briar.mp3"
+  ],
+  "pol_vidal": [
+   "audio/el/voice/pol_vidal.mp3"
+  ],
+  "sal_mudge": [
+   "audio/el/voice/sal_mudge.mp3"
+  ],
+  "mus_holroyd": [
+   "audio/el/voice/mus_holroyd.mp3"
+  ],
+  "hal_treloar": [
+   "audio/el/voice/hal_treloar.mp3"
+  ],
+  "ng_mercy": [
+   "audio/el/voice/ng_mercy.mp3"
+  ],
+  "tilney": [
+   "audio/el/voice/tilney.mp3"
+  ],
+  "nankervis": [
+   "audio/el/voice/nankervis.mp3"
+  ],
+  "skene": [
+   "audio/el/voice/skene.mp3"
+  ],
+  "haddow": [
+   "audio/el/voice/haddow.mp3"
+  ],
+  "corran": [
+   "audio/el/voice/corran.mp3"
+  ],
+  "ow_ruby": [
+   "audio/el/voice/ow_ruby.mp3"
+  ],
+  "sennen_gull": [
+   "audio/el/voice/sennen_gull.mp3"
+  ],
+  "bell_second": [
+   "audio/el/voice/bell_second.mp3"
+  ],
+  "jory": [
+   "audio/el/voice/jory.mp3"
+  ],
+  "rd_amos": [
+   "audio/el/voice/rd_amos.mp3"
+  ],
+  "rd_saul": [
+   "audio/el/voice/rd_saul.mp3"
+  ],
+  "rd_eli": [
+   "audio/el/voice/rd_eli.mp3"
+  ],
+  "rd_nan": [
+   "audio/el/voice/rd_nan.mp3"
+  ],
+  "rd_dinah": [
+   "audio/el/voice/rd_dinah.mp3"
+  ],
+  "rd_lizzie": [
+   "audio/el/voice/rd_lizzie.mp3"
+  ],
+  "rw_joan": [
+   "audio/el/voice/rw_joan.mp3"
+  ],
+  "rw_hessie": [
+   "audio/el/voice/rw_hessie.mp3"
+  ],
+  "cb_quim": [
+   "audio/el/voice/cb_quim.mp3"
+  ],
+  "annie_coe": [
+   "audio/el/voice/annie_coe.mp3"
+  ],
+  "dinah_lowry": [
+   "audio/el/voice/dinah_lowry.mp3"
+  ],
+  "gil_fenner": [
+   "audio/el/voice/gil_fenner.mp3"
+  ],
+  "jago_sweeney": [
+   "audio/el/voice/jago_sweeney.mp3"
+  ],
+  "mara_coyle": [
+   "audio/el/voice/mara_coyle.mp3"
+  ],
+  "ned_vey": [
+   "audio/el/voice/ned_vey.mp3"
+  ],
+  "sp_bess": [
+   "audio/el/voice/sp_bess.mp3"
+  ],
+  "sp_cobb": [
+   "audio/el/voice/sp_cobb.mp3"
+  ],
+  "sc_ellis": [
+   "audio/el/voice/sc_ellis.mp3"
+  ],
+  "annis": [
+   "audio/el/voice/annis.mp3"
+  ],
+  "elsie_fenwick": [
+   "audio/el/voice/elsie_fenwick.mp3"
+  ],
+  "robin_grice": [
+   "audio/el/voice/robin_grice.mp3"
+  ],
+  "vh_ursula": [
+   "audio/el/voice/vh_ursula.mp3"
+  ],
+  "vh_sampson": [
+   "audio/el/voice/vh_sampson.mp3"
+  ],
+  "ver_king": [
+   "audio/el/voice/ver_king.mp3"
+  ],
+  "ver_capt_penhallow": [
+   "audio/el/voice/ver_capt_penhallow.mp3"
+  ],
+  "vh_grace": [
+   "audio/el/voice/vh_grace.mp3"
+  ],
+  "vh_hugh": [
+   "audio/el/voice/vh_hugh.mp3"
+  ],
+  "vh_kerra": [
+   "audio/el/voice/vh_kerra.mp3"
+  ],
+  "ver_fish_tegen": [
+   "audio/el/voice/ver_fish_tegen.mp3"
+  ],
+  "sf_elin": [
+   "audio/el/voice/sf_elin.mp3"
+  ],
+  "sf_emlyn": [
+   "audio/el/voice/sf_emlyn.mp3"
+  ],
+  "sf_edwin": [
+   "audio/el/voice/sf_edwin.mp3"
+  ],
+  "sf_hepzie": [
+   "audio/el/voice/sf_hepzie.mp3"
+  ],
+  "sf_robin": [
+   "audio/el/voice/sf_robin.mp3"
+  ],
+  "gethin": [
+   "audio/el/voice/gethin.mp3"
+  ],
+  "cai": [
+   "audio/el/voice/cai.mp3"
+  ],
+  "gf_lark": [
+   "audio/el/voice/gf_lark.mp3"
+  ],
+  "gf_ivo": [
+   "audio/el/voice/gf_ivo.mp3"
+  ],
+  "lf_marta": [
+   "audio/el/voice/lf_marta.mp3"
+  ],
+  "josep_font": [
+   "audio/el/voice/josep_font.mp3"
+  ],
+  "rosa_vidal": [
+   "audio/el/voice/rosa_vidal.mp3"
+  ],
+  "morwen": [
+   "audio/el/voice/morwen.mp3"
+  ],
+  "kerensa": [
+   "audio/el/voice/kerensa.mp3"
+  ],
+  "josstre": [
+   "audio/el/voice/josstre.mp3"
+  ],
+  "marypol": [
+   "audio/el/voice/marypol.mp3"
+  ],
+  "rafe": [
+   "audio/el/voice/rafe.mp3"
+  ],
+  "tilly": [
+   "audio/el/voice/tilly.mp3"
+  ],
+  "joan_sabater": [
+   "audio/el/voice/joan_sabater.mp3"
+  ],
+  "kester_bligh": [
+   "audio/el/voice/kester_bligh.mp3"
+  ],
+  "ush_hext": [
+   "audio/el/voice/ush_hext.mp3"
+  ],
+  "tabitha": [
+   "audio/el/voice/tabitha.mp3"
+  ],
+  "osric": [
+   "audio/el/voice/osric.mp3"
+  ],
+  "strake": [
+   "audio/el/voice/strake.mp3"
+  ],
+  "perrin": [
+   "audio/el/voice/perrin.mp3"
+  ],
+  "tamsin": [
+   "audio/el/voice/tamsin.mp3"
+  ],
+  "hob": [
+   "audio/el/voice/hob.mp3"
+  ],
+  "maud": [
+   "audio/el/voice/maud.mp3"
+  ],
+  "kit": [
+   "audio/el/voice/kit.mp3"
+  ],
+  "sefton": [
+   "audio/el/voice/sefton.mp3"
+  ],
+  "ide": [
+   "audio/el/voice/ide.mp3"
+  ],
+  "hesk": [
+   "audio/el/voice/hesk.mp3"
+  ],
+  "corrie": [
+   "audio/el/voice/corrie.mp3"
+  ],
+  "hester": [
+   "audio/el/voice/hester.mp3"
+  ],
+  "vs_aud": [
+   "audio/el/voice/vs_aud.mp3"
+  ],
+  "vs_lasse": [
+   "audio/el/voice/vs_lasse.mp3"
+  ],
+  "vs_sigrun": [
+   "audio/el/voice/vs_sigrun.mp3"
+  ],
+  "hd_ebba": [
+   "audio/el/voice/hd_ebba.mp3"
+  ],
+  "bram": [
+   "audio/el/voice/bram.mp3"
+  ],
+  "pell": [
+   "audio/el/voice/pell.mp3"
+  ],
+  "joss": [
+   "audio/el/voice/joss.mp3"
+  ],
+  "gil": [
+   "audio/el/voice/gil.mp3"
+  ],
+  "wray": [
+   "audio/el/voice/wray.mp3"
+  ],
+  "tregear": [
+   "audio/el/voice/tregear.mp3"
+  ],
+  "pound": [
+   "audio/el/voice/pound.mp3"
+  ],
+  "bett": [
+   "audio/el/voice/bett.mp3"
+  ],
+  "dbl_veale": [
+   "audio/el/voice/dbl_veale.mp3"
+  ],
+  "dl_penberthy": [
+   "audio/el/voice/dl_penberthy.mp3"
+  ],
+  "bet": [
+   "audio/el/voice/bet.mp3"
+  ],
+  "fg_jory": [
+   "audio/el/voice/fg_jory.mp3"
+  ],
+  "wick": [
+   "audio/el/voice/wick.mp3"
+  ],
+  "tamFeld": [
+   "audio/el/voice/tamFeld.mp3"
+  ],
+  "doll": [
+   "audio/el/voice/doll.mp3"
+  ],
+  "tamhaig": [
+   "audio/el/voice/tamhaig.mp3"
+  ],
+  "adacleave": [
+   "audio/el/voice/adacleave.mp3"
+  ],
+  "stable_harrowgate": [
+   "audio/el/voice/stable_harrowgate.mp3"
+  ],
+  "rd_cora": [
+   "audio/el/voice/rd_cora.mp3"
+  ],
+  "odo": [
+   "audio/el/voice/odo.mp3"
+  ],
+  "bryn": [
+   "audio/el/voice/bryn.mp3"
+  ],
+  "nia": [
+   "audio/el/voice/nia.mp3"
+  ],
+  "sf_ord": [
+   "audio/el/voice/sf_ord.mp3"
+  ],
+  "gisborne": [
+   "audio/el/voice/gisborne.mp3"
+  ],
+  "ferris": [
+   "audio/el/voice/ferris.mp3"
+  ],
+  "dory": [
+   "audio/el/voice/dory.mp3"
+  ],
+  "rosieHome": [
+   "audio/el/voice/rosieHome.mp3"
+  ],
+  "davyHome": [
+   "audio/el/voice/davyHome.mp3"
+  ],
+  "jem": [
+   "audio/el/voice/jem.mp3"
+  ],
+  "hetty": [
+   "audio/el/voice/hetty.mp3"
+  ],
+  "mercy_ansbury": [
+   "audio/el/voice/mercy_ansbury.mp3"
+  ],
+  "stable_ansbury": [
+   "audio/el/voice/stable_ansbury.mp3"
+  ],
+  "stable_gullmouth": [
+   "audio/el/voice/stable_gullmouth.mp3"
+  ],
+  "roley": [
+   "audio/el/voice/roley.mp3"
+  ],
+  "dorcas": [
+   "audio/el/voice/dorcas.mp3"
+  ],
+  "hal": [
+   "audio/el/voice/hal.mp3"
+  ],
+  "amos": [
+   "audio/el/voice/amos.mp3"
+  ],
+  "kellet": [
+   "audio/el/voice/kellet.mp3"
+  ],
+  "nan": [
+   "audio/el/voice/nan.mp3"
+  ],
+  "clement": [
+   "audio/el/voice/clement.mp3"
+  ]
  }
 }

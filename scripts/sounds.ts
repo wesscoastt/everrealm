@@ -120,12 +120,14 @@ async function main() {
   const designs = jobs.filter((j) => j.kind === 'voice' && !voices[j.id]).length;
   console.log(`${jobs.length} to make: ${jobs.filter((j) => j.kind === 'sfx').length} effects, ${jobs.filter((j) => j.kind === 'amb').length} loops, ${jobs.filter((j) => j.kind === 'voice').length} lines; ${Math.round(secs)} s of sound, ${chars} characters of speech, ${designs} voices to design.`);
   if (DRY) { for (const j of jobs) console.log(`  ${j.rel}  ${j.what.slice(0, 90)}`); return; }
-  let failed = 0;
+  let failed = 0, creditsLeft = Infinity;
   for (const j of jobs.slice(0, MAX)) {
     // (--reserve N: stop while N of the month's credits are still left, for whatever else needs them)
-    if (RESERVE && jobs.indexOf(j) % 8 === 0) {
+    // (every eighth job while there are plenty, every job once they run low)
+    if (RESERVE && (jobs.indexOf(j) % 8 === 0 || creditsLeft < RESERVE + 3000)) {
       const sub = await retry(async () => (await api()).user.subscription.get());
       const left = (sub.characterLimit ?? 0) - (sub.characterCount ?? 0);
+      creditsLeft = left;
       if (left < RESERVE) { console.log(`stopping: ${left} credits left, keeping ${RESERVE} in reserve`); break; }
     }
     try {
