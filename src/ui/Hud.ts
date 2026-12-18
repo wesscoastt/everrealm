@@ -3112,8 +3112,6 @@ export class Hud {
         if (why) page.querySelector('.calling-msg')!.textContent = why;
         else this.renderJournal();
       }));
-    } else if (this.selQuest === 'library') {
-      const shelves = this.ctx.library();
     } else if (this.selQuest === 'sofar') {
       const sf = this.ctx.storySoFar();
       page.innerHTML = '<h4>The story so far</h4>' + (sf.short ? `<div class="sofar-short">${esc(sf.short)}</div>` : '');
@@ -3132,6 +3130,8 @@ export class Hud {
           page.append(row);
         }
       }
+    } else if (this.selQuest === 'library') {
+      const shelves = this.ctx.library();
       const all = shelves.flatMap((x) => x.books), have = all.filter((b) => b.read).length;
       page.innerHTML = `<h4>Library</h4><div class="feat-sum">${have} of ${all.length} books found. People left them where they wrote them: look for a book lying open on a stand by the place it's about. Click one you've found to read it again.</div>`;
       for (const sh of shelves) {
