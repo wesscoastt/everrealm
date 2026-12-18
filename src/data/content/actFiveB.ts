@@ -35,6 +35,13 @@ const LAY = OPEN.map(([x, z, r], i) => ({ id: `fellLay${i}`, x: x + 0.5, z: z + 
 const OUT = { x: NG_GATE.x - 1.5, z: NG_GATE.z - 4.5 };
 const IN = { x: NG_GATE.x - 1.5, z: NG_GATE.z + 3.5 };
 const FIRE = { x: NG_GATE.x + 8.5, z: NG_GATE.z + 16.5 };
+// Chapter XLII: the slowest of Ebba's people, still on the road outside the postern while you hold it
+const SLOW = [
+  { id: 'b5Maddy', x: OUT.x + 2.5, z: OUT.z - 3, label: 'Carry Maddy Platt through', task: 'Carry Maddy Platt through the postern' },
+  { id: 'b5Sim', x: OUT.x - 3.5, z: OUT.z - 5, label: 'Get Old Sim through', task: 'Get Old Sim through the postern' },
+  { id: 'b5Packs', x: OUT.x + 0.5, z: OUT.z - 8, label: 'Unload the mule', task: 'Unload the mule\'s packs and hand them through' },
+];
+const slowIn = (g: GameApi) => SLOW.filter((t) => g.flag(t.id)).length;
 // Chapter XLI: what has to be done in the diggers' camp before nineteen people can run (beside the camp's firepit,
 // its first tent and its cart: world/sites.ts, the diggers' camp)
 const BREAK = [
@@ -217,18 +224,21 @@ const QUESTS: Record<string, QuestDef> = {
   [POST]: {
     id: POST, name: 'The Postern', story: { chapter: 42, title: 'The Postern', act: ACT }, next: [GRIEF, 'morning'],
     notes: (g, s) => {
-      if (s === 'hold') return 'Ebba\'s people are coming through Northgate\'s postern one at a time, and the Kneeling are coming down the road behind them.';
+      if (s === 'hold') return 'Ebba\'s people are coming through Northgate\'s postern one at a time, and the Kneeling are coming down the road behind them. The slowest are still on the road: Maddy Platt with her ankle, Old Sim, and the mule, which won\'t fit.';
       if (s === 'last') return 'Every digger through but one. Ursel is at the postern.';
       if (s === 'bar') return 'Ursel has gone back up the road for Ebba\'s boy. When she pushes him through the postern, bar it. Whatever you hear.';
       return 'Ursel Hale went out of her own gate for a boy who wasn\'t hers, and I barred it behind her. Her sergeant, Gyda Thwaite, has the keys.';
     },
     objectives: (g, s) => {
-      if (s === 'hold') { const k = Math.min(8, killed(g, 'postern')); return [{ text: `Hold the road at the postern (${k}/8)`, marker: 'ursel_post' }]; }
+      if (s === 'hold') {
+        const k = Math.min(8, killed(g, 'postern'));
+        return [{ text: `Hold the road at the postern (${k}/8)`, done: k >= 8, marker: 'ursel_post' }, ...SLOW.map((t) => ({ text: t.task, done: !!g.flag(t.id), marker: t.id }))];
+      }
       if (s === 'last') return [{ text: 'Talk to Ursel at the postern', marker: 'ursel_post' }];
       if (s === 'bar') return [{ text: 'Bar the postern', marker: 'b5Bar' }];
       return [];
     },
-    advance: (g, s) => (s === 'hold' && killed(g, 'postern') >= 8 ? 'last' : null),
+    advance: (g, s) => (s === 'hold' && killed(g, 'postern') >= 8 && slowIn(g) >= 3 ? 'last' : null),
     marks: (_g, s): Marks => (s === 'last' ? { ursel_post: '?' } : {}),
     walk: { from: { quests: { [KNEEL]: 'done', [POST]: 'hold' }, flags: { 'comp:wenna:joined': 1 } } },
   },
@@ -319,6 +329,21 @@ export const ACT_FIVE_B: RegionContent = {
       body: 'Slab by slab, over the crown, like a blanket: Wat hands them up off the cart and you set them, edge to edge. Before the last one is down, the ones round the barrow have stopped. They kneel in the heather, and then they lie down.',
       effect: (g: GameApi) => g.setFlag(l.id, 1),
     }])),
+    b5Maddy: {
+      title: 'Maddy Platt',
+      body: 'Maddy Platt can\'t put her foot down, and the cart won\'t go through a door made for one. You take her on your back. She holds on round your neck and tells you where they are behind you, which is closer every time she says it. Ursel takes her at the door.',
+      effect: (g) => g.setFlag('b5Maddy', 1),
+    },
+    b5Sim: {
+      title: 'Old Sim',
+      body: 'Old Sim has stopped in the road to fight, with his pick, because he is deaf and does not know how many there are. You take his arm and turn him round so he can see. He looks, and goes through the postern without another word.',
+      effect: (g) => g.setFlag('b5Sim', 1),
+    },
+    b5Packs: {
+      title: 'The mule',
+      body: 'The mule will not fit through the postern, and knows it. You cut the packs off its back and hand them through: the camp\'s food, Ebba\'s tally book, a child\'s boots. Then you slap its rump and it goes off along the wall at a gallop, to find the main gate on its own.',
+      effect: (g) => g.setFlag('b5Packs', 1),
+    },
     b5Bar: {
       title: 'The postern',
       body: 'Ursel shoves the boy through the door into your arms, and her hand comes off his collar, and the door is open on the road and the Kneeling and her back.\n\n"Bar it!"\n\nYou put the bar across. It goes home with a sound you will hear for a long time.\n\nOn the far side of the door, for a little while, there is the Gatekeeper of Northgate keeping her gate. Then there is nothing.',
@@ -333,6 +358,7 @@ export const ACT_FIVE_B: RegionContent = {
   things: [
     ...BREAK.map((b) => ({ land: 'morrow' as const, id: b.id, x: b.x, z: b.z, y: KB_FLOOR, label: b.label, radius: 2.4, read: b.id, when: (g: GameApi) => at(g, KNEEL) === 'camp' && !g.flag(b.id) })),
     ...LAY.map((l, i) => ({ land: 'morrow' as const, id: l.id, x: l.x, z: l.z, label: 'Lay the black back over the barrow', radius: 2.6, read: l.id, when: (g: GameApi) => at(g, FELLS) === 'lay' && !g.flag(l.id) && i < toLay(g) })),
+    ...SLOW.map((t) => ({ land: 'morrow' as const, id: t.id, x: t.x, z: t.z, label: t.label, radius: 2.2, read: t.id, when: (g: GameApi) => at(g, POST) === 'hold' && !g.flag(t.id) })),
     // (the gate's yard is paved up eight blocks over the hillside it stands on)
     { land: 'morrow', id: 'b5Bar', x: IN.x, z: NG_GATE.z + 8, y: Math.floor(heightAt(IN.x, NG_GATE.z + 8)) + 8, label: 'Bar the postern', radius: 3.6, read: 'b5Bar', when: (g) => at(g, POST) === 'bar' },
     { land: 'morrow', id: 'camp5Fire', x: FIRE.x, z: FIRE.z, label: 'Sleep under the wall', radius: 2.6, read: 'camp5Sleep', when: (g) => inCamp(g) && !!g.flag('camp5E') && (!joined(g, 'wenna') || !!g.flag('camp5W')) },

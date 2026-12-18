@@ -35,6 +35,12 @@ const GAUGE = { x: OLD.x + 2.5, z: OLD.z + 2.5 };
 const CARRY = ['c6Loom', 'c6Cradle', 'c6Chair'];
 const PILES = { c6Loom: { x: OLD.x + 4.5, z: OLD.z + 9.5 }, c6Cradle: { x: OLD.x + 1.5, z: OLD.z + 11 }, c6Chair: { x: OLD.x - 1.5, z: OLD.z + 9.5 } };
 
+// XLVI: the two books on the counting floor, by Pascall's desk. XLVII: the registry desk in the Assembly Hall, beside
+// Benet's place. XLVIII: the Corvo's demand, pinned on the plaza's board by the Assembly's notice.
+const BOND = { x: OLD.x - 5.5, z: OLD.z + 5.5 }, DAYBOOK = { x: OLD.x - 1.5, z: OLD.z + 5.5 };
+const REGISTRY = { x: P.x - 2.5, z: P.z - 18.5 }, DUN = { x: P.x - 11.5, z: P.z + 21.4 };
+const books = (g: GameApi) => (g.flag('c6Bond') ? 1 : 0) + (g.flag('c6Daybook') ? 1 : 0);
+
 const lent = (g: GameApi) => g.flag('lendBlack') as 'tower' | 'bought' | 'none' | undefined;
 
 // ================================================================ XLV. DOWN A STOREY
@@ -64,6 +70,7 @@ const pascall: DialogueTree = {
   start: (g) => {
     const s = at(g, COUNT);
     if (s === 'pascall') return 'a1';
+    if (s === 'books') return books(g) >= 2 ? 'a3' : 'aBooks';
     if (s === 'benet') return 'aWait';
     if (g.flag('pascallEnd') === 'keep') return 'aKept';
     return 'a0';
@@ -71,10 +78,12 @@ const pascall: DialogueTree = {
   nodes: {
     a0: { text: 'If it\'s about a bond, the window. If it\'s about the tower, the Warden. If it\'s about me, I\'ve no time.' },
     a1: { text: 'Arthur Pascall, clerk of the Assembly\'s bonds. The Warden sent you. The Warden thinks books can be carried down eleven storeys by Thursday. They can\'t.', next: 'a2' },
-    a2: { speaker: 'narrator', text: 'He shows you anyway, because nobody has asked him to explain his work in years. Rows of ledgers, each a debt somebody owes somebody, bought and sold on this floor by the week.', next: 'a3' },
+    a2: { speaker: 'narrator', text: 'He shows you anyway, because nobody has asked him to explain his work in years. Rows of ledgers, each a debt somebody owes somebody, bought and sold on this floor by the week.', next: 'a2b' },
+    a2b: { text: 'You want to know why the Warden sent you. Read the red bond by the wall, and the Works day-book on my desk. Then ask me.', effect: (g: GameApi) => g.setStage(COUNT, 'books') },
+    aBooks: { text: (g: GameApi) => (books(g) ? 'Both of them. The bond tells you who owes. The day-book tells you what it was paid in.' : 'The red bond by the wall. The day-book on my desk. I\'m not reading them to you.') },
     a3: { text: (g: GameApi) => (g.flag('charterEnd') === 'paid'
-      ? 'This one is the Charter\'s. Your Charter paid Harrowgate off: twelve thousand and a tenth, by levy, over a year. Hilda doesn\'t wait a year for anything. Last spring Harrowgate sold its claim on that levy here, to the Assembly, at five in ten, on papers from your own Speaker. Thirteen thousand two hundred marks, coming in a cart at a time.'
-      : 'This one is the Charter\'s. Forty thousand marks, paving the Turnpike, twelve years ago. The guilds sold it. Harrowgate bought it at three in ten. And last spring Harrowgate sold it here, to the Assembly, at five in ten, on papers from your own Speaker.'), next: 'a4' },
+      ? 'The red one is the Charter\'s. Your Charter paid Harrowgate off: twelve thousand and a tenth, by levy, over a year. Hilda doesn\'t wait a year for anything. Last spring Harrowgate sold its claim on that levy here, to the Assembly, at five in ten, on papers from your own Speaker. Thirteen thousand two hundred marks, coming in a cart at a time.'
+      : 'The red one is the Charter\'s. Forty thousand marks, paving the Turnpike, twelve years ago. The guilds sold it. Harrowgate bought it at three in ten. And last spring Harrowgate sold it here, to the Assembly, at five in ten, on papers from your own Speaker.'), next: 'a4' },
     a4: { text: 'The Assembly holds the Charter\'s debt. I hold the Assembly\'s ledger. The black from the fell was the interest, if you like. I signed for it. A.P. It\'s my initials. I didn\'t think about it.', next: 'a5' },
     a5: {
       text: 'You want me to say I\'m sorry about the dead getting up. I am. I also kept forty families in the Morning Tower. Somebody had to sign for something.',
@@ -97,7 +106,8 @@ const benetNodes = {
       : 'You\'ve left Pascall at his books. Good. I need those books more than I need anyone\'s apology, his or mine.'),
     next: 'c6b2',
   },
-  c6b2: { text: 'Your Charter sits here next week. First time it\'s ever sat outside Ansbury. Your Speaker came on the packet this morning. Ask her about the papers. I did. She looked at me as if I\'d asked her the weather.', effect: (g: GameApi) => g.setStage(COUNT, 'done') },
+  c6b2: { text: 'Your Charter sits here next week. First time it\'s ever sat outside Ansbury. Your Speaker came on the packet this morning. I asked her about the papers. She looked at me as if I\'d asked her the weather.', next: 'c6b3' },
+  c6b3: { text: 'They\'re in the registry, on the desk beside me. Read them before you ask her. Papers say more than Speakers do.', effect: (g: GameApi) => g.setStage(COUNT, 'done') },
 };
 
 // ================================================================ XLVII. RHOSYN'S HAND
@@ -131,7 +141,10 @@ const rhosyn: DialogueTree = {
 // ================================================================ XLVIII. PRYCE TELLS THE TRUTH
 
 const pryce: DialogueTree = {
-  start: (g) => (at(g, TRUTH) === 'pryce' ? 'p1' : 'pAfter'),
+  start: (g) => {
+    const s = at(g, TRUTH);
+    return s === 'pryce' ? 'p1' : s === 'board' ? (g.flag('c6Dun') ? 'pBack' : 'pBoard') : 'pAfter';
+  },
   nodes: {
     p1: {
       text: (g) => {
@@ -144,7 +157,10 @@ const pryce: DialogueTree = {
     },
     p2: { text: 'You\'ll have had the Speaker\'s side. It\'s true, as far as it goes. It doesn\'t go far enough. Shall I tell you the part nobody in this square will?', next: 'p3' },
     p3: { text: 'The Assembly holds the Charter\'s debt. And the Assembly owes, too. Every tower in this city went up on money lent from the south. The banks of Ambry, across the water: the Corvo, mostly.', next: 'p4' },
-    p4: { text: 'Three months ago every bank in Ambry called in everything it was owed in the same week. Nobody in Callis knows why. That is why Benet is shaving his towers and buying black from the dead. He isn\'t greedy. He\'s being dunned.', next: 'p5' },
+    p4: { text: 'Three months ago every bank in Ambry called in everything it was owed, in the same week. Nobody in Callis knows why.', next: 'p4b' },
+    p4b: { text: 'Don\'t take my word for it. Callis law says every demand on the Assembly is posted. The Corvo\'s is on the board by the notice. Read it.', effect: (g) => g.setStage(TRUTH, 'board') },
+    pBoard: { text: 'The board by the Assembly\'s notice. The one with the Corvo\'s seal on it, a crow on a ring.' },
+    pBack: { text: 'That is why Benet is shaving his towers and buying black from the dead. He isn\'t greedy. He\'s being dunned.', next: 'p5' },
     p5: { text: 'Everyone in this story owes someone further south. I bought debts cheap my whole life, and I can tell you: the cheapest thing in the world right now is a promise made in Ambry.', effect: (g) => { g.setFlag('pryceSouth', 1); g.setStage(TRUTH, 'done'); } },
     pAfter: { text: 'Ambry. I\'ve never been. I\'ve a feeling one of us is going to.' },
   },
@@ -187,28 +203,36 @@ const QUESTS: Record<string, QuestDef> = {
     walk: { from: { quests: { storyCamp5: 'done', [DOWN]: 'letter' }, flags: { lendBlack: 'tower' } } },
   },
   [COUNT]: {
-    id: COUNT, name: 'The Counting Floor', story: { chapter: 46, title: 'The Counting Floor', act: ACT }, next: [HAND, 'speaker'],
+    id: COUNT, name: 'The Counting Floor', story: { chapter: 46, title: 'The Counting Floor', act: ACT }, next: [HAND, 'papers'],
     notes: (g, s) => {
       if (s === 'pascall') return 'Arthur Pascall, clerk of the Assembly\'s bonds, keeps the counting floor on the Old Tower\'s eleventh storey.';
+      if (s === 'books') return 'Pascall wants me to read two books on his floor before he\'ll explain: the Charter\'s red bond, and the Works Committee\'s day-book.';
       if (s === 'benet') return g.flag('pascallEnd') === 'arrest' ? 'The Assembly holds the Charter\'s debt, bought from Harrowgate at five in ten on the Speaker\'s papers. I\'m taking Pascall\'s ledger to Benet Sala.' : 'The Assembly holds the Charter\'s debt, bought from Harrowgate at five in ten on the Speaker\'s papers. Pascall stays at his books. Benet Sala should hear it.';
       return 'The Charter sits in Callis next week, for the first time. The Speaker came on the morning packet.';
     },
-    objectives: (_g, s) => (s === 'pascall' ? [{ text: 'Find Arthur Pascall at the Old Tower', marker: 'pascall' }] : s === 'benet' ? [{ text: 'Talk to Benet Sala in the Assembly Hall', marker: 'benet_sala' }] : []),
-    marks: (_g, s): Marks => (s === 'pascall' ? { pascall: '?' } : s === 'benet' ? { benet_sala: '?' } : {}),
+    objectives: (g, s) => (s === 'pascall' ? [{ text: 'Find Arthur Pascall at the Old Tower', marker: 'pascall' }] : s === 'books' ? [
+      { text: 'Read the Charter\'s bond', done: !!g.flag('c6Bond'), marker: 'c6Bond' },
+      { text: 'Read the Works Committee\'s day-book', done: !!g.flag('c6Daybook'), marker: 'c6Daybook' },
+      ...(books(g) >= 2 ? [{ text: 'Talk to Arthur Pascall', marker: 'pascall' }] : []),
+    ] : s === 'benet' ? [{ text: 'Talk to Benet Sala in the Assembly Hall', marker: 'benet_sala' }] : []),
+    marks: (g, s): Marks => (s === 'pascall' || (s === 'books' && books(g) >= 2) ? { pascall: '?' } : s === 'benet' ? { benet_sala: '?' } : {}),
     walk: { from: { quests: { [DOWN]: 'done', [COUNT]: 'pascall' } } },
   },
   [HAND]: {
     id: HAND, name: 'Rhosyn\'s Hand', story: { chapter: 47, title: 'Rhosyn\'s Hand', act: ACT }, next: [TRUTH, 'pryce'],
-    notes: (g, s) => (s === 'speaker' ? 'Speaker Rhosyn Tarrant is in Callis for the Charter\'s first sitting abroad. She signed the Third Daughter\'s papers.' : g.flag('rhosynSecret') === 'kept' ? 'Rhosyn sold the Charter\'s debt to Callis to move it to a kinder creditor. I\'ve given her six days, until the sitting.' : 'Rhosyn sold the Charter\'s debt to Callis to move it to a kinder creditor. The Charter will hear it from me at the sitting.'),
-    objectives: (_g, s) => (s === 'speaker' ? [{ text: 'Find Speaker Rhosyn Tarrant in the Assembly plaza', marker: 'rhosyn_callis' }] : []),
+    notes: (g, s) => (s === 'papers' ? 'The papers that let Harrowgate sell the Charter\'s debt to Callis are in the Assembly\'s registry, beside Benet Sala.' : s === 'speaker' ? 'Speaker Rhosyn Tarrant is in Callis for the Charter\'s first sitting abroad. She signed the Third Daughter\'s papers.' : g.flag('rhosynSecret') === 'kept' ? 'Rhosyn sold the Charter\'s debt to Callis to move it to a kinder creditor. I\'ve given her six days, until the sitting.' : 'Rhosyn sold the Charter\'s debt to Callis to move it to a kinder creditor. The Charter will hear it from me at the sitting.'),
+    objectives: (_g, s) => (s === 'papers' ? [{ text: 'Read the Third Daughter\'s papers in the Assembly\'s registry', marker: 'c6Papers' }] : s === 'speaker' ? [{ text: 'Find Speaker Rhosyn Tarrant in the Assembly plaza', marker: 'rhosyn_callis' }] : []),
     marks: (_g, s): Marks => (s === 'speaker' ? { rhosyn_callis: '?' } : {}),
-    walk: { from: { quests: { [COUNT]: 'done', [HAND]: 'speaker' }, flags: { 'comp:wenna:joined': 1 } } },
+    walk: { from: { quests: { [COUNT]: 'done', [HAND]: 'papers' }, flags: { 'comp:wenna:joined': 1 } } },
   },
   [TRUTH]: {
     id: TRUTH, name: 'Pryce Tells the Truth', story: { chapter: 48, title: 'Pryce Tells the Truth', act: ACT }, next: [FALL, 'storm'],
-    notes: (_g, s) => (s === 'pryce' ? 'Aubrey Pryce has come to Callis as the Charter\'s witness. He says he has the part nobody else will tell.' : 'The Assembly owes the banks of Ambry, in the south. Three months ago every bank in Ambry called in everything it was owed, in the same week.'),
-    objectives: (_g, s) => (s === 'pryce' ? [{ text: 'Talk to Aubrey Pryce by the fountain', marker: 'pryce_callis' }] : []),
-    marks: (_g, s): Marks => (s === 'pryce' ? { pryce_callis: '?' } : {}),
+    notes: (g, s) => (s === 'pryce' ? 'Aubrey Pryce has come to Callis as the Charter\'s witness. He says he has the part nobody else will tell.' : s === 'board' ? (g.flag('c6Dun') ? 'The Corvo bank of Ambry has called in the whole of what Callis owes it. Pryce is by the fountain.' : 'Pryce says the banks of Ambry have called in their loans to Callis. The Corvo\'s demand is posted on the plaza\'s board.') : 'The Assembly owes the banks of Ambry, in the south. Three months ago every bank in Ambry called in everything it was owed, in the same week.'),
+    objectives: (g, s) => (s === 'pryce' ? [{ text: 'Talk to Aubrey Pryce by the fountain', marker: 'pryce_callis' }] : s === 'board' ? [
+      { text: 'Read the Corvo\'s demand on the plaza board', done: !!g.flag('c6Dun'), marker: 'c6Dun' },
+      ...(g.flag('c6Dun') ? [{ text: 'Talk to Aubrey Pryce', marker: 'pryce_callis' }] : []),
+    ] : []),
+    marks: (g, s): Marks => (s === 'pryce' || (s === 'board' && g.flag('c6Dun')) ? { pryce_callis: '?' } : {}),
     walk: { from: { quests: { [HAND]: 'done', [TRUTH]: 'pryce' }, flags: { tdEnd: 'back' } } },
   },
   [LIFT]: {
@@ -233,6 +257,28 @@ export const ACT_SIX: RegionContent = {
   dialogue: { pascall, rhosyn_callis: rhosyn, pryce_callis: pryce },
   quests: QUESTS,
   readables: {
+    c6Bond: {
+      title: 'The Charter\'s bond, in red',
+      body: (g: GameApi) => (g.flag('charterEnd') === 'paid'
+        ? 'THE CHARTER OF THE COUNTIES: its levy to Harrowgate & Daughters, twelve thousand marks and a tenth, by the year.\n\nSold by Harrowgate & Daughters to the Assembly of Callis, at five in ten. Witnessed for the Charter: R. Tarrant, Speaker.\n\nCome in to date: the first two carts.'
+        : 'THE CHARTER OF THE COUNTIES: forty thousand marks, for the paving of the Turnpike. Sold by the guilds to Harrowgate & Daughters, at three in ten.\n\nSold by Harrowgate & Daughters to the Assembly of Callis, at five in ten. Witnessed for the Charter: R. Tarrant, Speaker.'),
+      effect: (g) => g.setFlag('c6Bond', 1),
+    },
+    c6Daybook: {
+      title: 'The Works Committee\'s day-book',
+      body: 'Black, from Hollow Fell, by the Kittiwake. Forty weight. A.P.\nBlack, the same. Sixty weight. A.P.\nBlack, the same. Ninety weight. A.P.\n\nThe page goes on like that to the bottom, nine hundred weight in all, every line initialled.\n\nIn the margin, in the same hand: "Set against the Charter bond. Harrowgate takes it in black, not coin."',
+      effect: (g) => g.setFlag('c6Daybook', 1),
+    },
+    c6Papers: {
+      title: 'The Third Daughter\'s papers',
+      body: 'A ship\'s pass for the Third Daughter, out of Gullmouth for Callis, "carrying the Charter\'s business".\n\nPinned to it, a letter: the Speaker of the Charter has no objection to the sale of the Charter\'s debt to the Assembly of Callis, "whose terms the Charter has always found fair".\n\nSigned R. Tarrant, in a careful hand, and under the signature, smaller, a second line that has been struck through until the pen went into the paper.',
+      effect: (g) => { if (at(g, HAND) === 'papers') g.setStage(HAND, 'speaker'); },
+    },
+    c6Dun: {
+      title: 'Posted: a demand on the Assembly',
+      body: 'Under a seal of a crow on a ring:\n\nTHE CORVO, BANKERS, OF AMBRY, to the Assembly of Callis. Every sum lent on the towers of Callis, with what is owed on it, falls due at the turn of the season, in coin or in kind.\n\nThe same was sent this week to every house that owes the Corvo. We regret the haste. It is not ours.\n\nPosted by order of the Assembly, as the law requires.',
+      effect: (g) => g.setFlag('c6Dun', 1),
+    },
     c6Gauge: {
       title: 'The Old Tower\'s gauge',
       body: 'A brass bob on a long line, hanging in a slot cut through four storeys of stone, against a scale marked in fingers from the midsummer mark.\n\nYou read it twice. The bob hangs three and a half fingers off the mark. While you watch, it swings, and settles, and doesn\'t come back.',
@@ -256,6 +302,10 @@ export const ACT_SIX: RegionContent = {
   },
   things: [
     ...CARRY.map((id) => ({ land: 'morrow' as const, id, x: PILES[id as keyof typeof PILES].x, z: PILES[id as keyof typeof PILES].z, y: CALLIS_FLOOR, label: id === 'c6Chair' ? 'Carry Nuria Fiol\'s chair' : id === 'c6Loom' ? 'Carry the Ferrers\' loom' : 'Carry the cradle', radius: 2, read: id, when: (g: GameApi) => at(g, DOWN) === 'carry' && !g.flag(id) })),
+    { land: 'morrow', id: 'c6Bond', x: BOND.x, z: BOND.z, y: CALLIS_FLOOR, label: 'Read the red bond', radius: 2, read: 'c6Bond', when: (g) => at(g, COUNT) === 'books' && !g.flag('c6Bond') },
+    { land: 'morrow', id: 'c6Daybook', x: DAYBOOK.x, z: DAYBOOK.z, y: CALLIS_FLOOR, label: 'Read the day-book', radius: 2, read: 'c6Daybook', when: (g) => at(g, COUNT) === 'books' && !g.flag('c6Daybook') },
+    { land: 'morrow', id: 'c6Papers', x: REGISTRY.x, z: REGISTRY.z, y: CALLIS_FLOOR, label: 'Read the Third Daughter\'s papers', radius: 2.2, read: 'c6Papers', when: (g) => at(g, HAND) === 'papers' },
+    { land: 'morrow', id: 'c6Dun', x: DUN.x, z: DUN.z, y: CALLIS_FLOOR, label: 'Read the Corvo\'s demand', radius: 2.2, read: 'c6Dun', when: (g) => at(g, TRUTH) === 'board' && !g.flag('c6Dun') },
     { land: 'morrow', id: 'c6Gauge', x: GAUGE.x, z: GAUGE.z, y: CALLIS_FLOOR, label: 'Read the Old Tower\'s gauge', radius: 2.2, read: 'c6Gauge', when: (g) => at(g, DOWN) === 'gauge' && !g.flag('c6Gauge') },
   ],
   hooks: (D) => {

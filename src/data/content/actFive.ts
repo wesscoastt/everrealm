@@ -38,6 +38,15 @@ const by = <T>(g: GameApi, v: Record<End, T>): T => v[(g.flag('tdEnd') as End | 
 const [MA] = FELL_BARROWS.filter((b) => b[3] === 'ma');
 const SHED = { x: COLD_SHED.x + COLD_SHED.w + 2.5, z: COLD_SHED.z + 3.5 }; // Wat's place
 const NAN = { x: COLD_SHED.x + COLD_SHED.w + 6.5, z: COLD_SHED.z + 9.5 };
+// XXXVI: the harbour made ready before dark, beside Brenna's carts and Wat's shed
+const READY = [
+  { id: 'a5Carts', x: NAN.x - 2.5, z: NAN.z + 1.5, label: 'Pull the carts into a ring', task: 'Pull the carts into a ring' },
+  { id: 'a5Fire', x: NAN.x - 1.5, z: NAN.z - 3.5, label: 'Light the shingle fire', task: 'Light a fire on the shingle, to see them coming' },
+  { id: 'a5Shed', x: SHED.x, z: SHED.z + 1.5, label: 'Get the children into the shed', task: 'Get the children into Wat\'s shed' },
+];
+const ready = (g: GameApi) => READY.every((r) => g.flag(r.id));
+// XXXVII: the cart ruts going south off the fell, from Ma's barrow
+const RUTS = [{ id: 'a5Rut1', x: MA[0] + 0.5, z: MA[1] + 14.5 }, { id: 'a5Rut2', x: MA[0] - 2.5, z: MA[1] + 26.5 }];
 
 // ================================================================ XXXVI. THE ONES WHO WALKED
 
@@ -50,7 +59,7 @@ const watNodes = {
     sink: 'The king\'s black is at the bottom of the sea, and up on the fell they\'re lying down. Slowly. A few a night. But the first to get up, off the first barrows we stripped, walked before any of that. South. Down the valleys to the farms.',
   }), next: 'a5w4' },
   a5w4: { text: 'They come down to the shore at night now. Brenna Carse brought her people here because there\'s a boat. The boat won\'t take them. Talk to Brenna. Then help me keep them alive till morning.', effect: (g: GameApi) => g.setStage(WALK, 'nan') },
-  a5wWait: { text: 'Brenna Carse, by the carts. Then the dark. They come when it\'s dark.' },
+  a5wWait: { text: 'Brenna Carse, by the carts. Do what she says before the light goes. They come when it\'s dark.' },
   a5wFight: { text: 'There. Up from the track. Keep them off the carts!' },
   a5wDone: { text: (g: GameApi) => (g.flag('coldFamilies') === 'ship' ? 'Gone south on the Kittiwake. I watched her round the point. First thing I\'ve watched go right in a year.' : 'They\'re staying. I\'ve made a wall of carts. It isn\'t much. It\'s more than we had.') },
   // XXXVII: the fell again
@@ -65,6 +74,7 @@ const nan: DialogueTree = {
   start: (g) => {
     const s = at(g, WALK);
     if (s === 'nan') return 'n1';
+    if (s === 'ready') return 'nReady';
     if (s === 'night') return 'nWait';
     if (s === 'morning') return 'm1';
     return 'nAfter';
@@ -73,7 +83,9 @@ const nan: DialogueTree = {
     n1: { text: 'Brenna Carse. Carse\'s farm, up the Ashgill, eighteen years. Nobody\'s asked for the farm. Good. They can have it.', next: 'n2' },
     n2: { text: 'My husband\'s mother got up out of the ground behind our byre three nights ago. She was buried in the yard. There was no black on her. But the diggers\' carts have come down past our yard every week since spring, shedding white off the tailboards. The yard\'s as white as frost by the byre. She lay in that.', next: 'n3' },
     n3: { text: 'The Kittiwake comes in Thursdays. Her mate takes fares. Brethren carry what pays, he says, and forty people from the Ashgill don\'t pay. We\'ve sixty marks between us.', next: 'n4' },
-    n4: { text: 'That\'s tomorrow. Tonight, they\'ll come down the track again. Wat says you\'re handy. Be handy.', effect: (g) => g.setStage(WALK, 'night') },
+    n4: { text: 'That\'s tomorrow. Tonight, they\'ll come down the track again. Wat says you\'re handy. Be handy.', next: 'n5' },
+    n5: { text: 'Before the light goes: the carts in a ring, a fire on the shingle so we see them coming, and the children in Wat\'s shed.', effect: (g) => g.setStage(WALK, 'ready') },
+    nReady: { text: (g) => (ready(g) ? 'That\'s all of it. Now we wait for dark.' : 'Carts, fire, children. Then the dark.') },
     nWait: { text: 'Up the track, when it\'s dark. They come in ones and twos. Then they don\'t.' },
     m1: { speaker: 'narrator', text: 'Grey light on the water. Brenna Carse is counting heads by the carts, and her count comes out right twice.', next: 'm2' },
     m2: {
@@ -135,6 +147,7 @@ const QUESTS: Record<string, QuestDef> = {
         sink: 'Wat Aske has written from Cold Harbour: the Held are lying down slowly, but the first of them to get up walked south off the fell before any of it.',
       });
       if (s === 'nan') return 'Families from the Greywaste farms have come down to Cold Harbour to get away south. Brenna Carse speaks for them.';
+      if (s === 'ready') return 'Brenna wants the harbour made ready before dark: the carts in a ring, a fire on the shingle, and the children in Wat\'s shed.';
       if (s === 'night') return 'The Held come down the track to the harbour after dark. Keep them off the carts until morning.';
       if (s === 'morning') return 'Morning at Cold Harbour, and everyone counted. The Kittiwake comes in at noon. Brenna has sixty marks and forty people.';
       return g.flag('coldFamilies') === 'ship' ? 'I paid the families\' passage south on the Kittiwake.' : 'The families are staying at Cold Harbour behind a wall of carts.';
@@ -142,11 +155,12 @@ const QUESTS: Record<string, QuestDef> = {
     objectives: (g, s) => {
       if (s === 'harbour') return [{ text: 'Find Wat Aske at Cold Harbour', marker: 'wat_aske' }];
       if (s === 'nan') return [{ text: 'Talk to Brenna Carse by the carts', marker: 'nan_carse' }];
+      if (s === 'ready') return READY.map((r) => ({ text: r.task, done: !!g.flag(r.id), marker: r.id }));
       if (s === 'night') { const k = Math.min(6, killed(g, 'walked')); return [{ text: `Keep the Held off the carts (${k}/6)`, marker: 'nan_carse' }]; }
       if (s === 'morning') return [{ text: 'Talk to Brenna Carse', marker: 'nan_carse' }];
       return [];
     },
-    advance: (g, s) => (s === 'night' && killed(g, 'walked') >= 6 ? 'morning' : null),
+    advance: (g, s) => (s === 'ready' && ready(g) ? 'night' : s === 'night' && killed(g, 'walked') >= 6 ? 'morning' : null),
     marks: (g, s): Marks => (!s && actFourDone(g) ? { wat_aske: '!' } : s === 'harbour' ? { wat_aske: '?' } : s === 'nan' || s === 'morning' ? { nan_carse: '?' } : {}),
     walk: { from: { quests: { storyCamp4: 'done', [WALK]: 'harbour' } } },
   },
@@ -162,7 +176,12 @@ const QUESTS: Record<string, QuestDef> = {
       if (s === 'wat') return [{ text: 'Talk to Wat Aske', marker: 'wat_aske' }];
       if (s === 'fell') {
         const k = Math.min(4, killed(g, 'fell2'));
-        return [{ text: `Put down the risen round Ma's barrow (${k}/4)`, done: k >= 4, marker: 'a5Barrow' }, { text: 'Look at Ma\'s barrow', done: g.has('pascall_receipt'), marker: 'a5Barrow' }];
+        const seen = !!g.flag('a5Barrow'), r1 = !!g.flag('a5Rut1'), got = g.has('pascall_receipt');
+        return [
+          { text: `Put down the risen round Ma's barrow (${k}/4)`, done: k >= 4, marker: 'a5Barrow' },
+          { text: 'Look at Ma\'s barrow', done: seen || got, marker: 'a5Barrow' },
+          ...(seen || got ? [{ text: 'Follow the cart ruts south', done: got, marker: got ? undefined : r1 ? 'a5Rut2' : 'a5Rut1' }] : []),
+        ];
       }
       if (s === 'back') return [{ text: 'Show Wat what you found', marker: 'wat_aske' }];
       return [];
@@ -202,14 +221,41 @@ export const ACT_FIVE: RegionContent = {
   dialogue: { nan_carse: nan },
   quests: QUESTS,
   readables: {
+    a5Carts: {
+      title: 'The carts',
+      body: 'You and two of the Ashgill men drag the carts round nose to tail, with the cow inside and the bedding heaped against the wheels. Brenna has them chock every wheel with stones off the shingle. It isn\'t a wall. It will make anything coming in go slowly.',
+      effect: (g) => g.setFlag('a5Carts', 1),
+    },
+    a5Fire: {
+      title: 'The shingle fire',
+      body: 'Driftwood, a broken oar, the staves of a fish barrel. It catches on the third try and throws its light up the track as far as the first bend. Anything coming down will be seen before it reaches the carts.',
+      effect: (g) => g.setFlag('a5Fire', 1),
+    },
+    a5Shed: {
+      title: 'Wat\'s shed',
+      body: 'Nine children, two dogs and a grandmother who will not be parted from the dogs. Wat clears his tools off the bench to make room and gives the eldest girl his lantern. You bar the door from outside and tell her not to open it to anyone who doesn\'t knock twice.',
+      effect: (g) => g.setFlag('a5Shed', 1),
+    },
     a5Barrow: {
       title: 'Ma\'s barrow',
-      body: 'The black you laid back over the crown is gone again: the turf torn where the slabs were levered off, and cart ruts down the track, deep, going south. Ten slabs, a full cart.\n\nTrodden into the mud of the track is a receipt:\n\n"Received of Hollow Fell, nine slabs, black. For the Assembly of Callis. A. Pascall, clerk."',
+      body: 'The black you laid back over the crown is gone again: the turf torn where the slabs were levered off, and cart ruts down the track, deep, going south. Ten slabs, a full cart.\n\nWhoever took them went down the track in a hurry. Follow the ruts.',
+      effect: (g) => g.setFlag('a5Barrow', 1),
+    },
+    a5Rut1: {
+      title: 'The ruts, at the boulder',
+      body: 'The ruts swing wide round a boulder and come back. On the far side, a slab of the black lies in the heather, cracked across where it fell off the tailboard. Nobody stopped for it.\n\nThe ruts go on south, deeper now, as if the cart was being whipped.',
+      effect: (g) => g.setFlag('a5Rut1', 1),
+    },
+    a5Rut2: {
+      title: 'Where the track goes down',
+      body: 'Where the track drops off the fell the cart slewed, and somebody got down to push. Boot prints, a lot of them, and trodden into the mud among them, a receipt:\n\n"Received of Hollow Fell, nine slabs, black. For the Assembly of Callis. A. Pascall, clerk."',
       effect: (g) => { if (!g.has('pascall_receipt')) g.give('pascall_receipt'); },
     },
   },
   things: [
-    { land: 'morrow', id: 'a5Barrow', x: FELL_LAY.x, z: FELL_LAY.z, label: 'Look at Ma\'s barrow', radius: 2.6, read: 'a5Barrow', when: (g) => at(g, AP) === 'fell' && !g.has('pascall_receipt') },
+    { land: 'morrow', id: 'a5Barrow', x: FELL_LAY.x, z: FELL_LAY.z, label: 'Look at Ma\'s barrow', radius: 2.6, read: 'a5Barrow', when: (g) => at(g, AP) === 'fell' && !g.flag('a5Barrow') && !g.has('pascall_receipt') },
+    ...RUTS.map((r, i) => ({ land: 'morrow' as const, id: r.id, x: r.x, z: r.z, label: 'Look at the cart ruts', radius: 2.4, read: r.id, when: (g: GameApi) => at(g, AP) === 'fell' && !!g.flag('a5Barrow') && !g.has('pascall_receipt') && (i === 0 ? !g.flag('a5Rut1') : !!g.flag('a5Rut1')) })),
+    ...READY.map((r) => ({ land: 'morrow' as const, id: r.id, x: r.x, z: r.z, label: r.label, radius: 2.4, read: r.id, when: (g: GameApi) => at(g, WALK) === 'ready' && !g.flag(r.id) })),
   ],
   spawns: [
     { land: 'morrow', tag: 'walked', type: 'risen', at: [[COLD_SHED.x - 14, COLD_SHED.z - 6], [COLD_SHED.x - 16, COLD_SHED.z + 4], [COLD_SHED.x - 10, COLD_SHED.z + 12], [COLD_SHED.x - 20, COLD_SHED.z], [COLD_SHED.x - 12, COLD_SHED.z - 12], [COLD_SHED.x - 18, COLD_SHED.z + 9]], when: (g) => at(g, WALK) === 'night' },
@@ -220,7 +266,7 @@ export const ACT_FIVE: RegionContent = {
       const w = at(g, WALK), a = at(g, AP);
       if (!w && actFourDone(g)) return 'a5w1';
       if (w === 'harbour') return 'a5w1';
-      if (w === 'nan') return 'a5wWait';
+      if (w === 'nan' || w === 'ready') return 'a5wWait';
       if (w === 'night') return 'a5wFight';
       if (a === 'wat') return 'a5a1';
       if (a === 'fell') return 'a5aWait';
