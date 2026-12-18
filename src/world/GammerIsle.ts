@@ -141,6 +141,21 @@ export class GammerIsle {
     }
   }
 
+  /**
+   * Looking out of her eye (Game.herEye; data/content/gammer.ts gmEye): just outside one eye, on `side` (+1 or -1 across
+   * her), and a point ahead and a little outboard and down, where she looks: both in the world, carried by her head as it
+   * rises with each stroke and turns. Her eyes are in the head part's grid at x 23, four blocks up from its pivot, and the
+   * head's skin by them is eight and a half out either side: the camera sits just clear of it (world/gammerBuild.ts buildParts).
+   */
+  eyeView(side: number, pos: THREE.Vector3, look: THREE.Vector3): boolean {
+    const h = this.parts.head;
+    if (!h) return false;
+    h.updateWorldMatrix(true, false);
+    h.localToWorld(pos.set(24, 4.6, side * 8.9));
+    h.localToWorld(look.set(70, 1.5, side * 28));
+    return true;
+  }
+
   /** Whether a body (feet at x, y, z) runs into her. */
   blocks(x: number, y: number, z: number, half: number, height: number): boolean {
     return gammerBlocks(this.pose, x, y, z, half, height);

@@ -130,6 +130,7 @@ class Mock implements GameApi {
   hireBoat() {}
   gammerBoat() { return true; }
   playersNear() { return 0; }
+  herEye() {}
   naval() {}
   guildHall() { return { online: false, guild: null, officer: false, hall: null, free: [], vaultMarks: 0 }; }
   leaseHall() {}

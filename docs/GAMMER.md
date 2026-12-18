@@ -203,4 +203,8 @@ each case.
    Room from her arrival off Conch Key each round (world/gammer.ts homecoming; data/content/gammerHome.ts: the Backfolk's
    own places move there, aboard() `home`; Cass Bligh and Ned Rook play The Round, a new tune; a bowl from Agnes's pot
    once a Homecoming and the towns' fires' good company, counted with GameApi.playersNear; the realm in Morrow is told).
-7. [ ] Her eye in first person.
+7. [x] Her eye in first person (2026-12-17): the gmEye thing on the Brow calls GameApi.herEye. Game.herEye/updateEye
+   hold the camera just outside the eye that faces the nearer shore (GammerIsle.eyeView, carried by the head part, so it
+   rises with her strokes and turns as she looks about), hide the HUD and show four lines in Hud.caption over 26
+   seconds; Escape or E ends it early, and handleInput leaves the keys to it. Checked over a whole round: the camera is
+   never in her, the land or the sea, 2.8 to 4.5 blocks over the water, and her own body never blocks the view.

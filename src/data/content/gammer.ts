@@ -379,10 +379,8 @@ const things: WorldThing[] = [
   onHer({ id: 'gmSouth', spot: 'galePoint', label: 'Look at the brass in the doorframe', radius: 2, read: 'gmSouth' }),
   onHer({ id: 'gmJory', spot: 'jorySlate', label: 'Read the slate on the rail', radius: 2.2, read: 'gmJory' }),
   onHer({ id: 'gmDues', spot: 'dues', label: 'Read the Assembly\'s notice', radius: 2.4, read: 'gmDues' }),
-  onHer({ id: 'gmEye', spot: 'eye', label: 'Look into Gammer\'s eye', radius: 4,
-    use: (g) => g.toast(g.flag(HIGH) && at(g, HIGH) === 'done'
-      ? 'The eye opens. Dark gold, very old. Below you her jaw works at a mouthful of kelp, slowly, like someone in no hurry at all.'
-      : 'The eye opens. Dark gold, very old, and it looks at you as long as you look at it. Then it shuts, slowly, and she swims on.') }),
+  // Her eye in first person (Game.herEye): you look into it, and for a while you see out of it
+  onHer({ id: 'gmEye', spot: 'eye', label: 'Look into Gammer\'s eye', radius: 4, use: (g) => g.herEye() }),
   { land: 'morrow', id: 'gmColdTally', x: COLD_TALLY.x + 2, z: COLD_TALLY.z, label: 'Look through the runners\' old tallies', radius: 2.2, when: (g) => at(g, HIGH) === 'cold',
     use: (g) => {
       g.toast('Under this season\'s chalk, older lines in ink, last spring\'s: "Back black, 7 wt @ 30, A.S." And under that, in a neater hand: "to the Works, Callis, @ 900." Somebody made a great deal of money between those two lines.');

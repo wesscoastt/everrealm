@@ -744,6 +744,7 @@ export class Hud {
     r.append(Object.assign(el('div', 'hud-only'), { id: 'loot' }));
     r.append(Object.assign(el('div', 'hud-only'), { id: 'xpdrops' }));
     r.append(Object.assign(el('div'), { id: 'banner' }));
+    r.append(Object.assign(el('div'), { id: 'caption' }));
     r.append(Object.assign(el('div', 'frame'), { id: 'tooltip' }));
     const death = el('div', '', '<h2>Knocked out</h2><p class="dt-where">You come round on a bench under the Moot Oak.</p><p class="dt-wait"></p><button class="btn dt-up">Come round now</button>'); death.id = 'death'; r.append(death);
     death.querySelector('.dt-up')!.addEventListener('click', () => this.ctx.respawnNow());
@@ -4656,6 +4657,19 @@ export class Hud {
     if (t.textContent !== p.label) t.textContent = p.label;
     const ds = p.dist >= 1000 ? `${(p.dist / 1000).toFixed(1)} km` : `${Math.round(p.dist)} m`;
     if (d.textContent !== ds) d.textContent = ds;
+  }
+
+  /**
+   * A quiet line low in the middle of the screen, over a view with the HUD hidden (looking out of Gammer's eye:
+   * Game.herEye); null to fade it out. Not one of the HUD's own pieces, so hiding the HUD leaves it showing.
+   */
+  caption(text: string | null): void {
+    const c = this.q('#caption');
+    if (text === null) { c.classList.remove('on'); return; }
+    c.textContent = text;
+    c.classList.remove('on');
+    void c.offsetWidth; // (restart the fade for each new line)
+    c.classList.add('on');
   }
 
   setHudHidden(on: boolean): void {

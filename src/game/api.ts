@@ -77,6 +77,8 @@ export interface GameApi {
   compNear(x: number, z: number, r: number): boolean;
   /** How many other players are within r of (x, z) (the company at a gathering: data/content/gammerHome.ts). */
   playersNear(x: number, z: number, r: number): number;
+  /** See out of Gammer's eye for a while (data/content/gammer.ts gmEye). */
+  herEye(): void;
   compHour(): number;
   compOutfit(id: string, outfit: string): void;
   /** Selling the house you bought (data/content/homeSale.ts): its name, what it fetches sold back, its price, the furniture out, and whether the realm is there. */

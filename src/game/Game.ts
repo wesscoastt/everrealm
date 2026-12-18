@@ -555,6 +555,8 @@ export class Game implements GameApi {
   private torchLight = new THREE.PointLight('#ffb060', 0, 34, 0.9);
   private darkT = 0;
   private underCover = false;
+  /** Looking out of Gammer's eye: how long, which eye, and the lines shown over it, each at its second. */
+  private eyeLook: { t: number; side: number; lines: [number, string][]; next: number } | null = null;
   /** Whether Gammer's Homecoming was on last frame (undefined till the first), to tell the realm when it starts. */
   private homecomingWas: boolean | undefined;
   /** The Constant under way with you aboard, between the lands (game/Voyage.ts). */
@@ -1277,7 +1279,7 @@ export class Game implements GameApi {
       dismount: () => { this.dismount(true); if (this.pillion !== null) this.leavePillion(); },
       hudHidden: (on) => this.hud.setHudHidden(on),
       lockpick: () => { const T = TIERS[1]; return this.hud.lockpick(T.name, T.pins, T.zone, T.speed, () => this.inv.count('lockpick'), () => { this.inv.remove('lockpick', 1); this.sfx('pickSnap' as Sfx); }); },
-      busy: () => !!this.dialogue || this.dead || !!this.cine,
+      busy: () => !!this.dialogue || this.dead || !!this.cine || !!this.eyeLook,
       props: this.world.props, hour: () => this.world.sky.hour,
       count: (it) => this.inv.count(it), give: (it, n = 1) => this.give(it, n), take: (it, n = 1) => { this.inv.remove(it, n); this.hud.refresh(); },
       xp: (skill, n) => this.addXp(skill, n),
@@ -7225,7 +7227,7 @@ export class Game implements GameApi {
    */
   private drawHands(dt: number): void {
     const show = this.rig.firstPerson && this.mode === 'play' && !this.horse && !this.player.swimming && !this.seated && !this.dialogue && !this.dead
-      && !this.cocky?.active && !this.cine && !this.justice.busy && !this.boat.aboard;
+      && !this.cocky?.active && !this.cine && !this.eyeLook && !this.justice.busy && !this.boat.aboard;
     const dYaw = this.rig.yaw - this.fpLook.yaw, dPitch = this.rig.pitch - this.fpLook.pitch;
     this.fpLook.yaw = this.rig.yaw; this.fpLook.pitch = this.rig.pitch;
     if (!show) { this.fp.visible = false; return; }
@@ -9059,6 +9061,45 @@ export class Game implements GameApi {
     this.setFlag(k, Number(this.flag(k) ?? 0) + 1);
     this.hud.setTracker(this.questEntries());
   }
+  /**
+   * Gammer's eye in first person (data/content/gammer.ts gmEye): you look into it from the Brow, and for a while you see
+   * out of it, low on the sea, carried by her head as it rises with her strokes. The eye that faces the nearer shore;
+   * what she sees told in a few lines; Escape or E to come back sooner.
+   */
+  herEye(): void {
+    if (this.cine || this.eyeLook || !this.world.gammer) return;
+    const p = gammerPose(), fx = Math.cos(p.yaw), fz = -Math.sin(p.yaw);
+    // which side the land is: her left and right, sampled out to two hundred blocks (three.js turns +x toward -z)
+    const landOn = (side: number) => { let h = 0; for (const r of [60, 120, 200]) h += Math.max(0, heightAt(Math.floor(p.x - fz * side * r), Math.floor(p.z + fx * side * r)) - SEA); return h; };
+    const side = landOn(1) >= landOn(-1) ? 1 : -1;
+    const night = this.world.sky.night > 0.5, call = GAMMER_CALLS[p.calling ?? p.next]?.name ?? 'the next harbour';
+    const lines: [number, string][] = [
+      [1.2, night ? 'Black water an arm\'s length below, with the stars lying on it. Everything is slow from here.' : 'Grey water an arm\'s length below, and the light lying flat across it. Everything is slow from here.'],
+      [7.5, p.calling !== null ? `${call} lies off her flank: the quay, the boats drawn up, people on the steps. A child waves. She was coming here before there was a quay.`
+        : `${call} is ahead, too far off to see. She knows the way by the water, not the land.`],
+      [14, 'Weed streams past below her. A shoal turns all at once, silver, and is gone.'],
+      [20, 'Someone is scrubbing at her eyelid with a stiff brush. She lets them.'],
+    ];
+    this.eyeLook = { t: 0, side, lines, next: 0 };
+    this.player.locked = true;
+    this.hud.setHudHidden(true);
+    this.sfx('splash', 0.3);
+  }
+  private updateEye(dt: number): void {
+    const e = this.eyeLook;
+    if (!e) return;
+    e.t += dt;
+    if (this.world.gammer.eyeView(e.side, tmpV, tmpV2)) { this.camera.position.copy(tmpV); this.camera.lookAt(tmpV2); }
+    if (e.next < e.lines.length && e.t >= e.lines[e.next][0]) this.hud.caption(e.lines[e.next++][1]);
+    const DUR = 26;
+    if (e.t >= DUR || this.input.pressedOnce('Escape') || (e.t > 1 && this.input.pressedOnce('KeyE'))) {
+      this.eyeLook = null;
+      this.player.locked = false;
+      this.hud.setHudHidden(false);
+      this.hud.caption(null);
+      this.hud.system('The eye shuts, slowly, and you are standing on the Brow again.');
+    }
+  }
   playersNear(x: number, z: number, r: number): number {
     let n = 0;
     for (const o of this.online.remotes.values()) if (Math.hypot(o.model.root.position.x - x, o.model.root.position.z - z) < r) n++;
@@ -10492,6 +10533,7 @@ export class Game implements GameApi {
       this.camera.lookAt(lx, ly, lz);
       if (c.t >= DUR) { this.cine = null; this.player.locked = false; this.hud.setHudHidden(false); c.then(); }
     }
+    this.updateEye(dt);
     this.justice.update(dt);
     this.world.sky.underwater = this.world.voxels.isWater(this.camera.position.x, this.camera.position.y, this.camera.position.z);
     this.player.model.root.visible = (this.rig.actualDistance > 1.1 || this.justice.busy) && !this.cocky?.active;
@@ -10589,6 +10631,7 @@ export class Game implements GameApi {
 
   private handleInput(dt: number): void {
     if (this.cocky?.active) { this.cocky.update(dt); return; } // (a cockerel has two keys' worth of wits, and Escape)
+    if (this.eyeLook) return; // looking out of Gammer's eye: Escape and E are its own (updateEye)
     const I = this.input;
     // Dialogue captures number keys and Escape.
     if (this.dialogue) {
@@ -11830,7 +11873,7 @@ export class Game implements GameApi {
    * bar, so a cast can be read and broken without looking up; and the edges go red while you stand in a telegraph.
    */
   private updateCrosshair(): void {
-    const on = this.rig.firstPerson && this.mode === 'play' && !this.dialogue && !this.dead && !this.horse && !this.cine;
+    const on = this.rig.firstPerson && this.mode === 'play' && !this.dialogue && !this.dead && !this.horse && !this.cine && !this.eyeLook;
     this.fpAim = null;
     if (!on) { this.hud.setCrosshair(null); return; }
     // What's under the crosshair: the line of sight against each foe's body (feet, middle, head), so a wolf at
