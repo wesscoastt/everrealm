@@ -62,7 +62,7 @@ const nan: DialogueTree = {
   },
   nodes: {
     n1: { text: 'Brenna Carse. Carse\'s farm, up the Ashgill, eighteen years. Nobody\'s asked for the farm. Good. They can have it.', next: 'n2' },
-    n2: { text: 'My husband\'s mother got up out of the ground behind our byre three nights ago. She was buried in the yard. There was no black on her. She was just tired of lying there, I suppose, with everyone else getting up.', next: 'n3' },
+    n2: { text: 'My husband\'s mother got up out of the ground behind our byre three nights ago. She was buried in the yard. There was no black on her. But the diggers\' carts have come down past our yard every week since spring, shedding white off the tailboards. The yard\'s as white as frost by the byre. She lay in that.', next: 'n3' },
     n3: { text: 'The Kittiwake comes in Thursdays. Her mate takes fares. Brethren carry what pays, he says, and forty people from the Ashgill don\'t pay. We\'ve sixty marks between us.', next: 'n4' },
     n4: { text: 'That\'s tomorrow. Tonight, they\'ll come down the track again. Wat says you\'re handy. Be handy.', effect: (g) => g.setStage(WALK, 'night') },
     nWait: { text: 'Up the track, when it\'s dark. They come in ones and twos. Then they don\'t.' },

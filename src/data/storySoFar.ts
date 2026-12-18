@@ -1,0 +1,204 @@
+import type { GameApi } from '../game/api';
+
+// THE STORY SO FAR: the journal's plain-words page for the main story (owner 2026-12-17: "really
+// explain everything to the player"; the story matters as much as any mechanic).
+//
+// Three parts, all built from the save:
+// - the short version: two or three sentences on what the whole story is about, as far as the player has got;
+// - what we know: the world's rules and facts in plain words, each unlocked by the chapter that shows it;
+// - chapter by chapter: a recap of every finished chapter, written to the choices the player made.
+//
+// Keep it current: every new story chapter gets a recap here, and every new rule or reveal a line in KNOWN.
+// Canon is docs/LORE.md ("The rules of the strange"); recaps must never say more than the game has shown.
+
+type Recap = (g: GameApi) => string | null;
+const done = (g: GameApi, q: string) => g.stage(q) === 'done';
+const f = (g: GameApi, k: string) => g.flag(k) as string | number | undefined;
+
+export interface ActDef { title: string; chapters: [string, number, string, Recap][] }
+
+/** Every story chapter, in order: [quest id, chapter number, title, recap]. */
+export const ACTS: ActDef[] = [
+  {
+    title: 'Act I · The Charter’s Debt',
+    chapters: [
+      ['storyNotice', 1, 'The Notice', () => 'In Ansbury the Charter, the council that governs the Counties, posted a notice: it means to let the star crystal under the Glass Kirk to Harrowgate & Daughters. Lowen Pike at the Toll Office told you why. Twelve years ago the Charter paved the Turnpike with borrowed money. Harrowgate bought up that debt cheaply, forty thousand marks of it, and every toll goes to Harrowgate first. Give Harrowgate the crystal, and the debt is gone. Hilda Harrowgate told you plainly what crystal is worth: it is the lightest hard thing there is, and a hull or a crane built with it carries far more. But Ilse Blewitt, who watches the sky at Scarth Watch, had written a warning nobody read: find out why there are arches at Ketley first.'],
+      ['storyWitness', 2, 'A Witness', (g) => 'On the Turnpike, Wenna Hale, once a Toll Rider, had stopped a Harrowgate wagon. Two hired men in Riders’ coats tried to see it through; you drove them off. In the back were the Light Fund’s oil barrels, meant for Fleet Light, sold out of the Toll Office to Harrowgate’s buyer, Mr Pryce, as “surplus”. ' + (f(g, 'witnessEnd') === 'back' ? 'You let Wenna send the oil back to the Toll Office.' : 'You kept the docket as proof.') + ' Wenna came with you.'],
+      ['storyMossgate', 3, 'Wrong Way Round', () => 'At Ketley, in Hagworm Wood, Wynn Carrow showed you that the old stone arches aren’t gates. Every lintel has a rope groove worn into it. They were moorings: the people who lived there tied their fields down to them, so the fields wouldn’t go up. A slate in the Hollow Oak showed a hill with a crown of stones cut off the top, and then a field gone. Wynn knew the hill: Gallows Knap, in the Raddle Barrens.'],
+      ['storyCrown', 4, 'Under the Crown', () => 'Under Gallows Knap you found Joan Harrowgate’s lost survey crew and killed the Rust Queen. Joan’s notes gave the rule: strip the rock off a body of crystal, and the ground over it rises, a span for every three feet of rock taken. Joan wanted at least ten feet left on. Hilda’s tender takes thirty. At the end of the deep cut, the old builders’ tally wall showed what happened when they took the last of the rock: the ropes went, and a field went up with forty-one people on it.'],
+      ['storyStar', 5, 'The Fallen Star', () => 'Ilse Blewitt explained it. Falling stars land as crystal, and crystal pulls upward like a cork under water. The rock on top of it, the cap, holds it down. Through her glass you saw an arch with a rope groove on the largest of the Weatherholms, the islands that float over Scarth. They are Ketley’s fields, still in the sky eight hundred years later. The Glass Kirk sits on the biggest body of crystal Ilse has ever counted. Sela Orme, who keeps the Kirk, agreed to speak at the sitting, and Joan gave you her survey.'],
+      ['storyOttilie', 6, 'The Surveyor’s Girl', () => 'Ottilie Fenn, a surveyor’s apprentice, had been measuring the Kirk floor for nine days. You held her staff on three marks. The floor was already rising, most of all where Harrowgate had bored its test holes. Joan read Ottilie’s book and told her to keep measuring. Ottilie joined you.'],
+      ['storyLift', 7, 'The Lift', () => 'Hilda’s foreman started stripping the cap before the Charter had even voted. The floor came up two feet in four seconds, and shard jellies and Old Glass came up out of the crack. You fought them off. Joan ordered the cut filled in. Everyone who had seen it set off for the sitting.'],
+      ['storyFortyFeet', 8, 'Forty Feet', (g) => 'Ottilie measured the raised floor. The Kirk lifted a third more than Gallows Knap did, so ten feet of cap wouldn’t be safe. She wanted forty. ' + (f(g, 'fortyTold') === 'joan' ? 'Joan heard the numbers, and will still say ten at the sitting, because ten is what she can defend.' : 'Ottilie kept her forty feet to herself until after the sitting.')],
+      ['storyRiders', 9, 'The Toll Riders', (g) => 'The Riders’ captain, Elis Prowse, wanted Wenna back in uniform for the sitting. Their duty book showed the Riders had been paid to escort Harrowgate’s wagons, signed A.P. ' + (f(g, 'ridersEnd') === 'coat' ? 'Wenna took the coat back, to watch the Riders from the inside.' : 'Wenna took the page from the duty book to the sitting.')],
+      ['storySitting', 10, 'What the Charter Owes', (g) => {
+        const e = f(g, 'charterEnd');
+        const head = 'The Charter sat on the keep steps in Ansbury, and you put the evidence in front of it: Ketley, the tally wall, the lift. ';
+        if (e === 'paid') return head + 'You showed what Harrowgate really paid for the debt. The Charter paid that, and a tenth, and owes Harrowgate nothing more. The Kirk stays as it is. Harrowgate lost about twenty-seven thousand marks, and Sallow Pit shut for the winter.';
+        if (e === 'joan') return head + 'The crystal was let on Joan’s terms: ten feet of cap, Joan in charge and answerable to the Charter, the Kirk floor untouched. The debt will be paid off in crystal over twenty years.';
+        return head + 'The Charter refused the tender. The crystal stays under its cap. The debt stands, and every cart pays a mark more to meet it.';
+      }],
+      ['storyCamp1', 11, 'First Camp', (g) => (f(g, 'campBlock') === 'fight' || f(g, 'campBlock') === 'fought' ? 'Harrowgate’s men had stopped Sela’s cart on the road home; you fought them off. ' : 'Harrowgate’s men had stopped Sela’s cart on the road home; you talked them off it. ') + 'You camped in the meadow past the Waystation pond, with the people who had stood with you.'],
+    ],
+  },
+  {
+    title: 'Act II · The Weatherholms',
+    chapters: [
+      ['storyStride', 12, 'A Stride a Week', () => 'Ilse wrote that the Weatherholms were moving faster, and the biggest isle had dropped nine feet since midsummer. An isle floats on the crystal in it, so if it is sinking, someone is taking crystal out. Through her glass you saw a hoist tower beside the big isle, under a notice signed by Hilda Harrowgate: the Charter has no say over what is above the ground.'],
+      ['storyHoist', 13, 'Company Basket', () => 'Gethin Vane, the hoist’s foreman, was cutting crystal out of an old ring of stones on top of the big isle for Harrowgate: thirty baskets before the frost. You cleared the shard jellies at the tower’s feet, and he let you ride the basket up.'],
+      ['storyForty', 14, 'The Forty-One', () => 'On the isle, Delyth Morgan was copying the old counting stones. They told the rest of the story: the forty-one who went up lived there for generations, kept sheep and spun rope, grew to sixty-three, then fell to nine. Harrowgate had taken twenty-four baskets. While you read, the isle dropped under you, and a thing made of crystal and jelly climbed out of the cut. You killed it.'],
+      ['storyDrop', 15, 'Dead Weight', () => 'Gethin would stop only for numbers he couldn’t argue with. You brought two: Ilse’s log, thirteen feet of drop in a month, and Joan’s sums, which showed that six more baskets would bring the isle down on the tower and the camp.'],
+      ['storyIlseLog', 16, 'Ilse’s Log', (g) => {
+        const l = f(g, 'ilseLog');
+        const head = 'A winter was cut out of Ilse’s logbooks. Eleven years ago, with her sister ill and the Charter’s money late, she sold Mr Pryce her count of a great fall of crystal on the ring isle. That is how Harrowgate knew where to dig. ';
+        return head + (l === 'speaker' ? 'She wrote to the Speaker and signed it.' : l === 'blamed' ? 'You told her what it had cost.' : 'You kept her secret.');
+      }],
+      ['storyBaskets', 17, 'Thirty Baskets', (g) => {
+        const e = f(g, 'holmEnd');
+        const head = 'You put the log, the sums and the stones in front of Hilda, and she let you decide. ';
+        if (e === 'back') return head + 'The twenty-four baskets went back up, and the isle held.';
+        if (e === 'charter') return head + 'The Speaker ruled the isles were Ketley’s fields, and so Charter land. The crystal goes back at Harrowgate’s cost, and the hoist now carries anyone for a mark.';
+        return head + 'Joan set the rate: nothing from the ring isle, a basket a month from the small isles, and weight back on until the big isle stops dropping.';
+      }],
+      ['storyLastMark', 18, 'The Last Mark', () => 'A fourth stone lay face down by the cut. It showed nine strokes, a rope and five arches. The last nine climbed down on a rope it took three lifetimes to spin, and built more arches at Ketley to tie down the fields still on the ground, so that nobody would go up again. Delyth cut a forty-second stroke for them.'],
+      ['storyNineWay', 19, 'The Nine’s Way', (g) => 'Delyth tied a rope to the isle’s edge and climbed down, to know what the nine had done. You followed. ' + (f(g, 'nineRope') === 'cut' ? 'At the bottom she cut the rope.' : 'The rope stays, for anyone who wants to go up and see.')],
+      ['storyCamp2', 20, 'Second Camp', () => 'The hoist rang off its last basket and you camped in the snow at its foot. In the morning a letter came from Nessa Crane, the harbourmaster at Gullmouth.'],
+    ],
+  },
+  {
+    title: 'Act III · The Drowned Parish',
+    chapters: [
+      ['storyHalfPurse', 21, 'Half a Purse', (g) => {
+        const p = f(g, 'halfPurse');
+        return 'On Gullmouth quay, Tam Reddick, a card sharp, had won a fisherman’s boat, the Patience, at cards. ' + (p === 'back' ? 'You talked him into giving it back.' : p === 'bought' ? 'You paid forty marks for it and gave it back.' : 'The fisherman crews her now for half the catch.') + ' Tam joined you, curious about the drowned bell.';
+      }],
+      ['storyLowWater', 22, 'Low Water', () => 'Nessa Crane had a letter: the drowned bell of Holmsey had rung, after a hundred years under the sea. Tamar Sweet, a diver who lives in the old bell tower, showed you that the drowned parish is rising. You pulled the rope, and the bell rang.'],
+      ['storyRegister', 23, 'The Register', () => 'You dived to the parish chest and brought up the register. Holmsey called star crystal “the white”. A hundred and twelve years ago the estate let the Glass Kirk’s builders dig thirty-eight loads of it out of the marsh. With its crystal gone the ground sank a foot a month, the dyke broke, and the parish went under. It is coming back up now because, since Harrowgate cracked the cap under the Kirk, the white along the whole seam has started to lift.'],
+      ['storyLoads', 24, 'A Mark the Load', (g) => {
+        const e = f(g, 'parishEnd');
+        const head = 'Sela’s building book showed the Kirk’s floor was laid with Holmsey’s white, bought at a mark a load. Nessa let you decide what happens to the parish. ';
+        if (e === 'rise') return head + 'It is left to rise. A new channel goes west, and Holmsey comes up an inch a month.';
+        if (e === 'hold') return head + 'Stone is laid on the lane to hold it where it is, and the bell rings at every low water.';
+        return head + 'Harrowgate dredges the white and pays you a hundred and fifty marks. The parish goes back under.';
+      }],
+      ['storyBell', 25, 'The Last Names', () => 'You rang the bell while Tamar read the last names in the register. The clerk who kept it, Ralph Sweet, was her great-great-grandfather.'],
+      ['storyCamp3', 26, 'Third Camp', () => 'Nessa wondered aloud who had told Hilda about the bell so fast. Tam turned to the wall. That night he wrote a letter and hid it.'],
+    ],
+  },
+  {
+    title: 'Act IV · The Third Daughter',
+    chapters: [
+      ['tdCrew', 27, 'Half a Crew', () => 'A ship from Morrow, across the sea, came asking after the Third Daughter, a ship sailing on Harrowgate papers. Delia Harrowgate admitted she had signed Mr Pryce’s papers for one voyage to Morrow: he told her it was to trade crystal where the Charter couldn’t touch it. Frightened of what her name was on, she paid your passage to Callis, Morrow’s tall city. Pryce had gone straight to its Assembly.'],
+      ['tdCallis', 28, 'Nine Hundred Weight', () => 'Callis had bought nine hundred weight of “the black” since midsummer. The black is star crystal too, but crystal that lay under great weight for so long it turned dense and heavy: where the white lifts, the black holds down. Callis’s towers stand on white, with black keystones to keep them level. Last winter the Assembly dug vaults under the plaza and took out the rock over the white, and Marta Vidal’s gauges showed every tower lifting. Pryce had been selling Callis black, and the smugglers of Saltpenny Key were carrying it.'],
+      ['tdSalt', 29, 'What Pays', (g) => 'Ned Vey, who speaks for the smugglers, told you where the black comes from: it is dug out of old barrows on the Greywaste, under the Hollow Fell, and loaded at Cold Harbour. Pryce went up with the last load and never came back. ' + (g.flag('tdFavour') ? 'The price was a favour, which his captains will collect one day.' : 'The price was a crew of wreckers, which you saw off.')],
+      ['storyTamLetter', 30, 'Who Tam Writes To', (g) => {
+        const e = f(g, 'tamEnd');
+        if (!e) return null;
+        return 'Ned had a bundle of Tam’s letters to Pryce, telling him where you went. Pryce had bought Tam’s debts, and the letters were the interest. ' + (e === 'kept' ? 'You told him to stop. He burned the last one and stayed.' : e === 'double' ? 'You had him keep writing, whatever you wanted Pryce to read.' : 'You turned him out.');
+      }],
+      ['tdHeld', 31, 'Lie Still', () => 'The old kingdom of Morrow buried its dead on white, so the barrows would never flood, and laid black over them. The diggers lifted that black, and the dead got up and walked. A body that lies on white for centuries takes some of its lift into its bones; with the black gone, nothing holds it down. You put the black back on one barrow, and its dead lay down. The Gatekeepers’ rolls at Northgate say exactly that. Pryce had gone on to Kingsbarrow, where the old king lies.'],
+      ['storyUrsel', 32, 'Ursel', (g) => (f(g, 'urselStay') ? 'Ursel Hale, the Gatekeeper of Northgate, turned out to be Wenna’s aunt, who crossed the sea forty years ago and never wrote. ' + (f(g, 'urselStay') === 'night' ? 'Wenna stayed the night with her.' : 'You pressed on at first light.') : null)],
+      ['tdKing', 33, 'The King’s Black', (g) => {
+        const e = f(g, 'tdEnd');
+        const head = 'In the king’s barrow you put the old king down. Pryce said the king’s black could hold Callis’s towers or keep the Held, Morrow’s walking dead, lying down, but not both, and left it to you. ';
+        if (e === 'back') return head + 'The black went back on the dead. Callis must take its towers down, and Pryce went home with nothing.';
+        if (e === 'hold') return head + 'Northgate holds the dead behind its wall, Harrowgate sells the black under licence, and Pryce went home rich.';
+        return head + 'Ned Vey sank the black off the Keys, and Pryce went home in irons.';
+      }],
+      ['tdHome', 34, 'His Book', () => 'Back at the Works, Delia read Pryce’s purchase book: every line he had signed with her name. She gave it to you.'],
+      ['storyCamp4', 35, 'Fourth Camp', () => 'You camped on Gallows Knap, where it began. Pryce told you to read the first page of his book. It was signed by Rhosyn Tarrant, the Charter’s own Speaker. The Third Daughter had carried the Charter’s debt across the sea, for Harrowgate to sell to the Assembly of Callis.'],
+    ],
+  },
+  {
+    title: 'Act V · The Held',
+    chapters: [
+      ['storyWalked', 36, 'The Ones Who Walked', (g) => 'The first dead to rise had walked south before the black went back, toward the farms. Forty farm people were camped on the shingle at Cold Harbour, and you held the dead off them until morning. ' + (f(g, 'coldFamilies') === 'ship' ? 'You paid their passage, and they sailed to Callis.' : 'They stayed, behind a wall of carts.')],
+      ['storySecondAP', 37, 'A.P., Again', () => 'Someone had stripped the barrows again, and signed for it “A.P.”, but Pryce was home. A receipt in the cart track named the other A.P.: Arthur Pascall, clerk to the Assembly of Callis. Callis was buying black stripped off the dead, for its towers.'],
+      ['storyRolls', 38, 'The Gatekeepers’ Rolls', () => 'Edda Rusk read the receipt against the old rolls. Each barrow needs ten slabs of black. Six were stripped, so sixty slabs must go back, and the only black left above ground was in the towers of Callis.'],
+      ['storyLendBlack', 39, 'Callis Lends the Black', (g) => {
+        const l = f(g, 'lendBlack');
+        const head = 'Benet Sala, Speaker of Callis’s Assembly, admitted the black was holding up the Morning Tower, with forty families inside. ';
+        if (l === 'tower') return head + 'He lent keystones out of the Old Tower and said it would hold a season without them.';
+        if (l === 'bought') return head + 'You paid five hundred marks to send Pascall’s slabs back north.';
+        return head + 'You turned down both offers. Wat began digging the fell’s own black out of the spoil heaps by hand.';
+      }],
+      ['storyFellsNight', 40, 'The Fells at Night', (g) => 'By night you laid black back over the stripped barrows, and the dead knelt and lay down. ' + (f(g, 'lendBlack') === 'none' ? 'There was only enough for the two nearest the farms.' : 'All six were covered.') + ' At the end, Wat saw a light at Kingsbarrow.'],
+      ['storyKneelingRise', 41, 'The Kneeling Rise', () => 'Pascall’s men had broken into the Hall of the Kneeling, where the old king’s guard are buried, for the guard’s black. The Kneeling were up. You cleared the road so Ebba Platt’s nineteen diggers could run for Northgate.'],
+      ['storyPostern', 42, 'The Postern', () => 'You held the road while Ebba’s people came through Northgate’s postern one at a time. Her son Tobin was still outside. Ursel Hale went back for him, pushed him through, and ordered the door barred. You barred it. She died on the far side of her own gate. Gyda Thwaite took the keys.'],
+      ['storyWennaGrief', 43, 'What Wenna Does', (g) => {
+        const w = f(g, 'wennaGrief');
+        if (!w) return null;
+        return 'In the morning Wenna sat on Ursel’s step. She had known her aunt for nine days. ' + (w === 'stay' ? 'You sat with her.' : w === 'alone' ? 'You left her be.' : 'You told her it was your hand on the bar. She already knew.');
+      }],
+      ['storyCamp5', 44, 'Fifth Camp', () => 'Edda wrote Ursel into the Gatekeepers’ roll. The Kneeling walked back to their barrow at first light. In the morning a letter came from Callis: the Old Tower had moved.'],
+    ],
+  },
+  {
+    title: 'Act VI · The Tall City',
+    chapters: [
+      ['storyDownStorey', 45, 'Down a Storey', () => 'The Old Tower was three and a half fingers off its mark and still moving: without enough black, the white under it was tipping it. Callis began taking every tower down a storey at a time.'],
+      ['storyCountingFloor', 46, 'The Counting Floor', (g) => 'Pascall showed you the ledger behind everything. Harrowgate had sold the Charter’s debt on to the Assembly of Callis, on papers from your own Speaker, and Callis had been taking its payment in the black off the dead. ' + (f(g, 'pascallEnd') === 'arrest' ? 'Benet took Pascall off the floor.' : 'Pascall stayed at his ledgers.')],
+      ['storyRhosynHand', 47, 'Rhosyn’s Hand', (g) => 'Rhosyn Tarrant admitted she signed the papers. She meant to move the Charter’s debt from Hilda, who never forgives, to the Assembly, which she thought would. She didn’t know Callis would want paying in grave-black. ' + (f(g, 'rhosynSecret') === 'told' ? 'You told her you would tell the sitting yourself.' : 'You gave her six days to tell it herself.')],
+      ['storyPryceTruth', 48, 'Pryce Tells the Truth', () => 'Pryce told you the rest. Callis’s towers were built on money lent by the banks of Ambry, in the south. Three months ago every bank in Ambry called in its loans in the same week, and nobody knows why. That is why Callis was so desperate for black.'],
+      ['storyLiftTowers', 49, 'The Lift Towers', () => 'A storm hit Callis, and the Old Tower’s gauge jumped a finger in an hour. Marta showed you the brake in its core, counterweights on chains, that could hold it.'],
+      ['storyTowerFalls', 50, 'The Old Tower Falls', (g) => {
+        const t = f(g, 'towerFall');
+        const head = 'The brake slipped and the landing cracked under the last eleven clerks, and you could only be in one place. ';
+        if (t === 'book') return head + 'You jammed Pryce’s book into the brake drum. Everyone lived, and the book was lost.';
+        if (t === 'tam' || t === 'clerks') return head + 'You ran for the lever. The tower held, but the landing fell, and the eleven clerks died.';
+        if (t === 'wenna' || t === 'companion') return head + 'You ran for the clerks and saved them. Marta Vidal died holding the lever.';
+        return head + 'You brought the clerks down. Marta Vidal held the brake alone, and died.';
+      }],
+      ['storySittingCallis', 51, 'What the Charter Owes Callis', (g) => {
+        const sp = f(g, 'speaker');
+        return 'The Charter sat on the steps of Callis’s Assembly Hall. Rhosyn told the truth, and Benet wrote off half the debt, taking the rest in black at the posted rate. ' + (sp === 'nessa' ? 'Nessa Crane is the Charter’s new Speaker.' : sp === 'sela' ? 'Sela Orme is the Charter’s new Speaker.' : 'Rhosyn stays Speaker until the debt is settled, then goes.');
+      }],
+      ['storyDeliaReads', 52, 'Delia Reads', () => 'Delia brought a letter: the Corvo bank of Ambry was calling in Harrowgate’s loan too. Hilda had gone south with the company’s books, and Joan was going after her. You agreed to follow, but no ship would sail south this season.'],
+      ['storyCamp6', 53, 'Sixth Camp', () => 'From the lookout, Pau Ferrer showed you a bank of cloud that hasn’t moved from over Ambry in a week. No captain will sail into it.'],
+    ],
+  },
+];
+
+/** The world's rules and facts in plain words: [shown once this chapter's quest is done, the line]. */
+const KNOWN: [string, string][] = [
+  ['storyNotice', 'The Charter governs the Counties from Ansbury. It owes forty thousand marks for paving the Turnpike. Harrowgate & Daughters bought that debt for twelve thousand, and every toll goes to Harrowgate first.'],
+  ['storyNotice', 'Star crystal is what falling stars leave behind. It is the lightest hard thing there is, and it pulls upward. Shipwrights and cranesmen pay well for it.'],
+  ['storyMossgate', 'The arches at Ketley are moorings. Their builders tied their fields to them so the ground wouldn’t go up.'],
+  ['storyCrown', 'The rock over a body of crystal is the cap. It holds the ground down. Take it off and the ground rises: a span for every three feet of cap.'],
+  ['storyCrown', 'About eight hundred years ago, the builders took the cap off Gallows Knap. A field went up into the sky with forty-one people on it.'],
+  ['storyStar', 'The Weatherholms, the islands floating over Scarth, are those fields. The crystal in them keeps them up.'],
+  ['storyStar', 'The Glass Kirk stands on the biggest body of crystal anyone has counted. Strip its cap and the floor of the whole valley could lift.'],
+  ['storyLift', 'Shard jellies and Old Glass are animals that live in the crystal. They come up when it is opened.'],
+  ['storyDrop', 'Take crystal out of a floating isle and it sinks. Thirty baskets would have brought the big isle down.'],
+  ['storyRegister', 'Holmsey calls star crystal “the white”. Dig the white out from under ground and the ground sinks: that is how Holmsey drowned.'],
+  ['storyLoads', 'The Kirk’s floor is thin slabs of Holmsey’s white, set in lead on solid rock. Slabs that thin pull too little to move anything.'],
+  ['storyRegister', 'Since Harrowgate cracked the cap under the Kirk, the white along the whole seam has begun to lift. That is why Holmsey is coming back up.'],
+  ['tdCallis', 'The black is star crystal that lay under great weight for so long it turned dense. The white lifts; the black holds down.'],
+  ['tdCallis', 'Callis’s towers stand on white, which keeps them light enough to build so tall, with black keystones to keep them level. When the Assembly dug vaults under the plaza and took the rock off the white, the towers began to lift.'],
+  ['tdHeld', 'The Held are Morrow’s walking dead. The old kingdom buried its dead on white and laid black over them. Lie on white for centuries and the white gets into your bones; take the black off, and what it has got into gets up and walks.'],
+  ['tdHeld', 'Black laid back on a barrow puts its dead down again.'],
+  ['storyWalked', 'The diggers’ carts spilled white dust over the farm graveyards on the way south. That is why some of the dead rose from graves that never had black on them.'],
+  ['storyCountingFloor', 'The Charter’s debt now belongs to the Assembly of Callis. Harrowgate sold it on, on papers signed by the Charter’s Speaker.'],
+  ['storyPryceTruth', 'Callis owes the banks of Ambry, in the south. All of them called in their loans in the same week. Nobody yet knows why.'],
+];
+
+/** The short version: what the story is about so far, in two or three sentences. */
+function shortVersion(g: GameApi): string {
+  if (done(g, 'storyCamp6')) return 'A debt the Charter ran up paving a road has passed from hand to hand, from Harrowgate to the Assembly of Callis, and every holder has squeezed someone harder to pay it: the toll carts, the floating isles, the drowned parish, the dead of Morrow. Behind Callis stand the banks of Ambry, who called in everything at once. Hilda and Joan have gone south to find out why, and a cloud sits over Ambry that no captain will sail into.';
+  if (done(g, 'storyCamp4')) return 'Harrowgate’s buyer sold Callis black to hold its towers down, and the black came off the graves of Morrow’s dead, who got up and walked. The voyage that started it was signed off by the Charter’s own Speaker. Now the dead are walking south, and someone else is still stripping barrows.';
+  if (done(g, 'storyCamp3')) return 'Taking star crystal out of the ground moves the ground: the Kirk floor lifted, the isles sink when their crystal is taken, and Holmsey drowned when its crystal was carted away to build the Kirk. Harrowgate is in all of it, and someone in your own camp has been telling Harrowgate where you go.';
+  if (done(g, 'storyCamp2')) return 'Harrowgate was cutting the crystal that keeps the Weatherholms in the sky, from an old count Ilse sold them years ago. You stopped it before the big isle fell. The isles are the old builders’ fields, and their last nine climbed down to warn everyone else.';
+  if (done(g, 'storyCamp1')) return 'The Charter owes Harrowgate a debt it can’t pay, and Harrowgate offered to take the crystal under the Glass Kirk instead. You showed the Charter what happens when crystal loses its cap: the ground goes up, as it did at Gallows Knap eight hundred years ago. The Charter has decided, and you’re on the road again.';
+  if (done(g, 'storyNotice')) return 'The Charter owes Harrowgate & Daughters forty thousand marks and means to pay with the star crystal under the Glass Kirk. Ilse Blewitt warned that the old arches at Ketley show why that is dangerous. You are finding out what she meant.';
+  return '';
+}
+
+export interface StorySoFar { short: string; known: string[]; acts: { title: string; chapters: { n: number; title: string; text: string }[] }[] }
+
+export function storySoFar(g: GameApi): StorySoFar {
+  const acts = ACTS.map((a) => ({
+    title: a.title,
+    chapters: a.chapters.filter(([q]) => done(g, q)).map(([, n, title, r]) => ({ n, title, text: r(g) })).filter((c): c is { n: number; title: string; text: string } => !!c.text),
+  })).filter((a) => a.chapters.length);
+  return { short: shortVersion(g), known: KNOWN.filter(([q]) => done(g, q)).map(([, t]) => t), acts };
+}

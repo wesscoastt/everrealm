@@ -8,3 +8,5 @@ previews/
 server/data/
 .walker/
 .pagesdist/
+# Local secrets written by `elevenlabs onboard`
+/.env

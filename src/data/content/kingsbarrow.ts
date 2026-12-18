@@ -69,7 +69,7 @@ const pryce: DialogueTree = {
     b1: { text: 'The wall holds the Held, Callis keeps its towers, and Harrowgate sells the black under Assembly licence. Profitable. For some.', next: 'b2' },
     b2: { text: 'The Greywaste is given up. Nobody lives there now anyway. I\'ll see to the paperwork. I\'m good at paperwork.', next: 'z1' },
     c1: { text: (g) => (g.flag('tdFavour') ? 'Ned Vey. Of course. You owe him, don\'t you. This will be his favour, then, and he\'ll make it look like yours.' : 'The Brethren. Nobody can dig what\'s at the bottom of the sea. Nobody can sell it either, which Ned won\'t like.'), next: 'c2' },
-    c2: { text: 'The dead lie down slowly, the towers come down anyway, and Saltpenny is owed by everyone. I\'m told the Table wants a word with me.', next: 'c3' },
+    c2: { text: 'Northgate keeps the dead behind its wall, the towers come down anyway, and Saltpenny is owed by everyone. I\'m told the Table wants a word with me.', next: 'c3' },
     c3: { text: 'In irons, I expect. Ned does like a show.', next: 'z1' },
     z1: { speaker: 'narrator', text: 'He takes a book out of his coat, the last of his purchase books, and holds it out to you. Then he thinks better of it, and puts it back.', next: 'z2' },
     z2: { text: 'No. I\'ll give it to her myself. Tell her I\'m coming home.', effect: (g) => { g.addMarks(600); g.setStage(KING, 'done'); } },

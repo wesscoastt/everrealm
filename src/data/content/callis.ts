@@ -85,8 +85,8 @@ const deliaNodes: Record<string, DNode> = {
 // Joan pays too, separately, and wants the towers measured
 const joanNodes: Record<string, DNode> = {
   td_j1: { text: 'You\'re going to Morrow. Delia told nobody, so everybody knows.', next: 'td_j2' },
-  td_j2: { text: 'I\'ve read the travellers. Their towers stand on the white. If they\'re as old as they say, the white in them is settling.', next: 'td_j3' },
-  td_j3: { text: 'Settled crystal lifts. Ask anyone at the Weatherholms. If Morrow is buying, it\'s buying weight to hold something down.', next: 'td_j4' },
+  td_j2: { text: 'I\'ve read the travellers. Their towers stand on the white, the same stuff as under the Kirk.', next: 'td_j3' },
+  td_j3: { text: 'White lifts, unless something heavy holds it. Ask anyone at the Weatherholms. If Morrow is buying weight, something over there has started to go up.', next: 'td_j4' },
   td_j4: { text: 'Here. Forty marks, and a plumb bob of mine. Delia\'s paying your passage. This is me. She doesn\'t need to hear about it.', next: 'td_j5', effect: (g) => { g.addMarks(40); g.give('joan_plumb'); g.setStage(JOANQ, 'measure'); } },
   td_j5: { text: 'Find out if their towers are moving. Then write and tell me. Numbers, not adjectives.' },
   td_jWait: { text: 'Numbers, not adjectives. Write when you have them.' },
@@ -157,7 +157,8 @@ const clara: DialogueTree = {
     },
     c3: { text: 'Pryce. Yes.', next: 'c3b' },
     c3b: { speaker: 'narrator', text: 'She looks along the colonnade, then opens the book she\'s holding at a ribbon and turns it round for you.', next: 'c4' },
-    c4: { text: 'Since midsummer the Committee has bought nine hundred weight of the black. In a usual year we buy forty, for repairs.', next: 'c5' },
+    c4: { text: 'Since midsummer the Committee has bought nine hundred weight of the black. In a usual year we buy forty, for repairs.', options: [{ text: 'The black?', next: 'c4b' }, { text: 'Who sold it?', next: 'c5' }] },
+    c4b: { text: 'Crystal, from the north, gone dark and heavy as lead. You have the white at home, I think: it lifts. The black holds down. Callis is built with both.', next: 'c5' },
     c5: { text: 'Seller: A. Pryce, for Harrowgate and Daughters. The price is high. The Speaker approved every line in his own hand.', next: 'c6' },
     c6: { text: 'Delivered by the Kittiwake. That isn\'t a Harrowgate ship. I don\'t know whose she is. I wasn\'t asked to know.', next: 'c7' },
     c7: { text: 'Take a copy. I copy what I\'m given. I\'m not given much else.', next: 'c8', effect: (g) => g.give('committee_lines') },
@@ -190,7 +191,8 @@ const marta: DialogueTree = {
     mEyrie: { text: 'The Old Tower\'s eyrie. I measure them too. I sell one now and then, to someone the coast thinks well of. Very well of.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('marta_vidal') }, { text: 'Bye.' }] },
     m1: { text: 'Marta Vidal. I keep the towers standing. This year that means keeping them sitting down.', next: 'm2' },
     m2: { text: 'Nine hundred weight of black. That\'s where it went. Into the courses, a pin at a time. Every tower on the plaza is lifting.', next: 'm3' },
-    m3: { text: 'The white in the old walls has been settling for three hundred years. Settled crystal wants to go up. Ours has started.', next: 'm4' },
+    m3: { text: 'The builders settled white under every tower\'s footings, so they\'d stand light and stand tall, and capped each one with black keystones to keep it level. Three hundred years, it held.', next: 'm3b' },
+    m3b: { text: 'Last winter the Assembly dug vaults under the plaza for its bond chests, and took out the rock that sat over the white. Your engineers would call that rock a cap. Since then, every tower on the plaza has been trying to go up.', next: 'm4' },
     m4: {
       text: (g) => (read(g) >= 3 ? 'You\'ve read my gauges already, so you know. Every one of them is off its midsummer mark.' : 'Don\'t take my word. There\'s a plumb gauge on the ground floor of this tower, the Morning Tower and the Evening Tower. Read all three.'),
       effect: (g) => g.setStage(CAL, 'gauges'),

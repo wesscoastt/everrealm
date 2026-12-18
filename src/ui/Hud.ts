@@ -219,6 +219,7 @@ import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
 import { EMOTES } from '../data/emotes';
 import { applySkin, drawFace } from './skin';
+import type { StorySoFar } from '../data/storySoFar';
 
 /** The pack's filter tabs, and which tab a thing belongs under. */
 type BagFilter = 'all' | 'gear' | 'food' | 'mat' | 'tool' | 'other';
@@ -333,6 +334,8 @@ export interface UiCtx {
   library(): { shelf: string; books: { id: string; title: string; where: string; read: boolean }[] }[];
   readBook(id: string): void;
   /** The factions: which you've joined, your rank, and what's next (data/factions.ts). */
+  /** The main story in plain words: the short version, what we know, and every finished chapter (data/storySoFar.ts). */
+  storySoFar(): StorySoFar;
   factions(): { id: string; name: string; where: string; blurb: string; join: string; rank: string | null; rankIdx: number; ranks: string[]; next: string | null; open: boolean }[];
   /** Standing in each region (data/standing.ts). */
   character(): { align: number; band: string; blurb: string; traits: { name: string; word: string }[]; regard: { name: string; kind: string; word: string; value: number }[]; people: { name: string; word: string; value: number }[]; decisions: string[]; history: string[] };
@@ -2927,7 +2930,7 @@ export class Hud {
   private renderJournal(): void {
     const body = this.q('#journal-panel .body');
     const qs = this.ctx.quests();
-    if (!this.selQuest || (this.selQuest !== 'places' && this.selQuest !== 'bestiary' && this.selQuest !== 'feats' && this.selQuest !== 'trade' && this.selQuest !== 'garden' && this.selQuest !== 'library' && this.selQuest !== 'factions' && this.selQuest !== 'standing' && this.selQuest !== 'character' && this.selQuest !== 'calling' && this.selQuest !== 'festival' && this.selQuest !== 'writs' && this.selQuest !== 'weekly' && this.selQuest !== 'login' && !qs.some((q) => q.id === this.selQuest))) this.selQuest = qs.find((q) => !q.done)?.id ?? qs[0]?.id ?? 'places';
+    if (!this.selQuest || (this.selQuest !== 'places' && this.selQuest !== 'bestiary' && this.selQuest !== 'feats' && this.selQuest !== 'trade' && this.selQuest !== 'garden' && this.selQuest !== 'library' && this.selQuest !== 'sofar' && this.selQuest !== 'factions' && this.selQuest !== 'standing' && this.selQuest !== 'character' && this.selQuest !== 'calling' && this.selQuest !== 'festival' && this.selQuest !== 'writs' && this.selQuest !== 'weekly' && this.selQuest !== 'login' && !qs.some((q) => q.id === this.selQuest))) this.selQuest = qs.find((q) => !q.done)?.id ?? qs[0]?.id ?? 'places';
     const list = el('div', 'jlist');
     const add = (title: string, items: QuestEntry[]) => {
       if (!items.length) return;
@@ -2945,6 +2948,12 @@ export class Hud {
     add('MAIN STORY', qs.filter((q) => q.story && !q.done));
     add('ACTIVE', qs.filter((q) => !q.story && !q.done));
     add('COMPLETED', qs.filter((q) => q.done));
+    if (qs.some((q) => q.story && q.done)) {
+      // Every chapter so far, retold plainly, for anyone who has lost the thread
+      const sf = el('div', 'ji story' + (this.selQuest === 'sofar' ? ' sel' : ''), 'The story so far');
+      sf.addEventListener('click', () => { this.selQuest = 'sofar'; this.renderJournal(); });
+      list.append(sf);
+    }
     list.append(el('h6', '', 'ATLAS'));
     const pl = el('div', 'ji' + (this.selQuest === 'places' ? ' sel' : ''), 'Places found');
     pl.addEventListener('click', () => { this.selQuest = 'places'; this.renderJournal(); });
@@ -3105,6 +3114,24 @@ export class Hud {
       }));
     } else if (this.selQuest === 'library') {
       const shelves = this.ctx.library();
+    } else if (this.selQuest === 'sofar') {
+      const sf = this.ctx.storySoFar();
+      page.innerHTML = '<h4>The story so far</h4>' + (sf.short ? `<div class="sofar-short">${esc(sf.short)}</div>` : '');
+      if (sf.known.length) {
+        page.append(el('h5', 'feat-group', 'What we know'));
+        const ul = el('ul', 'sofar-known');
+        for (const k of sf.known) ul.append(el('li', '', esc(k)));
+        page.append(ul);
+      }
+      // Newest act first, and its chapters newest first: the last thing that happened is what you most want
+      for (const a of [...sf.acts].reverse()) {
+        page.append(el('h5', 'feat-group', esc(a.title)));
+        for (const c of [...a.chapters].reverse()) {
+          const row = el('div', 'sofar-ch');
+          row.innerHTML = `<b>${c.n}. ${esc(c.title)}</b><p>${esc(c.text)}</p>`;
+          page.append(row);
+        }
+      }
       const all = shelves.flatMap((x) => x.books), have = all.filter((b) => b.read).length;
       page.innerHTML = `<h4>Library</h4><div class="feat-sum">${have} of ${all.length} books found. People left them where they wrote them: look for a book lying open on a stand by the place it's about. Click one you've found to read it again.</div>`;
       for (const sh of shelves) {

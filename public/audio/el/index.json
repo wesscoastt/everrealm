@@ -1,0 +1,258 @@
+{
+ "sfx": {
+  "swing": [
+   "audio/el/sfx/swing.mp3",
+   "audio/el/sfx/swing-2.mp3",
+   "audio/el/sfx/swing-3.mp3"
+  ],
+  "hit": [
+   "audio/el/sfx/hit.mp3",
+   "audio/el/sfx/hit-2.mp3",
+   "audio/el/sfx/hit-3.mp3"
+  ],
+  "hitHeavy": [
+   "audio/el/sfx/hitHeavy.mp3",
+   "audio/el/sfx/hitHeavy-2.mp3"
+  ],
+  "crit": [
+   "audio/el/sfx/crit.mp3",
+   "audio/el/sfx/crit-2.mp3"
+  ],
+  "clink": [
+   "audio/el/sfx/clink.mp3",
+   "audio/el/sfx/clink-2.mp3"
+  ],
+  "chop": [
+   "audio/el/sfx/chop.mp3",
+   "audio/el/sfx/chop-2.mp3",
+   "audio/el/sfx/chop-3.mp3"
+  ],
+  "treeFall": [
+   "audio/el/sfx/treeFall.mp3"
+  ],
+  "oreBreak": [
+   "audio/el/sfx/oreBreak.mp3",
+   "audio/el/sfx/oreBreak-2.mp3",
+   "audio/el/sfx/oreBreak-3.mp3"
+  ],
+  "anvil": [
+   "audio/el/sfx/anvil.mp3",
+   "audio/el/sfx/anvil-2.mp3"
+  ],
+  "splash": [
+   "audio/el/sfx/splash.mp3",
+   "audio/el/sfx/splash-2.mp3"
+  ],
+  "doorOpen": [
+   "audio/el/sfx/doorOpen.mp3"
+  ],
+  "doorShut": [
+   "audio/el/sfx/doorShut.mp3"
+  ],
+  "chest": [
+   "audio/el/sfx/chest.mp3"
+  ],
+  "unlock": [
+   "audio/el/sfx/unlock.mp3"
+  ],
+  "coin": [
+   "audio/el/sfx/coin.mp3",
+   "audio/el/sfx/coin-2.mp3"
+  ],
+  "page": [
+   "audio/el/sfx/page.mp3"
+  ],
+  "eat": [
+   "audio/el/sfx/eat.mp3"
+  ],
+  "drink": [
+   "audio/el/sfx/drink.mp3"
+  ],
+  "cloth": [
+   "audio/el/sfx/cloth.mp3"
+  ],
+  "flint": [
+   "audio/el/sfx/flint.mp3"
+  ],
+  "card": [
+   "audio/el/sfx/card.mp3"
+  ],
+  "shuffle": [
+   "audio/el/sfx/shuffle.mp3"
+  ],
+  "pickSnap": [
+   "audio/el/sfx/pickSnap.mp3"
+  ],
+  "thunder": [
+   "audio/el/sfx/thunder.mp3"
+  ],
+  "moo": [
+   "audio/el/sfx/moo.mp3",
+   "audio/el/sfx/moo-2.mp3"
+  ],
+  "baa": [
+   "audio/el/sfx/baa.mp3",
+   "audio/el/sfx/baa-2.mp3"
+  ],
+  "oink": [
+   "audio/el/sfx/oink.mp3",
+   "audio/el/sfx/oink-2.mp3"
+  ],
+  "quack": [
+   "audio/el/sfx/quack.mp3",
+   "audio/el/sfx/quack-2.mp3"
+  ],
+  "bark": [
+   "audio/el/sfx/bark.mp3",
+   "audio/el/sfx/bark-2.mp3"
+  ],
+  "meow": [
+   "audio/el/sfx/meow.mp3",
+   "audio/el/sfx/meow-2.mp3"
+  ],
+  "neigh": [
+   "audio/el/sfx/neigh.mp3"
+  ],
+  "snort": [
+   "audio/el/sfx/snort.mp3"
+  ],
+  "wolfSnarl": [
+   "audio/el/sfx/wolfSnarl.mp3",
+   "audio/el/sfx/wolfSnarl-2.mp3"
+  ],
+  "wolfYelp": [
+   "audio/el/sfx/wolfYelp.mp3",
+   "audio/el/sfx/wolfYelp-2.mp3"
+  ],
+  "wolfDie": [
+   "audio/el/sfx/wolfDie.mp3"
+  ],
+  "wolfSnap": [
+   "audio/el/sfx/wolfSnap.mp3",
+   "audio/el/sfx/wolfSnap-2.mp3"
+  ],
+  "boarGrunt": [
+   "audio/el/sfx/boarGrunt.mp3",
+   "audio/el/sfx/boarGrunt-2.mp3"
+  ],
+  "boarSqueal": [
+   "audio/el/sfx/boarSqueal.mp3"
+  ],
+  "growl": [
+   "audio/el/sfx/growl.mp3",
+   "audio/el/sfx/growl-2.mp3"
+  ],
+  "creatureDie": [
+   "audio/el/sfx/creatureDie.mp3"
+  ],
+  "clawSwipe": [
+   "audio/el/sfx/clawSwipe.mp3",
+   "audio/el/sfx/clawSwipe-2.mp3"
+  ],
+  "crabClack": [
+   "audio/el/sfx/crabClack.mp3",
+   "audio/el/sfx/crabClack-2.mp3"
+  ],
+  "skitter": [
+   "audio/el/sfx/skitter.mp3"
+  ],
+  "squelch": [
+   "audio/el/sfx/squelch.mp3",
+   "audio/el/sfx/squelch-2.mp3"
+  ],
+  "blorp": [
+   "audio/el/sfx/blorp.mp3",
+   "audio/el/sfx/blorp-2.mp3"
+  ],
+  "shout": [
+   "audio/el/sfx/shout.mp3",
+   "audio/el/sfx/shout-2.mp3"
+  ],
+  "grunt": [
+   "audio/el/sfx/grunt.mp3",
+   "audio/el/sfx/grunt-2.mp3",
+   "audio/el/sfx/grunt-3.mp3"
+  ],
+  "manDie": [
+   "audio/el/sfx/manDie.mp3",
+   "audio/el/sfx/manDie-2.mp3"
+  ]
+ },
+ "amb": {
+  "vale": "audio/el/amb/bed-vale.mp3",
+  "farm": "audio/el/amb/bed-farm.mp3",
+  "wood": "audio/el/amb/bed-wood.mp3",
+  "autumn": "audio/el/amb/bed-autumn.mp3",
+  "moor": "audio/el/amb/bed-moor.mp3",
+  "barrens": "audio/el/amb/bed-barrens.mp3",
+  "glass": "audio/el/amb/bed-glass.mp3",
+  "cliffs": "audio/el/amb/bed-cliffs.mp3",
+  "marsh": "audio/el/amb/bed-marsh.mp3",
+  "works": "audio/el/amb/bed-works.mp3",
+  "ice": "audio/el/amb/bed-ice.mp3",
+  "isles": "audio/el/amb/bed-isles.mp3",
+  "rift": "audio/el/amb/bed-rift.mp3",
+  "waste": "audio/el/amb/bed-waste.mp3",
+  "night": "audio/el/amb/night.mp3",
+  "rain": "audio/el/amb/rain.mp3",
+  "sea": "audio/el/amb/sea.mp3",
+  "river": "audio/el/amb/river.mp3",
+  "fire": "audio/el/amb/fire.mp3",
+  "crowd": "audio/el/amb/crowd.mp3",
+  "cave": "audio/el/amb/cave.mp3"
+ },
+ "voice": {
+  "Lowen Pike": [
+   "audio/el/voice/lowen.mp3",
+   "audio/el/voice/lowen-2.mp3"
+  ],
+  "Hilda Harrowgate": [
+   "audio/el/voice/hilda.mp3",
+   "audio/el/voice/hilda-2.mp3"
+  ],
+  "Joan Harrowgate": [
+   "audio/el/voice/joan.mp3",
+   "audio/el/voice/joan-2.mp3"
+  ],
+  "Ilse Blewitt": [
+   "audio/el/voice/ilse.mp3",
+   "audio/el/voice/ilse-2.mp3"
+  ],
+  "Wenna Hale": [
+   "audio/el/voice/wenna.mp3",
+   "audio/el/voice/wenna-2.mp3"
+  ],
+  "Tam Reddick": [
+   "audio/el/voice/tam.mp3",
+   "audio/el/voice/tam-2.mp3"
+  ],
+  "Ottilie Fenn": [
+   "audio/el/voice/ottilie.mp3",
+   "audio/el/voice/ottilie-2.mp3"
+  ],
+  "Aubrey Pryce": [
+   "audio/el/voice/pryce.mp3",
+   "audio/el/voice/pryce-2.mp3"
+  ],
+  "Marta Vidal": [
+   "audio/el/voice/marta.mp3",
+   "audio/el/voice/marta-2.mp3"
+  ],
+  "Nessa Crane": [
+   "audio/el/voice/nessa.mp3",
+   "audio/el/voice/nessa-2.mp3"
+  ],
+  "Sela Orme": [
+   "audio/el/voice/sela.mp3",
+   "audio/el/voice/sela-2.mp3"
+  ],
+  "Delia Harrowgate": [
+   "audio/el/voice/delia.mp3",
+   "audio/el/voice/delia-2.mp3"
+  ],
+  "Wynn Carrow": [
+   "audio/el/voice/wynn.mp3",
+   "audio/el/voice/wynn-2.mp3"
+  ]
+ }
+}

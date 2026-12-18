@@ -8,8 +8,8 @@ import vale from '../assets/story/vale.jpg';
 // The prologue a new character sees before arriving in Hollindale: six painted pages of the land,
 // in the manner of Guild Wars 2's storybook scenes. It sets up what the first hours show (the
 // Charter, the road and its debt, the company, the drifting isles, the Kirk) and gives nothing
-// away: why the isles float is for the story to tell. The pictures are the game's own places,
-// washed in ink (previews/panels.mjs paints them).
+// away: why the isles float is for the story to tell. The pictures are the game's own places, painted over in ink
+// and watercolour from views of the world itself (2026-12-17, by Codex's image tool, from the old washed shots).
 
 export interface Page { img: string; kicker: string; text: string }
 

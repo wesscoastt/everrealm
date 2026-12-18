@@ -1,7 +1,16 @@
 import { MusicContext, Score, Sting } from './music/Score';
 import { Instruments } from './music/Instruments';
+import type { AmbLayer, SoundIndex } from '../data/soundBank';
 
-// Procedural Web Audio: every sound is synthesised, so there are no asset licences to track.
+// Procedural Web Audio: every sound is synthesised live. On top of that, recorded sound (data/soundBank.ts, made
+// with ElevenLabs by `npm run sounds`): where a recording exists it plays instead of the live effect, its loops lie
+// under the live ambience, and the main characters greet you in their own voices. Where none exists yet, or it's
+// still loading, the live sound plays as it always did.
+
+/** How loud a recording plays against the live sounds, and each recorded ambience layer at full. */
+const REC_GAIN = 0.55;
+const AMB_LEVEL: Partial<Record<AmbLayer, number>> = { night: 0.3, rain: 0.4, sea: 0.35, river: 0.35, fire: 0.35, crowd: 0.3, cave: 0.4 };
+const BED_LEVEL = 0.35;
 
 /** When a sound last started (the interface uses it so a button never clicks on top of its own sound). */
 export const lastSfx = { at: 0 };
@@ -194,10 +203,113 @@ export class AudioSystem {
   private menuLevel = 0;
   private menuAt = 0;
 
+  /** Recorded sound: the index of what exists, decoded buffers by file, the ambience loops, the last greeting. */
+  private recIndex: SoundIndex | null = null;
+  private recBufs = new Map<string, AudioBuffer | 'loading' | 'failed'>();
+  private recLoops = new Map<AmbLayer, { gain: GainNode; src: AudioBufferSourceNode }>();
+  private recVoice: AudioBufferSourceNode | null = null;
+  private lastBark = '';
+
+  private loadRecordings(): void {
+    fetch(`${import.meta.env.BASE_URL}audio/el/index.json`).then((r) => (r.ok ? r.json() : null)).then((idx: SoundIndex | null) => {
+      if (!idx) return;
+      this.recIndex = idx;
+      // Effects and greetings are small: fetch them now, so the first swing or hello is already recorded. Loops load when first wanted.
+      for (const files of [...Object.values(idx.sfx), ...Object.values(idx.voice)]) for (const f of files) this.recBuf(f);
+    }).catch(() => { /* no recordings: the live sounds play */ });
+  }
+
+  private recBuf(file: string): AudioBuffer | null {
+    const b = this.recBufs.get(file);
+    if (b instanceof AudioBuffer) return b;
+    if (!b && this.ctx) {
+      this.recBufs.set(file, 'loading');
+      fetch(`${import.meta.env.BASE_URL}${file}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+        .then((a) => this.ctx!.decodeAudioData(a)).then((buf) => this.recBufs.set(file, buf)).catch(() => this.recBufs.set(file, 'failed'));
+    }
+    return null;
+  }
+
+  /** Play this effect's recording, a take at random, a shade off pitch each time; false if there isn't one ready. */
+  private playRec(name: Sfx, v: number): boolean {
+    const files = this.recIndex?.sfx[name];
+    if (!files?.length) return false;
+    const buf = this.recBuf(files[Math.floor(Math.random() * files.length)]);
+    if (!buf) return false;
+    const ctx = this.ctx!, src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    g.gain.value = v * REC_GAIN;
+    src.connect(g).connect(this.sfx);
+    src.start();
+    return true;
+  }
+
+  /** The recorded loops under the live ambience; returns whether the land's own bed is playing (the live bed goes quieter under it). */
+  private recAmbience(t: number, opts: Soundscape, rain: number, coast: number): boolean {
+    if (!this.recIndex) return false;
+    const out = !opts.underground, inside = opts.indoors ? 0.35 : 1, deep = (opts.underwater ?? 0) > 0 ? 0.25 : 1;
+    const bed = opts.bed ?? 'vale';
+    const want = (layer: AmbLayer): number => {
+      if (layer === bed) return out ? BED_LEVEL * (1 - opts.night * 0.6) * inside * (opts.inTown ? 0.6 : 1) * (1 - rain * 0.5) : 0;
+      const k = AMB_LEVEL[layer] ?? 0;
+      switch (layer) {
+        case 'night': return out ? k * opts.night * inside * (1 - rain * 0.7) * (opts.inTown ? 0.5 : 1) : 0;
+        case 'rain': return k * rain * inside;
+        case 'sea': return out ? k * coast * inside * (opts.inTown ? 0.6 : 1) : 0;
+        case 'river': return k * opts.river;
+        case 'fire': return k * opts.fire;
+        case 'crowd': return k * (opts.crowd ?? 0) * (opts.indoors ? 0.5 : 1);
+        case 'cave': return opts.underground ? k : 0;
+        default: return 0;
+      }
+    };
+    let bedOn = false;
+    for (const [layer, file] of Object.entries(this.recIndex.amb) as [AmbLayer, string][]) {
+      const w = want(layer) * deep;
+      let l = this.recLoops.get(layer);
+      if (!l && w > 0.004) {
+        const buf = this.recBuf(file);
+        if (buf) {
+          const ctx = this.ctx!, src = ctx.createBufferSource(), gain = ctx.createGain();
+          src.buffer = buf; src.loop = true; gain.gain.value = 0;
+          src.connect(gain).connect(this.amb);
+          src.start(t, Math.random() * buf.duration);
+          this.recLoops.set(layer, (l = { gain, src }));
+        }
+      }
+      if (l) l.gain.gain.setTargetAtTime(w, t, 1.6);
+      if (l && layer === bed && w > 0.004) bedOn = true;
+    }
+    return bedOn;
+  }
+
+  /** How much of a live ambience layer to keep: less where its recording is playing. */
+  private live(layer: AmbLayer): number { return this.recLoops.has(layer) ? 0.4 : 1; }
+
+  /** A character's recorded greeting (data/soundBank.ts VOICE_CAST), never the same one twice running; false if they have none ready. */
+  bark(name: string): boolean {
+    const files = this.recIndex?.voice[name];
+    if (!this.ctx || !files?.length) return false;
+    const pick = files.length > 1 ? files.filter((f) => f !== this.lastBark) : files;
+    const file = pick[Math.floor(Math.random() * pick.length)];
+    const buf = this.recBuf(file);
+    if (!buf) return false;
+    try { this.recVoice?.stop(); } catch { /* already done */ }
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = buf; g.gain.value = 0.9;
+    src.connect(g).connect(this.sfx);
+    src.start();
+    this.recVoice = src;
+    this.lastBark = file;
+    return true;
+  }
+
   unlock(): void {
     if (this.ctx) { void this.ctx.resume(); void this.mctx?.resume(); return; }
     const ctx = new AudioContext();
     this.ctx = ctx;
+    this.loadRecordings();
     this.master = ctx.createGain();
     this.master.connect(ctx.destination);
     const comp = ctx.createDynamicsCompressor();
@@ -544,6 +656,7 @@ export class AudioSystem {
   play(name: Sfx, vol = 1): void {
     if (!this.ctx) return;
     lastSfx.at = performance.now();
+    if (this.playRec(name, vol)) return;
     const v = vol;
     switch (name) {
       case 'swing': this.whoosh(v * (0.85 + Math.random() * 0.3), 0.2 + Math.random() * 0.06); break;
@@ -701,13 +814,14 @@ export class AudioSystem {
       this.windFilter.frequency.setTargetAtTime(220 + gust * 520 + coast * 160, t, 1.2);
       this.windGain.gain.setTargetAtTime(opts.underground ? 0.015 : (0.05 + gust * 0.07 + coast * 0.04 + opts.night * 0.02) * (opts.indoors ? 0.3 : 1), t, 1.4);
     }
-    this.riverGain.gain.setTargetAtTime(opts.river * 0.28, t, 0.3);
-    this.fireGain.gain.setTargetAtTime(opts.fire * 0.12, t, 0.2);
+    const bedRec = this.recAmbience(t, opts, rain, coast);
+    this.riverGain.gain.setTargetAtTime(opts.river * 0.28 * this.live('river'), t, 0.3);
+    this.fireGain.gain.setTargetAtTime(opts.fire * 0.12 * this.live('fire'), t, 0.2);
     // Rain (owner 2026-11-12: "rain should get quieter indoors and the deeper underwater you swim"): under a roof
     // softer and dulled, a drumming on the tiles rather than a hiss; under the water dull and fading as you go down
     const deep = opts.underwater ?? 0;
     const under = deep > 0 ? Math.max(0, 1 - deep / 5) * 0.35 : 1;
-    this.rainGain.gain.setTargetAtTime(rain * 0.22 * (opts.indoors ? 0.32 : 1) * under, t, deep > 0 ? 0.25 : 1.2);
+    this.rainGain.gain.setTargetAtTime(rain * 0.22 * (opts.indoors ? 0.32 : 1) * under * this.live('rain'), t, deep > 0 ? 0.25 : 1.2);
     this.rainMuffle.frequency.setTargetAtTime(deep > 0 ? Math.max(180, 700 - deep * 110) : opts.indoors ? 1400 : 18000, t, 0.4);
     // The sea: its far roar, and wave after wave on the shore, every six to eleven seconds, now and then a big one
     this.swell += dt * 0.9;
@@ -765,7 +879,7 @@ export class AudioSystem {
       this.bedNow = bedId;
       for (const [l, f] of [[bed.hiss, this.bedHiss], [bed.whine, this.bedWhine], [bed.hum, this.bedHum]] as const) if (l) { f.frequency.setTargetAtTime(l.f, t, 0.5); f.Q.setTargetAtTime(l.q, t, 0.5); }
     }
-    const keep = opts.underground ? 0 : (opts.indoors ? 0.3 : 1) * (opts.inTown && bedId !== 'works' ? 0.45 : 1) * (1 - rain * 0.5);
+    const keep = opts.underground ? 0 : (opts.indoors ? 0.3 : 1) * (opts.inTown && bedId !== 'works' ? 0.45 : 1) * (1 - rain * 0.5) * (bedRec ? 0.4 : 1);
     const level = (l: Layer | undefined, gusty: boolean) => !l ? 0 : l.v * keep * (1 + ((l.n ?? 1) - 1) * opts.night) * (gusty && l.wander ? 0.55 + this.gust * 0.9 : 1);
     this.bedHissGain.gain.setTargetAtTime(level(bed.hiss, true), t, 1.5);
     this.bedWhineGain.gain.setTargetAtTime(level(bed.whine, true), t, 1.8);

@@ -106,7 +106,8 @@ const tamarNodes: Record<string, DialogueTree['nodes'][string]> = {
   rWait: { text: 'The parish chest\'s at the far end of the nave. Take a breath before the arches, not after.' },
   rBack: { text: 'You found it. Give it here. Gently: the boards are the only thing holding it together.', next: 'rBack2' },
   rBack2: { speaker: 'narrator', text: 'She turns the pages with the back of her knife, reading fast, lips moving. At the last page she stops.', next: 'rBack3' },
-  rBack3: { text: 'The white. They dug the white out of the marsh pits for the Glass Kirk. Thirty-eight loads, and the parish went down after it.', next: 'rBack4' },
+  rBack3: { text: 'The white. They dug the white out of the marsh pits for the Glass Kirk. Thirty-eight loads, and the parish went down after it.', next: 'rBack3b' },
+  rBack3b: { text: 'And now it\'s coming back. Nessa says the Kirk floor came up in the spring, where Harrowgate cut. The marsh is on the same seam as the Kirk. Crack the cap at one end and the white all along it starts to pull. That\'s what\'s letting go.', next: 'rBack4' },
   rBack4: { text: 'Go and ask the Kirk where its floor came from. I\'d go, but I\'d say something.', effect: (g: GameApi) => g.setStage(REG, 'done') },
   // XV
   lWait: { text: 'Have you been to the Kirk? Ask the keeper about the white.' },
@@ -167,7 +168,8 @@ const selaNodes = {
   dp_s3: { text: 'It\'s on the desk. Read it yourself. I\'d rather not read it aloud.', effect: (g: GameApi) => g.setStage(LOADS, 'book') },
   dp_sBook: { text: 'The book\'s on the desk beside me.' },
   dp_sRead: { text: 'Candlemas. The floor was blessed at Candlemas. I\'ve stood on it every morning for thirty years.', next: 'dp_sRead2' },
-  dp_sRead2: { speaker: 'narrator' as const, text: 'She looks down at the crystal under her feet, and doesn\'t move them.', next: 'dp_sRead3' },
+  dp_sRead2: { speaker: 'narrator' as const, text: 'She looks down at the crystal under her feet, and doesn\'t move them.', next: 'dp_sRead2b' },
+  dp_sRead2b: { text: 'Thin slabs, set in lead on the rock, too thin to pull. The great fall is under all of it, still under its cap. That\'s what the pilgrims come to touch, where it shows through by the star. The floor was only ever the frame.', next: 'dp_sRead3' },
   dp_sRead3: { text: 'It doesn\'t come up again. Not for anyone. But you can tell her the Kirk knows now, and that I\'ll put Holmsey in the book of names.', effect: (g: GameApi) => g.setStage(LOADS, 'tamar') },
   dp_sAfter: { text: 'I\'ve written Holmsey at the front of the book of names. The pilgrims ask who they were. I tell them.' },
 };

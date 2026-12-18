@@ -269,14 +269,14 @@
 /* The character level on the select screen */
 .clv { font-style: normal; color: #f0c860; font-weight: 700; }
 
-/* The prologue: painted pages of the land, each slowly drifting, with its line on a parchment band */
-.fe-prologue { z-index: 43; background: #0c0905; cursor: pointer; pointer-events: auto; }
+/* The prologue: painted pages of the land on cream paper, each slowly drifting, with its line on a parchment band */
+.fe-prologue { z-index: 43; background: radial-gradient(ellipse at 50% 45%, #f2e6cc 0%, #e6d4ae 70%, #cdb68a 100%); cursor: pointer; pointer-events: auto; }
 .fe-book { position: absolute; inset: 0; overflow: hidden; }
 .fe-book .pg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.3s ease; }
 .fe-book .pg.in { opacity: 1; }
 .fe-book .pg.out { opacity: 0; }
-.fe-book .pic { position: absolute; inset: -4%; background-size: cover; background-position: center; animation: pgDrift 16s ease-out forwards;
-  -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 46%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 78% 74% at 50% 46%, #000 62%, transparent 100%); }
+.fe-book .pic { position: absolute; inset: -2%; background-size: cover; background-position: center; animation: pgDrift 16s ease-out forwards;
+  -webkit-mask-image: radial-gradient(ellipse 80% 78% at 50% 48%, #000 72%, transparent 100%); mask-image: radial-gradient(ellipse 80% 78% at 50% 48%, #000 72%, transparent 100%); }
 .fe-book .pg.left .pic { animation-name: pgDriftL; }
 @keyframes pgDrift { from { transform: scale(1.0) translate(0, 0); } to { transform: scale(1.09) translate(-1.5%, -1%); } }
 @keyframes pgDriftL { from { transform: scale(1.08) translate(-1.5%, 0); } to { transform: scale(1.0) translate(1%, -0.5%); } }
@@ -285,7 +285,7 @@
 .fe-book .pg.in .band { opacity: 1; }
 .fe-book .band .k { font: 600 14px var(--px); letter-spacing: 6px; text-transform: uppercase; color: #7a4a1e; }
 .fe-book .band p { margin: 8px 0 0; font: italic 500 clamp(17px, 2vw, 23px)/1.45 var(--book); }
-.fe-turn { position: absolute; right: 22px; bottom: 16px; font: 500 13px var(--body); color: rgba(240, 228, 200, 0.6); }
+.fe-turn { position: absolute; right: 22px; bottom: 16px; font: 500 13px var(--body); color: rgba(58, 38, 18, 0.7); }
 .fe-prologue .fe-skip { position: absolute; right: 22px; top: 18px; }
 @media (max-width: 520px) { .fe-book .band { bottom: 12vh; padding: 12px 18px 14px; } .fe-turn { display: none; } }
 

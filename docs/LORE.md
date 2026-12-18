@@ -401,6 +401,25 @@ Tressa pays the player 50 marks either way, plus two smoked char if the flock wa
 - **Three Quarters Late** (Ilse Blewitt): the Charter hasn't paid her stipend for the count since Candlemas, and Mr Pryce has offered a hundred and twenty marks for it. Clement Fry at the Toll Office has her in his ledger, owed, behind the debt with the Light Fund and the Weighhouse; he can pay one quarter from sundries if somebody who isn't him signs. `scStipend`: `charter` (one quarter of three; she keeps counting for Ansbury), `pryce` (thirty years of falling stars to Harrowgate; Harrowgate's men are at the next fall before the dust settles) or `posted` (she pins the count up at Kelderby, and eleven people are at the next fall by morning, arguing).
 - **Owen's Crook** (Sela Orme): an old man who gave his name as Owen died of cold on the Kirk road, having walked a long way to put his hand on the star. The crook carries the Hale mark: he was Bryn's elder brother, gone twenty years after a quarrel over which side of the fold wall the gate went. `scOwen`: `told` (Tressa gives Bryn the crook and the truth), `spring` (it goes up in the loft with the fleeces till spring) or `kirk` (it stands by the crystal under his name: he went to the star, not to them).
 
+## The rules of the strange [canon, 2026-12-17]
+
+The owner played the acts and found the crystal thread confusing. These are the rules every chapter now follows, and the game says each of them aloud, in plain words, the first time it matters. The journal's "The story so far" page (`src/data/storySoFar.ts`) lists them for the player as "What we know". Any new chapter that leans on one of them must either say it or come after a chapter that does.
+
+- **Star crystal is what falling stars leave.** It is the lightest hard thing there is and it pulls upward, "like a cork held under water". Shipwrights and cranesmen pay forty marks the hundredweight for it (Hilda, chapter I). That is why Harrowgate wants the Kirk.
+- **White** is fresh crystal, the kind in the Counties. Holmsey calls it "the white". **The cap**, the rock over it, holds it down. Take the cap off and the ground rises, a span for every three feet (Joan's rule, from Gallows Knap).
+- **The Weatherholms** float on white. Take the white out of an isle and it sinks.
+- **The Ketley arches** were moorings for fields over white. After the forty-one went up, the last nine climbed down and built more arches to tie down the fields still on the ground.
+- **The Kirk floor** is thin slabs of Holmsey's white set in lead on the rock, too thin to pull. The great fall lies under it, still under its cap, and shows through by the star (Sela, chapter XXIV).
+- **Holmsey is rising** because Harrowgate's bores cracked the cap under the Kirk, and the white all along the seam began to pull (Tamar, chapter XXIII).
+- **Black** is crystal that lay under great weight for a very long time, in the north. It is dense and holds things down (Clara Oms, chapter XXVIII).
+- **Callis** settled white under every tower's footings so the towers could stand light and tall, and capped each with black keystones. Last winter the Assembly dug bond vaults under the plaza and took the rock off the white; since then every tower has been lifting (Marta Vidal, chapter XXVIII). That is why Callis buys black.
+- **The Held**: the old kingdom buried its dead on floors of white so the barrows would never flood, and laid black over them. Centuries on white put lift into the bones. Take the black off and they get up and walk, "like corks" (Wat Aske, chapter XXXI). Black laid back puts them down.
+- **The dead with no black on them** (Brenna's mother-in-law) lay in a yard the diggers' carts had dusted white every week since spring (Brenna, chapter XXXVI).
+- **Green** (Serra): white that lay in warm ground, over the Old Mother's heat. It makes things grow. Not yet named in the Counties or Morrow.
+- **The debt's path**: the guilds lent the Charter forty thousand marks for the Turnpike; Harrowgate bought the debt at three in ten; the Third Daughter carried it across the sea on papers signed by Rhosyn Tarrant, the Charter's Speaker, and Harrowgate sold it to the Assembly of Callis at five in ten. Callis owes the banks of Ambry, which called in everything in one week.
+
+Still to settle (docs/OWED.md): Act V opens the same way whatever `tdEnd` says, and under `charterEnd='paid'` the debt Callis holds should be what was left after the Charter paid Harrowgate.
+
 ## The main story: The Charter's Debt [in game]
 
 Eleven chapters: the first six above, and five between them where the companions join (`src/data/content/actOne.ts`). In order: The Notice (I), A Witness (II), Wrong Way Round (III), Under the Crown (IV), The Fallen Star (V), The Surveyor's Girl (VI), The Lift (VII), Forty Feet (VIII), The Toll Riders (IX), What the Charter Owes (X), First Camp (XI). The later acts' chapter numbers follow on from XII. Dialogue is in `src/data/story.ts`; the quests are in `src/data/storyQuests.ts`.

@@ -303,6 +303,7 @@ const HARBOURS: Record<LandId, Harbour> = {
 };
 
 import { VERANDAH_CROWDS } from '../data/content/verandahWork';
+import { storySoFar } from '../data/storySoFar';
 /** The towns whose chapels have altars, by their outer-town site (for the map's temple pins). */
 const CHAPEL_TOWN: Record<string, string> = { ansbury: 'Ansbury', harrowgate: 'Harrowgate', cotters: 'Cotter’s End', coldhearth: 'Kelderby', cragsby: 'Cragsby', holme: 'Holme Staithe' };
 function crowdZones(): CrowdZone[] {
@@ -5416,6 +5417,7 @@ export class Game implements GameApi {
       standing: () => g.standingView(),
       character: () => g.characterView(),
       library: () => SHELVES.map((shelf) => ({ shelf, books: LORE_BOOKS.filter((b) => b.shelf === shelf).map((b) => ({ id: b.id, title: b.title, where: b.where, read: !!g.flag('book:' + b.id) })) })),
+      storySoFar: () => storySoFar(g),
       readBook: (id: string) => { const b = BOOK_BY_ID[id]; if (b && g.flag('book:' + id)) g.books.open(b); },
       factions: () => FACTIONS.map((f) => {
         const r = factionRank(g, f.id);
@@ -7032,6 +7034,8 @@ export class Game implements GameApi {
     npc.talking = true;
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
+    // (a main character greets you in their own voice, data/soundBank.ts; not over a story scene)
+    else this.audio.bark(npc.def.name);
     this.player.faceTowards(npc.pos.x, npc.pos.z);
     const first = tree.start(this);
     this.dialogue.first = first;

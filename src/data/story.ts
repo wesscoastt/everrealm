@@ -139,8 +139,12 @@ export const STORY_DIALOGUE: Record<string, DialogueTree> = {
         options: [
           { text: 'You bought the debt cheap. You\'re squeezing them now.', next: 'm3' },
           { text: 'That\'s generous of you.', next: 'm3b' },
+          { text: 'What\'s the crystal worth to you?', next: 'mw1' },
         ],
       },
+      mw1: { text: 'More than the debt, or I wouldn\'t offer. Star crystal is the lightest hard thing there is. Pound for pound it\'s stronger than iron, and it wants to go up.', next: 'mw2' },
+      mw2: { text: 'Set it in a hull and she rides high and carries a third more. Make a crane\'s counterweight of it and one man works the jib. Every shipwright on the coast would pay forty marks the hundredweight, and Morrow pays more.', next: 'mw3' },
+      mw3: { text: 'Under the Kirk is more crystal than has come out of the ground in my lifetime. The Charter sees a debt gone. I see the company\'s next fifty years. Both of those are true.', options: [{ text: 'And if Ilse Blewitt is right about Ketley?', next: 'm5' }, { text: 'So it isn\'t a favour.', next: 'm3b' }] },
       m3: { text: 'We bought what the guilds wanted to sell. Debts are paid or they aren\'t. I would like this one paid.', next: 'm4' },
       m3b: { text: 'It isn\'t. It\'s efficient. People confuse the two when it suits them.', next: 'm4' },
       m4: {
@@ -508,7 +512,16 @@ export function applyStoryHooks(D: Record<string, DialogueTree>): void {
     sI2: { speaker: 'narrator', text: 'She spreads it on the trestle and weighs the corners with whatever is to hand: a cup, the log, a lump of crystal.', next: 'sI3' },
     sI3: { text: 'Forty-one.', next: 'sI4' },
     sI4: { text: 'Star crystal is light. Not light like a feather. Light like a cork held under water. The rock on top is what keeps it down.', next: 'sI5' },
-    sI5: { text: 'Under the Kirk is the largest fall I\'ve ever counted. Strip thirty feet of cap off that and you won\'t lift a field. You\'ll lift the floor of the valley.', next: 'sI6' },
+    sI5: {
+      text: 'Under the Kirk is the largest fall I\'ve ever counted. Strip thirty feet of cap off that and you won\'t lift a field. You\'ll lift the floor of the valley.',
+      options: [{ text: 'Say it plainly. All of it, from the start.', next: 'sP1' }, { text: 'Show me.', next: 'sI6' }],
+    },
+    sP1: { text: 'Stars that fall don\'t burn away. What lands is crystal, and crystal pulls upward, always, the way a cork pulls up through water. Where it lies deep, the rock on top of it holds it down. Miners call that rock the cap.', next: 'sP2' },
+    sP2: { text: 'Eight hundred years ago the people at Ketley dug crystal under their own fields. Every foot of cap they took off, the ground over the crystal rose a little. So they tied the fields down, with ropes to stone arches. That\'s what Wynn\'s grooves are.', next: 'sP3' },
+    sP3: { text: 'Then they cut the crown off Gallows Knap and took the last of the cap. The ropes couldn\'t hold it. They cut them, or they snapped, and a whole field went up into the sky with forty-one people standing on it. That\'s your tally wall.', next: 'sP4' },
+    sP4: { text: 'It never came down. None of them did. Those fields are the Weatherholms, drifting over Scarth to this day. I\'ve logged thirty years of them.', next: 'sP5' },
+    sP5: { text: 'The Kirk sits on the same stuff, more of it than Ketley ever had. Harrowgate bored test holes there in the spring and the floor has been rising since. Hilda\'s tender takes thirty feet of cap off. Hollindale, the Ford, the mill, the road: all of it sits on the far end of that floor.', next: 'sP6' },
+    sP6: { text: 'Nobody in Ansbury has asked me what happens then. So I\'m telling you. Now look through the glass, and tell me I\'m wrong.', next: 'sI6' },
     sI6: {
       text: 'Look through the glass. East, and low, at the isles. Then tell me Wynn Carrow was wrong, because I\'d like to hear somebody say it.',
       effect: (g) => g.setStage('storyStar', 'glass'),

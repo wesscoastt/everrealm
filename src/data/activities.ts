@@ -28,11 +28,11 @@ export interface EventDef {
   // waves. It can be something to hold, fires to put out, or things to carry. It can open with a call for help, and how it
   // ends decides what comes next and what's left in the world.
   /** Something to hold. The creatures go for it until you hit them, and if it breaks the event is lost. hp counts blows. */
-  ward?: { label: string; hp: number; look: 'well' | 'fold' | 'nests' | 'stack' | 'hay' };
+  ward?: { label: string; hp: number; look: 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' };
   /** Fires that break out one after another and spread. Put each out with E before it burns down; `lose` burnt down loses it. */
   fires?: { count: number; lose: number };
   /** Things scattered about to pick up with E. */
-  gather?: { count: number; look: 'cutting' | 'sheep' | 'egg' | 'goat' | 'crate' | 'tool' | 'sheaf'; /** what you press E to do */ act: string; /** what the tracker counts */ noun: string };
+  gather?: { count: number; look: 'cutting' | 'sheep' | 'egg' | 'goat' | 'crate' | 'tool' | 'sheaf' | 'basket'; /** what you press E to do */ act: string; /** what the tracker counts */ noun: string };
   /** Ground to take and hold (GW2's capture points): stand in the ring for so many seconds in all; it only fills while none
    *  of the event's creatures stand in it with you. */
   capture?: { secs: number; label: string };
@@ -62,6 +62,8 @@ export const WORLD_STATES: Record<string, { x: number; z: number; r: number; loo
   heldfold: { x: 6970, z: -1500, r: 6, look: 'hurdles', note: 'Lew Garth\'s fold on the Held is down and his sheep are on the fell.' },
   kestlefold: { x: -2340, z: 2445, r: 6, look: 'hurdles', note: 'Thirza Rosewarne\'s fold at Kestle is down and her sheep are on the moor.' },
   eastwalkburnt: { x: 7689, z: 2548, r: 9, look: 'burnt', note: 'Three roofs on Reedwater\'s east walk burned on glim night.' },
+  drovefold: { x: 836, z: 884, r: 6, look: 'hurdles', note: 'Saul Fairclough\'s lay-by fold on the drove road is down and his ewes are loose on the road.' },
+  pasturefold: { x: 424, z: 1524, r: 6, look: 'hurdles', note: 'Huw Pritchard\'s fold on the high pasture is down and his flock is on the hill in the mist.' },
   foldbroken: { x: 8615, z: -1054, r: 6, look: 'hurdles', note: 'The hurdles of Cold Harbour\'s fold are down and the sheep are loose on the cliff.' },
 };
 
@@ -73,18 +75,34 @@ export const EVENTS: EventDef[] = [
     won: { say: 'They\'ve gone back to the wallow down by the brook. Every year they come up from there. Clear it and they\'ll go somewhere else to be a nuisance.' },
     lost: { say: 'Flat. All of it, rooted and scattered over the field. If we get it stooked again before the rain, there\'s still feed in it. Will you lend a hand?' },
     waves: [{ type: 'boar', count: 3 }, { type: 'boar', count: 3 }], leader: 'boar', time: 270, cooldown: 420, xp: 320, marks: [10, 18], loot: [{ item: 'boar_hide', chance: 1 }, { item: 'toll_sabre', chance: 0.06 }] },
-  { id: 'ev-drove', name: 'Wolves on the Drove Road', region: 'crownroad', x: 836, z: 884, goal: 'Keep the wolves off the drove road', waves: [{ type: 'roadwolf', count: 4 }, { type: 'roadwolf', count: 4 }], leader: 'roadwolf', time: 270, cooldown: 420, xp: 380, marks: [12, 20], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.08 }, { item: 'toll_sabre', chance: 0.06 }] },
+  { id: 'ev-drove', name: 'Wolves on the Drove Road', region: 'crownroad', x: 836, z: 884, goal: 'Keep the road wolves out of Saul Fairclough’s fold in the lay-by', ward: { label: 'The fold', hp: 55, look: 'fold' },
+    call: { who: 'Saul Fairclough', text: 'Wolves on the drove road! I\'ve my ewes penned in the lay-by for the night, and the pack\'s found them. Get between them and the hurdles!', secs: 12 },
+    won: { clear: 'drovefold', say: 'They\'ve gone back up to the old quarry above the road. They lie up in there by day and come down at dusk. Dig them out and I can drive this road in peace.' },
+    lost: { set: 'drovefold', say: 'They\'re through the hurdles, and the ewes have run every way off the road. I\'m paid by the head that reaches Harrowgate. Help me get them back.' },
+    waves: [{ type: 'roadwolf', count: 4 }, { type: 'roadwolf', count: 4 }], leader: 'roadwolf', time: 270, cooldown: 420, xp: 380, marks: [12, 20], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.08 }, { item: 'toll_sabre', chance: 0.06 }] },
   { id: 'ev-fellers', name: 'Stalkers round the Fellers\' Camp', region: 'brambledeep', x: 470, z: 566, goal: 'Keep the thornbacks off the camp\'s timber stack and its tools', ward: { label: 'The timber stack', hp: 60, look: 'stack' },
     call: { who: 'Ide Marrow', text: 'Thornbacks in the clearing! They\'re after the camp, the stack, everything! Get between them and the timber!', secs: 12 },
     won: { say: 'Jabez says they came from a lair in the brambles south of the clearing. If somebody cleared it, my fellers could work without a man on watch.' },
     lost: { say: 'They\'ve dragged the tools off into the brambles, the axes and the saws with them. No tools, no work, no pay. Help me find them.' },
     waves: [{ type: 'thornwolf', count: 2 }, { type: 'thornwolf', count: 3 }], leader: 'thornwolf', time: 300, cooldown: 480, xp: 560, marks: [16, 28], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'thorn_blade', chance: 0.08 }, { item: 'moss_hood', chance: 0.08 }] },
   { id: 'ev-spores', name: 'Spore Bloom at Peg\'s Water', region: 'brambledeep', x: 476, z: 968, goal: 'Burst the spore jellies before they spread', waves: [{ type: 'sporejelly', count: 3 }, { type: 'sporejelly', count: 4 }], time: 300, cooldown: 480, xp: 520, marks: [14, 26], loot: [{ item: 'jelly_residue', chance: 1 }, { item: 'moss_hood', chance: 0.08 }] },
-  { id: 'ev-strand', name: 'Crabs on the Strand', region: 'saltwind', x: 1712, z: 420, goal: 'Clear the crabs off the strand', waves: [{ type: 'crab', count: 3 }, { type: 'crab', count: 3 }], leader: 'crab', time: 300, cooldown: 480, xp: 640, marks: [18, 30], loot: [{ item: 'crab_shell', chance: 1 }, { item: 'oilskin_hat', chance: 0.08 }] },
+  { id: 'ev-strand', name: 'Crabs on the Strand', region: 'saltwind', x: 1712, z: 420, goal: 'Keep the crabs off the morning\'s catch until it\'s up the shingle', ward: { label: 'The catch', hp: 50, look: 'catch' },
+    call: { who: 'Peggy Storr', text: 'Crabs all up the strand, and the cobles have only just come in! They\'ll have the fish out of the baskets before we get them up the shingle. Keep them off it!', secs: 12 },
+    won: { say: 'Every basket up the hard. Those crabs come out of the weed bank at low water. On a big ebb you can walk right out to it, and somebody ought to.' },
+    lost: { say: 'They\'ve had the baskets over. Half the catch is on the shingle and the gulls are already down. Pick up what\'s left before it spoils.' },
+    waves: [{ type: 'crab', count: 3 }, { type: 'crab', count: 3 }], leader: 'crab', time: 300, cooldown: 480, xp: 640, marks: [18, 30], loot: [{ item: 'crab_shell', chance: 1 }, { item: 'oilskin_hat', chance: 0.08 }] },
   { id: 'ev-shallows', name: 'Brine in the Shallows', region: 'saltwind', x: 1716, z: 700, goal: 'Burst the brine jellies in the shallows', waves: [{ type: 'brinejelly', count: 3 }, { type: 'brinejelly', count: 4 }], time: 300, cooldown: 480, xp: 600, marks: [16, 28], loot: [{ item: 'jelly_residue', chance: 1 }, { item: 'brine_cutlass', chance: 0.08 }] },
   { id: 'ev-canyon', name: 'Dust Wolves at the Canyon Mouth', region: 'redstone', x: 1152, z: 1322, goal: 'Break the dust wolf pack', waves: [{ type: 'dustwolf', count: 3 }, { type: 'dustwolf', count: 3 }], leader: 'dustwolf', time: 300, cooldown: 480, xp: 820, marks: [22, 36], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'harrow_cleaver', chance: 0.05 }] },
-  { id: 'ev-cuts', name: 'Redbacks in the Ore Cuts', region: 'redstone', x: 952, z: 1104, goal: 'Clear the redbacks out of the cuts', waves: [{ type: 'redback', count: 2 }, { type: 'redback', count: 3 }], leader: 'redback', time: 300, cooldown: 480, xp: 860, marks: [22, 36], loot: [{ item: 'iron_ore', chance: 1 }, { item: 'redback_helm', chance: 0.08 }] },
-  { id: 'ev-pasture', name: 'Frost Wolves on the High Pasture', region: 'starfall', x: 424, z: 1524, goal: 'Drive the frost wolves off the pasture', waves: [{ type: 'frostwolf', count: 2 }, { type: 'frostwolf', count: 3 }], leader: 'frostwolf', time: 330, cooldown: 540, xp: 1200, marks: [30, 46], loot: [{ item: 'frost_pelt', chance: 1 }, { item: 'frost_cowl', chance: 0.08 }] },
+  { id: 'ev-cuts', name: 'Redbacks in the Ore Cuts', region: 'redstone', x: 952, z: 1104, goal: 'Clear the redbacks out of the cuts before they reach the hewers on the east face',
+    call: { who: 'Corrie Dunmore', text: 'Redbacks in the cuts! I\'ve hewers on the east face and those things are between them and the ladders. Clear them out!', secs: 12 },
+    won: { say: 'My lads are up. Elias says the redbacks come through a crack at the back of the cut, out of an old working nobody\'s opened in years. If there\'s a nest in there, they\'ll be back by the next shift.' },
+    lost: { say: 'They\'ve got the mouth of the east cut. Three of my hewers are still down there, and Lemuel\'s hurt. Take that ground back and hold it while they climb out.' },
+    waves: [{ type: 'redback', count: 2 }, { type: 'redback', count: 3 }], leader: 'redback', time: 300, cooldown: 480, xp: 860, marks: [22, 36], loot: [{ item: 'iron_ore', chance: 1 }, { item: 'redback_helm', chance: 0.08 }] },
+  { id: 'ev-pasture', name: 'Frost Wolves on the High Pasture', region: 'starfall', x: 424, z: 1524, goal: 'Keep the frost wolves out of Huw Pritchard’s fold on the high pasture', ward: { label: 'The fold', hp: 65, look: 'fold' },
+    call: { who: 'Huw Pritchard', text: 'Frost wolves off the tops! The snow\'s driven them down, and they\'re at my fold. Thirty years I\'ve summered sheep up here and never seen them this low!', secs: 12 },
+    won: { clear: 'pasturefold', say: 'They\'ve gone back over the col. There\'s a den under the big boulders above us, and they\'ve cubs in it. That\'s why they\'re this bold. Shift them and they\'ll go back up to the high corries.' },
+    lost: { set: 'pasturefold', say: 'They\'re through. The flock\'s gone up the hill into the mist, and there\'s more snow coming. If we don\'t find them tonight they\'ll be buried by morning.' },
+    waves: [{ type: 'frostwolf', count: 2 }, { type: 'frostwolf', count: 3 }], leader: 'frostwolf', time: 330, cooldown: 540, xp: 1200, marks: [30, 46], loot: [{ item: 'frost_pelt', chance: 1 }, { item: 'frost_cowl', chance: 0.08 }] },
   { id: 'ev-tarn', name: 'Shards at Coldwater Tarn', region: 'starfall', x: 566, z: 1506, goal: 'Shatter the shard jellies round the tarn', waves: [{ type: 'shardjelly', count: 3 }, { type: 'shardjelly', count: 3 }], time: 330, cooldown: 540, xp: 1100, marks: [28, 44], loot: [{ item: 'star_crystal', chance: 1 }, { item: 'starglass_edge', chance: 0.06 }] },
   // Verandah (owner 2026-11-07: "Verandah gets events like the rest of the map, fitted to its own lore"): the port's
   // wealth draws thieves to it by land and by sea. Wreckers from Black Gull light false lamps on the headland under
@@ -192,6 +210,26 @@ export const EVENTS: EventDef[] = [
     won: { say: 'Lair\'s empty. My lads can fell without looking over their shoulders. Come by for a cup when you\'re passing.' } },
   { id: 'ev-felltools', name: 'Tools in the Brambles', region: 'crownroad', x: 470, z: 566, goal: 'Find the axes and saws the thornbacks dragged into the brambles', after: { id: 'ev-fellers', result: 'fail' }, waves: [{ type: 'thornwolf', count: 2 }], gather: { count: 6, look: 'tool', act: 'Pick up the tool', noun: 'tools' }, time: 270, cooldown: 900, xp: 520, marks: [14, 24], loot: [{ item: 'wolf_pelt', chance: 0.6 }],
     won: { say: 'Every axe and both saws. Chewed handles, but they\'ll cut. Thank you.' } },
+  // The drove road: Saul Fairclough's ewes, and the pack that lies up in the old quarry above the road
+  { id: 'ev-quarryearth', name: 'The Quarry Earth', region: 'crownroad', x: 806, z: 846, goal: 'Clear the road wolves out of the old quarry above the drove road', after: { id: 'ev-drove', result: 'win' }, waves: [{ type: 'roadwolf', count: 3 }, { type: 'roadwolf', count: 4 }], leader: 'roadwolf', time: 300, cooldown: 900, xp: 420, marks: [14, 22], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.1 }],
+    won: { say: 'Quiet up there now. First time in a month I\'ll not sit up all night with a lantern.' } },
+  { id: 'ev-droveewes', name: 'Ewes on the Road', region: 'crownroad', x: 836, z: 884, goal: 'Find Saul Fairclough’s ewes and bring them back to the fold before the wolves do', after: { id: 'ev-drove', result: 'fail' }, waves: [{ type: 'roadwolf', count: 2 }], gather: { count: 6, look: 'sheep', act: 'Bring the ewe back', noun: 'ewes' }, time: 270, cooldown: 900, xp: 340, marks: [12, 20], loot: [{ item: 'wolf_pelt', chance: 0.6 }],
+    won: { clear: 'drovefold', say: 'That\'s the lot. One\'s lame, but she\'ll walk to market. I owe you.' } },
+  // The Fleet Coast: Peggy Storr's catch, and the weed bank the crabs come out of
+  { id: 'ev-weedbank', name: 'The Weed Bank', region: 'saltwind', x: 1740, z: 424, goal: 'Wade out to the weed bank at low water and clear the crabs out of it', after: { id: 'ev-strand', result: 'win' }, waves: [{ type: 'crab', count: 4 }, { type: 'crab', count: 4 }], leader: 'crab', time: 300, cooldown: 900, xp: 700, marks: [20, 32], loot: [{ item: 'crab_shell', chance: 1 }, { item: 'oilskin_hat', chance: 0.1 }],
+    won: { say: 'That\'ll keep them down for a season. I\'ll tell the boats they can land without somebody stood over the baskets.' } },
+  { id: 'ev-spiltcatch', name: 'The Spilled Catch', region: 'saltwind', x: 1712, z: 420, goal: 'Set the knocked-over fish baskets right before the gulls and crabs finish them', after: { id: 'ev-strand', result: 'fail' }, waves: [{ type: 'crab', count: 2 }], gather: { count: 6, look: 'basket', act: 'Set the basket right', noun: 'baskets' }, time: 240, cooldown: 900, xp: 560, marks: [16, 26], loot: [{ item: 'cooked_mackerel', chance: 0.8 }],
+    won: { say: 'Not the whole catch, but enough to make the trip pay. There\'s a fry-up at mine tonight if you want one.' } },
+  // Harrowgate's ore cuts: Corrie Dunmore's hewers, and the old working the redbacks come out of
+  { id: 'ev-oldworking', name: 'The Old Working', region: 'redstone', x: 942, z: 1088, goal: 'Go through the crack at the back of the cut and clear the redbacks\' nest out of the old working', after: { id: 'ev-cuts', result: 'win' }, waves: [{ type: 'redback', count: 3 }, { type: 'redback', count: 3 }], leader: 'redback', time: 300, cooldown: 900, xp: 940, marks: [24, 40], loot: [{ item: 'iron_ore', chance: 1 }, { item: 'redback_helm', chance: 0.1 }],
+    won: { say: 'Nest\'s gone. I\'ll have that crack bricked up by morning, and the company can argue with me about the cost.' } },
+  { id: 'ev-eastcut', name: 'Hold the East Cut', region: 'redstone', x: 962, z: 1096, goal: 'Take the mouth of the east cut back from the redbacks and hold it while the hewers climb out', after: { id: 'ev-cuts', result: 'fail' }, capture: { secs: 50, label: 'The mouth of the east cut' }, waves: [{ type: 'redback', count: 2 }, { type: 'redback', count: 3 }], leader: 'redback', time: 300, cooldown: 900, xp: 900, marks: [22, 38], loot: [{ item: 'iron_ore', chance: 1 }],
+    won: { say: 'That\'s all three of them up. Lemuel\'s leg is broken, but he\'s alive. I\'ll get him over to Doctor Fane.' } },
+  // Scarth's high pasture: Huw Pritchard's flock, and the den under the boulders
+  { id: 'ev-frostden', name: 'The Den under the Boulders', region: 'starfall', x: 448, z: 1548, goal: 'Drive the frost wolves out of their den under the boulders above the pasture', after: { id: 'ev-pasture', result: 'win' }, waves: [{ type: 'frostwolf', count: 3 }, { type: 'frostwolf', count: 3 }], leader: 'frostwolf', time: 330, cooldown: 900, xp: 1300, marks: [32, 50], loot: [{ item: 'frost_pelt', chance: 1 }, { item: 'frost_cowl', chance: 0.1 }],
+    won: { say: 'Den\'s empty. They\'ll go back up where they belong. Come down to the fold at shearing and there\'s a fleece in it for you.' } },
+  { id: 'ev-mistflock', name: 'Sheep in the Mist', region: 'starfall', x: 424, z: 1524, goal: 'Find Huw Pritchard’s sheep on the hill and bring them down before the snow comes in', after: { id: 'ev-pasture', result: 'fail' }, waves: [{ type: 'frostwolf', count: 2 }], gather: { count: 6, look: 'sheep', act: 'Bring the sheep back', noun: 'sheep' }, time: 270, cooldown: 900, xp: 1100, marks: [28, 44], loot: [{ item: 'frost_pelt', chance: 0.6 }],
+    won: { clear: 'pasturefold', say: 'Every one, and not a bite on them. I\'ll have the hurdles mended before the snow.' } },
   // (a quest's set piece: data/content/reedRoofs.ts opens it)
   { id: 'ev-mreedfire', name: 'The East Walk Burns', region: 'glades', x: 7689, z: 2548, goal: 'Put out the burning roofs on Reedwater\'s east walk and drive the glims back to the marsh', gate: 'rwRoofs:fire', waves: [{ type: 'glim', count: 3 }, { type: 'glim', count: 4 }], fires: { count: 9, lose: 4 }, time: 300, cooldown: 600, xp: 1500, marks: [20, 34], loot: [],
     call: { who: 'Joan Reddy', text: 'There! The long house, the eaves have caught! Buckets, now, before it gets into the next one!', secs: 8 },

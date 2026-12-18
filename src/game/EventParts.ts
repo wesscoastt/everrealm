@@ -21,9 +21,10 @@ function box(g: THREE.Object3D, w: number, h: number, d: number, c: string, x: n
 }
 
 /** The thing a defend event is about. */
-export function wardMesh(look: 'well' | 'fold' | 'nests' | 'stack' | 'hay'): THREE.Group {
+export function wardMesh(look: 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch'): THREE.Group {
   const g = new THREE.Group();
   if (look === 'nests') nests(g);
+  else if (look === 'catch') landedCatch(g);
   else if (look === 'stack') timberStack(g);
   else if (look === 'hay') haycocks(g);
   else if (look === 'well') {
@@ -306,6 +307,53 @@ function haycocks(g: THREE.Group): void {
   for (const k of [-1, 0, 1]) box(g, 0.03, 0.35, 0.03, '#8a8c90', 0.62 + k * 0.06, 2.55, 0.3, 0, 0.25);
   box(g, 1.8, 0.05, 0.05, '#8a6a42', 0.5, 0.05, 2.0, 0.3, 0);
   box(g, 0.05, 0.05, 0.7, '#8a6a42', 1.35, 0.05, 2.25, 0.3, 0);
+}
+
+/** A morning's catch on the shingle: two cobles drawn up bow first, a row of fish baskets beside them, a net spread to dry. */
+function landedCatch(g: THREE.Group): void {
+  const coble = (x: number, z: number, ry: number, paint: string) => {
+    const b = new THREE.Group();
+    b.position.set(x, 0, z); b.rotation.y = ry;
+    // the hull: a flat bottom, two strakes a side that flare out, a high bow and a square stern
+    box(b, 1.0, 0.18, 3.6, '#5a4630', 0, 0.12, 0);
+    for (const s of [-1, 1]) {
+      box(b, 0.1, 0.34, 3.6, paint, s * 0.56, 0.36, 0, 0, -s * 0.25);
+      box(b, 0.1, 0.3, 3.5, '#e8e0cc', s * 0.66, 0.66, 0.05, 0, -s * 0.3);
+      box(b, 0.14, 0.08, 3.4, '#3a2a1c', s * 0.72, 0.82, 0.05);
+    }
+    box(b, 1.3, 0.7, 0.14, paint, 0, 0.5, -1.8);
+    box(b, 0.16, 1.2, 0.16, '#3a2a1c', 0, 0.75, 1.85).rotation.x = -0.35; // the stem post, raked forward
+    for (const z of [-0.6, 0.6]) box(b, 1.3, 0.08, 0.3, '#7a5a3a', 0, 0.62, z);
+    // oars shipped along the thwarts
+    for (const s of [-0.25, 0.25]) box(b, 0.07, 0.07, 3.0, '#9a7a4a', s, 0.72, 0.1);
+    b.rotation.z = 0.08;
+    g.add(b);
+  };
+  coble(-1.6, 0, 0.15, '#2a5a7a');
+  coble(1.7, 0.4, -0.2, '#8a2a22');
+  // the baskets, full and silver at the top
+  for (let i = 0; i < 5; i++) {
+    const x = -2.0 + i * 1.0, z = 3.0 + (i % 2) * 0.3;
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.5, 9), mat(i % 2 ? '#9a7a42' : '#a88a52'));
+    bk.position.set(x, 0.25, z); bk.castShadow = true; g.add(bk);
+    box(g, 0.74, 0.04, 0.06, '#6a4a2a', x, 0.5, z);
+    for (let k = 0; k < 3; k++) { const ry = 0.3 - k * 0.35, fz = z - 0.14 + k * 0.14; box(g, 0.42, 0.06, 0.13, k % 2 ? '#c8d0d4' : '#aab6bc', x, 0.53, fz, ry); box(g, 0.34, 0.03, 0.05, '#3a4a5a', x, 0.57, fz, ry); }
+  }
+  // a net spread over two oars to dry, its corks along the top
+  box(g, 0.08, 1.4, 0.08, '#6a4a2a', -3.6, 0.7, -1.2); box(g, 0.08, 1.4, 0.08, '#6a4a2a', -3.6, 0.7, 1.2);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshLambertMaterial({ color: '#4a5a4a', transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  net.position.set(-3.6, 0.8, 0); net.rotation.y = Math.PI / 2; g.add(net);
+  for (let k = 0; k < 6; k++) box(g, 0.1, 0.1, 0.12, '#c89a4a', -3.6, 1.38, -1.0 + k * 0.4);
+}
+
+/** A fish basket knocked over on the shingle, its catch spilled beside it. */
+export function basketMesh(i: number): THREE.Group {
+  const g = new THREE.Group();
+  const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 9), mat(i % 2 ? '#9a7a42' : '#a88a52'));
+  bk.rotation.z = Math.PI / 2 - 0.15; bk.position.y = 0.3; bk.castShadow = true; g.add(bk);
+  box(g, 0.06, 0.7, 0.06, '#6a4a2a', -0.05, 0.3, 0, 0, Math.PI / 2 - 0.15);
+  for (let k = 0; k < 4; k++) { const ry = 0.4 - k * 0.3, fx = 0.5 + (k % 2) * 0.22, fz = -0.24 + k * 0.15; box(g, 0.42, 0.06, 0.13, k % 2 ? '#c8d0d4' : '#aab6bc', fx, 0.04, fz, ry); box(g, 0.34, 0.03, 0.05, '#3a4a5a', fx, 0.08, fz, ry); }
+  return g;
 }
 
 /** A feller's tool dragged off: an axe or a two-man saw, lying in the grass. */

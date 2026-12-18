@@ -393,6 +393,12 @@
 .jbody .objs div.done { color: #3a6a22; }
 .jbody .objs div.done::before { background: #3a6a22; border-color: #3a6a22; }
 .jbody .places div { margin: 3px 0; }
+.jbody .sofar-short { font-style: italic; margin-bottom: 10px; padding: 8px 10px; background: rgba(90, 60, 20, 0.1); border-left: 3px solid #8a6a30; }
+.jbody .sofar-known { margin: 4px 0 10px; padding-left: 18px; }
+.jbody .sofar-known li { margin: 4px 0; }
+.jbody .sofar-ch { margin: 6px 0 10px; }
+.jbody .sofar-ch b { font: 600 15px var(--px); color: #3a2410; }
+.jbody .sofar-ch p { margin: 2px 0 0; }
 
 #craft-panel { left: 50%; top: 92px; transform: translateX(-50%); width: 476px; }
 .recipe { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; padding: 8px; margin-bottom: 5px; background: rgba(0,0,0,0.3); border: 2px solid var(--ink); }

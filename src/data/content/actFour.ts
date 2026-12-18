@@ -186,8 +186,8 @@ const QUESTS: Record<string, QuestDef> = {
     id: CAMP, name: 'Fourth Camp', story: { chapter: 35, title: 'Fourth Camp', act: 'The Third Daughter' }, next: ['storyWalked', 'harbour'],
     notes: (g, s) => {
       if (s === 'hill') return 'Pryce\'s book is in my pack. The others want to camp on Gallows Knap, where this started.';
-      if (s === 'camp') return g.flag('bookPage') ? 'The first page of Pryce\'s book: the Third Daughter\'s papers, signed for the Charter by R. Tarrant. The Speaker.' : 'A fire on the top of Gallows Knap. Pryce\'s book is in my pack, unread.';
-      return 'The Speaker signed the Third Daughter\'s papers. The book is in my pack.';
+      if (s === 'camp') return g.flag('bookPage') ? 'The first page of Pryce\'s book: the Third Daughter\'s papers, signed for the Charter by R. Tarrant: Rhosyn Tarrant, our own Speaker. The Third Daughter carried the Charter\'s debt across the sea, to sell to Callis.' : 'A fire on the top of Gallows Knap. Pryce\'s book is in my pack, unread.';
+      return 'Rhosyn Tarrant, the Charter\'s Speaker, signed the Third Daughter\'s papers: the voyage carried the Charter\'s debt to Callis. The book is in my pack.';
     },
     objectives: (g, s) => {
       if (s === 'hill') return [{ text: 'Make camp on top of Gallows Knap', marker: 'camp4Fire' }];
@@ -273,7 +273,7 @@ export const ACT_FOUR: RegionContent = {
       title: 'Pryce\'s book',
       body: (g) => (g.flag('bookPage')
         ? `The fire burns down to embers on the top of the Knap, over the old builders' workings and the tally wall in the dark under your feet. ${joined(g, 'wenna') ? 'Wenna sits up with her back to it.' : ''}\n\nIn the morning the book is still in your pack, heavier than it was.`
-        : 'You open Pryce\'s book by the firelight. Every line is a purchase: a date, a thing, two prices, and a signature. Most are Pryce\'s, signing for Harrowgate & Daughters.\n\nThe first page is not. The first line, in a careful, upright hand you have seen on the Charter\'s own notices:\n\n"The Third Daughter, her papers and her passage to Callis, to buy crystal of the Assembly out of the Charter\'s reach. Sold to Harrowgate & Daughters for the Charter\'s debt. For the Charter, R. Tarrant."'),
+        : 'You open Pryce\'s book by the firelight. Every line is a purchase: a date, a thing, two prices, and a signature. Most are Pryce\'s, signing for Harrowgate & Daughters.\n\nThe first page is not. The first line, in a careful, upright hand you have seen on the Charter\'s own notices:\n\n"The Third Daughter, her papers and her passage to Callis, carrying the Charter\'s bonds. Harrowgate & Daughters to sell them to the Assembly of Callis, and the Charter to owe the Assembly in Harrowgate\'s place. For the Charter, R. Tarrant."'),
       effect: (g) => { if (!inCamp(g)) return; if (!g.flag('bookPage')) { g.setFlag('bookPage', 'read'); return; } const all = (!joined(g, 'wenna') || !!g.flag('camp4W')) && (!joined(g, 'ottilie') || !!g.flag('camp4O')) && (!joined(g, 'tam') || !!g.flag('camp4T')); if (all) g.setStage(CAMP, 'done'); },
     },
   },
