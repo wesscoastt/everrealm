@@ -14631,6 +14631,9 @@ function* planBody(): Generator<string, Plan> {
     for (let dz = -R; dz <= R; dz++) for (let dx = -R - 2; dx <= R + 2; dx++) {
       const d = Math.hypot(dx / 1.15, dz);
       if (d > R) continue;
+      // (the stretched rim used to run on a block past the portal, a wall three high across the
+      // way in: owner 2026-12-17, "mine blocked off". The hill's face is the portal's line.)
+      if (dx * dir < -R) continue;
       const px = hx + dx, pz = z + dz, g = heightAt(px, pz);
       const top = base + Math.round(Math.sqrt(Math.max(0, 1 - (d / R) ** 2)) * 9);
       const red = s.region === 'redstone', snow = s.region === 'starfall';
