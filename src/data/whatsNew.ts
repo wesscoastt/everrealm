@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 19, date: '17 December', title: 'Block and bash',
+    items: [
+      ['No swinging behind a raised guard.', 'While you hold V to block, your weapon no longer swings, and auto-attack waits until you lower your guard. You can see the guard now too: your shield or forearm comes up across your chest.'],
+      ['Bash.', 'Attack while you’re blocking (click, 1, or RT with LT held) and you drive your shield, or the flat of your weapon, into the foe in front of you. It costs some stamina and your guard stays up. If that foe is winding up a blow or a spell with a gold rim, the bash breaks it: the move is lost, the foe reels, and it takes more damage for three seconds. A blow with a plain red rim is too heavy to bash aside, so get out of its way. Anything else just takes a light knock.'],
+      ['A cue when it counts.', 'While you block with a foe in reach, a small prompt over your keys shows how to bash. It turns gold and pulses when that foe is winding up something you can break. In first person it sits under the crosshair, and you see the shield go out.'],
+    ],
+  },
+  {
     v: 18, date: '17 December', title: 'Fighting, made over',
     items: [
       ['Click to target, 1 to attack.', 'A left click on a foe now only targets it, and a click on empty ground no longer swings. Right-click a foe, click your target a second time, or press 1 to attack: your weapon then swings by itself whenever the target is in reach, and follows you to a new target. Key 1 lights gold while you’re attacking; Escape stops it and lets the target go. A swing auto-attack makes never catches the townsfolk around you.'],

@@ -13,6 +13,8 @@ import { shade as voxShade, Vox } from './vox';
 // sparks that climb off the top and go out, and a soft glow round it all. Unlit, so it shows at
 // night. Built once and shared by every torch.
 const FS = 1 / 32;
+/** How long a bash out of the guard takes, start to drawn back (Humanoid.bashLeft). */
+export const BASH_POSE = 0.34;
 let flameKit: { layers: THREE.BufferGeometry[]; spark: THREE.BufferGeometry; glow: THREE.Texture } | null = null;
 const FLAME_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 function flameParts() {
@@ -1141,6 +1143,10 @@ export class Humanoid {
   private blink = 1 + Math.random() * 3;
   state: AnimState = 'idle';
   stateTime = 0;
+  /** The guard held up (V), and what's left of a bash out of it (seconds of BASH_POSE): set by the game each frame. */
+  guard = false;
+  bashLeft = 0;
+  private guardK = 0;
   /** 0..1 progress hint for one-shot actions (attack, mine, chop). */
   actionSpeed = 1;
   comboIndex = 0;
@@ -3250,6 +3256,20 @@ export class Humanoid {
     // A torch on foot: held up and forward in the left hand, whatever the legs are doing
     if (this.torch && this.state !== 'ride' && this.state !== 'roll' && this.state !== 'swim' && this.state !== 'tread' && this.state !== 'dead') {
       P.armL.rotation.set(-0.95 + Math.sin(this.phase * 0.5) * 0.03, 0, 0.22); P.foreL.rotation.x = -0.55;
+    }
+    // The guard: the off arm (and its shield) brought up across the chest, the weapon drawn back ready. A bash
+    // punches the guard out and the body behind it, then draws it back (docs/COMBAT.md, the bash)
+    this.guardK += ((this.guard ? 1 : 0) - this.guardK) * Math.min(1, dt * 14);
+    if (this.bashLeft > 0) this.bashLeft = Math.max(0, this.bashLeft - dt);
+    if (this.guardK > 0.02 && this.state !== 'roll' && this.state !== 'swim' && this.state !== 'tread' && this.state !== 'dead' && this.state !== 'ride') {
+      const g = this.guardK, mix = (a: number, b: number) => a + (b - a) * g;
+      const u = this.bashLeft > 0 ? 1 - this.bashLeft / BASH_POSE : 0, b = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI) : 0;
+      P.armL.rotation.set(mix(P.armL.rotation.x, -1.3 - b * 0.3), mix(P.armL.rotation.y, 0), mix(P.armL.rotation.z, -0.5 + b * 0.3));
+      P.foreL.rotation.x = mix(P.foreL.rotation.x, -1.0 + b * 0.85);
+      P.armR.rotation.x = mix(P.armR.rotation.x, -0.45 + b * 0.25); P.armR.rotation.z = mix(P.armR.rotation.z, -0.25);
+      P.foreR.rotation.x = mix(P.foreR.rotation.x, -1.0);
+      P.torso.rotation.x += b * 0.18 * g; P.torso.rotation.y += -b * 0.25 * g;
+      P.body.position.z += b * 0.18 * g;
     }
     // The torch stands upright whatever the arm is doing (it hangs from the hand, which tips forward
     // as the arm lifts): turn it back by the arm's lift and spread, and the body's lean, flame on top

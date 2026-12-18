@@ -425,6 +425,13 @@ export class FirstPerson {
       // a two-hander is held across the body to take the blow; a shield comes up; an empty off hand comes up with the blade
       if (this.twoH) { R = [0.18, -0.22, -0.62, -0.95, 0.28, -0.1]; kR = 24; }
       else { L = [...LEFT_BLOCK] as Pose; kL = 24; if (!this.left.held) { R = [0.2, -0.3, -0.5, -0.9, 0.4, -0.2]; kR = 24; } }
+      // A bash out of the guard: the shield (or the blade held across) driven out at the foe and drawn back
+      if (s.skill?.move === 'guardbash' && mt < 0.42) {
+        const b = Math.sin(Math.min(1, mt / 0.3) * Math.PI) * (mt < 0.3 ? 1 : 0);
+        const P = this.twoH || !this.left.held ? R : L;
+        P[2] -= 0.24 * b; P[1] += 0.04 * b; P[0] += (P === L ? 0.07 : -0.05) * b;
+        if (P === L) kL = 60; else kR = 60;
+      }
     }
     if (A === 'roll' || A === 'dash' || A === 'jump') { R[1] -= 0.12; L[1] -= 0.12; }
     if (A === 'hit') { R[1] -= 0.05; R[0] += 0.04; }

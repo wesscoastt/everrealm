@@ -91,6 +91,21 @@ by threat; shared creatures go for whoever has hurt them most. New: you can see 
 lands, gold-rimmed when it can be broken; roll through it (Q) for a sure critical on your next swing; hold V to
 block, raised in time for a perfect block.
 
+**Block and bash** (owner, after playing it: "can attack when blocking maybe add a bash like eso to stun or break a
+attack coming at you"). Behind a raised guard you don't swing: key 1, a click and auto-attack all hold off until
+the guard comes down. Attack with it up and you **bash** (ESO's): the shield, the blade's flat or the forearm
+driven into the foe in front (`BASH` in data/combat.ts: 14 stamina, once every 0.9 s, 3.4 blocks and a block more
+against a big foe, the arc in front, a third of a swing's power). The guard stays up. It picks a foe winding up
+something breakable first, then your target, then the nearest. On a gold-rimmed wind-up or cast it is an interrupt
+(`Enemy.interruptNow`, past any control grace): the move is lost, the foe reels and is exposed for three seconds.
+A signature blow (the plain red rim) is too heavy ("Too heavy to stop"): that one you roll. Everyone has it, so it
+moves no calling against another; the sim doesn't play the guard. Readable: the character now holds the guard up
+in third person (`Humanoid.guard`) and punches it out on a bash (`bashLeft`, `BASH_POSE`); in first person the
+shield (or a two-hander held across) is driven out from the block pose (FirstPerson's 'guardbash'); "Interrupted!"
+over the foe, sparks and a jolt; and a cue over the bar (`#bash-hint`, under the crosshair in first person) with the
+key (Click or 1, RT on a pad) that turns gold and pulses when the foe in reach is gathering something breakable.
+On a pad it's LT held and RT; on a touch screen, Block held and the attack key.
+
 **Combat text and the log.** Numbers over heads as before. The chat box has a **Combat** tab: every blow you deal
 and take by name ("Your Ember Bolt hits the Grey Wolf for 34, a critical hit"; "Grey Wolf hits you for 12
 (blocked)"), rolls, perfect blocks, interrupts, casts stopped, and what fell. It is its own page, so it never

@@ -85,3 +85,21 @@ export const INTERRUPT_OF: Record<string, keyof typeof INTERRUPTS> = { warden: '
 export const INTERRUPT_AT = 5;
 /** Skills off the global cooldown: a stance or a rush of blood that changes what comes next rather than doing it. */
 export const OFF_GCD = new Set(['bloodup', 'attune']);
+
+/**
+ * The bash (ESO's): attack while the guard is up and, instead of a swing, you drive the shield (or the
+ * weapon's flat, or your forearm) into the foe in front. It costs stamina, keeps the guard up, and breaks
+ * whatever that foe is winding up or casting that can be broken (the gold rim): the move is lost, it
+ * reels for a moment and it is exposed for three seconds. A signature blow (the plain red rim) is too heavy:
+ * get out of its way. Anything else takes a light knock. docs/COMBAT.md, the bash.
+ */
+export const BASH = {
+  /** stamina a bash costs */
+  cost: 14,
+  /** seconds before you can bash again */
+  every: 0.9,
+  /** how far it reaches (a block more against a big foe), and the arc in front it covers (radians either side) */
+  reach: 3.4, arc: 1.25,
+  /** a share of a swing's power, for the knock */
+  dmg: 0.35,
+};

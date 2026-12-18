@@ -738,6 +738,8 @@ export class Hud {
     r.append(Object.assign(el('div', 'frame hud-only'), { id: 'prompt' }));
     const cb = el('div', 'frame hud-only'); cb.id = 'castbar'; cb.innerHTML = '<div class="label"></div><div class="bar"><i></i></div>'; r.append(cb);
     // First person: the crosshair, with what's under it, and the red at the edges when you stand in a telegraph
+    // The bash cue: held guard, a foe in reach (gold and pulsing when what it's winding up can be broken)
+    const bh = el('div', 'hud-only'); bh.id = 'bash-hint'; bh.innerHTML = '<b></b><span></span>'; r.append(bh);
     const ch = el('div', 'hud-only'); ch.id = 'crosshair'; ch.innerHTML = '<div class="ch-mark"><i></i><i></i><i></i><i></i></div><div class="ch-name"></div><div class="ch-hp"><i></i></div><div class="castbar"><i></i><b></b></div>'; r.append(ch);
     r.append(Object.assign(el('div', 'hud-only'), { id: 'fp-danger' }));
     r.append(Object.assign(el('div', 'hud-only', 'Pull!'), { id: 'bite' }));
@@ -850,6 +852,18 @@ export class Hud {
    * The first-person crosshair (docs/COMBAT.md stage I): red over a foe, gold over your target; under it the foe's name,
    * your target's health and cast bar; the edges red while you stand in a telegraph. Null hides it.
    */
+  /** The bash cue over the bar (docs/COMBAT.md, the bash): null, a foe in reach of a bash, or one to break now. */
+  private bashShown: string | null = null;
+  setBashHint(k: 'ready' | 'now' | null): void {
+    const key = k ? (this.padOn ? this.padLabel('1') : 'Click or 1') + k : null;
+    if (key === this.bashShown) return;
+    this.bashShown = key;
+    const x = this.q('#bash-hint');
+    x.classList.toggle('show', !!k); x.classList.toggle('now', k === 'now');
+    if (!k) return;
+    x.querySelector('b')!.textContent = this.padOn ? this.padLabel('1') : 'Click or 1';
+    x.querySelector('span')!.textContent = k === 'now' ? 'Bash: break it!' : 'Bash';
+  }
   setCrosshair(c: { foe: boolean; targeted: boolean; name: string; hp: number | null; cast: { label: string; k: number; breakable: boolean } | null; danger: boolean } | null): void {
     const x = this.q('#crosshair');
     document.body.classList.toggle('fpview', !!c);

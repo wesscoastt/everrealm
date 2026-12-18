@@ -1616,3 +1616,12 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 @keyframes fpDanger { from { opacity: 0.55; } to { opacity: 1; } }
 /* In first person your own cast sits just under the crosshair, where your eyes already are */
 body.fpview #castbar.spell { bottom: auto; top: calc(50% + 70px); width: 220px; }
+
+/* The bash cue (docs/COMBAT.md, the bash): over the bar while the guard is up and a foe is in reach */
+#bash-hint { position: absolute; left: 50%; bottom: 284px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 6px; background: rgba(20, 14, 8, 0.72); border: 1px solid rgba(214, 180, 110, 0.45); color: #f1e4c4; font: 500 14px/1.2 var(--px); pointer-events: none; z-index: 4; text-shadow: var(--hard1); }
+#bash-hint.show { display: flex; }
+#bash-hint b { padding: 2px 7px; border-radius: 4px; background: #3a2c1a; border: 1px solid #8a6a3a; font-size: 12px; letter-spacing: 0.02em; }
+#bash-hint.now { border-color: #ffd36a; color: #fff3cf; box-shadow: 0 0 14px rgba(255, 200, 90, 0.55); animation: bashpulse 0.5s ease-in-out infinite alternate; }
+#bash-hint.now b { background: #8a5a14; border-color: #ffd36a; }
+@keyframes bashpulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
+body.fpview #bash-hint { bottom: auto; top: calc(50% + 88px); }

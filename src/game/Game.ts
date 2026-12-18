@@ -33,7 +33,7 @@ import { BOOK_BY_ID, LORE_BOOKS, SHELVES } from '../data/lorebooks';
 import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
-import { FIGURE } from '../entities/humanoid';
+import { BASH_POSE, FIGURE } from '../entities/humanoid';
 import { realmNow } from '../world/clock';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
@@ -151,7 +151,7 @@ import { GuildHalls } from './GuildHalls';
 import type { Friend } from './ClassKit';
 import { PostStations } from './PostStations';
 import { POST_CART_KEY } from '../data/postStations';
-import { CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
+import { BASH, CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
 import { Tower, TOWER_DAILY, TOWER_WEEKLY } from './Tower';
 import { Survival } from './Survival';
 import { restoreStash } from './survivalStash';
@@ -9345,6 +9345,7 @@ export class Game implements GameApi {
   private updateCasting(dt: number): void {
     this.gcd = Math.max(0, this.gcd - dt);
     this.icd = Math.max(0, this.icd - dt);
+    this.bashCd = Math.max(0, this.bashCd - dt);
     const c = this.spell;
     if (c) {
       const moved = this.moveVector().lengthSq() > 0.01 || this.input.held('Space') || !!this.dash;
@@ -9367,6 +9368,8 @@ export class Game implements GameApi {
    * Settings: a single swing each press.
    */
   private attackKey(): void {
+    // (the guard up: a bash, never a swing)
+    if (this.guarding) { this.bash(); return; }
     if (this.save.settings.autoAttack === false) { this.strike(); return; }
     const reach = this.bowInHand ? 24 : MELEE_REACH;
     const e = this.target?.alive ? this.target : this.faceTarget(reach);
@@ -9380,6 +9383,7 @@ export class Game implements GameApi {
   /** Target a foe and attack it: auto-attack on, and a first blow at once if it's in reach. */
   private attackFoe(e: Enemy): void {
     this.target = e;
+    if (this.guarding) { this.bash(); return; }
     if (this.save.settings.autoAttack !== false) this.autoFoe = e;
     const d = Math.hypot(e.pos.x - this.player.position.x, e.pos.z - this.player.position.z);
     if (!this.attack && this.cds.strike <= 0 && !this.spell && (this.bowInHand ? d <= 24 : d <= MELEE_REACH)) this.strike();
@@ -9392,6 +9396,62 @@ export class Game implements GameApi {
     if (this.save.settings.autoAttack === false) return;
     const t = this.target;
     if (t && t.alive && t.pos.distanceTo(this.player.position) < 40) this.autoFoe = t;
+  }
+
+  private bashCd = 0;
+  /** The foe a bash would land on: in front and in reach, one winding up something breakable first, then your target, then the nearest. */
+  private bashFoe(): Enemy | null {
+    const P = this.player.position;
+    let best: Enemy | null = null, score = Infinity;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const dx = e.pos.x - P.x, dz = e.pos.z - P.z, d = Math.hypot(dx, dz);
+      if (d > BASH.reach + (e.def.elite || e.isBoss ? 1 : 0) || Math.abs(e.pos.y - P.y) > 2) continue;
+      const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - this.player.yaw), Math.cos(Math.atan2(dx, dz) - this.player.yaw)));
+      if (off > BASH.arc && e !== this.target) continue;
+      const s = d - (e.interruptible ? 20 : 0) - (e === this.target ? 5 : 0);
+      if (s < score) { score = s; best = e; }
+    }
+    return best;
+  }
+
+  /**
+   * The bash (ESO's): attack with the guard up and the shield, the blade's flat or the forearm goes into the foe in
+   * front, for stamina, and the guard stays up. A breakable wind-up or cast (the gold rim) is lost, and the foe reels
+   * and is exposed for three seconds; a signature blow is too heavy to stop; anything else takes a light knock.
+   */
+  private bash(): void {
+    if (this.mode !== 'play' || this.dead || this.bashCd > 0 || this.player.rolling > 0) return;
+    if (this.energy < BASH.cost) { this.why('Not enough stamina to bash.'); return; }
+    this.bashCd = BASH.every;
+    this.energy = Math.max(0, this.energy - BASH.cost);
+    this.lastCombat = this.elapsed;
+    this.player.model.bashLeft = BASH_POSE;
+    this.fpSkill = { name: 'Bash', desc: '', at: this.elapsed, move: 'guardbash' };
+    this.sfx('swing', 0.7);
+    const e = this.bashFoe();
+    if (!e) return;
+    this.player.faceTowards(e.pos.x, e.pos.z);
+    if (!this.target?.alive) this.target = e;
+    const what = e.casting?.label, heavy = e.state === 'windup' && !e.interruptible;
+    const broke = e.interruptNow();
+    this.hitLabel = 'Bash';
+    this.dealDamage(e, this.swingPower() * BASH.dmg, false, false, null);
+    this.hitLabel = null;
+    const at = tmpV2.copy(e.pos).setY(e.pos.y + 1.1);
+    if (broke) {
+      this.floatAt(e.pos, 2.7, 'Interrupted!', 'dodge');
+      this.hud.combatLog(`You bash ${e.name}${what && what !== 'Casting' ? `: ${what} is lost` : e.def.attack === 'cast' ? ' out of its spell' : ' out of its blow'}. It reels, exposed for three seconds.`, 'good');
+      this.sfx('hitHeavy', 0.9);
+      this.rig.addShake(0.14);
+      this.particles.sparks(at, 12, '#ffe08a');
+    } else {
+      if (heavy) { this.floatAt(e.pos, 2.7, 'Too heavy to stop', 'miss'); this.hud.combatLog(`${e.name}'s blow is too heavy to bash aside: get out of its way.`, 'miss'); }
+      this.sfx('hit', 0.8);
+      this.rig.addShake(0.06);
+      this.particles.sparks(at, 5, '#ffc860');
+    }
+    if (this.rig.firstPerson) this.fp.hit(broke);
   }
 
   /** The interrupt your calling carries (key 9). */
@@ -9513,6 +9573,7 @@ export class Game implements GameApi {
   private get bowInHand(): boolean { return this.blade?.model?.family === 'bow'; }
 
   private strike(): void {
+    if (this.guarding) { this.bash(); return; }
     if (this.action || this.craftAction) this.cancelActions();
     if (this.bowInHand) { this.loose(); return; }
     if (this.attack) { this.queuedStrike = true; return; }
@@ -10750,7 +10811,9 @@ export class Game implements GameApi {
       // crosshair is what you click, and a click is a blow, ESO's way.
       const fp = this.rig.firstPerson;
       const picked = fp ? this.fpAim ?? this.pick(innerWidth / 2, innerHeight / 2) : this.pick(I.click.x, I.click.y);
-      if (picked instanceof Enemy) {
+      // (the guard up: any click is a bash, on what's in front of you, as ESO's is)
+      if (this.guarding && !this.horse && !(picked instanceof Npc)) { if (picked instanceof Enemy) this.target = picked; this.bash(); }
+      else if (picked instanceof Enemy) {
         const again = this.target === picked;
         this.target = picked;
         if (fp || again || document.body.classList.contains('touch')) this.attackFoe(picked);
@@ -10879,7 +10942,7 @@ export class Game implements GameApi {
       const bow = this.bowInHand, reach = bow ? 24 : MELEE_REACH;
       if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > 40 || this.save.settings.autoAttack === false) this.autoFoe = null;
       // (in reach of a swing, or of a lunge; never while a spell is gathering)
-      else if (!this.attack && !this.dash && !this.spell && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
+      else if (!this.attack && !this.dash && !this.spell && !this.guarding && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
     }
 
     // Healing
@@ -10900,8 +10963,9 @@ export class Game implements GameApi {
     // The guard: held up while V is down (not mounted, swimming, rolling or swinging); it drops when the stamina's gone
     {
       const want = this.input.down.has('KeyV') && !this.horse && !this.player.swimming && this.player.rolling <= 0 && !this.dead && this.mode === 'play' && !this.dialogue && this.energy > 1;
-      if (want && !this.guarding) { this.guardAt = this.elapsed; this.attack = null; }
+      if (want && !this.guarding) { this.guardAt = this.elapsed; this.attack = null; this.queuedStrike = false; }
       this.guarding = want;
+      this.player.model.guard = want;
     }
     if (this.energy <= 0.5 && !this.winded) { this.winded = true; this.hud.system('You\'re winded. Walk it off.'); }
     else if (this.winded && this.energy >= 50) this.winded = false;
@@ -11937,6 +12001,7 @@ export class Game implements GameApi {
     const tel = t ? foeElement(t.def.type) : null;
     this.hud.setTarget(t && t !== boss ? { name: t.name, level: t.def.level, hp: t.hp, max: t.def.hp, elite: t.def.elite, cast: t.casting, threat: this.threatLine(t), element: tel ? { ...ELEMENTS[tel], weak: ELEMENTS[BEATEN_BY[tel]].name, weakColor: ELEMENTS[BEATEN_BY[tel]].color } : null } : null);
     this.updateCrosshair();
+    { const b = this.guarding && !this.dead ? this.bashFoe() : null; this.hud.setBashHint(b ? (b.interruptible ? 'now' : 'ready') : null); }
     const foodCount = this.save.inv.reduce((s, st) => s + (st && ITEMS[st.id].heal ? st.n : 0), 0);
     const L = this.level('melee');
     const lock = <T extends object>(c: T, i: number): T & { locked?: number } => (L < UNLOCK_AT[i] ? { ...c, locked: UNLOCK_AT[i] } : c);
