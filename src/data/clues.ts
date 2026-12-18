@@ -12,6 +12,7 @@ export type ClueLook = 'tracks' | 'hoofprints' | 'blood' | 'satchel' | 'letter' 
  * figurehead, the Company's scale), and the glint only says "this one".
  */
 export const LOOK_BY_ID: Record<string, ClueLook> = {
+  c6Loom: 'cloth', c6Cradle: 'crate', c6Chair: 'crate', kbCart: 'harness',
   chalkWell: 'chalk', chalkSteps: 'chalk', otChalk: 'chalk', hgSetA: 'chalk', hgSetB: 'chalk', hgSetC: 'chalk',
   gwPost1: 'tags', gwPost2: 'tags', gwPost3: 'tags',
   gfSkin: 'skin', gfHarness: 'harness', gfCairn: 'cairn',
