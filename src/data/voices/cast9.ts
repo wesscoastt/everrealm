@@ -902,4 +902,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'My great-grandfather cut it twice. It’s in his daybook. Gells write down every stone, and why.',
     lines: ['Mind my chisels.', 'Every stone, and why.'],
   },
+  // Saltpenny: The Covered Bowl (data/content/saltpennyBowl.ts)
+  {
+    key: 'sp_sorrell', name: 'Captain Sorrell', land: 'morrow',
+    describe: 'A pirate-haven ship captain in his late forties with a smooth, educated West Country accent worn rough at the edges. Courteous, cold, patient; every word sounds like a contract.',
+    sample: 'I have his articles, signed and witnessed. In Saltpenny that’s law.',
+    lines: ['Ginger. Small for eleven.', 'The tide won’t wait.'],
+  },
+  {
+    key: 'sp_biddy', name: 'Biddy Shore', land: 'morrow',
+    describe: 'A thin harbour-market stew seller in her fifties with a sharp, quick Cornish-flavoured accent. Brusque, deflecting, fiercely protective under the curtness.',
+    sample: 'Fish stew, or fish stew. A penny. Bowl back when you’re done.',
+    lines: ['Fish stew, or fish stew.', 'Bowl back when you’re done.'],
+  },
 ];
