@@ -138,6 +138,7 @@ const gyda: DialogueTree = {
   start: (g) => {
     const f = at(g, 'hdFold');
     if (f === 'maud' || f === 'edda' || f === 'charge') return 'gFold';
+    if (f === 'hour' || f === 'night') return 'gFoldWait';
     return 'g1';
   },
   nodes: {
@@ -151,10 +152,20 @@ const gyda: DialogueTree = {
     gFold2: {
       text: 'I can open the gate for an hour while it\'s light, or pass them through the postern one at a time. Your say.',
       options: [
-        { text: 'Open the gate for an hour.', effect: (g) => { g.addMarks(380); g.setFlag('hdFold', 'gate'); g.setStage('hdFold', 'done'); } },
-        { text: 'Use the postern. Keep the gate shut.', effect: (g) => { g.addMarks(380); g.setFlag('hdFold', 'postern'); g.setStage('hdFold', 'done'); } },
+        { text: 'Open the gate for an hour.', next: 'gFoldGate' },
+        { text: 'Use the postern. Keep the gate shut.', next: 'gFoldPostern' },
       ],
     },
+    // (into The Last Fold's own ending, heldSide.ts: the hour's trolls or the night at the postern, then Lew pays)
+    gFoldGate: {
+      text: 'Noon, then. An hour, and I\'ll be in the gateway. The trolls will hear those hinges. You\'ll be outside with Lew.',
+      options: [{ text: 'Open it.', effect: (g) => { g.setFlag('hdFold', 'gate'); g.setStage('hdFold', 'hour'); } }],
+    },
+    gFoldPostern: {
+      text: 'The postern, tonight. One at a time, and I\'ll count them. Bring a coat.',
+      options: [{ text: 'Tonight, then.', effect: (g) => { g.setFlag('hdFold', 'postern'); g.setStage('hdFold', 'night'); } }],
+    },
+    gFoldWait: { text: (g) => (at(g, 'hdFold') === 'hour' ? 'The gate\'s open. Keep them off the road, and off the cats.' : 'Tonight, at the postern. I\'ll be counting.') },
   },
 };
 

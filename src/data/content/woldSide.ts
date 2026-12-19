@@ -67,7 +67,7 @@ const magsNodes: Record<string, DNode> = {
   ac3: {
     text: 'This year\'s were three. One of them is my grandson Tobin\'s. I went out this morning and the hole was turned over and the acorn was gone.',
     options: [
-      { text: 'I\'ll replant them, and see off the boars.', effect: (g) => { g.setFlag(ACORNS + ':base', killed(g, 'type:leafback')); g.setStage(ACORNS, 'acorns'); } },
+      { text: 'I\'ll replant them.', effect: (g) => { g.setFlag(ACORNS + ':base', killed(g, 'type:leafback')); g.setStage(ACORNS, 'acorns'); } },
       { text: 'Not now, Mags.' },
     ],
   },
@@ -167,7 +167,7 @@ const quests: Record<string, QuestDef> = {
   [ACORNS]: {
     id: ACORNS, name: 'One for Each', region: 'amberwold', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'acorns') return `Branchley plants an acorn on the old road for every child born in the year. The leafback boars have rooted up this year's three, Mags Briar's grandson's among them. Replant them. (${pegged(g)}/3)`;
+      if (s === 'acorns') return `Branchley plants an acorn on the old road for every child born in the year. The leafbacks have been rooting along the road, and this year's three are up, Mags Briar's grandson's among them. Replant them. (${pegged(g)}/3)`;
       if (s === 'mags') return 'The acorns are back in. The third peg, NO NAME YET, was dug with a trowel and has a baby\'s ribbon on it. Mags Briar will want to hear.';
       if (g.flag(ACORNS) === 'named') return 'Juniper Larch planted an acorn at night for her daughter Sloe, who lived nine days. I chalked the name on the peg.';
       if (g.flag(ACORNS) === 'left') return 'Juniper Larch planted an acorn at night for her daughter Sloe, who lived nine days. The peg still says no name. It\'s hers to write.';
@@ -225,7 +225,7 @@ export const WOLD_SIDE_CONTENT: RegionContent = {
     hook(D, 'mags_briar', () => undefined, magsNodes);
     addOption(D, 'mags_briar', 'a', { text: 'How\'s the Wold?', next: 'ac1', cond: (g) => !at(g, ACORNS) });
     addOption(D, 'mags_briar', 'a', { text: 'About the acorns.', next: 'acWait', cond: (g) => at(g, ACORNS) === 'acorns' });
-    addOption(D, 'mags_briar', 'a', { text: 'The acorns are in, and the boars are thinner.', next: 'ac4', cond: (g) => at(g, ACORNS) === 'mags' });
+    addOption(D, 'mags_briar', 'a', { text: 'Two of the acorns are back in. About the third peg.', next: 'ac4', cond: (g) => at(g, ACORNS) === 'mags' });
     addOption(D, 'mags_briar', 'a', { text: 'How are the seedlings?', next: 'acAfter', cond: (g) => at(g, ACORNS) === 'done' });
     // (Cass's caravans first: once her reaver job is done, Bel is what's on her mind)
     hook(D, 'cass_moran', (g) => {

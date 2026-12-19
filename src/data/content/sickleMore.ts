@@ -16,7 +16,7 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // sell the oil yourself to Mara Coyle's boat. skCalf = 'freed' | 'taken' | 'town' | 'sold'.
 //
 // skDerby, THE CHAR DERBY (Robin Grice, the Flensing Knife): once a winter the Knife runs a derby on Sickle Water, the
-// heaviest char by dark takes the purse. Fish your three pitches along the quay, past the ice bear that comes to see what everyone's doing.
+// heaviest char by dark takes the purse. Fish your pitch at the end of the quay.
 // You land the best fish of the day. Pip Fenwick, Elsie's cousin, landed the second, and he needs the purse for a new
 // auger for his mother, who fishes alone. Weigh in honestly and win, slip your fish back and let him win without knowing,
 // or ([Generous]) win and hand him the purse in front of the whole Knife. skDerby = 'won' | 'slipped' | 'given'.
@@ -29,7 +29,6 @@ const CALF = 'skCalf', DERBY = 'skDerby';
 const HOLE = { x: 3256.5, z: -1601.5 };
 const WOLVES: [number, number][] = [[3260, -1606], [3264, -1614]];
 const DERBY_HOLES: [number, number][] = [[3252.5, -1600.5]];
-const BEAR: [number, number][] = [[3268, -1590]];
 
 const fished = (g: GameApi) => DERBY_HOLES.filter((_, i) => g.flag('skHole' + i)).length;
 
@@ -135,7 +134,6 @@ const quests: Record<string, QuestDef> = {
 
 const spawns: QuestSpawn[] = [
   { tag: 'skWolves', type: 'icewolf', at: WOLVES, when: (g) => at(g, CALF) === 'hole' },
-  { tag: 'skBear', type: 'icebear', at: BEAR, when: (g) => at(g, DERBY) === 'fish' },
 ];
 
 const HOLE_TOASTS = [

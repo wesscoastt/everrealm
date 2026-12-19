@@ -102,7 +102,7 @@ const haleInk: DialogueTree = {
     iFires: { text: 'Five fires. I\'ll keep Tristram breathing until then. He\'s twenty-two and he coughs like a coal-heaver.' },
     iWorks: { text: 'Black Hythe buys every ink cap on the Holm. If somebody decided the fires should stop, the works will know who.' },
     c1: { text: 'You\'ve found something. I can see it on you.', next: 'c2' },
-    c2: { speaker: 'narrator', text: 'You show her the ledger: forty marks to the Holm council every month since last October, signed A. Vosper.', next: 'c3' },
+    c2: { speaker: 'narrator', text: 'You show her the ledger: forty marks to the Holm council every month since last October, signed C. Vosper.', next: 'c3' },
     c3: { text: 'The Charter buys every bottle of ink this island makes. That makes this the Charter\'s business.', next: 'c4' },
     c4: {
       text: 'Give it to me and the Speaker will take Black Hythe off Harrowgate by spring. Vosper goes. So might the Holm\'s trade.',
@@ -429,7 +429,7 @@ export const INKHOLM_CONTENT: RegionContent = {
       body: 'BY ORDER OF THE CHARTER\n\nThe crossing between Gullmouth and Inkholm is stopped until further notice, on account of sickness on the island. No goods or persons to be landed.\n\nR. Tarrant, Speaker\n\nUnder it, in pencil: "Stay inside the rope. W.R."',
     },
     inkLedger: {
-      title: 'Black Hythe ledger, kept by A. Vosper',
+      title: 'Black Hythe ledger, kept by C. Vosper',
       body: 'Paid to the Holm council, compensation for disturbance: 40 marks.\n(The same line, every month since last October.)\n\nDeep Gill: broke into a warm cavity at forty fathoms. Dressed stone in its walls. Caps raised on the cavity\'s air grade first.\n\nNine men off with the cough. Shaft sealed. Second-grade caps only until further notice.\n\nA. V.',
       effect: (g) => { if (at(g, WORKS) === 'ledger') { g.give('works_ledger'); g.setStage(WORKS, 'choose'); } },
     },

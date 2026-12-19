@@ -2,7 +2,7 @@ import type { VoiceCast } from '../soundBank';
 
 // Voices for the rest of the talkers, batch 5 (data/soundBank.ts, `npm run sounds`).
 // Skipped, children under sixteen: Lowdy (Gillsby, a small girl), Davy Ashby (twelve), Kenwyn Hosken (ten),
-// Demelza Angwin (nine), Petroc Tonkin (fifteen), Kezzy Bunting (twelve), and the four souling children
+// Demelza Angwin (nine), Colan Tonkin (fifteen), Kezzy Bunting (twelve), and the four souling children
 // (the small bedsheet ghost, scarecrow, crow and skeleton).
 // Skipped, no voice: Old Tick, the Escapement automaton, who never speaks (his barks are only ticks).
 // Cast as about twenty: Billy Hartley (seventeen), Tristram Kitto and Tam Garside (npcs.ts age 0.15 and 0.2).

@@ -6697,6 +6697,12 @@ export class Game implements GameApi {
     this.setFlag(key, now);
     this.give('rubbing_' + pick, 1);
     this.hud.system(`You take a rubbing of the ${ENCHANTS[pick].word} mark: ${ENCHANTS[pick].text(1)} This ring's other stones carry ${others[0]} and ${others[1]}.`);
+    // (Touch Nothing That Hums, data/content/magesGuild.ts: the first rubbing for Selina is the one where the stone hums, so
+    // her question about the jump in the line asks about something you felt)
+    if (this.stage('mgHum') === 'rub' && !this.flag('mgHumFelt')) {
+      this.setFlag('mgHumFelt', 1);
+      this.toast('Halfway down the stone it starts to hum under your palm, a low note you feel in your teeth more than hear. The charcoal skips a hair\'s width. You can stop here, or go on to the edge. You go on.');
+    }
     this.bump('rubbings');
     this.addXp('enchanting', Math.round(15 * (1 + this.level('enchanting') / 6)));
     this.sfx('page');

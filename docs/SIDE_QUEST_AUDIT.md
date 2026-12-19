@@ -30,7 +30,7 @@ gwLetter, crHides, crStone, gfStruck. What still holds most at B: the choice is 
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
-Bugs the readers found, to fix first:
+Bugs the readers found, to fix first (all fixed 2026-12-18: Rudd at the sluice for otReed whatever hsChoice says; Gyda's hdFold choice now runs the rewritten hour/night ending; Standing Still steps aside for Kerra's weight; the Dacres go south, and Jos leaves the gap once it's closed; Sander reads given/shared/kept; no derby bear, no cairn jellies; the words and names below, with the goatherd now Mireia Puig, the colliers' ship the Sarah Dell, and Cragsby's Tonkins Colan and Nancy):
 - otReed can stick: Rudd appears only if otSluice's hsChoice is 'told', so 'quiet' (or skipping otSluice) leaves you at 'rudd' with no one to talk to.
 - hdFold: a fallback in actFiveB.ts sets it done and skips the rewritten ending.
 - inkScale: a hook in isleSide.ts outranks Kerra's, so she won't hand over the weight until Standing Still is done.

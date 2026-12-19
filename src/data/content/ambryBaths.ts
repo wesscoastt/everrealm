@@ -122,7 +122,7 @@ const sanderNodes: Record<string, DNode> = {
   sm7: { text: 'I said so to the Council’s man. He told me it had been sold, and I should mind my lion. Go and ask Mistress Vael at the Rose House. I can’t. She pays my wages too, now.', options: [{ text: 'I’ll ask her.', effect: (g) => g.setStage(Q, 'rose') }] },
   smHi: { text: 'Sander Mell. Nine. Ten. Eleven. Ow. Mind the lion, it’s hot.' },
   smWait: { text: 'Mistress Vael. The Rose House, down the slope past the winter bath. Rose-washed. You can’t miss it. That’s rather the point of it.' },
-  smAfter: { text: (g: GameApi) => `Ten this morning. ${g.flag(Q) === 'shared' ? 'The cistern’s open again, and the pool comes in soft, but my hand doesn’t lie.' : 'The cistern’s still shut.'} And the knocking in the pipe comes quicker every week. I’ve stopped counting that. I don’t want to know.` },
+  smAfter: { text: (g: GameApi) => `Ten this morning. ${g.flag(Q) === 'given' ? 'The cistern fills the Great Bath again, and the pool comes in soft, but my hand doesn’t lie.' : g.flag(Q) === 'shared' ? 'The cistern’s open again, half of it, and the pool comes in softer, but my hand doesn’t lie.' : 'The cistern’s still shut off from us. Its water goes to the Rose House’s burned smiths.'} And the knocking in the pipe comes quicker every week. I’ve stopped counting that. I don’t want to know.` },
 };
 const sander: DialogueTree = {
   start: (g) => { const s = at(g, Q); return s === 'spring' ? 'sm1' : s === 'rose' ? 'smWait' : s === 'done' || s === 'back' ? 'smAfter' : 'smHi'; },

@@ -59,11 +59,12 @@ export const OUTER_PEOPLE: NpcDef[] = [
     barks: ['I write things down. It\'s most of the job.'],
   },
   {
-    // The company's sluice-keeper, only once the reeve has told Harrowgate about the gate.
+    // The company's sluice-keeper: there once the reeve has told Harrowgate about the gate, or once Tilly Brewer's reeds
+    // send you to him (otReed), whatever the reeve chose about the drain
     id: 'rudd', name: 'Abner Rudd', title: 'Sluice-keeper, Harrowgate & Daughters',
     look: { skin: '#c88a62', hair: '#3a2a1e', hairStyle: 0, beard: true, eyes: '#3a2a1a', tunic: '#7a2e22', trim: '#c8a060', trousers: '#3a3430', boots: '#2a1e14', hat: 'cap', hatColor: '#3a2a1a', build: 1.1, age: 0.5 },
     schedule: [{ from: 0, to: 24, at: [-860.5, 979.5], face: [-864, 976], anim: 'idle' }],
-    when: (g) => g.flag('hsChoice') === 'told',
+    when: (g) => g.flag('hsChoice') === 'told' || g.stage('otReed') === 'rudd',
     barks: ['Company gate. Company sits on it.'],
   },
   {

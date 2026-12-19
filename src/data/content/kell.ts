@@ -174,7 +174,7 @@ const kenver: DialogueTree = {
     kGate2: { text: 'Then it\'ll check the engine. But the Mainspring\'s wound tight by now. Someone has to let it down.' },
     kS1: { speaker: 'narrator', text: 'Kenver sits on the Works step with the two crystal weights in his lap. They\'re lighter than they look. He has to keep a hand on them.', next: 'kS2' },
     kS2: { text: 'I went down after you. It\'s turning slow. The iron hangs out where it should, like a man with his arms open. I stood and watched it an hour.', next: 'kS3' },
-    kS3: { text: (g) => (blame(g) === 'kenver' ? 'A year off the Works. I\'d have taken ten.' : 'They\'re fining Harrowgate. It should have been me. You know it should.') + (g.flag('kellBoardAsked') ? ' You saw the board. You didn\'t tell the Wheel. I don\'t know why.' : ''), next: 'kS4' },
+    kS3: { text: (g) => (blame(g) === 'kenver' ? 'A year off the Works. I\'d have taken ten.' : 'They\'re fining Harrowgate. It should have been me. You know it should.') + (g.flag('kellBoardAsked') && blame(g) === 'hext' ? ' You saw the board. You didn\'t tell the Wheel. I don\'t know why.' : ''), next: 'kS4' },
     kS4: {
       text: 'What do I do with these? Gerens would give me a good price. I can\'t look at them.',
       options: [

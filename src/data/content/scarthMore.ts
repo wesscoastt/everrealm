@@ -116,7 +116,7 @@ const robinTarn: DialogueTree = {
       ],
     },
     tTold: { speaker: 'narrator', text: 'Robin tells it badly, which is the only way to tell it. Edwin listens without moving. When it\'s done he takes the skate out of your hands and turns it over, and says, "She was always early. Her mother was the same." Then he puts his hand on the boy\'s head, like a man testing whether ice will hold.' },
-    tQuiet: { speaker: 'narrator', text: 'Robin walks out a little way and sets the skate on the ice, and comes back without looking at the bank. Edwin watches it all. He doesn\'t come over. In the morning, the skate is gone, and nobody in Kelderby says where.' },
+    tQuiet: { speaker: 'narrator', text: 'Robin walks out a little way and sets the skate on the ice, and comes back without looking at Edwin. Edwin waits a long moment, a yard off, for the boy to say it. He doesn\'t. Edwin goes back along the bank to his place and sits down. In the morning, the skate is gone, and nobody in Kelderby says where.' },
     tTogether: { speaker: 'narrator', text: 'Nobody speaks for a long time. Then Edwin says, "You were late," and Robin says, "Yes," and Edwin says, "So was I, once, to her mother. She waited." The three of you stand on the bank until it\'s too dark to see the ice, and then the two of them walk down to Kelderby together.' },
   },
 };
@@ -140,7 +140,7 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'tarn') return 'Cass Marner went out on the ice to meet Robin Pask, and he was late. He made her a pair of skates for Christmas, and wants to set the other one on the ice where she went through. I\'m to meet him on the shore of Coldwater Tarn at dusk.';
       const f = g.flag(ROBIN);
-      return f === 'told' ? 'Robin told Edwin everything, on the bank.' : f === 'quiet' ? 'Robin set the skate on the ice, and Edwin never came over.' : 'Robin and Edwin walked down to Kelderby together.';
+      return f === 'told' ? 'Robin told Edwin everything, on the bank.' : f === 'quiet' ? 'Robin set the skate on the ice and said nothing, and Edwin went back to his place on the bank.' : 'Robin and Edwin walked down to Kelderby together.';
     },
     objectives: (_g, s) => (s === 'tarn' ? [
       { text: 'Meet Robin on the shore of Coldwater Tarn', marker: 'sc_robin_tarn' },

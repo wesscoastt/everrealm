@@ -65,14 +65,14 @@ const tamsyn: DialogueTree = {
         { text: 'Let me talk to Gerens. He should be the one to give you your mark.', need: { trait: { compassion: [57, 100] } }, moral: { id: 'klMark:gerens', a: 6, tr: { compassion: 3, honesty: 2 }, npc: { kl_tamsyn: 20, gerens_tonkin: 15, ebrel: 5 }, note: 'Brought Gerens Tonkin before the Wheel to give his apprentice her own mark himself.', major: true, fame: 'got old Gerens Tonkin to give his apprentice her mark', spread: 'local' }, effect: (g) => { g.setFlag(MARK, 'gerens'); g.addMarks(90); g.setStage(MARK, 'done'); }, next: 'tG' },
       ],
     },
-    tW: { text: 'Then I\'ll go to Ebrel tomorrow, with the chronometer and my notebooks. He\'ll know my hand once he sees it. Gerens will never forgive me. I\'ll go anyway.' },
+    tW: { text: 'Then I\'ll go to Ebrel tomorrow, with the chronometer and my notebooks. She\'ll know my hand once she sees it. Gerens will never forgive me. I\'ll go anyway.' },
     tQ: { text: 'A while longer. Yes. He taught me everything. I can give him a while longer. I can give him that.' },
     tG: { speaker: 'narrator', text: 'Gerens takes a long time. Then he walks to the Wheel with his hand on Tamsyn\'s shoulder, because he can\'t see the road, and in front of Ebrel Rundle and the whole hall he says, "Her work. Six years of it. Give her a mark, and give it her today." Ebrel does.' },
     tGo: { text: 'Round the back, by the store.' },
     after: {
       text: (g) => {
         const f = g.flag(MARK);
-        if (f === 'wheel') return 'My mark\'s a little wheel with a crack in it. Ebrel chose it; he said it was honest. Gerens doesn\'t speak to me. He still lets me into the shop. That\'s something, from him.';
+        if (f === 'wheel') return 'My mark\'s a little wheel with a crack in it. Ebrel chose it; she said it was honest. Gerens doesn\'t speak to me. He still lets me into the shop. That\'s something, from him.';
         if (f === 'gerens') return 'My mark\'s a little anvil with a star over it. His anvil, and my star. He chose it. He can\'t see it, but he knows it\'s there.';
         return 'Another chronometer went out last week with his mark on it. It was the best I\'ve made. Nobody will ever know. I know.';
       },

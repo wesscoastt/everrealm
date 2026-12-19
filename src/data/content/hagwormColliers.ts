@@ -110,7 +110,7 @@ const wat: DialogueTree = {
 const watSea: DialogueTree = {
   start: () => 'sea',
   nodes: {
-    sea: { text: 'You can see the sea from every street. It\'s true! Except Tanner\'s Row, where you can only smell it. I\'m on the Margery Dell, Callis and back. Tell Jethro I can tie six knots. Tell him five. He won\'t believe six.' },
+    sea: { text: 'You can see the sea from every street. It\'s true! Except Tanner\'s Row, where you can only smell it. I\'m on the Sarah Dell, Callis and back. Tell Jethro I can tie six knots. Tell him five. He won\'t believe six.' },
   },
 };
 
@@ -196,7 +196,7 @@ const NPCS: NpcDef[] = [
   { id: 'hw_wat', name: 'Wat Ellery', title: 'Collier\'s apprentice', look: WAT_LOOK,
     schedule: [{ from: 0, to: 24, at: [WAT_AT.x, WAT_AT.z], face: [C.x, C.z], anim: 'idle' }], when: (g) => at(g, WAT) !== 'done',
     barks: ['Is that the sea? No. It\'s more trees.'] },
-  { id: 'hw_wat_sea', name: 'Wat Ellery', title: 'Ship\'s boy, the Margery Dell', look: { ...WAT_LOOK, tunic: '#3a4a6a', trim: '#d8d0c0', hat: 'cap', hatColor: '#2a3448' },
+  { id: 'hw_wat_sea', name: 'Wat Ellery', title: 'Ship\'s boy, the Sarah Dell', look: { ...WAT_LOOK, tunic: '#3a4a6a', trim: '#d8d0c0', hat: 'cap', hatColor: '#2a3448' },
     schedule: [{ from: 6, to: 20, at: [QUAY.x, QUAY.z], face: [QUAY.x + 4, QUAY.z], anim: 'idle' }], when: (g) => g.flag('hwWat') === 'ask',
     barks: ['Six knots! Well. Five.'] },
 ];

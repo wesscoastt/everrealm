@@ -10,8 +10,8 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // with the morality system's choices (docs/MORALITY.md).
 //
 // cgEggMoney, THE EGG MONEY (Morwen Tregear, the Coiled Rope): the egg store's chest, a year of the village's egg money,
-// went in the night, and the tracks go north-east to Gaunt's Eyrie. Loveday Tonkin's boy Petroc hasn't been home.
-// Past the robbers on the Eyrie's approach, the chest, and Petroc as their lookout: they promised him a passage to
+// went in the night, and the tracks go north-east to Gaunt's Eyrie. Loveday Tonkin's boy Colan hasn't been home.
+// Past the robbers on the Eyrie's approach, the chest, and Colan as their lookout: they promised him a passage to
 // Callis. Make him carry it home and tell Morwen himself ([Straight]), take the chest back and send him home with nobody
 // the wiser, bring him back to answer for it, or ([Bad or Evil]) send him on to Callis and keep the chest.
 // cgEggMoney = 'owned' | 'hushed' | 'answered' | 'kept'.
@@ -22,7 +22,7 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 // publish it and send it to the Callis Assembly, write to Pilar to ask the fleet to set the nets lower in gannet weather,
 // or let it lie. cgRing41 = 'published' | 'pilar' | 'lie'.
 //
-// Rewritten 2026-12-12 (side quest bar): Morwen no longer names Petroc; she says he went up at first light to look for
+// Rewritten 2026-12-12 (side quest bar): Morwen no longer names Colan; she says he went up at first light to look for
 // the chest, and the chest's lock was opened with the store key. Finding him at the Eyrie is the turn. Ring Forty-One
 // reads which name went on the rings, Noah's ring book can be read, and Noah and Jenkin both come back to the choice.
 
@@ -34,7 +34,7 @@ const ROBBERS: [number, number][] = [[344, -917], [335, -909], [347, -922]];
 
 const morwenNodes: Record<string, DNode> = {
   em1: { text: 'The egg chest\'s gone. A year of egg money, for the drowned men\'s fund and the winter, out of the store in the night, lock and all.', next: 'em2' },
-  em2: { text: 'Tracks go north-east, toward Gaunt\'s Eyrie, where the robbers sit. Loveday Tonkin\'s Petroc went up after it at first light, on his own. Fifteen. Brave as a dog.', next: 'em3' },
+  em2: { text: 'Tracks go north-east, toward Gaunt\'s Eyrie, where the robbers sit. Loveday Tonkin\'s Colan went up after it at first light, on his own. Fifteen. Brave as a dog.', next: 'em3' },
   em3: {
     text: 'Will you go up after him? I\'d go myself, but somebody has to keep the Rope, and the store key\'s gone off its nail and I want to know where.',
     options: [{ text: 'I\'ll go up to the Eyrie.', effect: (g) => g.setStage(EGGS, 'eyrie') }, { text: 'Not now, Morwen.' }],
@@ -44,9 +44,9 @@ const morwenNodes: Record<string, DNode> = {
     text: (g) => {
       const f = g.flag(EGGS);
       if (f === 'owned') return 'He came in with the chest on his shoulder and stood in front of the whole Rope and said it. Fifteen. I\'ve known grown men who couldn\'t. He\'ll work it off on the ropes. Loveday hasn\'t stopped crying, but it\'s the good kind.';
-      if (f === 'hushed') return 'The chest\'s back, every mark, and Petroc\'s home with a cold, Loveday says. I don\'t ask. I\'m very good at not asking.';
+      if (f === 'hushed') return 'The chest\'s back, every mark, and Colan\'s home with a cold, Loveday says. I don\'t ask. I\'m very good at not asking.';
       if (f === 'answered') return 'You brought him down. The village will decide what\'s owed. Loveday won\'t look at you. She will, in time. Not yet.';
-      return 'No chest. No Petroc. Loveday sits at the window. I don\'t know what you did up there. I don\'t want to.';
+      return 'No chest. No Colan. Loveday sits at the window. I don\'t know what you did up there. I don\'t want to.';
     },
     options: [{ text: 'It\'s done, Morwen.', effect: (g) => { g.addMarks(g.flag(EGGS) === 'kept' ? 0 : 80); g.setStage(EGGS, 'done'); } }],
   },
@@ -61,7 +61,7 @@ const petroc: DialogueTree = {
     p3: {
       text: 'What happens now?',
       options: [
-        { text: 'You carry that chest home, and you tell Morwen yourself.', need: { trait: { honesty: [57, 100] } }, moral: { id: 'cgEggMoney:owned', a: 5, tr: { honesty: 3, courage: 2 }, npc: { cg_petroc: 15, morwen: 10, jennyt: 10 }, note: 'Made Petroc Tonkin carry Cragsby\'s egg chest home from Gaunt\'s Eyrie and own it to the village himself.', major: true, fame: 'brought the egg money home from the Eyrie', spread: 'local' }, effect: (g) => { g.setFlag(EGGS, 'owned'); g.setStage(EGGS, 'morwen'); }, next: 'pO' },
+        { text: 'You carry that chest home, and you tell Morwen yourself.', need: { trait: { honesty: [57, 100] } }, moral: { id: 'cgEggMoney:owned', a: 5, tr: { honesty: 3, courage: 2 }, npc: { cg_petroc: 15, morwen: 10, jennyt: 10 }, note: 'Made Colan Tonkin carry Cragsby\'s egg chest home from Gaunt\'s Eyrie and own it to the village himself.', major: true, fame: 'brought the egg money home from the Eyrie', spread: 'local' }, effect: (g) => { g.setFlag(EGGS, 'owned'); g.setStage(EGGS, 'morwen'); }, next: 'pO' },
         { text: 'I\'ll carry the chest. Go home to your mother. Nobody needs to know.', moral: { id: 'cgEggMoney:hushed', a: 2, tr: { compassion: 3, deception: 2 }, npc: { cg_petroc: 20, jennyt: 15 } }, effect: (g) => { g.setFlag(EGGS, 'hushed'); g.setStage(EGGS, 'morwen'); }, next: 'pH' },
         { text: 'You\'re coming back with me to answer for it.', moral: { id: 'cgEggMoney:answered', tr: { honesty: 2 }, rep: { cragsby: 3 }, npc: { cg_petroc: -20, jennyt: -10, morwen: 5 } }, effect: (g) => { g.setFlag(EGGS, 'answered'); g.setStage(EGGS, 'morwen'); }, next: 'pA' },
         { text: 'Go on to Callis, then. The chest stays with me.', need: { band: ['bad', 'evil'] }, moral: { id: 'cgEggMoney:kept', a: -12, tr: { greed: 5, deception: 2 }, rep: { cragsby: -10 }, npc: { jennyt: -40, morwen: -30 }, note: 'Kept Cragsby\'s egg money and sent Loveday Tonkin\'s boy off to Callis.', major: true, fame: 'took Cragsby\'s egg chest for themselves', spread: 'local' }, effect: (g) => { g.addMarks(160); g.setFlag(EGGS, 'kept'); g.setStage(EGGS, 'morwen'); }, next: 'pK' },
@@ -108,10 +108,10 @@ const quests: Record<string, QuestDef> = {
   [EGGS]: {
     id: EGGS, name: 'The Egg Money', region: 'gannet', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'eyrie') return 'Cragsby\'s egg chest, a year of egg money, went from the store in the night, and the store key is off its nail. The tracks go north-east to Gaunt\'s Eyrie. Loveday Tonkin\'s boy Petroc went up after it at first light, alone.';
-      if (s === 'morwen') return 'I found the chest at the Eyrie, and Petroc with it. Morwen at the Coiled Rope should hear how it ended.';
+      if (s === 'eyrie') return 'Cragsby\'s egg chest, a year of egg money, went from the store in the night, and the store key is off its nail. The tracks go north-east to Gaunt\'s Eyrie. Loveday Tonkin\'s boy Colan went up after it at first light, alone.';
+      if (s === 'morwen') return 'I found the chest at the Eyrie, and Colan with it. Morwen at the Coiled Rope should hear how it ended.';
       const f = g.flag(EGGS);
-      return f === 'owned' ? 'Petroc carried the chest home and owned it to the village.' : f === 'hushed' ? 'The chest came home, and Petroc came home quietly.' : f === 'answered' ? 'Petroc came back to answer for it.' : 'I kept the egg chest. Petroc went to Callis.';
+      return f === 'owned' ? 'Colan carried the chest home and owned it to the village.' : f === 'hushed' ? 'The chest came home, and Colan came home quietly.' : f === 'answered' ? 'Colan came back to answer for it.' : 'I kept the egg chest. Colan went to Callis.';
     },
     objectives: (g, s) => (s === 'eyrie' ? [{ text: `Clear the robbers off the Eyrie\'s approach (${Math.min(ROBBERS.length, killed(g, 'cgRobbers'))}/${ROBBERS.length})`, done: killed(g, 'cgRobbers') >= ROBBERS.length }, { text: 'Find the egg chest', marker: 'cg_petroc' }]
       : s === 'morwen' ? [{ text: 'Go back to Morwen at the Coiled Rope', marker: 'morwen' }] : []),
@@ -146,7 +146,7 @@ const things: WorldThing[] = [
 ];
 
 const NPCS: NpcDef[] = [
-  { id: 'cg_petroc', name: 'Petroc Tonkin', title: 'Cragsby', look: { skin: '#e2b894', hair: '#7a3a1e', hairStyle: 3, eyes: '#4a5a4a', tunic: '#6a5a3a', trim: '#c8b070', trousers: '#3a3430', boots: '#2a1e14', freckles: true, build: 0.78, age: 0.15 },
+  { id: 'cg_petroc', name: 'Colan Tonkin', title: 'Cragsby', look: { skin: '#e2b894', hair: '#7a3a1e', hairStyle: 3, eyes: '#4a5a4a', tunic: '#6a5a3a', trim: '#c8b070', trousers: '#3a3430', boots: '#2a1e14', freckles: true, build: 0.78, age: 0.15 },
     schedule: [{ from: 0, to: 24, at: [LOOKOUT.x, LOOKOUT.z], face: [CHEST.x, CHEST.z], anim: 'seated' }], when: (g) => at(g, EGGS) === 'eyrie', barks: ['Go away!'] },
 ];
 

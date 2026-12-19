@@ -27,7 +27,6 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 
 const COMET = 'scComet', PILGRIM = 'scPilgrim';
 const CAIRNS: [number, number][] = [[578.5, 1672.5], [578.5, 1690.5], [573.5, 1704.5]];
-const JELLIES: [number, number][] = [[585, 1680], [583, 1698]];
 const TRACKS: [number, number][] = [[1170.5, 1824.5], [1180.5, 1838.5], [1189.5, 1850.5]];
 const TOBIT = { x: 1194.5, z: 1860.5 };
 const WOLVES: [number, number][] = [[1186, 1864], [1201, 1855]];
@@ -130,7 +129,6 @@ const quests: Record<string, QuestDef> = {
 };
 
 const spawns: QuestSpawn[] = [
-  { tag: 'scJellies', type: 'shardjelly', at: JELLIES, when: (g) => at(g, COMET) === 'cairns' },
   { tag: 'scWolves', type: 'frostwolf', at: WOLVES, when: (g) => at(g, PILGRIM) === 'tobit' },
 ];
 

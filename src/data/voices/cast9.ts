@@ -512,4 +512,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'It\'s the sea, Mister Hargrove. My brother\'s out there in that boat and he wants his tea. One fish? From every boat? The second biggest. We\'ll see about the lemon.',
     lines: ['My brother\'s out there.', 'It\'s the sea, Mr Hargrove.'],
   },
+  // Struck Glass, rewritten 2026-12-18 (data/content/struckGlass.ts)
+  {
+    key: 'gf_hab', name: 'Hab Moran', land: 'morrow',
+    describe: 'A broad man of the fort watch in his fifties, from the dry flats. Low, dusty, unhurried baritone, a man who has said the same thing three times and been refused, ashamed and not sorry.',
+    sample: 'August. Reavers came down on the north wells in the dark and we didn\'t see them till they were drinking. I asked for the lamp north. Three times, in the log. She\'s my sister. She\'s not wrong.',
+    lines: ['Watch north.', 'Nothing yet. There\'s never anything, till there is.'],
+  },
 ];

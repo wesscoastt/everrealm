@@ -240,7 +240,8 @@ export const ISLE_SIDE_CONTENT: RegionContent = {
     },
   ],
   hooks: (D) => {
-    hook(D, 'wenna_rowse', (g) => (at(g, 'inkPriory') !== 'done' ? undefined : !at(g, JOWAN) ? 'jw1' : at(g, JOWAN) === 'wenna' ? 'jwBack' : at(g, JOWAN) !== 'done' ? 'jwWait' : undefined), wennaNodes);
+    // (steps aside while Short Weight wants Kerra's sealed weight, inkholmMore.ts: otherwise her own waiting line here won)
+    hook(D, 'wenna_rowse', (g) => (at(g, 'inkPriory') !== 'done' || (at(g, 'inkScale') === 'weight' && at(g, JOWAN) !== 'wenna') ? undefined : !at(g, JOWAN) ? 'jw1' : at(g, JOWAN) === 'wenna' ? 'jwBack' : at(g, JOWAN) !== 'done' ? 'jwWait' : undefined), wennaNodes);
     hook(D, 'bryony', (g) => (at(g, JOWAN) === 'reek' ? 'jb1' : undefined), bryonyNodes);
     hook(D, 'ebrel', (g) => (at(g, 'kellEscapement') !== 'done' ? undefined : !at(g, COG) ? 'cg1' : at(g, COG) === 'ebrel' ? 'cgBack' : at(g, COG) !== 'done' ? 'cgWait' : undefined), ebrelNodes);
   },

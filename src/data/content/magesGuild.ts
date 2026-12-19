@@ -15,7 +15,8 @@ import { ENCHANTS } from '../gear';
 // kingdom fell". In Ansbury, over the water, the Collegium wants a Charter licence over the same knowledge.
 //
 // Chapters (each a rank):
-//   mgHum      TOUCH NOTHING THAT HUMS (Novice): bring Selina a rubbing from any ring of standing stones.
+//   mgHum      TOUCH NOTHING THAT HUMS (Novice): bring Selina a rubbing from any ring of standing stones. The stone
+//              hums under your hand as you take it (Game.ts takeRubbing, mgHumFelt), so her question is about that.
 //   mgPetition THE COLLEGIUM\'S PETITION (Reader): the Collegium petitions the Charter for sole licence over "star
 //              crystal, the old words and the weather", which would close the Guild in the Counties. Its Provost,
 //              Walter Gilby, quotes a page in it: Lowdy\'s lost page. Trade the Guild\'s readings for it, or carry the
@@ -184,10 +185,11 @@ const quests: Record<string, QuestDef> = {
     id: HUM, name: 'Touch Nothing That Hums', region: 'verandah', depth: 'storyline',
     notes: (g, s) => (s === 'rub' ? 'Selina Pendarves, Warden of the Mages Guild, wants a rubbing from a ring of standing stones, any ring, before she\'ll take me in.' : s === 'back' ? 'I have a rubbing. Back to Selina.'
       : s === 'done' ? (g.flag('mgHum') === 'lie' ? 'Selina took me into the Mages Guild as a Novice. She saw the jump in my rubbing where the stone hummed, and I told her my hand slipped.' : 'Selina took me into the Mages Guild as a Novice. I told her the stone hummed, and that I kept going.') : ''),
-    objectives: (g, s) => (s === 'rub' ? [{ text: 'Take a rubbing from a ring of standing stones', done: marks(g) > 0 }] : s === 'back' ? [{ text: 'Bring it to Selina Pendarves', marker: 'ver_pendarves' }] : []),
-    advance: (g, s) => (s === 'rub' && marks(g) > 0 ? 'back' : null),
+    objectives: (g, s) => (s === 'rub' ? [{ text: 'Take a rubbing at a ring of standing stones', done: !!g.flag('mgHumFelt') }] : s === 'back' ? [{ text: 'Bring it to Selina Pendarves', marker: 'ver_pendarves' }] : []),
+    // (her rubbing is one you take at the stones yourself, game/Game.ts takeRubbing, where the stone hums: not one off a body)
+    advance: (g, s) => (s === 'rub' && g.flag('mgHumFelt') ? 'back' : null),
     marks: (g, s): Marks => (!s ? { ver_pendarves: '!' } : s === 'back' ? { ver_pendarves: '?' } : {}),
-    walk: { cast: ['ver_pendarves'], auto: { rub: 'back' } },
+    walk: { cast: ['ver_pendarves'], auto: { rub: 'back' } }, // (auto: the walker can't stand at a ring)
   },
   [PETITION]: {
     id: PETITION, name: 'The Collegium\'s Petition', region: 'crownroad', depth: 'storyline',

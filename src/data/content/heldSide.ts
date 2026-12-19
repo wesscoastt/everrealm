@@ -34,6 +34,10 @@ const KNOCK = 'hdKnock', FOLD = 'hdFold';
 const TOWER_X = NG_WALL.x0 + 37 * Math.round((NG_GATE.x - 3 * 37 - NG_WALL.x0) / 37);
 const COL = { x: TOWER_X + 0.5, z: NG_WALL.z - 7.5 }; // (clear of the tower's foot, which runs out three and a half from the wall line)
 const trolls = (g: GameApi) => Math.min(3, killed(g, 'hdGateTroll'));
+// Who holds Northgate's keys: Ursel Hale, or after Fifth Camp (actFiveB.ts) her sergeant Gyda Thwaite, who finishes this
+// with you the same way (her gFold lines)
+const gone = (g: GameApi) => !!g.flag('urselDead');
+const keeper = (g: GameApi) => (gone(g) ? 'Gyda' : 'Ursel');
 /** Where Lew waits with the cats, outside the gate; the postern is a few strides along the wall. */
 const POSTERN = { x: NG_GATE.x - 2.5, z: NG_GATE.z - 6.5 };
 
@@ -124,11 +128,11 @@ const ivoNodes: Record<string, DNode> = {
       { text: 'Not now.' },
     ],
   },
-  lfWait: { text: (g) => (at(g, FOLD) === 'hour' ? `They heard the gate. They're coming down the road. ${trolls(g)} of three. Keep them off the cats!` : at(g, FOLD) === 'night' ? 'Ursel\'s at the postern. Go and help her count. I\'ll pass them to you.' : 'Ursel\'s at the gate, inside. Tell her the cats are no more dead than she is.') },
+  lfWait: { text: (g) => (at(g, FOLD) === 'hour' ? `They heard the gate. They're coming down the road. ${trolls(g)} of three. Keep them off the cats!` : at(g, FOLD) === 'night' ? `${keeper(g)}'s at the postern. Go and help her count. I'll pass them to you.` : gone(g) ? 'Gyda Thwaite has the keys now. Ursel would have let them in. Ask Gyda if she will.' : 'Ursel\'s at the gate, inside. Tell her the cats are no more dead than she is.') },
   lfEnd1: {
     text: (g) => (g.flag(FOLD) === 'gate'
-      ? 'An hour, and they came down the road for it, three of them, like they\'d been waiting all nine nights for that gate to open. You stood. Ursel stood. Every cat came in.'
-      : 'All night through the postern, one at a time, and Ursel counting them in like a shepherd. The last one wouldn\'t go. She went out and carried it.'),
+      ? `An hour, and they came down the road for it, three of them, like they'd been waiting all nine nights for that gate to open. You stood. ${keeper(g)} stood. Every cat came in.`
+      : `All night through the postern, one at a time, and ${keeper(g)} counting them in like a shepherd. The last one wouldn't go. She went out and carried it.`),
     next: 'lfEnd2',
   },
   lfEnd2: {
@@ -212,22 +216,23 @@ const quests: Record<string, QuestDef> = {
   [FOLD]: {
     id: FOLD, name: 'The Last Fold', region: 'held', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'maud') return 'Lew Garth brought the last twelve of his fell sabres down off the Held and found Northgate\'s gate shut. He sells them so his family can come down off the Held for good. Ursel Hale has to be talked into letting the cats in.';
-      if (s === 'hour') return `Ursel opened the gate for an hour at noon, and the fell trolls heard it. Keep them off the cats. (${trolls(g)}/3)`;
-      if (s === 'night') return 'Ursel will pass Lew\'s cats through the postern one at a time, all night. I said I\'d help her count.';
+      if (s === 'maud') return 'Lew Garth brought the last twelve of his fell sabres down off the Held and found Northgate\'s gate shut. He sells them so his family can come down off the Held for good. ' + (gone(g) ? 'Ursel Hale is dead, and Gyda Thwaite has Northgate\'s keys. She has to be talked into letting the cats in.' : 'Ursel Hale has to be talked into letting the cats in.');
+      if (s === 'hour') return `${keeper(g)} opened the gate for an hour at noon, and the fell trolls heard it. Keep them off the cats. (${trolls(g)}/3)`;
+      if (s === 'night') return `${keeper(g)} will pass Lew's cats through the postern one at a time, all night. I said I'd help her count.`;
       if (s === 'lew') return 'Every cat is in. Lew Garth will want to say so.';
       if (s === 'edda') return 'Ursel won\'t open the gate unless I find her a reason older than her own. Edda Rusk keeps the old rolls.';
       if (s === 'charge') return 'Edda gave me the first Gatekeeper\'s charge. Its last line is for Ursel.';
-      return g.flag(FOLD) === 'gate' ? 'Ursel opened Northgate\'s gate for an hour at noon, and Lew Garth brought his fell sabres in.' : 'Ursel passed Lew Garth\'s fell sabres through the postern one at a time, all night, and kept the gate shut.';
+      return g.flag(FOLD) === 'gate' ? `${keeper(g)} opened Northgate's gate for an hour at noon, and Lew Garth brought his fell sabres in.` : `${keeper(g)} passed Lew Garth's fell sabres through the postern one at a time, all night, and kept the gate shut.`;
     },
     objectives: (g, s) => (s === 'hour' ? [{ text: `Keep the fell trolls off the open gate (${trolls(g)}/3)`, done: trolls(g) >= 3 }]
-      : s === 'night' ? [{ text: 'Help Ursel pass the cats through the postern', marker: 'hdPostern' }]
+      : s === 'night' ? [{ text: `Help ${keeper(g)} pass the cats through the postern`, marker: 'hdPostern' }]
+      : gone(g) && (s === 'maud' || s === 'edda' || s === 'charge') ? [{ text: 'Talk to Gyda Thwaite, the new Gatekeeper, about Lew\'s cats', marker: 'ng_gatekeeper' }]
       : s === 'lew' ? [{ text: 'Go back to Lew Garth', marker: 'lew_garth' }]
       : s === 'maud' ? [{ text: 'Talk to Ursel Hale about Lew\'s cats', marker: 'maud_hale' }]
         : s === 'edda' ? [{ text: 'Ask Edda Rusk for a reason older than Ursel\'s', marker: 'edda_rusk' }]
           : s === 'charge' ? [{ text: 'Read Ursel Hale the first Gatekeeper\'s charge', marker: 'maud_hale' }] : []),
     advance: (g, s) => (s === 'hour' && trolls(g) >= 3 ? 'lew' : null),
-    marks: (g, s): Marks => (!s && at(g, 'tdHeld') === 'done' ? { lew_garth: '!' } : s === 'maud' || s === 'charge' ? { maud_hale: '?' } : s === 'edda' ? { edda_rusk: '?' } : s === 'lew' ? { lew_garth: '?' } : {}),
+    marks: (g, s): Marks => (!s && at(g, 'tdHeld') === 'done' ? { lew_garth: '!' } : gone(g) && (s === 'maud' || s === 'edda' || s === 'charge') ? { ng_gatekeeper: '?' } : s === 'maud' || s === 'charge' ? { maud_hale: '?' } : s === 'edda' ? { edda_rusk: '?' } : s === 'lew' ? { lew_garth: '?' } : {}),
     walk: { cast: ['lew_garth', 'maud_hale', 'edda_rusk'], from: { quests: { tdHeld: 'done' } }, kill: { hour: [['felltroll', 3]] } },
   },
 };
@@ -255,7 +260,7 @@ export const HELD_SIDE_CONTENT: RegionContent = {
     {
       land: 'morrow', id: 'hdPostern', x: POSTERN.x, z: POSTERN.z, label: 'Take the cats through the postern', radius: 2.6,
       when: (g: GameApi) => at(g, FOLD) === 'night',
-      use: (g: GameApi) => { g.setStage(FOLD, 'lew'); g.toast('All night at the postern, a cat at a time. Lew passes each one through on a short rope, you take it, Ursel counts it in. The last one won\'t go. Ursel goes out and carries it, talking to it the whole way.'); },
+      use: (g: GameApi) => { g.setStage(FOLD, 'lew'); g.toast('All night at the postern, a cat at a time. Lew passes each one through on a short rope, you take it, ' + keeper(g) + ' counts it in. The last one won\'t go. ' + keeper(g) + ' goes out and carries it, talking to it the whole way.'); },
     },
     {
       land: 'morrow', id: 'hdCol', x: COL.x, z: COL.z, label: 'The man at the wall', radius: 2.6,

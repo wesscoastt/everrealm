@@ -42,7 +42,8 @@ const noah: DialogueTree = {
     return 'wait';
   },
   nodes: {
-    after: { text: (g) => (g.flag('cgRings') === 'cragsby' ? 'My supervisor wrote. Two pages. I\'ve read them once. The rings say Cragsby, and the first one came back from the Morrow coast last week, and the man who found it wrote to Jenkin, not to me.' : 'Two rings back already, one from the Weatherholms. Two! The Collegium is printing the first count next term. I\'ll send the climmers a copy. I will.') },
+    // (before Ring Forty-One, gannetEggs.ts, brings the first ring back: none has come back yet)
+    after: { text: (g) => (g.flag('cgRings') === 'cragsby' ? 'My supervisor wrote. Two pages. I\'ve read them once. The rings say Cragsby, and they\'ll go on saying it. Now we wait for one to come back.' : 'Forty-odd rings on, all down the ledges. Now we wait for one to come back. They come back one at a time, if they come back at all.') },
     wait: { text: (g) => (at(g, RINGS) === 'ring' ? `Three birds, one in each basket. ${ringed(g)} of ${LEDGES.length}. Hold the bird by the back, not the neck; they\'ll have your thumb off.` : 'Jenkin Kemp, at the Coiled Rope. He has opinions. Everyone here has opinions.') },
     n1: { speaker: 'narrator', text: 'A young man in a Collegium gown with the hem tied up out of the mud, sitting on a crate by the egg store with a little brass pliers and a bag of rings, glaring at three wicker baskets that are glaring back.', next: 'n2' },
     n2: { text: 'Noah Quiller, the Collegium. Don\'t put your hand near the baskets. They bite.', next: 'n3' },

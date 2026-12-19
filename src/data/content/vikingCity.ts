@@ -506,7 +506,7 @@ function finish(g: GameApi, e: 'watch' | 'jarl' | 'cure') {
   g.setFlag('shiverEnd', e);
   if (e === 'watch') deed(g, { id: 'vsHolm:watch', a: 5, tr: { honesty: 5, courage: 2 }, npc: { vs_sigrun: 25, vs_ketil: -10 }, note: 'Walked Ketil Sund out of his house on the Holm to the Strand Watch, his crate of vials carried behind him.' });
   else if (e === 'jarl') deed(g, { id: 'vsHolm:jarl', a: -6, tr: { greed: 6, cruelty: 2 }, npc: { vs_sigrun: -30, vs_ketil: -20 }, note: 'Took the Strand from Ketil Sund, and the halls\' money with it.' });
-  else deed(g, { id: 'vsHolm:cure', a: 6, tr: { compassion: 6, generosity: 2 }, npc: { vs_dolors: 15, vs_aud: 15 }, note: 'Brought Dolors Mir\'s settling draught to the boathouses and let Ketil Sund sail away from the Holm at dawn.' });
+  else deed(g, { id: 'vsHolm:cure', a: 6, tr: { compassion: 6, generosity: 2 }, npc: { vs_dolors: 15, vs_aud: 15 }, note: 'Told Ketil Sund that Dolors Mir\'s settling draught would end the ballast trade, and let him sail away from the Holm at dawn.' });
   g.addMarks(e === 'jarl' ? 4000 : 1400);
   if (e === 'jarl') { g.setFlag('vsJarlMonth', jarlMonth()); g.toast('Every hall on the Strand pays you on the first of the month now. Bersi keeps the book at the Prow.'); }
   g.setStage(HOLM, 'done');

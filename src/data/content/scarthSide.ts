@@ -92,7 +92,7 @@ const clementNodes: Record<string, DNode> = {
   },
   stC2b: {
     speaker: 'narrator',
-    text: 'He turns the ledger round. Against "Scarth Watch, stipend", a pinned slip: "Hold pending review. For the creditor, E. Pryce." Dated the week after Candlemas.',
+    text: 'He turns the ledger round. Against "Scarth Watch, stipend", a pinned slip: "Hold pending review. For the creditor, A. Pryce." Dated the week after Candlemas.',
     next: 'stC2c',
   },
   stC2c: {

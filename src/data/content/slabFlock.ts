@@ -12,7 +12,7 @@ import { MORROW_OX, SLABS } from '../../world/morrow';
 // milk off it is the best in Morrow. Since the Winding House's chains were cut (the Winding House, data/dungeons.ts),
 // the first slab has started to drift a hand's width a day, and the crawlers have come up its underside.
 //
-// lfFlock (Marta Puig, goatherd, at the bridge head):
+// lfFlock (Mireia Puig, goatherd, at the bridge head):
 //   'goats'  three of her goats are still out on the first slab and won't come in across the bridge with crawlers on
 //            it: find each, and kill three crawlers so they'll cross.
 //   'marta'  she chooses, with your word:
@@ -22,7 +22,7 @@ import { MORROW_OX, SLABS } from '../../world/morrow';
 // Liftwick names are of the old Assembly coast: Puig, Font, Vidal.
 //
 // Rewritten 2026-12-12 (side quest bar): no crawler kill. Josep Font closed the first slab when it began to drift and
-// hung a chain across the bridge. The chain is unhooked at the slab end: Marta crosses at dawn and hooks it again at
+// hung a chain across the bridge. The chain is unhooked at the slab end: Mireia crosses at dawn and hooks it again at
 // dusk, because the rim grass is Font grass and Josep charges for it. The slab-or-rim choice is between her and Josep.
 
 const Q = 'lfFlock';
@@ -39,7 +39,7 @@ const crawlers = (g: GameApi) => Math.min(3, killed(g, 'type:slabcrawler') - Num
 
 const martaNodes: Record<string, DNode> = {
   mf1: { speaker: 'narrator', text: 'A woman with a crook and a bell on her belt, standing at the head of the bridge to the first slab and shouting names across it.', next: 'mf2' },
-  mf2: { text: 'Marta Puig. Those are my goats out there. The best milk in Morrow comes off that slab. Grass on floating stone, nothing like it.', next: 'mf3' },
+  mf2: { text: 'Mireia Puig. Those are my goats out there. The best milk in Morrow comes off that slab. Grass on floating stone, nothing like it.', next: 'mf3' },
   mf3: { text: 'Except it\'s drifting. A hand a day since the Winding House chains went. And the crawlers come up its underside, and three of mine won\'t cross back while they\'re on it.', next: 'mf4' },
   mf4: {
     text: 'I\'d go myself, but if I\'m on the slab and it goes, who milks the rest? Will you bring them in?',
@@ -49,7 +49,7 @@ const martaNodes: Record<string, DNode> = {
     ],
   },
   mfWait: { text: (g) => `Three of them out there: the nanny with the split ear, a white kid, and old Pere. ${found(g)} found.` },
-  mfB1: { speaker: 'narrator', text: 'The three goats come over the bridge one at a time, the kid last, bleating, and Marta counts them through twice to be sure.', next: 'mfB1b' },
+  mfB1: { speaker: 'narrator', text: 'The three goats come over the bridge one at a time, the kid last, bleating, and Mireia counts them through twice to be sure.', next: 'mfB1b' },
   mfB1b: { text: 'You came back over the chain. It was unhooked on the slab side, wasn\'t it. I unhook it at dawn and hook it again at dusk.', next: 'mfB1c' },
   mfB1c: { text: 'Josep closed the slab when it started drifting. The rim grass is Font grass, and he charges by the head. I can\'t pay it and I won\'t.', next: 'mfB2' },
   mfB2: {
@@ -83,13 +83,13 @@ const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'The Slab Flock', region: 'sunder', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'goats') return `Marta Puig's goats graze the first hanging slab off Liftwick's rim. The slab is drifting since the Winding House chains were cut, and three goats won't cross back. Marta won't go out for them. (${found(g)}/3)`;
-      if (s === 'marta') return 'All three goats are coming in. Josep Font\'s chain across the bridge was unhooked from the slab side. Marta Puig is at the bridge head.';
-      return g.flag(Q) === 'slab' ? 'Marta Puig has been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She keeps her flock on the slabs.' : 'Marta Puig had been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She brought her flock down to the rim, and pays.';
+      if (s === 'goats') return `Mireia Puig's goats graze the first hanging slab off Liftwick's rim. The slab is drifting since the Winding House chains were cut, and three goats won't cross back. Mireia won't go out for them. (${found(g)}/3)`;
+      if (s === 'marta') return 'All three goats are coming in. Josep Font\'s chain across the bridge was unhooked from the slab side. Mireia Puig is at the bridge head.';
+      return g.flag(Q) === 'slab' ? 'Mireia Puig has been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She keeps her flock on the slabs.' : 'Mireia Puig had been crossing Josep Font\'s chain to graze the drifting slab rather than pay for his rim grass. She brought her flock down to the rim, and pays.';
     },
     objectives: (g, s) => (s === 'goats'
       ? GOATS.map(([id], i) => ({ text: ['Find the nanny with the split ear', 'Find the white kid', 'Find old Pere, the billy'][i], marker: id, done: !!g.flag(id) }))
-      : s === 'marta' ? [{ text: 'Go back to Marta Puig at the bridge head', marker: 'lf_marta' }] : []),
+      : s === 'marta' ? [{ text: 'Go back to Mireia Puig at the bridge head', marker: 'lf_marta' }] : []),
     advance: (g, s) => (s === 'goats' && found(g) >= 3 ? 'marta' : null),
     marks: (_g, s): Marks => (!s ? { lf_marta: '!' } : s === 'marta' ? { lf_marta: '?' } : {}),
     walk: { cast: ['lf_marta'] },
@@ -97,7 +97,7 @@ const quests: Record<string, QuestDef> = {
 };
 
 const NPCS: NpcDef[] = [
-  { land: 'morrow', id: 'lf_marta', name: 'Marta Puig', title: 'Goatherd, Liftwick',
+  { land: 'morrow', id: 'lf_marta', name: 'Mireia Puig', title: 'Goatherd, Liftwick',
     look: { frame: 'f', skin: '#c8946a', hair: '#3a2a1e', hairStyle: 6, eyes: '#4a3a2a', tunic: '#7a5a3a', trim: '#d8c8a0', trousers: '#3a3430', boots: '#2a2018', hat: 'straw', hatColor: '#c8a868', lashes: true, build: 1.0, age: 0.45 },
     schedule: [{ from: 0, to: 24, at: [MARTA.x, MARTA.z], face: [MARTA.x + 3, MARTA.z + 6], anim: 'idle' }], barks: ['Pere! Pere, you old goat!', 'Best milk in Morrow, that slab.'] },
 ];

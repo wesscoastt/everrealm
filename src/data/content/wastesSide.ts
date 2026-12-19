@@ -1,6 +1,6 @@
 import type { DNode, GameApi } from '../../game/api';
 import type { QuestDef } from '../quests';
-import { addOption, at, hook, killed, type Marks } from './kit';
+import { addOption, at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { FELL_BARROWS, SLAB_MARKS } from '../../world/morrow';
 
@@ -26,7 +26,7 @@ import { FELL_BARROWS, SLAB_MARKS } from '../../world/morrow';
 //   gwNames: of twelve tags only ASKE has a paid hole punched through it. Pryce paid Wat to come down and say nothing,
 //     and the other eleven were never paid at all. Before harbour-or-fell, Wat asks whether the stone says who sent
 //     them up (gwNamesPryce = 'cut' | 'not').
-//   slHives: no moth kill. The big slab's hive is tied to Pol's plumb cord with a beekeeper's hitch: Ada moved the cord
+//   slHives: no moth kill, and no moths: the hives want smoking against mites before the winter. The big slab's hive is tied to Pol's plumb cord with a beekeeper's hitch: Ada moved the cord
 //     to keep the slab open (liftSlabs). She owns it when you come back, and the ground-or-stone choice is now whether
 //     the hives stay on a slab she knows is going.
 
@@ -44,7 +44,6 @@ const posted = (g: GameApi) => POSTS.filter(([id]) => g.flag(id)).length;
 /** Ada's hives: one on each of the farmed slabs, beside Pol's plumb marks. */
 const HIVE_SPOTS = SLAB_MARKS.map((m, i) => ({ id: 'slHive' + i, x: m.x - 1.5, z: m.z + 1, y: m.y }));
 const smoked = (g: GameApi) => HIVE_SPOTS.filter((h) => g.flag(h.id)).length;
-const moths = (g: GameApi) => Math.min(5, killed(g, 'type:liftmoth') - Number(g.flag(HIVES + ':base') ?? 0));
 
 // ---------------------------------------------------------------- Eleven Names
 const watNodes: Record<string, DNode> = {
@@ -120,15 +119,15 @@ const watNodes: Record<string, DNode> = {
 // ---------------------------------------------------------------- Hives on the Hanging Stone
 const adaNodes: Record<string, DNode> = {
   hv1: {
-    text: 'Badly. It\'s the moths. The big pale ones off the rifts. They come at dusk and drink the comb dry, and a robbed hive doesn\'t come back.',
-    options: [{ text: 'Can\'t you smoke them off?', next: 'hv2' }],
+    text: 'Badly. Mites. The cold comes early on the slabs, and a hive that goes into the winter with mites in it doesn\'t come out.',
+    options: [{ text: 'Can\'t you smoke them out?', next: 'hv2' }],
   },
   hv2: {
-    text: 'With these, yes. Pots of smoulder, one on each hive, and they\'ll keep the moths off a week. If I could get up to the hives to put them there.',
+    text: 'With these, yes. Pots of smoulder, one on each hive. A day of smoke and the mites drop off the bees. If I could get up to the hives to put them there.',
     options: [{ text: 'You can\'t?', next: 'hv3' }],
   },
   hv3: {
-    text: 'The big slab went up a foot last summer, Pol says. My knees didn\'t. Three hives, one on each slab we farm. A pot on each will hold them a week.',
+    text: 'The big slab went up a foot last summer, Pol says. My knees didn\'t. Three hives, one on each slab we farm, and each wants its day of smoke.',
     options: [
       { text: 'I\'ll set the pots.', effect: (g) => g.setStage(HIVES, 'hives') },
       { text: 'Not now.' },
@@ -185,7 +184,7 @@ const quests: Record<string, QuestDef> = {
   [HIVES]: {
     id: HIVES, name: 'Hives on the Hanging Stone', region: 'sunder', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'hives') return `The lift moths are robbing Ada Moss's hives on Liftwick's slabs, and she can't climb up to them any more. A smoke pot on each hive. (${smoked(g)}/3)`;
+      if (s === 'hives') return `Ada Moss's hives on Liftwick's slabs want smoking against mites before the winter, and she can't climb up to them any more. A smoke pot on each hive. (${smoked(g)}/3)`;
       if (s === 'ada') return 'The hives are smoked. The big slab\'s hive is tied to Pol\'s plumb cord with a beekeeper\'s hitch, and the cord has been moved. Ada Moss will want to know.';
       return g.flag(HIVES) === 'ground' ? 'Ada moved Pol\'s plumb cord to keep the big slab open for her hives. She brought them down anyway. The honey is paler.' : 'Ada moved Pol\'s plumb cord to keep the big slab open for her hives. She put it back, and the hives stay up till the slab goes.';
     },

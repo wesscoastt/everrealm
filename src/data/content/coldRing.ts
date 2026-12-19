@@ -49,9 +49,7 @@ const ellen: DialogueTree = {
       options: [{ text: 'I\'ll take a sack up to Jos.', effect: (g) => g.setStage(RING, 'heap') }, { text: 'Not now.' }],
     },
     after: {
-      text: (g) => (g.flag(RING) === 'south'
-        ? 'Callis has sheep. Not like ours. Jos says the grass tastes of salt. He sleeps through the night, though. First time since the spring.'
-        : g.flag(RING) === 'wat'
+      text: (g) => (g.flag(RING) === 'wat'
           ? 'Wat raked a ring you could set a wheel on. Jos told him about Pryce\'s cart, and Wat sat on the bucket a long while. He took a cheese.'
           : 'The ring\'s closed. Jos sleeps in the house now. I can hear the dead on the moor some nights, walking round and round it, looking for the door.'),
     },
@@ -128,20 +126,29 @@ const things: WorldThing[] = [
   },
 ];
 
+const JOS_LOOK = { skin: '#c89878', hair: '#c8c4bc', hairStyle: 0, facial: 3, eyes: '#4a5a6a', tunic: '#d8ccb0', trim: '#8a7a5a', shirt: '#c8c0b0', trousers: '#4a4038', boots: '#2a2018', build: 0.9, age: 0.75 };
+
 const NPCS: NpcDef[] = [
   { land: 'morrow', id: 'gw_ellen', name: 'Ellen Dacre', title: 'Dacre\'s pasture', look: { frame: 'f', lashes: true, skin: '#d8a888', hair: '#8a7a6a', hairStyle: 5, eyes: '#4a5a6a', tunic: '#4a4038', trim: '#6a5a4a', shirt: '#c8c0b0', trousers: '#3a3430', boots: '#2a2018', build: 1.1, age: 0.6 },
     schedule: [{ from: 0, to: 24, at: [ELLEN.x, ELLEN.z], face: [ELLEN.x - 4, ELLEN.z - 2], anim: 'idle', y: ELLEN.y }],
+    when: (g) => !(at(g, RING) === 'done' && g.flag(RING) === 'south'),
     barks: ['Watch the track, not the sea.', 'One sack.'] },
-  { land: 'morrow', id: 'gw_jos', name: 'Jos Dacre', title: 'Shepherd, the Greywaste', look: { skin: '#c89878', hair: '#c8c4bc', hairStyle: 0, facial: 3, eyes: '#4a5a6a', tunic: '#d8ccb0', trim: '#8a7a5a', shirt: '#c8c0b0', trousers: '#4a4038', boots: '#2a2018', build: 0.9, age: 0.75 },
+  { land: 'morrow', id: 'gw_jos', name: 'Jos Dacre', title: 'Shepherd, the Greywaste', look: JOS_LOOK,
     schedule: [{ from: 0, to: 24, at: [GAP.x, GAP.z + 1], face: [GAP.x, GAP.z - 4], anim: 'seated', y: GAP.y }],
+    when: (g) => at(g, RING) !== 'done',
     barks: ['Sheep don\'t mind the dark.', 'Not past me.'] },
+  // (the gap closed: Jos by his own door, sleeping nights; gone south with Ellen if that was the choice)
+  { land: 'morrow', id: 'gw_jos_home', name: 'Jos Dacre', title: 'Shepherd, the Greywaste', look: JOS_LOOK,
+    schedule: [{ from: 0, to: 24, at: [JOS.x, JOS.z], face: [GAP.x, GAP.z], anim: 'idle', y: JOS.y }],
+    when: (g) => at(g, RING) === 'done' && g.flag(RING) !== 'south',
+    barks: ['Slept the night through.', 'Not a gap in it.'] },
 ];
 
 export const COLD_RING: RegionContent = {
   id: 'coldRing',
   items: [{ id: 'gw_sack', name: 'Sack of black', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#2a2a2e', b: '#5a5a5e' }, desc: 'A sack of the old kingdom\'s black, off the heaps at Cold Harbour. Cold, and heavier than it should be.' }],
   npcs: NPCS,
-  dialogue: { gw_ellen: ellen, gw_jos: jos },
+  dialogue: { gw_ellen: ellen, gw_jos: jos, gw_jos_home: jos },
   quests,
   spawns,
   things,

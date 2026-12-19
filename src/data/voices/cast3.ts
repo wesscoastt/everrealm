@@ -130,9 +130,9 @@ export const CAST_3: VoiceCast[] = [
   },
   // ---------------------------------------------------------------- the Sunder (Liftwick)
   {
-    key: 'lf_marta', name: 'Marta Puig', land: 'morrow',
+    key: 'lf_marta', name: 'Mireia Puig', land: 'morrow',
     describe: 'A goatherd in her mid forties with a Catalan accent in English. Loud, full, open-air voice that carries across a gorge, warm and stubborn, quick to laugh and quicker to shout at a goat. Proud of her milk.',
-    sample: 'Marta Puig. Those are my goats out there. The best milk in Morrow comes off that slab, grass on floating stone, nothing like it. My grandmother grazed them, and hers, and no Font ever charged her a penny for it. Pere! Pere, you old goat, come here!',
+    sample: 'Mireia Puig. Those are my goats out there. The best milk in Morrow comes off that slab, grass on floating stone, nothing like it. My grandmother grazed them, and hers, and no Font ever charged her a penny for it. Pere! Pere, you old goat, come here!',
     lines: ['Pere! Pere, you old goat! Not you. The goat.', 'Best milk in Morrow, off that slab. Ask anyone.'],
   },
   {
