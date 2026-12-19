@@ -18,7 +18,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 - [x] Sound heard by a person: the owner, 2026-10-31: "sounds so far are relaxing". (Combat and the music clips not singled out; keep an ear on them.)
 - [x] Every city hand-built (item 4): the last three seen at street level 2026-10-31; Callis's repeated fronts fixed.
 - [x] The HUD brief (6b), all five priorities, tested by day, night and in rain. (The windows' pass, 4d, has the bag and the main windows done.)
-- [ ] The server deploys itself on every push (Render, everrealm-realm.onrender.com): the travellers' board is live (8 names, 2026-10-31; owner to say which of Wes, Claude, Test and JadeTester are theirs, to be left off).
+- [x] The server deploys itself on every push (Render, everrealm-realm.onrender.com): the travellers' board is live (8 names, 2026-10-31; owner to say which of Wes, Claude, Test and JadeTester are theirs, to be left off). (2026-12-19: the owner has no test characters, so all four are ours and stay off: ce5b77f3's HIDDEN_TRAVELLERS; the live board shows seven players, none of them.)
 
 
 ## The main story, made clear (owner 2026-12-17: "the main questline with the kirk crystal and all that doesn't really make sense to me, lets beef up the story and improve some boring parts and really explain everything to the player"; then "the storyline matters as much as every other mechanic, like WoW, GW2, ESO, SWTOR ... not confusing, explain the world and events, the player feels like they're making change"; and "side quests should feel the same way, like Witcher 3, some long, some short")
