@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 46, date: '19 December', title: 'A story in Callis',
+    items: [
+      ['Through the Joint.', 'The white block of Callis’s First Stones has lifted off the black, and the Assembly has sent a mason to fill the gap. He found it stuffed with folded notes.'],
+    ],
+  },
+  {
     v: 45, date: '19 December', title: 'A story in Saltpenny',
     items: [
       ['King Tide.', 'The Leaning Mast ran up Saltpenny’s beach forty years ago and has been a tavern ever since. Old Fergal Ruane wants to float her off on Thursday’s king tide and take her round the key once.'],

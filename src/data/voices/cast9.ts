@@ -824,4 +824,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'She was the Curlew. I was her master, and I was drunk the night she came up the beach.',
     lines: ['Thursday.', 'Highest in twenty years.'],
   },
+  // Callis: Through the Joint (data/content/callisStones.ts)
+  {
+    key: 'cl_quirze', name: 'Quirze Dalmau', land: 'morrow',
+    describe: 'A stocky mason in his thirties with a gruff, warm Catalan-flavoured accent. Practical, decent, awkward with feeling; a man who would rather mend a wall than talk.',
+    sample: 'It was stuffed with these. Folded small and pushed through the gap. Weeks of them. I can’t mortar them back. I can’t burn them.',
+    lines: ['The white lifts.', 'Mortar’s going off.'],
+  },
+  {
+    key: 'cl_cinta', name: 'Cinta Dalmau', land: 'morrow',
+    describe: 'A young expectant mother in her late twenties with a quick, quiet Catalan-flavoured accent. Guarded, proud, frightened underneath, and fierce about it.',
+    sample: 'Don’t tell him. Please. He’d stay for the Dalmaus or go for me, and either way he’d hate it.',
+    lines: ['Oranges.', 'Figs, today.'],
+  },
 ];
