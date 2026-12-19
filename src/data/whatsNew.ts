@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 40, date: '19 December', title: 'A song at the Leaning Mast',
+    items: [
+      ['The Ninth Verse.', 'Every Saturday Saltpenny sings The Constancy, and the ninth verse calls a man a coward. His great-granddaughter has never once gone in. Gale’s log may say otherwise.'],
+    ],
+  },
+  {
     v: 39, date: '19 December', title: 'A vote in Callis',
     items: [
       ['A Show of Hands.', 'The North Quay chooses its Assembly member tonight, and it’s forty hands each. The last hand belongs to an old net-mender who hasn’t voted in thirty years. Hear both candidates out first.'],

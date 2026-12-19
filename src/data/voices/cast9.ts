@@ -734,4 +734,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Thirty years I haven’t put my hand up. Rosa never did. She said the quay doesn’t care who sits in the Assembly.',
     lines: ['Mind the net.', 'Rosa never put her hand up.'],
   },
+  // Saltpenny: The Ninth Verse (data/content/saltpennySong.ts)
+  {
+    key: 'sp_roisin', name: 'Róisín Carrick', land: 'morrow',
+    describe: 'A deckhand of about twenty with a quick, bright Galway accent. Proud and prickly, talks to the ground when it matters, a singer\'s ear she hides.',
+    sample: 'Róisín Carrick. Saturdays they sing The Constancy in there. Nine verses. The ninth says my great-grandad Hob ran below when Gale boarded.',
+    lines: ['Not on a Saturday.', 'Nine verses.'],
+  },
+  {
+    key: 'sp_lorcan', name: 'Lorcan Haverty', land: 'morrow',
+    describe: 'An old tavern singer in his eighties with a deep, slow Kerry accent and a voice like a rope being hauled. Unhurried, grave, kind underneath.',
+    sample: 'A song’s true or it’s nothing. But songs get worn, like steps. If you want what Carrick did, ask the log, not me.',
+    lines: ['True, or nothing.', 'Saturdays.'],
+  },
 ];
