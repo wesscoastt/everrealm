@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 43, date: '19 December', title: 'A story in Reedwater',
+    items: [
+      ['Under This Walk.', 'A man from Callis has come to Reedwater for the skull of the great lizard Orla Pike’s father took, the one chalked on the west walk. Orla says there is no skull.'],
+    ],
+  },
+  {
     v: 42, date: '19 December', title: 'Two stories on Conch Key',
     items: [
       ['Three Short.', 'Somebody blew three short notes on Conch Key’s turtle horn last night, the call for a boat in trouble. The whole key ran down to the beach. There was no boat.'],

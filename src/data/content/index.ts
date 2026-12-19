@@ -60,6 +60,7 @@ import { CALLIS_VOTE } from './callisVote';
 import { SALTPENNY_SONG } from './saltpennySong';
 import { CALA_TALES } from './calaTales';
 import { CONCH_TALES } from './conchTales';
+import { REEDWATER_CHALK } from './reedwaterChalk';
 import { FIRST_DAY } from './firstDay';
 import { REEDWATER_SONS } from './reedwaterSons';
 import { GREYWASTE_MORE } from './greywasteMore';
@@ -247,6 +248,7 @@ export const CONTENT: RegionContent[] = [DOWNS_CONTENT, DOUBLOONS_CONTENT, DAEJO
   SALTPENNY_SONG,
   CALA_TALES,
   CONCH_TALES,
+  REEDWATER_CHALK,
   // (the masters of the trades last of all: they add their talk to conversations every other region has written)
   TRADE_MASTERS_CONTENT];
 

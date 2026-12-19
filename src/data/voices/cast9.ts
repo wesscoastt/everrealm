@@ -791,4 +791,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Tibby Morley. Moira Gage says the shell comes down tomorrow. She says it’s cracked and it’ll fall on us.',
     lines: ['Our den.', 'Mind your head.'],
   },
+  // Reedwater: Under This Walk (data/content/reedwaterChalk.ts)
+  {
+    key: 'rw_feliu', name: 'Feliu Roca', land: 'morrow',
+    describe: 'A precise city curator in his forties with a dry, educated Catalan-flavoured accent. Fussy, curious, faintly condescending, honest under it; a man who measures everything.',
+    sample: 'Feliu Roca. I keep the beasts in the Assembly’s cabinet in Callis. Stuffed, mostly. Skulls, where I can get them.',
+    lines: ['Fourteen feet.', 'Nothing is fourteen feet.'],
+  },
 ];
