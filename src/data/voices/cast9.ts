@@ -837,4 +837,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Don’t tell him. Please. He’d stay for the Dalmaus or go for me, and either way he’d hate it.',
     lines: ['Oranges.', 'Figs, today.'],
   },
+  // Tenwells: Nip’s Ears (data/content/tenwellsGuide.ts)
+  {
+    key: 'tw_mairi', name: 'Mairi Tullis', land: 'morrow',
+    describe: 'A young caravan guide in her mid-twenties with a dry, sun-flattened accent from the salt country. Worried, warm, quick; fiercely fond of an old man who will not let her help.',
+    sample: 'That’s my grandda, Eben. Forty years he’s walked the salt trains over the pans. Never lost a cart.',
+    lines: ['Forty years.', 'Watch his feet.'],
+  },
+  {
+    key: 'tw_eben', name: 'Eben Tullis', land: 'morrow',
+    describe: 'An old caravan guide in his eighties with a slow, gravelly, slightly too-loud voice, the voice of a man who can no longer hear himself. Proud, terse, wry.',
+    sample: 'Thin crust rings high under a staff. Forty years I listened for it. Two years ago it went quiet. Everything did.',
+    lines: ['Behind Nip.', 'Thin crust rings high.'],
+  },
 ];

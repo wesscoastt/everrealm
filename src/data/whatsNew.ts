@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 47, date: '19 December', title: 'A story in Tenwells',
+    items: [
+      ['Nip’s Ears.', 'Eben Tullis has guided Tenwells’ salt trains over the pans for forty years. Lately he won’t let anyone walk beside him, and on Friday he takes out the big train.'],
+    ],
+  },
+  {
     v: 46, date: '19 December', title: 'A story in Callis',
     items: [
       ['Through the Joint.', 'The white block of Callis’s First Stones has lifted off the black, and the Assembly has sent a mason to fill the gap. He found it stuffed with folded notes.'],
