@@ -968,6 +968,8 @@ export class Game implements GameApi {
   private skillAnim: { st: AnimState; left: number } | null = null;
   /** The hands at work on what you just used, for a second or so (ESO's way): kneeling to pick, a spade to dig, a lid lifted. */
   private doAnim: { st: AnimState; left: number } | null = null;
+  /** How long you've been off the ground (the jump pose waits for a real jump or fall, not a frame's slip off a ledge or a bush). */
+  private airT = 0;
   /** Which of those suits a thing by what it's called: nothing for talking, fighting or what has its own (mining, fishing). */
   private static animFor(label: string): AnimState | null {
     const l = label.toLowerCase();
@@ -11319,6 +11321,8 @@ export class Game implements GameApi {
 
     // Animation state
     const M = P.model;
+    this.airT = P.onGround || P.swimming ? 0 : this.airT + dt;
+    const aloft = !P.onGround && !P.swimming && (this.airT > 0.15 || P.velocity.y > 0.5);
     // A weapon by its id, so it's drawn as itself (and others see it so); tools by name
     // (the outfit's weapon, if it has one of the same kind: data/looks.ts)
     const wid = shownIn('weapon', this.save.equip.weapon, this.save.flags);
@@ -11331,7 +11335,8 @@ export class Game implements GameApi {
     // at a tavern table, with the cards in hand (dice and all: the keeper's games are played sat over a hand)
     else if (this.tavernT?.open && !this.horse && P.speed < 0.6) { M.setState('cards'); if (this.tavernT.handsFull) held = 'cards'; }
     else if (this.sneaking && !this.horse && !P.swimming && !this.attack) M.setState('crouch');
-    else if (this.doAnim && !this.horse) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' || this.doAnim.st === 'mine' ? 'pickaxe' : 'none'; }
+    // (never while you're on the move: a pick at a run stays a run. Owner 2026-12-18, "if you pick a plant it makes you glide")
+    else if (this.doAnim && !this.horse && P.speed <= 0.6) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' || this.doAnim.st === 'mine' ? 'pickaxe' : 'none'; }
     else if (this.music.out && !this.horse) { M.setState('perform'); held = this.music.out.item; }
     else if (this.emote && !this.horse) M.setState(this.emote.id);
     else if (this.action) {
@@ -11348,7 +11353,7 @@ export class Game implements GameApi {
     else if (this.reviving) { M.setState('kneel'); held = 'none'; }
     else if (this.hitAnim > 0) M.setState('hit');
     else if (P.swimming) M.setState(P.speed > 0.6 || Math.abs(P.velocity.y) > 1.2 ? 'swim' : 'tread');
-    else if (!P.onGround && !P.swimming) M.setState('jump');
+    else if (aloft) M.setState('jump');
     else if (P.speed > 0.4) M.setState(P.speed > 6.5 ? 'run' : 'walk');
     else M.setState('idle');
     // Sheathed (H): the weapon across the back until you strike or use a skill, which draws it (ESO's)
@@ -11360,7 +11365,7 @@ export class Game implements GameApi {
     M.setOffhand(this.wardenShield && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? 'calling:warden' : null);
     M.swimPitch = P.swimPitch;
     M.straddle = this.horse?.girth ?? 0.38;
-    M.update(dt, P.speed, !P.onGround && !P.swimming);
+    M.update(dt, P.speed, aloft);
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
     if (this.post.active) { const w = this.post.where; this.online.update(dt, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, anim: 'seated', held: 'none', mount: POST_CART_KEY, pillion: null }); }

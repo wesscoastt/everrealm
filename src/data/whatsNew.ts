@@ -13,6 +13,7 @@ export const UPDATES: Update[] = [
       ['Casters start with a staff.', 'A new Kindler, Wizard, Mender or Gravecaller starts with a Hollin crook in hand, with the old shortsword in the bag. A caster who has no staff yet finds a crook in their hand or bag the next time they play. A sword or mace still swings as it always has, if you’d rather fight up close.'],
       ['The Warden’s shield, the Prowler’s dagger.', 'A Warden with a one-handed weapon drawn now carries a shield on the other arm, which you see in first person and when you block and bash. A new Prowler starts with a dagger.'],
       ['Arrows and bolts, rebalanced.', 'An archer’s arrow and a caster’s light attack are one steady shot about every two thirds of a second. Shadowstep’s heavy blow now goes into the next arrow or bolt as well as the next swing. Ember Bolt hits a little softer, Lantern Light harder, and a few Reaver, Pathfinder and Wizard talents have been evened out. The talent window shows the new numbers.'],
+      ['No more gliding after a pick.', 'Picking a plant or a mushroom on the run no longer leaves you sliding along with your legs still. The kneel to pick only shows when you stop, and the jump pose waits for a real jump or fall, not a moment’s slip off a bush or a ledge.'],
     ],
   },
   {
