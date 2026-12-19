@@ -539,4 +539,35 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Col Penrose. The Arena sends me to stand in a bean field on fight nights. Two marks a night, and nobody hits me. Best work I\'ve had.',
     lines: ['Bottles go home with you. Not over the wall.', 'Arena\'s orders. Nothing comes over this wall while I\'m on it.'],
   },
+  // Callis: The Second Grade, The North Arch (data/content/callisMore.ts)
+  {
+    key: 'cl_montse', name: 'Montse Soler', land: 'morrow',
+    describe: 'A clerk in her mid-forties with a light Catalan accent. Quick, quiet, careful alto; a woman used to choosing her words because she copies other people\'s. Worried, and trying not to sound it.',
+    sample: 'My father is Ramon Soler. He was a master mason. He\'s seventy-four, and every morning he goes to the Evening Tower with a rule and a stick of chalk.',
+    lines: ['The Speaker\'s letters. All of them, twice.', 'He won\'t tell me anything.'],
+  },
+  {
+    key: 'cl_ramon', name: 'Ramon Soler', land: 'morrow',
+    describe: 'A retired master mason of seventy-four with a Catalan accent. Deep, gravelly, slow baritone with a working man\'s bluntness; gruff to keep people away, and carrying something heavy underneath.',
+    sample: 'Forty-one years ago the big frost cracked the Evening Tower\'s pins. My crew repinned the bottom three courses. Twelve men. I\'m the last.',
+    lines: ['Mind the chalk.', 'A finger. Still a finger.'],
+  },
+  {
+    key: 'cl_quim', name: 'Quim Bosch', land: 'morrow',
+    describe: 'A round, harassed market warden in his fifties with a Catalan accent. Warm, fussy, put-upon tenor with a comic\'s timing; a peaceable man stuck between two fishwives.',
+    sample: 'I\'ve never cashed either. I keep them in a drawer. It\'s a big drawer now. This morning it was sardines. Thrown.',
+    lines: ['Honest weights.', 'Not under the arch, please.'],
+  },
+  {
+    key: 'cl_carme', name: 'Carme Riera', land: 'morrow',
+    describe: 'A tall, strong fishwife of about sixty with a broad Catalan accent. Loud, brassy, carrying market voice that cracks when it gets near grief; insults as a way of talking.',
+    sample: 'Roser Font married into the family for eleven years. She thinks that makes her a Riera. It makes her a Font who knows where we keep the salt.',
+    lines: ['Sardines! This morning\'s!', 'Hers are yesterday\'s.'],
+  },
+  {
+    key: 'cl_roser', name: 'Roser Font', land: 'morrow',
+    describe: 'A small, neat widow of about sixty in black, with a Catalan accent. Dry, precise, quietly cutting alto; deadpan, the jokes delivered without a smile.',
+    sample: 'Carme was in the privy. She\'s been in the privy, in a manner of speaking, for thirty years. Ask anyone who was there. Most of them are dead.',
+    lines: ['Anchovies. They keep.', 'Font. Not Riera.'],
+  },
 ];
