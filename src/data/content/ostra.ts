@@ -7,6 +7,8 @@ import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { ARCHIVE, LOT_HALL, STEPS } from '../../world/ostra';
 import { SABE_PLAY_NODES, sabePlayStart } from './ostraTheatre';
+import { LINO_SPONGE_NODES, linoSpongeStart, NESSO_SPONGE_NODES, nessoSpongeAsk, nessoSpongeStart } from './ostraSponge';
+import { DENA_LAMP_NODES, denaLampAsk, denaLampStart, SABE_LAMP_NODES, sabeLampDone, sabeLampStart } from './ostraLamp';
 
 // OSTRA, its people (docs/SERRA_CITIES.md, build step 4). The city is in world/sites.ts (buildOstra and the ostra*
 // builders after it); its ground and where things stand in world/ostra.ts.
@@ -186,9 +188,14 @@ const sabeNodes: Record<string, DNode> = {
   } },
 };
 const sabe: DialogueTree = {
-  // Drawn by Lot first, then the Fourth Play (data/content/ostraTheatre.ts), then his own greeting
-  start: (g) => { const s = at(g, Q); return s === 'archive' ? 'sb1' : s === 'customs' ? 'sbWait' : sabePlayStart(g) ?? (s === 'done' || s === 'back' ? 'sbAfter' : 'sbHi'); },
-  nodes: { ...sabeNodes, ...SABE_PLAY_NODES },
+  // Drawn by Lot first, then the Fourth Play (data/content/ostraTheatre.ts) and the Lamp (ostraLamp.ts), then his own lines
+  start: (g) => {
+    const s = at(g, Q);
+    if (s === 'archive') return 'sb1';
+    if (s === 'customs') return 'sbWait';
+    return sabePlayStart(g) ?? sabeLampStart(g) ?? (s === 'done' || s === 'back' ? 'sbAfter' : sabeLampDone(g) ? 'slmAfter' : 'sbHi');
+  },
+  nodes: { ...sabeNodes, ...SABE_PLAY_NODES, ...SABE_LAMP_NODES },
 };
 
 // ---- Lino, at the customs porch
@@ -213,8 +220,9 @@ const linoNodes: Record<string, DNode> = {
   } },
 };
 const lino: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'customs' ? 'ln1' : s === 'divers' ? 'lnWait' : s === 'done' || s === 'back' ? 'lnAfter' : 'lnHi'; },
-  nodes: linoNodes,
+  // Drawn by Lot first, then Sponge and Salt (data/content/ostraSponge.ts), then his own lines
+  start: (g) => { const s = at(g, Q); return s === 'customs' ? 'ln1' : s === 'divers' ? 'lnWait' : linoSpongeStart(g) ?? (s === 'done' || s === 'back' ? 'lnAfter' : 'lnHi'); },
+  nodes: { ...linoNodes, ...LINO_SPONGE_NODES },
 };
 
 // ---- Nesso, in the divers' sheds
@@ -227,7 +235,10 @@ const nessoNodes: Record<string, DNode> = {
     { text: 'I’ll ask her.', effect: (g) => g.setStage(Q, 'galla') },
   ] },
   nsWait: { text: 'Galla stands on the quay by the basin every evening, watching the boats come in. Ours don’t.' },
-  nsHi: { text: 'Nesso. I dive for sponge off the Point. When there’s sponge.' },
+  nsHi: { text: 'Nesso. I dive for sponge off the Point. When there’s sponge.', options: [
+    { text: 'Show me the chips again.', cond: nessoSpongeAsk, next: 'sp2' },
+    { text: 'Good day.' },
+  ] },
   nsAfter: { text: (g: GameApi) => {
     if (flagIs(g, 'truth')) return 'Doros bought my boat. Paid fair. I carry bales on the quay now. Don’t look at me like that. You did the right thing. I’d still rather have the boat.';
     if (flagIs(g, 'void')) return 'Galla’s still Warden and nobody’s said a word. The beds look better this spring. Two green ones off the Point yesterday. Two.';
@@ -235,8 +246,9 @@ const nessoNodes: Record<string, DNode> = {
   } },
 };
 const nesso: DialogueTree = {
-  start: (g) => { const s = at(g, Q); return s === 'divers' ? 'ns1' : s === 'galla' ? 'nsWait' : s === 'done' || s === 'back' ? 'nsAfter' : 'nsHi'; },
-  nodes: nessoNodes,
+  // Drawn by Lot first, then Sponge and Salt (data/content/ostraSponge.ts), then his own lines
+  start: (g) => { const s = at(g, Q); return s === 'divers' ? 'ns1' : s === 'galla' ? 'nsWait' : nessoSpongeStart(g) ?? (s === 'done' || s === 'back' ? 'nsAfter' : 'nsHi'); },
+  nodes: { ...nessoNodes, ...NESSO_SPONGE_NODES },
 };
 
 // ---- Galla Kallo, on the quay
@@ -281,10 +293,12 @@ const ugo: DialogueTree = {
 
 // ---- Dena Asteri, keeper of the Lamp
 const dena: DialogueTree = {
-  start: () => 'hi',
+  start: (g) => denaLampStart(g) ?? 'hi', // The Night the Lamp Went Out (data/content/ostraLamp.ts) opens her tree
   nodes: {
+    ...DENA_LAMP_NODES,
     hi: { text: 'Dena Asteri. The old families keep the Lamp in turn, a year each, and this year is ours. Every house in Ostra brings a jar of oil on its day. Eight hundred years. It went out once.', options: [
       { text: 'When did it go out?', next: 'out' },
+      { text: 'You said the Lamp went down to a bead.', cond: denaLampAsk, next: 'lm2' },
       { text: 'Has the Stone ever given a stranger before?', cond: looking, next: 'stone' },
       { text: 'Good day.' },
     ] },

@@ -32,6 +32,8 @@ export enum T {
   Scute, ScuteSeam, Barnacle, Hide,
   // Ostra's Lot Stone: a marble face cut with rows of slots, a citizen's bronze name-tile in most of them
   LotFace,
+  // Quarry spoil: broken white limestone tipped loose, the waste of the Menos quarry on Ostra's Point
+  Spoil,
   Count,
 }
 
@@ -71,6 +73,8 @@ export enum B {
   Scute, ScuteSeam, Barnacle, Hide,
   // Ostra's Lot Stone, the slab in the Lot hall with a slot for every citizen's name-tile (docs/SERRA_CITIES.md)
   LotStone,
+  // The Menos quarry's spoil, white down the Point's cliff and over the sponge beds (Sponge and Salt)
+  Spoil,
   Count,
 }
 
@@ -186,6 +190,7 @@ BLOCKS[B.ScuteSeam] = D('shell seam', T.ScuteSeam, T.ScuteSeam, T.ScuteSeam, { j
 BLOCKS[B.Barnacle] = D('barnacles', T.Barnacle, T.Barnacle, T.Barnacle, { jitter: 0.06 });
 BLOCKS[B.Hide] = D('turtle hide', T.Hide, T.Hide, T.Hide, { jitter: 0.04 });
 BLOCKS[B.LotStone] = D('lot stone', T.Marble, T.LotFace, T.Marble, { jitter: 0 });
+BLOCKS[B.Spoil] = D('quarry spoil', T.Spoil);
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });

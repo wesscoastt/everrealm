@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 24, date: '18 December', title: 'The Lamp and the Point',
+    items: [
+      ['The Night the Lamp Went Out.', 'The Lamp in Ostra’s temple has burned for eight hundred years, and this month it has nearly gone out twice. Dena Asteri, who keeps it this year, would like to know why before the spring rites. It went out once before, and Ostra has never stopped arguing about whose fault that was.'],
+      ['The Lamp’s house.', 'North of the temple on Ostra’s top step stands the Lamp’s house, where every household’s jar of oil waits for its night. Kassen Pholo sits the night watch on the Keepers’ porch in front of it, and has for thirty-one years.'],
+      ['Sponge and Salt.', 'The sponge beds off Ostra’s Point died in the autumn, and everyone says it was the storm. Nesso, in the divers’ sheds at the end of the quay, has a bag of white stone chips that says otherwise, and a boat to show you where he found them.'],
+      ['The Point.', 'A cliff path now climbs from the north end of Ostra’s quay, past the kilns, to the Point, where the Menos quarry tips its waste into the sea.'],
+    ],
+  },
+  {
     v: 23, date: '18 December', title: 'A night at the theatre',
     items: [
       ['The Festival of Plays.', 'Ostra’s theatre plays every night. Find Mena in the round floor at the foot of the bowl and she’ll seat you for tonight’s play: The Goat Who Was Drawn, The Two Keepers or The Banker’s Wedding, a different one each day. Three times in the play you can call out. Call the right thing and the players answer you. Win the crowd and they change the ending for you.'],

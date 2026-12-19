@@ -666,6 +666,16 @@ const painters: Record<number, (p: Px) => void> = {
       for (let x = x0; x < x0 + 5; x++) set(p, x, y0 + 4, mul(get(p, x, y0 + 4), 0.86)); // the slot's shadow
     }
   },
+  [T.Spoil]: (p) => {
+    // Quarry spoil: broken white limestone tipped loose, sharp chips lit on their top edges, grey dust in the gaps
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) set(p, x, y, hex(p.rnd() < 0.5 ? '#b4aea2' : '#a69f93'));
+    for (let i = 0; i < 46; i++) {
+      const cx = Math.floor(p.rnd() * TILE), cy = Math.floor(p.rnd() * TILE), w = 2 + Math.floor(p.rnd() * 4), h = 2 + Math.floor(p.rnd() * 3), f = 0.9 + p.rnd() * 0.12;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w - (y > h / 2 ? 1 : 0); x++) {
+        set(p, (cx + x) % TILE, (cy + y) % TILE, mul(hex(y === 0 || x === 0 ? '#f6f2e8' : y === h - 1 ? '#c6beae' : '#e4ded0'), f));
+      }
+    }
+  },
   // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
   // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
   [T.Scute]: (p) => {

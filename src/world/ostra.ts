@@ -134,3 +134,7 @@ export const LOT_HALL = { x0: backX0(6040, 6064), z0: 6040, w: 15, d: 25 };
 export const ARCHIVE = { x0: backX0(6089, 6105), z0: 6089, w: 13, d: 17 };
 /** The Shepherds' Gate, behind the temple on the stair's line, where the road from the Ambry Mouth road comes up. */
 export const SHEPHERDS_GATE = { x: OSTRA_X0, z: OSTRA.z };
+/** The Lamp's house on the top step, north of the temple: the households' oil jars, the Keepers' porch along its south front. */
+export const LAMP_HOUSE = { x0: 2790, z0: 6053, w: 17, d: 8 };
+/** The Menos tip on the Point, the headland north of the quay: where Doros Menos stands by the stop-beam, and the yard's level. */
+export const MENOS_TIP = { x: 3030, z: 5916, y: 30 };

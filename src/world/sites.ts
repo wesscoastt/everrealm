@@ -19,7 +19,7 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
-import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LOT_HALL, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
+import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -4534,6 +4534,8 @@ function* planBody(): Generator<string, Plan> {
     ostraLotHall(s);
     ostraArchive(s);
     ostraGate(s);
+    ostraLampHouse(s);
+    ostraTip(s);
   }
 
   /**
@@ -4985,6 +4987,124 @@ function* planBody(): Generator<string, Plan> {
     }
     for (const dz of [-5, 5]) s.props.push({ t: 'lantern', x: GX + 1, y: T + 10, z: SZ + dz + 0.5, ry: 0 });
     s.props.push({ t: 'sign', x: GX + 2.5, y: T, z: SZ + 6.5, ry: Math.PI / 2, text: 'The Shepherds’ Gate\nThe road to Ambry Mouth and Ambry' });
+  }
+  /**
+   * The Lamp's house, on the top step north of the temple: a low strongroom of white ashlar where the households'
+   * oil jars stand in rows until the night watch pours them, under a tiled roof; the Keepers' porch along its south
+   * front, five columns and a bench, where the night watch sits facing the temple (The Night the Lamp Went Out,
+   * data/content/ostraLamp.ts).
+   */
+  function ostraLampHouse(s: Site) {
+    const { x0, z0, w, d } = LAMP_HOUSE, x1 = x0 + w - 1, z1 = z0 + d - 1, T = STEPS[STEPS.length - 1].h, DX = x0 + 8;
+    const PZ = z1 + 3; // the porch's column line
+    for (let z = z0; z <= PZ; z++) for (let x = x0; x <= x1; x++) {
+      O.set(x, T - 1, z, z > z1 ? (x === x0 || x === x1 || z === PZ ? B.Marble : B.Flagstone) : B.Flagstone);
+      clearUp(x, z, T, T + 12);
+      if (z > z1) continue;
+      const wall = x === x0 || x === x1 || z === z0 || z === z1;
+      if (!wall) continue;
+      const door = z === z1 && x === DX;
+      for (let y = T; y < T + 6; y++) {
+        if (door && y < T + 3) continue;
+        const slit = (z === z0 || x === x0 || x === x1) && y === T + 3 && (x + z) % 5 === 0;
+        O.set(x, y, z, slit ? B.Air : y === T + 5 ? B.Marble : B.Ashlar);
+      }
+    }
+    // the porch: a column every four blocks except on the door's line, the beam over them, the roof carried out over the porch
+    for (let x = x0; x <= x1; x += 4) if (x !== DX) { for (let y = T; y < T + 4; y++) O.set(x, y, PZ, B.Fluted); O.set(x, T + 4, PZ, B.Marble); }
+    for (let x = x0; x <= x1; x++) O.set(x, T + 5, PZ, B.Marble);
+    // the roof: a low gable on an east-west ridge, tiles to the porch's edge, marble in the gable ends
+    const RZ = (z0 + PZ) / 2, HW = (PZ - z0) / 2 + 1;
+    for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= PZ + 1; z++) {
+      const rise = Math.max(0, Math.floor((HW - Math.abs(z - RZ)) / 2));
+      O.set(x, T + 6 + rise, z, B.TerraOrange);
+      if ((x === x0 - 1 || x === x1 + 1) && z >= z0 && z <= z1) for (let y = T + 6; y < T + 6 + rise; y++) O.set(x, y, z, B.Marble);
+    }
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= PZ; z++) O.set(x, T + 6, z, B.TerraOrange); // the ceiling under the tiles
+    s.props.push({ t: 'door', x: DX + 0.5, y: T, z: z1 + 0.5 + 0.52, ry: 0, doorKind: 'studded', color: '#6a5030' } as PropDesc);
+    // the jars: two rows of the households' oil, a sealing table, the measure
+    for (let x = x0 + 2; x <= x1 - 2; x += 2) for (const z of [z0 + 1, z0 + 3]) if (Math.abs(x - DX) > 1 || z === z0 + 1) s.props.push({ t: 'furn', item: 'crocks', x: x + 0.5, y: T, z: z + 0.5, ry: 0 } as PropDesc);
+    s.props.push({ t: 'furn', item: 'table', x: x0 + 3.5, y: T, z: z1 - 1.5, ry: 0 }, { t: 'furn', item: 'candles', x: x1 - 1.5, y: T, z: z1 - 1.5, ry: 0 });
+    s.props.push({ t: 'furn', item: 'barrel', x: x1 - 1.5, y: T, z: z0 + 5.5, ry: 0 }, { t: 'furn', item: 'crate', x: x0 + 1.5, y: T, z: z0 + 5.5, ry: 0 } as PropDesc);
+    s.props.push({ t: 'glow', x: DX + 0.5, y: T + 3.5, z: z0 + 3.5, r: 7, color: '#ffc070', lit: true } as PropDesc);
+    // the Keepers' porch: the night watch's bench against the wall, west of the door, and a lantern either side of it
+    s.props.push({ t: 'furn', item: 'bench', x: x0 + 3.5, y: T, z: z1 + 1.5, ry: 0 } as PropDesc);
+    for (const dx of [-2, 2]) s.props.push({ t: 'lantern', x: DX + dx + 0.5, y: T, z: PZ + 0.5, ry: 0 });
+    s.props.push({ t: 'sign', x: x1 + 1.5, y: T, z: PZ + 0.5, ry: Math.PI / 2, text: 'The Lamp’s house\nEvery household’s oil, on its day\nThe night watch keeps the key' });
+  }
+  /**
+   * The Menos tip on the Point, the headland north of the quay (Sponge and Salt, data/content/ostraSponge.ts): a yard
+   * levelled on the clifftop where the quarry carts come in from the west, cut stone stacked for the boats, salt
+   * barrels waiting to be filled, and a timber stop-beam at the edge where the carts tip their waste over. The spoil
+   * runs white down the cliff into the sea, and lies in a fan over the sea floor south along the coast, over the
+   * divers' beds. A cliff path climbs to it from the north end of the quay, past the kilns.
+   */
+  function ostraTip(s: Site) {
+    const Y = MENOS_TIP.y, X0 = 3010, X1 = 3036, Z0 = 5904, Z1 = 5930, EDGE = X1;
+    rect(s, X0 - 2, Z0 - 4, 3092, 5942);
+    const rnd = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+    // the yard: rammed spoil and gravel, levelled; the cart track coming in from the west
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1 + 6; x++) {
+      if (x > X1 && z < Z1 - 4) continue; // past the edge only at the path's head
+      for (let y = Math.min(heightAt(x, z), Y) - 1; y < Y - 1; y++) O.set(x, y, z, B.Ashlar);
+      const rut = x <= EDGE && Math.abs(z - MENOS_TIP.z) === 1, nearEdge = x > EDGE - 7 && Math.abs(z - MENOS_TIP.z) < 7;
+      O.set(x, Y - 1, z, rut ? B.Path : nearEdge && rnd(x, z) < 0.6 ? B.Spoil : rnd(x, z) < 0.12 ? B.Spoil : B.Gravel);
+      clearUp(x, z, Y, Y + 14);
+    }
+    for (let x = X0 - 16; x < X0; x++) for (let z = MENOS_TIP.z - 1; z <= MENOS_TIP.z + 1; z++) {
+      const h = heightAt(x, z);
+      if (Math.abs(h - Y) > 3) continue;
+      O.set(x, h - 1, z, z === MENOS_TIP.z ? B.Gravel : B.Path);
+    }
+    // the stop-beam at the edge: a kerb the carts back up to, two posts and a beam over the head
+    for (let z = MENOS_TIP.z - 4; z <= MENOS_TIP.z + 4; z++) O.set(EDGE, Y, z, B.Timber);
+    for (const dz of [-5, 5]) { for (let y = Y; y < Y + 3; y++) O.set(EDGE, y, MENOS_TIP.z + dz, B.Timber); }
+    for (let z = MENOS_TIP.z - 5; z <= MENOS_TIP.z + 5; z++) O.set(EDGE, Y + 3, z, B.Timber);
+    // the spoil: white down the cliff face to the water, thinning as it goes
+    for (let z = Z0; z <= Z1 - 6; z++) for (let x = EDGE + 1; x <= 3060; x++) {
+      const h = heightAt(x, z);
+      const top = Math.round(Y - (x - EDGE) * 0.85 - Math.abs(z - MENOS_TIP.z) * 0.18 + rnd(x, z) * 1.5);
+      if (top <= h) { if (h > 6) O.set(x, h - 1, z, B.Spoil); continue; }
+      for (let y = Math.max(h - 1, 4); y < top; y++) O.set(x, y, z, B.Spoil);
+      clearUp(x, z, top, top + 8);
+    }
+    // the fan on the sea floor: thickest under the cliff, drawn out south along the coast over the beds
+    for (let z = Z0 - 6; z <= 6010; z++) for (let x = 3046; x <= 3092; x++) {
+      const h = heightAt(x, z);
+      if (h >= SEA - 1 || h < 3) continue;
+      const d = Math.hypot((x - 3054) / 1.3, (z - MENOS_TIP.z) / 2.8);
+      if (d < 34 && rnd(x, z) < 1.05 - d / 34) O.set(x, h - 1, z, B.Spoil);
+    }
+    // the yard's things: the cut stone for Ambry stacked for the boats, the salt barrels, the carts, the tally shed
+    for (const [sx, sz] of [[X0 + 3, Z0 + 3], [X0 + 6, Z0 + 3], [X0 + 3, Z0 + 6]] as const) for (let dx = 0; dx < 2; dx++) for (let dz = 0; dz < 2; dz++) {
+      O.set(sx + dx, Y, sz + dz, B.Ashlar); O.set(sx + dx, Y + 1, sz + dz, B.Ashlar);
+    }
+    // the spoil waiting its turn at the edge, tipped off the carts in a heap
+    for (let z = MENOS_TIP.z - 10; z <= MENOS_TIP.z - 4; z++) for (let x = EDGE - 7; x <= EDGE - 1; x++) {
+      const hh = Math.round(3.2 - Math.hypot(x - (EDGE - 4), (z - (MENOS_TIP.z - 7)) * 1.1) + rnd(x, z) * 0.8);
+      for (let y = Y; y < Y + hh; y++) O.set(x, y, z, B.Spoil);
+    }
+    for (let i = 0; i < 6; i++) s.props.push({ t: 'barrel', x: X0 + 3.5 + (i % 3), y: Y, z: Z1 - 4.5 + Math.floor(i / 3) } as PropDesc);
+    s.props.push({ t: 'crate', x: X0 + 7.5, y: Y, z: Z1 - 4.5 } as PropDesc);
+    s.props.push({ t: 'cart', x: EDGE - 2.5, y: Y, z: MENOS_TIP.z - 2.5, ry: Math.PI / 2 } as PropDesc, { t: 'cart', x: X0 + 12.5, y: Y, z: Z0 + 4.5, ry: 0 } as PropDesc);
+    for (let z = Z1 - 8; z <= Z1 - 5; z++) for (let x = X0 + 14; x <= X0 + 18; x++) {
+      const wall = x === X0 + 14 || x === X0 + 18 || z === Z1 - 8;
+      if (wall) for (let y = Y; y < Y + 3; y++) if (!(z === Z1 - 5 && x === X0 + 16)) O.set(x, y, z, B.Planks);
+      O.set(x, Y + 3, z, B.TerraOrange);
+    }
+    s.props.push({ t: 'furn', item: 'stool', x: X0 + 16.5, y: Y, z: Z1 - 6.5, ry: 0 } as PropDesc);
+    s.props.push({ t: 'sign', x: MENOS_TIP.x + 2.5, y: Y, z: MENOS_TIP.z + 6.5, ry: 0, text: 'The Menos quarry: the tip\nCarts back up to the beam\nKeep clear of the edge' });
+    // the cliff path from the north end of the quay: a flight cut into the headland, a step a block, to the yard
+    for (let k = 1; k <= Y - STEPS[0].h; k++) {
+      const z = OSTRA_Z0 - k, fy = STEPS[0].h + k;
+      for (let x = 3039; x <= 3041; x++) {
+        for (let y = Math.min(heightAt(x, z), fy) - 1; y < fy - 1; y++) O.set(x, y, z, B.Ashlar);
+        O.set(x, fy - 1, z, B.Flagstone);
+        clearUp(x, z, fy, fy + 6);
+      }
+      for (const x of [3038, 3042]) if (heightAt(x, z) < fy + 1) { O.set(x, fy - 1, z, B.Ashlar); O.set(x, fy, z, B.Marble); }
+    }
+    s.props.push({ t: 'sign', x: 3043.5, y: STEPS[0].h, z: OSTRA_Z0 + 1.5, ry: Math.PI / 2, text: 'The Point\nThe Menos tip' });
   }
 
   /** Morrow's named places (world/morrow.ts): its cities, towns and landmarks. */
