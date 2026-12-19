@@ -870,4 +870,23 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Shearwaters. The young ones leave their burrows in the cliffs three nights every autumn, at midnight, and fly at the light till they break.',
     lines: ['Mind the steps.', 'The wick guttered.'],
   },
+  // Reedwater: Glim-Born (data/content/reedwaterGlimborn.ts)
+  {
+    key: 'rw_lally', name: 'Lally Tench', land: 'morrow',
+    describe: 'A young marsh-village mother in her early twenties with a soft, rural southern-English burr. Exhausted, low-voiced so as not to wake the baby, stubborn underneath.',
+    sample: 'Robin’s mother lives on the north walk. Dorrie. Six weeks, and she hasn’t been in the door. She won’t hold him.',
+    lines: ['Shh. He’s down.', 'Six weeks.'],
+  },
+  {
+    key: 'rw_dorrie', name: 'Dorrie Tench', land: 'morrow',
+    describe: 'A straight-backed marsh-village grandmother in her early seventies with a dry, clipped rural burr. Proud, sparing with words, carrying an old fear she has never said aloud.',
+    sample: 'The year I was eleven, a girl was born on glim night. That autumn the west walk burned, end to end.',
+    lines: ['Sit if you like.', 'It isn’t spite.'],
+  },
+  {
+    key: 'rw_hettie', name: 'Hettie Marr', land: 'morrow',
+    describe: 'A big, calm village midwife of sixty with a warm, unhurried rural burr. Practical, plain-spoken, unshockable; speaks round a needle held in her teeth.',
+    sample: 'My mother brought everybody on these walks for forty years, Dorrie Tench included.',
+    lines: ['Same hands.', 'Mending, mostly.'],
+  },
 ];

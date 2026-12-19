@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 53, date: '19 December', title: 'A story in Reedwater',
+    items: [
+      ['Glim-Born.', 'Lally Tench’s son was born on glim night, while the east walk burned, and her husband’s mother won’t hold him. The Glades say a child born on glim night calls the fire. After The Reed Roofs.'],
+    ],
+  },
+  {
     v: 52, date: '19 December', title: 'Serra’s story begins: Landfall',
     items: [
       ['The packet south.', 'Once Sixth Camp is done, Delia Harrowgate sends for you: Anna Ruys will sail the Fair Return to Stair, and Delia has paid your berth. She’s waiting on the Callis quay. The crossing needs level 90 in melee.'],
