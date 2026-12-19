@@ -1,4 +1,5 @@
-import type { DNode, GameApi } from '../../game/api';
+import type { DNode, DialogueTree, GameApi } from '../../game/api';
+import type { NpcDef } from '../npcs';
 import type { ItemDef } from '../items';
 import type { QuestDef } from '../quests';
 import type { QuestSpawn } from '../places_regional';
@@ -35,6 +36,10 @@ import type { RegionContent } from './types';
 //   mwSalt: the reavers' tally at their wells reads "six sacks rock salt, E. Wade, midsummer". Ennis salted his own
 //     well to sell water by the skin. Cass asks: the yard hears it ('named'), or Ennis pays for the new well
 //     ('paid'). mwSaltEnnis.
+//     Regraded 2026-12-18: Ennis paid for the sacks and paid one of the reavers, Dace, to carry them in at night
+//     (Drinks First, tenwellsMore.ts, reads mwSaltEnnis). At their wells Sarn, their headman, talks first: he hands
+//     over the tally board and the reavers move on ahead of Cass (mwSaltReavers = 'left'), or you fight them for it
+//     ('fought').
 //   mwFlood: the back of the oldest stone shows Reedwater went inland once and came back. Orla's grandmother kept
 //     it from Callis. Show the front ('stilts') or both sides ('masons').
 const MX = 6400;
@@ -107,6 +112,33 @@ const ennisNodes: Record<string, DNode> = {
   },
 };
 
+const fought = (g: GameApi) => g.flag('mwSaltReavers') === 'fought';
+const sarn: DialogueTree = {
+  start: () => 'r1',
+  nodes: {
+    r1: { speaker: 'narrator', text: 'A lean man with a white hand painted on his hood, sitting on the kerb of the nearest well with a skin across his knees. Two others stand up behind him. He doesn\'t.', next: 'r2' },
+    r2: { text: 'You\'ve come from Tenwells about your well. Sit, if you like. Water\'s a mark a skin.', next: 'r3' },
+    r3: {
+      text: 'Sarn. I run these wells. Go on, then. Say it.',
+      options: [
+        { text: 'You salted the fourth well.', next: 'r4' },
+        { text: 'Cass Moran is a day behind me with the fort\'s guards.', next: 'r4' },
+      ],
+    },
+    r4: { text: 'We sold salt. Six sacks, rock salt, at midsummer. Somebody inside your walls paid for them, and paid one of mine to carry them in at night.', next: 'r5' },
+    r5: { text: 'It\'s on the board at the well-head. We keep honest books. Out here nobody else does.', next: 'r6' },
+    r6: {
+      text: 'So. Is it the board you want, or us?',
+      options: [
+        { text: 'The board. Then move on before Cass gets here.', moral: { id: 'mwSalt:left', tr: { compassion: 1 } }, next: 'rL', effect: (g) => { g.setFlag('mwSaltReavers', 'left'); g.setStage(SALT, 'cassBack'); } },
+        { text: 'You spoiled the only water for a day in any direction. Stand up.', moral: { id: 'mwSalt:fought', tr: { courage: 1, cruelty: 1 } }, next: 'rF', effect: (g) => { g.setFlag('mwSaltReavers', 'fought'); g.setFlag('mwSaltReaversBase', killed(g, 'mwReavers')); } },
+      ],
+    },
+    rL: { text: 'Cass Moran will fill these in. There are other wells. Take the board. And ask your fort who\'s been doing well out of the salt.' },
+    rF: { text: 'Standing, then.' },
+  },
+};
+
 const cassNodes: Record<string, DNode> = {
   cs1: {
     text: 'A white hand. The reavers. Their own wells are a day north, and they charge a mark a skin.',
@@ -127,14 +159,16 @@ const cassNodes: Record<string, DNode> = {
     text: 'Quiet, then. Ennis will dig deeper than the old one. Here, for your nose. You found it before the caravans did.',
     options: [{ text: 'Good luck with the digging.', effect: (g) => { g.take('reaver_sack'); g.addMarks(150); g.setFlag('mwSalt', 'quiet'); g.setStage(SALT, 'done'); } }],
   },
-  csWait: { text: (g) => `Their wells, a day north. ${Math.min(3, killed(g, 'mwReavers'))} of three.`, options: [{ text: 'What have you got?', effect: (g) => g.openShop('cass_moran'), cond: (g) => at(g, 'tenReavers') === 'done' }, { text: 'Going.' }] },
-  csBack: { speaker: 'narrator', text: 'You give Cass the reavers\' tally board from the well-head. She reads the last line aloud: "Six sacks rock salt. E. Wade. Midsummer."', next: 'csBack2' },
-  csBack2: { text: 'Ennis. Ennis sells water by the skin. One salt well, and every train buys twice as many. He sent you to the east gate himself.', next: 'csBack3' },
+  csWait: { text: 'Their wells, a day north, out in the glare.', options: [{ text: 'What have you got?', effect: (g) => g.openShop('cass_moran'), cond: (g) => at(g, 'tenReavers') === 'done' }, { text: 'Going.' }] },
+  csBack: { speaker: 'narrator', text: (g) => (fought(g) ? 'You give Cass the reavers\' tally board from the well-head. She reads the last line aloud: "Six sacks rock salt. E. Wade. Midsummer. Carried by Dace."' : 'You give Cass the tally board Sarn handed you. The reavers were gone when her guards came up. She reads the last line aloud: "Six sacks rock salt. E. Wade. Midsummer. Carried by Dace."'), next: 'csBack2' },
+  csBack2: { text: 'Ennis. Ennis sells water by the skin. One salt well, and every train buys twice as many. And he paid a reaver to carry it in.', next: 'csBack2b' },
+  csBack2b: { text: 'He sent you to the east gate himself. He must have thought nobody out here could read.', next: 'csBack3' },
   csBack3: { text: 'We filled their wells in. That part\'s done. What about him?', options: [
     { text: 'Read the tally out in the yard. Let the fort judge him.', moral: { id: 'mwSalt:named', tr: { honesty: 2, courage: 1 }, npc: { cass_moran: 10, ennis_wade: -30 } }, effect: (g) => { g.addMarks(260); g.setFlag('mwSaltEnnis', 'named'); g.setStage(SALT, 'done'); }, next: 'csNamed' },
     { text: 'He pays for the new well. Every mark. And he knows we know.', moral: { id: 'mwSalt:paid', tr: { compassion: 1, deception: 1 }, npc: { cass_moran: 5, ennis_wade: -5 } }, effect: (g) => { g.addMarks(260); g.setFlag('mwSaltEnnis', 'paid'); g.setStage(SALT, 'done'); }, next: 'csPaid' },
   ] },
   csNamed: { text: 'The yard can have him. Three hundred years of wells and he spoiled one for skins. Here: the company\'s thanks, and mine.' },
+  // (the tally names the carrier too: Drinks First, tenwellsMore.ts)
   csPaid: { text: 'A new well on his coin, and he keeps his stall. Some would call that soft. I call it a deeper well. Here: the company\'s thanks.' },
 };
 
@@ -226,17 +260,17 @@ const quests: Record<string, QuestDef> = {
         { text: 'Look in the gully outside the east wall', marker: 'mwGully', done: g.count('reaver_sack') > 0 },
       ];
       if (s === 'cass') return [{ text: 'Show the sack to Cass Moran', marker: 'cass_moran' }];
-      if (s === 'reavers') return [{ text: `Break the reavers at their wells, a day north (${Math.min(3, killed(g, 'mwReavers'))}/3)`, done: killed(g, 'mwReavers') >= 3 }];
+      if (s === 'reavers') return fought(g) ? [{ text: `Break the reavers at their wells (${Math.min(3, killed(g, 'mwReavers') - Number(g.flag('mwSaltReaversBase') ?? 0))}/3)` }] : [{ text: 'Go to the reavers\' wells, a day north', marker: 'mw_sarn' }];
       return s === 'cassBack' ? [{ text: 'Go back to Cass Moran', marker: 'cass_moran' }] : [];
     },
-    advance: (g, s) => (s === 'reavers' && killed(g, 'mwReavers') >= 3 ? 'cassBack' : null),
+    advance: (g, s) => (s === 'reavers' && fought(g) && killed(g, 'mwReavers') - Number(g.flag('mwSaltReaversBase') ?? 0) >= 3 ? 'cassBack' : null),
     marks: (_g, s): Marks => (s === 'cass' || s === 'cassBack' ? { cass_moran: '?' } : {}),
     walk: { cast: ['ennis_wade', 'cass_moran'] },
   },
 };
 
 const spawns: QuestSpawn[] = [
-  { land: 'morrow', tag: 'mwReavers', type: 'saltreaver', at: REAVER_WELLS, when: (g) => at(g, SALT) === 'reavers' },
+  { land: 'morrow', tag: 'mwReavers', type: 'saltreaver', at: REAVER_WELLS, when: (g) => at(g, SALT) === 'reavers' && fought(g) },
 ];
 
 const post = ([id, x, z]: [string, number, number], text: string) => ({
@@ -249,8 +283,16 @@ const post = ([id, x, z]: [string, number, number], text: string) => ({
   },
 });
 
+const NPCS: NpcDef[] = [
+  { land: 'morrow', id: 'mw_sarn', name: 'Sarn', title: 'The salt reavers\' wells', look: { skin: '#a8704a', hair: '#2a1e16', hairStyle: 1, facial: 2, eyes: '#3a2a1e', tunic: '#d8c8a0', trim: '#5a4a3a', trousers: '#8a7a5a', boots: '#5a4a3a', hat: 'kerchief', hatColor: '#e8e0d0', cape: '#c8b890', build: 0.9, age: 0.5 },
+    schedule: [{ from: 0, to: 24, at: [REAVER_WELLS[0][0] + 2.5, REAVER_WELLS[0][1] + 2.5], face: [REAVER_WELLS[0][0], REAVER_WELLS[0][1]], anim: 'seated' }],
+    when: (g) => at(g, SALT) === 'reavers' && !fought(g),
+    barks: ['A mark a skin.', 'Honest books.'] },
+];
+
 export const MORROW_SIDE_CONTENT: RegionContent = {
-  id: 'morrowSide', items, quests, spawns,
+  id: 'morrowSide', items, quests, spawns, npcs: NPCS,
+  dialogue: { mw_sarn: sarn },
   things: [
     ...STONES.map(([id, x, z, text]) => ({
       id, x, z, label: 'Read the flood-stone', radius: 2.6,

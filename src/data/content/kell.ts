@@ -33,6 +33,9 @@ import { BRASSWICK, ESC, VENTS, WORKS } from '../kell';
 // After the Escapement there's a stage 'kenver': you find him yourself at the Works with the crystal weights in his
 // lap, and decide what becomes of them (kellCrystal = 'kiln' | 'wall'). Ebrel's last lines read it.
 
+// Regraded 2026-12-18 (kellCrossing): Jory has a stake. On the Brasswick quay he tells you he carried three heavy
+// crates over at Easter for Piran Hext, at double the fare, and never asked what was in them; it was Harrowgate's
+// crystal. Tell Ebrel ('told') or keep it till you know ('kept'): kellJoryHold. Ebrel and Jory read it at the end.
 const CROSS = 'kellCrossing', VENT = 'kellVents', COGS = 'kellCogs', HEXT = 'kellHext', ESCQ = 'kellEscapement';
 /** Gullmouth's Charter Post sign (data/travel.ts POSTS), literal because content imports types only. */
 const GULL_POST: [number, number] = [1731.5, 594.5];
@@ -66,13 +69,25 @@ const jory: DialogueTree = {
     j4: { text: 'North-east, past the Fleet Coast, a day out with a fair wind. You\'ll know it. It\'s the island that smokes.', next: 'j1' },
     jWait: { text: 'Post sign, ask for Brasswick. Hold on to something on the way over. The water gets lively off the Kiln.' },
     jOn: { text: 'Iron off the mainland, copper back. I\'d rather be carrying that than worrying.' },
-    jDone: { text: 'The Kiln\'s smoking slow again. You can see it from Gullmouth harbour if you know where to look. I look every morning.' },
+    jDone: { text: (g) => (blame(g) === 'hext' ? 'The Kiln\'s smoking slow again. Harrowgate\'s ships are out a year, so my hold\'s half empty. Fair. I carried it.' : 'The Kiln\'s smoking slow again. Kenver took the year. I carried the crates and nobody fined me. I look at the Kiln every morning.') },
   },
 };
 
 const joryKell: DialogueTree = {
-  start: () => 'q1',
+  start: (g) => (at(g, CROSS) === 'cross' && !g.flag('kellJoryHold') ? 'qs1' : 'q1'),
   nodes: {
+    qs1: { text: 'Watch the plates on the quay. They\'re warm. They\'ve no business being warm. Before you go up to Ebrel.', next: 'qs2' },
+    qs2: { text: 'At Easter I brought three crates over for Harrowgate\'s man, Piran Hext. Heavy for their size. He paid double for a quick crossing.', next: 'qs3' },
+    qs3: { text: 'Since Easter the Kiln\'s been breathing hard. I don\'t know that it\'s the crates. I don\'t know that it isn\'t. I never ask what\'s in a crate.', next: 'qs4' },
+    qs4: {
+      text: 'Ebrel will want to know who brought what. I\'d rather she heard it when there\'s something to hear.',
+      options: [
+        { text: 'She hears it now. What you carried, and who paid.', moral: { id: 'kellCrossing:told', tr: { honesty: 2 }, npc: { jory_tallack: -5, ebrel: 5 } }, effect: (g) => g.setFlag('kellJoryHold', 'told'), next: 'qsT' },
+        { text: 'Then we find out first. Keep it till we know.', moral: { id: 'kellCrossing:kept', tr: { loyalty: 2 }, npc: { jory_tallack: 10 } }, effect: (g) => g.setFlag('kellJoryHold', 'kept'), next: 'qsK' },
+      ],
+    },
+    qsT: { text: 'Aye. Better from you than from the smoke. The Wheelhouse, with the cog on the front.' },
+    qsK: { text: 'Thank you. If it\'s the crates, I\'ll say it to the Wheel myself. The Wheelhouse, with the cog on the front.' },
     q1: { text: 'Watch the plates on the quay. They\'re warm. They\'ve no business being warm.', next: 'q2' },
     q2: { text: (g) => (at(g, CROSS) === 'cross' ? 'Ebrel Rundle\'s the one who sent for you. The Wheelhouse, with the cog on the front. You can\'t miss it; it\'s the only thing in Brasswick that\'s in a hurry.' : 'Boat goes back to Gullmouth whenever you want it. Use the Post sign.') },
   },
@@ -95,7 +110,7 @@ const ebrel: DialogueTree = {
   },
   nodes: {
     e0: { text: 'Ebrel Rundle. I keep the Wheel. If you\'ve business with it, it\'ll keep.' },
-    e1: { text: 'You\'ll be Jory\'s mainlander. Ebrel Rundle. I keep the Wheel, which means I count when they\'ve finished arguing.', next: 'e2' },
+    e1: { text: (g) => (g.flag('kellJoryHold') === 'told' ? 'Jory\'s mainlander. Ebrel Rundle. I keep the Wheel. Hext\'s crates, in Jory\'s hold, at Easter? I\'ll remember that. Sit.' : 'You\'ll be Jory\'s mainlander. Ebrel Rundle. I keep the Wheel, which means I count when they\'ve finished arguing.'), next: 'e2' },
     e2: { text: 'Up the Kiln there\'s an engine we call the Escapement. It lets the mountain breathe out slowly, a tick at a time.', next: 'e2b' },
     e2b: { text: 'It turns every hammer in Brasswick on the way.', next: 'e3' },
     e3: { text: 'Since spring it\'s been ticking fast. The Kiln\'s breathing hard. Three relief vents on the slope have blown their valves, and the steam\'s coming out where it shouldn\'t.', next: 'e3b' },
@@ -110,7 +125,7 @@ const ebrel: DialogueTree = {
     eHext: { text: 'Piran Hext keeps Harrowgate\'s office on the high street. The one with their banner. He\'ll be pleasant. He\'s always pleasant.' },
     c1: { text: 'Well?', next: 'c2' },
     c2: { speaker: 'narrator', text: 'You tell her what Hext said: the crystal lifts, it says so on page four of the assay, and he\'d been at the Weatherholms and knew it.', next: 'c3' },
-    c3: { text: 'So a mainlander sold us a lift and called it a weight, and our boy fitted it without reading page four.', next: 'c4' },
+    c3: { text: (g) => (g.flag('kellJoryHold') === 'told' ? 'So a mainlander sold us a lift and called it a weight, Jory carried it over, and our boy fitted it without reading page four.' : g.flag('kellJoryHold') === 'kept' ? 'So a mainlander sold us a lift and called it a weight, and our boy fitted it without reading page four. And Jory\'s been standing on the quay all week looking at his boots. Was it his hold?' : 'So a mainlander sold us a lift and called it a weight, and our boy fitted it without reading page four.'), next: 'c4' },
     c4: { text: 'The Wheel will want someone to answer for it. It always wants someone. You\'ve done the asking, so your word carries.', next: 'c5' },
     c5: { text: 'Bring Hext before the Wheel, and we fine his company and keep Harrowgate\'s ships out for a year. We\'d be short of iron, but it\'d be fair.', next: 'c5b' },
     c5b: {
@@ -255,9 +270,9 @@ const gerens: DialogueTree = {
 const quests: Record<string, QuestDef> = {
   [CROSS]: {
     id: CROSS, name: 'The Island That Smokes', region: 'kell', depth: 'storyline', next: [VENT, 'vents'],
-    notes: (_g, s) => (s === 'cross' ? 'Jory Tallack has the Kell boat at Gullmouth. The Wheel, the Kilnfolk\'s council, sent him for someone off the mainland who can fight and doesn\'t mind heat. The ferry goes from Gullmouth\'s Post sign to Brasswick.' : 'I crossed to Kell for the Kilnfolk\'s Wheel.'),
-    objectives: (_g, s) => (s === 'cross' ? [{ text: 'Cross to Brasswick on the Charter Post at Gullmouth', marker: 'ebrel' }, { text: 'Talk to Ebrel Rundle at the Wheelhouse', marker: 'ebrel' }] : []),
-    marks: (_g, s): Marks => (!s ? { jory_tallack: '!' } : s === 'cross' ? { ebrel: '?' } : {}),
+    notes: (g, s) => (s === 'cross' ? 'Jory Tallack has the Kell boat at Gullmouth. The Wheel, the Kilnfolk\'s council, sent him for someone off the mainland who can fight and doesn\'t mind heat. The ferry goes from Gullmouth\'s Post sign to Brasswick.' : g.flag('kellJoryHold') === 'told' ? 'I crossed to Kell for the Kilnfolk\'s Wheel. Jory Tallack carried three heavy crates over for Harrowgate\'s Piran Hext at Easter, and Ebrel Rundle knows it.' : g.flag('kellJoryHold') === 'kept' ? 'I crossed to Kell for the Kilnfolk\'s Wheel. Jory Tallack carried three heavy crates over for Harrowgate\'s Piran Hext at Easter. We\'re keeping that till we know what was in them.' : 'I crossed to Kell for the Kilnfolk\'s Wheel.'),
+    objectives: (g, s) => (s === 'cross' ? [{ text: 'Cross to Brasswick on the Charter Post at Gullmouth', marker: 'jory_tallack_kell' }, { text: 'Hear Jory out on the Brasswick quay', marker: 'jory_tallack_kell', done: !!g.flag('kellJoryHold') }, { text: 'Talk to Ebrel Rundle at the Wheelhouse', marker: 'ebrel' }] : []),
+    marks: (g, s): Marks => (!s ? { jory_tallack: '!' } : s === 'cross' ? (g.flag('kellJoryHold') ? { ebrel: '?' } : { jory_tallack_kell: '?' }) : {}),
   },
   [VENT]: {
     id: VENT, name: 'Let It Out Slow', region: 'kell', depth: 'storyline', next: [COGS, 'kenver'],

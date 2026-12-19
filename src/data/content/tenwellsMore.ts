@@ -1,4 +1,4 @@
-import type { DialogueTree, DNode } from '../../game/api';
+import type { DialogueTree, DNode, GameApi } from '../../game/api';
 import { addOption, at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
 import type { QuestDef } from '../quests';
@@ -14,15 +14,24 @@ import { MORROW_OX } from '../../world/morrow';
 // The reavers left him in the glare for losing a skin of their water. Cass Moran wants him hanged from the road board.
 // Ennis points at the stone. Let him drink and go, by the law; give him to Cass; or ([Honest]) put the spade in his
 // hands: he dug the reavers' wells, and he can dig Tenwells' eleventh. twFirst = 'law' | 'cass' | 'dig'.
+// Regraded 2026-12-18 (reconciled with The Fourth Well): Dace carried Ennis's salt in, at Ennis's mark a sack. What
+// Ennis and Dace say reads mwSaltEnnis: 'named' (the yard knows), 'paid' (Cass knows), or neither, when the well was
+// sunk quietly and nobody read the reavers' tally (then Dace tells you, and Ennis sees that he has).
 
 const FIRST = 'twFirst';
 const WELL: [number, number] = [MORROW_OX + 1052.5, -211.5];
 const DACE = { x: WELL[0], y: 24, z: WELL[1] + 3.5 };
 
+/** Who knows whose salt it was: 'named' (the yard), 'paid' (Cass), or undefined (only Ennis, till Dace talks). */
+const known = (g: GameApi) => g.flag('mwSaltEnnis') as string | undefined;
+
 const ennisNodes: Record<string, DNode> = {
   df1: { text: 'There\'s a reaver at my fourth well. Walked in off the Flats at sunup with the skin burned off his face, knelt at the salt well, the one his lot spoiled, and drank it. Salt and all. He\'s still sitting there.', next: 'df2' },
-  df2: { text: 'Cass wants him strung up off the road board, and half the yard agrees. And there\'s the stone. Whoever comes in off the Flats drinks first. It doesn\'t say except reavers. Talk to him. I can\'t. I keep wanting to hit him.', options: [{ text: 'I\'ll talk to him.', effect: (g) => g.setStage(FIRST, 'dace') }, { text: 'Not now.' }] },
-  db1: { text: 'He poured it. Course he did. And they left him out in the glare for spilling a skin. Well. Cass is at the gate with a rope, and the stone\'s at the well. You\'ve talked to him. You choose.', next: 'db2' },
+  df2: { text: (g: GameApi) => (known(g) === 'named' ? 'Dace. He carried my salt in. Everybody knows whose salt it was now. Cass wants him strung up off the road board, and me beside him if she could. Talk to him. I can\'t look at him.'
+    : known(g) === 'paid' ? 'Dace. The one who carried my salt. Cass has that off the tally. She wants him strung up off the road board. And there\'s the stone. Talk to him. I can\'t.'
+      : 'Cass wants him strung up off the road board, and half the yard agrees. And there\'s the stone. Whoever comes in off the Flats drinks first. Talk to him. I can\'t.'), options: [{ text: 'I\'ll talk to him.', effect: (g) => g.setStage(FIRST, 'dace') }, { text: 'Not now.' }] },
+  db1: { text: (g: GameApi) => (known(g) ? 'He poured it, and I paid him to. And they left him out in the glare for spilling a skin. Cass is at the gate with a rope, and the stone\'s at the well. I\'m the last one who should choose. You choose.'
+    : 'He told you, didn\'t he. Whose salt it was. I can see it on you. Then you know why I can\'t be the one to choose. Cass is at the gate with a rope. You choose.'), next: 'db2' },
   db2: {
     text: 'Go on.',
     options: [
@@ -52,7 +61,9 @@ const dace: DialogueTree = {
       options: [{ text: 'Good day.' }],
     },
     d1: { speaker: 'narrator', text: 'A young man in the reavers\' white wraps, gone grey with dust, sitting on the stones in front of the fourth well, looking at it. The skin of his face is burned raw by the glare. A white hand is painted on the back of each of his own.', next: 'd2' },
-    d2: { text: 'Dace. I salted it. Me, with a sack on each shoulder, a month back. Then I spilled a skin of our water on the way north, and they left me in the glare for it. Four days. I walked here because it was the only well I knew the way to.', next: 'd3' },
+    d2: { text: 'Dace. I salted it. Me, with a sack on each shoulder, a month back.', next: 'd2b' },
+    d2b: { text: (g: GameApi) => (known(g) ? 'Your Ennis paid a mark a sack to have it carried. You know that. I\'m the one who carried it.' : 'A man inside these walls paid a mark a sack to have it carried in at night. The one who sent you over here. Ask him why he can\'t look at me.'), next: 'd2c' },
+    d2c: { text: 'Then I spilled a skin of our water on the way north, and they left me in the glare for it. Four days. This was the only well I knew the way to.', next: 'd3' },
     d3: { text: 'I knelt down at this one on purpose. I thought it was owed. Then I read the stone. Whoever comes in off the Flats drinks first. Nobody ever told me that was the law here. Out there the law is a mark a skin.', options: [{ text: 'I\'ll tell Ennis.', effect: (g) => g.setStage(FIRST, 'back') }] },
   },
 };

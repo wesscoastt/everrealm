@@ -49,6 +49,9 @@ export const UPDATES: Update[] = [
       ['Sawgrass, retold.', 'After Orla Pike\'s six lizards, the big one still lies up under the walk by Reedwater\'s inn. What it wears round its foreleg sends you to Lorne Rush\'s counter, and you decide there what the reeve hears.'],
       ['The Racks, retold.', 'Vicent Sorell\'s vines and press are on the slope above Cala Roja now. Find where Nuria Pujol\'s jackals lie up in them, then settle it with Vicent at his press: someone pays either way.'],
       ['Numbers, Not Adjectives, retold.', 'Joan Harrowgate doesn\'t want the Warden\'s tower gauges: she wants what the towers stand on. There is a vault under the Callis plaza now, the Works, with something in it the Assembly hasn\'t told its Warden. What you put in Joan\'s letter, and how you send it, matters.'],
+      ['The Late Sledge, retold.', 'Oswy Hale\'s sledge is in the drift with its load, but the Garth children\'s syrup has been dragged off to a barrow on the Held, and what you find inside tells you what Oswy did before he tells you himself.'],
+      ['The Fourth Well and Drinks First agree now.', 'The salt reavers\' headman, Sarn, will talk before he fights, and the tally he keeps names who paid for the salt and who carried it. When Dace walks into Tenwells afterwards, what he and Ennis Wade say depends on what the fort already knows.'],
+      ['Jory\'s hold.', 'On the Brasswick quay, Jory Tallack has something to tell you before you go up to the Wheel: what he carried over for Harrowgate at Easter. Whether Ebrel hears it now is up to you, and both of them remember.'],
     ],
   },
   {

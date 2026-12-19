@@ -526,4 +526,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Two summers ago the jackals had half my grapes a week before the vintage. Half. The vintage is my whole year. So I took fish off the racks. I knew. I didn\'t stop.',
     lines: ['These are my vines. Mind where you walk.', 'The jackals think they\'re theirs.'],
   },
+  // The Fourth Well, regraded 2026-12-18 (data/content/morrowSide.ts)
+  {
+    key: 'mw_sarn', name: 'Sarn', land: 'morrow',
+    describe: 'The lean headman of the desert salt reavers, in his forties. Dry, unhurried, faintly amused baritone with a rasp from the dust; a man who thinks honest book-keeping makes him better than the fort.',
+    sample: 'We sold salt. Six sacks, rock salt, at midsummer. Somebody inside your walls paid for them. It is on the board at the well-head. We keep honest books. Out here nobody else does.',
+    lines: ['A mark a skin.', 'Honest books. Out here nobody else keeps them.'],
+  },
 ];

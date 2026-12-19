@@ -14,10 +14,9 @@ import { MORROW_OX } from '../../world/morrow';
 // and there was a storm.
 //
 // hdSledge (Aud Garth, at the folds north-east of Northgate):
-//   'sledge'  follow the road up from the gate: the sledge over on its side in a drift, the runners snapped, and
-//             three crates thrown out across the snow. Dig them out.
-//   'oswy'    his tracks go off the road to a barrow mound, where he sheltered in its lee through the storm. Three
-//             barrow-wights have come up out of the ground round him. Kill them, and he gets up.
+//   'sledge'  follow the road up from the gate: the sledge over on its side in a drift, the runners snapped.
+//   'barrow'  his tracks and a crate's drag mark go off the road to a barrow mound, dug open.
+//   'oswy'    the barrow's dead are walking because he opened it. Put down the one at the mound; he gets up.
 //   'torc'    he has a bronze torc in his coat, out of the barrow: he dug in for shelter and found it, and without his
 //             sledge he has nothing to sell. He wants to keep it. Choose:
 //               'back'  put it back in the barrow, where the old king's guard will stop looking for it;
@@ -29,6 +28,13 @@ import { MORROW_OX } from '../../world/morrow';
 // are lights on the barrow at night and Oswy goes the long way round and is late again; put back, he has no sledge
 // and carries it all on his back, and is never late.
 //
+// Regraded 2026-12-18: one discovery instead of three crates and three wights. The sledge is in the drift with
+// its flour and oil still lashed on; the syrup crate has been dragged off to the barrow ('sledge'). The barrow has
+// been dug open by hand, its stone moved, a green ring-mark in the dust where something was lifted off a dead man's
+// neck, and the syrup inside wrapped in Oswy's own coat ('barrow'). Coming out, the one that walks there stands in the
+// way ('oswy': a single wight, tag slWight). Oswy is in the lee, coatless; he dug for shelter, hit stone, and kept
+// digging. Then the torc, as before.
+//
 // Northern names are short and old: Hale, Garth.
 
 const Q = 'hdSledge';
@@ -36,15 +42,9 @@ const W = (x: number, z: number): [number, number] => [x + MORROW_OX, z];
 const [AX, AZ] = W(598.5, -1462.5); // Aud, at the folds
 const [SX, SZ] = W(556.5, -1430.5); // the sledge, on the road up from the gate
 const [OX, OZ] = W(592.5, -1418.5); // Oswy, in the lee of the barrow mound
-/** The three crates thrown out of the sledge, round it in the snow. */
-const CRATES: [string, number, number, string][] = [
-  ['slCrate1', ...W(550.5, -1425.5), 'A crate of flour, the lid stove in and a white fan of it across the snow. Most of the sacks are whole. You dig it out and drag it back to the road.'] as [string, number, number, string],
-  ['slCrate2', ...W(563.5, -1437.5), 'Lamp oil, six stone jars packed in straw. One is cracked and the straw is soaked through, but five are whole.'] as [string, number, number, string],
-  ['slCrate3', ...W(548.5, -1440.5), 'A small crate, well packed: brown bottles in sawdust, each with GARTH written on the label in a careful hand. Not one broken.'] as [string, number, number, string],
-];
 const BARROW = W(596.5, -1414.5);
-const dug = (g: GameApi) => CRATES.filter(([id]) => g.flag(id)).length;
-const wights = (g: GameApi) => Math.min(3, killed(g, 'slWight'));
+/** Down by the barrow's mouth once you've been in: the one that walks there. */
+const wights = (g: GameApi) => Math.min(1, killed(g, 'slWight'));
 
 const audNodes: Record<string, DNode> = {
   sl1: { speaker: 'narrator', text: 'A broad woman in three coats at the fold gate, looking down the road toward Northgate with her hand over her eyes. Behind her, from one of the huts, a child is coughing.', next: 'sl2' },
@@ -59,7 +59,7 @@ const audNodes: Record<string, DNode> = {
       { text: 'Not now.' },
     ],
   },
-  slWait: { text: (g) => (at(g, Q) === 'sledge' ? 'Down the road toward the gate. Listen for the bell.' : at(g, Q) === 'oswy' ? 'You found the sledge and not him? Then he walked. Find which way.' : 'Is he all right? Is the syrup all right?') },
+  slWait: { text: (g) => (at(g, Q) === 'sledge' ? 'Down the road toward the gate. Listen for the bell.' : at(g, Q) === 'barrow' ? 'You found the sledge and not him? Then he walked. Find which way.' : 'Is he all right? Is the syrup all right?') },
   slB1: { speaker: 'narrator', text: 'You set the crate of brown bottles down at Aud\'s feet. She has one open before you have straightened up, and is gone into the hut with a spoon.', next: 'slB2' },
   slB2: {
     text: (g) => (g.flag(Q) === 'keep'
@@ -75,20 +75,20 @@ const audNodes: Record<string, DNode> = {
 };
 
 const oswyNodes: Record<string, DNode> = {
-  so1: { speaker: 'narrator', text: 'A man in a snow-crusted coat sitting with his back to the barrow mound, a dog\'s lead wrapped round his fist and no dog on it. He looks at the wights you\'ve put down, and then at you.', next: 'so2' },
-  so2: { text: 'The storm had the sledge over and the dog ran. I dug in here, against the mound. It was that or freeze. Then they came up out of the ground. They\'ve walked round me two nights.', next: 'so3' },
-  so3: { text: 'The Garth syrup. Is it whole? Thank the Held for that. And I\'ll tell you something else, because you\'ll see it anyway.', next: 'so4' },
-  so4: { speaker: 'narrator', text: 'He opens his coat. Round his neck, over his shirt, is a torc of old bronze, green at the ends, thick as a thumb.', next: 'so5' },
-  so5: { text: 'I dug in for shelter and my hands found it. The sledge is kindling and the dog\'s gone. This would buy a new sledge, and the dog besides. The ones it belonged to don\'t need it.', next: 'so6' },
+  so1: { speaker: 'narrator', text: 'A man without a coat, crouched in the lee of the mound with a dog\'s lead round his fist and no dog on it. He sees the brown bottles under your arm and shuts his eyes.', next: 'so2' },
+  so2: { text: 'The syrup. You went in for it. Then you\'ve seen.', next: 'so3' },
+  so3: { text: 'The storm had the sledge over and the dog ran. I dug into the mound for shelter. That\'s true. Then my spade hit stone, and the stone moved.', next: 'so4' },
+  so4: { text: 'I should have stopped. There was a man in there with bronze round his neck. The sledge is kindling. I thought, he doesn\'t need it.', next: 'so5' },
+  so5: { speaker: 'narrator', text: 'He opens his shirt. The torc is round his own neck, old bronze, green at the ends, thick as a thumb.', next: 'so6' },
   so6: {
-    text: 'Except they came up after it. I know that. I\'m not a fool. What would you do?',
+    text: 'Then they came up out of the ground and stood between me and the hole, and I couldn\'t get back to the syrup. Two nights. What would you do?',
     options: [
       { text: 'Give it to me. I\'ll put it back where you found it.', next: 'soBack' },
       { text: 'Keep it. You nearly died out here, and the dead have enough.', next: 'soKeep' },
     ],
   },
   soBack: {
-    text: 'Back. Yes. All right. It was warm, you know, against my neck, the whole two nights. Here. Where my hands were, at the foot of the mound. Then go and tell Aud the syrup\'s coming.',
+    text: 'Back. Yes. All right. It was warm, you know, against my neck, the whole two nights. Here. On him, where it was. Then take Aud her syrup.',
     options: [{ text: 'I will.', effect: (g) => { g.setFlag(Q, 'back'); g.give('barrow_torc', 1); g.setStage(Q, 'torc'); } }],
   },
   soKeep: {
@@ -103,7 +103,7 @@ const aud: DialogueTree = {
   nodes: audNodes,
 };
 const oswy: DialogueTree = {
-  start: (g) => (at(g, Q) === 'oswy' && wights(g) >= 3 ? 'so1' : 'soAfter'),
+  start: (g) => (at(g, Q) === 'oswy' && wights(g) >= 1 ? 'so1' : 'soAfter'),
   nodes: oswyNodes,
 };
 
@@ -111,24 +111,25 @@ const quests: Record<string, QuestDef> = {
   [Q]: {
     id: Q, name: 'The Late Sledge', region: 'held', depth: 'quest',
     notes: (g, s) => {
-      if (s === 'sledge') return `Oswy Hale's sledge brings flour, oil and the Garth children's cough syrup up from Northgate every ten days. He's two days late, after a storm. Aud Garth asked me to walk down the road and look. (crates ${dug(g)}/3)`;
-      if (s === 'oswy') return `The sledge was over in a drift and the crates thrown wide, but no Oswy. His tracks go off the road to a barrow mound, and barrow-wights are about it. (wights ${wights(g)}/3)`;
-      if (s === 'torc') return 'Oswy sheltered against the barrow and dug out an old bronze torc. I said I\'d put it back where he found it, at the foot of the mound.';
+      if (s === 'sledge') return 'Oswy Hale\'s sledge brings flour, oil and the Garth children\'s cough syrup up from Northgate every ten days. He\'s two days late, after a storm. Aud Garth asked me to walk down the road and look.';
+      if (s === 'barrow') return 'Oswy\'s sledge is over in a drift, the flour and oil still lashed on. The syrup crate is gone: a drag mark and one man\'s boot prints go off the road to a barrow mound.';
+      if (s === 'oswy') return wights(g) >= 1 ? 'The barrow\'s dead are walking because Oswy Hale dug into it and took a torc off the man inside. I have the syrup. Oswy is in the lee of the mound.' : 'Oswy Hale dug into the barrow and took a torc off the man inside. I have the syrup, wrapped in his coat. Something is walking at the barrow\'s mouth.';
+      if (s === 'torc') return 'Oswy dug into the barrow for shelter, hit stone, and kept digging, and took an old bronze torc off the man inside. I said I\'d put it back on him.';
       if (s === 'aud') return 'Oswy is on his feet and the syrup is whole. Aud Garth is waiting at the folds.';
       return g.flag(Q) === 'keep' ? 'Oswy kept the barrow\'s torc and bought a new sledge with it. There are lights on the barrow at night now, and he goes the long way round. The Garths come down off the Held for good on the tenth.' : 'The torc is back in the barrow, and Oswy carries the folds\' goods up on his back every ten days, never late. The Garths come down off the Held for good on the tenth.';
     },
-    objectives: (g, s) => (s === 'sledge' ? [{ text: 'Find the sledge on the road down toward Northgate', marker: 'slSledge', done: !!g.flag('slSledge') }, ...CRATES.map(([id], i) => ({ text: `Dig out the ${['flour', 'oil', 'syrup'][i]} crate`, marker: id, done: !!g.flag(id) }))]
-      : s === 'oswy' ? [{ text: `Kill the barrow-wights round the mound (${wights(g)}/3)`, done: wights(g) >= 3, marker: wights(g) >= 3 ? undefined : 'hd_oswy' }, { text: 'Get Oswy Hale on his feet', marker: 'hd_oswy' }]
-        : s === 'torc' ? [{ text: 'Put the torc back at the foot of the barrow mound', marker: 'slTorc' }]
-          : s === 'aud' ? [{ text: 'Take the syrup up to Aud Garth at the folds', marker: 'hd_aud' }] : []),
-    advance: (g, s) => (s === 'sledge' && dug(g) >= 3 && g.flag('slSledge') ? 'oswy' : null),
+    objectives: (g, s) => (s === 'sledge' ? [{ text: 'Find the sledge on the road down toward Northgate', marker: 'slSledge' }]
+      : s === 'barrow' ? [{ text: 'Follow the tracks to the barrow mound', marker: 'slBarrow' }]
+        : s === 'oswy' ? (wights(g) >= 1 ? [{ text: 'Find Oswy Hale', marker: 'hd_oswy' }] : [{ text: 'Put down what walks at the barrow\'s mouth', marker: `at:${BARROW[0]},${BARROW[1]}` }])
+          : s === 'torc' ? [{ text: 'Put the torc back on the man in the barrow', marker: 'slTorc' }]
+            : s === 'aud' ? [{ text: 'Take the syrup up to Aud Garth at the folds', marker: 'hd_aud' }] : []),
     marks: (_g, s): Marks => (!s ? { hd_aud: '!' } : s === 'oswy' ? { hd_oswy: '?' } : s === 'aud' ? { hd_aud: '?' } : {}),
-    walk: { cast: ['hd_aud', 'hd_oswy'], kill: { oswy: [['barrowwight', 3]] }, from: { quests: { hdFold: 'done' } } },
+    walk: { cast: ['hd_aud', 'hd_oswy'], from: { quests: { hdFold: 'done' } } },
   },
 };
 
 const spawns: QuestSpawn[] = [
-  { land: 'morrow', tag: 'slWight', type: 'barrowwight', at: [W(588.5, -1424.5), W(598.5, -1410.5), W(603.5, -1421.5)], when: (g) => at(g, Q) === 'oswy' },
+  { land: 'morrow', tag: 'slWight', type: 'barrowwight', at: [W(599.5, -1417.5)], when: (g) => at(g, Q) === 'oswy' },
 ];
 
 const NPCS: NpcDef[] = [
@@ -142,7 +143,7 @@ const NPCS: NpcDef[] = [
 
 const ITEMS: ItemDef[] = [
   { id: 'barrow_torc', name: 'Bronze torc', kind: 'material', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'ring', a: '#8a7a3a', b: '#4a8a6a' },
-    desc: 'Old bronze, thick as a thumb, green at the ends. It is warmer than it ought to be.', stats: 'It belongs at the foot of the barrow mound.' },
+    desc: 'Old bronze, thick as a thumb, green at the ends. It is warmer than it ought to be.', stats: 'It belongs round the neck of the man in the barrow.' },
   { id: 'fold_cheese', name: 'Fold cheese', kind: 'food', rarity: 'common', stack: true, value: 14, icon: { shape: 'bread', a: '#e8d8a8', b: '#a88a4a' }, heal: 40,
     desc: 'Hard ewe\'s cheese from the herders\' folds on the Held, aged in the cold. It keeps all winter and tastes of it.' },
 ];
@@ -153,18 +154,18 @@ export const LATE_SLEDGE_CONTENT: RegionContent = {
   things: [
     {
       land: 'morrow' as const, id: 'slSledge', x: SX, z: SZ, label: 'Look at the sledge', radius: 2.8,
-      when: (g: GameApi) => at(g, Q) === 'sledge' && !g.flag('slSledge'),
-      use: (g: GameApi) => { g.setFlag('slSledge', 1); g.toast('A sledge on its side in a drift, red runners snapped short, the bell on its shaft half buried and silent. The dog\'s traces are cut through. Three crates have been thrown out across the snow.'); if (dug(g) >= 3) g.setStage(Q, 'oswy'); },
+      when: (g: GameApi) => at(g, Q) === 'sledge',
+      use: (g: GameApi) => { g.setStage(Q, 'barrow'); g.toast('A sledge on its side in a drift, red runners snapped, the bell half buried. The flour and oil are still lashed on. The small crate is gone: a drag mark and one man\'s boot prints lead off the road to a long low mound to the north-east.'); },
     },
-    ...CRATES.map(([id, x, z, text]) => ({
-      land: 'morrow' as const, id, x, z, label: 'Dig out the crate', radius: 2.6,
-      when: (g: GameApi) => at(g, Q) === 'sledge' && !g.flag(id),
-      use: (g: GameApi) => { g.setFlag(id, 1); g.toast(text); if (dug(g) >= 3 && g.flag('slSledge')) { g.toast('Boot prints lead off the road, half filled with drift, toward a long low mound to the north-east.'); g.setStage(Q, 'oswy'); } },
-    })),
     {
-      land: 'morrow' as const, id: 'slTorc', x: BARROW[0], z: BARROW[1], label: 'Put the torc back', radius: 2.6,
+      land: 'morrow' as const, id: 'slBarrow', x: BARROW[0], z: BARROW[1], label: 'Look into the hole in the mound', radius: 2.8,
+      when: (g: GameApi) => at(g, Q) === 'barrow',
+      use: (g: GameApi) => { g.setStage(Q, 'oswy'); g.toast('Not a hollow scraped for shelter: a passage, dug by hand into the mound\'s side, deeper than any storm needs. At its end a slab has been levered aside. A man\'s bones lie on a stone bed, and round the neck bones, in the dust, a ring of green where something round lay a long time.'); g.toast('The syrup crate is just inside, wrapped in a man\'s coat. As you drag it out, the snow at the mouth of the passage begins to move.'); },
+    },
+    {
+      land: 'morrow' as const, id: 'slTorc', x: BARROW[0], z: BARROW[1], label: 'Put the torc back on him', radius: 2.6,
       when: (g: GameApi) => at(g, Q) === 'torc',
-      use: (g: GameApi) => { g.take('barrow_torc', 1); g.toast('You push the torc back into the hollow Oswy\'s hands made, at the foot of the mound, and cover it over. The snow round the barrow is very quiet.'); g.setStage(Q, 'aud'); },
+      use: (g: GameApi) => { g.take('barrow_torc', 1); g.toast('You crawl back down Oswy\'s passage and lay the torc round the dead man\'s neck, on the green ring it left, and push the stone back as far as it will go. The snow round the barrow is very quiet.'); g.setStage(Q, 'aud'); },
     },
   ],
 };

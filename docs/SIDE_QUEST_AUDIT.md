@@ -26,7 +26,7 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 
 The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
 tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
-gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals, tdJoan.) What still holds most at B: the choice is heard only from the quest's own people
+gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals, tdJoan, hdSledge, mwSalt, kellCrossing.) What still holds most at B: the choice is heard only from the quest's own people
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
@@ -291,7 +291,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | hdKnock | Three and Three | heldSide.ts:178 | quest | A | The knocking is Edda's Risen brother Col, and the choice to lay him down or "knock back" is between two kinds of love. |
 | hdFold | The Last Fold | heldSide.ts:212 | quest | B (regraded 2026-12-18) | Give it a turn (Ursel's real reason for keeping the gate shut, or something Lew isn't saying about the folds), and update actFiveB.ts gFold2 to send the player into 'hour'/'night' instead of straight to done. |
-| hdSledge | The Late Sledge | lateSledge.ts:111 | quest | C (regraded 2026-12-18) | Replace the 3/3 crates and 3/3 wights with one discovery (the barrow opened by Oswy's own hands, the dead walking because of it) so the torc is found, not shown. |
+| hdSledge | The Late Sledge | lateSledge.ts:111 | quest | C, fixed 2026-12-18: one find instead of two tallies: the sledge with its load, a drag mark to the barrow, a passage dug by hand, the stone moved, a green ring in the dust and the syrup in Oswy's coat; one wight at the mouth; the torc goes back on the dead man | Replace the 3/3 crates and 3/3 wights with one discovery (the barrow opened by Oswy's own hands, the dead walking because of it) so the torc is found, not shown. |
 | ngStrap | Ring for the Wall | northgateBell.ts:89 | quest | A | The cut strap, the H.P. whistle and the knot in Edda's roll lead to Hal at his father's peg. All three of old, rung and slip are fair, and the after-lines differ. |
 
 ### Wrath
@@ -327,7 +327,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | isCog | The Wheel's Cog | isleSide.ts:174 | quest | A (regraded 2026-12-18) | Small bug: on the 'kenver' path the cog is never taken from the player (hdK says "give him the cog"); take it and let Kenver wear it in kell.ts. |
-| kellCrossing | The Island That Smokes | kell.ts:256 | storyline | C (regraded 2026-12-18) | Fold it into Let It Out Slow as its opening, or give Jory a stake of his own on the crossing. |
+| kellCrossing | The Island That Smokes | kell.ts:256 | storyline | C, fixed 2026-12-18: Jory has a stake: he carried Hext's crates over at Easter; on the Brasswick quay you tell Ebrel or keep it (kellJoryHold), and Ebrel and Jory read it at the end | Fold it into Let It Out Slow as its opening, or give Jory a stake of his own on the crossing. |
 | kellVents | Let It Out Slow | kell.ts:262 | storyline | B (regraded 2026-12-18) | Put a person at the valves (Kenver caught trying the Stack again, or a Kilnfolk who won't pass the automata) so the spanner clue becomes a scene. |
 | kellCogs | Worn on One Side | kell.ts:274 | storyline | B (regraded 2026-12-18) | Replace the mite drop with taking the cogs from the stripped spares in the stores (or the mites' hoard from isCog), so looking, not killing, gets the evidence. |
 | kellHext | Page Four | kell.ts:263 | storyline | A | Page four is found by reading, and the choice between Hext and Kenver is read in later scenes. |
@@ -387,7 +387,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
 | gfCaravan | The Late Caravan | lateCaravan.ts:81 | quest | B (regraded 2026-12-18) | The choice lands only in Dora's after-line (nothing else reads gfCaravan or Whetstone), and Sam is narrator text, never a person you talk to. |
-| mwSalt | The Fourth Well | morrowSide.ts:212 | quest | C (regraded 2026-12-18) | Reconcile mwSalt with twFirst (tenwellsMore.ts): either Ennis paid Dace to pour it and Drinks First reads mwSaltEnnis, or drop the Ennis reveal; and let the reavers at the wells be talked to, not just killed. |
+| mwSalt | The Fourth Well | morrowSide.ts:212 | quest | C, fixed 2026-12-18: Ennis paid for the salt and paid Dace to carry it (the tally says so); Drinks First reads mwSaltEnnis, and on the quiet path Dace tells you; Sarn, the reavers' headman, talks first and gives up the board or fights | Reconcile mwSalt with twFirst (tenwellsMore.ts): either Ennis paid Dace to pour it and Drinks First reads mwSaltEnnis, or drop the Ennis reveal; and let the reavers at the wells be talked to, not just killed. |
 | tenReavers | Salt and Glass | morrowTowns.ts:104 | quest | B (regraded 2026-12-18) | Make the hood a find, or better, have one of the six be Orpah Avery's boy, who can be spared, so the turn happens in the field instead of at the hand-in. |
 
 ### Amberwold
