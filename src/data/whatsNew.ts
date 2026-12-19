@@ -48,6 +48,7 @@ export const UPDATES: Update[] = [
       ['The hum.', 'Selina Pendarves\' first test for the Mages Guild now has to be a rubbing you take at the stones yourself, and the stone hums under your hand while you take it.'],
       ['Sawgrass, retold.', 'After Orla Pike\'s six lizards, the big one still lies up under the walk by Reedwater\'s inn. What it wears round its foreleg sends you to Lorne Rush\'s counter, and you decide there what the reeve hears.'],
       ['The Racks, retold.', 'Vicent Sorell\'s vines and press are on the slope above Cala Roja now. Find where Nuria Pujol\'s jackals lie up in them, then settle it with Vicent at his press: someone pays either way.'],
+      ['Numbers, Not Adjectives, retold.', 'Joan Harrowgate doesn\'t want the Warden\'s tower gauges: she wants what the towers stand on. There is a vault under the Callis plaza now, the Works, with something in it the Assembly hasn\'t told its Warden. What you put in Joan\'s letter, and how you send it, matters.'],
     ],
   },
   {

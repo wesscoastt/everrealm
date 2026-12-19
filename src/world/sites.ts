@@ -10105,6 +10105,39 @@ function* planBody(): Generator<string, Plan> {
     liftTower(towers, PX + TW.old.dx, PZ + TW.old.dz, 13, 66, 's');
     // The Assembly's notice board, by the plaza's south steps
     towers.props.push({ t: 'notice', x: PX - 9.5, y: base, z: PZ + 22.5, ry: 0 });
+    // The Works: the bond vault the Assembly dug under the plaza's west side last winter, taking out the rock that
+    // capped the white (Numbers, Not Adjectives, data/content/callis.ts: the vault's spots are reckoned from the plaza
+    // there). A workmen's stair down from the plaza's south-west, a vault four high under the paving, black pins
+    // braced floor to roof, the bond chests, and in the middle the floor heaving up where the white is rising.
+    {
+      const X0 = PX - 28, X1 = PX - 12, Z0 = PZ - 2, Z1 = PZ + 15, FL = base - 5;
+      for (let x = X0 - 1; x <= X1 + 1; x++) for (let z = Z0 - 1; z <= Z1 + 1; z++) {
+        const wall = x < X0 || x > X1 || z < Z0 || z > Z1;
+        O.set(x, FL - 1, z, wall ? B.StoneBrick : B.Whitestone);
+        for (let y = FL; y < base - 1; y++) O.set(x, y, z, wall ? B.StoneBrick : B.Air);
+      }
+      // The stair: five steps down from the paving, two wide, walled, with a kerb round its mouth
+      for (let i = 1; i <= 5; i++) {
+        const z = PZ + 21 - i;
+        for (const x of [X0, X0 + 1]) { O.set(x, base - 1 - i, z, B.StoneBrick); for (let y = base - i; y <= base + 3; y++) O.set(x, y, z, B.Air); }
+        for (const x of [X0 - 1, X0 + 2]) { for (let y = base - 6; y < base; y++) O.set(x, y, z, B.StoneBrick); O.set(x, base, z, B.StoneBrick); }
+      }
+      for (const x of [X0, X0 + 1]) for (let y = FL; y < base - 1; y++) O.set(x, y, Z1 + 1, B.Air);
+      // Black pins, floor to roof
+      for (const x of [X0 + 5, X0 + 12]) for (const z of [Z0 + 4, Z0 + 12]) for (let y = FL; y < base - 1; y++) O.set(x, y, z, B.Blackstone);
+      // The heave: the floor lifted a block over the white, cracked round its edge
+      const HX = X0 + 8, HZ = Z0 + 8;
+      for (let dx = -3; dx <= 3; dx++) for (let dz = -2; dz <= 2; dz++) {
+        const d = Math.hypot(dx / 3, dz / 2);
+        if (d <= 0.75) O.set(HX + dx, FL, HZ + dz, B.Whitestone);
+        else if (d <= 1.15 && hash2(HX + dx, HZ + dz, 9931) < 0.7) O.set(HX + dx, FL - 1, HZ + dz, B.Gravel);
+      }
+      // The bond chests along the walls, lamps, and the Works' sign at the stair's head
+      for (let i = 0; i < 6; i++) towers.props.push({ t: 'crate', x: X1 - 0.5 - (i % 3) * 1.1, y: FL, z: Z0 + 1.5 + Math.floor(i / 3) * 6, ry: 0 });
+      for (let i = 0; i < 4; i++) towers.props.push({ t: 'crate', x: X0 + 3.5 + i * 2.2, y: FL, z: Z0 + 0.5, ry: 0 });
+      for (const [x, z] of [[X0 + 2, Z0 + 2], [X1 - 2, Z1 - 2], [X0 + 2, Z1 - 1], [X1 - 2, Z0 + 8]] as const) towers.props.push({ t: 'lantern', x: x + 0.5, y: FL, z: z + 0.5, ry: 0 });
+      towers.props.push({ t: 'sign', x: X0 + 3.5, y: base, z: PZ + 21.5, ry: 0, text: 'THE WORKS\nAssembly business only' });
+    }
 
     // ---- The Market, south of the river: a square of stalls round a covered hall
     const MX = CALLIS_SPOTS.market.x, MZ = CALLIS_SPOTS.market.z;

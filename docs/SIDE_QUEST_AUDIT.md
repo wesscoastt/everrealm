@@ -26,7 +26,7 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 
 The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
 tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
-gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals.) What still holds most at B: the choice is heard only from the quest's own people
+gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals, tdJoan.) What still holds most at B: the choice is heard only from the quest's own people
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
@@ -145,7 +145,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 
 | quest id | name | file:line | depth | grade | what it lacks (for A: what makes it work) |
 |---|---|---|---|---|---|
-| tdJoan | Numbers, Not Adjectives | callis.ts:315 | quest | C (regraded 2026-12-18) | Give Joan's ask its own work (measure what the Warden doesn't: the bond vaults under the plaza, or a skyfarm slab), and fold the letter choice into what you find. |
+| tdJoan | Numbers, Not Adjectives | callis.ts:315 | quest | C, fixed 2026-12-18: Joan wants the white itself, not the towers; a bond vault under the plaza (The Works) with a heave to measure and the Works Committee's own figures, "Not for the Warden"; the letter choice is what it carries and how | Give Joan's ask its own work (measure what the Warden doesn't: the bond vaults under the plaza, or a skyfarm slab), and fold the letter choice into what you find. |
 | callisLetters | Off the Constant | callis.ts:331 | short | A (regraded 2026-12-18) | The Isidre and Jaume letters are still one-line texture. Have one of them touch Pol's story, or cut to the one letter. |
 | cbPot | The Feast Pot | feastPot.ts:83 | quest | A | Montse can't taste and hides it, and the truth/kindness choice ends on her. Padding to cut: the leg of fetching two things and killing three jackals. |
 

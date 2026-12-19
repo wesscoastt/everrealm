@@ -27,12 +27,19 @@ import { actThreeDone } from './actThree';
 // her if a slab falls: callisLetters flag = 'told' | 'kept'; Pol reads it in liftSlabs). tdJoanHow = 'clerks' | 'sennen': the Assembly reads letters to the
 // Counties since spring, unless you hand yours to Hal Sennen. Rewritten 2026-12-12 (side quest bar). Flag tdPassage: Delia has paid for the
 // player's crossings on the Constant (data/content/packet.ts).
+// Regraded 2026-12-18: Joan's ask is its own work. Not the Warden's tower gauges: the white itself, in the bond vault
+// the Assembly dug under the plaza (world/sites.ts buildCallis, 'The Works'). Hang her bob over the heave ('measure'),
+// find the Works Committee's own figures scratched on a pin, "Not for the Warden" ('tally'), then choose at the harbour
+// what the letter carries and how ('write'): tdJoanTally = 'left' | 'copied' with tdJoanHow = 'clerks' | 'sennen'.
+// Copied and sent through the clerks, the letter never leaves Callis.
 
 const CREW = 'tdCrew', CAL = 'tdCallis', JOANQ = 'tdJoan', LET = 'callisLetters';
 const ACT = 'The Third Daughter';
 const F = CALLIS_FLOOR;
 const P = CALLIS_SPOTS.plaza, M = CALLIS_SPOTS.market, T = CALLIS_SPOTS.temple;
 const QX = CALLIS_QUAY_X;
+/** The Works, under the plaza's west side (world/sites.ts buildCallis): the heave in its floor, the pin with the Works' tally. */
+const HEAVE = { x: P.x - 19.5, z: P.z + 6.5 }, TALLY = { x: P.x - 15.5, z: P.z + 3.6 }, VAULT_Y = F - 5;
 type TowerId = keyof typeof CALLIS_TOWERS;
 const TOWER_IDS = Object.keys(CALLIS_TOWERS) as TowerId[];
 /** What each gauge reads: how far the tower has lifted off its midsummer mark. */
@@ -88,11 +95,14 @@ const joanNodes: Record<string, DNode> = {
   td_j2: { text: 'I\'ve read the travellers. Their towers stand on the white, the same stuff as under the Kirk.', next: 'td_j3' },
   td_j3: { text: 'White lifts, unless something heavy holds it. Ask anyone at the Weatherholms. If Morrow is buying weight, something over there has started to go up.', next: 'td_j4' },
   td_j4: { text: 'Here. Forty marks, and a plumb bob of mine. Delia\'s paying your passage. This is me. She doesn\'t need to hear about it.', next: 'td_j5', effect: (g) => { g.addMarks(40); g.give('joan_plumb'); g.setStage(JOANQ, 'measure'); } },
-  td_j5: { text: 'Find out if their towers are moving. Then write and tell me. Numbers, not adjectives.' },
-  td_jWait: { text: 'Numbers, not adjectives. Write when you have them.' },
+  td_j5: { text: 'Their Warden will have gauges in the towers, and she\'ll show them to anyone. I don\'t want the towers. I want what they stand on.', next: 'td_j6' },
+  td_j6: { text: 'Find somewhere the white itself shows, hang my bob over it, and write. Numbers, not adjectives.' },
+  td_jWait: { text: 'Not the towers. What they stand on. Numbers, not adjectives.' },
   td_jDone: { text: (g: GameApi) => (g.flag('tdJoanHow') === 'sennen'
-    ? 'Hal Sennen put your letter in my hand himself, seal whole. Two fingers in a summer. I read it three times and then I went and sat down.'
-    : 'Your letter came. Opened and sealed again, badly. Two fingers in a summer. So the Assembly know I\'m asking. I\'ll live.') },
+    ? 'Hal Sennen put your letter in my hand himself, seal whole. A hand under their own plaza, and their clerks have known since the frost. I had to sit down.'
+    : g.flag('tdJoanTally') === 'copied'
+      ? 'No letter came. Pau Ferrer wrote instead, to say the clerks kept it. So whatever you found down there, the Assembly would rather I didn\'t have it. That tells me nearly as much.'
+      : 'Your letter came. Opened and sealed again, badly. A hand under their plaza since the winter. So the Assembly know I\'m asking. I\'ll live.') },
 };
 
 // ================================================================ Chapter XVIII, Callis
@@ -125,10 +135,12 @@ const pau: DialogueTree = {
     p7: { text: 'Don\'t buy anything from a man who says it fell off a ship. It didn\'t fall.' },
     pj1: { text: 'Harrowgate? Everything for the Counties goes up to the Assembly\'s clerks first. They read it, they seal it again, it sails. That\'s the law since spring.', next: 'pj2' },
     pj2: { text: 'Or you walk down the mole tonight and hand it to Hal Sennen yourself, and I never saw it. He\'ll want a cask of something for his trouble.', options: [
-      { text: 'Send it the lawful way.', effect: (g) => { g.setFlag('tdJoanHow', 'clerks'); g.setStage(JOANQ, 'done'); }, next: 'pjC' },
-      { text: 'Hand it to Sennen. (20 marks)', cond: (g) => g.marks >= 20, moral: { id: 'tdJoan:sennen', tr: { deception: 1, loyalty: 1 } }, effect: (g) => { g.addMarks(-20); g.setFlag('tdJoanHow', 'sennen'); g.setStage(JOANQ, 'done'); }, next: 'pjS' },
+      { text: 'The lawful way. My own reading, and leave the Works\' figures out.', effect: (g) => { g.setFlag('tdJoanTally', 'left'); g.setFlag('tdJoanHow', 'clerks'); g.setStage(JOANQ, 'done'); }, next: 'pjC' },
+      { text: 'The lawful way, the Works\' figures and all. Let the clerks read what their own Works wrote.', moral: { id: 'tdJoan:open', tr: { honesty: 2, courage: 1 } }, effect: (g) => { g.setFlag('tdJoanTally', 'copied'); g.setFlag('tdJoanHow', 'clerks'); g.setStage(JOANQ, 'done'); }, next: 'pjO' },
+      { text: 'Hand it to Sennen, the Works\' figures and all. (20 marks)', cond: (g) => g.marks >= 20, moral: { id: 'tdJoan:sennen', tr: { deception: 1, loyalty: 1 } }, effect: (g) => { g.addMarks(-20); g.setFlag('tdJoanTally', 'copied'); g.setFlag('tdJoanHow', 'sennen'); g.setStage(JOANQ, 'done'); }, next: 'pjS' },
     ] },
-    pjC: { text: 'Then it sails Thursday, after the clerks have had their read. Lifting towers. They\'ll enjoy that.' },
+    pjC: { text: 'Then it sails Thursday, after the clerks have had their read. A heave under the plaza. They\'ll enjoy that.' },
+    pjO: { text: 'Their own figures, in front of their own clerks. That letter won\'t sail, you know. Somebody will be very interested in who was down in the Works.' },
     pjS: { text: 'Sennen drinks the dark wine from the Wine Guild. Don\'t buy him the cheap one, he can tell.' },
     pl1: { text: 'Three letters came over on the Constant, for people who never come down to the harbour. You\'re going up anyway.', next: 'pl2' },
     pl2: { text: 'Isidre Mas at the Hall of the Two Stones. Jaume Roig in the Market. Marta Vidal in the Old Tower. Come back and I\'ll pay you.', effect: (g) => { g.give('packet_letter', 3); g.setStage(LET, 'deliver'); } },
@@ -314,17 +326,15 @@ const quests: Record<string, QuestDef> = {
   },
   [JOANQ]: {
     id: JOANQ, name: 'Numbers, Not Adjectives', region: 'bright', depth: 'quest',
-    notes: (g, s) => (s === 'measure' ? 'Joan Harrowgate gave me forty marks and a plumb bob, without telling Delia. She thinks the towers of Callis stand on settling white, and are lifting. She wants numbers.'
-      : s === 'write' ? 'The towers of Callis are lifting: two fingers since midsummer in the Old Tower. Letters for the Counties go out on the packet, through the harbourmaster.'
-        : g.flag('tdJoanHow') === 'sennen' ? 'The towers of Callis are lifting: two fingers in a summer. I handed my letter to Joan to Hal Sennen myself, past the Assembly\'s clerks.' : 'The towers of Callis are lifting: two fingers in a summer. My letter to Joan went through the Assembly\'s clerks, who read it.'),
-    objectives: (g, s) => {
-      if (s === 'write') return [{ text: 'Send Joan the numbers on the packet (Pau Ferrer, the harbour)', marker: 'pau_ferrer' }];
-      if (s !== 'measure') return [];
-      // (the plumb gauges the Warden keeps in the towers: the next one not yet read)
-      const next = TOWER_IDS.find((t) => !g.flag('gauge:' + t));
-      return [{ text: `Find out whether the towers of Callis are moving (${read(g)}/3)`, marker: next ? 'gauge-' + next : undefined }];
-    },
-    advance: (g, s) => (s === 'measure' && read(g) >= 3 ? 'write' : null),
+    notes: (g, s) => (s === 'measure' ? 'Joan Harrowgate gave me forty marks and a plumb bob, without telling Delia. She thinks the towers of Callis stand on settling white. Not the towers\' gauges: she wants the white itself measured, wherever it shows. The Assembly dug vaults under its plaza last winter.'
+      : s === 'tally' ? 'In the Works under the Callis plaza, the floor heaves over the white. Joan\'s bob hangs a hand off a black pin that was set true last winter. Someone else has been measuring down here.'
+        : s === 'write' ? 'A hand under the Callis plaza since winter, by Joan\'s bob. The Works Committee has its own figures scratched on a pin: "Not for the Warden." Letters for the Counties go out on the packet, through the harbourmaster.'
+          : g.flag('tdJoanHow') === 'sennen' ? 'The white under the Callis plaza has lifted a hand since winter, and the Works Committee has known since the frost. I handed Joan\'s letter, their figures and all, to Hal Sennen myself.'
+            : g.flag('tdJoanTally') === 'copied' ? 'I sent Joan the Works Committee\'s own figures through the Assembly\'s clerks. The letter never sailed.'
+              : 'The white under the Callis plaza has lifted a hand since winter. My letter to Joan went through the Assembly\'s clerks, who read it. I left the Works\' own figures out.'),
+    objectives: (_g, s) => (s === 'measure' ? [{ text: 'Find where the white shows in Callis, and hang Joan\'s bob over it', marker: 'tdVaultHeave' }]
+      : s === 'tally' ? [{ text: 'Look round the Works', marker: 'tdVaultTally' }]
+        : s === 'write' ? [{ text: 'Send Joan the numbers on the packet (Pau Ferrer, the harbour)', marker: 'pau_ferrer' }] : []),
     marks: (g, s): Marks => (!s && at(g, CREW) === 'cross' ? { joan: '!' } : s === 'write' ? { pau_ferrer: '?' } : {}),
     walk: { cast: ['joan', 'pau_ferrer'], from: { quests: { storyBell: 'done', [CREW]: 'cross' } } },
   },
@@ -433,12 +443,28 @@ export const CALLIS_CONTENT: RegionContent = {
     },
   },
   things: [
+    {
+      land: 'morrow', id: 'tdVaultHeave', x: HEAVE.x, z: HEAVE.z, y: VAULT_Y + 1, label: 'Hang Joan\'s bob over the heave', radius: 2.6,
+      when: (g: GameApi) => at(g, JOANQ) === 'measure',
+      use: (g: GameApi) => {
+        g.setStage(JOANQ, 'tally');
+        g.toast('The floor of the vault rises in the middle like a held breath, cracked round its edge, pale stone showing through. You hang Joan\'s bob from the bracket on the nearest black pin. The pins were set true last winter. At the floor the line hangs a full hand off it. There are scratches on the next pin over, too neat to be an accident.');
+      },
+    },
+    {
+      land: 'morrow', id: 'tdVaultTally', x: TALLY.x, z: TALLY.z, y: VAULT_Y, label: 'Read the scratches on the pin', radius: 2.4,
+      when: (g: GameApi) => at(g, JOANQ) === 'tally',
+      use: (g: GameApi) => {
+        g.setStage(JOANQ, 'write');
+        g.toast('Scratched into the black in a clerk\'s small hand: a column of dates and figures, the first at the frost. A finger by midwinter. A hand by the spring. Under the last line, underlined twice: "Not for the Warden."');
+      },
+    },
     { land: 'morrow', id: 'callisNotice', x: P.x - 9.5, z: P.z + 21.4, label: 'Read the notice', radius: 2.2, read: 'callisNotice' },
     ...TOWER_IDS.map((t) => {
       const w = CALLIS_TOWERS[t];
       return {
         land: 'morrow' as const, id: 'gauge-' + t, x: P.x + w.dx + 0.5, z: P.z + w.dz + (t === 'old' ? -2.5 : 0.5), y: F, label: 'Read the plumb gauge', radius: 2.4,
-        when: (g: GameApi) => (at(g, CAL) === 'gauges' || at(g, JOANQ) === 'measure') && !g.flag('gauge:' + t),
+        when: (g: GameApi) => at(g, CAL) === 'gauges' && !g.flag('gauge:' + t),
         use: (g: GameApi) => {
           g.setFlag('gauge:' + t, true);
           g.toast(`In ${w.name}, the bob hangs ${READING[t]} off the line scratched at midsummer. Someone has pencilled the date beside it, and a question mark.`);
@@ -450,6 +476,6 @@ export const CALLIS_CONTENT: RegionContent = {
     // XVII: Nessa Crane, once the Drowned Parish is done
     hook(D, 'nessa', (g) => (actThreeDone(g) && !at(g, CREW) ? 'td_n1' : at(g, CREW) === 'delia' ? 'td_nWait' : undefined), nessaNodes);
     hook(D, 'delia', (g) => (at(g, CREW) === 'delia' ? 'td_d1' : at(g, CREW) === 'cross' ? 'td_dWait' : undefined), deliaNodes);
-    hook(D, 'joan', (g) => (at(g, CREW) === 'cross' && !at(g, JOANQ) ? 'td_j1' : at(g, JOANQ) === 'measure' ? 'td_jWait' : at(g, JOANQ) === 'done' ? 'td_jDone' : undefined), joanNodes);
+    hook(D, 'joan', (g) => (at(g, CREW) === 'cross' && !at(g, JOANQ) ? 'td_j1' : ['measure', 'tally', 'write'].includes(at(g, JOANQ) ?? '') ? 'td_jWait' : at(g, JOANQ) === 'done' ? 'td_jDone' : undefined), joanNodes);
   },
 };
