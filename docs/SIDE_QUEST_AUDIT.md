@@ -26,7 +26,7 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 
 The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
 tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
-gwLetter, crHides, crStone, gfStruck. What still holds most at B: the choice is heard only from the quest's own people
+gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards.) What still holds most at B: the choice is heard only from the quest's own people
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
@@ -342,7 +342,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | kBeacon | The Quarter Hour | kestle.ts:170 | quest | A | The jackdaw nest is a red herring before Kensa's practice fire; her uncle at Carn Hold gives the stake, and naming the pony "Quarter" ends it. |
 | kFolds | Bad Ground | kestle.ts:185 | quest | A | The offal sack and pony tracks lead to the butcher buying fallen stock, and Thirza's "I'll sell him lambs in the spring" ends on a person. |
-| mgHum | Touch Nothing That Hums | magesGuild.ts:183 | storyline | C (regraded 2026-12-18) | Send the novice to one named stone that hums when rubbed (a toast or sound), so the truth/lie answer is a real choice about something the player felt. |
+| mgHum | Touch Nothing That Hums | magesGuild.ts:183 | storyline | C, fixed 2026-12-18: the stone hums under your palm as you take the rubbing (Game.takeRubbing sets mgHumFelt); Selina asks about it | Send the novice to one named stone that hums when rubbed (a toast or sound), so the truth/lie answer is a real choice about something the player felt. |
 | mgSink | Where the Ground Sinks | magesGuild.ts:201 | storyline | B (regraded 2026-12-18) | Let Kestle (Thirza Rosewarne's fold) show case or back, and fix slEnd's 'burn' line, which says "the stone in the case" even when you put it back under the turf. |
 | mgSlow | The Slow Teaching | magesGuild.ts:197 | storyline | A | Peder's floor; burn or teach is a real dilemma ("cruellest thing I've ever done"). |
 
@@ -377,7 +377,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | glLantern | The Lantern Pool | lanternPool.ts:98 | quest | B (regraded 2026-12-18) | Put Wenn on screen (the told/kept choice is about a boy you never meet), and fix the told path, where Nan says Wenn will dig the sacks out and then asks you to "pull the sacks for me"; Liftwick and the Callis buyers still never read the result. |
 | mwFlood | Flood Marks | morrowSide.ts:185 | quest | B (regraded 2026-12-18) | The result lands only in Orla's after-line; have Callis (the Assembly, or Marta Vidal's tower readings) or Reedwater's own people read mwFlood. |
-| reedLizards | Sawgrass | morrowTowns.ts:54 | quest | C (regraded 2026-12-18) | Make the ring a world find on one marked lizard and put Lorne in the scene (his shop dialogue should read reedLorne). |
+| reedLizards | Sawgrass | morrowTowns.ts:54 | quest | C, fixed 2026-12-18: the big one lies up under the walk; you cut the ring off it, Orla reads it, and you hear Lorne out and decide at his counter; his shop lines read reedLorne | Make the ring a world find on one marked lizard and put Lorne in the scene (his shop dialogue should read reedLorne). |
 | rwRoofs | The Reed Roofs | reedRoofs.ts:95 | quest | B (regraded 2026-12-18) | Let the player find the closure notice, and give the "bill" side a person who loses by it so the choice costs something. |
 | rwNails | The Bright Nails | reedwaterMore.ts:69 | quest | A | The pincer bruises and lamp-oil drips lead to Hessie; kept, back and waiting are all fair, and it feeds The Fenn Boys. |
 | rwSons | The Fenn Boys | reedwaterSons.ts:70 | quest | A | Joss at the trough tells why the letters stopped, and the letter, spared and home endings each land on Hessie ("You pressed too hard. Come home at Lammas."). |
@@ -705,7 +705,7 @@ The same few things come up again and again:
 
 | quest id | name | file:line | depth | grade | what it lacks |
 |---|---|---|---|---|---|
-| gfStruck | Struck Glass | src/data/content/struckGlass.ts:88 | quest | C (regraded 2026-12-18) | Give Lark a stake and put Hab on stage, so the player finds the hammer star's meaning instead of being told it. |
+| gfStruck | Struck Glass | src/data/content/struckGlass.ts:88 | quest | C, fixed 2026-12-18: the yard blames Wade glass; you read the star, find the hammer and log in the watch room, and meet Hab before choosing | Give Lark a stake and put Hab on stage, so the player finds the hammer star's meaning instead of being told it. |
 | twFirst | Drinks First | src/data/content/tenwellsMore.ts:62 | quest | A | Works: the reaver drinking at the salted well is the man who salted it, and the water law on the stone sets Ennis against Cass. All three endings cost something, and Dace stays to keep the eleventh well if you let him dig. |
 | gfMap | Wade's Map | src/data/content/wadeMap.ts:83 | quest | A | Works: Ivo's own W on cairns thirty paces off the road turns into "the glass moved, not my cairns", and the Sorrels' lost caravan was on his road. The name-or-quiet choice costs his pension or his honesty. |
 | gfGlare | Out in the Glare | src/data/content/woldSide.ts:184 | quest | B (regraded 2026-12-18) | Bel exists only as a toast; give her a spoken scene, and land the choice outside Cass's own line. |

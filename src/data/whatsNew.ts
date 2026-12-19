@@ -37,6 +37,7 @@ export const UPDATES: Update[] = [
       ['Quests that stuck.', 'Short Weight, The Last Fold, Brittle Reed and a handful of others could stall or say the wrong thing: Abner Rudd is at his sluice when Tilly Brewer sends you, Gyda Thwaite sees Lew Garth\'s cats in properly, Kerra hands over her weight, and the Dacres, Sander Mell, Noah Quiller and Ada Moss say what actually happened. Liftwick\'s goatherd is Mireia Puig now, so she isn\'t taken for Marta Vidal.'],
       ['Struck Glass, retold.', 'At Tenwells the yard is blaming Lark Wade\'s glass for the cracked tower lens. Look at the old lens yourself, then at the watch room under the lamp tower, and meet Hab Moran of the watch before you choose which way the new lamp faces.'],
       ['The hum.', 'Selina Pendarves\' first test for the Mages Guild now has to be a rubbing you take at the stones yourself, and the stone hums under your hand while you take it.'],
+      ['Sawgrass, retold.', 'After Orla Pike\'s six lizards, the big one still lies up under the walk by Reedwater\'s inn. What it wears round its foreleg sends you to Lorne Rush\'s counter, and you decide there what the reeve hears.'],
     ],
   },
   {

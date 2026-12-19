@@ -167,6 +167,9 @@ const conch = (() => {
 // Rewritten 2026-12-12 (side quest bar): each cull ends on a turn and a choice.
 //   reedLizards: the biggest lizard wears a brass ring scratched LORNE: Lorne Rush raised it from an egg under the
 //     inn and fed it off the walk, and it brought the rest. reedLorne = 'let' | 'fined'.
+//     Regraded 2026-12-18: after the six, the big one lies up under the walk by the inn ('grub', tag reedGrub); you
+//     cut the ring off it yourself ('ring'), Orla reads it ('back'), and Lorne answers for it to your face ('lorne'):
+//     you decide there what Orla hears. His shop lines read reedLorne after.
 //   calaJackals: the den holds fish in a vintner's cloth. Vicent Sorell up the terraces has been feeding Nuria's
 //     fish to the jackals to keep them off his grapes. calaVicent = 'paid' | 'told'.
 //   tenReavers: a reaver's hood is stitched the Tenwells way. Cass cut the drivers' share at midsummer, and some
@@ -174,18 +177,66 @@ const conch = (() => {
 //   woldLamps: Ivo couldn't find the moths because he can't see at dusk any more. woldLampsEyes = 'told' | 'kept'.
 //   liftSlabs: the big slab's plumb line was cut and hung again a hand higher, and the old scratch is still there.
 //     Ada Moss's hives are on that slab. liftAda = 'both' | 'true' | 'line'.
-const lizardsEnd = (f: string) => (g: GameApi) => { g.setFlag('reedLorne', f); g.addMarks(160); g.setStage('reedLizards', 'done'); };
+const lizardsEnd = (f: string) => (g: GameApi) => { g.setFlag('reedLorne', f); g.setStage('reedLizards', 'orla'); };
+const [GX, GZ] = P('reedwater', 9, -5); // the big one, under the walk by the inn
 Object.assign(reed.nodes, {
-  reedLizards_t0: { text: 'Six. You can see the difference already: the boys are fishing off the walks again. What\'s that on your hand?', next: 'reedLizards_t0b' },
-  reedLizards_t0b: { speaker: 'narrator', text: 'You hold it out: a brass ring you cut off the foreleg of the biggest of them. Scratched into it, small: LORNE.', next: 'reedLizards_t0c' },
-  reedLizards_t0c: { text: 'Lorne Rush. He hatched one under the inn three springs back. Called it Grub. Fed it off the walk every night. And it brought its friends.', next: 'reedLizards_t1' },
-  reedLizards_t1: { text: 'Two dogs and a boy\'s arm, nearly. And Lorne crying into his beer for a lizard. What do I do with him?', options: [
-    { text: 'He\'s lost it. Let that be enough.', moral: { id: 'reedLizards:let', tr: { compassion: 2 }, npc: { orla_pike: -5, tam_rush: 15 } }, next: 'reedLizards_tL', effect: lizardsEnd('let') },
-    { text: 'He pays for the dogs, and the boy\'s mending.', moral: { id: 'reedLizards:fined', tr: { honesty: 1, courage: 1 }, npc: { orla_pike: 10, tam_rush: -10 } }, next: 'reedLizards_tF', effect: lizardsEnd('fined') },
-  ] },
-  reedLizards_tL: { text: 'Enough. He\'ll know I know. Here. And there\'s a bed at Lorne\'s whenever you\'re through. He\'ll not charge you. He\'ll not look at you either.' },
-  reedLizards_tF: { text: 'He\'ll pay. He\'ll hate me for a month, and then he\'ll pour me a beer. That\'s Reedwater. Here, for the six.' },
+  reedLizards_t0: { text: 'Six, and the big one. You can see the difference already: the boys are fishing off the walks again. What\'s that in your hand?', next: 'reedLizards_t0b' },
+  reedLizards_t0b: { speaker: 'narrator', text: 'You hold out the brass ring you cut off the big one\'s foreleg. Orla turns it to the light and reads the scratching on the inside: LORNE.', effect: (g: GameApi) => g.take('lorne_ring', 1), next: 'reedLizards_t0c' },
+  reedLizards_t0c: { text: 'Lorne Rush. He kept a lizard egg under the inn, three springs back. Said it was a joke. I never saw it hatch.', next: 'reedLizards_t0d' },
+  reedLizards_t0d: { text: 'Two dogs and a boy\'s arm, nearly. I\'m the reeve. If I go over there I\'ll say things I can\'t take back.', next: 'reedLizards_t0e' },
+  reedLizards_t0e: { text: 'You go. Hear him out. Then tell me what I\'m to do.', effect: (g: GameApi) => g.setStage('reedLizards', 'lorne') },
+  reedLizards_grub: { text: 'Six, and still something under the walk by the inn bigger than any of them. The boys say that\'s the one that took the dogs.' },
+  reedLizards_ring: { text: 'Dead? Then what are you doing up here? Something on it caught your eye. Go and look.' },
+  reedLizards_lorne: { text: 'Lorne\'s at the inn, the far side of the platform. Hear him out first.' },
+  reedLizards_orla: { text: (g: GameApi) => (g.flag('reedLorne') === 'fined' ? 'He\'ll pay for the dogs and the mending? Then he\'ll hate me for a month, and then he\'ll pour me a beer. That\'s Reedwater. Here, for the six.' : 'Let it be enough? He\'ll know I know. That\'ll have to do. The Fenns can mend the boy\'s arm on their own coin, I suppose. Here, for the six.'),
+    effect: (g: GameApi) => { g.addMarks(160); g.setStage('reedLizards', 'done'); } },
 });
+delete reed.nodes.reedLizards_t1;
+{
+  const q = reed.quest, base = { notes: q.notes, objectives: q.objectives };
+  q.notes = (g, s) => (s === 'grub' ? 'Six sawgrass lizards dead round Reedwater, and still something big under the walk by the inn. The boys say it\'s the one that took the dogs.'
+    : s === 'ring' ? 'The big lizard under the walk is dead. It was wearing something round its foreleg.'
+      : s === 'back' ? 'A brass ring off the biggest lizard, scratched on the inside. Orla Pike, the reeve, will want to see it.'
+        : s === 'lorne' ? 'The ring off the big lizard says LORNE. Lorne Rush kept a lizard egg under his inn three springs back. Orla Pike wants me to hear him out before she decides anything.'
+          : s === 'orla' ? 'Lorne Rush raised the big lizard from an egg and fed it off the walk, and it brought the rest. He knew it by the second dog. Orla Pike is waiting to hear what I decided.'
+            : s === 'done' ? (g.flag('reedLorne') === 'fined' ? 'Lorne Rush raised the lizard that brought the rest to Reedwater\'s walks. He\'s paying for both dogs and the Fenn boy\'s mending. The boys are fishing off the walks again.' : 'Lorne Rush raised the lizard that brought the rest to Reedwater\'s walks. He\'s lost it, and I let that be enough. The boys are fishing off the walks again.')
+              : base.notes(g, s));
+  q.objectives = (g, s) => (s === 'grub' ? [{ text: 'Kill the big lizard under the walk by the inn', marker: `at:${GX},${GZ}` }]
+    : s === 'ring' ? [{ text: 'Look at the big lizard', marker: 'reedGrubRing' }]
+      : s === 'lorne' ? [{ text: 'Hear Lorne Rush out, at his inn', marker: 'tam_rush' }]
+        : s === 'orla' ? [{ text: 'Tell Orla Pike what you decided', marker: 'orla_pike' }]
+          : base.objectives(g, s));
+  q.advance = (g, s) => (s === 'hunt' && Math.min(6, killed(g, 'type:gladelizard') - Number(g.flag('reedLizards:base') ?? 0)) >= 6 ? 'grub'
+    : s === 'grub' && killed(g, 'reedGrub') >= 1 ? 'ring' : null);
+  q.marks = (_g, s): Marks => (!s ? { orla_pike: '!' } : s === 'back' || s === 'orla' ? { orla_pike: '?' } : s === 'lorne' ? { tam_rush: '?' } : {});
+}
+// Lorne Rush: his inn, and his side of Sawgrass (reedLorne after)
+const lorneMore: [string, string] = ['Why stilts?', 'Because the Glades come up every spring and go down every autumn, and we got tired of moving.'];
+const lorne: DialogueTree = {
+  start: (g) => (at(g, 'reedLizards') === 'lorne' ? 'l1' : 'a'),
+  nodes: {
+    a: {
+      text: (g) => (g.flag('reedLorne') === 'fined' ? 'Lorne Rush. Reed beer, smoked eel. The dogs are paid for, and the Fenn boy\'s arm. Ask Orla. She keeps the tally.'
+        : g.flag('reedLorne') === 'let' ? 'Lorne Rush. Reed beer, smoked eel, and a bed over the water. I don\'t throw anything off the walk now. Not a crust.'
+          : 'Lorne Rush. Reed beer, smoked eel, and a bed over the water. The bed doesn\'t move. The water does.'),
+      options: [{ text: 'What have you got?', effect: (g) => g.openShop('tam_rush') }, { text: lorneMore[0], next: 'b' }, { text: 'Bye.' }],
+    },
+    b: { text: lorneMore[1], next: 'a' },
+    l1: { speaker: 'narrator', text: 'Lorne Rush is wiping a glass that is already dry. When you set the ring on his counter he stops, and doesn\'t pick it up.', next: 'l2' },
+    l2: { text: 'Grub. You found Grub.', next: 'l3' },
+    l3: { text: 'I wanted to see what came out of the egg. It came out the size of my thumb and it came back every night for scraps. Three springs.', next: 'l4' },
+    l4: { text: 'When the first dog went I told myself it was the others. It was the others. But they came because he did. I knew that by the second dog.', next: 'l5' },
+    l5: {
+      text: 'Orla sent you, didn\'t she? She\'d have come herself if she trusted her hands. What\'s she to hear?',
+      options: [
+        { text: 'That you knew, and said nothing. You pay for the dogs and the Fenn boy\'s mending.', moral: { id: 'reedLizards:fined', tr: { honesty: 1, courage: 1 }, npc: { orla_pike: 10, tam_rush: -10 } }, next: 'lF', effect: lizardsEnd('fined') },
+        { text: 'That you\'ve lost him. That\'s enough.', moral: { id: 'reedLizards:let', tr: { compassion: 2 }, npc: { orla_pike: -5, tam_rush: 15 } }, next: 'lL', effect: lizardsEnd('let') },
+      ],
+    },
+    lF: { text: 'Both dogs and the Fenn boy. That\'s the season\'s eel money. It\'s fair. Tell her I\'ll bring it over myself.' },
+    lL: { text: 'It\'s not enough. But thank you. You\'ll have a bed here when you want one, and I won\'t charge you. I may not look at you, mind.' },
+  },
+};
 const calaEnd = (f: string) => (g: GameApi) => { g.setFlag('calaVicent', f); g.addMarks(170); g.setStage('calaJackals', 'done'); };
 Object.assign(cala.nodes, {
   calaJackals_t0: { text: 'Six. The racks were full this morning, every one. I counted them twice. You look like you\'ve more to say.', next: 'calaJackals_t0b' },
@@ -271,6 +322,7 @@ const shopkeep = (id: string, line: string, more?: [string, string]): DialogueTr
 });
 
 const items: ItemDef[] = [
+  { id: 'lorne_ring', name: 'Brass ring', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'ring', a: '#c8a050', b: '#6a5020' }, desc: 'Cut off the foreleg of the biggest sawgrass lizard at Reedwater, where it had grown into the scales. Scratched on the inside: LORNE.' },
   { id: 'reed_beer', name: 'Reed beer', kind: 'food', rarity: 'common', stack: true, value: 22, icon: { shape: 'gel', a: '#c8a050', b: '#6a5020' }, desc: 'Brewed from marsh barley in a tub under Lorne Rush\'s house. Green-gold, and better than it has any right to be.', heal: 150, stats: 'Restores 150 health.' },
   { id: 'wold_bread', name: 'Acorn bread', kind: 'food', rarity: 'common', stack: true, value: 24, icon: { shape: 'bread', a: '#8a5a2a', b: '#c8a060' }, desc: 'The Wold folk grind acorns for it, and soak them for a week first. Dense, sweet and brown.', heal: 170, stats: 'Restores 170 health.' },
   { id: 'sky_honey', name: 'Skyfarm honey', kind: 'food', rarity: 'uncommon', stack: true, value: 40, icon: { shape: 'gel', a: '#f0c040', b: '#9fe8ff' }, desc: 'From hives on the hanging slabs over the Sunder. The bees fly a long way down for it.', heal: 280, stats: 'Restores 280 health.' },
@@ -302,7 +354,7 @@ export const MORROW_TOWNS: RegionContent = {
     nuria_pujol: giver((g) => (g.flag('calaVicent') === 'paid' ? 'Full racks, and a barrel of Vicent\'s wine on the quay that nobody will drink. He\'s put a fence round his vines. Should have done that first.' : 'Full racks. I went up and had my say. Vicent cried. I didn\'t expect that. He\'s put a fence round his vines.'), 'calaJackals'),
     cass_moran: giver((g) => (g.flag('tenDrivers') === 'fair' ? 'Two trains out and both came back. Orpah Avery\'s boy drove the second. No hood.' : 'Two trains out this week and both came back. Tenwells remembers. So do the drivers.'), 'tenReavers', 'cass_moran'),
     sal_mudge: giver((g) => (g.flag('conchEggs') === 'told' ? 'Another clutch hatched last night. Thirty-one. Gil Fenner took turtle eggs off his menu. I took my shovel home.' : 'Another clutch hatched last night. Thirty-one. I counted. Not one nest dug since.'), 'conchCrabs', 'sal_mudge'),
-    tam_rush: shopkeep('tam_rush', 'Lorne Rush. Reed beer, smoked eel, and a bed over the water. The bed doesn\'t move. The water does.', ['Why stilts?', 'Because the Glades come up every spring and go down every autumn, and we got tired of moving.']),
+    tam_rush: lorne,
     mags_briar: shopkeep('mags_briar', 'Mags Briar. Acorn bread, cider, and the gossip of the whole Wold, which is mostly about acorns.', ['Who lives up the trees?', 'Whoever got there first. Ivo, the Larches, the Thornes before them. Nobody\'s fallen off in my lifetime. Nearly, once.']),
     toni_rius: shopkeep('toni_rius', 'Toni Rius. Whatever the boats brought in this morning, and nothing older. If it\'s older, it\'s Callis\'s.'),
     ada_moss: shopkeep('ada_moss', 'Ada Moss. Honey off the slabs. The hives are up on the hanging stone. The bees don\'t mind the drop. I do.', ['How do you get up there?', 'Over the bridge from the tower, and then carefully. Pol will show you. Pol shows everybody.']),
@@ -324,7 +376,13 @@ export const MORROW_TOWNS: RegionContent = {
       body: 'To whoever comes.\n\nWe have gone to Northgate, all that are left: the Aldens, the two Harrow girls, old Sim and me.\n\nThe Dunns went up the fell to see what the diggers had done and did not come down, and then they did, and they were not the Dunns.\n\nDo not open the doors. Do not go up the fell. If you see the Dunns, do not answer them, however they call.\n\nR. Alden',
     },
   },
+  spawns: [{ land: 'morrow', tag: 'reedGrub', type: 'gladelizard', at: [[GX, GZ]], when: (g) => at(g, 'reedLizards') === 'grub' }],
   things: [
+    {
+      land: 'morrow', id: 'reedGrubRing', x: GX, z: GZ, label: 'Look at the big lizard', radius: 3, look: 'trampled',
+      when: (g: GameApi) => at(g, 'reedLizards') === 'ring',
+      use: (g: GameApi) => { g.give('lorne_ring', 1); g.setStage('reedLizards', 'back'); g.toast('Half again the size of the others, old, with a pale scar across the snout. Round its foreleg, sunk into the scales where it has grown, is a brass ring. You cut it free. There is scratching on the inside.'); },
+    },
     {
       land: 'morrow', id: 'conchNest', x: P('conch', 7, 9)[0], z: P('conch', 7, 9)[1], label: 'Look at the dug nest', radius: 2.6, look: 'trampled',
       when: (g: GameApi) => at(g, 'conchCrabs') === 'nest',
