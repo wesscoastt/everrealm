@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 36, date: '19 December', title: 'Two stories on Saltpenny Key',
+    items: [
+      ['A Ring Under the Name.', 'Bridie Drury hands her ship over tomorrow, and tonight the Table burns a ring under her name for bringing every crew home. She wants you to fetch the iron.'],
+      ['The Constancy’s Cup.', 'The Brethren’s cup for drowned crews’ families keeps coming up short, and the key blames the widow who watches it. Sit up with her.'],
+    ],
+  },
+  {
     v: 35, date: '19 December', title: 'Two stories in Tenwells',
     items: [
       ['Lightning on Salt.', 'Edie Thrale, the last storm-hunter at Tenwells, has forty years of sums on the black glass and a storm coming. She means to stand out in it.'],

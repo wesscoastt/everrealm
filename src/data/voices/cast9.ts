@@ -658,4 +658,29 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Something followed our caravan in from the edge of the Flats. It’s under the cart. It eats dates. Don’t tell Dora.',
     lines: ['Nothing under there.'],
   },
+  // Saltpenny: A Ring Under the Name, The Constancy’s Cup (data/content/saltpennyTales.ts)
+  {
+    key: 'sp_bridie', name: 'Bridie Drury', land: 'morrow',
+    describe: 'A sea captain in her late sixties with a soft Irish lilt worn to gravel by forty years of shouting into wind. Low, slow, proud; quiet when she is ashamed.',
+    sample: 'Bridie Drury. Forty-one years master of the Dervla. Tomorrow she’s my mate’s. Tonight the Table burns my ring, if I bring them the iron.',
+    lines: ['Every crew home.', 'Mind the tide.'],
+  },
+  {
+    key: 'sp_ina', name: 'Ina Marten', land: 'morrow',
+    describe: 'A net-mender of fifty with a clipped, flat Scottish island accent. Brisk and dry, never looks up; a hard edge over a long hurt.',
+    sample: 'My brother Senan paid off the Dervla at Callis, twenty-two years back. Her book says so. He never wrote. Senan wrote to everybody.',
+    lines: ['A penny a fathom.'],
+  },
+  {
+    key: 'sp_breda', name: 'Breda Hennessy', land: 'morrow',
+    describe: 'A broad, heavy-set widow in her fifties with a thick Cork accent. Gruff, wry and warm underneath, voice like a door that needs oil.',
+    sample: 'Breda Hennessy. My man’s crew went down off the Teeth, so I watch the cup. Widows watch it. That’s the custom.',
+    lines: ['Hands off the cup.', 'Widows watch it.'],
+  },
+  {
+    key: 'sp_shona', name: 'Shona Garvey', land: 'morrow',
+    describe: 'A girl of ten with a quick Donegal accent. Defiant and fast, words tumbling out, trying hard not to cry.',
+    sample: 'Don’t tell Breda. Mam needs them. Da went out with the Key wreckers in the spring, for the black money. The boat never came back.',
+    lines: ['I never.'],
+  },
 ];
