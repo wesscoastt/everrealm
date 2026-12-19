@@ -857,4 +857,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'My son Guillem crewed the Petrel. The wreckers sank her this summer. Whatever they took off her, they sold here.',
     lines: ['The Petrel.', 'He’ll lie to me.'],
   },
+  // Callis: The Dark Hour (data/content/callisLight.ts)
+  {
+    key: 'cl_gloria', name: 'Glòria Mir', land: 'morrow',
+    describe: 'A harbour pier-boss in her forties with a hard, fast Catalan-flavoured accent. Blunt, impatient, responsible for every boat; fair once she understands.',
+    sample: 'Three nights now the harbour light has gone dark at midnight. An hour. Then it’s back.',
+    lines: ['Every boat in.', 'Three nights.'],
+  },
+  {
+    key: 'cl_agusti', name: 'Agustí Pla', land: 'morrow',
+    describe: 'An old lighthouse keeper in his late seventies with a soft, careful Catalan-flavoured accent. Gentle, evasive at first, precise about small things; a man who has spoken mostly to birds for forty years.',
+    sample: 'Shearwaters. The young ones leave their burrows in the cliffs three nights every autumn, at midnight, and fly at the light till they break.',
+    lines: ['Mind the steps.', 'The wick guttered.'],
+  },
 ];

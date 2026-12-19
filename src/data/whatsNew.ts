@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 51, date: '19 December', title: 'Another story in Callis',
+    items: [
+      ['The Dark Hour.', 'Three nights running, the light at Callis’s harbour mouth has gone dark for an hour at midnight, and a boat nearly took the breakwater. The keeper says the wick guttered.'],
+    ],
+  },
+  {
     v: 49, date: '19 December', title: 'Shields, and new weapons',
     items: [
       ['Shields for everyone.', 'There’s an off-hand slot beside your weapon in the pack. Any calling can carry a shield there with a one-handed weapon, and five kinds behave differently. A buckler is small and quick and makes your bash harder and cheaper. A round shield is good all round. A heater shield takes more off a blocked blow and adds a little health. A kite shield covers you from chin to shin and adds the most health. A tower shield stops nearly everything but makes your rolls shorter. Blocking with any shield takes more off a blow than blocking with a blade, and a Warden blocks better still.'],
