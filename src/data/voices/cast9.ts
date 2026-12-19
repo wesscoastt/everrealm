@@ -645,4 +645,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'It was a flood year here. Nine years I’ve wanted it on that punt. Tell Orla, if you like. I’m too old to hide.',
     lines: ['Mind the end boards.'],
   },
+  // Tenwells: Lightning on Salt, The Wild One (data/content/tenwellsTales.ts)
+  {
+    key: 'gf_edie', name: 'Edie Thrale', land: 'morrow',
+    describe: 'A storm-hunter of seventy-one with a dry, educated Callis accent worn rough by forty years on the Flats. Brisk, wry, crackling alto; a scientist\'s impatience and a gambler\'s glee.',
+    sample: 'Forty years I’ve said the black glass out there is lightning, melted into salt. Tonight I take this rod out onto the pan and stand by it.',
+    lines: ['Green sky. Good.', 'Lightning on salt.'],
+  },
+  {
+    key: 'gf_seb', name: 'Seb Lowe', land: 'morrow',
+    describe: 'A caravan boy of about thirteen with a dry, clipped Flats accent. Hushed, conspiratorial, cracking voice, trying to sound like his father.',
+    sample: 'Something followed our caravan in from the edge of the Flats. It’s under the cart. It eats dates. Don’t tell Dora.',
+    lines: ['Nothing under there.'],
+  },
 ];

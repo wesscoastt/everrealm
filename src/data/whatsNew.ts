@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 35, date: '19 December', title: 'Two stories in Tenwells',
+    items: [
+      ['Lightning on Salt.', 'Edie Thrale, the last storm-hunter at Tenwells, has forty years of sums on the black glass and a storm coming. She means to stand out in it.'],
+      ['The Wild One.', 'Seb Lowe, a caravan boy, has a secret under his family’s cart. It eats dates.'],
+    ],
+  },
+  {
     v: 34, date: '19 December', title: 'Two stories in Reedwater',
     items: [
       ['A Glim in a Jar.', 'Somebody is cutting Nan Sedge’s glowcress a handful a night and dropping the leaves along the east walk. Once the Lantern Pool runs clear, ask her.'],
