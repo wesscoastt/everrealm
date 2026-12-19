@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 58, date: '19 December', title: 'A story in Cala Roja',
+    items: [
+      ['The Mark.', 'Cala’s boats find the Oak Bank by lining up the white house on the point with La Roja. Somebody has painted the house blue, and now nobody can find the bank.'],
+    ],
+  },
+  {
     v: 57, date: '19 December', title: 'A story in Fellside',
     items: [
       ['Gyp.', 'A dog with a DUNN collar runs with the waste hounds on the moor above Fellside and takes Seth Greaves’s ewes. He means to shoot her at first light. After However They Call.'],

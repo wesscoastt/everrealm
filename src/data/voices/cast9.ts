@@ -928,4 +928,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Gyp.',
     lines: ['Gyp.'],
   },
+  // Cala Roja: The Mark (data/content/calaMark.ts)
+  {
+    key: 'cr_xisco', name: 'Xisco Pons', land: 'morrow',
+    describe: 'A square, sun-dark Mediterranean fisherman in his fifties with a gruff, rolling Catalan-flavoured accent. Practical, grumbling, fair once he understands; talks in short bursts between stitches.',
+    sample: 'You fish the Oak Bank by two marks. The white house on the point, set under the peak of La Roja.',
+    lines: ['Blue on a blue sea.', 'Two marks.'],
+  },
+  {
+    key: 'cr_coloma', name: 'Coloma Garau', land: 'morrow',
+    describe: 'A fisherman’s daughter of forty with a low, dry Catalan-flavoured accent. Closed, stubborn, grief worn smooth into irritation; softens only when she decides to.',
+    sample: 'My father took her out to the Oak Bank in a north wind, nine years ago. In a north wind the bank’s a reef.',
+    lines: ['My house.', 'Read the tiles.'],
+  },
 ];
