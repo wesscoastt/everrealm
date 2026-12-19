@@ -24,8 +24,8 @@ export const UPDATES: Update[] = [
   {
     v: 30, date: '19 December', title: 'Three more stories in Callis',
     items: [
-      ['The Second Grade.', 'Montse Soler, who copies the Speaker’s letters, waits on the Assembly’s plaza. Her father, a retired mason, measures the Evening Tower’s pins every day and won’t tell her why. Morrow, level 30 and up.'],
-      ['The North Arch.', 'Two fishwives have paid rent on the same pitch in the Callis Market for thirty years, and this morning they threw sardines. Quim Bosch, the Market’s warden, would like it settled.'],
+      ['The Second Grade.', 'Imma Garriga, who copies the Speaker’s letters, waits on the Assembly’s plaza. Her father, a retired mason, measures the Evening Tower’s pins every day and won’t tell her why. Morrow, level 30 and up.'],
+      ['The North Arch.', 'Two fishwives have paid rent on the same pitch in the Callis Market for thirty years, and this morning they threw sardines. Tomeu Sunyer, the Market’s warden, would like it settled.'],
       ['A Pinch of White.', 'Someone is scraping the white stone in the Hall of the Two Stones, a pinch a week. Isidre Mas, its keeper, wants to know who, quietly.'],
     ],
   },

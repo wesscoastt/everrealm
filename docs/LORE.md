@@ -887,15 +887,15 @@ The rest of the expansion across the eastern sea (Saltpenny Key, Northgate, King
 | **Isidre Mas** | Keeper of the Hall of the Two Stones | People to remember the stones come as a pair | — |
 | **Jaume Roig** | Cuts the black for the tower pins; sells iron | — | He isn't glad of the work |
 | **Pere Coll** | Sardines, olive bread and Callis red in the Market | — | — |
-| **Ramon Soler** | Retired master mason; measures the Evening Tower's pins every day | The truth off his conscience, without it landing on his daughter | His crew set eighty second-grade pins on the Committee's order, signed by the Speaker's father |
-| **Montse Soler** | Ramon's daughter; copies the Speaker's letters | Her father to stop, and to tell her why | Her post is the best thing she has ever had |
-| **Quim Bosch** | Warden of the Market | One rent for one pitch | He has never cashed either woman's rent |
-| **Carme Riera** | Sardines under the Market's north arch | The arch, because it was her mother's | She comes at dawn to watch for her brother's boat |
-| **Roser Font** | Anchovies under the same arch; Andreu Riera's widow | The arch, because his mother gave it her | The same |
+| **Ramon Garriga** | Retired master mason; measures the Evening Tower's pins every day | The truth off his conscience, without it landing on his daughter | His crew set eighty second-grade pins on the Committee's order, signed by the Speaker's father |
+| **Imma Garriga** | Ramon's daughter; copies the Speaker's letters | Her father to stop, and to tell her why | Her post is the best thing she has ever had |
+| **Tomeu Sunyer** | Warden of the Market | One rent for one pitch | He has never cashed either woman's rent |
+| **Carme Tort** | Sardines under the Market's north arch | The arch, because it was her mother's | She comes at dawn to watch for her brother's boat |
+| **Mariona Casals** | Anchovies under the same arch; Lluc Tort's widow | The arch, because his mother gave it her | The same |
 
 - **The Two Stones.** The white lifts; the black holds. Callis's old builders raised the towers in a lifetime on the white and pinned them with the black. The white in the old walls has been settling for three hundred years, and settled crystal lifts: since midsummer the Old Tower has risen two fingers, the Morning Tower a finger and a half, the Evening Tower a finger (the Warden's plumb gauges).
 - **The black.** The Works Committee has bought nine hundred weight of the black since midsummer, against forty in a usual year: "A. Pryce, for Harrowgate & Daughters", delivered by the **Kittiwake**, a Brethren hull out of Saltpenny Key. Jaume Roig has cut four hundred pins this year.
-- Callis's own side stories (`src/data/content/callisSide.ts`, `callisMore.ts`): A Finger and a Half (the Morning Tower's filed gauge), Rosa's Net, The Second Grade (the Evening Tower's second-grade pins and Jordi Sala's signature), The North Arch (the Market's pitch and Andreu Riera), A Pinch of White (the Hall's white stone, Nil Font and Joana Tous).
+- Callis's own side stories (`src/data/content/callisSide.ts`, `callisMore.ts`): A Finger and a Half (the Morning Tower's filed gauge), Rosa's Net, The Second Grade (the Evening Tower's second-grade pins and Jordi Sala's signature), The North Arch (the Market's pitch and Lluc Tort), A Pinch of White (the Hall's white stone, Nil Font and Joana Tous).
 - Letters off the packet: Isidre's sister writes that Northgate has shut its gate "for the winter", which it has never done; Marta's son on the Sunder's skyfarms writes that the slabs are higher this summer.
 
 ### The Third Daughter, chapters XVII and XVIII [in game]
