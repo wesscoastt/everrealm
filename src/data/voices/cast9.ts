@@ -954,4 +954,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'I start them by ear. Every horse in a stall shifts. When the last one stops, there’s a moment.',
     lines: ['Stand back of the stalls.', 'Listen.'],
   },
+  // Tenwells: The Top Nail (data/content/tenwellsNail.ts)
+  {
+    key: 'tw_sukey', name: 'Sukey Harrow', land: 'morrow',
+    describe: 'A sturdy young woman of about twenty-five from a moorland village, with a broad, flat northern English accent. Blunt, stubborn, impatient with excuses; hope held down hard under practical talk.',
+    sample: 'We’re going home, one house at a time. But the caravans don’t call, and we can’t live on what we carry on our backs.',
+    lines: ['One house at a time.', 'The top nail.'],
+  },
+  {
+    key: 'tw_josiah', name: 'Josiah Dowling', land: 'morrow',
+    describe: 'A heavy, quiet carter in his fifties with a slow, low, gravelly northern English accent. Few words, all of them reluctant; shame sits in the pauses.',
+    sample: 'Fellside’s finished. There’s nothing up there for a caravan. I don’t stop there.',
+    lines: ['Stand clear of the wheels.', 'North road.'],
+  },
 ];

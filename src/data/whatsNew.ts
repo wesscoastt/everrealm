@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 60, date: '19 December', title: 'A story in Tenwells',
+    items: [
+      ['The Top Nail.', 'Once Fellside’s people start going home, Sukey Harrow comes to Tenwells to ask the caravans to call again. The Fellside stop on Cass Moran’s road board has been painted out, and the carter who drives the north road won’t say why.'],
+    ],
+  },
+  {
     v: 59, date: '19 December', title: 'A story at the Downs',
     items: [
       ['The Starter.', 'Gabriel Tozer has let the stalls go at Amberwold Downs for forty years. Last week he let them go with a horse half-turned, and his granddaughter thinks he can’t see any more.'],
