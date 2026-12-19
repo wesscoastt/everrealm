@@ -683,4 +683,23 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Don’t tell Breda. Mam needs them. Da went out with the Key wreckers in the spring, for the black money. The boat never came back.',
     lines: ['I never.'],
   },
+  // Northgate: The Fifth Tower, Sergeant (data/content/northgateTales.ts)
+  {
+    key: 'ng_isaac', name: 'Isaac Pennock', land: 'morrow',
+    describe: 'A gangly young watchman of about twenty-two with a broad Yorkshire Dales accent. Earnest, nervous, a little breathless, rehearsing his words.',
+    sample: 'Isaac Pennock. I mean to marry Lisbet Thwaite. Her gran says no Thwaite marries a Pennock while the fifth tower stands.',
+    lines: ['No Thwaite marries a Pennock.', 'Sixty years.'],
+  },
+  {
+    key: 'ng_thurza', name: 'Thurza Thwaite', land: 'morrow',
+    describe: 'A tiny woman of about seventy with a hard Cumbrian accent and a sergeant\'s bark. Thin, dry, clipped; tired underneath it.',
+    sample: 'I was nine. I was in that cart. My father opened the postern for us. For me. I’ve known since I was nine.',
+    lines: ['Keep walking.', 'Pennocks.'],
+  },
+  {
+    key: 'ng_morven', name: 'Morven Ossett', land: 'morrow',
+    describe: 'A big red-faced garrison cook in her forties with a loud Northumbrian accent. Exasperated, fast, funny, fond of the cat she complains about.',
+    sample: 'Morven Ossett. I cook for the garrison. Have you seen a cat? Grey, one ear, answers to Sergeant. Answers to nothing, really.',
+    lines: ['Sergeant! Puss puss.', 'Mind my flour.'],
+  },
 ];
