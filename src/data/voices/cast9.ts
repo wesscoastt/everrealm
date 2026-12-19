@@ -570,4 +570,47 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Carme was in the privy. She\'s been in the privy, in a manner of speaking, for thirty years. Ask anyone who was there. Most of them are dead.',
     lines: ['Anchovies. They keep.', 'Font. Not Riera.'],
   },
+  // Branchley: Somebody's Teeth, Tom Cotter's Mark, The Frost Cider (data/content/woldMore.ts)
+  {
+    key: 'bw_hester', name: 'Hester Briar', land: 'morrow',
+    describe: "A very old woman of eighty-eight with a soft Gloucestershire burr. Thin, dry, upright voice, slow and exact; sharp-tongued and proud, never once admitting she has waited for anything.",
+    sample: "They have hung there fifty-two years. Every year somebody says take them down. Every year I say he might come back for them.",
+    lines: ["Mind the seat.","He might still come."],
+  },
+  {
+    key: 'bw_abel', name: 'Abel Rook', land: 'morrow',
+    describe: "A thin old man in his seventies with a West Country accent, slightly gummy without his false teeth. Soft, hesitant, self-mocking tenor; a man who has been ashamed so long it has become a joke he tells.",
+    sample: "A stag kicked my front teeth out at nine. My father carved me these. Fifty-two years ago I was to marry Hester. The night before, I ran.",
+    lines: ["Long way down.","Soup again."],
+  },
+  {
+    key: 'bw_martha', name: 'Martha Hobb', land: 'morrow',
+    describe: "A stout countrywoman of about sixty with a broad Herefordshire accent. Firm, loud, matter-of-fact contralto; the keeper of a custom, brisk to cover how much it costs her.",
+    sample: "Nobody cuts the marks but me. Find out who did, before I have to take a knife to it in front of everybody.",
+    lines: ["One mark each.","Not on my tree."],
+  },
+  {
+    key: 'bw_will', name: 'Will Cotter', land: 'morrow',
+    describe: "A quiet carver of about forty with a soft Gloucestershire accent. Low, gentle, very still baritone; few words, long pauses, grief kept in a drawer.",
+    sample: "Nine years ago we had a boy. He came early, in the winter, and he never breathed.",
+    lines: ["If it needs a name, I cut it."],
+  },
+  {
+    key: 'bw_tess', name: 'Tess Cotter', land: 'morrow',
+    describe: "A woman in her thirties with a West Country accent. Clear, level, tired mezzo; defiant without raising her voice, the steadiness of someone who has decided.",
+    sample: "Every child born the year he was, I measured. Against my door frame, when they came for bread. I cut him in the middle of them.",
+    lines: ["Good day."],
+  },
+  {
+    key: 'bw_sim', name: 'Sim Pruitt', land: 'morrow',
+    describe: "A bald, cheerful old cider-maker of about eighty with a thick Somerset burr. Round, beaming, wheezy tenor that laughs at itself; underneath, a man who has always known exactly where he stands.",
+    sample: "Forty years I have been at it. This year I got the apples right. Russets, a frost on them, and patience.",
+    lines: ["Russets, and patience.","Mine was due."],
+  },
+  {
+    key: 'bw_nell', name: 'Nell Pruitt', land: 'morrow',
+    describe: "A girl of about eleven with a West Country accent. Quick, breathless, earnest child's voice, guilty and defiant at once.",
+    sample: "Don't tell him. Please. I swapped it. Mags's store was open, and I took a jug and poured his in the pig trough.",
+    lines: ["I'm helping Grandad."],
+  },
 ];

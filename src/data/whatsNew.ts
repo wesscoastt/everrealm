@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 32, date: '19 December', title: 'Three stories in Branchley',
+    items: [
+      ['Somebody’s Teeth.', 'The wooden teeth have gone off the finding post in Branchley, the first thing ever taken from it. Hester Briar, on the long seat, wants a name.'],
+      ['Tom Cotter’s Mark.', 'Somebody has cut a new name among the children’s marks on Branchley’s west tree, and there is no Tom Cotter. Martha Hobb keeps the marks.'],
+      ['The Frost Cider.', 'Branchley judges its cider on the long seat, and the judge has to come from outside the Wold. Ask Hester Briar.'],
+    ],
+  },
+  {
     v: 31, date: '19 December', title: 'Verrum’s people',
     items: [
       ['Verrum’s townsfolk.', 'Nine people with something to say: Cassius Brand on the Rostra, Senator Aurea Vell outside the Curia, Felix Arrun teaching in the Forum, and more at the gates, the barracks and a crossroads shrine.'],
