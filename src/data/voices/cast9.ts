@@ -817,4 +817,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Lyddy Dunn. You answered. Nobody answers. We went up the fell to see what the diggers had done, and we saw them get up.',
     lines: ['Say something.', 'We’re the Dunns.'],
   },
+  // Saltpenny: King Tide (data/content/saltpennyMast.ts)
+  {
+    key: 'sp_fergal', name: 'Fergal Ruane', land: 'morrow',
+    describe: 'An old sea captain in his late seventies with a soft, weathered Irish-flavoured accent. Gentle, wistful, plain-spoken; forty years of shame worn smooth, and a stubborn hope under it.',
+    sample: 'She was the Curlew. I was her master, and I was drunk the night she came up the beach.',
+    lines: ['Thursday.', 'Highest in twenty years.'],
+  },
 ];
