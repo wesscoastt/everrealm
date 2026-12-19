@@ -723,7 +723,8 @@ const readables = {
   omhSign2: signRead('2', 'A sign by the alders', 'PRIVATE PROPERTY. NO FISHING. Pulled up and laid across two stones, with the black ring of a cooking pot burnt into the middle of it.\n\nYou brush it off and stand it back up.'),
   omhSign3: signRead('3', 'A sign on the east shore', 'PRIVATE PROPERTY. NO FISHING. Flat in the shallows. A heron is standing on it, on one leg, looking at you as if it has a permit.\n\nThe heron leaves. You stand the sign back up.'),
   omhLanding: { title: 'Dot Crabb’s landing', body: 'Planks on posts, a few strides out into Peg’s Water. A board at the shore end: PUBLIC LANDING. RODS FOR HIRE, 2d.\n\nNailed up and down the posts, ten notices in red ink, each stamped OFFICIAL three times. The oldest has gone soft and green.\n\nCaught in the mooring rope at the far end is a brass screw cap, scratched H.H.',
-    effect: (g: GameApi) => g.setFlag('omh:cap', 1) },
+    // (only on the errand: read any other time, it changes nothing, so it doesn't branch every other quest's walk)
+    effect: (g: GameApi) => { if (stage(g) === 'dock') g.setFlag('omh:cap', 1); } },
   omhMaps: { title: 'Maps, on the hut’s wall', body: (g: GameApi) => {
     const today = stage(g) === 'final' ? 'THE SEA, ringed three times, with ALL OF IT written beside it.' : stage(g) === 'done' ? `${ROTA_NAME[omhRota()]}, with a pin in it and TODAY written beside the pin.` : 'Peg’s Water, ringed so hard the pencil has gone through the paper.';
     return 'Every lake, pond, river and ditch in the Counties, copied out by hand. Each one is ringed in red pencil and marked MINE.\n\nSome are marked MINE (DISPUTED). One, a puddle near the Waystation, is marked MINE (SMALL).\n\nRinged hardest: ' + today;
@@ -740,7 +741,6 @@ const readables = {
     return 'PRIVATE PROPERTY. THE SEA (ALL OF IT). NO FISHING, BOATING, PADDLING OR LOOKING. By order of H. HARGROVE, OWNER.';
   } },
   ...Object.fromEntries(OMH_MARKERS.map((m) => ['omhMk' + m.id, { title: 'A little sign', body: m.text, effect: (g: GameApi) => {
-    g.setFlag('omh:mk:' + m.id, 1);
     // He's never far from his signs: the first time you read one in an hour, he's there behind you (game/Hargrove.ts shouts)
     if (omhCanPop(g) && realmNow() - Number(g.flag('omh:popAt') ?? 0) > OMH_POP_COOL) { g.setFlag('omh:pop:' + m.id, realmNow()); g.setFlag('omh:popAt', realmNow()); }
   } }])),
