@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 62, date: '19 December', title: 'A story in Callis',
+    items: [
+      ['The Book of the Door.', 'Tomàs Call was left at the door of the Hall of the Two Stones as a baby. A baker in the Market says she is his mother, and the Hall’s book of the door says who was left there the night she means.'],
+    ],
+  },
+  {
     v: 61, date: '19 December', title: 'A story on the Mirador',
     items: [
       ['The Suppers.', 'After Someone on the Bench, Nina Vidal’s nephew wants her to sell up and come down to Callis. Look at what she has been painting lately before you take a side.'],

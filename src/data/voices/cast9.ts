@@ -974,4 +974,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Last week the night watch found her on the coast road, in her nightdress, walking down. She said she was going to the suppers.',
     lines: ['She signed it. She knew. I think.', 'Thirty years of the same view.'],
   },
+  // Callis: The Book of the Door (data/content/callisDoor.ts)
+  {
+    key: 'cl_tomas', name: 'Tomàs Call', land: 'morrow',
+    describe: 'A lanky eighteen-year-old net-hauler raised in a foundling house, with a light Catalan-flavoured accent, voice still a little unsettled. Wary, guarded, trying to sound like he does not care; hope leaks through.',
+    sample: 'Every child left at this door got called Call, after the river. There’s a lot of us.',
+    lines: ['Every one of us got called Call.', 'Fridays, she brings bread.'],
+  },
+  {
+    key: 'cl_elvira', name: 'Elvira Bofill', land: 'morrow',
+    describe: 'A market baker in her late fifties with a warm, floury, quick Catalan-flavoured accent. Bustling, generous, close to tears under the bustle; grief she has carried eighteen years.',
+    sample: 'Bread, fresh at six. The round ones are better.',
+    lines: ['Bread, fresh at six.', 'The round ones are better.'],
+  },
 ];
