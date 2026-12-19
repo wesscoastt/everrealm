@@ -173,6 +173,12 @@ export interface GameApi {
   gammerBoat(dir: 'out' | 'ashore', call?: string): boolean;
   /** The ground lurches under the player: a camera shake and a thud. */
   quake(strength?: number): void;
+  /** Human or elf (data/peoples.ts): the story speaks to an elf differently in places (Act VII). */
+  race?(): 'human' | 'elf';
+  /** The Old Mother straight over you, low over the roofs (the story's pass: Act VII at Stair). */
+  dragonOver?(): void;
+  /** A light crossing the night sky and coming down at (x, y, z) (the Long Quiet, Act VII). */
+  skyLight?(x: number, y: number, z: number): void;
   playerName: string;
   /** Wendside Cottage: offer it for sale, or start arranging it. */
   buyHome(): void;

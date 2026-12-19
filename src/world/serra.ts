@@ -36,6 +36,10 @@ export const STAIR = { x: 700, z: 4880 };
 export const STAIR_PACKET = { x: 700, z: 4790 };
 /** Where the packet sets you down at Stair: the head of the quay (world/sites.ts buildStair). */
 export const STAIR_LANDING = { x: 700.5, y: WATER_LEVEL + 4, z: 4826.5 };
+/** The fold on the down above Stair, east of the Ambry road, where Stair's people camp the night it burns (Act VII). */
+export const STAIR_FOLD = { x: 746.5, z: 5040.5 };
+/** The east down, where the Long Quiet comes down the night after Stair (docs/CONTINENT3.md "The elves", Act VII). */
+export const LONG_QUIET = { x: 960, y: 31, z: 4970 };
 /** Ambry Mouth: the port at the Lisse's mouth on the east coast. */
 export const AMBRY_MOUTH = { x: 3080, z: 7460 };
 

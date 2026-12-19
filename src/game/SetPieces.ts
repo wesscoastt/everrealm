@@ -12,6 +12,25 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 
 const NEAR = 170;
 
+/** A piece standing in the world, and what moves on it. */
+interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
+
+let smokeTex: THREE.CanvasTexture | null = null;
+/** A soft grey puff, dense at the middle and gone at the edge, shared by every fire's smoke. */
+function smokeTexture(): THREE.CanvasTexture {
+  if (smokeTex) return smokeTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const c = cv.getContext('2d')!;
+  for (let i = 0; i < 5; i++) {
+    const x = 32 + Math.cos(i * 2.4) * 8, y = 32 + Math.sin(i * 2.4) * 8;
+    const g = c.createRadialGradient(x, y, 0, x, y, 22);
+    g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  }
+  smokeTex = new THREE.CanvasTexture(cv);
+  return smokeTex;
+}
+
 /** A painted board on a post, its front along +z: weathered planks, the words in capitals, and (fish) a fish crossed out. */
 function paintedSign(words: string[], o: { fish?: boolean; small?: boolean; tint?: string; ink?: string } = {}): THREE.Group {
   const g = new THREE.Group(), k = o.small ? 0.42 : 1, post = P.flat('#5a4630');
@@ -70,7 +89,7 @@ function mapTexture(): THREE.CanvasTexture {
 }
 
 export class SetPieces {
-  private live = new Map<string, { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel }>();
+  private live = new Map<string, Live>();
   private t = 0;
   private clock = 0;
 
@@ -82,6 +101,16 @@ export class SetPieces {
       if (l.fire) l.fire.rotation.y += dt * 0.6;
       // a loose goose grazes and turns about where she stands
       if (l.goose) { l.goose.update(dt, 0.4); l.o.rotation.y += Math.sin(this.clock * 0.7 + l.o.position.x) * dt * 0.5; }
+      // a town fire: the flames pulling at the light, and the smoke rolling up and thinning out
+      if (l.flick) l.flick.intensity = l.flickAt! * (0.8 + Math.sin(this.clock * 11 + l.o.position.x) * 0.12 + Math.sin(this.clock * 23.7) * 0.08);
+      if (l.smoke) for (const s of l.smoke) {
+        const u = s.userData as { k: number; top: number; w: number };
+        u.k = (u.k + dt / 7) % 1;
+        s.position.y = 0.8 + u.k * u.top;
+        s.position.x = Math.sin(u.k * 3 + u.w) * 0.6 + u.k * 2.2; // leaning off with the wind off the sea
+        s.scale.setScalar(1.2 + u.k * u.w * 2.2);
+        (s.material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u.k * Math.PI);
+      }
     }
     this.t -= dt;
     if (this.t > 0) return;
@@ -103,7 +132,7 @@ export class SetPieces {
     }
   }
 
-  private build(p: SetPiece): { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel } {
+  private build(p: SetPiece): Live {
     const M = this.M;
     switch (p.kind) {
       case 'wagon': {
@@ -245,6 +274,66 @@ export class SetPieces {
         g.add(chest);
         const stool = new THREE.Mesh(P.cyl(0.2, 0.2, 0.45, 8), plank); stool.position.set(-0.9, 0.22, 0.1); g.add(stool);
         return { o: g };
+      }
+      case 'blaze': {
+        // A fire on the ground, len across: flames standing up off burnt timber, the glow of it, and its smoke
+        const g = new THREE.Group(), w = p.len ?? 3, char = P.flat('#1e1814'), coal = P.flat('#3a2418');
+        // the ground under it scorched black, wider than the fire
+        const scorch = new THREE.Mesh(new THREE.CircleGeometry(w * 0.75, 14), P.flat('#16110e'));
+        scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.03; scorch.scale.set(1, 0.8, 1); g.add(scorch);
+        // a ragged sheet of flame, tallest in the middle where the most has fallen, low and broken at the edges
+        const n = Math.max(4, Math.round(w * 2.4));
+        for (let i = 0; i < n; i++) {
+          const a = i * 2.39996, k = Math.sqrt(((i * 7) % 11) / 11), r = (w / 2) * k;
+          const f = new THREE.Mesh(P.campFlame(), M.fire);
+          f.position.set(Math.cos(a) * r, 0.1 + (1 - k) * 0.3, Math.sin(a) * r * 0.8);
+          const tall = (1 - k * 0.6) * (2.2 + (i % 4) * 0.6) * Math.min(1.6, 0.7 + w * 0.2);
+          f.scale.set(1.3 + (i % 3) * 0.4, tall, 1.3 + (i % 3) * 0.4);
+          f.rotation.y = i * 1.7;
+          g.add(f);
+        }
+        // what's burning: rafters and planks down every way, some still leaning up out of it
+        for (let i = 0; i < Math.round(w * 2.5); i++) {
+          const a = i * 1.9, r = (w / 2) * (((i * 5) % 7) / 7);
+          const beam = new THREE.Mesh(P.box(0.24, 0.2, 1.2 + (i % 4) * 0.55), i % 3 ? char : coal);
+          beam.position.set(Math.cos(a) * r, 0.14 + (i % 4 === 0 ? 0.5 : 0), Math.sin(a) * r * 0.8);
+          beam.rotation.set(i % 4 === 0 ? 0.7 : 0.08 * (i % 3), i * 2.1, i % 5 === 0 ? 0.5 : 0.12);
+          g.add(beam);
+        }
+        const light = new THREE.PointLight('#ff8a30', 2.2 + w * 0.4, 8 + w * 3, 1.5); light.position.y = 1.4; g.add(light);
+        const smoke: THREE.Sprite[] = [];
+        for (let i = 0; i < 7; i++) {
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: '#4a4440', transparent: true, depthWrite: false, opacity: 0 }));
+          s.userData = { k: i / 7, top: 9 + w * 2, w: 0.8 + (i % 3) * 0.4 };
+          smoke.push(s); g.add(s);
+        }
+        return { o: g, smoke, flick: light, flickAt: light.intensity };
+      }
+      case 'rubble': {
+        // Fallen stone and burnt timber in a heap, len across: what a wall or a tower is when it's come down
+        const g = new THREE.Group(), w = p.len ?? 3, stone = P.flat(p.tint ?? '#d8d2c4'), dark = P.flat('#8a847a'), char = P.flat('#241c16');
+        for (let i = 0; i < Math.round(w * 5); i++) {
+          const a = i * 2.39996, r = (w / 2) * Math.sqrt(((i * 13) % 17) / 17), s = 0.35 + ((i * 5) % 7) / 10;
+          const b = new THREE.Mesh(P.box(s * 1.3, s * 0.8, s), i % 4 ? stone : dark);
+          b.position.set(Math.cos(a) * r, s * 0.35 + Math.max(0, (w / 2 - r)) * 0.35, Math.sin(a) * r); b.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+          g.add(b);
+        }
+        for (let i = 0; i < Math.max(2, Math.round(w / 1.5)); i++) {
+          const t = new THREE.Mesh(P.box(0.24, 0.24, w * 0.8), char);
+          t.position.set((i - 1) * 0.5, 0.4 + i * 0.15, 0); t.rotation.set(0.25 - i * 0.2, i * 1.1, 0.1 * i);
+          g.add(t);
+        }
+        return { o: g };
+      }
+      case 'beam': {
+        // A roof beam down across a doorway (along x), one end on the sill and one in the rubble, burning where it broke
+        const g = new THREE.Group(), oak = P.flat('#4a3424'), char = P.flat('#1e1814');
+        const b = new THREE.Mesh(P.box(3.6, 0.42, 0.42), oak); b.position.set(0, 0.6, 0); b.rotation.z = 0.28; g.add(b);
+        const end = new THREE.Mesh(P.box(0.9, 0.44, 0.44), char); end.position.set(1.55, 1.08, 0); end.rotation.z = 0.28; g.add(end);
+        const f = new THREE.Mesh(P.campFlame(), M.fire); f.position.set(1.6, 1.2, 0); f.scale.setScalar(0.9); g.add(f);
+        const light = new THREE.PointLight('#ff8a30', 1.2, 7, 1.6); light.position.set(1.6, 1.6, 0); g.add(light);
+        for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(P.box(0.3 + (i % 3) * 0.12, 0.22 + (i % 2) * 0.1, 0.3), P.flat(i % 3 ? '#8a847a' : '#5e5a54')); s.position.set(-1.3 + i * 0.42, 0.12, (i % 2 ? 0.35 : -0.3)); s.rotation.set(i * 0.4, i, i * 0.3); g.add(s); }
+        return { o: g, fire: f, flick: light, flickAt: 1.2 };
       }
       case 'rope': {
         // A rope hanging straight down from an edge, a knot at the top and a loose coil at the foot

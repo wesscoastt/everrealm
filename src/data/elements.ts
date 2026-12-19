@@ -36,7 +36,7 @@ export const ENCHANT_ELEMENT: Record<string, Element> = { stone: 'earth', storm:
 
 // A foe's element, from what it is: the words in its kind's name, first match wins
 const FOE_RULES: [RegExp, Element][] = [
-  [/cinder|ash|ember|slag|kiln|boiler|vent|lamp|lantern|spitter|resin|glassblower|flatsdrake|glassmother|redback|redadder/, 'fire'],
+  [/cinder|ash|ember|slag|kiln|boiler|vent|lamp|lantern|spitter|resin|glassblower|flatsdrake|brood|glassmother|redback|redadder/, 'fire'],
   [/frost|rime|ice|brine|jelly|crab|conger|shark|porbeagle|ray|reef|mangrove|tide|fen|keel|huss|bog|wrecker|seep|sump|marsh|white(bear|face)/, 'water'],
   [/shard|glass|brass|mite|spring|governor|basilisk|glim|tallow|coll|storm|warder|bellmane|ringer/, 'thunder'],
   [/bat|moth|leatherwing|wisp|willight|goose|gander|fox|lynx|cliff|eyrie|wolf|whelp|jackal|reynard|hound|runner/, 'air'],

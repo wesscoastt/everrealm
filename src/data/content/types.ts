@@ -49,7 +49,10 @@ export interface SetPiece {
     | 'glass'
     /** Old Man Hargrove's (data/content/hargrove.ts): a painted sign on a post (words, a crossed-out fish; small for a stake by a
      *  puddle; fallen, lying in the reeds), his lean-to with its maps, a landing on posts, a duck on the water, a puddle. */
-    | 'sign' | 'hut' | 'jetty' | 'duck' | 'puddle';
+    | 'sign' | 'hut' | 'jetty' | 'duck' | 'puddle'
+    /** A town on fire (Act VII at Stair, data/content/actSeven.ts): a fire on the ground with its smoke going up, `len`
+     *  blocks across; a heap of fallen stone and burnt timber; a roof beam down across a doorway, burning at one end. */
+    | 'blaze' | 'rubble' | 'beam';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

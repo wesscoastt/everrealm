@@ -156,6 +156,13 @@ export const ACTS: ActDef[] = [
       ['storyCamp6', 52, 'Sixth Camp', () => 'From the lookout, Pau Ferrer showed you a bank of cloud that hasn’t moved from over Ambry in a week. No captain will sail into it.'],
     ],
   },
+  {
+    title: 'Act VII · Landfall',
+    chapters: [
+      ['storyStair', 53, 'Stair', (g) => 'Anna Ruys sailed the Fair Return south on Delia’s money, with you and an old elf called Sennet aboard. At Stair, on Serra’s Shingle Coast, the quay was full of people trying to leave. Then the Old Mother came over the chalk at rooftop height, and her brood burned the strand behind her. ' + (f(g, 'stairCarried') === 'piet' ? 'You lifted a beam off Piet Hoek, a clerk of the Corvo bank, and got him out with the bank’s books. Moll Tarrow died in her net loft. A Sallow ranger called Wend got her grandson Kit out.' : 'You carried Moll Tarrow out of her net loft, and a Sallow ranger called Wend got her grandson Kit. Piet Hoek, a clerk of the Corvo bank, died under a beam, but pushed the bank’s books out to you first.')],
+      ['storyLight', 54, 'The Light Going South', () => 'Stair’s people camped at the fold on the down. Two hundred and eleven got up the stair; Anna Ruys took sixty out to sea. After dark a second light crossed the sky, slowed, turned, and came down on the east down. It wasn’t the dragon, and her brood went up to it. Sennet watched it all the way down and didn’t say a word.'],
+    ],
+  },
 ];
 
 /** The world's rules and facts in plain words: [shown once this chapter's quest is done, the line]. */
@@ -179,10 +186,15 @@ const KNOWN: [string, string][] = [
   ['storyWalked', 'The diggers’ carts spilled white dust over the farm graveyards on the way south. That is why some of the dead rose from graves that never had black on them.'],
   ['storyCountingFloor', 'The Charter’s debt now belongs to the Assembly of Callis. Harrowgate sold it on, on papers signed by the Charter’s Speaker.'],
   ['storyPryceTruth', 'Callis owes the banks of Ambry, in the south. All of them called in their loans in the same week. Nobody yet knows why.'],
+  ['storyStair', 'The Old Mother is a dragon. She slept under the Hill at Ambry for three hundred years. She is awake now, and lies on top of it most nights.'],
+  ['storyStair', 'Her brood, drakes the size of cart horses, follow her and burn what she flies over. Stair’s fishers call them crows.'],
+  ['storyStair', 'The Sallows are the forest people of Serra’s west: tall, long-lived, quiet. Wend is one of them.'],
+  ['storyLight', 'Sennet is one of the star folk, the few elves in the Counties and Morrow. Each was found as a child near a star fall, and none of them knows where they came from.'],
 ];
 
 /** The short version: what the story is about so far, in two or three sentences. */
 function shortVersion(g: GameApi): string {
+  if (done(g, 'storyLight')) return 'The banks of Ambry called in every loan they had in the same week, and the debt the Charter ran up has squeezed someone at every step. You have followed it south to Serra, where the dragon under Ambry is awake and her brood burned Stair the morning you landed. The night after, something that wasn’t the dragon came down out of the sky.';
   if (done(g, 'storyCamp6')) return 'A debt the Charter ran up paving a road has passed from hand to hand, from Harrowgate to the Assembly of Callis, and every holder has squeezed someone harder to pay it: the toll carts, the floating isles, the drowned parish, the dead of Morrow. Behind Callis stand the banks of Ambry, who called in everything at once. Hilda and Joan have gone south to find out why, and a cloud sits over Ambry that no captain will sail into.';
   if (done(g, 'storyCamp4')) return 'Harrowgate’s buyer sold Callis black to hold its towers down, and the black came off the graves of Morrow’s dead, who got up and walked. The voyage that started it was signed off by the Charter’s own Speaker. Now the dead are walking south, and someone else is still stripping barrows.';
   if (done(g, 'storyCamp3')) return 'Taking star crystal out of the ground moves the ground: the Kirk floor lifted, the isles sink when their crystal is taken, and Holmsey drowned when its crystal was carted away to build the Kirk. Harrowgate is in all of it, and someone in your own camp has been telling Harrowgate where you go.';

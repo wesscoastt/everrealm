@@ -15,6 +15,8 @@ import type { Sfx } from '../systems/Audio';
 const EVERY = 3 * 3600, PASS = 42;
 /** How far before and after the overhead point she's in sight, and how high above the ground. */
 const REACH = 420, HIGH = 72;
+/** The story's low pass: over the roofs, near enough to see the scale on her. */
+const LOW = 24;
 
 const SAYINGS: Record<LandId, string[]> = {
   counties: [
@@ -67,7 +69,7 @@ export interface DragonHost {
   quake(k: number): void;
 }
 
-interface Pass { t: number; from: THREE.Vector3; dir: THREE.Vector3; overhead: boolean; told: boolean; said: { at: number; pos: THREE.Vector3; line: string }[]; y?: number }
+interface Pass { t: number; from: THREE.Vector3; dir: THREE.Vector3; overhead: boolean; told: boolean; said: { at: number; pos: THREE.Vector3; line: string }[]; y?: number; low?: boolean }
 
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
@@ -79,15 +81,19 @@ export class DragonPass {
 
   constructor(private host: DragonHost) {}
 
-  /** Start a pass now (for testing, and for the realm clock's own). */
-  begin(): void {
+  /**
+   * Start a pass now (for testing, and for the realm clock's own). Low: the story's own pass (Act VII's opening at
+   * Stair, data/content/actSeven.ts), straight over you at rooftop height with the ground shaking under her. The
+   * chapter tells that one, so the chat and the people round you stay quiet.
+   */
+  begin(low = false): void {
     const P = this.host.player();
     // Out of the south (the sea side, +z), heading north, a little either way; passing near overhead
-    const a = (hash(Math.floor(realmNow() / 1000)) - 0.5) * 0.9;
+    const a = low ? 0.12 : (hash(Math.floor(realmNow() / 1000)) - 0.5) * 0.9;
     const dir = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a));
-    const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((hash(Math.floor(realmNow() / 7000)) - 0.5) * 80);
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(low ? 6 : (hash(Math.floor(realmNow() / 7000)) - 0.5) * 80);
     const from = P.clone().add(side).addScaledVector(dir, -REACH);
-    this.pass = { t: 0, from, dir, overhead: false, told: false, said: [] };
+    this.pass = { t: 0, from, dir, overhead: false, told: low, said: [], low };
     if (!this.model) {
       this.model = new CreatureModel('dragon', { a: '#1c1a20', b: '#7a2a14', c: '#ff8a3a' }, 13);
       this.host.scene.add(this.model.root);
@@ -113,7 +119,7 @@ export class DragonPass {
     const pos = p.from.clone().addScaledVector(p.dir, speed * p.t);
     const ground = this.host.voxels.topSolid(pos.x, pos.z) + 1;
     // her height eased toward the ground's, not stepped with every block she passes over (owner 2026-11-06: buggy)
-    const want = Math.max(P.y, ground) + HIGH;
+    const want = Math.max(P.y, ground) + (p.low ? LOW : HIGH);
     p.y = p.y === undefined ? want : p.y + (Math.max(want, p.y - 0.5) - p.y) * Math.min(1, dt * 0.35);
     pos.y = p.y + Math.sin(p.t * 0.6) * 3;
     const R = this.model.root;
@@ -132,9 +138,9 @@ export class DragonPass {
     const d = Math.hypot(pos.x - P.x, pos.z - P.z);
     if (!p.overhead && d < 70) {
       p.overhead = true;
-      this.host.sound('growl', 0.9); this.host.sound('thunder', 0.6); this.host.quake(0.25);
+      this.host.sound('growl', 0.9); this.host.sound('thunder', p.low ? 1 : 0.6); this.host.quake(p.low ? 0.9 : 0.25);
       if (!p.told) { p.told = true; this.host.system(this.host.land() === 'morrow' ? 'Something vast goes over, far up, out of the south. The light goes strange for a moment, and the gulls stop.' : 'High over, something vast crosses the sky out of the south, its wings as slow as a mill\'s sails. It doesn\'t look down.'); }
-      const lines = SAYINGS[this.host.land()], folk = this.host.people().slice(0, 3);
+      const lines = SAYINGS[this.host.land()], folk = p.low ? [] : this.host.people().slice(0, 3);
       // (one after another, on the game clock: a browser timer stalls in a background tab)
       const used = new Set<number>();
       folk.forEach((f, i) => { let k = Math.floor(hash(Math.floor(now) + i * 31) * lines.length); while (used.has(k)) k = (k + 1) % lines.length; used.add(k); p.said.push({ at: p.t + 0.6 + i * 1.4, pos: f.pos, line: lines[k] }); });

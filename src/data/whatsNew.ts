@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 52, date: '19 December', title: 'Serra’s story begins: Landfall',
+    items: [
+      ['The packet south.', 'Once Sixth Camp is done, Delia Harrowgate sends for you: Anna Ruys will sail the Fair Return to Stair, and Delia has paid your berth. She’s waiting on the Callis quay. The crossing needs level 90 in melee.'],
+      ['Stair.', 'Act VII opens on Serra’s Shingle Coast the morning the Old Mother comes over the town at rooftop height. Her brood burn the strand behind her, and there is time to get one more person out.'],
+      ['The Light Going South.', 'The night after, at the fold on the down above Stair, something that isn’t the dragon comes down out of the sky. Wait for dark with Sennet, an old star-counter from Scarth Watch.'],
+      ['Brood drakes.', 'The Old Mother’s young, the size of cart horses, a new foe in Serra.'],
+    ],
+  },
+  {
     v: 51, date: '19 December', title: 'Another story in Callis',
     items: [
       ['The Dark Hour.', 'Three nights running, the light at Callis’s harbour mouth has gone dark for an hour at midnight, and a boat nearly took the breakwater. The keeper says the wick guttered.'],

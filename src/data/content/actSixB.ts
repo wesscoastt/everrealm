@@ -215,7 +215,7 @@ const QUESTS: Record<string, QuestDef> = {
     walk: { from: { quests: { [SIT]: 'done', [DELIA]: 'delia' } } },
   },
   [CAMP]: {
-    id: CAMP, name: 'Sixth Camp', story: { chapter: 52, title: 'Sixth Camp', act: ACT },
+    id: CAMP, name: 'Sixth Camp', story: { chapter: 52, title: 'Sixth Camp', act: ACT }, next: ['storyStair', 'letter'],
     notes: (_g, s) => (s === 'lookout' ? 'A fire at the Mirador\'s lookout, over the whole city, the night after the sitting.' : s === 'camp' ? 'The Mirador lookout, at night, the broken Old Tower below.' : 'The next packet south is months away. Something is wrong with the weather over Ambry.'),
     objectives: (g, s) => {
       if (s === 'lookout') return [{ text: 'Go up to the Mirador\'s lookout', marker: 'camp6Fire' }];
@@ -243,7 +243,7 @@ const QUESTS: Record<string, QuestDef> = {
 
 const look = (id: 'wenna' | 'ottilie' | 'tam') => COMPANIONS[id].look;
 const inCamp = (g: GameApi) => at(g, CAMP) === 'camp';
-const DELIA_LOOK = { skin: '#e0b898', hair: '#6a3a2a', hairStyle: 2, eyes: '#5a4a3a', tunic: '#3a2a3a', trim: '#c8a868', shirt: '#f0e8d8', trousers: '#2a2228', boots: '#1e1a18', cape: '#4a2a3a', frame: 'f' as const, lashes: true, build: 0.95, age: 0.45 };
+export const DELIA_LOOK = { skin: '#e0b898', hair: '#6a3a2a', hairStyle: 2, eyes: '#5a4a3a', tunic: '#3a2a3a', trim: '#c8a868', shirt: '#f0e8d8', trousers: '#2a2228', boots: '#1e1a18', cape: '#4a2a3a', frame: 'f' as const, lashes: true, build: 0.95, age: 0.45 };
 // (Pau Ferrer's own look, content/callis.ts)
 const PAU_LOOK = { skin: '#c8946a', eyes: '#3a2a1e', hair: '#2a1e16', hairStyle: 1, facial: 2, tunic: '#e8e2d4', trim: '#2f4a7a', trousers: '#2a2a30', boots: '#1e1a16', hat: 'wide' as const, hatColor: '#e8e2d4', build: 1.1, age: 0.55 };
 /** Delia and the harbourmaster at the lookout, as you come up to it (there for it, and gone down the lane after). */

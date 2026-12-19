@@ -359,6 +359,8 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   | ArenaFoeType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
+  // Serra's: the Old Mother's young, out of the Hill since she woke (Act VII, data/content/actSeven.ts)
+  | 'brood'
   // The Amberwold's: Old Lantern, the great lamp-moth the Wold's swarms come down to at dusk
   | 'oldlantern'
   // The wilds' bears, great spiders, bats, woken cairns, adders and drakes, a kind or two to each country
@@ -700,6 +702,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   amberbear: { type: 'amberbear', model: 'bear', palette: { a: '#b0703a', b: '#7a4622', c: '#e8c890' }, scale: 1.1, level: 56, hp: 1400, damage: 64, xp: 760, marks: [13, 23], name: 'Amber bear', speed: 5, aggro: 10, leash: 30, attack: 'slam', windup: 0.85, range: 3, cooldown: 2.4, loot: [{ item: 'bear_pelt', chance: 0.7 }], respawn: 140 },
   quarrybat: { type: 'quarrybat', model: 'bat', palette: { a: '#8a7a64', b: '#4a3e30', c: '#f0c060' }, level: 59, hp: 900, damage: 60, xp: 690, marks: [14, 24], name: 'Quarry bat', speed: 6, aggro: 12, leash: 30, attack: 'lunge', windup: 0.45, range: 2.6, cooldown: 1.4, loot: [{ item: 'bat_wing', chance: 0.5 }], respawn: 120 },
   riftcairn: { type: 'riftcairn', model: 'golem', palette: { a: '#5a6470', b: '#8a96a0', c: '#f0f4f4' }, scale: 1.15, level: 69, hp: 1900, damage: 74, xp: 980, marks: [15, 26], name: 'Rift cairn', speed: 2.8, aggro: 8, leash: 22, attack: 'slam', windup: 1.0, range: 3.6, cooldown: 2.8, loot: [{ item: 'cairn_stone', chance: 0.5 }, { item: 'white_chip', chance: 0.2 }], respawn: 150 },
+  brood: { type: 'brood', model: 'drake', palette: { a: '#2a2228', b: '#8a3a1e', c: '#ffa040' }, level: 90, hp: 3400, damage: 92, xp: 1700, marks: [20, 34], name: 'Brood drake', speed: 5.4, aggro: 16, leash: 34, attack: 'throw', blast: 2.2, shot: '#ff9a3a', windup: 0.9, range: 13, cooldown: 2.4, loot: [{ item: 'drake_scale', chance: 0.7 }], respawn: 150 },
   flatsdrake: { type: 'flatsdrake', model: 'drake', palette: { a: '#8a5a3a', b: '#e0c08a', c: '#ff8a30' }, level: 77, hp: 2200, damage: 76, xp: 1200, marks: [16, 28], name: 'Flats drake', speed: 4.8, aggro: 13, leash: 30, attack: 'throw', blast: 2.0, shot: '#ff8a30', windup: 1.0, range: 12, cooldown: 2.6, loot: [{ item: 'drake_scale', chance: 0.6 }, { item: 'black_glass', chance: 0.2 }], respawn: 150 },
   barrowspider: { type: 'barrowspider', model: 'spider', palette: { a: '#2a2a2e', b: '#b8b8a8', c: '#9fe8ff', glow: true }, scale: 1.25, level: 84, hp: 1700, damage: 82, xp: 1050, marks: [17, 30], name: 'Barrow spider', speed: 5.4, aggro: 13, leash: 30, attack: 'lunge', windup: 0.5, range: 3, cooldown: 1.5, loot: [{ item: 'spider_silk', chance: 0.7 }, { item: 'grave_iron', chance: 0.15 }], respawn: 130 },
   cavebear: { type: 'cavebear', model: 'bear', palette: { a: '#4a3a30', b: '#2e241e', c: '#7a6a58' }, scale: 1.35, level: 94, hp: 3400, damage: 92, xp: 1500, marks: [18, 32], name: 'Cave bear', speed: 5, aggro: 11, leash: 30, attack: 'slam', windup: 0.85, range: 3.4, cooldown: 2.4, loot: [{ item: 'bear_pelt', chance: 1 }, { item: 'bear_pelt', chance: 0.4 }], respawn: 160 },

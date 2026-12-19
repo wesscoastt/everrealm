@@ -183,6 +183,7 @@ import { Gatherings } from './Gatherings';
 import { BAIT_OF, COLD_REGIONS, FEN_REGIONS, FISH_BY_ID, fishWeight, MYTHICS, ROD_STATS, rollFish, SPOT_WATER, TIER_FIGHT, TIER_NAME, WARM_REGIONS, WATER_NAME, type FishDef, type FishWater } from '../data/fish';
 import { lakeDist } from '../world/terrain';
 import { DragonPass } from './DragonPass';
+import { SkyLight } from './SkyLight';
 import { gatheringBoard } from '../data/gatherings';
 import { Farming, farmPatches } from './Farming';
 import { MessagePosts, Post, Post_weathered } from './Posts';
@@ -584,6 +585,8 @@ export class Game implements GameApi {
   gatherings!: Gatherings;
   /** Serra's Old Mother going over, now and then (game/DragonPass.ts). */
   dragonPass!: DragonPass;
+  /** The Long Quiet's light coming down, the night after Stair (game/SkyLight.ts). */
+  skyLights!: SkyLight;
   /** Your farming patches (data/farming.ts). */
   private farming!: Farming;
   /** The guard on Verandah's walls (game/WallWatch.ts). */
@@ -1391,6 +1394,7 @@ export class Game implements GameApi {
       say: (at, line) => this.floatAt(at, 2.3, line, 'chatter'),
       system: (t) => this.hud.system(t), sound: (n, v) => this.sfx(n, v), quake: (k) => this.quake(k),
     });
+    this.skyLights = new SkyLight({ scene: this.scene, player: () => this.player.position, sound: (n, v) => this.sfx(n, v), system: (t) => this.hud.system(t) });
     this.gatherings = new Gatherings({
       scene: this.scene, voxels: this.world.voxels, particles: this.particles, lamps: this.world.extraLamps,
       player: () => this.player.position,
@@ -2830,6 +2834,10 @@ export class Game implements GameApi {
     this.sfx('hitHeavy');
     this.particles.dust(this.player.position, 24);
   }
+  /** The Old Mother straight over you, low (the story's pass, Act VII at Stair). */
+  dragonOver(): void { this.dragonPass.begin(true); }
+  /** A light crossing the night sky and coming down at (x, y, z) (the Long Quiet, Act VII). */
+  skyLight(x: number, y: number, z: number): void { this.skyLights.begin(x, y, z); }
   /** The festival stall trades through the shop panel, in tokens. */
   private openFestivalStall(): void {
     const f = this.festivals.fest;
@@ -3403,6 +3411,8 @@ export class Game implements GameApi {
   openCrafting(st: Station, at?: { x: number; y: number; z: number }): void { this.currentStation = st; this.stationPos = at ?? null; this.hud.show('craft'); this.showPackBeside(); }
   startCasting(): void { this.casting = { t: 0, dur: 30 }; }
   get playerName(): string { return this.save.name; }
+  /** Human or elf (data/peoples.ts): the story speaks to an elf differently in places (Act VII). */
+  race(): 'human' | 'elf' { return this.save.look.race ?? 'human'; }
 
   /** A night in your own bed: well rested for 30 minutes of play, once every 8 hours. */
   private sleep(): void {
@@ -10661,6 +10671,7 @@ export class Game implements GameApi {
       }
     }
     this.dragonPass.update(dt);
+    this.skyLights.update(dt);
     this.farming.update(dt);
     this.garden.update(dt);
     // your stock at home, about the yard: hens round the coop, the ewes and the cow by their trough

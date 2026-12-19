@@ -218,7 +218,37 @@ Callis without its black. The Assembly's towers, the shipping families, and the 
 The elves come into the story here. Every player meets the Long Quiet in Act VII, elf or not, and sees
 what it means at the same moment (see "The elves" below).
 
-**Act VII. Landfall** (14, new; CONTINENT3.md's opening and chapters 1 to 3, deepened)
+**Act VII. Landfall, as built** (2026-12-19; game chapters LIII to LXIV, following Sixth Camp at LII. It merges
+the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
+53. **Stair** (`storyStair`). Delia, on the Callis quay to see you off: Anna Ruys will take the Fair Return south, the first packet in months,
+    and Sennet, Ilse Blewitt's star-counter from Scarth Watch, is on the Callis quay asking for the same passage. The
+    quay at Stair is full of people trying to get on. Halfway along the strand the Old Mother comes over the chalk, low,
+    and the wind of her wings brings down the fish market and the chapel tower; her brood follow and burn the strand.
+    Piet Hoek, a Corvo clerk with the bank's ledgers in a sack, is under the packet office's fallen beam; Moll Tarrow
+    won't leave her net loft, and her grandson Kit won't leave her. One more trip before the strand's roofs go: flag
+    `stairCarried` (`piet` or `moll`). Wend, a Sallow ranger, takes you up the chalk by the gully, not the stair.
+54. **The Light Going South** (`storyLight`). The survivors' fold on the down above Stair at night. A second light
+    crosses the sky and comes down slow on the downs to the east. Sennet stops walking and doesn't say a word.
+55. **The Landing Ground** (`storyLanding`). The Long Quiet on the downs, half its halls cracked open by the brood.
+    Carry the wounded out of a broken hall. Tavet, the pilot of that hall, owes you her life.
+56. **The Crossing Roll** (`storyCrossingRoll`). Elder Ammet keeps the names of everyone who died on the crossing,
+    grown into the ship's wall. Sennet's is on it: he came down in a sounding boat sixty years ago and was written off.
+57. **A Letter of Credit** (`storyLetterCredit`). The ledgers, at the chapel at the top of Stair, now a hospital:
+    every bank in Ambry called in its loans in the same week, to pay for one thing. Pipes.
+58. **Warm Ground** (`storyWarmGround`). Ambry. Joan reads the springs at the baths: the Corvo pipes are drawing heat
+    out of the dragon.
+59. **The Wardens** (`storyWardens`). The cathedral's wardens ask you to help chain the Old Mother to the Hill. It
+    works (the wrong turn).
+60. **The Sallow Wood** (`storySallowWood`). You need someone to speak for you; Wend can if you've never lied to her.
+    Wend joins.
+61. **What the Wood Remembers** (`storyWoodRemembers`). The carved oak: the dragon lying down on the green, and the
+    first ship. The Sallows were Far Folk once, and neither people knew. The wardens' chains are the Corvo's pipes.
+62. **Hilda in Ambry** (`storyHildaAmbry`). She has bought the Hill's debt, and asks you to help her because she's the
+    only one who'll pay to keep the city standing. She means it.
+63. **The Brood** (`storyBrood`). The young dragons over the Cane Coast.
+64. **Seventh Camp** (`storyCamp7`). The Sallow wood. Sennet at the fire, deciding whether he's going back to the ship.
+
+**Act VII. Landfall** (the first draft: 14, new; CONTINENT3.md's opening and chapters 1 to 3, deepened)
 67. Stair: the Old Mother passes over; the town burns (loss); Wend gets you out
 68. **The Light Going South**: from the cliff path the night after Stair, a second light crosses the sky
     and comes down slow on the downs above the town. Sennet, who came south with you on the packet, stops

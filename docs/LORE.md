@@ -975,6 +975,22 @@ Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/V
 - **LII, Delia Reads** (`storyDeliaReads`). Delia Harrowgate has stopped signing things. The Corvo bank of Ambry has called in Harrowgate's loan early; Hilda went south a fortnight ago with Pryce's copies of the company books; Joan is going after her. No packet sails south this season: the captains say "the weather" and look at the sky.
 - **LIII, Sixth Camp** (`storyCamp6`). The Mirador's lookout over the city, a place at the fire empty. In the morning there is a bank of cloud over the sea toward Ambry that hasn't moved in a week. (The story goes south with the third continent: docs/CONTINENT3.md.)
 
+## The main story, Act VII: Landfall [in game: chapters LIII and LIV]
+
+`src/data/content/actSeven.ts`. Starts when Sixth Camp is done: Delia waits on the Callis quay to see you off. The plan for the rest is docs/STORY_PLAN.md, "Act VII. Landfall, as built".
+
+- **LIII, Stair** (`storyStair`). Anna Ruys sails the Fair Return south on Delia's money, the first master who will since the cloud sat over Ambry (she has Callis grain aboard on Corvo credit, due in Ambry by the month's end). **Sennet**, an old elf, Ilse Blewitt's star-counter at Scarth Watch for thirty-one years, takes the other berth: a light south of the realm has been moving against the stars since spring, and three weeks ago it stopped over Serra. At Stair the quay is full of people trying to get on. **Gerrit Daal**, the reeve, has four hundred and six on the strand and room on the packet for forty. The Old Mother comes over the chalk at the height of the chapel's weathercock; the fish market's roof and the chapel tower go down in the wind of her, and her brood (**brood drakes**, "crows" to Stair's fishers) burn the strand behind her. **Wend**, a Sallow ranger who was on the down watching the packet come in, has time for one more trip: **Piet Hoek**, the Corvo bank's clerk at Stair, under the packet office's fallen beam with the Shingle Coast branch's books in a sack, or **Moll Tarrow**, netmaker, who won't leave her loft. Wend gets Moll's grandson **Kit** out either way, and the sack comes out either way. Flag `stairCarried`: `piet` (Moll dies) or `moll` (Piet dies). From the top of the town she is seen to turn out past the harbour mouth and go home south to the Hill.
+- **LIV, The Light Going South** (`storyLight`). The fold on the down above Stair (`STAIR_FOLD`, world/serra.ts). Two hundred and eleven came up the stair; Anna Ruys took sixty out to sea; a hundred and thirty-five Gerrit can't find, and won't write dead till he's looked. Piet, if alive: every Corvo loan on the coast was called in the same week, from Ambry, and he wrote the letters himself. After dark a second light crosses the sky out of the north-west, slows, turns, and comes down on the east down (`LONG_QUIET`): "That isn't her. She doesn't shine." The brood go up to it. Sennet doesn't say a word. In the morning there is white steam standing up off the east down.
+- Staged: the Old Mother's low pass over Stair (game/DragonPass.ts `begin(true)`), the light (game/SkyLight.ts). Stair stays whole for everyone else; its fires, fallen roofs and brood are set pieces and spawns seen only by a player in the chapter.
+
+| Name | Role | Wants | Won't admit |
+| --- | --- | --- | --- |
+| **Sennet** | Star-counter, Scarth Watch; one of the star folk | To be there when the light comes down | He goes out first to every fall in case it's somebody looking for him |
+| **Wend** | Sallow ranger | The pipes out of the Hill (not yet said) | She was sent to watch the packet's passengers, not to help them |
+| **Gerrit Daal** | Reeve of Stair | To be fair about the list | He can't choose, and knows it |
+| **Piet Hoek** | The Corvo's clerk at Stair | Someone to read the books with him | He wrote the letters that called in every boat on the coast |
+| **Moll Tarrow** | Netmaker, Stair | Her nets | She's frightened for Kit, not herself |
+
 ### The Mirador [in game]
 
 - North of Callis the Sunder's plateau ends in a sheer scarp, twenty-five blocks of grey rock, and along its lip the shipping families built their summer houses, every one with a deck hung out over the drop and the whole city, the river mouth and the bay under it (`buildMirador` in `src/world/sites.ts`, `src/data/mirador.ts`). A flagged lane runs along the lip from the coast road, through a white gatehouse, past the houses, to a public lookout at its end.

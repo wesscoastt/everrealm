@@ -118,6 +118,8 @@ export const BEAST_NOTES: Partial<Record<EnemyType, string>> = {
   basilisk: 'Lies in the glare with its eyes half shut, and spits black glass. The caravans cross its ground at night.',
   glassback: 'A beetle with a shell of black glass, fused by the lightning that strikes the Flats. It charges at the flash.',
   saltreaver: 'Waits for the lightning to pass and comes out of the glare. Owns its own wells a day north, and charges a mark a skin.',
+  // Serra
+  brood: 'The Old Mother\'s young, the size of a cart horse, out of the Hill since she woke. They follow her, and burn what she flies over. Stair\'s fishers call them crows.',
   flatsdrake: 'One of the wild drakes round the Mother\'s Bed. The storm-hunters say they\'re the Glassmother\'s brood. The caravan folk don\'t argue.',
   // The Greywaste and the Held
   wastehound: 'Gaunt grey dogs of the Waste, that follow the risen at a distance and eat what they leave.',
