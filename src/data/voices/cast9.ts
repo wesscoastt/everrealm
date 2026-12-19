@@ -772,4 +772,23 @@ export const CAST_9: VoiceCast[] = [
     sample: 'My father drowned the week I turned ten. I never jumped. I hid in the net loft all that day, and nobody noticed.',
     lines: ['Nets.', 'Not the rock.'],
   },
+  // Conch Key: Three Short, The Den (data/content/conchTales.ts)
+  {
+    key: 'ck_moira', name: 'Moira Gage', land: 'morrow',
+    describe: 'A broad island woman in her fifties with a strong, flat West Country-flavoured accent. Brisk, commanding, arms-folded authority; underneath it, an old guilt she never names.',
+    sample: 'Somebody blew three short on the horn last night. First time in eleven years. Three short is a boat in trouble.',
+    lines: ['Quiet nights.', 'Four minutes.'],
+  },
+  {
+    key: 'ck_barney', name: 'Barney Pye', land: 'morrow',
+    describe: 'A weathered fisherman in his sixties with a low, rough, unhurried island accent. Quiet, tired, without self-pity; a man who has said this to nobody for eleven years.',
+    sample: 'Eleven years ago Roddy’s boat went over on that reef at dusk. I blew three short until my lips bled. Nobody came.',
+    lines: ['The reef.', 'Late for fish.'],
+  },
+  {
+    key: 'ck_tibby', name: 'Tibby Morley', land: 'morrow',
+    describe: 'A stubborn nine-year-old girl with a clear, high island accent. Defiant, earnest, arms round her knees; on the edge of tears and refusing them.',
+    sample: 'Tibby Morley. Moira Gage says the shell comes down tomorrow. She says it’s cracked and it’ll fall on us.',
+    lines: ['Our den.', 'Mind your head.'],
+  },
 ];

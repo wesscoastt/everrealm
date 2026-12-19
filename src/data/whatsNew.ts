@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 42, date: '19 December', title: 'Two stories on Conch Key',
+    items: [
+      ['Three Short.', 'Somebody blew three short notes on Conch Key’s turtle horn last night, the call for a boat in trouble. The whole key ran down to the beach. There was no boat.'],
+      ['The Den.', 'Sixty years of children have played inside the big turtle shell above the tide. It has cracked across, and Moira Gage means to break it up tomorrow.'],
+    ],
+  },
+  {
     v: 41, date: '19 December', title: 'Two stories in Cala Roja',
     items: [
       ['The Blank Tile.', 'Every boat built in Cala Roja has a painted tile on the quay wall. The Pujols’ new boat goes in on the morning tide, and nobody can agree on her name.'],
