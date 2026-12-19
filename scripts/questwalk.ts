@@ -73,6 +73,11 @@ class Mock implements GameApi {
   hasTool(skill: string) { return Object.keys(this.s.inv).some((i) => ITEMS[i]?.tool?.skill === skill); }
   toast(t: string) { texts.set(`${this.where} (toast)`, t); }
   towerBegin(_from: number): string | null { return null; }
+  arenaBegin(_n: number): string | null { return null; }
+  arenaGroup(_n: number): string | null { return null; }
+  arenaNext(): number { return 1; }
+  arenaWon(): number { const w = (this.s.flags['arena:week'] as { won?: number } | undefined)?.won ?? 0; let k = 0; for (let i = 0; i < 5; i++) if (w & (1 << i)) k++; return k; }
+  arenaFighting(): boolean { return false; }
   towerBest(): number { return Number(this.s.flags['tower:best'] ?? 0); }
   climbers(): { name: string; floor: number }[] | null { return null; }
   towerStarts(): number[] { return [1]; }

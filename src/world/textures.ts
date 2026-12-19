@@ -708,6 +708,26 @@ const painters: Record<number, (p: Px) => void> = {
     for (let y = 0; y < 16; y++) set(p, 0, y, mul(get(p, 0, y), 0.82));
     for (let y = 16; y < TILE; y++) set(p, 16, y, mul(get(p, 16, y), 0.82));
   },
+  [T.Floorboards]: (p) => {
+    // Floorboards: wide boards, paler and greyer than planks, with nail heads in pairs where each crosses a beam
+    planks(p, '#6e5a44', '#8f7658', '#a88d6a', 117);
+    for (let y = 0; y < TILE; y += 8) for (const x of [5, 21]) { const o = (y / 8) % 2 ? 6 : 0; set(p, (x + o) % TILE, y + 3, hex('#3c3228')); set(p, (x + o) % TILE, y + 5, hex('#3c3228')); }
+  },
+  [T.Mosaic]: (p) => {
+    // Mosaic: little square tesserae, white in grey grout, a black line a little in from the edge and a black lozenge
+    // in the middle, so a floor of them reads as a carpet of panels; a few tesserae off-white, a few worn
+    base(p, '#8a8680', '#908c86', '#96928c', 971, 0.02);
+    const S = 4; // a tessera and its grout
+    for (let ty = 0; ty < TILE / S; ty++) for (let tx = 0; tx < TILE / S; tx++) {
+      const cx = tx - 3.5, cy = ty - 3.5, edge = tx === 1 || ty === 1 || tx === 6 || ty === 6;
+      const inner = tx >= 1 && tx <= 6 && ty >= 1 && ty <= 6;
+      const lozenge = Math.abs(cx) + Math.abs(cy) <= 2;
+      const black = (inner && edge) || lozenge && !(Math.abs(cx) + Math.abs(cy) <= 1);
+      const r = p.rnd();
+      const c = black ? (r < 0.15 ? '#2e2c2a' : '#1e1c1a') : r < 0.12 ? '#d8d0c0' : r < 0.2 ? '#f2ede2' : '#e8e2d6';
+      for (let y = 0; y < S - 1; y++) for (let x = 0; x < S - 1; x++) set(p, tx * S + x, ty * S + y, mul(hex(c), 0.96 + p.rnd() * 0.08));
+    }
+  },
   // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
   // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
   [T.Scute]: (p) => {

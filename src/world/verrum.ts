@@ -89,7 +89,13 @@ const arenaWeight = (x: number, z: number): number => 1 - smooth(1.2, 1.7, arena
 /** Verrum's ground at a point: the city's level inside the walls and round them, and the arena's pad, eased into the Hill Country. */
 export function verrumGround(x: number, z: number, h: number): number {
   const w = Math.max(verrumWeight(x, z), arenaWeight(x, z));
-  return w <= 0 ? h : h + (VERRUM_Y - h) * w;
+  if (w > 0) h += (VERRUM_Y - h) * w;
+  // the villas' platforms in the fields round the city
+  if (x > VERRUM_X0 - 400 && x < VERRUM_X1 + 400 && z > VERRUM_Z0 - 400 && z < VERRUM_Z1 + 400) for (const V of VERRUM_VILLAS) {
+    const vw = villaWeight(V, x, z);
+    if (vw > 0) h += (V.y - h) * vw;
+  }
+  return h;
 }
 
 /**
@@ -105,3 +111,101 @@ export const WATER_CASTLE = { x0: 2000, x1: 2012, z0: 7974, z1: 7986 };
 export const SPRING_HOUSE = { x0: 2198, x1: 2210, z0: 7974, z1: 7986 };
 /** The baths: four islands east of the Forum and south of the Cross Street, the lanes between them closed. */
 export const BATHS = { x0: LANES_X[5] + LANE_HW + 1, x1: LANES_X[7] - LANE_HW - 1, z0: VERRUM.z + GREAT_HW + 1, z1: LANES_Z[6] - LANE_HW - 1 };
+
+/** An island's inside edges by its column and row (as islandAt gives them). */
+export function islandRect(col: number, row: number): Island {
+  const hw = (k: number) => (k === 4 ? GREAT_HW : LANE_HW);
+  return { col, row, x0: LANES_X[col] + hw(col) + 1, z0: LANES_Z[row] + hw(row) + 1, x1: LANES_X[col + 1] - hw(col + 1) - 1, z1: LANES_Z[row + 1] - hw(row + 1) - 1 };
+}
+
+/**
+ * The streets' islands (docs/SERRA_CITIES.md step 7), each built for whoever owns it. domus: a family's house round
+ * an atrium and a garden court, shops let along its front. insula: a block of flats over shops, round a yard. bakers:
+ * an insula whose shops are bakeries, a mill room in the yard. inn: a coaching inn by a gate, a yard for carts, stalls
+ * and rooms. garden: a walled market garden. fuller: the fullers' works. armourers: the legion's smiths. barracks and
+ * principia: the city legion's, inside the Legion Gate.
+ */
+export type QuarterKind = 'domus' | 'insula' | 'bakers' | 'inn' | 'garden' | 'fuller' | 'armourers' | 'barracks' | 'principia';
+/** What a ground-floor shop sells, and so how it's fitted. */
+export type Taberna = 'wine' | 'bread' | 'cloth' | 'pots' | 'lamps' | 'cobbler' | 'barber' | 'smith' | 'oil' | 'grain' | 'fish' | 'herbs' | 'scribe';
+/** What a house has beyond the plan: a pool in the garden court, a private bath, a library, an upper storey over the shops, fruit trees, a shrine to the family's dead. */
+export type DomusHas = 'pool' | 'bath' | 'library' | 'upper' | 'trees' | 'shrine' | 'vines' | 'dog';
+export interface Quarter { col: number; row: number; kind: QuarterKind; who: string; note: string; shops?: Taberna[]; storeys?: number; has?: DomusHas[] }
+
+export const VERRUM_QUARTERS: Quarter[] = [
+  // ---- Inside the Legion Gate: the city legion, and the trades that live off it
+  { col: 3, row: 0, kind: 'barracks', who: 'the First Cohort', note: 'ten messes to a block, eight men to a mess' },
+  { col: 4, row: 0, kind: 'principia', who: 'the Legate', note: 'the legion\'s headquarters: the shrine of the standards, the armoury, the drill yard' },
+  { col: 5, row: 0, kind: 'armourers', who: 'Sabro Venn', note: 'the legion\'s smiths, under contract since before anyone can remember' },
+  { col: 2, row: 0, kind: 'insula', who: 'Rufa Dannet', note: 'flats over a wine shop that sells to soldiers at soldiers\' prices', shops: ['wine', 'barber', 'cobbler', 'wine', 'oil'], storeys: 3 },
+  { col: 6, row: 0, kind: 'insula', who: 'Ottavo Pellan', note: 'flats let to legion families', shops: ['bread', 'cloth', 'lamps', 'herbs'], storeys: 3 },
+  { col: 1, row: 0, kind: 'insula', who: 'Ennia Hask', note: 'four storeys, the tallest in the north quarter, and the worst stair', shops: ['pots', 'oil', 'fish', 'wine'], storeys: 4 },
+  { col: 0, row: 0, kind: 'garden', who: 'the Marrow family', note: 'cabbages and leeks in the corner of the walls' },
+  { col: 7, row: 0, kind: 'garden', who: 'Decima Fold', note: 'beans, onions and the city\'s best figs, against the east wall' },
+  // ---- The Basilica's row and the rich streets round the Forum
+  { col: 0, row: 1, kind: 'insula', who: 'Ennia Hask', note: 'her second block, built with what the first one made', shops: ['cloth', 'scribe', 'lamps'], storeys: 3 },
+  { col: 1, row: 1, kind: 'domus', who: 'the Corro family', note: 'Livia Corro\'s house: the oldest money in Verrum, and the oldest furniture', has: ['library', 'shrine', 'trees'] },
+  { col: 6, row: 1, kind: 'domus', who: 'the Tullo family', note: 'Marcen Tullo\'s house, three senators in three generations', has: ['pool', 'upper', 'shrine', 'dog'] },
+  { col: 7, row: 1, kind: 'insula', who: 'Ottavo Pellan', note: 'flats over the clerks\' shops', shops: ['scribe', 'scribe', 'lamps', 'barber'], storeys: 3 },
+  { col: 0, row: 2, kind: 'insula', who: 'Caio Mettel', note: 'a block let by the room, cheap, and full of students from Ambry', shops: ['wine', 'bread', 'cobbler'], storeys: 4 },
+  { col: 1, row: 2, kind: 'domus', who: 'the Vell family', note: 'Aurea Vell\'s house; the garden is the finest in the city and she will tell you so', has: ['pool', 'trees', 'vines', 'bath'] },
+  { col: 2, row: 2, kind: 'domus', who: 'the Brand family', note: 'Cassius Brand\'s house, bought with army contracts', has: ['upper', 'dog', 'shrine'] },
+  { col: 5, row: 2, kind: 'insula', who: 'the Tullo family', note: 'the Tullos\' rents: shops on the Forum\'s corner', shops: ['wine', 'cloth', 'oil', 'herbs', 'lamps'], storeys: 3 },
+  { col: 6, row: 2, kind: 'domus', who: 'the Messor family', note: 'the grain-factors\' house, a short walk from the granary', has: ['pool', 'library', 'upper'] },
+  { col: 7, row: 2, kind: 'insula', who: 'Caio Mettel', note: 'flats by the water castle; the pipes sing at night', shops: ['bread', 'fish', 'pots'], storeys: 3 },
+  // ---- The middle rows, by the Ambry Gate and the Water Gate
+  { col: 0, row: 3, kind: 'insula', who: 'Gaia Stern', note: 'flats over the dyers\' and potters\' shops', shops: ['pots', 'pots', 'cloth', 'wine'], storeys: 3 },
+  { col: 1, row: 3, kind: 'domus', who: 'the Calder family', note: 'an old house let go: two rooms shut and the garden gone to grass', has: ['shrine'] },
+  { col: 5, row: 3, kind: 'domus', who: 'the Oster family', note: 'the judge\'s house; the Basilica\'s cases are argued again at his dinners', has: ['library', 'pool', 'shrine'] },
+  { col: 6, row: 3, kind: 'insula', who: 'Gaia Stern', note: 'her best block, with a fountain in the yard', shops: ['herbs', 'barber', 'wine', 'lamps'], storeys: 3 },
+  { col: 0, row: 4, kind: 'inn', who: 'Varia Lusk', note: 'the Ambry Gate inn: the coaches stop here, and so does the gossip' },
+  { col: 1, row: 4, kind: 'insula', who: 'Varia Lusk', note: 'rooms let by the week over a wine shop', shops: ['wine', 'bread', 'smith', 'cobbler'], storeys: 3 },
+  { col: 2, row: 4, kind: 'domus', who: 'the Ferrant family', note: 'the bankers\' house; Ambry\'s banks lend through them', has: ['upper', 'pool', 'dog'] },
+  { col: 7, row: 4, kind: 'inn', who: 'Tasso Brell', note: 'the Water Gate inn, for carters off the Shelves' },
+  { col: 0, row: 5, kind: 'insula', who: 'Caio Mettel', note: 'his third block, the one he lives in', shops: ['oil', 'grain', 'wine'], storeys: 3 },
+  { col: 1, row: 5, kind: 'insula', who: 'Gaia Stern', note: 'flats over a row of cloth shops', shops: ['cloth', 'cloth', 'barber', 'fish'], storeys: 3 },
+  { col: 2, row: 5, kind: 'domus', who: 'the Sabro family', note: 'the armourer\'s family house, a long way from the forges', has: ['trees', 'shrine', 'vines'] },
+  { col: 7, row: 5, kind: 'fuller', who: 'Brisa Kade', note: 'the fullers\' works: treading vats, the press, and the smell' },
+  // ---- Bakers' Row and the south quarter, toward the Arena Gate
+  { col: 2, row: 6, kind: 'bakers', who: 'Gallo Sterne', note: 'Bakers\' Row: three bakeries round a mill yard', shops: ['bread', 'bread', 'bread', 'grain'], storeys: 2 },
+  { col: 3, row: 6, kind: 'bakers', who: 'the Bakers\' College', note: 'Bakers\' Row: the college\'s own ovens, and the mills', shops: ['bread', 'bread', 'grain', 'bread'], storeys: 2 },
+  { col: 4, row: 6, kind: 'insula', who: 'Rufa Dannet', note: 'her second wine shop, the one by the Arena Gate', shops: ['wine', 'wine', 'fish', 'oil'], storeys: 3 },
+  { col: 5, row: 6, kind: 'insula', who: 'Ottavo Pellan', note: 'flats where the arena\'s fighters lodge', shops: ['barber', 'smith', 'herbs', 'wine'], storeys: 3 },
+  { col: 6, row: 6, kind: 'insula', who: 'Ennia Hask', note: 'a narrow block of narrow flats', shops: ['lamps', 'pots', 'bread'], storeys: 4 },
+  { col: 7, row: 6, kind: 'garden', who: 'the Bakers\' College', note: 'the college\'s herb garden and its beehives' },
+  { col: 0, row: 6, kind: 'insula', who: 'Gaia Stern', note: 'flats over the cobblers\' shops', shops: ['cobbler', 'cobbler', 'oil', 'wine'], storeys: 3 },
+  { col: 1, row: 6, kind: 'insula', who: 'Caio Mettel', note: 'his newest block; the plaster isn\'t dry', shops: ['grain', 'bread', 'pots'], storeys: 3 },
+  { col: 0, row: 7, kind: 'garden', who: 'the Calder family', note: 'all that\'s left of their land: an orchard in the city\'s corner' },
+  { col: 1, row: 7, kind: 'insula', who: 'Ennia Hask', note: 'flats by the south-west tower', shops: ['wine', 'fish', 'lamps'], storeys: 3 },
+  { col: 2, row: 7, kind: 'insula', who: 'Rufa Dannet', note: 'over her cellars', shops: ['wine', 'oil', 'grain'], storeys: 3 },
+  { col: 3, row: 7, kind: 'insula', who: 'Ottavo Pellan', note: 'flats inside the Arena Gate', shops: ['wine', 'bread', 'herbs', 'barber'], storeys: 3 },
+  { col: 4, row: 7, kind: 'insula', who: 'the Tullo family', note: 'more of the Tullos\' rents', shops: ['cloth', 'lamps', 'wine', 'oil'], storeys: 3 },
+  { col: 5, row: 7, kind: 'insula', who: 'Gaia Stern', note: 'flats over the fishmongers', shops: ['fish', 'fish', 'herbs'], storeys: 3 },
+  { col: 6, row: 7, kind: 'insula', who: 'Caio Mettel', note: 'flats over the arena crowd\'s wine shops', shops: ['wine', 'wine', 'bread', 'cobbler'], storeys: 3 },
+  { col: 7, row: 7, kind: 'garden', who: 'Decima Fold', note: 'her second garden: melons, and the scarecrow everyone knows' },
+];
+
+/**
+ * The villas: the old families' farms outside the walls, each a level platform in the fields with its house, its
+ * farmyard and its crop round it. A house faces south over its land (ry 0) unless it says otherwise. y is the
+ * platform's height, the lie of the ground there.
+ */
+export type VillaCrop = 'vines' | 'olives' | 'wheat';
+export interface Villa {
+  id: string; who: string; x: number; z: number; y: number; crop: VillaCrop;
+  /** What this family has kept up, or let go: the bath, the wine or oil press, a pool, a dovecote; 'let go' leaves half of it shut. */
+  has: ('bath' | 'press' | 'pool' | 'dovecote' | 'granary' | 'letgo')[];
+  note: string;
+}
+export const VERRUM_VILLAS: Villa[] = [
+  { id: 'tullo', who: 'the Tullo family', x: 2080, z: 7800, y: 27, crop: 'vines', has: ['bath', 'press', 'pool'], note: 'Marcen Tullo\'s vineyard, and the wine the Senate drinks' },
+  { id: 'vell', who: 'the Vell family', x: 1650, z: 7800, y: 28, crop: 'olives', has: ['bath', 'press', 'dovecote'], note: 'Aurea Vell\'s olives: the oldest trees in the Hill Country' },
+  { id: 'calder', who: 'the Calder family', x: 1650, z: 8250, y: 28, crop: 'olives', has: ['bath', 'press', 'letgo'], note: 'the Calder land, what the bank has left of it' },
+  { id: 'messor', who: 'the Messor family', x: 2075, z: 8125, y: 25, crop: 'wheat', has: ['granary', 'dovecote'], note: 'the grain-factors\' own fields, and the granary they fill first' },
+];
+/** A villa's platform: its half-width and half-depth, and the ground's slope to it. */
+export const VILLA_HW = 34, VILLA_HD = 28, VILLA_FALL = 18;
+export function villaWeight(v: Villa, x: number, z: number): number {
+  const out = Math.hypot(Math.max(Math.abs(x - v.x) - VILLA_HW, 0), Math.max(Math.abs(z - v.z) - VILLA_HD, 0));
+  return 1 - smooth(0, VILLA_FALL, out);
+}

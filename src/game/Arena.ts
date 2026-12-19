@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARENA_FLAG, arenaCard, arenaDef, BOUTS, nextBout, palmsFor, readWeek, type ArenaFoeType, type ArenaWeek, type Bout } from '../data/arena';
+import { ARENA_BEAT, ARENA_FLAG, ARENA_LOST, arenaCard, arenaDef, BOUTS, nextBout, palmsFor, readWeek, type ArenaFoeType, type ArenaWeek, type Bout } from '../data/arena';
 import { killXp } from '../data/pacing';
 import { Enemy } from '../entities/Enemy';
 import { ARENA, ARENA_BEASTS, ARENA_FIGHTERS, ARENA_FLOOR_T, arenaT } from '../world/verrum';
@@ -191,6 +191,7 @@ export class Arena {
       this.host.reward(0, 150, ['arena_palm', 'arena_palm'], 'The whole card won this week: two palms more from Daro, and 150 marks. The city will be talking about you in the baths.');
     }
     this.host.setFlag(ARENA_FLAG, now);
+    this.host.setFlag(ARENA_BEAT, n);
     this.host.sfx(n === BOUTS ? 'levelUp' : 'discover');
     this.host.banner(`Bout ${n} won`, n < BOUTS ? `Next on the card: ${this.card()[n].name}` : 'The champion is down. The whole city heard it.');
     f.state = 'won'; f.wait = 3;
@@ -202,6 +203,7 @@ export class Arena {
   private lose(why: string): void {
     const f = this.fight!;
     this.host.sfx('fail');
+    this.host.setFlag(ARENA_LOST, f.bout.n);
     if (f.id && f.others.length) this.host.system(`You're out of the bout; ${f.others.map((o) => o.name).join(', ')} fight on.`);
     this.leave(`${why} Bout ${f.bout.n} is lost. Corvin Daro will put you on again whenever you like.`);
   }

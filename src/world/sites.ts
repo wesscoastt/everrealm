@@ -20,6 +20,8 @@ import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, h
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
+import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
+import { islandRect as verrumIsland, VERRUM_QUARTERS, type Island as VIsland, type Quarter as VQuarter, type Taberna as VTaberna, type DomusHas as VDomusHas } from './verrum';
 import { AQUEDUCT, aqueductWater, ARENA, ARENA_CELLS_T, ARENA_FLOOR_T, ARENA_PODIUM_T, arenaT, BASILICA as VERRUM_BASILICA, BATHS, COLONNADE_D, SPRING_HOUSE, WATER_CASTLE, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
@@ -309,6 +311,29 @@ const KEY_W = 16384;
 const OLD_EDGE = 2432;
 
 /** Per-chunk list of [localIndex, blockId, ...] written in order after terrain. */
+// ---- Verrum's streets (planBody verrumQuarters): the state its builders share
+/** The corner of an island a fountain stands in (and a block round it): nothing built there. */
+let qSkip: (x: number, z: number) => boolean = () => false;
+/** The highest thing built in each column of the island being built, to close a notch with a wall afterwards. */
+const qTop = new Map<number, number>();
+/** The cells built solid so far in the island being built: air needs writing only over those (its ground was cleared first). */
+const qSolid = new Set<number>();
+// (the site the quarters are being built into: buildVerrum sets it)
+let s0: Site = null as unknown as Site;
+const PAINTS = [B.RosePlaster, B.OchrePlaster, B.TerraCream, B.Lime, B.PeachPlaster];
+const shopSign: Record<VTaberna, string> = {
+  wine: 'Wine\nby the cup or the jar', bread: 'Bread\nbaked before light', cloth: 'Cloth\nwool and linen', pots: 'Pots\nand lamps of clay',
+  lamps: 'Lamps\nand oil to fill them', cobbler: 'Shoes mended\nboots made', barber: 'Barber\nshave, cut, a tooth drawn', smith: 'Ironwork\nhinges, nails, knives',
+  oil: 'Oil\nfrom the Ambry presses', grain: 'Grain\nwheat, spelt, barley', fish: 'Fish\nfrom the Ostra boats', herbs: 'Herbs\nand simples', scribe: 'Letters written\ncontracts copied',
+};
+
+// Who keeps each shop: the landlord lets the shop fronts to tenants, and the tenant's name goes on the board
+const TENANTS = ['Bassa Orme', 'Teo Marl', 'Livo Crane', 'Dita Senn', 'Ruggo Tarr', 'Fenna Lodd', 'Caro Hesk', 'Mira Vole', 'Ostio Bram', 'Nella Fenn',
+  'Sabo Rusk', 'Tilla Varn', 'Orso Gell', 'Pina Dorr', 'Massio Kett', 'Lucca Penn', 'Viro Hask', 'Gemma Tolt', 'Ennio Drace', 'Aurea Mott',
+  'Dacco Rell', 'Corra Lisk', 'Ilda Penn', 'Remo Strake', 'Brin Holl', 'Pomo Lusk', 'Vanna Crell', 'Gido Sarn', 'Lena Brask', 'Murro Ponte',
+  'Quila Fesk', 'Ambo Dent', 'Rosa Callen', 'Nico Brell', 'Elsa Tarm', 'Benno Sable', 'Calla Rook', 'Tavo Mill', 'Ottla Grane', 'Sesto Varr'];
+const tenant = (seed: number) => TENANTS[Math.floor(hash2(seed, seed * 31 + 7, 7717) * TENANTS.length) % TENANTS.length];
+
 export class Overrides {
   readonly map = new Map<number, number[]>();
   /** Cells last written as farmland or a barrier (a fence, a closed door), so roads can be cleared of them. */
@@ -1353,6 +1378,7 @@ function* planBody(): Generator<string, Plan> {
       { id: 'ostra', name: 'Ostra', x: OSTRA.x, z: OSTRA.z, r0: 0, r1: 0, build: (st) => buildOstra(st) },
       // Verrum, the Old Dominion's city in the warm south (docs/SERRA_CITIES.md): its level ground is its own (world/verrum.ts)
       { id: 'verrum', name: 'Verrum', x: VERRUM.x, z: VERRUM.z, r0: 0, r1: 0, build: (st) => buildVerrum(st) },
+      ...VERRUM_VILLAS.map((V) => ({ id: 'verrum-villa-' + V.id, name: 'The ' + V.who.replace(/^the /, '').replace(/ family$/, '') + ' villa', x: V.x, z: V.z, r0: 0, r1: 0, build: (st: Site) => buildVerrumVilla(st, V) })),
       { id: 'verrum-arena', name: 'The Arena of Verrum', x: ARENA.x, z: ARENA.z, r0: 0, r1: 0, build: (st) => buildVerrumArena(st) },
       { id: 'verrum-aqueduct', name: 'The Verrum aqueduct', x: (AQUEDUCT.x0 + SPRING_HOUSE.x1) / 2, z: AQUEDUCT.z, r0: 0, r1: 0, build: (st) => buildVerrumAqueduct(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
@@ -5182,6 +5208,7 @@ function* planBody(): Generator<string, Plan> {
     verrumBasilica(s);
     verrumCuria(s);
     verrumTemple(s);
+    verrumQuarters(s);
     verrumWater(s);
     verrumBaths(s);
   }
@@ -5617,6 +5644,754 @@ function* planBody(): Generator<string, Plan> {
     s.props.push({ t: 'sign', x: cx + a + 2.5, y: heightAt(cx + a + 2, cz + 4), z: cz + 4.5, ry: Math.PI / 2, text: 'The Fighters’ Gate\nThe week’s card is fought here\nAlone or with your company' });
     s.props.push({ t: 'sign', x: cx - a - 2.5, y: heightAt(cx - a - 2, cz + 4), z: cz + 4.5, ry: -Math.PI / 2, text: 'The Beast Gate\nKeep clear when the bars are up' });
     for (let i = 0; i < 4; i++) s.props.push({ t: 'glow', x: cx + Math.cos(i * Math.PI / 2) * a * 0.89 + 0.5, y: Y + 2, z: cz + Math.sin(i * Math.PI / 2) * b * 0.89 + 0.5, r: 7, color: '#ffc880', lit: true } as PropDesc);
+  }
+
+  /**
+   * Verrum's streets (world/verrum.ts VERRUM_QUARTERS): every island built for whoever owns it. Each builder lays its
+   * plan in its own frame (u across the front, v back from it), turned to face the way the island's front does, so
+   * a house on the east of the Long Street faces west onto it and one on the west faces east, and so on.
+   */
+  type QSide = 'n' | 's' | 'e' | 'w';
+  function quarterFrame(I: VIsland, side: QSide) {
+    const ns = side === 'n' || side === 's';
+    const W = ns ? I.x1 - I.x0 + 1 : I.z1 - I.z0 + 1, D = ns ? I.z1 - I.z0 + 1 : I.x1 - I.x0 + 1;
+    const at = (u: number, v: number): [number, number] =>
+      side === 'n' ? [I.x0 + u, I.z0 + v] : side === 's' ? [I.x1 - u, I.z1 - v] : side === 'w' ? [I.x0 + v, I.z1 - u] : [I.x1 - v, I.z0 + u];
+    // a sign on the front, reading outward; a thing inside facing the front
+    const out = side === 'n' ? Math.PI : side === 's' ? 0 : side === 'w' ? -Math.PI / 2 : Math.PI / 2;
+    const set = (u: number, v: number, y: number, b: B) => {
+      const [x, z] = at(u, v);
+      if (qSkip(x, z)) return;
+      const cell = ((x + 8192) * 32768 + (z + 8192)) * 512 + y;
+      if (b === B.Air) { if (!qSolid.delete(cell)) return; } else qSolid.add(cell);
+      O.set(x, y, z, b);
+      if (b !== B.Air && y >= VERRUM_Y) { const k = x * 100000 + z; qTop.set(k, Math.max(qTop.get(k) ?? -1, y)); }
+    };
+    const prop = (p: Omit<PropDesc, 'x' | 'z'> & Record<string, unknown>, u: number, v: number) => {
+      const [x, z] = at(u, v); if (qSkip(x, z) || qSkip(x - 1, z) || qSkip(x, z - 1) || qSkip(x - 1, z - 1)) return; s0.props.push({ ...p, x: x + 0.5, z: z + 0.5 } as PropDesc);
+    };
+    return { W, D, at, out, set, prop };
+  }
+  /** Which way an island fronts: onto the nearer great street, or toward the middle of the city. */
+  function quarterSide(q: VQuarter): QSide {
+    const dx = q.col + 0.5 - 4, dz = q.row + 0.5 - 4;
+    return Math.abs(dx) >= Math.abs(dz) ? (dx < 0 ? 'e' : 'w') : (dz < 0 ? 's' : 'n');
+  }
+
+  /** A shop on the street (a taberna): open across its front with a counter, fitted for what it sells. u0..u1 along the front, v0 the front wall, depth d. */
+  function verrumShop(f: ReturnType<typeof quarterFrame>, u0: number, u1: number, v0: number, d: number, what: VTaberna, who: string, seed: number, tall = 4) {
+    const Y = VERRUM_Y, H = Y + tall, mid = Math.floor((u0 + u1) / 2);
+    for (let v = v0; v < v0 + d; v++) for (let u = u0; u <= u1; u++) {
+      const wall = u === u0 || u === u1 || v === v0 + d - 1;
+      f.set(u, v, Y - 1, what === 'bread' || what === 'smith' ? B.Flagstone : B.BrickPave);
+      for (let y = Y; y <= H; y++) f.set(u, v, y, wall ? B.ThinBrick : B.Air);
+      f.set(u, v, H + 1, B.Floorboards);
+    }
+    // the front open its whole width but for a pier at each end, a lintel over, and a counter across most of it
+    for (let u = u0 + 1; u < u1; u++) { for (let y = Y; y < H; y++) f.set(u, v0, y, B.Air); f.set(u, v0, H, B.Travertine); }
+    const counter = what === 'wine' ? B.Marble : B.Travertine;
+    for (let u = u0 + 1; u < u1 - 1; u++) f.set(u, v0 + 1, Y, counter);
+    if (what === 'wine') for (let v = v0 + 2; v < v0 + d - 2; v++) f.set(u1 - 2, v, Y, counter); // the L of a wine counter
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${shopSign[what]}\n${who}` }, u0 + 2, v0 - 1);
+    const r = (k: number) => hash2(u0 * 7 + k, v0 * 13 + seed, 4211 + seed);
+    const back = v0 + d - 2;
+    switch (what) {
+      case 'wine':
+        for (let u = u0 + 1; u <= u1 - 3; u++) f.prop({ t: 'barrel', y: Y, ry: u }, u, back);
+        f.prop({ t: 'furn', item: 'bench', y: Y, ry: 0 }, u1 - 1, back);
+        break;
+      case 'bread': {
+        // the oven: a brick dome against the back wall, its mouth to the shop, the fire showing
+        for (const ou of [u1 - 2, u1 - 1]) for (const ov of [back - 1, back]) for (let y = Y; y <= Math.min(H, Y + 2); y++) f.set(ou, ov, y, y === Y && ou === u1 - 2 && ov === back - 1 ? B.Emberstone : B.ThinBrick);
+        f.prop({ t: 'glow', y: Y + 0.5, r: 4, color: '#ff9a40', lit: true }, u1 - 3, back - 1);
+        f.prop({ t: 'furn', item: 'table', y: Y, ry: 0 }, u0 + 1, back);
+        break;
+      }
+      case 'smith':
+        f.prop({ t: 'furn', item: 'forge', y: Y, ry: f.out }, u0 + 1, back);
+        f.prop({ t: 'furn', item: 'anvil', y: Y, ry: 0 }, u1 - 1, v0 + 2);
+        break;
+      case 'cloth':
+        for (let u = u0 + 1; u < u1; u++) { f.set(u, back, Y, B.Planks); f.set(u, back, Y + 1, r(u) < 0.5 ? B.Wool : B.Planks); }
+        f.prop({ t: 'furn', item: 'f_spinning', y: Y, ry: f.out }, u0 + 1, v0 + 2);
+        break;
+      case 'pots':
+        for (let u = u0 + 1; u < u1; u++) { f.set(u, back, Y, B.Planks); f.set(u, back, Y + 1, r(u) < 0.5 ? B.TerraOrange : B.TerraCream); }
+        f.prop({ t: 'crate', y: Y, ry: 0 }, u0 + 1, v0 + 2);
+        break;
+      case 'lamps':
+        f.prop({ t: 'furn', item: 'shelves', y: Y, ry: f.out }, mid, back);
+        f.prop({ t: 'lantern', y: Y + 1, ry: f.out }, u0 + 1, v0 + 1);
+        break;
+      case 'oil':
+        f.prop({ t: 'barrel', y: Y, ry: 0 }, u0 + 1, back);
+        f.prop({ t: 'barrel', y: Y, ry: 1 }, u1 - 1, back);
+        break;
+      case 'grain':
+        for (let u = u0 + 1; u <= u1 - 2; u++) f.prop({ t: 'crate', y: Y, ry: u * 0.4 }, u, back);
+        f.set(u1 - 1, back, Y, B.Hay);
+        break;
+      case 'fish':
+        f.prop({ t: 'crate', y: Y + 1, ry: 0 }, u0 + 1, v0 + 1);
+        f.prop({ t: 'barrel', y: Y, ry: 0 }, u1 - 1, back);
+        break;
+      case 'herbs':
+        f.prop({ t: 'furn', item: 'f_plant', y: Y, ry: 0 }, u0 + 1, v0 + 2);
+        f.prop({ t: 'furn', item: 'shelves', y: Y, ry: f.out }, mid, back);
+        break;
+      case 'cobbler':
+        f.prop({ t: 'furn', item: 'stool', y: Y, ry: 0 }, mid, v0 + 2);
+        f.prop({ t: 'furn', item: 'table', y: Y, ry: 0 }, u0 + 1, back);
+        break;
+      case 'barber':
+        f.prop({ t: 'furn', item: 'chair', y: Y, ry: f.out }, mid, v0 + 2);
+        f.prop({ t: 'furn', item: 'f_washstand', y: Y, ry: f.out }, u0 + 1, back);
+        break;
+      case 'scribe':
+        f.prop({ t: 'furn', item: 'desk', y: Y, ry: f.out }, mid, v0 + 2);
+        f.prop({ t: 'furn', item: 'f_bookcase', y: Y, ry: f.out }, u0 + 1, back);
+        break;
+    }
+  }
+
+  /** Pave an island before it's built on. (Nothing grows inside Verrum's walls, its site's rect sees to that, so there's nothing above to clear.) */
+  function quarterGround(I: VIsland, b: B = B.Travertine) {
+    const Y = VERRUM_Y;
+    for (let z = I.z0; z <= I.z1; z++) for (let x = I.x0; x <= I.x1; x++) { if (qSkip(x, z)) continue; O.set(x, Y - 1, z, b); }
+  }
+
+  /** A low-pitched tiled roof over the covered cells, rising a block a ridge-ward step from every eave and open court. */
+  function quarterRoof(f: ReturnType<typeof quarterFrame>, covered: (u: number, v: number) => boolean, y0: number) {
+    const dist = new Map<number, number>(), key = (u: number, v: number) => u * 1000 + v;
+    const q: [number, number][] = [];
+    for (let v = 0; v < f.D; v++) for (let u = 0; u < f.W; u++) {
+      if (!covered(u, v)) continue;
+      const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const uu = u + a, vv = v + b; return uu < 0 || vv < 0 || uu >= f.W || vv >= f.D || !covered(uu, vv); });
+      if (edge) { dist.set(key(u, v), 0); q.push([u, v]); }
+    }
+    for (let i = 0; i < q.length; i++) {
+      const [u, v] = q[i], d = dist.get(key(u, v))!;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const uu = u + a, vv = v + b;
+        if (uu < 0 || vv < 0 || uu >= f.W || vv >= f.D || !covered(uu, vv) || dist.has(key(uu, vv))) continue;
+        dist.set(key(uu, vv), d + 1); q.push([uu, vv]);
+      }
+    }
+    for (const [k, d] of dist) {
+      const u = Math.floor(k / 1000), v = k % 1000, top = y0 + Math.min(2, Math.floor(d / 2));
+      for (let y = y0; y < top; y++) f.set(u, v, y, B.ThinBrick);
+      f.set(u, v, top, B.TerraOrange);
+    }
+  }
+
+  /**
+   * A family's house (a domus). Along the street, shops let to tradesmen either side of the way in. The way in leads
+   * to the atrium, its roof open over a rain pool, the family's rooms off both sides and the shrine to their dead in
+   * a corner. Through the tablinum, where the head of the house sees people, to the garden court: a colonnade round
+   * a garden, a pool or a pergola or fruit trees, and the dining room, the kitchen and a bath or a library at the back.
+   */
+  function verrumDomus(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 5, R = Y + 6;
+    const has = (k: VDomusHas) => !!q.has?.includes(k);
+    const paint = PAINTS[seed % PAINTS.length], c = Math.floor(W / 2);
+    // the plan back from the street: shops (0-4), the atrium (5-11), the tablinum (11-13), the garden court (14 to P1), the back rooms
+    const SHOP_D = 5, A0 = SHOP_D, A1 = A0 + 6, T1 = A1 + 2, P1 = D - 5;
+    quarterGround(I);
+    const open = (u: number, v: number) =>
+      (v >= A0 + 2 && v <= A0 + 4 && Math.abs(u - c) <= 1) // the atrium's opening, over the rain pool
+      || (v >= T1 + 2 && v <= P1 - 1 && u >= 5 && u <= W - 6); // the garden, inside its columns
+    const room = (u: number, v: number) => u >= 1 && u <= W - 2 && v >= 1 && v <= D - 2;
+    // the shell: brick outside with a travertine plinth and band, painted plaster inside, floors
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = !room(u, v);
+      f.set(u, v, Y - 1, v < A0 ? B.BrickPave : v < T1 ? B.Mosaic : v <= P1 ? B.TerraCream : B.Mosaic);
+      if (outer) for (let y = Y; y <= H; y++) f.set(u, v, y, y === Y || y === H ? B.Travertine : B.ThinBrick);
+    }
+    // the shops, either side of the way in, let along the street
+    const trades: VTaberna[] = ['wine', 'oil', 'cloth', 'bread', 'herbs', 'lamps', 'barber', 'scribe'];
+    const lm = Math.floor((c - 2) / 2), rm = c + 2 + Math.floor((W - 1 - c - 2) / 2);
+    [[0, lm], [lm, c - 2], [c + 2, rm], [rm, W - 1]].forEach(([a, b2], k) => {
+      if (b2 - a >= 4) verrumShop(f, a, b2, 0, SHOP_D, trades[(seed + k * 3) % trades.length], tenant(seed * 5 + k), seed + k);
+    });
+    // the way in: a passage three wide from the street door to the atrium, a mosaic floor
+    for (let v = 0; v <= A0; v++) for (let u = c - 1; u <= c + 1; u++) { f.set(u, v, Y - 1, B.Mosaic); for (let y = Y; y < H; y++) f.set(u, v, y, B.Air); }
+    for (let v = 0; v <= A0; v++) for (const u of [c - 2, c + 2]) for (let y = Y; y <= H; y++) f.set(u, v, y, y === H ? B.Travertine : B.ThinBrick);
+    for (let y = Y + 3; y < H; y++) for (let u = c - 1; u <= c + 1; u++) f.set(u, 0, y, B.Travertine); // a lintel over the street door
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `The house of ${q.who.replace(/^the /, 'the ')}\n${q.note}` }, c + 3, -1);
+    if (has('dog')) f.prop({ t: 'sign', y: Y, ry: f.out + Math.PI, text: 'Mind the dog\n(set in the floor in black tesserae, with a picture of him)' }, c, 2);
+    // the atrium: rooms down both sides opening onto it, the rain pool under the opening, the shrine in a corner
+    for (let v = A0; v <= T1; v++) for (const u of [4, W - 5]) for (let y = Y; y <= H; y++) f.set(u, v, y, paint);
+    for (let v = A0; v <= A1; v += 4) for (let u = 1; u <= 3; u++) for (const uu of [u, W - 1 - u]) for (let y = Y; y <= H; y++) f.set(uu, v, y, paint);
+    for (let v = A0 + 2; v < A1; v += 4) for (const u of [4, W - 5]) for (let y = Y; y < Y + 3; y++) f.set(u, v, y, B.Air); // a door to each room
+    // a house let go: the two rooms nearest the door boarded shut, because there's no one to sleep in them and nothing to heat them with
+    const letgo = q.note.includes('let go');
+    if (letgo) for (const u of [4, W - 5]) for (let y = Y; y < Y + 3; y++) f.set(u, A0 + 2, y, B.DarkPlanks);
+    for (let v = A0; v <= A1; v++) for (let u = 5; u <= W - 6; u++) if (v === A0) for (let y = Y; y <= H; y++) { if (Math.abs(u - c) > 1) f.set(u, v, y, paint); }
+    for (let v = A0 + 1; v <= A0 + 5; v++) for (let u = c - 2; u <= c + 2; u++) {
+      const pool = v >= A0 + 2 && v <= A0 + 4 && Math.abs(u - c) <= 1;
+      f.set(u, v, Y - 1, pool ? B.Water : B.Marble); if (pool) f.set(u, v, Y - 2, B.Marble);
+    }
+    // the family's beds: one to a room down both sides of the atrium, a chest at the foot
+    for (let v = A0 + 2, k = 0; v < A1; v += 4, k++) for (const [u, ry] of [[2, Math.PI / 2], [W - 3, -Math.PI / 2]] as [number, number][]) {
+      if ((seed + k) % 3 === 2) { f.prop({ t: 'furn', item: 'chest', y: Y, ry }, u, v); continue; }
+      f.prop({ t: 'furn', item: 'bed', y: Y, ry }, u, v);
+    }
+    // the shrine: a niche of carved stone in the atrium's corner, a lamp lit in front; with 'shrine', the cupboard of the family's death masks beside it
+    f.set(5, A1 - 1, Y + 1, B.CarvedStone); f.set(5, A1 - 1, Y + 2, B.CarvedStone);
+    f.prop({ t: 'furn', item: 'candles', y: Y, ry: 0 }, 6, A1 - 1);
+    if (has('shrine')) f.prop({ t: 'furn', item: 'f_cupboard', y: Y, ry: -Math.PI / 2 }, 5, A1 - 3);
+    // the tablinum: the master's room between the atrium and the garden, open both ends, a desk and the strongbox
+    for (let v = A1; v <= T1; v++) for (const u of [c - 3, c + 3]) for (let y = Y; y <= H; y++) f.set(u, v, y, paint);
+    f.prop({ t: 'furn', item: 'desk', y: Y, ry: f.out }, c, A1 + 1);
+    f.prop({ t: 'furn', item: 'strongbox', y: Y, ry: f.out }, c - 2, A1 + 1);
+    for (let u = 1; u <= W - 2; u++) if (Math.abs(u - c) > 2) for (let y = Y; y <= H; y++) f.set(u, T1, y, paint);
+    // the garden court: columns round a garden, the walk roofed, the garden open
+    for (let v = T1 + 1; v <= P1; v++) for (let u = 1; u <= W - 2; u++) {
+      const inGarden = open(u, v);
+      const colLine = (v === T1 + 1 || v === P1) && u >= 4 && u <= W - 5 || (u === 4 || u === W - 5) && v >= T1 + 1 && v <= P1;
+      if (inGarden) f.set(u, v, Y - 1, letgo ? B.Grass : B.FlowerGrass);
+      if (colLine && (u + v) % 3 === 0) for (let y = Y; y <= H; y++) f.set(u, v, y, B.Fluted);
+    }
+    const gc = Math.floor((T1 + 2 + P1 - 1) / 2);
+    if (has('pool')) for (let v = gc - 1; v <= gc + 1; v++) for (let u = c - 3; u <= c + 3; u++) { const rim = Math.abs(u - c) === 3 || Math.abs(v - gc) === 1; f.set(u, v, Y - 1, rim ? B.Marble : B.Water); f.set(u, v, Y - 2, B.Marble); }
+    else f.prop({ t: 'statue', y: Y, ry: f.out + Math.PI }, c, gc);
+    if (has('trees')) for (const u of [6, W - 7]) { for (let y = Y; y < Y + 3; y++) f.set(u, gc, y, B.OakLog); for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) for (let y = Y + 3; y <= Y + 4; y++) if (!(y === Y + 4 && Math.abs(du) + Math.abs(dv) === 2)) f.set(u + du, gc + dv, y, B.OakLeaves); }
+    if (has('vines')) for (let v = T1 + 2; v <= P1 - 1; v += 2) { for (let y = Y; y < Y + 3; y++) f.set(c + (W > 22 ? 4 : 3), v, y, B.OakLog); for (let u = c + 2; u <= c + 5 && u < W - 5; u++) f.set(u, v, Y + 3, B.OakLeaves); }
+    for (let k = 0; k < 2; k++) f.prop({ t: 'bench', y: Y, ry: k ? Math.PI / 2 : -Math.PI / 2 }, k ? 2 : W - 3, gc);
+    // the back rooms: the dining room in the middle, the kitchen on one side, the bath or the library on the other
+    for (let u = 1; u <= W - 2; u++) for (let y = Y; y <= H; y++) if (Math.abs(u - c) > 1) f.set(u, P1 + 1, y, paint);
+    for (const u of [c - 4, c + 4]) for (let v = P1 + 1; v <= D - 2; v++) for (let y = Y; y <= H; y++) f.set(u, v, y, paint);
+    for (const u of [c - 6, c + 6]) for (let y = Y; y < Y + 3; y++) f.set(u, P1 + 1, y, B.Air);
+    for (const [du, ry] of [[-2, Math.PI / 2], [2, -Math.PI / 2]] as [number, number][]) f.prop({ t: 'furn', item: 'lounger', y: Y, ry }, c + du, D - 3);
+    f.prop({ t: 'furn', item: 'lounger', y: Y, ry: f.out }, c, D - 2);
+    f.prop({ t: 'furn', item: 'f_roundtable', y: Y, ry: 0 }, c, D - 3);
+    const kitchenLeft = seed % 2 === 0, ku = kitchenLeft ? 2 : W - 3, ou = kitchenLeft ? W - 3 : 2;
+    for (let v = P1 + 2; v <= D - 2; v++) for (let u = ku - 1; u <= ku + 1; u++) f.set(u, v, Y - 1, B.Flagstone);
+    f.prop({ t: 'furn', item: 'hearth', y: Y, ry: f.out }, ku, D - 2);
+    f.prop({ t: 'furn', item: 'counter', y: Y, ry: kitchenLeft ? -Math.PI / 2 : Math.PI / 2 }, ku, P1 + 2);
+    f.prop({ t: 'smoke', y: R + 2, ry: 0 }, ku, D - 2);
+    // the back door (the posticum), out of the kitchen onto the back lane, for the slaves, the deliveries and anyone the house would rather not see come in
+    const pu = kitchenLeft ? 3 : W - 4;
+    for (let y = Y; y < Y + 2; y++) f.set(pu, D - 1, y, B.Air);
+    f.set(pu, D - 1, Y + 2, B.Travertine);
+    if (has('bath')) {
+      for (let v = P1 + 2; v <= D - 2; v++) for (let u = ou - 1; u <= ou + 1; u++) { f.set(u, v, Y - 1, v === D - 2 ? B.Water : B.Marble); f.set(u, v, Y - 2, B.Marble); }
+      f.prop({ t: 'glow', y: Y + 1, r: 3, color: '#ffe0b0', lit: true }, ou, P1 + 2);
+    } else if (has('library')) {
+      for (let v = P1 + 2; v <= D - 2; v++) for (let y = Y; y <= Y + 2; y++) f.set(kitchenLeft ? W - 2 : 1, v, y, B.Bookshelf);
+      f.prop({ t: 'furn', item: 'desk', y: Y, ry: kitchenLeft ? -Math.PI / 2 : Math.PI / 2 }, ou, P1 + 3);
+    } else f.prop({ t: 'furn', item: 'bed', y: Y, ry: 0 }, ou, D - 3);
+    // an upper storey over the shops and the way in, for the family's people or to let
+    let roofY = R;
+    if (has('upper')) {
+      for (let v = 0; v < A0; v++) for (let u = 0; u < W; u++) {
+        f.set(u, v, H + 1, B.Floorboards);
+        const outer = u === 0 || u === W - 1 || v === 0 || v === A0 - 1;
+        for (let y = H + 2; y <= H + 5; y++) f.set(u, v, y, outer ? (y === H + 5 ? B.Travertine : (y === H + 3 && u % 3 === 1 ? B.Bars : B.ThinBrick)) : B.Air);
+      }
+      quarterRoof(f, (u, v) => v < A0, H + 6);
+      roofY = R;
+    }
+    quarterRoof(f, (u, v) => !open(u, v) && (!has('upper') || v >= A0), roofY);
+    // lamps by the street door
+    for (const du of [-3, 3]) f.prop({ t: 'lantern', y: Y + 2, ry: f.out }, c + du, -1);
+  }
+
+  /**
+   * Each landlord builds the same way every time, and no two the same: what their blocks' upper floors are faced
+   * with, the band at each floor, glass or bars, windows close or far apart, and a balcony on the street or none.
+   */
+  function insulaStyle(who: string): { ground: B; upper: B; band: B; glass: boolean; every: number; balcony: boolean } {
+    switch (who) {
+      case 'Gaia Stern': return { ground: B.ThinBrick, upper: B.OchrePlaster, band: B.Travertine, glass: true, every: 4, balcony: true }; // her blocks are the cleanest in the city
+      case 'Caio Mettel': return { ground: B.ThinBrick, upper: B.ThinBrick, band: B.ThinBrick, glass: false, every: 5, balcony: false }; // bare brick, small windows, cheap
+      case 'Ennia Hask': return { ground: B.ThinBrick, upper: B.RosePlaster, band: B.TerraBrown, glass: false, every: 3, balcony: false }; // tall, narrow rooms, a window to each
+      case 'Ottavo Pellan': return { ground: B.ThinBrick, upper: B.TerraCream, band: B.Travertine, glass: true, every: 4, balcony: true };
+      case 'Rufa Dannet': return { ground: B.ThinBrick, upper: B.ThinBrick, band: B.Travertine, glass: false, every: 4, balcony: true };
+      case 'the Tullo family': return { ground: B.Travertine, upper: B.RosePlaster, band: B.Marble, glass: true, every: 4, balcony: true }; // a senator's rents
+      case 'Varia Lusk': return { ground: B.ThinBrick, upper: B.Lime, band: B.ThinBrick, glass: false, every: 4, balcony: true };
+      default: return { ground: B.ThinBrick, upper: B.Lime, band: B.ThinBrick, glass: false, every: 4, balcony: false }; // the bakers
+    }
+  }
+
+  /**
+   * A block of flats (an insula): shops all round its ground floor, opening on the streets; a way through to the
+   * yard in the middle, where the well is and the stairs go up; two or three floors of flats above, windows out to
+   * the streets, timber balconies along the front; a tiled roof. The landlord's name on the front.
+   */
+  function verrumInsula(I: VIsland, q: VQuarter, seed: number) {
+    const side = quarterSide(q), f = quarterFrame(I, side), { W, D } = f, Y = VERRUM_Y, FL = 4;
+    const storeys = q.storeys ?? 3, TOP = Y + storeys * FL;
+    const SD = 5; // a shop's depth, and so the ring's
+    const yard = (u: number, v: number) => u >= SD + 1 && u <= W - SD - 2 && v >= SD + 1 && v <= D - SD - 2;
+    const st = insulaStyle(q.who);
+    quarterGround(I);
+    const c = Math.floor(W / 2);
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      if (yard(u, v)) { f.set(u, v, Y - 1, B.Flagstone); continue; }
+      const outer = u === 0 || v === 0 || u === W - 1 || v === D - 1;
+      const inner = !outer && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => yard(u + a, v + b));
+      f.set(u, v, Y - 1, B.BrickPave);
+      for (let y = Y; y < TOP; y++) {
+        const fl = (y - Y) % FL === FL - 1 && y > Y; // the floor under each storey above
+        if (fl) { f.set(u, v, y, outer ? st.band : B.Floorboards); continue; }
+        if (outer || inner) {
+          const storey = Math.floor((y - Y) / FL), wy = (y - Y) % FL;
+          const win = storey > 0 && wy === 1 && ((outer ? u + v : u * 3 + v) % st.every === 1);
+          f.set(u, v, y, win ? (storey === 1 && st.glass ? B.Glass : B.Bars) : storey === 0 ? (wy === 0 ? B.Travertine : st.ground) : outer ? st.upper : B.ThinBrick);
+        } else f.set(u, v, y, B.Air);
+      }
+    }
+    // partitions: a wall every few blocks round the ring, the same on every floor, so each shop and each flat has its own
+    const ringStep = 5;
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      if (yard(u, v)) continue;
+      const onFront = v <= SD, onBack = v >= D - SD - 1, onLeft = u <= SD, onRight = u >= W - SD - 1;
+      const cut = ((onFront || onBack) && !onLeft && !onRight && (u - 1) % ringStep === 0) || ((onLeft || onRight) && !onFront && !onBack && (v - 1) % ringStep === 0)
+        || ((onFront || onBack) && (u === SD + 1 || u === W - SD - 2)) && !(onLeft || onRight);
+      if (cut) for (let y = Y; y < TOP; y++) if ((y - Y) % FL !== FL - 1 || y === Y) f.set(u, v, y, B.ThinBrick);
+    }
+    // the shops: along the front and the two sides, each open to its street, the list's trades in turn
+    // the corner shop, where the crowd turns, takes the list's first wine shop, and the rest go along the front in turn
+    const trades = q.shops ?? ['wine'], corner = trades.includes('wine');
+    const ring = corner && trades.length > 1 ? trades.filter((w, i) => i !== trades.indexOf('wine')) : trades;
+    // a landlord who sells wine keeps the wine shops; the other fronts are let to tenants
+    const keeper = (what: VTaberna, k: number) => (what === 'wine' && q.note.includes('wine') ? q.who : tenant(seed * 5 + k));
+    let k = 0;
+    for (let u = SD + 1; u + ringStep <= W - SD - 1; u += ringStep, k++) verrumShop(f, u, u + ringStep, 0, SD + 1, ring[k % ring.length], keeper(ring[k % ring.length], k), seed + k, FL - 2);
+    if (corner) verrumShop(f, 0, SD + 1, 0, SD + 1, 'wine', keeper('wine', 9), seed + 9, FL - 2);
+    // the way through to the yard, on the back street, and a door off the front, with the landlord's board
+    for (let v = D - SD - 1; v < D; v++) for (let u = c - 1; u <= c + 1; u++) { f.set(u, v, Y - 1, B.Flagstone); for (let y = Y; y < Y + 3; y++) f.set(u, v, y, B.Air); }
+    for (const u of [c - 2, c + 2]) for (let v = D - SD - 1; v < D; v++) for (let y = Y; y < Y + FL - 1; y++) f.set(u, v, y, B.ThinBrick);
+    f.prop({ t: 'sign', y: Y, ry: f.out + Math.PI, text: `${q.who}\nFlats to let, by the month\nAsk at the yard` }, c + 3, D);
+    // the yard: the well, a stair in a corner up to a gallery round each floor
+    const yu0 = SD + 1, yu1 = W - SD - 2, yv0 = SD + 1, yv1 = D - SD - 2, ym = Math.floor((yu0 + yu1) / 2), yvm = Math.floor((yv0 + yv1) / 2);
+    f.set(ym, yvm, Y - 1, B.Water); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) f.set(ym + a, yvm + b, Y, B.Travertine);
+    for (let s2 = 1; s2 < storeys; s2++) {
+      const gy = Y + s2 * FL - 1;
+      // the gallery: a planked walk a block wide round the yard
+      for (let v = yv0; v <= yv1; v++) for (let u = yu0; u <= yu1; u++) if (u === yu0 || u === yu1 || v === yv0 || v === yv1) f.set(u, v, gy, B.Floorboards);
+      // doors off the gallery into the flats, one to each stretch of ring
+      for (let u = yu0 + 2; u < yu1; u += ringStep) for (const v of [yv0 - 1, yv1 + 1]) for (let y = gy + 1; y < gy + 3; y++) f.set(u, v, y, B.Air);
+      for (let v = yv0 + 2; v < yv1; v += ringStep) for (const u of [yu0 - 1, yu1 + 1]) for (let y = gy + 1; y < gy + 3; y++) f.set(u, v, y, B.Air);
+    }
+    // the stair: up the yard's corner, a step a block, turning at each gallery
+    for (let s2 = 0; s2 < storeys - 1; s2++) for (let k2 = 0; k2 < FL; k2++) {
+      const u = yu0 + 1 + k2, v = yv0 + 1 + (s2 % 2), y = Y + s2 * FL + k2;
+      if (u >= yu1) continue;
+      for (let yy = Y + s2 * FL; yy < y; yy++) f.set(u, v, yy, B.ThinBrick);
+      f.set(u, v, y, B.Travertine);
+      for (let yy = y + 1; yy < y + 4 && yy < Y + (s2 + 1) * FL + 2; yy++) f.set(u, v, yy, B.Air);
+    }
+    // the flats on the first floor up, furnished: a bed, a table, a chest; the higher ones as the tenants left them
+    for (let u = SD + 2; u + 2 < W - SD - 1; u += ringStep) {
+      const r = hash2(u, seed, 4243);
+      f.prop({ t: 'furn', item: r < 0.5 ? 'bed' : 'f_bunk', y: Y + FL, ry: 0 }, u + 1, 2);
+      f.prop({ t: 'furn', item: r < 0.33 ? 'table' : r < 0.66 ? 'chest' : 'stool', y: Y + FL, ry: 0 }, u + 2, 3);
+    }
+    // the balcony: a timber walk along the front at the first floor, posts down to the street, a rail
+    if (st.balcony) for (let u = 1; u < W - 1; u++) {
+      f.set(u, -1, Y + FL - 1, B.Floorboards);
+      if (u % 5 === 1) for (let y = Y; y < Y + FL - 1; y++) f.set(u, -1, y, B.OakLog); // a post at each shop's pier
+    }
+    quarterRoof(f, (u, v) => !yard(u, v), TOP);
+    f.prop({ t: 'lantern', y: Y, ry: 0 }, ym, yvm + 2);
+  }
+
+  /** Bakers' Row: an insula of bakeries, and in its yard the mill room, hourglass mills of grey stone turned by a donkey, sacks along the wall. */
+  function verrumBakers(I: VIsland, q: VQuarter, seed: number) {
+    verrumInsula(I, q, seed);
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, SD = 5;
+    const yu0 = SD + 1, yu1 = W - SD - 2, yv0 = SD + 1, yv1 = D - SD - 2;
+    for (let k = 0; k < 2; k++) {
+      const u = yu0 + 3 + k * 5, v = Math.floor((yv0 + yv1) / 2) + 1;
+      if (u + 1 >= yu1) continue;
+      // the mill: a cone on a cone, the upper turning on the lower, a wooden bar through it
+      f.set(u, v, Y, B.Basalt); f.set(u, v, Y + 1, B.Stone); f.set(u, v, Y + 2, B.Basalt);
+      f.set(u - 1, v, Y + 1, B.OakLog); f.set(u + 1, v, Y + 1, B.OakLog);
+    }
+    for (let u = yu0 + 1; u < yu1; u++) f.set(u, yv1, Y, B.Hay);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}\nBakers' Row\nBread before light, every day but the feast` }, Math.floor(W / 2), -2);
+    f.prop({ t: 'smoke', y: Y + 12, ry: 0 }, W - 3, D - 3);
+  }
+
+  /** An inn by a gate (a stabulum): a wide arch for carts into a yard, stalls and a trough down one side, the taproom across the back with the rooms over it. */
+  function verrumInn(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 4, TOP = Y + 8;
+    quarterGround(I, B.Flagstone);
+    const TAP = D - 8;
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === 0 || v === D - 1;
+      if (outer) for (let y = Y; y <= H; y++) f.set(u, v, y, y === H ? B.Travertine : B.ThinBrick);
+    }
+    const c = Math.floor(W / 2);
+    for (let u = c - 2; u <= c + 2; u++) for (let y = Y; y < Y + 4; y++) f.set(u, 0, y, B.Air); // the cart arch
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}'s\nBeds, stabling, supper\n${q.note}` }, c + 4, -1);
+    // the stalls: down one side under a lean-to, hay in each, a trough
+    for (let v = 2; v < TAP; v++) {
+      for (let y = Y; y < H; y++) f.set(4, v, y, (v - 2) % 3 === 0 ? B.OakLog : B.Air);
+      for (let u = 1; u <= 4; u++) f.set(u, v, H, B.TerraOrange);
+      if ((v - 2) % 3 === 1) f.set(1, v, Y, B.Hay);
+    }
+    for (let v = 3; v < 7; v++) f.set(6, v, Y, B.Water);
+    f.prop({ t: 'cart', y: Y, ry: 0.4 }, c + 3, Math.floor(TAP / 2));
+    // the taproom: across the back, two storeys, a counter, tables, the hearth; rooms above
+    for (let v = TAP; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === TAP || v === D - 1;
+      f.set(u, v, Y - 1, B.BrickPave);
+      for (let y = Y; y < TOP; y++) f.set(u, v, y, y === H ? B.Floorboards : outer ? (y === H + 2 && u % 3 === 1 ? B.Bars : B.ThinBrick) : B.Air);
+    }
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y < Y + 3; y++) f.set(u, TAP, y, B.Air);
+    for (let u = 2; u < 8; u++) f.set(u, D - 3, Y, B.Marble);
+    f.prop({ t: 'furn', item: 'hearth', y: Y, ry: f.out }, W - 3, D - 2);
+    for (let k = 0; k < 3; k++) { f.prop({ t: 'furn', item: 'table', y: Y, ry: 0 }, 9 + k * 3, TAP + 3); f.prop({ t: 'bench', y: Y, ry: 0 }, 9 + k * 3, TAP + 2); }
+    f.prop({ t: 'smoke', y: TOP + 2, ry: 0 }, W - 3, D - 2);
+    // a stair up inside to the rooms
+    for (let k = 0; k < 4; k++) { f.set(W - 2 - k, TAP + 1, Y + k, B.Travertine); f.set(W - 2 - k, TAP + 1, H, k < 3 ? B.Air : B.Floorboards); }
+    for (let u = 2; u < W - 3; u += 4) f.prop({ t: 'furn', item: 'bed', y: H + 1, ry: 0 }, u, D - 3);
+    quarterRoof(f, (u, v) => v >= TAP, TOP);
+    f.prop({ t: 'lantern', y: Y + 3, ry: f.out }, c - 3, -1);
+  }
+
+  /** A walled market garden: beds in rows, a pergola of vines along one side, a well, a shed, and something of the owner's. */
+  function verrumGarden(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y;
+    quarterGround(I, B.Dirt);
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === 0 || v === D - 1;
+      if (outer) { f.set(u, v, Y, B.ThinBrick); f.set(u, v, Y + 1, B.Travertine); continue; }
+      const bed = u >= 2 && u <= W - 7 && v >= 2 && v <= D - 3 && v % 3 !== 1;
+      f.set(u, v, Y - 1, bed ? B.Farmland : v % 3 === 1 ? B.Path : B.Grass);
+    }
+    const c = Math.floor(W / 2);
+    for (let y = Y; y <= Y + 1; y++) f.set(c, 0, y, B.Air);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}\n${q.note}` }, c + 2, -1);
+    // what grows: by the owner, the beds filled in turn
+    const crops = q.who.includes('College') ? ['f_plant', 'f_plant', 'gourds'] : q.who.includes('Calder') ? [] : ['turnip', 'pumpkin', 'gourds'];
+    for (let v = 2, k = 0; v <= D - 3; v += 3, k++) for (let u = 3; u <= W - 8; u += 3) if (crops.length) f.prop({ t: 'furn', item: crops[(k + u) % crops.length], y: Y, ry: 0 }, u, v);
+    // the Calders' orchard: trees in rows instead of beds
+    if (!crops.length) for (let v = 3; v <= D - 4; v += 5) for (let u = 3; u <= W - 8; u += 5) {
+      for (let y = Y; y < Y + 3; y++) f.set(u, v, y, B.OakLog);
+      for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) for (let y = Y + 3; y <= Y + 4; y++) if (!(y === Y + 4 && Math.abs(du) + Math.abs(dv) === 2)) f.set(u + du, v + dv, y, B.OakLeaves);
+    }
+    // the pergola: posts along one side, vines over
+    for (let v = 2; v <= D - 3; v++) { if (v % 3 === 2) for (let y = Y; y < Y + 3; y++) f.set(W - 4, v, y, B.OakLog); for (let u = W - 5; u <= W - 3; u++) f.set(u, v, Y + 3, B.OakLeaves); }
+    // the well and the shed
+    f.set(W - 4, D - 3, Y - 1, B.Water); for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) f.set(W - 4 + a, D - 3 + b, Y, B.Travertine);
+    for (let u = 1; u <= 4; u++) for (let v = D - 5; v <= D - 2; v++) { for (let y = Y; y < Y + 3; y++) f.set(u, v, y, (u === 1 || v === D - 2 || v === D - 5) && !(v === D - 5 && u === 3) ? B.Planks : B.Air); f.set(u, v, Y + 3, B.TerraOrange); }
+    if (q.who.includes('Decima') && q.note.includes('scarecrow')) f.prop({ t: 'furn', item: 'scarecrow', y: Y, ry: f.out }, c, Math.floor(D / 2));
+    if (q.who.includes('College')) for (let k = 0; k < 3; k++) f.prop({ t: 'crate', y: Y, ry: 0.2 * k }, 2 + k * 2, 2); // the hives
+  }
+
+  /** The fullers' works: rows of treading vats sunk in the floor, the rinsing tanks fed off the street's main, the press, cloth drying on frames across the yard. */
+  function verrumFuller(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 5;
+    quarterGround(I, B.Flagstone);
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === 0 || v === D - 1;
+      if (outer) for (let y = Y; y <= H; y++) f.set(u, v, y, y === H ? B.Travertine : (y === Y + 3 && (u + v) % 4 === 0 ? B.Bars : B.ThinBrick));
+    }
+    const c = Math.floor(W / 2);
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y < Y + 3; y++) f.set(u, 0, y, B.Air);
+    verrumShop(f, 1, 7, 0, 5, 'cloth', q.who, seed);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}, fuller\nCloth cleaned, raised and pressed` }, c + 3, -1);
+    // the vats: two rows of little tubs sunk in the floor, each a step down
+    for (let k = 0; k < 6; k++) for (const v of [7, 10]) { const u = 3 + k * 3; if (u > W - 4) continue; f.set(u, v, Y - 1, B.Water); f.set(u, v, Y - 2, B.Travertine); }
+    // the rinsing tanks along the back wall
+    for (let u = 2; u < W - 2; u++) for (let v = D - 4; v <= D - 3; v++) { f.set(u, v, Y - 1, B.Water); f.set(u, v, Y - 2, B.Travertine); f.set(u, D - 5, Y, B.Travertine); }
+    // drying frames across the middle, cloth hung over them
+    for (let u = 3; u < W - 3; u += 4) { for (let y = Y; y < Y + 3; y++) { f.set(u, 13, y, B.OakLog); } for (let k = 0; k < 3 && u + k < W - 2; k++) { f.set(u + k, 13, Y + 3, B.Planks); f.set(u + k, 13, Y + 2, k > 0 ? B.Wool : B.OakLog); } }
+    f.prop({ t: 'furn', item: 'f_bureau', y: Y, ry: f.out }, W - 3, 7);
+    f.prop({ t: 'barrel', y: Y, ry: 0 }, W - 3, 10);
+    // half roofed: the vats under a roof, the frames open to the sun
+    quarterRoof(f, (u, v) => v <= 11 || v >= D - 5, H + 1);
+  }
+
+  /** The legion's armourers: forges down both sides of a long shop, racks of what they make, the chimneys smoking. */
+  function verrumArmourers(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 6;
+    quarterGround(I, B.Flagstone);
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === 0 || v === D - 1;
+      if (outer) for (let y = Y; y <= H; y++) f.set(u, v, y, y === H ? B.Travertine : (y === Y + 4 && (u + v) % 3 === 0 ? B.Bars : B.ThinBrick));
+    }
+    const c = Math.floor(W / 2);
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y < Y + 4; y++) f.set(u, 0, y, B.Air);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}\nArmourers to the city legion\nNo work for the public` }, c + 3, -1);
+    for (let v = 4, k = 0; v < D - 3; v += 5, k++) for (const [u, ry] of [[2, Math.PI / 2], [W - 3, -Math.PI / 2]] as [number, number][]) {
+      f.prop({ t: 'furn', item: 'forge', y: Y, ry }, u, v);
+      f.prop({ t: 'furn', item: 'anvil', y: Y, ry: 0 }, u + (u < c ? 2 : -2), v);
+      f.prop({ t: 'smoke', y: H + 3, ry: 0 }, u, v);
+    }
+    for (let v = 4; v < D - 3; v += 4) { f.prop({ t: 'furn', item: 'f_weaponrack', y: Y, ry: 0 }, c - 2, v); f.prop({ t: 'furn', item: 'f_armourstand', y: Y, ry: 0 }, c + 2, v); }
+    quarterRoof(f, () => true, H + 1);
+  }
+
+  /** The legion's barracks: two long blocks of rooms either side of an alley, a front room for kit and a back room of bunks for each mess of eight, and the centurions' houses at the street end. */
+  function verrumBarracks(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 4;
+    quarterGround(I, B.Flagstone);
+    const c = Math.floor(W / 2);
+    // the two blocks: along the depth, each 7 deep, an alley between
+    for (const [a, b2] of [[0, c - 3], [c + 3, W - 1]] as [number, number][]) {
+      for (let v = 0; v < D; v++) for (let u = a; u <= b2; u++) {
+        const outer = u === a || u === b2 || v === 0 || v === D - 1;
+        const mess = (v - 1) % 4 === 0; // the wall between messes
+        const mid = u === Math.floor((a + b2) / 2); // between kit room and bunk room
+        f.set(u, v, Y - 1, B.BrickPave);
+        for (let y = Y; y <= H; y++) f.set(u, v, y, outer || mess || mid ? (y === H ? B.Travertine : B.ThinBrick) : B.Air);
+      }
+      // doors: each mess's kit room onto the alley, and through to its bunks
+      const alley = a === 0 ? b2 : a, inner = Math.floor((a + b2) / 2);
+      for (let v = 3; v < D - 1; v += 4) {
+        for (let y = Y; y < Y + 3; y++) { f.set(alley, v, y, B.Air); f.set(inner, v, y, B.Air); }
+        const bunkU = a === 0 ? a + 1 : b2 - 1, kitU = alley + (a === 0 ? -1 : 1);
+        f.prop({ t: 'furn', item: 'f_bunk', y: Y, ry: 0 }, bunkU, v - 1);
+        f.prop({ t: 'furn', item: 'f_bunk', y: Y, ry: 0 }, bunkU, v + 1);
+        f.prop({ t: 'furn', item: (v + seed) % 8 === 3 ? 'f_armourstand' : 'f_weaponrack', y: Y, ry: 0 }, kitU, v - 1);
+      }
+      quarterRoof(f, (u, v) => u >= a && u <= b2, H + 1);
+    }
+    // the alley: a drain down its middle, the century's board at the street end
+    for (let v = 0; v < D; v++) f.set(c, v, Y - 1, B.Basalt);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}\nThe barracks of the city legion\n${q.note}` }, c, -1);
+    f.prop({ t: 'notice', y: Y, ry: f.out }, c + 1, 1);
+  }
+
+  /**
+   * The legion's headquarters (the principia): a colonnaded court, the offices round it, and across the back the
+   * shrine of the standards, where the legion's eagle stands on its pole between the century standards. The stand
+   * in the middle is empty, and draped. Beside it, the armoury; in front, the drill yard with its posts.
+   */
+  function verrumPrincipia(I: VIsland, q: VQuarter, seed: number) {
+    const f = quarterFrame(I, quarterSide(q)), { W, D } = f, Y = VERRUM_Y, H = Y + 6;
+    quarterGround(I, B.Flagstone);
+    const c = Math.floor(W / 2), YARD = 8; // the drill yard along the front
+    // the drill yard: sand, the posts the recruits hit, a low wall
+    for (let v = 0; v < YARD; v++) for (let u = 0; u < W; u++) {
+      f.set(u, v, Y - 1, B.Sand);
+      if (u === 0 || u === W - 1 || v === 0) f.set(u, v, Y, Math.abs(u - c) <= 1 && v === 0 ? B.Air : B.ThinBrick);
+    }
+    for (let u = 3; u < W - 3; u += 4) for (let y = Y; y < Y + 2; y++) f.set(u, 4, y, B.OakLog);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `${q.who}\nHeadquarters of the city legion\nThe drill yard. Keep off the sand` }, c + 3, -1);
+    // the building: round a court, the shrine across the back
+    for (let v = YARD; v < D; v++) for (let u = 0; u < W; u++) {
+      const outer = u === 0 || u === W - 1 || v === YARD || v === D - 1;
+      const court = u >= 5 && u <= W - 6 && v >= YARD + 4 && v <= D - 8;
+      f.set(u, v, Y - 1, court ? B.Flagstone : B.Travertine);
+      for (let y = Y; y <= H; y++) f.set(u, v, y, outer ? (y === H ? B.Travertine : y === Y + 4 && u % 3 === 1 ? B.Bars : B.ThinBrick) : B.Air);
+      const colLine = (u === 5 || u === W - 6) && v >= YARD + 4 && v <= D - 8 || (v === YARD + 4 || v === D - 8) && u >= 5 && u <= W - 6;
+      if (colLine && (u + v) % 3 === 0) for (let y = Y; y <= H; y++) f.set(u, v, y, B.Fluted);
+    }
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y < Y + 4; y++) f.set(u, YARD, y, B.Air);
+    // the offices down the sides
+    for (const u of [4, W - 5]) for (let v = YARD + 1; v < D - 6; v++) for (let y = Y; y <= H; y++) f.set(u, v, y, v % 4 === 2 && y < Y + 3 ? B.Air : B.ThinBrick);
+    f.prop({ t: 'furn', item: 'desk', y: Y, ry: Math.PI / 2 }, 2, YARD + 3);
+    f.prop({ t: 'furn', item: 'strongbox', y: Y, ry: Math.PI / 2 }, 2, YARD + 6);
+    // the shrine of the standards: raised a step, marble, the standards along the back wall
+    const S0 = D - 6;
+    for (let v = S0; v < D - 1; v++) for (let u = c - 5; u <= c + 5; u++) { f.set(u, v, Y, B.Marble); if (v === S0) f.set(u, v, Y, B.Travertine); }
+    for (let u = c - 5; u <= c + 5; u++) for (let y = Y + 1; y <= H; y++) f.set(u, S0, y, Math.abs(u - c) <= 1 && y < Y + 5 ? B.Air : B.CarvedStone);
+    for (const du of [-4, -2, 2, 4]) { for (let y = Y + 1; y <= Y + 4; y++) f.set(c + du, D - 2, y, B.OakLog); f.set(c + du, D - 2, Y + 5, B.Brass); }
+    // the eagle's pole: the middle one, empty, a cloth over where the eagle stood
+    for (let y = Y + 1; y <= Y + 4; y++) f.set(c, D - 2, y, B.OakLog);
+    f.set(c, D - 2, Y + 5, B.Wool);
+    f.prop({ t: 'furn', item: 'candles', y: Y + 1, ry: 0 }, c, D - 3);
+    f.prop({ t: 'glow', y: Y + 3, r: 5, color: '#ffd890', lit: true }, c, D - 3);
+    // the armoury, off the court
+    for (let v = YARD + 2; v < D - 7; v += 3) f.prop({ t: 'furn', item: 'f_weaponrack', y: Y, ry: -Math.PI / 2 }, W - 3, v);
+    quarterRoof(f, (u, v) => v >= YARD && !(u >= 6 && u <= W - 7 && v >= YARD + 5 && v <= D - 9), H + 1);
+  }
+
+  /**
+   * A villa outside Verrum's walls. Its platform in the fields (world/verrum.ts VERRUM_VILLAS), the crop on it: vines on
+   * posts in rows, olive trees in a grid, or wheat. In the middle, a walled compound: the house along the north
+   * side (the porch of columns facing south over the land, the atrium and its rain pool, the family's rooms, the
+   * dining room, the bath wing at the west end), and the farmyard in front of it (the press house, the store of
+   * jars, the workers' rooms, the threshing floor, a granary or a dovecote). A family that has let things go has
+   * the bath shut, the press broken, half its trees dead and a notice from an Ambry bank on the gate.
+   */
+  function buildVerrumVilla(s: Site, V: VVilla) {
+    s0 = s; qSkip = () => false; qTop.clear(); qSolid.clear();
+    const Y = V.y, letgo = V.has.includes('letgo');
+    const X0 = V.x - VILLA_HW, X1 = V.x + VILLA_HW, Z0 = V.z - VILLA_HD, Z1 = V.z + VILLA_HD;
+    // the compound: 40 across, 30 deep, in the middle of the platform
+    const CW = 40, CD = 30, cx0 = V.x - CW / 2, cz0 = V.z - CD / 2;
+    const I = { x0: cx0, z0: cz0, x1: cx0 + CW - 1, z1: cz0 + CD - 1 } as VIsland;
+    // front to the south: v from the south wall northward
+    const f = quarterFrame(I, 's'), { W, D } = f;
+    const inCompound = (x: number, z: number) => x >= I.x0 - 1 && x <= I.x1 + 1 && z >= I.z0 - 1 && z <= I.z1 + 1;
+    // ---- the fields
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+      if (inCompound(x, z)) continue;
+      const r = hash2(x, z, 4301);
+      clearUp(x, z, Y, Y + 8);
+      if (V.crop === 'wheat') { O.set(x, Y - 1, z, (z - Z0) % 9 === 0 || (x - X0) % 17 === 0 ? B.Path : B.Farmland); continue; }
+      const row = (x - X0) % 4 === 0;
+      O.set(x, Y - 1, z, row ? B.Dirt : r < 0.12 ? B.FlowerGrass : B.Grass);
+      if (V.crop === 'vines' && row && (z - Z0) % 3 !== 0) {
+        // a vine on its post: a stake, the leaves along a wire at the top
+        const dead = letgo && hash2(x, Math.floor(z / 6), 4303) < 0.4;
+        if ((z - Z0) % 6 === 1) for (let y = Y; y < Y + 2; y++) O.set(x, y, z, B.OakLog);
+        if (!dead) O.set(x, Y + 2, z, B.OakLeaves);
+      }
+    }
+    if (V.crop === 'olives') for (let z = Z0 + 3; z <= Z1 - 2; z += 7) for (let x = X0 + 3 + ((z - Z0) % 14 ? 3 : 0); x <= X1 - 2; x += 7) {
+      if (inCompound(x, z) || inCompound(x + 2, z) || inCompound(x - 2, z) || inCompound(x, z + 2) || inCompound(x, z - 2) || (Math.abs(x - V.x) <= 4 && z > I.z1)) continue;
+      // an olive: a short, twisted trunk and a wide grey crown; dead ones, on a farm let go, are bare
+      const dead = letgo && hash2(x, z, 4307) < 0.45;
+      O.set(x, Y, z, B.OakLog); O.set(x + (hash2(x, z, 4309) < 0.5 ? 1 : 0), Y + 1, z, B.OakLog);
+      if (dead) { O.set(x, Y + 2, z, B.OakLog); continue; }
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let y = Y + 2; y <= Y + 3; y++) {
+        const d = Math.abs(dx) + Math.abs(dz);
+        if (d > (y === Y + 2 ? 3 : 2) || hash2(x + dx, z + dz + y, 4311) < 0.15) continue;
+        O.set(x + dx, y, z + dz, B.BirchLeaves);
+      }
+    }
+    // the cistern at the end of the rows, south-west, that the field hands fill their buckets from (dry, on a farm let go)
+    { const tx = V.x - 14, tz = V.z + VILLA_HD - 4;
+      for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 4; dx++) {
+        const rim = dx === 0 || dx === 3 || dz === 0 || dz === 2, x = tx + dx, z = tz + dz;
+        clearUp(x, z, Y, Y + 6); O.set(x, Y - 1, z, B.ThinBrick);
+        O.set(x, Y, z, rim ? B.ThinBrick : letgo ? B.Air : B.Water);
+      }
+      s.props.push({ t: 'furn', item: 'barrel', x: tx - 0.5, y: Y, z: tz + 1.5, ry: 0.4 } as PropDesc); }
+    // ---- the compound: a wall round it, a gate in the south wall, paving
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const [x, z] = f.at(u, v);
+      O.set(x, Y - 2, z, B.Gravel); clearUp(x, z, Y, Y + 16);
+      const edge = u === 0 || v === 0 || u === W - 1 || v === D - 1;
+      O.set(x, Y - 1, z, B.Flagstone);
+      if (edge) { f.set(u, v, Y, B.ThinBrick); f.set(u, v, Y + 1, B.ThinBrick); f.set(u, v, Y + 2, B.Travertine); }
+    }
+    const c = Math.floor(W / 2);
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y <= Y + 2; y++) f.set(u, 0, y, B.Air);
+    for (const u of [c - 2, c + 2]) for (let y = Y; y <= Y + 3; y++) f.set(u, 0, y, B.Travertine);
+    f.prop({ t: 'sign', y: Y, ry: f.out, text: `The villa of ${V.who}\n${V.note}` }, c + 3, -1);
+    if (letgo) f.prop({ t: 'sign', y: Y, ry: f.out, text: 'NOTICE\nThis land and its house are pledged to the Corvo Bank of Ambry against a loan unpaid.\nNothing to be sold or taken from it without the Bank\'s leave.' }, c - 3, -1);
+    // a road from the gate out to the platform's edge
+    for (let z = I.z1 + 2; z <= Z1 + VILLA_FALL; z++) for (let x = V.x - 1; x <= V.x + 1; x++) { O.set(x, Math.round(heightAt(x, z)) - 1, z, B.Path); }
+
+    // ---- the house: along the north side, 12 deep, the full width
+    const H0 = D - 13, HY = Y + 5;
+    for (let v = H0; v < D; v++) for (let u = 1; u < W - 1; u++) {
+      const outer = u === 1 || u === W - 2 || v === H0 || v === D - 1;
+      f.set(u, v, Y - 1, v > H0 && v < D - 1 && u > 1 && u < W - 2 ? B.Mosaic : B.Travertine);
+      if (outer) for (let y = Y; y <= HY; y++) f.set(u, v, y, y === HY ? B.Travertine : (y === Y + 2 && u % 4 === 2 && v === D - 1 ? B.Bars : B.RosePlaster));
+    }
+    // the porch: a row of columns in front of the house, the length of it, a step up
+    for (let u = 1; u < W - 1; u++) { f.set(u, H0 - 1, Y - 1, B.Travertine); f.set(u, H0 - 2, Y - 1, B.Travertine); if (u % 3 === 1) for (let y = Y; y < HY; y++) f.set(u, H0 - 2, y, B.Fluted); }
+    for (let u = c - 1; u <= c + 1; u++) for (let y = Y; y < Y + 3; y++) f.set(u, H0, y, B.Air); // the front door
+    // inside: the atrium in the middle, its opening over the pool; rooms either side; the dining room behind
+    const av = H0 + 5;
+    for (let v = av - 1; v <= av + 1; v++) for (let u = c - 1; u <= c + 1; u++) { f.set(u, v, Y - 1, B.Water); f.set(u, v, Y - 2, B.Marble); }
+    for (let v = av - 2; v <= av + 2; v++) for (const u of [c - 2, c + 2]) f.set(u, v, Y - 1, B.Marble);
+    for (const u of [c - 4, c + 4, 9, W - 10]) for (let v = H0 + 1; v < D - 1; v++) for (let y = Y; y < HY; y++) f.set(u, v, y, (v - H0) % 5 === 3 && y < Y + 3 ? B.Air : B.RosePlaster);
+    f.prop({ t: 'furn', item: 'candles', y: Y, ry: 0 }, c - 3, H0 + 1);
+    f.prop({ t: 'furn', item: 'f_cupboard', y: Y, ry: Math.PI / 2 }, c - 3, H0 + 3);
+    // the dining room, behind the atrium, on the cool north side
+    for (const [du, ry] of [[-2, Math.PI / 2], [2, -Math.PI / 2], [0, f.out + Math.PI]] as [number, number][]) f.prop({ t: 'furn', item: 'lounger', y: Y, ry }, c + du, D - 3 + (du === 0 ? 1 : 0));
+    f.prop({ t: 'furn', item: 'f_roundtable', y: Y, ry: 0 }, c, D - 4);
+    // the family's rooms in the west wing
+    for (let v = H0 + 2, k = 0; v < D - 2; v += 4, k++) { f.prop({ t: 'furn', item: 'bed', y: Y, ry: Math.PI / 2 }, 3 + (k % 2) * 3, v); f.prop({ t: 'furn', item: 'chest', y: Y, ry: 0 }, 7, v); }
+    f.prop({ t: 'furn', item: 'desk', y: Y, ry: f.out }, c + 6, H0 + 2);
+    f.prop({ t: 'furn', item: letgo ? 'strongbox' : 'f_bookcase', y: Y, ry: f.out }, c + 7, D - 2);
+    // the bath wing at the west end: the cold room, the warm, the hot over its furnace, a fire door outside
+    if (V.has.includes('bath')) {
+      const bu0 = W - 9;
+      for (let v = H0 + 1; v < D - 1; v++) for (let u = bu0; u < W - 2; u++) {
+        const hot = v >= D - 5, cold = v <= H0 + 3;
+        f.set(u, v, Y - 1, cold ? (u > bu0 && u < W - 3 && v > H0 + 1 ? (letgo ? B.Marble : B.Water) : B.Marble) : hot ? B.Marble : B.Terrazzo);
+        if (cold && u > bu0 && u < W - 3 && v > H0 + 1) f.set(u, v, Y - 2, B.Marble);
+      }
+      for (const v of [H0 + 4, D - 6]) for (let u = bu0; u < W - 2; u++) for (let y = Y; y < HY; y++) f.set(u, v, y, u === W - 5 && y < Y + 3 ? B.Air : B.RosePlaster);
+      // the furnace, fired from outside the west wall
+      f.set(W - 1, D - 3, Y, letgo ? B.Stone : B.Emberstone);
+      if (!letgo) { f.prop({ t: 'smoke', y: HY + 3, ry: 0 }, W - 3, D - 3); f.prop({ t: 'glow', y: Y + 1, r: 4, color: '#ffc080', lit: true }, W - 4, D - 3); f.prop({ t: 'woodpile', y: Y, ry: 0 }, W - 3, H0 - 3); }
+    }
+    if (V.has.includes('pool')) for (let v = H0 - 7; v <= H0 - 4; v++) for (let u = c - 6; u <= c + 6; u++) {
+      const rim = v === H0 - 7 || v === H0 - 4 || Math.abs(u - c) === 6;
+      f.set(u, v, Y - 1, rim ? B.Marble : B.Water); f.set(u, v, Y - 2, B.Marble);
+    }
+    // the roof: tiles over the house and its porch, open over the atrium's pool
+    quarterRoof(f, (u, v) => v >= H0 - 2 && v < D && u >= 1 && u < W - 1 && !(v >= av - 1 && v <= av + 1 && Math.abs(u - c) <= 1), HY + 1);
+
+    // ---- the farmyard, in front of the house
+    // the press house, west: the lever press (a long beam, a stone weight), the vat
+    for (let v = 1; v <= 8; v++) for (let u = 1; u <= 11; u++) {
+      const outer = u === 1 || u === 11 || v === 1 || v === 8;
+      for (let y = Y; y < Y + 4; y++) f.set(u, v, y, outer && !(u === 11 && v >= 4 && v <= 5 && y < Y + 3) ? B.ThinBrick : B.Air);
+    }
+    quarterRoof(f, (u, v) => u >= 1 && u <= 11 && v >= 1 && v <= 8, Y + 4);
+    if (V.has.includes('press')) {
+      for (let u = 3; u <= 9; u++) f.set(u, 4, Y + 2, B.OakLog); // the beam
+      f.set(3, 4, Y, B.OakLog); f.set(3, 4, Y + 1, B.OakLog); // its pivot post
+      if (!letgo) { f.set(9, 4, Y, B.Basalt); f.prop({ t: 'rope', y: Y + 2, ry: 0, len: 1, h: 1, r: 0.1 }, 9, 4); } else f.set(9, 4, Y + 2, B.Air); // the weight on its rope; a broken beam
+      for (let u = 5; u <= 7; u++) for (let v = 5; v <= 6; v++) { f.set(u, v, Y - 1, B.Water); f.set(u, v, Y - 2, B.Travertine); } // the vat
+      f.prop({ t: 'barrel', y: Y, ry: 0 }, 2, 6);
+      f.prop({ t: 'barrel', y: Y, ry: 1 }, 2, 7);
+    }
+    // the store of jars, east: rows of jars half buried, the farm's wine or oil
+    for (let v = 1; v <= 8; v++) for (let u = W - 12; u <= W - 2; u++) {
+      const outer = u === W - 12 || u === W - 2 || v === 1 || v === 8;
+      for (let y = Y; y < Y + 4; y++) f.set(u, v, y, outer && !(u === W - 12 && v >= 4 && v <= 5 && y < Y + 3) ? B.ThinBrick : B.Air);
+    }
+    quarterRoof(f, (u, v) => u >= W - 12 && u <= W - 2 && v >= 1 && v <= 8, Y + 4);
+    for (let v = 2; v <= 7; v += 2) for (let u = W - 10; u <= W - 4; u += 2) if (!letgo || hash2(u, v, 4313) < 0.4) f.set(u, v, Y, B.TerraOrange);
+    // the threshing floor in the middle of the yard; a granary or a dovecote beside it
+    for (let v = 3; v <= 9; v++) for (let u = c - 3; u <= c + 3; u++) if (Math.hypot(u - c, v - 6) <= 3.2) f.set(u, v, Y - 1, B.Flagstone);
+    if (V.has.includes('granary')) {
+      for (let v = 10; v <= 14; v++) for (let u = c + 5; u <= c + 11; u++) {
+        f.set(u, v, Y, (u + v) % 2 ? B.Travertine : B.Air); // on piers, to keep the damp off
+        for (let y = Y + 1; y < Y + 5; y++) f.set(u, v, y, u === c + 5 || u === c + 11 || v === 10 || v === 14 ? B.ThinBrick : B.Hay);
+      }
+      quarterRoof(f, (u, v) => u >= c + 5 && u <= c + 11 && v >= 10 && v <= 14, Y + 5);
+    }
+    if (V.has.includes('dovecote')) {
+      const du = V.has.includes('granary') ? c - 8 : c + 7;
+      for (let y = Y; y < Y + 7; y++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) f.set(du + a, 11 + b, y, a === 1 && b === 1 ? B.Air : y > Y + 3 && (a + b + y) % 2 ? B.Bars : B.Lime);
+      quarterRoof(f, (u, v) => u >= du && u <= du + 2 && v >= 11 && v <= 13, Y + 7);
+    }
+    // the workers' rooms, a lean-to along the west wall
+    for (let v = 10; v <= H0 - 4; v++) { for (let y = Y; y < Y + 3; y++) f.set(4, v, y, (v - 10) % 4 === 1 && y < Y + 2 ? B.Air : B.ThinBrick); for (let u = 1; u <= 4; u++) f.set(u, v, Y + 3, B.TerraOrange); }
+    for (let v = 11; v <= H0 - 5; v += 4) f.prop({ t: 'furn', item: 'f_bunk', y: Y, ry: Math.PI / 2 }, 2, v);
+    f.prop({ t: 'cart', y: Y, ry: 0.5 }, c - 5, 2);
+    f.prop({ t: 'furn', item: 'f_logbasket', y: Y, ry: 0 }, c + 3, 2);
+    f.prop({ t: 'lantern', y: Y + 2, ry: f.out }, c - 2, -1);
+    f.prop({ t: 'lantern', y: Y + 2, ry: f.out }, c + 2, -1);
+  }
+
+  function verrumQuarters(s: Site) {
+    s0 = s;
+    for (const q of VERRUM_QUARTERS) {
+      const I = verrumIsland(q.col, q.row), seed = q.col * 31 + q.row * 7 + 3;
+      // a fountain in the island's north-west corner (verrumWater puts one at every other crossing): keep clear of it
+      const fountain = q.col >= 1 && q.row >= 1 && (q.col + q.row) % 2 === 0;
+      qSkip = fountain ? (x, z) => x >= I.x0 && x <= I.x0 + 5 && z >= I.z0 && z <= I.z0 + 4 : () => false;
+      qTop.clear(); qSolid.clear();
+      if (q.kind === 'domus') verrumDomus(I, q, seed);
+      else if (q.kind === 'insula') verrumInsula(I, q, seed);
+      else if (q.kind === 'bakers') verrumBakers(I, q, seed);
+      else if (q.kind === 'inn') verrumInn(I, q, seed);
+      else if (q.kind === 'garden') verrumGarden(I, q, seed);
+      else if (q.kind === 'fuller') verrumFuller(I, q, seed);
+      else if (q.kind === 'armourers') verrumArmourers(I, q, seed);
+      else if (q.kind === 'barracks') verrumBarracks(I, q, seed);
+      else verrumPrincipia(I, q, seed);
+      // close the notch round the fountain: brick up whatever stands along its edge, to just under the roof
+      if (fountain) for (let z = I.z0; z <= I.z0 + 5; z++) for (let x = I.x0; x <= I.x0 + 6; x++) {
+        if (qSkip(x, z) || !(qSkip(x - 1, z) || qSkip(x, z - 1) || qSkip(x - 1, z - 1))) continue;
+        const top = qTop.get(x * 100000 + z) ?? -1;
+        for (let y = VERRUM_Y; y < top; y++) O.set(x, y, z, B.ThinBrick);
+      }
+    }
+    qSkip = () => false;
+    // a shrine at every other crossing of the lanes, to the gods of the crossroads: a niche on a post, a lamp
+    for (let i = 1; i < VERRUM_LANES_X.length - 1; i += 2) for (let j = 2; j < VERRUM_LANES_Z.length - 1; j += 3) {
+      const x = VERRUM_LANES_X[i] + LANE_HW + 1, z = VERRUM_LANES_Z[j] + LANE_HW + 1;
+      if (verrumBuilt(x, z) || Math.abs(x - VERRUM.x) <= GREAT_HW + 1 || Math.abs(z - VERRUM.z) <= GREAT_HW + 1) continue;
+      s.props.push({ t: 'furn', item: 'candles', x: x - 1.5, y: VERRUM_Y, z: z - 1.5, ry: 0 } as PropDesc);
+    }
   }
 
   /** Inside one of the great buildings, which pave and clear their own ground. */

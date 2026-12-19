@@ -6,6 +6,22 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 29, date: '19 December', title: 'Verrum’s streets, and its first stories',
+    items: [
+      ['Every block in Verrum is built.', 'Forty-six blocks between the streets, each with its owner’s name on the front and its own trades along the street: wine counters, bread ovens, cloth, lamps, oil, fish, barbers, cobblers and letter-writers.'],
+      ['The old families’ houses.', 'The Corros, the Tullos, the Vells, the Osters and five more. Walk in past the shops to the atrium and its rain pool, the family shrine in the corner, the master’s room, then a garden court with a colonnade, and the dining room behind it. Some have a pool or a bath, a library, fruit trees, or a dog set in the floor.'],
+      ['Flats to let.', 'Blocks of three and four storeys round a yard with a well. A stair goes up to a gallery on every floor. Gaia Stern, Caio Mettel, Ennia Hask and the rest have their names on the doors, and the shops along the front are let to tenants, each with a name on the board.'],
+      ['The legion’s quarter.', 'Inside the Legion Gate are the First Cohort’s barracks, eight men to a room, and the Legate’s headquarters with its drill yard and shrine of the standards. The middle stand in the shrine is empty and has a cloth over it. Sabro Venn’s armourers work next door.'],
+      ['Bakers’ Row, the inns and the gardens.', 'Bakeries round a mill yard inside the Arena Gate. Inns with stabling by the Ambry Gate and the Water Gate. The fullers’ vats on the east side, and market gardens and an orchard in the corners of the walls.'],
+      ['Four villas in the fields.', 'The Tullos’ vineyard to the north-east, the Vells’ olive groves to the north-west, the Messors’ wheat to the south-east, and the Calder place to the south-west, which has seen better days. Each has a house round an atrium, a bath, a press or a granary, a threshing floor, a cistern and the workers’ quarters.'],
+      ['Dry Fountains.', 'Half the fountains in the poor quarter have stopped. Orsa Kell, Keeper of the Water, at the water castle, wants to know where the water is going.'],
+      ['The Last Legion.', 'The First Cohort’s eagle is gone from the shrine of the standards, and the Senate inspects the legion in a week. Legate Aulo Strenn, on the drill yard, needs it back without anyone finding out it was ever missing.'],
+      ['Bread and Brick.', 'The granary is giving Bakers’ Row half measures, and someone is chalking BREAD OR BRICK on the walls. Gallo Sterne, on the Row, wants to know why.'],
+      ['The Villa Accounts.', 'The Corvo Bank of Ambry is about to take the Calder villa. Junia Calder, in her town house by the Ambry Gate, has checked the steward’s sums and can’t find what’s wrong.'],
+      ['The Card.', 'Win a bout in the Arena and Fausto Renn, who takes bets outside Rufa Dannet’s wine shop by the Arena Gate, will have an offer for you.'],
+    ],
+  },
+  {
     v: 28, date: '19 December', title: 'Every calling fights like itself',
     items: [
       ['A caster’s staff throws spells.', 'With a staff in hand, the Kindler, Wizard, Mender and Gravecaller no longer swing it. Key 1 throws a small bolt of their own at the target from up to twenty-two blocks, and auto-attack keeps throwing them from range the way an archer keeps shooting: Cinder for the Kindler, Hailstone for the Wizard, Taper for the Mender and Bone Shard for the Gravecaller, each in the calling’s own colour. Your off hand flicks each one away in first person.'],

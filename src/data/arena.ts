@@ -138,6 +138,8 @@ export const ARENA_PRICE = { helm: 12, shoulders: 9 };
 /** Your week on the card: which bouts you've won (bit n-1), and whether the full card's been paid. */
 export interface ArenaWeek { n: number; won: number; full: boolean }
 export const ARENA_FLAG = 'arena:week';
+/** The last bout you won, and the last you lost (by number): quests that turn on a bout read these. */
+export const ARENA_BEAT = 'arena:beat', ARENA_LOST = 'arena:lost';
 export function readWeek(v: unknown, week = utcWeek()): ArenaWeek {
   const w = v as ArenaWeek | undefined;
   return w && typeof w === 'object' && w.n === week ? w : { n: week, won: 0, full: false };

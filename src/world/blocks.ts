@@ -37,6 +37,8 @@ export enum T {
   // Verrum: the Dominion thin brick and travertine
   ThinBrick,
   Travertine,
+  Mosaic,
+  Floorboards,
   Count,
 }
 
@@ -81,6 +83,10 @@ export enum B {
   // Verrum's: the Dominion's thin red brick in deep mortar beds, and the pale pitted travertine it faces and paves with
   ThinBrick,
   Travertine,
+  // Verrum's great houses: a floor of black and white tesserae
+  Mosaic,
+  // Verrum's upper floors: wide boards on beams, pale with lime where the plaster's been swept
+  Floorboards,
   Count,
 }
 
@@ -199,6 +205,8 @@ BLOCKS[B.LotStone] = D('lot stone', T.Marble, T.LotFace, T.Marble, { jitter: 0 }
 BLOCKS[B.Spoil] = D('quarry spoil', T.Spoil);
 BLOCKS[B.ThinBrick] = D('thin brick', T.ThinBrick);
 BLOCKS[B.Travertine] = D('travertine', T.Travertine);
+BLOCKS[B.Mosaic] = D('mosaic', T.Mosaic);
+BLOCKS[B.Floorboards] = D('floorboards', T.Floorboards);
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
