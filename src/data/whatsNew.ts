@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 44, date: '19 December', title: 'A story in Fellside',
+    items: [
+      ['However They Call.', 'Rhoda Alden fled Fellside for Northgate and nailed a letter to her door: do not answer the Dunns. Now the carters say there is smoke from a Fellside chimney. After Lie Still.'],
+    ],
+  },
+  {
     v: 43, date: '19 December', title: 'A story in Reedwater',
     items: [
       ['Under This Walk.', 'A man from Callis has come to Reedwater for the skull of the great lizard Orla Pike’s father took, the one chalked on the west walk. Orla says there is no skull.'],

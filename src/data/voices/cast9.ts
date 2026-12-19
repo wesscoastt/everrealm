@@ -798,4 +798,23 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Feliu Roca. I keep the beasts in the Assembly’s cabinet in Callis. Stuffed, mostly. Skulls, where I can get them.',
     lines: ['Fourteen feet.', 'Nothing is fourteen feet.'],
   },
+  // Fellside: However They Call (data/content/fellsideDunns.ts). gw_rhoda_home is the same woman, home again: same voice.
+  {
+    key: 'gw_rhoda', name: 'Rhoda Alden', land: 'morrow',
+    describe: 'A thin, upright moorland woman in her fifties with a dry, flat northern English accent. Controlled, clipped, ashamed; a voice holding itself very still.',
+    sample: 'I heard them. All night, the last night. Lyddy calling my name at my own door. I sat on the floor with my hands over my ears.',
+    lines: ['Fellside.', 'Don’t answer them.'],
+  },
+  {
+    key: 'gw_rhoda_home', name: 'Rhoda Alden', land: 'morrow',
+    describe: 'A thin, upright moorland woman in her fifties with a dry, flat northern English accent. Controlled, clipped, ashamed; a voice holding itself very still.',
+    sample: 'I knocked. She opened it before my hand came down. We didn’t say anything for a long while. Then she put the kettle on.',
+    lines: ['Home.'],
+  },
+  {
+    key: 'gw_lyddy', name: 'Lyddy Dunn', land: 'morrow',
+    describe: 'A moorland woman in her forties with a soft northern English accent, hoarse from disuse. Desperate, halting, disbelieving; someone who has not been spoken to in months.',
+    sample: 'Lyddy Dunn. You answered. Nobody answers. We went up the fell to see what the diggers had done, and we saw them get up.',
+    lines: ['Say something.', 'We’re the Dunns.'],
+  },
 ];
