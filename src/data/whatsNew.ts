@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 59, date: '19 December', title: 'A story at the Downs',
+    items: [
+      ['The Starter.', 'Gabriel Tozer has let the stalls go at Amberwold Downs for forty years. Last week he let them go with a horse half-turned, and his granddaughter thinks he can’t see any more.'],
+    ],
+  },
+  {
     v: 58, date: '19 December', title: 'A story in Cala Roja',
     items: [
       ['The Mark.', 'Cala’s boats find the Oak Bank by lining up the white house on the point with La Roja. Somebody has painted the house blue, and now nobody can find the bank.'],

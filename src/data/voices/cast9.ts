@@ -941,4 +941,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'My father took her out to the Oak Bank in a north wind, nine years ago. In a north wind the bank’s a reef.',
     lines: ['My house.', 'Read the tiles.'],
   },
+  // Amberwold Downs: The Starter (data/content/downsStarter.ts)
+  {
+    key: 'ab_hattie', name: 'Hattie Tozer', land: 'morrow',
+    describe: 'A young woman in her twenties from a racecourse family, with a warm, quick West Country accent. Anxious, loving, trying to sound practical about her grandfather.',
+    sample: 'He’s let the stalls go at the Downs for forty years. Every race. He’s never missed one.',
+    lines: ['Watch him. Not the horses.', 'Forty years.'],
+  },
+  {
+    key: 'ab_gabriel', name: 'Gabriel Tozer', land: 'morrow',
+    describe: 'A racecourse starter in his eighties, going blind, with a soft, slow, old West Country accent. Formal, proud, precise; listens before he speaks and speaks as if every word is a decision.',
+    sample: 'I start them by ear. Every horse in a stall shifts. When the last one stops, there’s a moment.',
+    lines: ['Stand back of the stalls.', 'Listen.'],
+  },
 ];
