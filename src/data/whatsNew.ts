@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 26, date: '19 December', title: 'Verrum',
+    items: [
+      ['Verrum, the Dominion’s city.', 'South-east of Ambry, on the warm Hill Country, the Old Dominion’s city still stands inside its square wall of thin red brick. Four gates, a tower at every corner and two more down each side, and dead-straight streets paved in black basalt. You can climb up inside any gate and walk the wall right round, through the towers.'],
+      ['The Forum.', 'Where the Long Street crosses the Cross Street. Colonnades down both sides, the Basilica across the north end with the court at one end and the money-changers at the other, the Senate House, the Speakers’ Steps, and the Dominion’s old temple, which has been the city granary for two hundred years. The bronze stone in the middle is the Navel, where every Dominion mile is counted from.'],
+      ['The Verrum road.', 'Out of Ambry’s south gate, then east where the Verrum road leaves the south road. It runs straight to Verrum’s Ambry Gate.'],
+      ['Still to come in Verrum.', 'Its people and their houses, the aqueduct, the baths and the arena.'],
+    ],
+  },
+  {
     v: 25, date: '18 December', title: 'Ambry’s Table',
     items: [
       ['Ambry’s Table.', 'In three days Ostra’s Assembly votes on throwing the Pella bank’s little table out of the Agora. Mela Sarro, the Speaker, keeps the water clock and would like to know what the table has actually done before she starts it running. Find her by the clock.'],

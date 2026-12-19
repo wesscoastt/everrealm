@@ -20,6 +20,7 @@ import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, h
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
+import { BASILICA as VERRUM_BASILICA, COLONNADE_D, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1350,6 +1351,8 @@ function* planBody(): Generator<string, Plan> {
       // The Corvo Job (data/dungeons.ts gd-corvo): the counting house's strongrooms, deep under the Hill
       // Ostra, the white city on the Shelves (docs/SERRA_CITIES.md): its terraces are its own ground (world/ostra.ts)
       { id: 'ostra', name: 'Ostra', x: OSTRA.x, z: OSTRA.z, r0: 0, r1: 0, build: (st) => buildOstra(st) },
+      // Verrum, the Old Dominion's city in the warm south (docs/SERRA_CITIES.md): its level ground is its own (world/verrum.ts)
+      { id: 'verrum', name: 'Verrum', x: VERRUM.x, z: VERRUM.z, r0: 0, r1: 0, build: (st) => buildVerrum(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
   }
@@ -5162,6 +5165,434 @@ function* planBody(): Generator<string, Plan> {
       { id: 'conch', name: 'Conch Key', x: TOWNS.conch.x, z: TOWNS.conch.z, r0: 20, r1: 32, h: SEA + 2, build: (s, b) => buildConch(s, b) },
       { id: 'northgate', name: 'Northgate', x: NORTHGATE_TOWN.x, z: NORTHGATE_TOWN.z, r0: 84, r1: 104, h: 28, build: (s, b) => buildNorthgate(s, b) },
     ];
+  }
+
+  // ===================================================================================================================
+  // Verrum, the old city in the warm south (docs/SERRA_CITIES.md, world/verrum.ts): the Old Dominion's seat, a grid
+  // inside a square wall of thin brick, the Forum where the great streets cross
+  // ===================================================================================================================
+  function buildVerrum(s: Site) {
+    s.r = 190;
+    rect(s, VERRUM_X0 - 10, VERRUM_Z0 - 10, VERRUM_X1 + 10, VERRUM_Z1 + 10);
+    verrumStreets(s);
+    verrumWalls(s);
+    verrumForum(s);
+    verrumBasilica(s);
+    verrumCuria(s);
+    verrumTemple(s);
+  }
+
+  /** Inside one of the great buildings, which pave and clear their own ground. */
+  function verrumBuilt(x: number, z: number): boolean {
+    const inside = (r: { x0: number; x1: number; z0: number; z1: number }) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+    return inside(FORUM) || inside(VERRUM_BASILICA) || inside(VERRUM_CURIA);
+  }
+
+  /**
+   * The streets: the Long Street and the Cross Street nine blocks wide, the lanes five, all paved in black basalt
+   * with a pale travertine edge for walking; stepping stones across the lanes where they meet the great streets, so
+   * you cross dry when the gutters run; and the paving run out a way past every gate.
+   */
+  function verrumStreets(s: Site) {
+    const Y = VERRUM_Y;
+    const centre = (x: number, z: number) => Math.abs(x - VERRUM.x) <= GREAT_HW - 1 || Math.abs(z - VERRUM.z) <= GREAT_HW - 1
+      || VERRUM_LANES_X.some((l) => Math.abs(x - l) <= LANE_HW - 1) || VERRUM_LANES_Z.some((l) => Math.abs(z - l) <= LANE_HW - 1);
+    for (let z = VERRUM_Z0 + WALL_T; z <= VERRUM_Z1 - WALL_T; z++) for (let x = VERRUM_X0 + WALL_T; x <= VERRUM_X1 - WALL_T; x++) {
+      if (verrumBuilt(x, z) || !verrumStreetAt(x, z)) continue;
+      O.set(x, Y - 2, z, B.Gravel);
+      // basalt, a block of grey stone here and there where it was mended
+      O.set(x, Y - 1, z, centre(x, z) ? (hash2(x, z, 811) < 0.06 ? B.Stone : B.Basalt) : B.Travertine);
+      clearUp(x, z, Y, Y + 12);
+    }
+    // stepping stones: two raised stones across each lane, a stride in from the great street
+    const stone = (x: number, z: number) => { O.set(x, Y, z, B.Travertine); };
+    for (const l of VERRUM_LANES_X) if (l !== VERRUM.x) for (const zz of [VERRUM.z - GREAT_HW - 3, VERRUM.z + GREAT_HW + 3]) {
+      if (verrumBuilt(l, zz) || Math.abs(l - VERRUM_X0) < 6 || Math.abs(l - VERRUM_X1) < 6) continue;
+      stone(l - 1, zz); stone(l + 1, zz);
+    }
+    for (const l of VERRUM_LANES_Z) if (l !== VERRUM.z) for (const xx of [VERRUM.x - GREAT_HW - 3, VERRUM.x + GREAT_HW + 3]) {
+      if (verrumBuilt(xx, l) || Math.abs(l - VERRUM_Z0) < 6 || Math.abs(l - VERRUM_Z1) < 6) continue;
+      stone(xx, l - 1); stone(xx, l + 1);
+    }
+    // the paving out past the gates, down onto the land as it lies
+    for (const gt of VERRUM_GATES) for (let o = 1; o <= 14; o++) for (let d = -GREAT_HW; d <= GREAT_HW; d++) {
+      const out = gt.id === 'north' ? [gt.x + d, VERRUM_Z0 - o] : gt.id === 'south' ? [gt.x + d, VERRUM_Z1 + o] : gt.id === 'west' ? [VERRUM_X0 - o, gt.z + d] : [VERRUM_X1 + o, gt.z + d];
+      const [x, z] = out, h = heightAt(x, z);
+      O.set(x, h - 1, z, Math.abs(d) === GREAT_HW ? B.Travertine : B.Basalt);
+      clearUp(x, z, h, h + 10);
+    }
+  }
+
+  /**
+   * The wall: thin brick laid in three-block-thick runs, two bands of travertine through it and a travertine coping,
+   * merlons along the outside of the walk. A square tower at each corner and two more along each side, the walk
+   * going in one door and out the other, a tiled roof over each. At every gate a pair of round towers either side of
+   * two arches, one for each way, with a gallery across over them that the walk runs through; and a flight up onto
+   * the walk inside each gate.
+   */
+  function verrumWalls(s: Site) {
+    const Y = VERRUM_Y, TOP = Y + WALL_H; // you stand on the walk at TOP
+    const X0 = VERRUM_X0, X1 = VERRUM_X1, Z0 = VERRUM_Z0, Z1 = VERRUM_Z1;
+    // a cell's depth into the wall from its outer face (0 outside .. WALL_T - 1 inside), -1 off it; and along it
+    const depth = (x: number, z: number) => {
+      if (x < X0 || x > X1 || z < Z0 || z > Z1) return -1;
+      const d = Math.min(x - X0, X1 - x, z - Z0, Z1 - z);
+      return d < WALL_T ? d : -1;
+    };
+    const gateAt = (x: number, z: number): { along: number; gt: VerrumGate } | null => {
+      for (const gt of VERRUM_GATES) {
+        const along = gt.ax === 'z' ? x - gt.x : z - gt.z, across = gt.ax === 'z' ? Math.abs(z - gt.z) : Math.abs(x - gt.x);
+        if (Math.abs(along) <= 6 && across <= WALL_T) return { along, gt };
+      }
+      return null;
+    };
+    // the gate's two arches: each four wide and six high, its top corners rounded off
+    const arch = (along: number, y: number) => {
+      const a = Math.abs(along);
+      if (a < 1 || a > GREAT_HW) return false;
+      return y < Y + 5 || (y === Y + 5 && a >= 2 && a <= 3);
+    };
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+      const d = depth(x, z);
+      if (d < 0) continue;
+      const along = Math.abs(x - X0) < WALL_T || Math.abs(x - X1) < WALL_T ? z : x;
+      const g = gateAt(x, z);
+      const foot = Math.min(heightAt(x, z), Y) - 3;
+      const top = g ? Y + 11 : TOP - 1;
+      for (let y = foot; y <= top; y++) {
+        if (g && arch(g.along, y)) { O.set(x, y, z, B.Air); continue; }
+        if (g && y >= TOP && y <= Y + 10) {
+          // the gallery over the gate: a passage down the middle of the wall, arched windows out and in
+          if (d === 1 || (Math.abs(g.along) <= 5 && g.along % 2 !== 0)) { O.set(x, y, z, B.Air); continue; }
+        }
+        const band = y === Y + 2 || y === Y + 6 || y === top;
+        const voussoir = g && arch(g.along, y - 1) && !arch(g.along, y);
+        O.set(x, y, z, band || voussoir ? B.Travertine : B.ThinBrick);
+      }
+      clearUp(x, z, top + 1, top + 8);
+      // merlons along the outside, two on and one off
+      if (d === 0 && along % 3 !== 0) O.set(x, top + 1, z, B.ThinBrick);
+    }
+
+    // ---- the square towers: seven across, standing out past the wall's face; inside, a room on the walk's level
+    // with a door each way along the walk, slits to shoot from, and a pyramid of tiles over it
+    const tower = (cx: number, cz: number) => {
+      const R = 3, FLOOR = TOP - 1, CEIL = Y + 12;
+      for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+        const x = cx + dx, z = cz + dz, rim = Math.abs(dx) === R || Math.abs(dz) === R;
+        const foot = Math.min(heightAt(x, z), Y) - 3;
+        for (let y = foot; y <= CEIL; y++) {
+          if (!rim && y > FLOOR && y < CEIL) { O.set(x, y, z, B.Air); continue; }
+          // doors through the rim wherever the walk runs on past it (its two inner rows, not the merlons' row), and
+          // arrow slits in the middle of each face
+          if (rim && y > FLOOR && y <= FLOOR + 2 && !(Math.abs(dx) === R && Math.abs(dz) === R)) {
+            const nx = x + (Math.abs(dx) === R ? Math.sign(dx) : 0), nz = z + (Math.abs(dz) === R ? Math.sign(dz) : 0);
+            if (depth(nx, nz) >= 1) { O.set(x, y, z, B.Air); continue; }
+          }
+          if (rim && (y === FLOOR + 2 || y === FLOOR + 3) && ((Math.abs(dx) === R && dz === -1) || (Math.abs(dz) === R && dx === -1))) { O.set(x, y, z, B.Air); continue; }
+          const band = y === Y + 2 || y === Y + 6 || y === FLOOR || y === CEIL;
+          O.set(x, y, z, band ? B.Travertine : B.ThinBrick);
+        }
+      }
+      // the roof: a pyramid of tiles, its eaves a block out over the walls
+      for (let k = 0; k <= R + 1; k++) {
+        const r = R + 1 - k;
+        for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r) O.set(cx + dx, CEIL + 1 + k, cz + dz, B.TerraOrange);
+      }
+      s.props.push({ t: 'glow', x: cx + 0.5, y: TOP + 1.5, z: cz + 0.5, r: 5, color: '#ffc880', lit: true } as PropDesc);
+    };
+    // (a tower's centre sits a block outside the wall's middle, so it stands out past the face and not into the lane)
+    const N = Z0 + 1 - 2, S = Z1 - 1 + 2, W = X0 + 1 - 2, E = X1 - 1 + 2;
+    for (const [cx, cz] of [[W, N], [E, N], [W, S], [E, S]] as const) tower(cx, cz);
+    for (const x of [VERRUM_LANES_X[2], VERRUM_LANES_X[6]]) { tower(x, N); tower(x, S); }
+    for (const z of [VERRUM_LANES_Z[2], VERRUM_LANES_Z[6]]) { tower(W, z); tower(E, z); }
+
+    // ---- the gates: round towers either side, thirteen high, merlons round the top; the gate's name on a stone
+    // outside, lanterns at the arches
+    for (const gt of VERRUM_GATES) {
+      const out = gt.id === 'north' ? [0, -1] : gt.id === 'south' ? [0, 1] : gt.id === 'west' ? [-1, 0] : [1, 0];
+      const face = gt.ax === 'z' ? (gt.id === 'north' ? Z0 : Z1) : (gt.id === 'west' ? X0 : X1);
+      for (const side of [-1, 1]) {
+        const tx = gt.ax === 'z' ? gt.x + side * 9 : face + out[0] * 4, tz = gt.ax === 'z' ? face + out[1] * 4 : gt.z + side * 9;
+        for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) {
+          const r = Math.hypot(dx, dz), x = tx + dx, z = tz + dz;
+          if (r > 4.3) continue;
+          const foot = Math.min(heightAt(x, z), Y) - 3, H = Y + 13;
+          for (let y = foot; y < H; y++) O.set(x, y, z, y === Y + 2 || y === Y + 6 || y === Y + 10 || y === H - 1 ? B.Travertine : B.ThinBrick);
+          clearUp(x, z, H, H + 6);
+          if (r > 3.3 && (Math.round(Math.atan2(dz, dx) * 4) % 2 === 0)) O.set(x, H, z, B.ThinBrick);
+          // slits on the outward side
+          if (r > 3.3 && (gt.ax === 'z' ? Math.sign(dz) === out[1] && Math.abs(dx) === 0 : Math.sign(dx) === out[0] && Math.abs(dz) === 0)) for (const y of [Y + 7, Y + 8]) O.set(x, y, z, B.Air);
+        }
+      }
+      // the stone with the gate's name, and lanterns either side of the arches, outside and in
+      const ox = out[0], oz = out[1], fx = gt.ax === 'x' ? face + ox * 10 : gt.x, fz = gt.ax === 'z' ? face + oz * 10 : gt.z;
+      const ry = gt.id === 'north' ? Math.PI : gt.id === 'south' ? 0 : gt.id === 'west' ? -Math.PI / 2 : Math.PI / 2;
+      const name = gt.name.replace(/^the /, 'The ');
+      const lead = gt.id === 'west' ? '\nThe road to Ambry' : gt.id === 'south' ? '\nThe arena' : gt.id === 'north' ? '\nThe legion’s road north' : '\nThe aqueduct and the Shelves';
+      s.props.push({ t: 'sign', x: fx + (gt.ax === 'z' ? 6.5 : 0.5), y: heightAt(fx + (gt.ax === 'z' ? 6 : 0), fz + (gt.ax === 'x' ? 6 : 0)), z: fz + (gt.ax === 'x' ? 6.5 : 0.5), ry, text: `Verrum\n${name}${lead}` });
+      for (const side of [-1, 1]) for (const k of [1, -WALL_T - 1]) {
+        const lx = gt.ax === 'z' ? gt.x + side * 5 : face + ox * k, lz = gt.ax === 'z' ? face + oz * k : gt.z + side * 5;
+        s.props.push({ t: 'lantern', x: lx + 0.5, y: heightAt(lx, lz), z: lz + 0.5, ry });
+      }
+      // the flight up onto the walk, against the wall's inside face just along from the gate
+      const inX = gt.ax === 'x' ? -ox : 0, inZ = gt.ax === 'z' ? -oz : 0;
+      for (let k = 0; k <= WALL_H - 1; k++) for (let w = 0; w < 2; w++) {
+        const a = 7 + k; // along the wall from the gate's middle
+        const x = gt.ax === 'z' ? gt.x + a : face + inX * (WALL_T + w), z = gt.ax === 'z' ? face + inZ * (WALL_T + w) : gt.z + a;
+        for (let y = Y - 1; y < Y + k; y++) O.set(x, y, z, B.ThinBrick);
+        O.set(x, Y + k, z, B.Travertine);
+        clearUp(x, z, Y + k + 1, TOP + 3);
+      }
+    }
+  }
+
+  /**
+   * The Forum: a long square of travertine slabs, marble lines across it on the city's grid and a bronze stone at the
+   * middle where the great streets cross, that every Dominion mile is counted from. Colonnades down both long sides
+   * with a brick back wall and a tiled roof, statues on their bases along the fronts, the Basilica at the north end and
+   * the old temple at the south.
+   */
+  function verrumForum(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1 } = FORUM, D = COLONNADE_D;
+    const opening = (z: number) => Math.abs(z - VERRUM.z) <= GREAT_HW || VERRUM_LANES_Z.some((l) => Math.abs(z - l) <= LANE_HW)
+      || (z >= VERRUM_CURIA.z0 + 7 && z <= VERRUM_CURIA.z0 + 10);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const walk = x < x0 + D || x > x1 - D;
+      O.set(x, Y - 2, z, B.Travertine);
+      const grid = (x - VERRUM.x) % 9 === 0 || (z - VERRUM.z) % 9 === 0;
+      O.set(x, Y - 1, z, walk ? ((x + z) % 2 ? B.Marble : B.Travertine) : grid ? B.Marble : B.Travertine);
+      clearUp(x, z, Y, Y + 16);
+      // the back walls, open where a street comes in and at the Senate House's door
+      if (x === x0 || x === x1) for (let y = Y; y <= Y + 6; y++) {
+        if (opening(z) && y < Y + 5) continue;
+        O.set(x, y, z, y === Y || y === Y + 6 ? B.Travertine : B.ThinBrick);
+      }
+      // the columns, every four; the beam along their heads carved on its face; the roof over the walk
+      const colLine = x === x0 + D - 1 || x === x1 - D + 1;
+      if (colLine && (z - z0) % 4 === 1) { for (let y = Y; y < Y + 5; y++) O.set(x, y, z, B.Fluted); O.set(x, Y + 5, z, B.Marble); }
+      if (walk) {
+        O.set(x, Y + 6, z, colLine ? B.CarvedStone : B.Travertine);
+        O.set(x, Y + 7, z, B.TerraOrange);
+      }
+    }
+    // the Navel: the bronze stone where the great streets cross, in a ring of marble
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dz) < 2.6) O.set(VERRUM.x + dx, Y - 1, VERRUM.z + dz, Math.hypot(dx, dz) < 1.1 ? B.Brass : B.Marble);
+    O.set(VERRUM.x, Y, VERRUM.z, B.Brass);
+    s.props.push({ t: 'sign', x: VERRUM.x + 2.5, y: Y, z: VERRUM.z + 2.5, ry: Math.PI / 4, text: 'The Navel of Verrum\nEvery mile of the Dominion’s roads\nis counted from this stone' });
+    // statues of the Dominion's dead worthies on marble bases along the colonnade fronts, facing in
+    for (const [x, ry] of [[x0 + D + 1, Math.PI / 2], [x1 - D - 1, -Math.PI / 2]] as const) for (let z = z0 + 8; z <= TEMPLE.z0 - 8; z += 18) {
+      if (opening(z) || (x < VERRUM.x && z >= ROSTRA.z0 - 2 && z <= ROSTRA.z1 + 2)) continue;
+      O.set(x, Y, z, B.Marble); O.set(x, Y + 1, z, B.CarvedStone);
+      s.props.push({ t: 'statue', x: x + 0.5, y: Y + 2, z: z + 0.5, ry });
+    }
+    // lanterns between the columns, and two old honour columns either side of the temple steps
+    for (const x of [x0 + D - 1, x1 - D + 1]) for (let z = z0 + 3; z <= z1 - 2; z += 12) s.props.push({ t: 'lantern', x: x + (x < VERRUM.x ? 1.5 : -0.5), y: Y, z: z + 0.5, ry: x < VERRUM.x ? Math.PI / 2 : -Math.PI / 2 });
+    for (const dx of [-14, 14]) {
+      const cx = VERRUM.x + dx, cz = TEMPLE.z0 - 4;
+      for (let dz = -1; dz <= 1; dz++) for (let ddx = -1; ddx <= 1; ddx++) { O.set(cx + ddx, Y, cz + dz, B.Marble); O.set(cx + ddx, Y + 1, cz + dz, ddx || dz ? B.Air : B.CarvedStone); }
+      for (let y = Y + 2; y < Y + 10; y++) O.set(cx, y, cz, B.Fluted);
+      O.set(cx, Y + 10, cz, B.Marble);
+      s.props.push({ t: 'statue', x: cx + 0.5, y: Y + 11, z: cz + 0.5, ry: Math.PI });
+    }
+    for (const [dx, dz] of [[-8, -20], [9, -31], [-6, 15], [10, 6]] as const) s.props.push({ t: 'bench', x: VERRUM.x + dx + 0.5, y: Y, z: VERRUM.z + dz + 0.5, ry: dx < 0 ? Math.PI / 2 : -Math.PI / 2 });
+    s.props.push({ t: 'sign', x: x0 + D + 0.5, y: Y, z: z0 + 2.5, ry: Math.PI / 2, text: 'The Forum of Verrum\nThe Basilica to the north\nThe Senate House on the west side\nThe Granary to the south' });
+
+    // ---- the speakers' steps: a brick platform faced in travertine, the bronze rams off the ships the Dominion
+    // took set along its front, a flight up the back from the Senate House side
+    {
+      const { x0: rx0, x1: rx1, z0: rz0, z1: rz1 } = ROSTRA;
+      for (let z = rz0; z <= rz1; z++) for (let x = rx0; x <= rx1; x++) {
+        for (let y = Y; y <= Y + 2; y++) O.set(x, y, z, x === rx1 || z === rz0 || z === rz1 ? (y === Y + 1 && x === rx1 && (z - rz0) % 2 === 1 ? B.Brass : B.Travertine) : B.ThinBrick);
+        O.set(x, Y + 2, z, B.Travertine);
+        if (x === rx1 && (z - rz0) % 2 === 0) O.set(x, Y + 3, z, B.Marble);
+      }
+      const mz = Math.floor((rz0 + rz1) / 2);
+      for (let k = 1; k <= 3; k++) for (let z = mz - 1; z <= mz + 1; z++) {
+        for (let y = Y; y < Y + 3 - k; y++) O.set(rx0 - k, y, z, B.Travertine);
+        clearUp(rx0 - k, z, Y + 3 - k, Y + 8);
+      }
+      s.props.push({ t: 'sign', x: rx1 + 1.5, y: Y, z: rz1 + 1.5, ry: Math.PI / 2, text: 'The Speakers’ Steps\nAny citizen may speak from here\nThe bronze rams on the front came off\nthe ships of the Dominion’s enemies' });
+    }
+  }
+
+  /**
+   * The Basilica: the law court and the exchange under one roof, across the Forum's north end. A nave between two
+   * arcades of columns, a brick clerestory over them with windows all along, a timber ceiling and a tiled roof;
+   * lower aisles either side. The court sits on a dais at the west end; the money-changers keep their tables at the
+   * east. Doors onto the Forum and onto the Long Street north, and at both ends.
+   */
+  function verrumBasilica(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1 } = VERRUM_BASILICA;
+    const A0 = z0 + 5, A1 = z1 - 5; // the arcades' lines
+    const zm = (z0 + z1) / 2, H = Y + 9, NAVE = Y + 15;
+    const door = (x: number, z: number, y: number): boolean => {
+      if (z === z1 || z === z0) {
+        if (Math.abs(x - VERRUM.x) <= 2) return y < Y + 6;
+        if (z === z1 && VERRUM_LANES_X.some((l) => l !== VERRUM.x && Math.abs(x - l) <= 1)) return y < Y + 5;
+      }
+      if ((x === x0 || x === x1) && Math.abs(z - zm) <= 2) return y < Y + 5;
+      return false;
+    };
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      for (let y = Math.min(heightAt(x, z), Y) - 2; y < Y - 1; y++) O.set(x, y, z, B.ThinBrick);
+      clearUp(x, z, Y, Y + 26);
+      const nave = z > A0 && z < A1;
+      // the floor: marble and black stone in squares down the nave, plain travertine in the aisles
+      O.set(x, Y - 1, z, nave ? (((x >> 1) + (z >> 1)) % 2 ? B.Marble : B.Blackstone) : B.Travertine);
+      const wall = x === x0 || x === x1 || z === z0 || z === z1;
+      if (wall) {
+        for (let y = Y; y <= H; y++) {
+          if (door(x, z, y)) continue;
+          const win = (y === Y + 6 || y === Y + 7) && (z === z0 || z === z1) && (x - x0) % 6 >= 3 && (x - x0) % 6 <= 4 && Math.abs(x - VERRUM.x) > 4
+            && !VERRUM_LANES_X.some((l) => Math.abs(x - l) <= 2);
+          if (win) { O.set(x, y, z, B.Bars); continue; }
+          O.set(x, y, z, y === Y || y === Y + 5 || y === H ? B.Travertine : B.ThinBrick);
+        }
+        // a travertine frame round the main doors
+        if ((z === z0 || z === z1) && Math.abs(x - VERRUM.x) === 3) for (let y = Y; y <= Y + 6; y++) O.set(x, y, z, B.Travertine);
+        if ((z === z0 || z === z1) && Math.abs(x - VERRUM.x) <= 3) O.set(x, Y + 6, z, B.CarvedStone);
+      }
+      // the arcades: a column every four, brick above them up to the clerestory's windows and the nave ceiling
+      if (z === A0 || z === A1) {
+        const col = (x - x0) % 4 === 2 && x > x0 + 1 && x < x1 - 1;
+        if (x !== x0 && x !== x1) for (let y = Y; y <= NAVE; y++) {
+          if (y < Y + 6) { if (col) O.set(x, y, z, B.Fluted); continue; }
+          if (y === Y + 6) { O.set(x, y, z, col ? B.Marble : B.Travertine); continue; }
+          const win = (y === Y + 11 || y === Y + 12) && (x - x0) % 4 === 0;
+          O.set(x, y, z, win ? B.Bars : y === NAVE ? B.Travertine : B.ThinBrick);
+        }
+      }
+      // the aisles' ceilings and tiled lean-to roofs; the nave's timber ceiling and its gable roof
+      if (!nave && z !== A0 && z !== A1) { O.set(x, H, z, wall ? B.Travertine : B.DarkPlanks); O.set(x, H + 1, z, B.TerraOrange); }
+      if (nave) O.set(x, NAVE, z, (x + (z >> 1)) % 4 === 0 ? B.Planks : B.DarkPlanks);
+      if (z >= A0 && z <= A1) {
+        const HW = (A1 - A0) / 2 + 1, ry = NAVE + 1 + Math.floor((HW - Math.abs(z - zm)) / 2);
+        O.set(x, ry, z, B.TerraOrange);
+        // the end walls carried up to the gable, a window high in each over the court and the exchange
+        if (x === x0 || x === x1) for (let y = H + 1; y < ry; y++) O.set(x, y, z, y === NAVE ? B.Travertine : nave && Math.abs(z - zm) < 1 && y > H + 1 && y < H + 4 ? B.Bars : B.ThinBrick);
+      }
+    }
+    // ---- the court: a marble dais across the west end, a step up, three chairs for the magistrates, a desk for
+    // the clerk in front and a statue of Justice (the Dominion's, with her scales) behind
+    for (let z = A0 + 1; z <= A1 - 1; z++) for (let x = x0 + 1; x <= x0 + 7; x++) O.set(x, Y, z, B.Marble);
+    const zc = Math.floor(zm);
+    for (const dz of [-3, 0, 3]) s.props.push({ t: 'furn', item: 'chair', x: x0 + 2.5, y: Y + 1, z: zc + dz + 0.5, ry: Math.PI / 2 } as PropDesc);
+    s.props.push({ t: 'furn', item: 'desk', x: x0 + 5.5, y: Y + 1, z: zc + 0.5, ry: -Math.PI / 2 } as PropDesc);
+    s.props.push({ t: 'statue', x: x0 + 1.5, y: Y + 1, z: zc - 4.5, ry: Math.PI / 2 }, { t: 'statue', x: x0 + 1.5, y: Y + 1, z: zc + 5.5, ry: Math.PI / 2 });
+    for (let z = A0 + 2; z <= A1 - 2; z += 3) for (const x of [x0 + 12, x0 + 15, x0 + 18]) s.props.push({ t: 'bench', x: x + 0.5, y: Y, z: z + 0.5, ry: Math.PI / 2 });
+    s.props.push({ t: 'notice', x: x0 + 10.5, y: Y, z: A0 + 1.5, ry: Math.PI / 2, text: 'The Court of Verrum\nThe magistrates sit from the third hour\nCases of debt on the first day of the week' } as PropDesc);
+    // ---- the exchange: the money-changers' tables down the east end of both aisles, each with a strongbox, and a
+    // board of what Ambry's banks are paying
+    for (let x = x1 - 4; x >= x1 - 36; x -= 8) for (const [z, ry] of [[z0 + 2, 0], [z1 - 2, Math.PI]] as const) {
+      s.props.push({ t: 'furn', item: 'counter', x: x + 0.5, y: Y, z: z + 0.5, ry } as PropDesc);
+      s.props.push({ t: 'furn', item: 'strongbox', x: x + 1.5, y: Y, z: z + 0.5, ry } as PropDesc);
+    }
+    s.props.push({ t: 'notice', x: x1 - 2.5, y: Y, z: zc + 3.5, ry: -Math.PI / 2, text: 'The Exchange\nBills on Ambry drawn and paid\nThe Corvo and the Bassa houses keep tables here\nNo lending on the Forum side of the doors' } as PropDesc);
+    for (let x = x0 + 6; x <= x1 - 4; x += 10) s.props.push({ t: 'glow', x: x + 0.5, y: Y + 5, z: zc + 0.5, r: 9, color: '#ffd8a0', lit: true } as PropDesc);
+    s.props.push({ t: 'sign', x: VERRUM.x + 7.5, y: Y, z: z1 + 1.5, ry: 0, text: 'The Basilica\nThe court in the west end\nThe exchange in the east\nThe doors close at dark' });
+    for (const dx of [-5, 5]) s.props.push({ t: 'lantern', x: VERRUM.x + dx + 0.5, y: Y, z: z1 + 1.5, ry: 0 }, { t: 'lantern', x: VERRUM.x + dx + 0.5, y: Y, z: z0 - 0.5, ry: Math.PI });
+  }
+
+  /**
+   * The Senate House: a tall plain brick hall off the Forum's west colonnade, its bronze-framed doors onto it. Inside,
+   * three tiers of benches down each long side facing across a floor of cut marble, and the presiding chair on its
+   * dais at the far end under a statue.
+   */
+  function verrumCuria(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1 } = VERRUM_CURIA, H = Y + 12, zc = z0 + 8.5;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      for (let y = Math.min(heightAt(x, z), Y) - 2; y < Y - 1; y++) O.set(x, y, z, B.ThinBrick);
+      clearUp(x, z, Y, Y + 22);
+      const inner = x > x0 && x < x1 && z > z0 && z < z1;
+      O.set(x, Y - 1, z, !inner ? B.Travertine : (x + z) % 4 === 0 ? B.Blackstone : (x - z) % 4 === 0 ? B.Brass : B.Marble);
+      if (!inner) for (let y = Y; y <= H; y++) {
+        const door = x === x1 && z >= z0 + 7 && z <= z0 + 10 && y < Y + 6;
+        if (door) continue;
+        const win = (y === Y + 8 || y === Y + 9) && (z === z0 || z === z1) && (x - x0) % 5 === 3;
+        if (win) { O.set(x, y, z, B.Bars); continue; }
+        const jamb = x === x1 && (z === z0 + 6 || z === z0 + 11) && y < Y + 7;
+        O.set(x, y, z, jamb ? B.Brass : y <= Y + 1 || y === H ? B.Travertine : B.ThinBrick);
+      }
+      if (x === x1 && z >= z0 + 6 && z <= z0 + 11) O.set(x, Y + 6, z, B.Brass);
+      O.set(x, H, z, inner ? B.DarkPlanks : B.Travertine);
+      // the gable, its ridge running east to west
+      const HW = (z1 - z0) / 2 + 1, ry = H + 1 + Math.floor((HW - Math.abs(z - (z0 + z1) / 2)) / 2);
+      O.set(x, ry, z, B.TerraOrange);
+      if (x === x0 || x === x1) for (let y = H + 1; y < ry; y++) O.set(x, y, z, B.ThinBrick);
+    }
+    // the tiers: three steps up to each long wall, a bench along each
+    for (const [wz, dir] of [[z0, 1], [z1, -1]] as const) for (let k = 0; k < 3; k++) {
+      const z = wz + dir * (k + 1), top = 2 - k; // the top tier against the wall, two high
+      for (let x = x0 + 4; x <= x1 - 3; x++) for (let y = Y; y < Y + top; y++) O.set(x, y, z, B.Travertine);
+      for (let x = x0 + 5; x <= x1 - 4; x += 3) s.props.push({ t: 'bench', x: x + 0.5, y: Y + top, z: z + 0.5, ry: dir === 1 ? 0 : Math.PI });
+    }
+    for (let z = z0 + 5; z <= z1 - 5; z++) for (let x = x0 + 1; x <= x0 + 2; x++) O.set(x, Y, z, B.Marble);
+    s.props.push({ t: 'furn', item: 'chair', x: x0 + 1.5, y: Y + 1, z: zc, ry: Math.PI / 2 } as PropDesc);
+    s.props.push({ t: 'statue', x: x0 + 1.5, y: Y + 1, z: zc - 3, ry: Math.PI / 2 }, { t: 'statue', x: x0 + 1.5, y: Y + 1, z: zc + 3, ry: Math.PI / 2 });
+    for (const dz of [-4, 4]) s.props.push({ t: 'glow', x: x0 + 6.5, y: Y + 6, z: zc + dz, r: 8, color: '#ffd090', lit: true } as PropDesc);
+    s.props.push({ t: 'sign', x: x1 + 2.5, y: Y, z: z0 + 5.5, ry: Math.PI / 2, text: 'The Senate House\nThe Senate sits on the first of every month\nCitizens may listen from the door' });
+  }
+
+  /**
+   * The old temple at the Forum's south end: the Dominion's gods' house on its podium, a deep porch of tall columns,
+   * the pediment still carved. It has been the city granary for two hundred years. The great door is bricked up to a
+   * plank door at the bottom, a hoist beam sticks out over the steps, and inside the grain lies in bins between plank
+   * walls where the altar stood.
+   */
+  function verrumTemple(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1, podium } = TEMPLE, P = Y + podium; // you stand on the podium at P
+    const xm = (x0 + x1) / 2, CELLA = z0 + 7, TOPC = P + 10, ROOF = TOPC + 1;
+    for (let z = z0 - podium; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      clearUp(x, z, Y, Y + 30);
+      if (z < z0) {
+        // the steps, the whole width of the front
+        const k = z - (z0 - podium);
+        for (let y = Y - 1; y <= Y + k; y++) O.set(x, y, z, y === Y + k ? B.Marble : B.Travertine);
+        continue;
+      }
+      const edge = x === x0 || x === x1 || z === z1;
+      for (let y = Y - 2; y < P; y++) O.set(x, y, z, edge && y === Y ? B.CarvedStone : edge || y === P - 1 ? B.Travertine : B.ThinBrick);
+      // the cella's walls: stone, patched in brick where the city mended them
+      const cellaWall = z >= CELLA && (x === x0 + 1 || x === x1 - 1 || z === CELLA || z === z1 - 1);
+      if (cellaWall) for (let y = P; y <= TOPC; y++) {
+        // the old door, ten high and five across, bricked up to a plank door three high
+        const oldDoor = z === CELLA && Math.abs(x - xm) <= 2 && y < P + 9;
+        const plank = z === CELLA && Math.abs(x - xm) <= 1 && y < P + 3;
+        if (plank) { O.set(x, y, z, B.Air); continue; }
+        if (z === CELLA && Math.abs(x - xm) <= 1 && y === P + 3) { O.set(x, y, z, B.Planks); continue; }
+        const patch = !oldDoor && hash2(x * 3 + y, z, 812) < 0.12;
+        O.set(x, y, z, oldDoor ? B.ThinBrick : patch ? B.ThinBrick : y === TOPC ? B.CarvedStone : B.Travertine);
+      }
+      if (z === CELLA && Math.abs(x - xm) === 3) for (let y = P; y < P + 10; y++) O.set(x, y, z, B.Marble);
+      // the porch: six columns across the front, a wider gap in the middle; two more back down each side
+      const front = z === z0 + 1 && [1, 4, 7, 13, 16, 19].includes(x - x0);
+      const side = (x === x0 + 1 || x === x1 - 1) && (z === z0 + 4);
+      if (front || side) { for (let y = P; y < TOPC - 1; y++) O.set(x, y, z, B.Fluted); O.set(x, TOPC - 1, z, B.Marble); }
+      // the beam round the top, the ceiling, the roof and the pediment
+      if (x >= x0 + 1 && x <= x1 - 1 && z >= z0 + 1) O.set(x, TOPC, z, z === z0 + 1 || x === x0 + 1 || x === x1 - 1 ? B.CarvedStone : B.Travertine);
+      const HW = (x1 - x0) / 2, ry = ROOF + Math.floor((HW - Math.abs(x - xm)) / 2);
+      if (z >= z0 && x >= x0 && x <= x1) O.set(x, ry, z, B.TerraOrange);
+      if (z === z0 + 1 || z === z1) for (let y = ROOF; y < ry; y++) O.set(x, y, z, z === z0 + 1 ? (y === ROOF ? B.CarvedStone : B.Marble) : B.ThinBrick);
+    }
+    // the hoist: a timber beam out over the steps from the pediment, its rope down to a sack cart
+    for (let k = 0; k < 5; k++) O.set(Math.floor(xm), ROOF + 1, z0 + 1 - k, B.Timber);
+    s.props.push({ t: 'rope', x: Math.floor(xm) + 0.5, y: ROOF + 1, z: z0 - 3 + 0.5, ry: 0, len: 1, h: ROOF + 1 - P - 1, r: 0.2 } as PropDesc);
+    s.props.push({ t: 'cart', x: xm + 3, y: Y, z: z0 - podium - 2.5, ry: Math.PI / 2 } as PropDesc);
+    // inside: bins of grain between plank walls down both sides, sacks and barrels by the door, the weigher's desk
+    for (let z = CELLA + 3; z <= z1 - 3; z++) for (const side of [-1, 1]) {
+      const xw = Math.floor(xm) + side * 3;
+      O.set(xw, P, z, B.Planks); O.set(xw, P + 1, z, (z - CELLA) % 5 === 0 ? B.Planks : B.Air);
+      for (let x = xw + side; Math.abs(x - xm) < (x1 - x0) / 2 - 1; x += side) {
+        const heap = Math.round(1.5 + Math.sin((z - CELLA) * 0.8) * 0.6 - Math.abs(x - (xw + side * 3)) * 0.4);
+        for (let y = P; y < P + heap; y++) O.set(x, y, z, B.Hay);
+        if ((z - CELLA) % 5 === 0) for (let y = P; y < P + 3; y++) O.set(x, y, z, B.Planks);
+      }
+    }
+    for (const [dx, dz, t] of [[-2, 1, 'barrel'], [2, 1, 'barrel'], [-1, 2, 'crate'], [2, 3, 'crate']] as const) s.props.push({ t, x: xm + dx, y: P, z: CELLA + dz + 0.5, ry: 0 } as PropDesc);
+    s.props.push({ t: 'furn', item: 'desk', x: xm - 0.5, y: P, z: z1 - 2.5, ry: Math.PI } as PropDesc);
+    s.props.push({ t: 'glow', x: xm, y: P + 4, z: (CELLA + z1) / 2, r: 9, color: '#ffd080', lit: true } as PropDesc);
+    s.props.push({ t: 'sign', x: xm + 3.5, y: P, z: z0 + 2.5, ry: Math.PI, text: 'The Granary\nOnce the temple of the Dominion’s gods\nThe city’s grain is weighed in and out here' });
   }
 
   function rect(s: Site, x0: number, z0: number, x1: number, z1: number) { s.rects.push([Math.floor(x0), Math.floor(z0), Math.ceil(x1), Math.ceil(z1)]); }

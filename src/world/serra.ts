@@ -2,6 +2,7 @@ import { B } from './blocks';
 import { fbm2, hash2, smoothstep } from './noise';
 import { WATER_LEVEL } from './VoxelWorld';
 import { ostraGround } from './ostra';
+import { verrumGround } from './verrum';
 
 // SERRA, the third continent (docs/CONTINENT3.md), south of the Counties across the open sea. Unlike Morrow
 // it is drawn in the world's own frame: everything here is in world coordinates. Its square is the band of
@@ -119,6 +120,9 @@ export const SERRA_ROADS: [number, number][][] = [
   // The Shelvers' road: off the Ambry Mouth road north over the Shelves' flats, round the ridges behind Ostra, to
   // the foot of the flight up to the Shepherds' Gate (world/ostra.ts SHEPHERDS_GATE)
   [[2600, 7380], [2610, 7100], [2690, 6990], [2700, 6790], [2600, 6700], [2570, 6450], [2575, 6200], [2610, 6060], [2690, 6050], [2748, 6080]],
+  // The Verrum road: off the Cane Coast road below Ambry's south gate, east over the Hill Country to Verrum's Ambry
+  // Gate (world/verrum.ts)
+  [[AMBRY.x + 20, AMBRY.z + 560], [1200, 8070], [1500, 7990], [1766, 8000]],
 ];
 
 /**
@@ -245,6 +249,8 @@ function serraFinish(h0: number, x: number, z: number, L: number, reg: SerraRegi
   }
   // Ostra's terraces and harbour, over the shore (world/ostra.ts)
   h = ostraGround(x, z, h);
+  // Verrum's level ground inside its walls (world/verrum.ts)
+  h = verrumGround(x, z, h);
   return Math.min(90, h);
 }
 

@@ -676,6 +676,38 @@ const painters: Record<number, (p: Px) => void> = {
       }
     }
   },
+  [T.ThinBrick]: (p) => {
+    // The Dominion's thin brick: long flat red bricks, ten courses to the block, in mortar beds near as thick as the
+    // brick, each brick its own shade from orange to purple-brown
+    base(p, '#b8ac94', '#c4b8a0', '#cfc4ac', 941, 0.06);
+    for (let row = 0; row < 10; row++) {
+      const y0 = Math.floor(row * 3.2), off = (row * 5) % 11;
+      for (let col = -1; col < 3; col++) {
+        const x0 = col * 13 + off, f = 0.82 + hash2(row, col, 942) * 0.32, dark = hash2(row, col, 943) < 0.18;
+        const c = dark ? '#6e3a2c' : hash2(row, col, 944) < 0.5 ? '#a4523a' : '#b8643e';
+        for (let y = y0; y < Math.min(TILE, y0 + 2); y++) for (let x = x0; x < x0 + 12; x++) {
+          const xx = ((x % TILE) + TILE) % TILE;
+          set(p, xx, y, mul(mix(hex(c), hex('#ffffff'), y === y0 ? 0.08 : 0), f * (0.95 + vnoise(xx, y, 3, 945) * 0.1)));
+        }
+      }
+    }
+  },
+  [T.Travertine]: (p) => {
+    // Travertine: pale cream stone, its bedding in faint bands with small dark pits along them, cut in big slabs
+    base(p, '#cfc2a4', '#d8ccb0', '#e2d8c0', 951, 0.05);
+    for (let y = 0; y < TILE; y++) {
+      const band = Math.sin(y * 0.9 + vnoise(0, y, 6, 952) * 3) * 0.04;
+      for (let x = 0; x < TILE; x++) set(p, x, y, mul(get(p, x, y), 1 + band));
+    }
+    for (let i = 0; i < 34; i++) {
+      const y = Math.floor(p.rnd() * TILE), x = Math.floor(p.rnd() * TILE), w = 1 + Math.floor(p.rnd() * 3);
+      for (let k = 0; k < w; k++) set(p, (x + k) % TILE, y, hex('#8a7c62'));
+      set(p, x, (y + 1) % TILE, hex('#b4a688'));
+    }
+    for (let x = 0; x < TILE; x++) { set(p, x, 0, mul(get(p, x, 0), 0.8)); set(p, x, 16, mul(get(p, x, 16), 0.86)); }
+    for (let y = 0; y < 16; y++) set(p, 0, y, mul(get(p, 0, y), 0.82));
+    for (let y = 16; y < TILE; y++) set(p, 16, y, mul(get(p, 16, y), 0.82));
+  },
   // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
   // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
   [T.Scute]: (p) => {
