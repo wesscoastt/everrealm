@@ -8,9 +8,10 @@ export const OUTLAW_DATES = { from: [11, 21] as [number, number], to: [12, 8] as
 
 const doy = (m: number, d: number) => [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m - 1] + d;
 
-/** Is the Outlaw Fortnight on? ?outlaws in the address forces it (for testing). */
+/** Is the Outlaw Fortnight on? ?outlaws in the address forces it (for testing), and so does the quest walker, which walks it whatever the date. */
 export function outlawsOn(now = Date.now()): boolean {
   try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('outlaws')) return true; } catch { /* tools */ }
+  if ((globalThis as { everrealmEventsOn?: boolean }).everrealmEventsOn) return true;
   const t = new Date(now), day = doy(t.getUTCMonth() + 1, t.getUTCDate());
   return day >= doy(...OUTLAW_DATES.from) && day <= doy(...OUTLAW_DATES.to);
 }

@@ -349,6 +349,8 @@ function fresh(def: QuestDef): State {
 }
 
 function walk(def: QuestDef, limit = 15000): QuestReport {
+  // A dated event's own quests (walk.event) are walked as if it were on; everything else as if it weren't, so its boards and people don't branch every other quest.
+  (globalThis as { everrealmEventsOn?: boolean }).everrealmEventsOn = !!def.walk?.event;
   const s0 = fresh(def);
   const src = def.notes.toString() + (def.objectives.toString());
   const relevant = (k: string) => src.includes(`'${k}'`) || src.includes(`"${k}"`);

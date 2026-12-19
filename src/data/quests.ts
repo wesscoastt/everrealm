@@ -42,6 +42,8 @@ export interface QuestWalk {
   auto?: Record<string, string>;
   /** Extra people to try talking to. */
   cast?: string[];
+  /** Walk it as if its dated event (the Outlaw Fortnight) were on, whatever today's date is. */
+  event?: boolean;
   /** Starting state for quests that need others done first. */
   from?: { quests?: Record<string, string>; flags?: Record<string, unknown>; items?: [string, number][] };
 }

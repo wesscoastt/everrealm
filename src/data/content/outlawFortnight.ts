@@ -174,7 +174,7 @@ const quests: Record<string, QuestDef> = {
     objectives: (_g, s) => (s === 'coach' ? [{ text: 'See Leah Dunstan, the coachmaster on Oar Street', marker: 'ow_leah' }]
       : s === 'camp' ? [{ text: 'Find Garret and Calloway in the Mangroves', marker: 'ow_ruby' }] : []),
     marks: (_g, s): Marks => (s === 'coach' ? { ow_leah: '?' } : s === 'camp' ? { ow_ruby: '?' } : {}),
-    walk: { cast: ['ow_leah', 'ow_ruby'] },
+    walk: { event: true, cast: ['ow_leah', 'ow_ruby'] },
   },
   [JOB]: {
     id: JOB, name: 'The Pay Cart', region: 'vikings', depth: 'quest',
@@ -190,7 +190,7 @@ const quests: Record<string, QuestDef> = {
     advance: (g, s) => (s === 'box' && g.count('ow_strongbox') > 0 ? 'ruby' : null),
     marks: (g, s): Marks => (!s && at(g, WANTED) === 'done' && !side(g) ? { ow_ruby: '!' } : s === 'ruby' ? { ow_ruby: '?' } : {}),
     next: [LAST, 'split'],
-    walk: { cast: ['ow_ruby'], from: { quests: { owWanted: 'done' } } },
+    walk: { event: true, cast: ['ow_ruby'], from: { quests: { owWanted: 'done' } } },
   },
   [HUNT]: {
     id: HUNT, name: 'The Charter\'s Business', region: 'vikings', depth: 'quest',
@@ -206,7 +206,7 @@ const quests: Record<string, QuestDef> = {
     advance: (g, s) => (s === 'gang' && gangDown(g) ? 'note' : null),
     marks: (_g, s): Marks => (s === 'hob' ? { ow_hob: '?' } : {}),
     next: [LAST, 'split'],
-    walk: { cast: ['ow_hob', 'ow_ruby'], kill: { gang: [['strandheavy', 2]] }, from: { quests: { owWanted: 'done' } } },
+    walk: { event: true, cast: ['ow_hob', 'ow_ruby'], kill: { gang: [['strandheavy', 2]] }, from: { quests: { owWanted: 'done' } } },
   },
   [LAST]: {
     id: LAST, name: 'The Last Ride', region: 'vikings', depth: 'quest',
@@ -217,7 +217,7 @@ const quests: Record<string, QuestDef> = {
     },
     objectives: (_g, s) => (s === 'split' ? [{ text: 'Talk to Hob Calloway in the Mangroves', marker: 'ow_hob' }] : []),
     marks: (_g, s): Marks => (s === 'split' ? { ow_hob: '?' } : {}),
-    walk: { cast: ['ow_hob'], from: { quests: { owWanted: 'done', owJob: 'done', owLast: 'split' }, flags: { owSide: 'outlaw' } } },
+    walk: { event: true, cast: ['ow_hob'], from: { quests: { owWanted: 'done', owJob: 'done', owLast: 'split' }, flags: { owSide: 'outlaw' } } },
   },
 };
 
