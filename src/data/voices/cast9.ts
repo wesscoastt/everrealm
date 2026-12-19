@@ -850,4 +850,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Thin crust rings high under a staff. Forty years I listened for it. Two years ago it went quiet. Everything did.',
     lines: ['Behind Nip.', 'Thin crust rings high.'],
   },
+  // Saltpenny: Kept (data/content/saltpennyFence.ts)
+  {
+    key: 'sp_remei', name: 'Remei Bonastre', land: 'morrow',
+    describe: 'A grieving Callis mother in her fifties with a low, formal Catalan-flavoured accent. Composed, iron-backed, exact; grief held behind good manners.',
+    sample: 'My son Guillem crewed the Petrel. The wreckers sank her this summer. Whatever they took off her, they sold here.',
+    lines: ['The Petrel.', 'He’ll lie to me.'],
+  },
 ];
