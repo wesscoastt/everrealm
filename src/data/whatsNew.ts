@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 38, date: '19 December', title: 'A story at Cold Harbour',
+    items: [
+      ['Called Callis.', 'After Lie Still, a young woman comes up from Callis on the Kittiwake with a handcart, to take her brother home. He was the youngest of the diggers.'],
+    ],
+  },
+  {
     v: 37, date: '19 December', title: 'Two stories in Northgate',
     items: [
       ['The Fifth Tower.', 'Isaac Pennock wants to marry a Thwaite, and her gran blames his family for a night sixty years ago. The Gatekeeper wrote that night down.'],

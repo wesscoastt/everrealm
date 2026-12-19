@@ -702,4 +702,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Morven Ossett. I cook for the garrison. Have you seen a cat? Grey, one ear, answers to Sergeant. Answers to nothing, really.',
     lines: ['Sergeant! Puss puss.', 'Mind my flour.'],
   },
+  // Cold Harbour: Called Callis (data/content/coldHarbourTales.ts)
+  {
+    key: 'gw_hanna', name: 'Hanna Prout', land: 'morrow',
+    describe: 'A young woman of about twenty-two from Callis with a warm, lilting Catalan-flavoured accent. Quiet and steady, holding grief carefully; a flash of dry humour.',
+    sample: 'Hanna Prout. I’ve come up from Callis for my brother, Daniel. He dug here. Mam wants him home, in the plot by the salt pans.',
+    lines: ['Daniel Prout. Have you seen him?', 'Mam sent me.'],
+  },
 ];
