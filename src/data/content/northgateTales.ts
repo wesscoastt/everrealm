@@ -20,14 +20,15 @@ import { NG_ARCHIVE, NORTHGATE_TOWN } from '../../world/morrow';
 //
 // ngCat, SERGEANT (Morven Ossett, the barracks cook): the garrison's granary cat has been gone three days, the rats are
 // in the winter flour, and the gate's shut till spring. Floury prints go down the Gate Road to the Archive, where
-// Sergeant has had four kittens behind Edda's shelves, on the roll of the first Gatekeeper. Carry them to the barracks
-// (Sergeant carries them back, one a night: 'barracks'), leave them with Edda ('archive'), or, once they're weaned, a
-// kitten for every tower on the wall ('towers').
+// Sergeant sleeps on Edda's bottom shelf beside a saucer of milk: Edda, who forbids cats, has been giving her own supper
+// to the only thing that keeps the mice out of three hundred years of rolls. Shut the cat in the granary ('barracks'),
+// leave her with Edda and send up the Held for another ('archive'), or cut a cat door in both ('door'). (Rewritten
+// 2026-12-19: the first draft's kittens repeated Saltpenny's The Admiral.)
 
 const TOWER = 'ngTower', CAT = 'ngCat';
 const cx = NORTHGATE_TOWN.x, cz = NORTHGATE_TOWN.z, Y = 28;
 const ISAAC = { x: cx - 30.5, z: cz + 1.5 }, THURZA = { x: cx + 30.5, z: cz + 39.5 }, MORVEN = { x: cx - 1.5, z: cz - 58.5 };
-const PRINTS = { x: cx + 1.5, z: cz - 50.5 }, KITTENS = { x: NG_ARCHIVE.x + 3.5, z: NG_ARCHIVE.z + 0.5 };
+const PRINTS = { x: cx + 1.5, z: cz - 50.5 }, SHELF = { x: NG_ARCHIVE.x + 3.5, z: NG_ARCHIVE.z + 0.5 };
 
 const n = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ text, ...o });
 const narr = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ speaker: 'narrator', text, ...o });
@@ -133,45 +134,47 @@ const morven: DialogueTree = {
       options: [{ text: 'I’ll find your cat.', effect: (g) => g.setStage(CAT, 'prints') }, { text: 'Not now.' }],
     }),
     mW: n((g) => (at(g, CAT) === 'prints' ? 'She goes out the kitchen way, if she goes. Look down the Gate Road.' : 'The Archive? Edda Rusk’s Archive? She’ll have that cat skinned for a book cover.')),
-    k1: narr('You tell Morven about the four kittens behind Edda’s shelves. She sits down on the step, broom across her knees.', { next: 'k2' }),
-    k2: n('Kittens. On the first Gatekeeper’s roll. Edda will die. Then she’ll kill me. Then she’ll kill the cat.', { next: 'k3' }),
-    k3: n('Well. Four new mousers, with the rats in my flour. What do we do with them?', {
+    k1: narr('You tell Morven where Sergeant is, and who has been feeding her. She sits down on the step, broom across her knees.', { next: 'k2' }),
+    k2: n('Edda Rusk. Giving her own supper to my cat. Thirty years I’ve known that woman, and never seen her give anybody anything.', { next: 'k3' }),
+    k3: n('And my flour full of rats, and her rolls full of mice. One cat. What do we do?', {
       options: [
         {
-          text: 'Carry them back here in a basket. The kitchen’s warm.',
-          moral: { id: 'ngCat:barracks', tr: { loyalty: 1 }, npc: { ng_morven: 10 } },
+          text: 'She’s the garrison’s cat. Carry her home and shut her in the granary.',
+          moral: { id: 'ngCat:barracks', tr: { loyalty: 1 }, npc: { ng_morven: 10, edda_rusk: -10 } },
           effect: (g) => g.setFlag(CAT, 'barracks'), next: 'kb1',
         },
         {
-          text: 'Leave them where they are. Edda has mice of her own.',
-          moral: { id: 'ngCat:archive', tr: { compassion: 1 }, npc: { ng_morven: 5, edda_rusk: 5 } },
+          text: 'Leave her with Edda. Send up the Held for another cat.',
+          moral: { id: 'ngCat:archive', tr: { compassion: 1 }, npc: { ng_morven: 5, edda_rusk: 15 } },
           effect: (g) => g.setFlag(CAT, 'archive'), next: 'ka1',
         },
         {
-          text: 'When they’re weaned, give one to every tower on the wall.',
-          moral: { id: 'ngCat:towers', tr: { generosity: 2 }, npc: { ng_morven: 15 } },
-          effect: (g) => g.setFlag(CAT, 'towers'), next: 'kt1',
+          text: 'Cut a cat door in the Archive and another in the granary. Let her keep both.',
+          moral: { id: 'ngCat:door', tr: { generosity: 1, compassion: 1 }, npc: { ng_morven: 15, edda_rusk: 10 } },
+          effect: (g) => g.setFlag(CAT, 'door'), next: 'kd1',
         },
       ],
     }),
-    kb1: narr('You carry the basket up the Gate Road with Sergeant walking beside it, growling the whole way.', { next: 'kb2' }),
-    kb2: n('She’s taken one back to the Archive every night since. One a night. She’s down to the last. I admire her, honestly.', { effect: finish(CAT, 45) }),
-    ka1: narr('Morven takes Edda a plate of the garrison’s best mutton, by way of apology. Edda takes the plate and shuts the door.', { next: 'ka2' }),
-    ka2: n((g) => (g.flag('urselDead') ? 'She’s named them. After Gatekeepers. The runt is Ursel. Ursel would have laughed.' : 'She’s named them. After Gatekeepers. The runt is Ursel. Don’t tell Ursel.'), { effect: finish(CAT, 45) }),
-    kt1: narr('Six weeks on, the watch carries the kittens up the wall one by one, tucked inside their coats.', { next: 'kt2' }),
-    kt2: n('There’s a peg for every cat on the watch board now. The third tower’s kitten won’t stay up there after dark. Nobody blames her.', { effect: finish(CAT, 50) }),
+    kb1: narr('You carry Sergeant up the Gate Road under your arm, growling the whole way, and Morven bolts the granary door behind her.', { next: 'kb2' }),
+    kb2: n('Not a rat left by the week’s end. Edda Rusk walks past my door twice a day now, slowly, and doesn’t look in.', { effect: finish(CAT, 45) }),
+    ka1: narr('Morven sends word up the Held. Two days later a herder brings a cat down in a sack, spitting, and empties it into the granary.', { next: 'ka2' }),
+    ka2: n((g) => (g.flag('urselDead') ? 'Edda’s named Sergeant properly. After a Gatekeeper. She’s Ursel now. Ursel would have laughed.' : 'Edda’s named Sergeant properly. After a Gatekeeper. She’s Ursel now. Don’t tell Ursel.'), { effect: finish(CAT, 45) }),
+    kd1: narr('The barracks carpenter cuts a cat-sized hole in the foot of the Archive door. Edda watches every stroke and says nothing until he’s done.', { next: 'kd2' }),
+    kd2: n('Granary by night, Archive by day, two suppers. She’s getting fat. Everybody’s happy but the rats.', { effect: finish(CAT, 50) }),
     after: n((g) => {
       const f = g.flag(CAT);
-      if (f === 'barracks') return 'All four back in the Archive. Sergeant won. Sergeant always wins.';
-      if (f === 'archive') return 'The rats are out of my flour. Sergeant comes back for her supper, and goes back to Edda’s after.';
-      return 'Not a rat on the wall all winter. The watch feed those cats better than they feed themselves.';
+      if (f === 'barracks') return 'Flour’s clean. Sergeant sits at the granary window every evening, looking down the Gate Road. I try not to notice.';
+      if (f === 'archive') return 'The new one’s called Pennock. He’s useless. He caught one rat in a week and brought it to me like a medal.';
+      return 'Edda came to the kitchen door yesterday. To ask what Sergeant likes best. I nearly dropped the pot.';
     }),
   },
 };
 
 const eddaCat: Record<string, DNode> = {
   ec1: n('A cat? In my Archive? I’d know. Nothing moves in here I don’t know about.', { next: 'ec2' }),
-  ec2: narr('Behind her, from the bottom shelf, something squeaks. Edda doesn’t turn round.'),
+  ec2: narr('You look at the saucer of milk on the bottom shelf. Edda looks at it too, for a long moment.', { next: 'ec3' }),
+  ec3: n('Mice. In the rolls. They’d eaten half a Gatekeeper before the snow. Three hundred years of them, and I couldn’t keep out a mouse.', { next: 'ec4' }),
+  ec4: n('She came in out of the snow. I gave her my supper. Tell Morven Ossett whatever you like.', { effect: (g) => g.setStage(CAT, 'choose') }),
 };
 
 // ================================================================ The quests
@@ -197,16 +200,18 @@ const quests: Record<string, QuestDef> = {
     notes: (g, s) => {
       if (s === 'prints') return 'Morven Ossett, the garrison cook, has lost the granary cat, and the rats are in the winter flour. She goes out the kitchen way, down the Gate Road.';
       if (s === 'archive') return 'Floury paw prints go down the Gate Road towards the Archive.';
-      if (s === 'choose') return 'Sergeant has four kittens behind Edda Rusk’s shelves, on the first Gatekeeper’s roll. Go back to Morven.';
+      if (s === 'edda') return 'Sergeant is asleep on the Archive’s bottom shelf, beside a saucer of milk. Somebody has been feeding her.';
+      if (s === 'choose') return 'Edda Rusk has been giving Sergeant her own supper, to keep the mice out of the Gatekeepers’ rolls. Go back to Morven.';
       const f = g.flag(CAT);
-      return f === 'barracks' ? 'We moved the kittens to the barracks. Sergeant moved them back.'
-        : f === 'archive' ? 'The kittens stayed in the Archive. Edda named them after Gatekeepers.'
-        : 'A kitten for every tower on Northgate’s wall.';
+      return f === 'barracks' ? 'Sergeant is shut in the garrison’s granary, and the flour is clean. Edda walks past slowly.'
+        : f === 'archive' ? 'Sergeant stays in the Archive with Edda. The granary has a new cat from the Held.'
+        : 'A cat door in the Archive and another in the granary. Sergeant keeps both.';
     },
     objectives: (_g, s) => (s === 'prints' ? [{ text: 'Look down the Gate Road for the cat', marker: 'ngCatPrints' }]
-      : s === 'archive' ? [{ text: 'Search the Archive', marker: 'ngCatKittens' }]
+      : s === 'archive' ? [{ text: 'Search the Archive', marker: 'ngCatShelf' }]
+      : s === 'edda' ? [{ text: 'Ask Edda Rusk about the cat', marker: 'edda_rusk' }]
       : s === 'choose' ? [{ text: 'Go back to Morven Ossett at the barracks', marker: 'ng_morven' }] : []),
-    marks: (_g, s): Marks => (!s ? { ng_morven: '!' } : s === 'choose' ? { ng_morven: '?' } : {}),
+    marks: (_g, s): Marks => (!s ? { ng_morven: '!' } : s === 'edda' ? { edda_rusk: '?' } : s === 'choose' ? { ng_morven: '?' } : {}),
     walk: { cast: ['ng_morven', 'edda_rusk'] },
   },
 };
@@ -215,9 +220,9 @@ const things: WorldThing[] = [
   { land: 'morrow', id: 'ngCatPrints', x: PRINTS.x, z: PRINTS.z, label: 'Look at the prints', radius: 2.4, look: 'tracks',
     when: (g) => at(g, CAT) === 'prints',
     use: (g) => { g.setStage(CAT, 'archive'); g.toast('Small floury paw prints, going down the Gate Road towards the Archive. Fresh ones on top of old.'); } },
-  { land: 'morrow', id: 'ngCatKittens', x: KITTENS.x, z: KITTENS.z, label: 'Look behind the shelves', radius: 2.2, look: 'nest',
+  { land: 'morrow', id: 'ngCatShelf', x: SHELF.x, z: SHELF.z, label: 'Look along the shelves', radius: 2.2, look: 'nest',
     when: (g) => at(g, CAT) === 'archive',
-    use: (g) => { g.setStage(CAT, 'choose'); g.toast('A grey one-eared cat glares out from the bottom shelf, curled round four kittens on a roll wound on a stick of black.'); } },
+    use: (g) => { g.setStage(CAT, 'edda'); g.toast('A grey one-eared cat, asleep on the bottom shelf on a roll wound on a stick of black. Beside her, a saucer of milk.'); } },
 ];
 
 const N = { skin: '#d8b090', eyes: '#3a3a3a', boots: '#2a2420' };
@@ -237,6 +242,6 @@ export const NORTHGATE_TALES: RegionContent = {
   quests,
   things,
   hooks: (D) => {
-    hook(D, 'edda_rusk', (g) => (at(g, TOWER) === 'roll' ? 'et1' : at(g, CAT) === 'archive' ? 'ec1' : undefined), { ...eddaTower, ...eddaCat });
+    hook(D, 'edda_rusk', (g) => (at(g, TOWER) === 'roll' ? 'et1' : at(g, CAT) === 'edda' ? 'ec1' : undefined), { ...eddaTower, ...eddaCat });
   },
 };
