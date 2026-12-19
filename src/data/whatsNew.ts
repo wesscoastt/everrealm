@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 33, date: '19 December', title: 'Three stories in Liftwick',
+    items: [
+      ['The Bees Ride Free.', 'Eloi Valls, the Assembly’s new lift-keeper, has bees in his wheelhouse and someone rubbing out his posted rate every night.'],
+      ['Who Rang the Bell.', 'Three nights the bell on Liftwick’s bound stone has rung, and the stone hasn’t moved. Josep Font, the bridge-keeper, would like his sleep back.'],
+      ['The Last Slab.', 'One of the hanging slabs went up with a corner of Liftwick’s burying ground. Mireia Puig, the goatherd, has something to ask.'],
+    ],
+  },
+  {
     v: 32, date: '19 December', title: 'Three stories in Branchley',
     items: [
       ['Somebody’s Teeth.', 'The wooden teeth have gone off the finding post in Branchley, the first thing ever taken from it. Hester Briar, on the long seat, wants a name.'],

@@ -613,4 +613,17 @@ export const CAST_9: VoiceCast[] = [
     sample: "Don't tell him. Please. I swapped it. Mags's store was open, and I took a jug and poured his in the pig trough.",
     lines: ["I'm helping Grandad."],
   },
+  // Liftwick: The Bees Ride Free, Who Rang the Bell, The Last Slab (data/content/liftwickMore.ts)
+  {
+    key: 'lw_eloi', name: 'Eloi Valls', land: 'morrow',
+    describe: 'A young Assembly clerk of about twenty-four from Callis, with a polished Catalan city accent. Light, precise, nervous tenor, overly formal; a nice young man out of his depth, funnier than he knows.',
+    sample: 'Every evening I chalk the rate on the board. Every morning someone has rubbed it out and chalked a lower one.',
+    lines: ['Passage at the posted rate.', 'Mind the door.'],
+  },
+  {
+    key: 'lw_marc', name: 'Marc Puig', land: 'morrow',
+    describe: 'A young goatherd of about twenty-two with a rough rural Catalan accent. Hard, clipped, restless baritone with a stubborn edge; anger standing in for grief.',
+    sample: 'Every spring she walked out to Father’s cairn and sat by it. Now she stands on the rim and looks up. She doesn’t say anything.',
+    lines: ['Mind the rim.'],
+  },
 ];
