@@ -171,7 +171,11 @@ const conch = (() => {
 //     cut the ring off it yourself ('ring'), Orla reads it ('back'), and Lorne answers for it to your face ('lorne'):
 //     you decide there what Orla hears. His shop lines read reedLorne after.
 //   calaJackals: the den holds fish in a vintner's cloth. Vicent Sorell up the terraces has been feeding Nuria's
-//     fish to the jackals to keep them off his grapes. calaVicent = 'paid' | 'told'.
+//     fish to the jackals to keep them off his grapes.
+//     Regraded 2026-12-18: after the six you find the den in his vines yourself ('den'), Nuria reads the press mark
+//     ('back') and sends you up, and you settle it with Vicent at his press ('vicent'): he pays for the racks out of
+//     his vintage and his vines go unguarded, or one fence goes round vines and racks both and Nuria pays half
+//     out of her winter. calaVicent = 'paid' | 'fence'. Nuria closes it ('nuria').
 //   tenReavers: a reaver's hood is stitched the Tenwells way. Cass cut the drivers' share at midsummer, and some
 //     went to the reavers. tenDrivers = 'fair' | 'thief'.
 //   woldLamps: Ivo couldn't find the moths because he can't see at dusk any more. woldLampsEyes = 'told' | 'kept'.
@@ -237,18 +241,61 @@ const lorne: DialogueTree = {
     lL: { text: 'It\'s not enough. But thank you. You\'ll have a bed here when you want one, and I won\'t charge you. I may not look at you, mind.' },
   },
 };
-const calaEnd = (f: string) => (g: GameApi) => { g.setFlag('calaVicent', f); g.addMarks(170); g.setStage('calaJackals', 'done'); };
+const [VX, VZ] = [TOWNS.cala.x, TOWNS.cala.z + 54]; // Vicent Sorell's vines (world/sites.ts buildCala)
+const [DX, DZ] = [VX - 17.5, VZ + 14.5]; // the den, up at the top of the vines
+const calaEnd = (f: string) => (g: GameApi) => { g.setFlag('calaVicent', f); g.setStage('calaJackals', 'nuria'); };
 Object.assign(cala.nodes, {
-  calaJackals_t0: { text: 'Six. The racks were full this morning, every one. I counted them twice. You look like you\'ve more to say.', next: 'calaJackals_t0b' },
-  calaJackals_t0b: { speaker: 'narrator', text: 'You tell her about the den in the vines: her own split sardines, still salted, wrapped in a cloth printed with a grape-press mark.', next: 'calaJackals_t0c' },
-  calaJackals_t0c: { text: 'That\'s Vicent Sorell\'s press. He\'s been feeding them my fish, down the hill, to keep them off his grapes. My fish. My winter.', next: 'calaJackals_t1' },
-  calaJackals_t1: { text: 'I can go up there and scream at him. Or you can, and he might listen. Which?', options: [
-    { text: 'I\'ll go up. He pays for every rack.', moral: { id: 'calaJackals:paid', tr: { courage: 1, honesty: 1 }, npc: { nuria_pujol: 15 } }, next: 'calaJackals_tP', effect: calaEnd('paid') },
-    { text: 'It\'s your fish. Scream at him.', moral: { id: 'calaJackals:told', tr: { loyalty: 1 }, npc: { nuria_pujol: 5 } }, next: 'calaJackals_tT', effect: calaEnd('told') },
-  ] },
-  calaJackals_tP: { speaker: 'narrator', text: 'Vicent Sorell hears you out at his press, red to the ears, and counts out the price of three weeks\' fish. He sends a barrel of last year\'s wine down after it, for the racks.' },
-  calaJackals_tT: { text: 'Good. I\'ve been saving it up. Eat at Toni\'s. Tell him I said you don\'t pay for the sardines. I\'ll be up the hill a while.' },
+  calaJackals_den: { text: 'Six? Good. But they lie up somewhere in those vines by day, and something keeps them coming back. Go and look.' },
+  calaJackals_t0: { text: 'Six, and you\'ve been in the den. What\'s that you\'ve brought me?', next: 'calaJackals_t0b' },
+  calaJackals_t0b: { speaker: 'narrator', text: 'You unfold the cloth from the den. Nuria knows her own split sardines before she sees the stamp on the cloth: a grape press, in red.', effect: (g: GameApi) => g.take('sorell_cloth', 1), next: 'calaJackals_t0c' },
+  calaJackals_t0c: { text: 'That\'s Vicent Sorell\'s press. He\'s been feeding them my fish, down the hill, to keep them off his grapes. My fish. My winter.', next: 'calaJackals_t0d' },
+  calaJackals_t0d: { text: 'If I go up there I\'ll scream at him and he\'ll scream back and nothing will change. You go. Settle it. I\'ll live with what you settle.', effect: (g: GameApi) => g.setStage('calaJackals', 'vicent') },
+  calaJackals_vicent: { text: 'Vicent\'s at his press, at the top of the vines. Settle it. I\'ll live with it.' },
+  calaJackals_nuria: {
+    text: (g: GameApi) => (g.flag('calaVicent') === 'paid' ? 'He paid? Every rack? Then his winter\'s thin, and his vines have jackals in them. I thought I\'d feel better. Here, for the six.'
+      : 'Half a fence out of my winter money. Fine. One fence, and the jackals can go and bother the goats. Here, for the six. Don\'t tell Toni I paid for Vicent\'s grapes.'),
+    effect: (g: GameApi) => { g.addMarks(170); g.setStage('calaJackals', 'done'); },
+  },
 });
+delete cala.nodes.calaJackals_t1;
+{
+  const q = cala.quest, base = { notes: q.notes, objectives: q.objectives };
+  q.notes = (g, s) => (s === 'den' ? 'Six terrace jackals dead on the slope north of Cala Roja. They lie up somewhere in Vicent Sorell\'s vines by day, and something keeps bringing them back to Nuria Pujol\'s racks.'
+    : s === 'back' ? 'The jackals\' den in the vines was full of Nuria Pujol\'s split sardines, wrapped in a cloth stamped with a grape press.'
+      : s === 'vicent' ? 'Vicent Sorell has been feeding Nuria Pujol\'s fish to the jackals to keep them off his grapes. Nuria wants me to go up to his press and settle it.'
+        : s === 'nuria' ? 'I settled it with Vicent Sorell at his press. Nuria Pujol is waiting to hear how.'
+          : s === 'done' ? (g.flag('calaVicent') === 'paid' ? 'Vicent Sorell paid Nuria Pujol for every rack of fish he fed to the jackals, out of his vintage money. His vines have no fence.' : 'One fence round Vicent Sorell\'s vines and Nuria Pujol\'s racks both, paid half and half. Nuria paid her half out of her winter.')
+            : base.notes(g, s));
+  q.objectives = (g, s) => (s === 'den' ? [{ text: 'Find where the jackals lie up in the vines', marker: 'calaDen' }]
+    : s === 'back' ? [{ text: 'Show Nuria Pujol what was in the den', marker: 'nuria_pujol' }]
+      : s === 'vicent' ? [{ text: 'Settle it with Vicent Sorell at his press', marker: 'vicent_sorell' }]
+        : s === 'nuria' ? [{ text: 'Tell Nuria Pujol how it was settled', marker: 'nuria_pujol' }]
+          : base.objectives(g, s));
+  q.advance = (g, s) => (s === 'hunt' && killed(g, 'type:terracejackal') - Number(g.flag('calaJackals:base') ?? 0) >= 6 ? 'den' : null);
+  q.marks = (_g, s): Marks => (!s ? { nuria_pujol: '!' } : s === 'back' || s === 'nuria' ? { nuria_pujol: '?' } : s === 'vicent' ? { vicent_sorell: '?' } : {});
+}
+// Vicent Sorell, at his press above Cala Roja (The Racks)
+const vicent: DialogueTree = {
+  start: (g) => { const s = at(g, 'calaJackals'); return s === 'vicent' ? 'v1' : s === 'nuria' || s === 'done' ? 'vAfter' : 'v0'; },
+  nodes: {
+    v0: { text: 'Vicent Sorell. These are my vines. The jackals think they\'re theirs. Mind where you walk.' },
+    v1: { speaker: 'narrator', text: 'A thin man in a purple-stained apron, scrubbing his press with a worn brush. He sees the cloth in your hand and stops.', next: 'v2' },
+    v2: { text: 'Nuria sent you. Of course she did. She\'d have come herself, and then we\'d both be shouting.', next: 'v3' },
+    v3: { text: 'Two summers ago the jackals had half my grapes a week before the vintage. Half. The vintage is my whole year.', next: 'v4' },
+    v4: { text: 'So I took fish off the racks and laid it down the hill, away from the vines. They followed the fish. I thought she\'d never miss a few.', next: 'v5' },
+    v5: { text: 'Then there were more jackals, and more fish. I knew. I didn\'t stop. What do you want from me?', next: 'v6' },
+    v6: {
+      text: 'I haven\'t money for both. A fence or her fish. Not both.',
+      options: [
+        { text: 'You pay her for every rack. The fence can wait.', moral: { id: 'calaJackals:paid', tr: { honesty: 1, courage: 1 }, npc: { nuria_pujol: 15, vicent_sorell: -10 } }, next: 'vPaid', effect: calaEnd('paid') },
+        { text: 'One fence round your vines and her racks both. She pays half.', moral: { id: 'calaJackals:fence', tr: { compassion: 1, generosity: 1 }, npc: { nuria_pujol: -5, vicent_sorell: 15 } }, next: 'vFence', effect: calaEnd('fence') },
+      ],
+    },
+    vPaid: { text: 'Every rack. That\'s the vintage money, near enough. And the jackals will come back to the grapes now. Well. I fed them. Tell her I\'ll bring it down tonight.' },
+    vFence: { text: 'One fence. She\'ll hate paying for my grapes. She\'ll hate it less than losing her fish. I\'ll start on the posts in the morning.' },
+    vAfter: { text: (g: GameApi) => (g.flag('calaVicent') === 'paid' ? 'I took the vintage in early, what the jackals left me. Sour. I\'ll drink it myself. I\'ve earned it.' : 'The fence is up. Nuria came up to look at it. She said the posts were crooked. They\'re not. We had a glass.') },
+  },
+};
 const tenEnd = (f: string, m: number) => (g: GameApi) => { g.setFlag('tenDrivers', f); g.addMarks(m); g.setStage('tenReavers', 'done'); };
 Object.assign(ten.nodes, {
   tenReavers_t0: { text: 'Six. The next train goes out tomorrow, and I\'ve drivers for it again. What\'s that?', next: 'tenReavers_t0b' },
@@ -322,6 +369,7 @@ const shopkeep = (id: string, line: string, more?: [string, string]): DialogueTr
 });
 
 const items: ItemDef[] = [
+  { id: 'sorell_cloth', name: 'Stamped cloth', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'rug', a: '#e8e2d4', b: '#7a2a3a' }, desc: 'From the jackals\' den in the vines above Cala Roja: a vintner\'s straining cloth stamped with a red grape press, wrapped round split, salted sardines.' },
   { id: 'lorne_ring', name: 'Brass ring', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'ring', a: '#c8a050', b: '#6a5020' }, desc: 'Cut off the foreleg of the biggest sawgrass lizard at Reedwater, where it had grown into the scales. Scratched on the inside: LORNE.' },
   { id: 'reed_beer', name: 'Reed beer', kind: 'food', rarity: 'common', stack: true, value: 22, icon: { shape: 'gel', a: '#c8a050', b: '#6a5020' }, desc: 'Brewed from marsh barley in a tub under Lorne Rush\'s house. Green-gold, and better than it has any right to be.', heal: 150, stats: 'Restores 150 health.' },
   { id: 'wold_bread', name: 'Acorn bread', kind: 'food', rarity: 'common', stack: true, value: 24, icon: { shape: 'bread', a: '#8a5a2a', b: '#c8a060' }, desc: 'The Wold folk grind acorns for it, and soak them for a week first. Dense, sweet and brown.', heal: 170, stats: 'Restores 170 health.' },
@@ -341,6 +389,7 @@ export const MORROW_TOWNS: RegionContent = {
     npc({ id: 'ivo_larch', name: 'Ivo Larch', title: 'Lamplighter, Branchley', look: { ...L, skin: '#d8a880', hair: '#c8c4bc', hairStyle: 0, facial: 6, tunic: '#5a3a1e', trim: '#ffb040', trousers: '#3a2e20', boots: '#2a1e14', hat: 'wide', hatColor: '#3a2a1e', age: 0.8 }, at: P('branchley', -3, 3), face: P('branchley', 2, 3), barks: ['Every doorpost.'] }),
     npc({ id: 'mags_briar', name: 'Mags Briar', title: 'Acorn bread and cider', look: { ...L, skin: '#e0b090', hair: '#8a3a1e', hairStyle: 2, tunic: '#6a4a2a', trim: '#c8a040', trousers: '#3a2e26', boots: '#2a2018', apron: true, lashes: true, freckles: true, age: 0.45 }, at: P('branchley', 5, -3), face: P('branchley', 5, 2), barks: ['Fresh this morning.'] }),
     npc({ id: 'nuria_pujol', name: 'Nuria Pujol', title: 'Fish-drier, Cala Roja', look: { ...L, hair: '#1a1410', hairStyle: 2, tunic: '#2f4a7a', trim: '#e8e2d4', trousers: '#2a2a30', boots: '#1e1a16', apron: true, lashes: true, age: 0.6 }, at: P('cala', -3, 3), face: P('cala', 1, 3), barks: ['Twice. I counted twice.'] }),
+    npc({ id: 'vicent_sorell', name: 'Vicent Sorell', title: 'Vines and press, Cala Roja', look: { ...L, skin: '#c89870', hair: '#3a2a1e', hairStyle: 0, facial: 1, tunic: '#e8e2d4', trim: '#7a2a3a', trousers: '#3a2e26', boots: '#2a2018', apron: true, build: 0.85, age: 0.5 }, at: [VX + 11.5, VZ + 5.5], face: [VX + 10.5, VZ + 3.5] }),
     npc({ id: 'toni_rius', name: 'Toni Rius', title: 'Fish market, Cala Roja', look: { ...L, hair: '#2a1e16', hairStyle: 1, facial: 2, tunic: '#e8e2d4', trim: '#2f4a7a', trousers: '#2a2a30', boots: '#1e1a16', apron: true, build: 1.2, age: 0.45 }, at: P('cala', 4, 3), face: P('cala', 0, 3), barks: ['Sardines!', 'Off the boat this hour.'] }),
     npc({ id: 'pol_vidal', name: 'Pol Vidal', title: 'Skyfarmer, Liftwick', look: { ...L, hair: '#4a3a2a', hairStyle: 3, tunic: '#5a6a3a', trim: '#c8b070', trousers: '#3a3430', boots: '#2a2018', hat: 'straw', age: 0.3 }, at: P('liftwick', -3, 4), face: P('liftwick', 2, 4), barks: ['Higher this summer.'] }),
     npc({ id: 'ada_moss', name: 'Ada Moss', title: 'Skyfarm honey, Liftwick', look: { ...L, skin: '#e0b898', hair: '#b8a888', hairStyle: 4, tunic: '#6a6a4a', trim: '#f0c040', trousers: '#3a3430', boots: '#2a2018', apron: true, lashes: true, age: 0.65 }, at: P('liftwick', 5, -3), face: P('liftwick', 5, 2), barks: ['The bees fly a long way down.'] }),
@@ -351,7 +400,8 @@ export const MORROW_TOWNS: RegionContent = {
   dialogue: {
     orla_pike: giver((g) => (g.flag('reedLorne') === 'fined' ? 'The walks are quiet at night. Lorne paid for both dogs. He poured me a beer last night. It was warm. On purpose.' : 'The walks are quiet at night. Lorne doesn\'t throw anything off the walk now. He just sits there of an evening.'), 'reedLizards'),
     ivo_larch: giver((g) => (g.flag('woldLampsEyes') === 'told' ? 'Every doorpost glowing. Mags\'s girl does the high ones. I do the low ones, and tell her she\'s doing it wrong.' : 'Every doorpost in Branchley, glowing. You can see us from the old road. I can\'t, but you can.'), 'woldLamps', 'ivo_larch'),
-    nuria_pujol: giver((g) => (g.flag('calaVicent') === 'paid' ? 'Full racks, and a barrel of Vicent\'s wine on the quay that nobody will drink. He\'s put a fence round his vines. Should have done that first.' : 'Full racks. I went up and had my say. Vicent cried. I didn\'t expect that. He\'s put a fence round his vines.'), 'calaJackals'),
+    nuria_pujol: giver((g) => (g.flag('calaVicent') === 'paid' ? 'Full racks, and Vicent\'s money in a jar. He brought it down himself. He didn\'t look at me. I didn\'t make him.' : 'Full racks, and a fence up the hill with crooked posts. Vicent swears they\'re straight. I let him.'), 'calaJackals'),
+    vicent_sorell: vicent,
     cass_moran: giver((g) => (g.flag('tenDrivers') === 'fair' ? 'Two trains out and both came back. Orpah Avery\'s boy drove the second. No hood.' : 'Two trains out this week and both came back. Tenwells remembers. So do the drivers.'), 'tenReavers', 'cass_moran'),
     sal_mudge: giver((g) => (g.flag('conchEggs') === 'told' ? 'Another clutch hatched last night. Thirty-one. Gil Fenner took turtle eggs off his menu. I took my shovel home.' : 'Another clutch hatched last night. Thirty-one. I counted. Not one nest dug since.'), 'conchCrabs', 'sal_mudge'),
     tam_rush: lorne,
@@ -378,6 +428,11 @@ export const MORROW_TOWNS: RegionContent = {
   },
   spawns: [{ land: 'morrow', tag: 'reedGrub', type: 'gladelizard', at: [[GX, GZ]], when: (g) => at(g, 'reedLizards') === 'grub' }],
   things: [
+    {
+      land: 'morrow', id: 'calaDen', x: DX, z: DZ, label: 'Look into the den under the vines', radius: 3, look: 'trampled',
+      when: (g: GameApi) => at(g, 'calaJackals') === 'den',
+      use: (g: GameApi) => { g.give('sorell_cloth', 1); g.setStage('calaJackals', 'back'); g.toast('A hollow scraped under the top row of vines, stinking of jackal. Fish bones everywhere, and on top of them, not yet touched, a dozen split sardines, salted the Cala way, wrapped in a straining cloth stamped with a red grape press.'); },
+    },
     {
       land: 'morrow', id: 'reedGrubRing', x: GX, z: GZ, label: 'Look at the big lizard', radius: 3, look: 'trampled',
       when: (g: GameApi) => at(g, 'reedLizards') === 'ring',

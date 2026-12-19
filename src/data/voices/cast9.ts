@@ -519,4 +519,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'August. Reavers came down on the north wells in the dark and we didn\'t see them till they were drinking. I asked for the lamp north. Three times, in the log. She\'s my sister. She\'s not wrong.',
     lines: ['Watch north.', 'Nothing yet. There\'s never anything, till there is.'],
   },
+  // The Racks, rewritten 2026-12-18 (data/content/morrowTowns.ts)
+  {
+    key: 'vicent_sorell', name: 'Vicent Sorell', land: 'morrow',
+    describe: 'A thin vine-grower in his fifties from a Catalan-style coast. Light, tired, rueful tenor, a man caught out who would rather confess than argue.',
+    sample: 'Two summers ago the jackals had half my grapes a week before the vintage. Half. The vintage is my whole year. So I took fish off the racks. I knew. I didn\'t stop.',
+    lines: ['These are my vines. Mind where you walk.', 'The jackals think they\'re theirs.'],
+  },
 ];

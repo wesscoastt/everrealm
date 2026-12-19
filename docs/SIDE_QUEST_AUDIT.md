@@ -26,7 +26,7 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 
 The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
 tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
-gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards.) What still holds most at B: the choice is heard only from the quest's own people
+gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals.) What still holds most at B: the choice is heard only from the quest's own people
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
@@ -404,7 +404,7 @@ Scope: the 40 files in sq-part-01. Quests with a `story:` field (tdSalt) were sk
 |---|---|---|---|---|---|
 | miradorLight | Someone on the Bench | mirador.ts:251 | quest | B (regraded 2026-12-18) | Give the three options a cost: Pau can refuse, the office job can cost Clara the bench or the letters, or 'quiet' can leave her out in the winter, shown in a later visit. |
 | miradorShip | The Bona Sort | mirador.ts:256 | quest | A | Short, with one sharp turn (he wasn't lost five years ago, he signed on): "Or he's decided to." |
-| calaJackals | The Racks | morrowTowns.ts:95 | quest | C (regraded 2026-12-18) | Put the den and the press-marked cloth in the vines to be found, and make the choice about Vicent and his vines, with a cost either way. |
+| calaJackals | The Racks | morrowTowns.ts:95 | quest | C, fixed 2026-12-18: the den is a find in Vicent Sorell's new vines north of Cala Roja; you settle it with him at his press (he pays out of his vintage, or Nuria pays half a fence), Nuria closes it | Put the den and the press-marked cloth in the vines to be found, and make the choice about Vicent and his vines, with a cost either way. |
 | cbBrand | The Roja Brand | rojaBrand.ts:82 | quest | A | The R is cut backwards from a print, and Quim knows the young hand on the tally before he reads it; guild or family is fair. (It has the same three-finds-then-two-choices skeleton as Off Her Oats, and Biel never appears.) |
 
 ### Sunder

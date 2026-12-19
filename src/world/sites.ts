@@ -8921,7 +8921,7 @@ function* planBody(): Generator<string, Plan> {
 
   function buildCala(s: Site, base: number) {
     const T = TOWNS.cala, cx = T.x, cz = T.z, QX = cx + 32;
-    rect(s, cx - 48, cz - 48, cx + 70, cz + 48);
+    rect(s, cx - 48, cz - 48, cx + 70, cz + 72);
     const k = townKit(s, base);
     const sett = (x: number, z: number) => (hash2(x, z, 978) < 0.75 ? B.Whitestone : hash2(x, z, 979) < 0.5 ? B.TerraCream : B.StoneBrick);
     // The quay: a white stone wall down into the basin, the quayside on top
@@ -8941,6 +8941,19 @@ function* planBody(): Generator<string, Plan> {
     for (let i = 0; i < 4; i++) s.props.push({ t: 'stall', x: QX - 3, y: base, z: cz + 18 + i * 3 + 0.5, ry: -Math.PI / 2, color: ['#2f4a7a', '#a8382c', '#e8dcc0', '#2f5a3a'][i] });
     for (let z = cz - 24; z <= cz + 24; z += 12) s.props.push({ t: 'lantern', x: QX - 0.5, y: base, z: z + 0.5, ry: -Math.PI / 2 });
     s.props.push({ t: 'sign', x: cx - 13.5, y: base, z: cz + 2.5, ry: Math.PI / 2, text: 'Cala Roja' });
+    // Vicent Sorell's vines on the slope north of the town, where the terrace jackals lie up by day, and his press at
+    // their east end (The Racks, data/content/morrowTowns.ts: CALA_VINES there is this spot)
+    const VZ = cz + 54;
+    for (let r = 0; r < 5; r++) for (const x0 of [cx - 20, cx - 7]) {
+      const z = VZ + r * 3;
+      s.props.push({ t: 'vineRow', x: x0 + 6, y: heightAt(x0 + 6, z), z: z + 0.5, ry: 0, len: 11, tint: r === 4 ? 1 : 0 });
+    }
+    s.props.push(
+      { t: 'winePress', x: cx + 10.5, y: heightAt(cx + 10, VZ + 3), z: VZ + 3.5, ry: -Math.PI / 2 },
+      { t: 'barrelRack', x: cx + 13.5, y: heightAt(cx + 13, VZ + 7), z: VZ + 7.5, ry: 0, len: 4 },
+      { t: 'stall', x: cx + 13.5, y: heightAt(cx + 13, VZ + 2), z: VZ + 2.5, ry: -Math.PI / 2, color: '#7a2a3a' },
+      { t: 'sign', x: cx + 9.5, y: heightAt(cx + 9, VZ - 1), z: VZ - 0.5, ry: Math.PI, text: 'SORELL\nWine of the terraces' },
+    );
   }
 
   /**
