@@ -904,7 +904,7 @@ export const CAST_9: VoiceCast[] = [
   },
   // Saltpenny: The Covered Bowl (data/content/saltpennyBowl.ts)
   {
-    key: 'sp_sorrell', name: 'Captain Sorrell', land: 'morrow',
+    key: 'sp_sorrell', name: 'Captain Hawke', land: 'morrow',
     describe: 'A pirate-haven ship captain in his late forties with a smooth, educated West Country accent worn rough at the edges. Courteous, cold, patient; every word sounds like a contract.',
     sample: 'I have his articles, signed and witnessed. In Saltpenny that’s law.',
     lines: ['Ginger. Small for eleven.', 'The tide won’t wait.'],
@@ -914,5 +914,18 @@ export const CAST_9: VoiceCast[] = [
     describe: 'A thin harbour-market stew seller in her fifties with a sharp, quick Cornish-flavoured accent. Brusque, deflecting, fiercely protective under the curtness.',
     sample: 'Fish stew, or fish stew. A penny. Bowl back when you’re done.',
     lines: ['Fish stew, or fish stew.', 'Bowl back when you’re done.'],
+  },
+  // Fellside: Gyp (data/content/fellsideGyp.ts)
+  {
+    key: 'gw_seth', name: 'Seth Greaves', land: 'morrow',
+    describe: 'A raw-boned moorland sheep farmer in his fifties with a slow, heavy Yorkshire Dales accent. Plain, reluctant, decent; says hard things flatly because there is no soft way to say them.',
+    sample: 'Nine ewes this month. The waste hounds don’t take live sheep. They eat what’s dead.',
+    lines: ['Nine ewes.', 'First light.'],
+  },
+  {
+    key: 'gw_jamie', name: 'Jamie Dunn', land: 'morrow',
+    describe: 'A boy of about ten from a northern moorland village, Yorkshire accent, who has barely spoken since a fright; one quiet, hoarse, careful word, as if he is trying it out.',
+    sample: 'Gyp.',
+    lines: ['Gyp.'],
   },
 ];

@@ -6,9 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 57, date: '19 December', title: 'A story in Fellside',
+    items: [
+      ['Gyp.', 'A dog with a DUNN collar runs with the waste hounds on the moor above Fellside and takes Seth Greaves’s ewes. He means to shoot her at first light. After However They Call.'],
+    ],
+  },
+  {
     v: 56, date: '19 December', title: 'Another story in Saltpenny',
     items: [
-      ['The Covered Bowl.', 'Captain Sorrell of the Greyhound wants his runaway ship’s boy back before the tide, and he has the boy’s articles to prove he’s owed. In the Mercy’s market, a covered bowl sits at the end of the stew stall every day.'],
+      ['The Covered Bowl.', 'Captain Hawke of the Greyhound wants his runaway ship’s boy back before the tide, and he has the boy’s articles to prove he’s owed. In the Mercy’s market, a covered bowl sits at the end of the stew stall every day.'],
     ],
   },
   {
