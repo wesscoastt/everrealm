@@ -709,4 +709,29 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Hanna Prout. I’ve come up from Callis for my brother, Daniel. He dug here. Mam wants him home, in the plot by the salt pans.',
     lines: ['Daniel Prout. Have you seen him?', 'Mam sent me.'],
   },
+  // Callis: A Show of Hands (data/content/callisVote.ts)
+  {
+    key: 'cl_didac', name: 'Dídac Bonet', land: 'morrow',
+    describe: 'A young Callis fisherman in his early twenties with a light Catalan-flavoured accent. Anxious, scrupulously fair, talks fast when he is worried.',
+    sample: 'Dídac Bonet. Teller for the Quay Ward. Tonight at Rosa’s bollard we put up hands for our member in the Assembly. Forty each.',
+    lines: ['Forty each.', 'I’m only the teller.'],
+  },
+  {
+    key: 'cl_salvador', name: 'Salvador Vives', land: 'morrow',
+    describe: 'A prosperous Callis man in his forties with a smooth, warm Catalan-flavoured accent. A practised glad-hander: hearty, persuasive, a little too pleased with himself.',
+    sample: 'The North Quay is dying. Half the boats laid up. Dredge it, and the big hulls come in. Work. Wages.',
+    lines: ['Vives. Remember it.', 'Work for the quay!'],
+  },
+  {
+    key: 'cl_eulalia', name: 'Eulàlia Bru', land: 'morrow',
+    describe: 'A weathered fisherwoman of fifty with a low, rough Catalan-flavoured accent. Blunt, unhurried, speaks without looking up from her work.',
+    sample: 'Vives wants the quay for hulls that carry the black and call it trade. I want it kept for the boats that are here.',
+    lines: ['Mind my lines.'],
+  },
+  {
+    key: 'cl_fina', name: 'Fina Bonet', land: 'morrow',
+    describe: 'A tiny net-mender in her late eighties with an old-fashioned Catalan-flavoured accent. Dry, sharp, amused, a voice like a creaking door.',
+    sample: 'Thirty years I haven’t put my hand up. Rosa never did. She said the quay doesn’t care who sits in the Assembly.',
+    lines: ['Mind the net.', 'Rosa never put her hand up.'],
+  },
 ];
