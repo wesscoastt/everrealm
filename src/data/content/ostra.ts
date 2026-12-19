@@ -8,6 +8,7 @@ import type { RegionContent } from './types';
 import { ARCHIVE, LOT_HALL, STEPS } from '../../world/ostra';
 import { SABE_PLAY_NODES, sabePlayStart } from './ostraTheatre';
 import { LINO_SPONGE_NODES, linoSpongeStart, NESSO_SPONGE_NODES, nessoSpongeAsk, nessoSpongeStart } from './ostraSponge';
+import { UGO_TABLE_NODES, ugoTableStart } from './ostraTable';
 import { DENA_LAMP_NODES, denaLampAsk, denaLampStart, SABE_LAMP_NODES, sabeLampDone, sabeLampStart } from './ostraLamp';
 
 // OSTRA, its people (docs/SERRA_CITIES.md, build step 4). The city is in world/sites.ts (buildOstra and the ostra*
@@ -278,8 +279,10 @@ const galla: DialogueTree = {
 
 // ---- Ugo Pella, Ambry's man in the Agora
 const ugo: DialogueTree = {
-  start: (g) => (at(g, Q) === 'done' && flagIs(g, 'serve') ? 'warden' : 'hi'),
+  // Ambry's Table (data/content/ostraTable.ts) first, then his own lines
+  start: (g) => ugoTableStart(g) ?? (at(g, Q) === 'done' && flagIs(g, 'serve') ? 'warden' : 'hi'),
   nodes: {
+    ...UGO_TABLE_NODES,
     hi: { text: 'Ugo Pella. The Pella bank keeps a table in Ostra. A small one. The Assembly measured it. Rates are on the board. I’d shake your hand, but the Shelvers think that’s how we steal rings.', options: [
       { text: 'Did you put my name in the Lot Stone?', cond: looking, next: 'stone' },
       { text: 'Why is the table so small?', next: 'small' },

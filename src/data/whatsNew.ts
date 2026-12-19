@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 25, date: '18 December', title: 'Ambry’s Table',
+    items: [
+      ['Ambry’s Table.', 'In three days Ostra’s Assembly votes on throwing the Pella bank’s little table out of the Agora. Mela Sarro, the Speaker, keeps the water clock and would like to know what the table has actually done before she starts it running. Find her by the clock.'],
+      ['Ostra’s first stories are all in.', 'Drawn by Lot, The Fourth Play, The Night the Lamp Went Out, Sponge and Salt and Ambry’s Table. Each has more than one ending, and the city remembers which one you chose.'],
+    ],
+  },
+  {
     v: 24, date: '18 December', title: 'The Lamp and the Point',
     items: [
       ['The Night the Lamp Went Out.', 'The Lamp in Ostra’s temple has burned for eight hundred years, and this month it has nearly gone out twice. Dena Asteri, who keeps it this year, would like to know why before the spring rites. It went out once before, and Ostra has never stopped arguing about whose fault that was.'],
