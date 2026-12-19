@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 54, date: '19 December', title: 'A story in Northgate',
+    items: [
+      ['The Seventh Stone.', 'Wyn Snaith of the watch says a Snaith kept the gate once, but there’s no Snaith on the keepers’ stones. The seventh says another name, cut deep over one scraped away.'],
+    ],
+  },
+  {
     v: 53, date: '19 December', title: 'A story in Reedwater',
     items: [
       ['Glim-Born.', 'Lally Tench’s son was born on glim night, while the east walk burned, and her husband’s mother won’t hold him. The Glades say a child born on glim night calls the fire. After The Reed Roofs.'],

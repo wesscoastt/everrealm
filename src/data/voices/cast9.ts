@@ -889,4 +889,17 @@ export const CAST_9: VoiceCast[] = [
     sample: 'My mother brought everybody on these walks for forty years, Dorrie Tench included.',
     lines: ['Same hands.', 'Mending, mostly.'],
   },
+  // Northgate: The Seventh Stone (data/content/northgateStones.ts)
+  {
+    key: 'ng_wyn', name: 'Wyn Snaith', land: 'morrow',
+    describe: 'A young woman of the Northgate watch in her early twenties with a flat, firm northern English accent. Upright, earnest, proud of her family; steadies herself by standing straighter.',
+    sample: 'My gran always said a Snaith kept the gate, once. Long before the Hales.',
+    lines: ['The seventh.', 'I’ve read every one.'],
+  },
+  {
+    key: 'ng_bet', name: 'Bet Gell', land: 'morrow',
+    describe: 'A broad, grey-haired stonecutter in her sixties with a slow, gravelly northern English accent. Unhurried, dry, exact about her trade; speaks of stones as if they were family.',
+    sample: 'My great-grandfather cut it twice. It’s in his daybook. Gells write down every stone, and why.',
+    lines: ['Mind my chisels.', 'Every stone, and why.'],
+  },
 ];
