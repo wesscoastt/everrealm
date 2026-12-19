@@ -762,7 +762,7 @@ const plots = plotsInit({ players, send, readJson, writeJson, dataDir: DATA, soc
 const gardens = gardensInit({ players, send, readJson, writeJson, dataDir: DATA, social, log });
 // The Arena at Verandah: duels, one to one or two against two (server/arena.mjs)
 const arena = arenaInit({ players, send, social, log });
-const pub = (p) => ({ land: p.land, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, z: p.z, yaw: p.yaw, anim: p.anim, held: p.held, mount: p.mount, msex: p.msex ?? 0, steed: p.steed ?? 0, guild: p.guildName ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, perf: music.perfOf(p), comp: p.comp ?? null });
+const pub = (p) => ({ land: p.land, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, z: p.z, yaw: p.yaw, anim: p.anim, held: p.held, mount: p.mount, msex: p.msex ?? 0, steed: p.steed ?? 0, guild: p.guildName ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, off: p.off ?? 0, perf: music.perfOf(p), comp: p.comp ?? null });
 
 /** A player out of the world: their socket closed, or a new connection of theirs took over. */
 function dropPlayer(p) {
@@ -865,6 +865,8 @@ wss.on('connection', (ws, req) => {
         // The horse being ridden, by its halter's id (only its look is shared)
         // The light they carry, lit: 1 a torch in the hand, 2 a lantern at the belt (everyone sees it come out and go away)
         me.light = msg.light === 1 || msg.light === 2 ? msg.light : 0;
+        // The shield on their arm, by its item id (data/shields.ts), or none
+        me.off = typeof msg.off === 'string' && /^s_[a-z]{2,24}_[a-z]{3,10}$/.test(msg.off) ? msg.off : 0;
         // (a cart hitched behind, data/content/carts.ts: "+cart_candy~r84" on the end)
         me.mount = typeof msg.mount === 'string' && /^(halter|mount|wagon|boat)_[a-z][a-z_]{1,39}(\.\d\d)?(\+cart_[a-z_]{1,30}(~[a-z0-9]{2,8})?)?$/.test(msg.mount) ? msg.mount : null;
         // Mare or stallion, for the mount's look (owner 2026-11-27): sent on its own so the mount's key stays as it was
@@ -1151,7 +1153,7 @@ setInterval(() => {
   if (!moved.length) return;
   for (const p of moved) p.dirty = false;
   for (const to of players.values()) {
-    const rows = moved.filter((p) => p !== to && p.land === to.land).map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), p.anim, p.held, p.mount ?? 0, p.pillion ?? 0, p.light ?? 0, p.msex ?? 0, p.steed ?? 0, p.sum ?? 0]);
+    const rows = moved.filter((p) => p !== to && p.land === to.land).map((p) => [p.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), p.anim, p.held, p.mount ?? 0, p.pillion ?? 0, p.light ?? 0, p.msex ?? 0, p.steed ?? 0, p.sum ?? 0, p.off ?? 0]);
     if (rows.length) send(to.ws, { t: 'snap', p: rows });
   }
 }, TICK_MS);

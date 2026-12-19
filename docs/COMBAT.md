@@ -156,8 +156,8 @@ the four magicka callings opened every fight walking up and hitting things. Now:
 - **Starting weapons by calling.** Casters start with the Hollin crook, the Pathfinder the hunting bow, the Prowler
   the Hollin dagger; the worn shortsword goes in the bag. A caster with no staff gets a crook once
   (`migrateCasterStaff`): in hand if all they held was the worn sword, else in the bag.
-- **The Warden's shield.** With a one-handed weapon drawn the Warden carries a heater shield (`CALLING_OFFHAND`,
-  drawn through the off-hand model lookup, so third and first person both show it and the guard and bash use it).
+- **The Warden's shield.** A Warden starts with the Hollin heater in the off-hand slot (see "Shields and new
+  weapons" below); third and first person both show it and the guard and bash use it.
 - **The bow by the same rule.** `ARROW_SHOT` (24 blocks, 0.62 s, 1.0 of a swing). Shadowstep's heavy blow
   (`strikeBonus`) now goes into the next arrow or bolt as well as the next swing.
 
@@ -168,6 +168,61 @@ to 2.6; Reaver talents Deep Cuts and Red Tide 8% to 6%, Jagged Edge 6% to 4%, Op
 0.1%, Quick Temper 0.7 to 0.5 Fury, Seething 5% to 3%, Bloodlust 2% to 1%, Frenzy 4% to 3%, Wrath 7% to 5%;
 Pathfinder Sharp Eye 2% to 1%, Eagle Eye 3% to 2%; Wizard Cold Counter 16% to 22%, Thick Ice 8% to 10%. Callings
 come out 0.982 to 1.037 overall, every tree, bar, morph and elite within its limit.
+
+### Shields and new weapons (owner 2026-12-19)
+
+The owner: "add a bunch of types of shields into the game, maybe two handed weapons also lots of cool weapons
+like mmo's have".
+
+- **The off-hand slot.** `Equip.offhand` sits beside the weapon on the paper doll. A shield goes there with any
+  one-handed weapon, for any calling. A weapon in `BOTH_HANDS` (data/classes.ts: greatsword, great axe, hammer,
+  spear, staff, bow, cleaver, halberd, war scythe, crossbow) takes both hands. Equipping one moves the shield to the
+  bag, and equipping a shield moves a two-hander to the bag. `Game.shieldHeld` decides whether it is drawn. It is
+  not drawn when sheathed, swimming or carrying a lit torch, and a shield on the arm moves the torch to the belt.
+  The server carries it in the snapshot (`off`, row index 13), so others see it.
+- **Five kinds** (data/shields.ts). Each kind spends 6 points over guard (block cut, 0.03 a point), defence, vigour,
+  bash (bash damage and a cheaper bash, 0.2 a point) and roll (0.04 a point):
+
+  | kind    | guard | defence | vigour | bash | roll |
+  |---------|-------|---------|--------|------|------|
+  | buckler | 1     |         |        | 3    | 2    |
+  | round   | 2     | 2       |        | 2    |      |
+  | heater  | 3     | 2       | 1      |      |      |
+  | kite    | 3     |         | 3      |      |      |
+  | tower   | 5     | 3       |        |      | −2   |
+
+  `guardCut` is the shield's block cut plus its guard, plus 0.05 for a Warden, capped at 0.85. A Warden without a
+  shield blocks at the old shield rate, and everyone else at the weapon rate. Makers' shields come in their own
+  colours and emblems (`MAKERS`), with a few named their own way (the Gullmouth boarding buckler, the Harrowgate
+  pavise, the Fen reed shield). They drop in regions and dungeons and are smithed through the same lists as the
+  makers' weapons. Tamsin sells the Hollin buckler, round shield and heater, and the Charter Market sells the
+  heater, kite and tower. A Warden starts with the Hollin heater, and an older Warden is given one once.
+- **Five new weapon families.** These are the halberd, war scythe, flail, rapier and crossbow (`FAMILIES` in
+  data/weapons.ts, and each has its own model in `weaponMesh`). Each borrows an existing family's moves under its
+  own names, so the balance tables hold:
+
+  | family    | hands | key 2              | key 3            |
+  |-----------|-------|--------------------|------------------|
+  | halberd   | two   | Rider's Hook       | Spike Thrust     |
+  | war scythe| two   | Harvest Cut        | Reaping Circle   |
+  | flail     | one   | Ground Pound       | Bell Ringer      |
+  | rapier    | one   | Flurry of Thrusts  | Riposte          |
+  | crossbow  | two   | Point Blank        | Hobbling Bolt    |
+
+  The moves come from the hook, overhead, longthrust, whirl, groundpound, bellringer, flurry, riposte, pointblank
+  and hobble. The crossbow is a bow to the code (`bowInHand`, `Humanoid.bow`), so it auto-shoots, draws and gets a
+  quiver. Its 8 points buy hard bolts at a slower pace. First person holds the halberd and war scythe two-handed
+  and the rapier point first (`REST`). Twenty-two makers gained the families that suit them.
+- **The bandit chiefs' weapons** (data/gear.ts, `server/uniques.mjs`). Saul Rudd's halberd (weaken), Jem Garside's
+  flail (howl), Bettany Crane's rapier (chain), Agnes Mardle's scythe (second wind) and Kit Pascoe's crossbow
+  (momentum). Each has an 8% chance from its fort chief, and only three to five exist in the realm.
+- **Hands the right way round** (owner: "hands look backwards the palms should face in"). The first-person closed hand
+  (game/fpArms.ts) was a mirror image in the hand's frame (`FirstPerson.orient`: z along the grip, y to the elbow,
+  x = y × z): with its back at +X the thumb landed on the wrong side, and the palm faced out. It is now built with its
+  back at −X on the right and +X on the left, so it is a true hand and the palm faces in. The open hand was already
+  right. On polearms (`POLEARMS`: spear, halberd, scythe) the off hand takes the shaft 0.34 ahead of the right
+  rather than below it, and the crossbow is held low on the right (`CROSSBOW_HOLD`), turned each frame so the tiller
+  runs to the crosshair (`aimCrossbow`), and kicks back on a shot.
 
 ## A. What exists (audited 2026-10-28)
 

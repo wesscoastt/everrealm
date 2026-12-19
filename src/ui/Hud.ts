@@ -2619,7 +2619,7 @@ export class Hud {
     const eq = el('div', 'equip-row');
     // Like an MMO's character panel: armour down the left, you in the middle, the rest on the right
     const doll = el('div', 'paperdoll');
-    const column = (list: readonly ('weapon' | 'head' | 'shoulders' | 'chest' | 'legs' | 'hands' | 'feet')[]) => {
+    const column = (list: readonly ('weapon' | 'offhand' | 'head' | 'shoulders' | 'chest' | 'legs' | 'hands' | 'feet')[]) => {
       const col = el('div', 'col');
       for (const slot of list) {
         const id = save.equip[slot] ?? null;
@@ -2627,7 +2627,8 @@ export class Hud {
         const s = this.slotEl(id, 1, -1, 'Click to unequip');
         if (id) s.addEventListener('click', () => { this.ctx.unequip(slot); this.hideTooltip(); });
         else s.dataset.ghost = slot; // (an empty slot shows the outline of what goes in it)
-        wrap.append(s, el('span', '', slot === 'weapon' ? 'Weapon' : SLOT_NAMES[slot]));
+        wrap.append(s, el('span', '', slot === 'weapon' ? 'Weapon' : slot === 'offhand' ? 'Off hand' : SLOT_NAMES[slot]));
+        if (slot === 'offhand' && !id) s.title = 'Off hand: a shield, beside a one-handed weapon';
         col.append(wrap);
       }
       return col;
@@ -2640,7 +2641,7 @@ export class Hud {
     canvas.addEventListener('pointermove', (e) => { if (dragX === null) return; this.dollYaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; });
     canvas.addEventListener('pointerup', () => { dragX = null; });
     this.dollCanvas = canvas;
-    const right = column(['weapon', 'hands', 'feet']);
+    const right = column(['weapon', 'offhand', 'hands', 'feet']);
     {
       // The Light slot: a torch in your free hand, or a lantern at your belt (L lights it or puts it away)
       const id = this.ctx.lightWorn();

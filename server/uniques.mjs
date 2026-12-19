@@ -30,6 +30,12 @@ export const NAMED = {
   u_sexton_helm: [4, 'The sexton\'s glass helm'],
   u_verdigris_greaves: [5, 'Verdigris greaves'],
   u_kettle_light: [5, 'The Kettle light'],
+  // The bandit chiefs' own weapons
+  u_rudd_halberd: [5, 'Saul Rudd\'s halberd'],
+  u_garside_flail: [3, 'Jem Garside\'s flail'],
+  u_crane_rapier: [5, 'Bettany Crane\'s rapier'],
+  u_mardle_scythe: [3, 'Agnes Mardle\'s scythe'],
+  u_pascoe_crossbow: [3, 'Kit Pascoe\'s crossbow'],
 };
 const GAP_MS = 60_000;
 

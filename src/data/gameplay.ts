@@ -7,6 +7,7 @@ import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
 import { WEAPON_SMITHING } from './weapons';
+import './shields'; // (its shields join the anvil's list first)
 import { SET_CRAFT } from './crafting';
 import { CROPS, FARM_RECIPES, MORE_FARM_RECIPES } from './farming';
 import { JEWEL_RECIPES } from './jewellery';
@@ -317,6 +318,7 @@ export const SHOP_STOCK: { item: string; price: number }[] = [
   { item: 'apples', price: 2 },
   ...FURNISHING_STOCK,
   ...['w_hollin_sword', 'w_hollin_dagger', 'w_hollin_spear', 'w_hollin_staff', 'w_hollin_axe'].map((item) => ({ item, price: 30 })),
+  ...['s_hollin_buckler', 's_hollin_round', 's_hollin_heater', 'w_hollin_flail'].map((item) => ({ item, price: 30 })),
 ];
 
 // ------------------------------------------------------------- Enemies

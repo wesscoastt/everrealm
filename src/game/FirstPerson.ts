@@ -131,6 +131,10 @@ export function moveFor(anim: string, name: string, desc: string, bow: boolean):
 
 const ROD_HOLD: Pose = [0.36, -0.42, -0.56, 0.0, 0.62, -0.78];
 const BOW_HOLD: Pose = [0.06, -0.32, -0.62, 0.05, 0.99, -0.1];
+/** A crossbow: the hand round the stock under the tiller, low and right; the crossbow itself is turned to the crosshair (aimCrossbow). */
+const CROSSBOW_HOLD: Pose = [0.2, -0.16, -0.66, 0.1, 0.98, -0.15];
+/** Polearms: the off hand goes up the shaft ahead of the right (a sword's goes below it, on the pommel). */
+const POLEARMS = new Set<WeaponFamily>(['spear', 'halberd', 'scythe']);
 // (the left hand's way is where its knuckles face: a shield's face, a lamp's front, a book's cover)
 const LEFT_READY: Pose = [-0.46, -0.27, -0.72, 0.12, -0.92, -0.36];
 /** How each kind of weapon rests in the hand: a dagger low and pointing ahead, a two-hander up across the body with the
@@ -143,9 +147,13 @@ const REST: Partial<Record<WeaponFamily, Pose>> = {
   hammer: [0.26, -0.22, -1.05, -0.38, 0.76, -0.52],
   spear: [0.24, -0.26, -1.0, -0.08, 0.2, -0.98],
   staff: [0.58, -0.24, -0.84, 0.05, 0.98, -0.18],
+  halberd: [0.26, -0.22, -1.05, -0.38, 0.76, -0.52],
+  scythe: [0.26, -0.24, -1.05, -0.3, 0.8, -0.52],
+  // (a rapier is held point-first, out toward what it's meant for)
+  rapier: [0.5, -0.27, -0.82, -0.12, 0.38, -0.92],
 };
 /** Two-handed: the off hand takes the grip below the right. */
-const TWO_HANDED = new Set<WeaponFamily>(['greatsword', 'greataxe', 'hammer', 'spear']);
+const TWO_HANDED = new Set<WeaponFamily>(['greatsword', 'greataxe', 'hammer', 'spear', 'halberd', 'scythe']);
 const LEFT_SHIELD: Pose = [-0.56, -0.3, -0.72, 0.25, 0.12, -0.96];
 const LEFT_BLOCK: Pose = [-0.14, -0.3, -0.5, 0.05, 0.05, -1];
 /** A shield's guard: up and turned face-on, left of the middle so the crosshair stays clear (the plain guard held it edge-on, out of sight). */
@@ -370,12 +378,25 @@ export class FirstPerson {
     h.fore.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fx, fy, fz));
   }
 
-  /** A two-hander: the off hand takes the grip below the right, the same way along the handle, its own forearm to its own elbow. */
+  /** A two-hander: the off hand takes the grip below the right (on a polearm, up the shaft ahead of it), the same way along
+   *  the handle, its own forearm to its own elbow. */
   private gripBelow(): void {
     this.right.root.updateMatrixWorld(true);
-    const at = this.right.fist.localToWorld(new THREE.Vector3(0, 0, -0.21));
+    const at = this.right.fist.localToWorld(new THREE.Vector3(0, 0, this.fam && POLEARMS.has(this.fam) ? 0.34 : -0.21));
     const way = new THREE.Vector3(0, 0, 1).transformDirection(this.right.fist.matrixWorld);
     this.orient(this.left, at, way, ELBOW_L);
+  }
+
+  /** The crossbow in the hand, turned so the tiller runs from the hand to the crosshair and the bolt rides on top. */
+  private aimCrossbow(): void {
+    const m = this.right.held;
+    if (!m || !m.parent) return;
+    m.parent.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(this.right.fist.matrixWorld);
+    const F = new THREE.Vector3(0, 0, -9).sub(at).normalize(), X = new THREE.Vector3(0, 1, 0).cross(F).normalize(), U = F.clone().cross(X);
+    const want = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, U, F));
+    const parent = new THREE.Quaternion(); m.parent.getWorldQuaternion(parent);
+    m.quaternion.copy(parent.invert().multiply(want));
   }
 
   private ease(h: Hand, want: Pose, k: number, dt: number): void {
@@ -402,7 +423,7 @@ export class FirstPerson {
 
     // Where each hand wants to be
     const A = s.anim;
-    let R: Pose = this.bow ? [...BOW_HOLD] as Pose : [...(this.fam && REST[this.fam] ? REST[this.fam]! : READY)] as Pose, kR = 14;
+    let R: Pose = this.fam === 'crossbow' ? [...CROSSBOW_HOLD] as Pose : this.bow ? [...BOW_HOLD] as Pose : [...(this.fam && REST[this.fam] ? REST[this.fam]! : READY)] as Pose, kR = 14;
     let L: Pose = this.torchHeld ? [...LEFT_TORCH] as Pose : this.left.held ? [...LEFT_SHIELD] as Pose : [...LIDLE] as Pose, kL = 12;
     // A skill's own move, both hands, over its own length
     const mv = s.skill && !s.swing ? MOVES[s.skill.move] : null, mt = s.skill?.t ?? 0;
@@ -441,6 +462,7 @@ export class FirstPerson {
       R = this.sample(keys, s.swing.u * keys[keys.length - 1][0]); kR = 55;
     } else if (mv && mt < mv.dur) { /* (the skill's move, above) */ }
     else if (gathering) { /* (the cast, above) */ }
+    else if (A === 'shoot' && this.fam === 'crossbow') { const k = Math.max(0, 1 - s.animT / 0.3); R[2] += 0.07 * k; R[1] += 0.03 * k; kR = 60; } // (the kick of the prod)
     else if (A === 'shoot') { R = this.sample(SWINGS.shoot, s.animT); kR = 40; }
     else if (A === 'mine' || A === 'chop' || A === 'hammer' || A === 'dig') { R = this.sample(SWINGS.chop, s.animT % 0.8); kR = 40; }
     else if (A === 'cast' || A === 'heal' || A === 'throw' || A === 'stomp') { R = this.sample(SWINGS.cast, Math.min(s.animT, 0.7)); kR = 40; }
@@ -495,6 +517,7 @@ export class FirstPerson {
     this.ease(this.left, L, kL, dt);
     this.left.root.visible = this.left.fore.visible = (twoGrip && !sheathe) || this.left.pose[1] > -0.8;
     this.place(this.right, this.right.pose, ELBOW_R);
+    if (this.fam === 'crossbow') this.aimCrossbow();
     if (twoGrip) this.gripBelow(); else this.place(this.left, this.left.pose, ELBOW_L);
     this.burn();
     this.updateTrail(dt, ((!!s.swing && s.swing.u > 0.15 && s.swing.u < 0.62) || trailOn) && !!this.right.held && !this.bow);

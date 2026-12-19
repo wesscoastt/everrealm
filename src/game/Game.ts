@@ -229,7 +229,8 @@ import { WORLD_BOSSES } from '../data/activities';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
-import { BOTH_HANDS, CALLING_OFFHAND, CallingDef, CallingId, callingById, CASTERS, crossUtilities, elitesOf, LIGHT_ATTACK, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
+import { shieldStats, type ShieldStats } from '../data/shields';
+import { BOTH_HANDS, CallingDef, CallingId, callingById, CASTERS, crossUtilities, elitesOf, LIGHT_ATTACK, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
 import { DUMMY_SPOTS, MASTER_OF } from '../data/content/masters';
 import { INTRO } from '../data/intro';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
@@ -1092,7 +1093,7 @@ export class Game implements GameApi {
     this.inv = new Inventory(this.save);
     // Weapons and off-hand pieces are drawn from their items (data/weapons.ts, data/offhand.ts)
     // (and a few held only by people in the world, with no item behind them: Dave's gaff, the Reckoner's hook)
-    setGearModels((id) => ITEMS[id]?.weapon?.model ?? OLD_WEAPON_MODELS[id] ?? null, (id) => ITEMS[id]?.trinket?.model ?? CALLING_OFFHAND[id] ?? null, (id) => ITEMS[id]?.instrument ?? null);
+    setGearModels((id) => ITEMS[id]?.weapon?.model ?? OLD_WEAPON_MODELS[id] ?? null, (id) => ITEMS[id]?.trinket?.model ?? null, (id) => ITEMS[id]?.instrument ?? null);
     this.hud = new Hud(this.uiCtx());
     new TouchControls(this.input, this.hud.root);
     this.front = new Frontend(this.frontCtx(), this.hud.root);
@@ -4779,6 +4780,9 @@ export class Game implements GameApi {
       if (!j) continue;
       a.vigor += j.vigor ?? 0; a.crit += j.crit ?? 0; a.wind += j.wind ?? 0; a.haste += j.haste ?? 0;
     }
+    // The shield worn (data/shields.ts): its armour, health and roll count while it's on the arm
+    const sh = e.offhand ? shieldStats(ITEMS[e.offhand]) : null;
+    if (sh) { a.defense += sh.defense; a.vigor += sh.vigor; a.roll += sh.roll; }
     // A trophy set's piece, one or both (data/trophies.ts)
     for (const t of this.trophies.keys()) { const o = TROPHY_SETS[t].one; a.vigor += o.vigor ?? 0; a.wind += o.wind ?? 0; a.crit += o.crit ?? 0; a.rollCost -= o.rollCost ?? 0; }
     a.haste += a.light * 0.04;
@@ -5946,6 +5950,14 @@ export class Game implements GameApi {
    * the worn shortsword they started with, otherwise in the bag.
    */
   private migrateCasterStaff(): void {
+    // (and a Warden made before shields were carried gets a Hollin heater, once: on the arm if it's free)
+    if (this.mode === 'play' && this.kit.calling.id === 'warden' && !this.flag('wardenShield') && ITEMS.s_hollin_heater) {
+      this.setFlag('wardenShield', 1);
+      const fam = this.blade?.model?.family;
+      if (!this.save.equip.offhand && !(fam && BOTH_HANDS.has(fam))) this.save.equip.offhand = 's_hollin_heater';
+      else this.inv.add('s_hollin_heater', 1);
+      this.hud.system('Wardens carry shields now: a Hollin heater shield is on your arm (or in your pack beside a two-handed weapon). Blocking with a shield takes more off a blow, and each kind of shield stands differently.');
+    }
     if (this.mode !== 'play' || !CASTERS.has(this.kit.calling.id) || this.flag('casterStaff') || !ITEMS.w_hollin_staff) return;
     this.setFlag('casterStaff', 1);
     const hasStaff = this.blade?.model?.family === 'staff' || this.save.inv.some((s) => s && ITEMS[s.id]?.weapon?.model?.family === 'staff');
@@ -6096,6 +6108,8 @@ export class Game implements GameApi {
     this.save.flags.callingSet = 1; // chosen at creation, for life
     // A Pathfinder starts with a hunting bow from the Hollin smithy, the old sword in the pack beside it
     if (calling === 'pathfinder' && ITEMS.w_hollin_bow) { this.save.equip.weapon = 'w_hollin_bow'; const slot = this.save.inv.indexOf(null); if (slot >= 0) this.save.inv[slot] = { id: 'worn_sword', n: 1 }; }
+    // (a Warden starts with a shield on the arm: a Hollin heater)
+    if (calling === 'warden' && ITEMS.s_hollin_heater) { this.save.equip.offhand = 's_hollin_heater'; this.save.flags.wardenShield = 1; }
     // (a Prowler starts with a dagger: quick, and made for the back of a foe that's looking elsewhere)
     if (calling === 'prowler' && ITEMS.w_hollin_dagger) { this.save.equip.weapon = 'w_hollin_dagger'; const slot = this.save.inv.indexOf(null); if (slot >= 0) this.save.inv[slot] = { id: 'worn_sword', n: 1 }; }
     // (a caster starts with a staff in hand: their spells come off the end of it. The sword goes in the bag)
@@ -6313,6 +6327,8 @@ export class Game implements GameApi {
       const d = id ? ITEMS[id] : undefined;
       if (!d) return -1;
       // (gear is horizontal: pieces for a slot mostly score alike, so the rarer and then the dearer is the better)
+      const sh = shieldStats(d);
+      if (sh) return sh.guard / 0.03 + sh.defense + sh.vigor / 10 + sh.bash / 0.2 + sh.roll / 0.04 + ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(d.rarity) * 0.3 + Math.min(d.value, 9999) / 100000;
       const base = d.jewel ? (d.jewel.vigor ?? 0) / 10 + (d.jewel.crit ?? 0) / 0.01 + (d.jewel.wind ?? 0) / 0.02 + (d.jewel.haste ?? 0) / 0.01 : gearPoints(d);
       return base + ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(d.rarity) * 0.3 + Math.min(d.value, 9999) / 100000;
     };
@@ -6320,6 +6336,8 @@ export class Game implements GameApi {
       const d = ITEMS[id];
       // (nothing still unidentified, and nothing you're not yet the level to wear)
       if (!d || d.unid || !this.canWear(id)) return [];
+      // (a shield only beside a one-handed weapon)
+      if (shieldStats(d)) { const fam = this.blade?.model?.family; return fam && BOTH_HANDS.has(fam) ? [] : ['offhand']; }
       return d.weapon ? ['weapon'] : d.armor ? [d.armor.slot] : d.jewel ? (d.jewel.slot === 'ring' ? ['ring1', 'ring2'] : [d.jewel.slot]) : [];
     };
     const changed: string[] = [];
@@ -6336,6 +6354,9 @@ export class Game implements GameApi {
         this.inv.removeAt(c.i, 1);
         eq[slot] = c.id;
         if (old) this.inv.add(old, 1);
+        // (a two-hander put in hand takes the shield off the arm)
+        const fam = slot === 'weapon' ? ITEMS[c.id].weapon?.model?.family : undefined;
+        if (fam && BOTH_HANDS.has(fam) && eq.offhand) { this.inv.add(eq.offhand, 1); eq.offhand = null; }
         changed.push(ITEMS[c.id].name);
         any = true;
       }
@@ -6355,6 +6376,25 @@ export class Game implements GameApi {
     const def = ITEMS[st.id];
     if (def.furn) { this.hud.system(this.home.owned ? `Furniture goes down at home: press E inside ${this.myHome()?.name ?? 'your home'} and choose Arrange the furniture.` : 'Furniture needs a house to go in. There\'s a cottage for sale on the road east of Hollin Ford.'); return; }
     if (def.unid) { this.identify(i); return; }
+    // A shield: onto the left arm. A two-handed weapon in hand goes into the pack to make room for it.
+    if (shieldStats(def)) {
+      const eq = this.save.equip, fam = this.blade?.model?.family;
+      if (fam && BOTH_HANDS.has(fam)) {
+        if (!this.inv.canAdd(eq.weapon!)) { this.hud.system('A shield needs a hand free, and your pack is too full to put the weapon away.'); this.sfx('fail'); return; }
+        this.hud.system(`A shield needs a hand free: your ${ITEMS[eq.weapon!].name.toLowerCase()} goes into your pack.`);
+        this.inv.add(eq.weapon!, 1); eq.weapon = null;
+      }
+      const old = eq.offhand ?? null;
+      this.inv.removeAt(i, 1);
+      eq.offhand = st.id;
+      if (old) this.inv.add(old, 1);
+      this.hp = Math.min(this.hp, this.maxHp);
+      this.setFlag('found:' + st.id);
+      this.first('equip'); this.hud.system(`Equipped ${def.name}.`);
+      this.sfx('equip');
+      this.hud.refresh();
+      return;
+    }
     if (def.jewel) {
       const eq = this.save.equip, slot = def.jewel.slot === 'ring' ? (!eq.ring1 ? 'ring1' : !eq.ring2 ? 'ring2' : 'ring1') : def.jewel.slot;
       const old = eq[slot] ?? null;
@@ -6393,6 +6433,9 @@ export class Game implements GameApi {
       this.inv.removeAt(i, 1);
       this.save.equip.weapon = st.id;
       if (old) this.inv.add(old, 1);
+      // (a two-hander, a bow or a staff takes both hands: the shield goes into the pack)
+      const fam = def.weapon.model?.family, sh = this.save.equip.offhand;
+      if (sh && fam && BOTH_HANDS.has(fam)) { this.inv.add(sh, 1); this.save.equip.offhand = null; this.hud.system(`Your ${ITEMS[sh].name.toLowerCase()} goes into your pack: the ${def.name.toLowerCase()} takes both hands.`); }
       if (bindRule(def) === 'equip') this.bind(st.id);
       this.setFlag('found:' + lookBase(st.id)); // (its look goes into the collection: data/looks.ts)
       this.first('equip'); this.hud.system(`Equipped ${def.name}.`);
@@ -9517,9 +9560,10 @@ export class Game implements GameApi {
    */
   private bash(): void {
     if (this.mode !== 'play' || this.dead || this.bashCd > 0 || this.player.rolling > 0) return;
-    if (this.energy < BASH.cost) { this.why('Not enough stamina to bash.'); return; }
+    const sh = this.shieldHeld, bashCost = Math.max(8, Math.round(BASH.cost * (1 - (sh?.bash ?? 0) / 2)));
+    if (this.energy < bashCost) { this.why('Not enough stamina to bash.'); return; }
     this.bashCd = BASH.every;
-    this.energy = Math.max(0, this.energy - BASH.cost);
+    this.energy = Math.max(0, this.energy - bashCost);
     this.lastCombat = this.elapsed;
     this.player.model.bashLeft = BASH_POSE;
     this.fpSkill = { name: 'Bash', desc: '', at: this.elapsed, move: 'guardbash' };
@@ -9531,7 +9575,7 @@ export class Game implements GameApi {
     const what = e.casting?.label, heavy = e.state === 'windup' && !e.interruptible;
     const broke = e.interruptNow();
     this.hitLabel = 'Bash';
-    this.dealDamage(e, this.swingPower() * BASH.dmg, false, false, null);
+    this.dealDamage(e, this.swingPower() * BASH.dmg * (1 + (sh?.bash ?? 0)), false, false, null);
     this.hitLabel = null;
     const at = tmpV2.copy(e.pos).setY(e.pos.y + 1.1);
     if (broke) {
@@ -9664,10 +9708,20 @@ export class Game implements GameApi {
     return best;
   }
 
-  /** A Warden with a one-handed weapon drawn carries a shield on the other arm (data/classes.ts CALLING_OFFHAND). */
-  private get wardenShield(): boolean {
-    const fam = this.blade?.model?.family;
-    return this.kit.calling.id === 'warden' && !this.sheathed && !!fam && !BOTH_HANDS.has(fam);
+  /** The shield on your arm (data/shields.ts), if one is worn beside a one-handed weapon that's out. */
+  private get shieldHeld(): ShieldStats | null {
+    const fam = this.blade?.model?.family, id = this.save.equip.offhand;
+    if (!id || this.sheathed || !fam || BOTH_HANDS.has(fam)) return null;
+    return shieldStats(ITEMS[id]);
+  }
+  /**
+   * How much of a blocked blow the guard takes off (docs/COMBAT.md): half with nothing on the arm, more with a shield
+   * and more again by its kind; a Warden blocks as if with a shield whatever they hold, and better with one.
+   */
+  private get guardCut(): number {
+    const sh = this.shieldHeld, warden = this.kit.calling.id === 'warden';
+    const cut = sh ? GUARD.shieldCut + sh.guard + (warden ? 0.05 : 0) : warden ? GUARD.shieldCut : GUARD.cut;
+    return Math.min(0.85, cut);
   }
   /** A caster with a staff in hand: key 1 throws their light attack (data/classes.ts LIGHT_ATTACK) instead of swinging. */
   private get staffCaster(): boolean { return this.kit.weapon === 'spellstaff'; }
@@ -9694,7 +9748,7 @@ export class Game implements GameApi {
   }
 
   /** Whether the weapon in hand is a bow (Strike looses an arrow instead of swinging). */
-  private get bowInHand(): boolean { return this.blade?.model?.family === 'bow'; }
+  private get bowInHand(): boolean { const f = this.blade?.model?.family; return f === 'bow' || f === 'crossbow'; }
 
   private strike(): void {
     if (this.guarding) { this.bash(); return; }
@@ -10186,7 +10240,7 @@ export class Game implements GameApi {
           this.rig.addShake(0.12);
           return;
         }
-        dmg *= 1 - (this.kit.calling.id === 'warden' ? GUARD.shieldCut : GUARD.cut);
+        dmg *= 1 - this.guardCut;
         blocked = true;
         this.floatAt(this.player.position, 2.6, 'Blocked', 'dodge');
         if (this.energy <= 0) { this.guarding = false; this.floatAt(this.player.position, 2.9, 'Guard broken', 'player'); }
@@ -10747,7 +10801,9 @@ export class Game implements GameApi {
     // Your character in the pack, while it's open (drawn first; the frame goes over it)
     const dc = this.hud.dollCanvas;
     if (dc?.isConnected && dc.clientWidth) {
-      this.doll.set(this.wornLook(), this.save.equip.weapon ? ITEMS[this.save.equip.weapon]?.weapon?.held ?? 'none' : 'none');
+      // (the weapon as itself, by its id where it has a model; the shield on the arm)
+      const wd = this.save.equip.weapon ? ITEMS[this.save.equip.weapon]?.weapon : undefined;
+      this.doll.set(this.wornLook(), wd ? (wd.model ? this.save.equip.weapon! : wd.held) : 'none', this.save.equip.offhand ?? null);
       this.doll.yaw = this.hud.dollYaw += dt * 0.25;
       this.doll.draw(this.renderer, dt, dc);
     }
@@ -11268,8 +11324,8 @@ export class Game implements GameApi {
       const light = this.lightWorn();
       const want = !!light && !this.flag('lightOff') && (this.world.sky.night > 0.45 || this.underCover || !!this.flag('lightDay')) && !P.swimming && !this.dead && !this.justice.jailed;
       // (a bow, or the Warden's shield, fills the off hand: the light goes to the belt)
-      const hand = want && light === 'torch' && !this.bowInHand && !this.wardenShield && !this.music.out;
-      const belt = want && !hand && (light === 'belt_lantern' || light === 'becky_lantern' || this.inv.count('belt_lantern') > 0 || (light === 'torch' && this.wardenShield));
+      const hand = want && light === 'torch' && !this.bowInHand && !this.shieldHeld && !this.music.out;
+      const belt = want && !hand && (light === 'belt_lantern' || light === 'becky_lantern' || this.inv.count('belt_lantern') > 0 || (light === 'torch' && !!this.shieldHeld));
       this.lightLit = hand || belt;
       this.lightShown = hand ? 1 : belt ? 2 : 0;
       P.model.setTorch(hand);
@@ -11361,15 +11417,15 @@ export class Game implements GameApi {
     const weaponOut = !!wid && held === (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none');
     if (this.sheathed && weaponOut) { M.setSlung(held); held = 'none'; } else M.setSlung('none');
     M.setHeld(P.swimming && (M.state === 'swim' || M.state === 'tread') ? 'none' : held);
-    // The Warden's shield, beside a one-handed weapon that's out (not with a torch in that hand, or in the water)
-    M.setOffhand(this.wardenShield && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? 'calling:warden' : null);
+    // The shield on your arm, beside a one-handed weapon that's out (not with a torch in that hand, or in the water)
+    M.setOffhand(this.shieldHeld && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? this.save.equip.offhand! : null);
     M.swimPitch = P.swimPitch;
     M.straddle = this.horse?.girth ?? 0.38;
     M.update(dt, P.speed, aloft);
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
     if (this.post.active) { const w = this.post.where; this.online.update(dt, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, anim: 'seated', held: 'none', mount: POST_CART_KEY, pillion: null }); }
-    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
+    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, off: M.offhandKind, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
     this.sendComp();
     this.music.update();
     this.chests.update();

@@ -45,7 +45,7 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'fishing_rod', price: 16 },
       { item: 'rod_ash', price: 90 }, { item: 'bait_worm', price: 1 }, { item: 'bait_grub', price: 2 }, { item: 'bait_paste', price: 3 }, { item: 'bait_spinner', price: 12 },
       { item: 'cooked_mackerel', price: 24 },
-      ...['w_charter_sword', 'w_charter_longsword', 'w_charter_spear', 'w_charter_mace', 'w_collegium_staff', 'w_collegium_dagger'].map((item) => ({ item, price: Math.round((ITEMS[item]?.value ?? 40) * 2.2) })),
+      ...['w_charter_sword', 'w_charter_longsword', 'w_charter_spear', 'w_charter_mace', 'w_collegium_staff', 'w_collegium_dagger', 's_charter_heater', 's_charter_kite', 's_charter_tower', 'w_charter_halberd', 'w_charter_crossbow', 'w_collegium_rapier'].map((item) => ({ item, price: Math.round((ITEMS[item]?.value ?? 40) * 2.2) })),
       ...['linen_chest', 'linen_legs', 'linen_hands', 'linen_feet', 'leather_chest', 'leather_legs', 'leather_hands', 'leather_feet'].map((item) => ({ item, price: Math.round((ITEMS[item]?.value ?? 20) * 2) })),
       ...['furn_chair', 'furn_bench', 'furn_dresser', 'furn_shelves', 'furn_chest', 'furn_rug_blue', 'furn_rug_green'].map((item) => ({ item, price: Math.round((ITEMS[item]?.value ?? 10) * 1.8) })),
       // The tailor's stall: the plain heraldic cloak designs

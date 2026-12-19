@@ -26,10 +26,15 @@ const FAMILIES: Record<WeaponFamily, { pts: Partial<Record<Trait, number>>; noun
   hammer: { pts: { damage: 11, speed: -4, reach: 1 }, noun: 'war hammer', held: 'bronzeSword', lines: ['A hammer with a spike behind the face, on a long haft.', 'The face for plate, the spike for anything else.'] },
   spear: { pts: { damage: 3, reach: 5 }, noun: 'spear', held: 'sword', lines: ['A spear. Whatever it is, it\'s further from you.', 'Ash shaft, iron head. The oldest answer there is.'] },
   bow: { pts: { damage: 4, speed: 2, crit: 2 }, noun: 'bow', held: 'sword', lines: ['A short bow of ash, backed with horn. It throws an arrow further than you can see to aim it.', 'A bow, strung and waxed, the grip wrapped where years of hands have held it.'] },
+  halberd: { pts: { damage: 8, reach: 3, speed: -3 }, noun: 'halberd', held: 'bronzeSword', lines: ['An axe blade, a spike and a hook on a pole as long as two men. The watch\'s answer to anyone on a horse.', 'A halberd: chop with the blade, thrust with the spike, and pull a rider down with the hook behind.'] },
+  scythe: { pts: { damage: 9, reach: 2, crit: 1, speed: -4 }, noun: 'war scythe', held: 'bronzeSword', lines: ['A scythe blade forged straight-ish and set on its pole at a cruel angle. It reaps whatever stands in a row.', 'Peasants with nothing else made these the first time the old kingdom came for the harvest. It worked then, too.'] },
+  flail: { pts: { damage: 9, crit: 1, speed: -2 }, noun: 'flail', held: 'bronzeSword', lines: ['A spiked ball on a short chain. It comes round a shield and over a guard, and you can\'t quite stop it once it\'s going.', 'A haft, three links and a weight. Slow to get swinging and slower to stop.'] },
+  rapier: { pts: { damage: 2, speed: 3, crit: 2, reach: 1 }, noun: 'rapier', held: 'sword', lines: ['Long, narrow and made for the point. In good hands it gets there first and finds the gap.', 'A thrusting sword with a cage of bars round the hand. Fencing masters teach it; tavern owners hate it.'] },
+  crossbow: { pts: { damage: 8, crit: 2, speed: -2 }, noun: 'crossbow', held: 'sword', lines: ['A steel prod on an ash tiller, spanned with a foot in the stirrup. Slower than a bow and it hits like a hammer.', 'A crossbow. Anyone can learn to aim one in an afternoon, which is exactly why lords hate them.'] },
   staff: { pts: { damage: 2, reach: 3, speed: 2, leech: 1 }, noun: 'staff', held: 'sword', lines: ['A walking staff shod at both ends. Quick in good hands, and long.', 'A long staff, bound at the grips. It keeps a fight at arm\'s length and then some.'] },
 };
 
-interface Source {
+export interface Source {
   /** The id part and the name's first word. */
   id: string;
   name: string;
@@ -51,81 +56,81 @@ interface Source {
   lines: string[];
 }
 
-const SOURCES: Source[] = [
+export const SOURCES: Source[] = [
   {
     id: 'hollin', name: 'Hollin', region: 'greenwake', rarity: 'common', value: 18, colours: { metal: '#9aa0a8', hilt: '#5a4a3a', grip: '#6e4a2c' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'hatchet', mace: 'knob', hammer: 'maul', staff: 'crook', spear: 'leaf' },
-    nouns: { bow: 'hunting bow', cleaver: 'billhook', staff: 'crook', falchion: 'hedge blade' },
-    families: ['sword', 'dagger', 'axe', 'spear', 'staff', 'mace', 'falchion', 'cleaver', 'hammer', 'sabre', 'bow'],
+    nouns: { bow: 'hunting bow', cleaver: 'billhook', staff: 'crook', falchion: 'hedge blade', flail: 'threshing flail' },
+    families: ['sword', 'dagger', 'axe', 'spear', 'staff', 'mace', 'falchion', 'cleaver', 'hammer', 'sabre', 'bow', 'flail'],
     lines: ['Hammered out by the Hollin Ford smithy between ploughshares.', 'Farm iron, honest and a little soft. It holds an edge if you hold the stone to it.', 'Made in the valley, for the valley: wolves, mostly, and the odd fox.'],
   },
   {
     id: 'charter', name: 'Charter', region: 'crownroad', rarity: 'uncommon', value: 40, lean: 'reach', colours: { metal: '#c8ccd4', hilt: '#e0bd64', grip: '#2a4a8a', accent: '#e0bd64' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'broad', mace: 'flanged', hammer: 'pick', spear: 'winged' },
-    families: ['sword', 'longsword', 'sabre', 'greatsword', 'spear', 'mace', 'dagger', 'hammer', 'falchion', 'axe', 'cleaver'],
+    families: ['sword', 'longsword', 'sabre', 'greatsword', 'spear', 'mace', 'dagger', 'hammer', 'falchion', 'axe', 'cleaver', 'halberd', 'crossbow'],
     lines: ['Ansbury steel from the Charter armoury, blue-wrapped, the road sign stamped on the ricasso.', 'Issued to the Charter watch. The quartermaster counts them back in, and checks the edges.', 'Good steel, paid for out of the tolls. Every pass along the Turnpike sharpened one of these.'],
   },
   {
     id: 'collegium', name: 'Collegium', region: 'crownroad', rarity: 'uncommon', value: 44, lean: 'leech', colours: { metal: '#b8bcc8', hilt: '#5a2a4a', grip: '#2a3a6a', accent: '#e0bd64', glow: '#9ac8ff' }, style: { guard: 'swept', pommel: 'gem', blade: 'tapered', staff: 'orb', spear: 'leaf' },
-    nouns: { staff: 'staff', sword: 'tutor\'s sword', dagger: 'letter knife' },
-    families: ['staff', 'dagger', 'sword', 'spear', 'longsword', 'sabre'],
+    nouns: { staff: 'staff', sword: 'tutor\'s sword', dagger: 'letter knife', rapier: 'fencing rapier' },
+    families: ['staff', 'dagger', 'sword', 'spear', 'longsword', 'sabre', 'rapier'],
     lines: ['From the Collegium\'s fencing hall in Ansbury, where the third years practise and the first years watch.', 'Collegium work: plum and gold at the grip, and a stone in the pommel that glows when you\'re tired.'],
   },
   {
     id: 'turnpike', name: 'Turnpike', region: 'crownroad', rarity: 'uncommon', value: 38, lean: 'speed', colours: { metal: '#d8dce2', hilt: '#3a3a3e', grip: '#5a3a24', accent: '#2a4a86' }, style: { guard: 'swept', pommel: 'cap', blade: 'fuller', axe: 'bearded', mace: 'flanged', spear: 'winged' },
     nouns: { spear: 'lance', mace: 'rider\'s mace' },
-    families: ['sabre', 'spear', 'axe', 'mace', 'dagger', 'longsword', 'sword', 'falchion'],
+    families: ['sabre', 'spear', 'axe', 'mace', 'dagger', 'longsword', 'sword', 'falchion', 'flail', 'crossbow'],
     lines: ['Toll-rider issue, light enough to carry all day on the long stretch past the Waystation.', 'The toll riders gave these up when the road went quiet. Most of them kept the scabbards.'],
   },
   {
     id: 'hagworm', name: 'Hagworm', region: 'brambledeep', rarity: 'rare', value: 60, lean: 'crit', colours: { metal: '#8a9a7a', hilt: '#3a2a1a', grip: '#4a3a24', accent: '#5a7a3a' }, style: { guard: 'bar', pommel: 'ring', blade: 'tapered', axe: 'bearded', mace: 'knob', hammer: 'maul', staff: 'gnarled', spear: 'winged' },
     nouns: { bow: 'yew longbow', spear: 'boar spear', staff: 'thornwood staff', cleaver: 'fellers\' billhook', greataxe: 'felling axe' },
-    families: ['spear', 'axe', 'greataxe', 'staff', 'dagger', 'falchion', 'sword', 'hammer', 'cleaver', 'mace', 'sabre', 'bow'],
+    families: ['spear', 'axe', 'greataxe', 'staff', 'dagger', 'falchion', 'sword', 'hammer', 'cleaver', 'mace', 'sabre', 'bow', 'scythe'],
     lines: ['Hagworm iron, quenched in the bog. It finds the gap in a hide the way a root finds a crack.', 'The fellers keep these for what lives under the ancients, and say a dull one is worse than none.', 'Bog-oak at the grip, black and hard as horn.'],
   },
   {
     id: 'gullmouth', name: 'Gullmouth', region: 'saltwind', rarity: 'rare', value: 60, lean: 'leech', colours: { metal: '#9ad0e0', hilt: '#c8a050', grip: '#5a3a24', accent: '#c8a050' }, style: { guard: 'disc', pommel: 'cap', blade: 'fuller', axe: 'hatchet', mace: 'studded', hammer: 'maul', spear: 'harpoon' },
     nouns: { bow: "tracker's bow", sabre: 'cutlass', spear: 'harpoon', cleaver: 'boarding cleaver', axe: 'boarding axe', dagger: 'rigging knife' },
-    families: ['sabre', 'cleaver', 'dagger', 'spear', 'axe', 'falchion', 'mace', 'sword', 'longsword', 'hammer', 'bow'],
+    families: ['sabre', 'cleaver', 'dagger', 'spear', 'axe', 'falchion', 'mace', 'sword', 'longsword', 'hammer', 'bow', 'rapier', 'crossbow'],
     lines: ['Salt-pitted and brass-fitted, from a chandler on the Gullmouth quay. Sailors say a blade that has been in the sea gives back what it takes.', 'Gullmouth work, made for a slippery deck and a short fight.', 'Brass and sea-steel. It smells faintly of tar, whatever you clean it with.'],
   },
   {
     id: 'harrowgate', name: 'Harrowgate', region: 'redstone', rarity: 'rare', value: 62, lean: 'damage', colours: { metal: '#6a5a54', hilt: '#c86a2a', grip: '#2a201c', accent: '#c86a2a' }, style: { guard: 'bar', pommel: 'cube', blade: 'tapered', axe: 'broad', mace: 'star', hammer: 'maul', spear: 'glaive' },
     nouns: { hammer: 'drift hammer', cleaver: 'slag cleaver' },
-    families: ['cleaver', 'hammer', 'greataxe', 'mace', 'greatsword', 'axe', 'falchion', 'sword', 'spear', 'dagger'],
+    families: ['cleaver', 'hammer', 'greataxe', 'mace', 'greatsword', 'axe', 'falchion', 'sword', 'spear', 'dagger', 'halberd', 'flail'],
     lines: ['Black from the Harrowgate furnaces, copper-banded at the grip. The company docks your pay if you lose it.', 'Cut from drift rail and ground to an edge in the Works yard.', 'Foundry iron: heavy, unpretty, and very hard to break.'],
   },
   {
     id: 'kirkglass', name: 'Kirkglass', region: 'starfall', rarity: 'rare', value: 70, lean: 'crit', colours: { metal: '#a8f0ff', hilt: '#3a4a52', grip: '#2a3a42', glow: '#9fe8ff' }, style: { guard: 'crescent', pommel: 'gem', blade: 'wavy', axe: 'crescent', staff: 'orb', spear: 'glaive' },
-    families: ['sword', 'longsword', 'dagger', 'spear', 'staff', 'greatsword', 'axe', 'sabre'],
+    families: ['sword', 'longsword', 'dagger', 'spear', 'staff', 'greatsword', 'axe', 'sabre', 'rapier'],
     lines: ['Star crystal from the Highlands, set in plain iron. It hums when it hits.', 'Warm to the touch and faintly bright in the dark. The Scarth Watch log every piece of crystal that leaves the Highlands, and this one wasn\'t logged.'],
   },
   {
     id: 'cragsby', name: 'Cragsby', region: 'gannet', rarity: 'rare', value: 58, lean: 'reach', colours: { metal: '#c8ccd0', hilt: '#e8dcc0', grip: '#5a4a3a', accent: '#3a5a7a' }, style: { guard: 'disc', pommel: 'fishtail', blade: 'tapered', axe: 'hatchet', mace: 'knob', hammer: 'pick', staff: 'ringed', spear: 'harpoon' },
     nouns: { staff: 'climmer\'s pole', spear: 'gannet spear' },
-    families: ['spear', 'axe', 'dagger', 'staff', 'falchion', 'sabre', 'sword', 'mace', 'longsword', 'hammer'],
+    families: ['spear', 'axe', 'dagger', 'staff', 'falchion', 'sabre', 'sword', 'mace', 'longsword', 'hammer', 'halberd'],
     lines: ['From the cliff town of Cragsby: whalebone at the grip, iron worked thin to be light on a rope.', 'Cliff-watch issue. Nobody on the Gannet Cliffs carries anything they\'d mind dropping a hundred feet.'],
   },
   {
     id: 'fen', name: 'Fen', region: 'wrath', rarity: 'rare', value: 58, lean: 'leech', colours: { metal: '#8a7a4a', hilt: '#3a4a2e', grip: '#2a2014', accent: '#4a5a2a' }, style: { guard: 'none', pommel: 'ring', blade: 'leaf', axe: 'bearded', mace: 'knob', staff: 'forked', spear: 'gig' },
     nouns: { bow: 'fowling bow', spear: 'eel gig', staff: 'punt staff', cleaver: 'reed hook' },
-    families: ['spear', 'staff', 'axe', 'dagger', 'mace', 'cleaver', 'falchion', 'sword', 'bow'],
+    families: ['spear', 'staff', 'axe', 'dagger', 'mace', 'cleaver', 'falchion', 'sword', 'bow', 'scythe'],
     lines: ['Bog bronze from the Wrath Levels, eel-skin at the grip so it doesn\'t slip when it\'s wet, which is always.', 'Made in Holme Staithe by people who mostly fight eels.'],
   },
   {
     id: 'barrow', name: 'Barrow', region: 'tolmen', rarity: 'epic', value: 90, lean: 'damage', colours: { metal: '#8a6a3a', hilt: '#3a5a4a', grip: '#2e241c', accent: '#3a5a4a' }, style: { guard: 'none', pommel: 'cap', blade: 'leaf', axe: 'crescent', mace: 'knob', hammer: 'lucerne', spear: 'leaf' },
     nouns: { bow: 'horn bow', greatsword: 'barrow blade', sword: 'barrow sword' },
-    families: ['sword', 'greatsword', 'axe', 'greataxe', 'spear', 'mace', 'hammer', 'dagger', 'falchion', 'bow'],
+    families: ['sword', 'greatsword', 'axe', 'greataxe', 'spear', 'mace', 'hammer', 'dagger', 'falchion', 'bow', 'scythe', 'halberd'],
     lines: ['Old bronze from a barrow on Tolmen Moor, green at the edges, older than the Charter. It still takes an edge.', 'The moor folk say the man it was buried with hasn\'t asked for it back. Yet.'],
   },
   {
     id: 'pit', name: 'Pit', dungeon: 'gd-oldman', rarity: 'rare', value: 55, colours: { metal: '#7a7466', hilt: '#3a362e', grip: '#5a564c', accent: '#c8a050' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'pick', mace: 'knob', hammer: 'pick', spear: 'leaf' },
     nouns: { hammer: 'pit hammer', axe: 'pick-axe', dagger: 'candle knife' },
-    families: ['hammer', 'axe', 'mace', 'dagger', 'cleaver', 'spear', 'falchion'],
+    families: ['hammer', 'axe', 'mace', 'dagger', 'cleaver', 'spear', 'falchion', 'flail'],
     lines: ['From the Old Man\'s Workings under Sallow Pit, where Coll Bray\'s night shift kept the tools they took.', 'A miner\'s tool made into something else. The handle still has the shift number burnt in.'],
   },
   {
     id: 'tregarthen', name: 'Tregarthen', dungeon: 'delve-crypt', rarity: 'rare', value: 85, colours: { metal: '#5a5a62', hilt: '#2a1e2a', grip: '#3a1e2a', accent: '#d8b04a' }, style: { guard: 'swept', pommel: 'gem', blade: 'tapered', axe: 'crescent', mace: 'flanged', hammer: 'pick', spear: 'winged', staff: 'orb' },
     nouns: { sword: 'mourning sword', dagger: 'misericorde', staff: 'chaplain’s rod' },
-    families: ['sword', 'longsword', 'dagger', 'mace', 'staff', 'bow'],
+    families: ['sword', 'longsword', 'dagger', 'mace', 'staff', 'bow', 'rapier', 'crossbow'],
     lines: ['Laid in a Tregarthen tomb with its owner, and taken back up the forty steps to the hilltop.', 'The household’s raven is worked into the guard, small and gold.'],
   },
   {
@@ -137,13 +142,13 @@ const SOURCES: Source[] = [
   {
     id: 'tidebell', name: 'Tidebell', dungeon: 'gd-temple', rarity: 'rare', value: 95, colours: { metal: '#7a8a82', hilt: '#26342e', grip: '#3a463e', accent: '#d8b04a' }, style: { guard: 'bar', pommel: 'ring', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', spear: 'glaive', staff: 'crook' },
     nouns: { mace: 'censer-mace', hammer: 'bell hammer', spear: 'temple guard’s glaive', staff: 'prior’s crook' },
-    families: ['sword', 'mace', 'hammer', 'spear', 'staff', 'dagger'],
+    families: ['sword', 'mace', 'hammer', 'spear', 'staff', 'dagger', 'halberd'],
     lines: ['Brought up from the drowned temple under the hill east of the pit. The old kingdom made it, and the water kept it.', 'Wipe it as you like: it smells of the sea.'],
   },
   {
     id: 'blackgull', name: 'Black Gull', dungeon: 'pd-blackgull', rarity: 'rare', value: 90, colours: { metal: '#9aa0a8', hilt: '#1e1e24', grip: '#2a2e36', accent: '#c8a050' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'bearded', mace: 'knob', hammer: 'pick', spear: 'leaf' },
     nouns: { sabre: 'cutlass', dagger: 'rigging knife', axe: 'boarding axe', hammer: 'caulking hammer' },
-    families: ['sabre', 'dagger', 'axe', 'hammer', 'spear', 'falchion'],
+    families: ['sabre', 'dagger', 'axe', 'hammer', 'spear', 'falchion', 'rapier', 'crossbow'],
     lines: ['Off a wreck under the cliffs west of Verandah. The Black Gulls kept the best of what came ashore for themselves.', 'Salt has got into the grip, and nothing will get it out.'],
   },
   {
@@ -155,35 +160,35 @@ const SOURCES: Source[] = [
   {
     id: 'winding', name: 'Linkforged', dungeon: 'gd-winding', rarity: 'epic', value: 140, lean: 'damage', colours: { metal: '#6a6a72', hilt: '#2a3a5a', grip: '#2a2420', accent: '#9fe8ff' }, style: { guard: 'bar', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'leaf' },
     nouns: { hammer: 'link hammer', staff: 'winder\'s rod' },
-    families: ['hammer', 'sword', 'axe', 'mace', 'staff', 'spear', 'dagger'],
+    families: ['hammer', 'sword', 'axe', 'mace', 'staff', 'spear', 'dagger', 'flail', 'halberd'],
     lines: ['Forged in the Winding House under Liftwick, from iron that held the skyfarm slabs down.', 'Black-iron work with a link of the chain worked into the grip. It sits in the hand like an anchor.'],
   },
   {
     id: 'corvo', name: 'Corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, lean: 'damage', colours: { metal: '#b8bcc4', hilt: '#d8b050', grip: '#1a1a20', accent: '#d8b050' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'winged' },
     nouns: { hammer: 'vault hammer', dagger: 'clerk’s knife', staff: 'tally-rod', sabre: 'guard’s sabre' },
-    families: ['hammer', 'sabre', 'mace', 'dagger', 'staff', 'spear', 'longsword'],
+    families: ['hammer', 'sabre', 'mace', 'dagger', 'staff', 'spear', 'longsword', 'rapier', 'crossbow'],
     lines: ['From the Corvo counting house under Piazza Nova, where the night guard keep the city’s money.', 'Bank steel, polished every morning by a boy paid to do nothing else. A brass crow is set in the pommel.'],
   },
   {
     id: 'escapement', name: 'Kilnwright', dungeon: 'gd-escapement', rarity: 'epic', value: 120, lean: 'speed', colours: { metal: '#d8b050', hilt: '#3e8a74', grip: '#3a2a1e', accent: '#3e8a74' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'crescent', mace: 'star', hammer: 'maul', staff: 'orb', spear: 'glaive' },
     nouns: { hammer: 'fitter\'s maul', staff: 'gauge-staff' },
-    families: ['hammer', 'mace', 'greataxe', 'staff', 'spear', 'longsword', 'dagger'],
+    families: ['hammer', 'mace', 'greataxe', 'staff', 'spear', 'longsword', 'dagger', 'crossbow'],
     lines: ['Brass from the Escapement under the Kiln, made by the Kilnfolk for the Works and not, at first, for this.', 'Kilnfolk work: every rivet set flush, the maker\'s mark a small cog stamped by the grip.'],
   },
   {
     id: 'kettle', name: 'Kettle', dungeon: 'gd-kettle', rarity: 'epic', value: 95, lean: 'crit', colours: { metal: '#c8f4ff', hilt: '#d8d0c0', grip: '#4a3a2a', glow: '#c8f4ff' }, style: { guard: 'crescent', pommel: 'gem', blade: 'leaf', axe: 'crescent', mace: 'star', staff: 'orb', spear: 'glaive' },
     nouns: { staff: 'shepherd\'s light' },
-    families: ['spear', 'sword', 'greataxe', 'staff', 'dagger', 'longsword', 'mace'],
+    families: ['spear', 'sword', 'greataxe', 'staff', 'dagger', 'longsword', 'mace', 'scythe'],
     lines: ['Crystal from under the Kettle, where the Glim grew. It gives a little light of its own.', 'Kelderby shepherds\' work, made from what came out of the crack in the Kettle\'s wall.'],
   },
   {
     id: 'bronze', name: 'Bronze', smith: { bar: 'bronze_bar', level: 4 }, rarity: 'uncommon', value: 30, colours: { metal: '#d6a052', hilt: '#8a5a2a', grip: '#5a3a24' }, style: { guard: 'none', pommel: 'cap', blade: 'leaf', axe: 'crescent', mace: 'knob', hammer: 'maul', spear: 'leaf' },
-    families: ['dagger', 'axe', 'mace', 'spear', 'sabre', 'falchion', 'hammer'],
+    families: ['dagger', 'axe', 'mace', 'spear', 'sabre', 'falchion', 'hammer', 'flail'],
     lines: ['Bronze, from your own anvil. Heavier than iron and it holds an edge if you look after it.', 'Cast and hammered bronze. Every smith in the counties starts with one.'],
   },
   {
     id: 'iron', name: 'Iron', smith: { bar: 'iron_bar', level: 17 }, rarity: 'rare', value: 60, colours: { metal: '#c8d0da', hilt: '#3a3d42', grip: '#3a2414' }, style: { guard: 'bar', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'pick', spear: 'winged' },
-    families: ['sabre', 'axe', 'hammer', 'greatsword', 'spear', 'dagger', 'mace', 'greataxe', 'falchion', 'cleaver'],
+    families: ['sabre', 'axe', 'hammer', 'greatsword', 'spear', 'dagger', 'mace', 'greataxe', 'falchion', 'cleaver', 'halberd', 'crossbow'],
     lines: ['Iron from your own anvil: harder than bronze, and less forgiving of a bad quench.', 'Forged iron, balanced near the guard. You\'ll know if you got it wrong.'],
   },
 ];
@@ -235,13 +240,13 @@ SOURCES.forEach((s) => s.families.forEach((f, k) => {
   const noun = s.nouns?.[f] ?? F.noun;
   const id = `w_${s.id}_${f}`;
   WEAPON_ITEMS.push({
-    id, name: `${s.name} ${noun}`, kind: 'weapon', rarity: s.rarity, stack: false, value: Math.round(s.value * (f === 'greatsword' || f === 'greataxe' || f === 'hammer' ? 1.3 : f === 'dagger' ? 0.7 : 1)),
-    icon: { shape: f === 'bow' ? 'bow' : 'sword', a: f === 'bow' ? s.colours.grip : s.colours.metal, b: s.colours.hilt }, desc: `${F.lines[k % F.lines.length]} ${s.lines[k % s.lines.length]}`,
+    id, name: `${s.name} ${noun}`, kind: 'weapon', rarity: s.rarity, stack: false, value: Math.round(s.value * (f === 'greatsword' || f === 'greataxe' || f === 'hammer' || f === 'halberd' || f === 'scythe' || f === 'crossbow' ? 1.3 : f === 'dagger' ? 0.7 : 1)),
+    icon: { shape: f === 'bow' || f === 'crossbow' ? 'bow' : 'sword', a: f === 'bow' || f === 'crossbow' ? s.colours.grip : s.colours.metal, b: s.colours.hilt }, desc: `${F.lines[k % F.lines.length]} ${s.lines[k % s.lines.length]}`,
     weapon, stats: describe(weapon),
   });
   if (s.region) (REGION_WEAPONS[s.region] ??= []).push(id);
   if (s.dungeon) (DUNGEON_WEAPONS[s.dungeon] ??= []).push(id);
-  if (s.smith) WEAPON_SMITHING.push({ id, bar: s.smith.bar, bars: f === 'dagger' ? 1 : f === 'greatsword' || f === 'greataxe' || f === 'hammer' ? 4 : 2, level: s.smith.level + (k % 4) });
+  if (s.smith) WEAPON_SMITHING.push({ id, bar: s.smith.bar, bars: f === 'dagger' ? 1 : f === 'greatsword' || f === 'greataxe' || f === 'hammer' || f === 'halberd' || f === 'scythe' || f === 'crossbow' ? 4 : 2, level: s.smith.level + (k % 4) });
 }));
 
 /** Models for the weapons the game had before these (so they show as what they are). */
@@ -268,4 +273,10 @@ export const OLD_WEAPON_MODELS: Record<string, WeaponModel> = {
   kitto_gaff: { family: 'spear', metal: '#8a8c8e', hilt: '#5a4030', grip: '#7a5a3a' },
   reckoner_hook: { family: 'spear', metal: '#2a2e34', hilt: '#16181c', grip: '#1e2024', glow: '#9fe8ff' },
   u_kettle_light: { family: 'sword', metal: '#c8f4ff', hilt: '#6a5a40', grip: '#4a3a2a', glow: '#c8f4ff' },
+  // The bandit chiefs' own (data/gear.ts)
+  u_rudd_halberd: { family: 'halberd', metal: '#c8ccd4', hilt: '#2a4a8a', grip: '#5a3a24', accent: '#e0bd64' },
+  u_garside_flail: { family: 'flail', metal: '#5a5a54', hilt: '#2e3a1e', grip: '#6e4a2c', accent: '#7a6a3a' },
+  u_crane_rapier: { family: 'rapier', metal: '#d8dce2', hilt: '#c8a050', grip: '#1e2a3a', accent: '#c8a050', pommel: 'gem' },
+  u_mardle_scythe: { family: 'scythe', metal: '#9a9a88', hilt: '#3a4a2a', grip: '#5a4a2a', accent: '#9a8a4a' },
+  u_pascoe_crossbow: { family: 'crossbow', metal: '#8a8c8e', hilt: '#c86a2a', grip: '#3a2a1e', accent: '#c8a050' },
 };

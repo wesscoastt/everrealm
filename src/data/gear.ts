@@ -411,6 +411,37 @@ export const NAMED_ITEMS: ItemDef[] = [
     weapon: { damage: 3, speed: 1.1, held: 'sword', reach: 0.5, crit: 0.09 },
     named: { fx: 'chain', text: 'A critical hit leaps to the nearest other foe, for half as much.', cap: 5, from: ['dg_glim'], chance: 0.05, where: 'The Glim, Under the Kettle' },
   }),
+  // The bandit chiefs' own weapons (data/forts.ts): each carries one, and now and then it comes away with them
+  N({
+    id: 'u_rudd_halberd', name: 'Saul Rudd\'s halberd', kind: 'weapon', value: 420, icon: { shape: 'sword', a: '#c8ccd4', b: '#2a4a8a' },
+    desc: 'Charter watch issue, with the road sign filed off the socket. Saul Rudd walked off his post at the Ansbury gate with it eleven years ago, and has been taking tolls on the Crown Road with it ever since.',
+    weapon: { damage: 9, speed: 0.85, held: 'bronzeSword', reach: 1 },
+    named: { fx: 'weaken', text: 'Your blows tarnish: a foe you\'ve hit does 15% less damage for four seconds.', cap: 5, from: ['chief_gibbet'], chance: 0.08, where: 'Captain Saul Rudd, Gibbet Knoll' },
+  }),
+  N({
+    id: 'u_garside_flail', name: 'Jem Garside\'s flail', kind: 'weapon', value: 420, icon: { shape: 'sword', a: '#6a6a62', b: '#2e3a1e' },
+    desc: 'A threshing flail with the swingle swapped for an iron ball from a ditch below the old castle. Jem Garside says it\'s a cannonball. It isn\'t, but nobody at Breakneck argues the point with him.',
+    weapon: { damage: 10, speed: 0.9, held: 'bronzeSword', crit: 0.06 },
+    named: { fx: 'howl', text: 'A kill puts you in a fury: you attack a quarter faster for six seconds.', cap: 3, from: ['chief_breakneck'], chance: 0.08, where: 'Jem Garside, Breakneck Stockade' },
+  }),
+  N({
+    id: 'u_crane_rapier', name: 'Bettany Crane\'s rapier', kind: 'weapon', value: 440, icon: { shape: 'sword', a: '#d8dce2', b: '#c8a050' },
+    desc: 'A captain\'s rapier, gilt on the guard, taken off a merchantman that Bettany Crane\'s false lights brought onto the Blackwater rocks. She kept the sword and sold the captain back to his family.',
+    weapon: { damage: 3, speed: 1.15, held: 'sword', reach: 0.25, crit: 0.09 },
+    named: { fx: 'chain', text: 'A critical hit leaps to the nearest other foe, for half as much.', cap: 5, from: ['chief_blackwater'], chance: 0.08, where: 'Bettany Crane, Blackwater Pale' },
+  }),
+  N({
+    id: 'u_mardle_scythe', name: 'Agnes Mardle\'s scythe', kind: 'weapon', value: 430, icon: { shape: 'sword', a: '#8a8a7a', b: '#3a4a2a' },
+    desc: 'Agnes Mardle\'s grandmother cut reed on the Wrath with this blade. Agnes had the smith at Stilt Fort set it straight on a longer pole, and now it cuts whatever comes up the boardwalks.',
+    weapon: { damage: 10, speed: 0.8, held: 'bronzeSword', reach: 0.5, crit: 0.06 },
+    named: { fx: 'second_wind', text: 'A kill gives back 6% of your health.', cap: 3, from: ['chief_stilts'], chance: 0.08, where: 'Agnes Mardle, Stilt Fort' },
+  }),
+  N({
+    id: 'u_pascoe_crossbow', name: 'Kit Pascoe\'s crossbow', kind: 'weapon', value: 480, icon: { shape: 'bow', a: '#3a2a1e', b: '#c86a2a' },
+    desc: 'A mine captain\'s crossbow, built to keep claim jumpers off the tin. Kit Pascoe jumped the claim anyway, kept the crossbow, and put the captain\'s name on a cairn up the valley.',
+    weapon: { damage: 9, speed: 0.9, held: 'sword', crit: 0.09 },
+    named: { fx: 'momentum', text: 'Each blow in a row on the same foe hits 5% harder, up to a quarter more.', cap: 3, from: ['chief_carrack'], chance: 0.08, where: 'Kit Pascoe, Carrack Pale' },
+  }),
 ];
 
 /** Named pieces by the creature that drops them. */

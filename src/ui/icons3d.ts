@@ -61,7 +61,9 @@ function shoot(obj: THREE.Object3D, frame?: THREE.Box3, outline = true): string 
 /** A weapon, on the diagonal: grip at the bottom left, the point or the head at the top right. */
 export function weaponIcon(w: WeaponModel): string | null {
   const g = new THREE.Group(), m = weaponMesh(w);
-  m.rotation.y = Math.PI / 2;
+  // (a crossbow lies along +Z: seen from above, the prod across it)
+  if (w.family === 'crossbow') m.rotation.x = -Math.PI / 2;
+  else m.rotation.y = Math.PI / 2;
   g.add(m);
   g.rotation.z = -Math.PI / 4;
   return shoot(g);

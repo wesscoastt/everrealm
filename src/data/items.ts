@@ -79,7 +79,7 @@ export interface ItemDef {
    */
   /** An instrument (data/tunes.ts): played from the songbook, or by the number keys. */
   instrument?: import('./tunes').Voice;
-  trinket?: { slot: 'offhand' | 'neck' | 'ring'; defense?: number; vigor?: number; wind?: number; roll?: number; crit?: number; leech?: number; haste?: number; model?: OffhandModel };
+  trinket?: { slot: 'offhand' | 'neck' | 'ring'; defense?: number; vigor?: number; wind?: number; roll?: number; crit?: number; leech?: number; haste?: number; model?: OffhandModel; guard?: number; bash?: number };
   /** The regional set this piece belongs to (see GEAR_SETS). */
   set?: string;
   /** The trophy set this piece belongs to (data/trophies.ts): a helm or shoulders. */
@@ -142,7 +142,9 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
 };
 /** Everything worn: the weapon and the five armour slots (older saves only have the first two). */
 export interface Equip {
-  weapon: string | null; head: string | null; shoulders?: string | null; chest?: string | null; legs?: string | null; hands?: string | null; feet?: string | null;
+  weapon: string | null; head: string | null; shoulders?: string | null;
+  /** The left hand: a shield (data/shields.ts), beside a one-handed weapon only. */
+  offhand?: string | null; chest?: string | null; legs?: string | null; hands?: string | null; feet?: string | null;
   /** Jewellery (data/jewellery.ts): two rings, the neck, an ear. */
   ring1?: string | null; ring2?: string | null; neck?: string | null; ear?: string | null;
 }
@@ -377,6 +379,9 @@ for (const [id, h] of Object.entries(HELM_WEIGHTS)) if (ITEMS[id]?.armor) Object
 // The realm's weapons, and how the older ones look in the hand (src/data/weapons.ts).
 import { OLD_WEAPON_MODELS, WEAPON_ITEMS } from './weapons';
 for (const d of WEAPON_ITEMS) ITEMS[d.id] = d;
+// The realm's shields, for the off hand (src/data/shields.ts).
+import { SHIELD_ITEMS } from './shields';
+for (const d of SHIELD_ITEMS) ITEMS[d.id] = d;
 for (const [id, m] of Object.entries(OLD_WEAPON_MODELS)) if (ITEMS[id]?.weapon) ITEMS[id].weapon!.model = m;
 
 // Trophy mounts for the wall, from the rares (src/data/trophyMounts.ts).

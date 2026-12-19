@@ -50,6 +50,8 @@ interface Remote {
   yaw: number;
   anim: AnimState;
   held: HeldItem;
+  /** The shield on their arm (data/shields.ts), by its item id. */
+  off?: string | null;
   speed: number;
   /** The halter of the horse they're riding, and that horse. */
   mount: string | null;
@@ -96,7 +98,7 @@ function withSex(key: string | 0 | undefined, s: string | 0 | undefined): string
 
 /** A companion as everyone else is told of it. */
 export interface CompPub { name: string; look: Appearance; held: string; steed: MountLook | null }
-interface PlayerPub { comp?: CompPub | null; land?: string; id: number; name: string; look: Appearance; x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem; mount?: string | null; guild?: string | null; pillion?: number; perf?: Performance | null; light?: number }
+interface PlayerPub { comp?: CompPub | null; land?: string; id: number; name: string; look: Appearance; x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem; mount?: string | null; guild?: string | null; pillion?: number; perf?: Performance | null; light?: number; off?: string | 0 }
 
 /** How high a rider sits on someone's mount, by its halter's id. */
 const handL = new THREE.Vector3(), handR = new THREE.Vector3();
@@ -430,7 +432,7 @@ export class Online {
       case 'look': { const r = this.remotes.get(m.id as number); if (r) this.replaceModel(r, m.look as Appearance); break; }
       case 'comp': { const r = this.remotes.get(m.id as number); if (r) this.setRemoteComp(r, (m.comp as CompPub | null) ?? null); break; }
       case 'snap':
-        for (const [id, x, y, z, yaw, anim, held, mount0, pillion, light, msex, steed, sum] of m.p as [number, number, number, number, number, AnimState, HeldItem, string | 0 | undefined, number | undefined, number | undefined, string | 0 | undefined, SteedRow | 0 | undefined, SumRow[] | 0 | undefined][]) {
+        for (const [id, x, y, z, yaw, anim, held, mount0, pillion, light, msex, steed, sum, off] of m.p as [number, number, number, number, number, AnimState, HeldItem, string | 0 | undefined, number | undefined, number | undefined, string | 0 | undefined, SteedRow | 0 | undefined, SumRow[] | 0 | undefined, string | 0 | undefined][]) {
           const mount = withSex(mount0, msex);
           const r = this.remotes.get(id);
           if (!r) continue;
@@ -443,6 +445,7 @@ export class Online {
           r.yaw = yaw; r.anim = anim; r.held = held;
           r.pillion = typeof pillion === 'number' ? pillion : 0;
           r.light = light === 1 || light === 2 ? light : 0;
+          r.off = typeof off === 'string' ? off : null;
           this.setSteed(r, steed);
           this.setSummons(r, Array.isArray(sum) ? sum : []);
         }
@@ -557,7 +560,7 @@ export class Online {
     model.root.position.copy(pos);
     this.hooks.scene.add(model.root);
     const mk = withSex(p.mount ?? undefined, (p as { msex?: string }).msex), mount = mk && mountOf(mk) ? mk : null;
-    this.remotes.set(p.id, { id: p.id, name: p.name, model, from: pos.clone(), to: pos.clone(), t: 1, yaw: p.yaw, anim: p.anim, held: p.held, speed: 0, mount, horse: null, horseOf: null, guild: p.guild ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, pet: this.petFor(p.look, pos) });
+    this.remotes.set(p.id, { id: p.id, name: p.name, model, from: pos.clone(), to: pos.clone(), t: 1, yaw: p.yaw, anim: p.anim, held: p.held, speed: 0, mount, horse: null, horseOf: null, guild: p.guild ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, off: typeof p.off === 'string' ? p.off : null, pet: this.petFor(p.look, pos) });
     if (p.perf) this.hooks.perform?.(p.id, p.perf);
     if (p.comp) this.setRemoteComp(this.remotes.get(p.id)!, p.comp);
     this.setSteed(this.remotes.get(p.id)!, (p as { steed?: SteedRow | 0 }).steed);
@@ -707,7 +710,7 @@ export class Online {
   }
   private myPillion: number | null = null;
 
-  update(dt: number, me: { x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem | string; mount?: string | null; pillion?: number | null; light?: number; steed?: { key: string; x: number; y: number; z: number; yaw: number; run: boolean } | null; sum?: SumRow[] }): void {
+  update(dt: number, me: { x: number; y: number; z: number; yaw: number; anim: AnimState; held: HeldItem | string; off?: string | null; mount?: string | null; pillion?: number | null; light?: number; steed?: { key: string; x: number; y: number; z: number; yaw: number; run: boolean } | null; sum?: SumRow[] }): void {
     this.myPillion = me.pillion ?? null;
     if (this.status !== 'online' || !this.ws) return;
     this.sendT -= dt * 1000;
@@ -716,7 +719,7 @@ export class Online {
       // (the mount's key as the realm has always taken it, mare or stallion beside it; and the horse left standing)
       const [mount, msex] = splitSex(me.mount ?? null), [sk, ss] = splitSex(me.steed?.key ?? null);
       const steed = me.steed && sk ? { k: sk, s: ss, x: +me.steed.x.toFixed(2), y: +me.steed.y.toFixed(2), z: +me.steed.z.toFixed(2), yaw: +me.steed.yaw.toFixed(2), run: me.steed.run } : null;
-      this.ws.send(JSON.stringify({ t: 'state', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), anim: me.anim, held: me.held, mount, msex, pillion: me.pillion ?? 0, light: me.light ?? 0, steed, sum: (me.sum ?? []).slice(0, 4).map(([k, x, y, z, yaw, a]) => [k, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +yaw.toFixed(2), a]) }));
+      this.ws.send(JSON.stringify({ t: 'state', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), anim: me.anim, held: me.held, off: me.off ?? 0, mount, msex, pillion: me.pillion ?? 0, light: me.light ?? 0, steed, sum: (me.sum ?? []).slice(0, 4).map(([k, x, y, z, yaw, a]) => [k, +x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +yaw.toFixed(2), a]) }));
     }
     this.updateSteeds(dt);
     this.updateSummons(dt);
@@ -784,6 +787,7 @@ export class Online {
       r.model.root.rotation.y += dy * Math.min(1, dt * 12);
       r.model.setState(r.anim);
       r.model.setHeld(r.held);
+      r.model.setOffhand(r.held !== 'none' && r.off ? r.off : null);
       r.model.setTorch((!!r.horse || !!r.pillion) && (this.hooks.night?.() ?? 0) > 0.45);
       r.model.straddle = r.horse?.girth ?? 0.38;
       r.model.update(dt, r.t < 1 ? r.speed : 0, r.anim === 'jump');

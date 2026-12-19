@@ -478,7 +478,8 @@ function facialOf(a: Appearance): number {
 }
 
 /** How a weapon looks in the hand (data/weapons.ts gives each its own). */
-export type WeaponFamily = 'sword' | 'sabre' | 'longsword' | 'greatsword' | 'dagger' | 'falchion' | 'cleaver' | 'axe' | 'greataxe' | 'mace' | 'hammer' | 'spear' | 'staff' | 'bow';
+export type WeaponFamily = 'sword' | 'sabre' | 'longsword' | 'greatsword' | 'dagger' | 'falchion' | 'cleaver' | 'axe' | 'greataxe' | 'mace' | 'hammer' | 'spear' | 'staff' | 'bow'
+  | 'halberd' | 'scythe' | 'flail' | 'rapier' | 'crossbow';
 /** A maker's shapes: the guard, the pommel, and the head (a blade's profile, an axe's bit, a mace's head, a staff's top). */
 export type WeaponGuard = 'bar' | 'crescent' | 'disc' | 'swept' | 'none';
 export type WeaponPommel = 'cube' | 'wheel' | 'fishtail' | 'gem' | 'ring' | 'cap';
@@ -809,6 +810,93 @@ export function weaponMesh(w: WeaponModel): THREE.Group {
       }
       add(rbox(0.06, 0.08, 0.06, 0.02), A, 0, -0.58, 0); // the butt cap
       if (w.accent) add(rbox(0.02, 0.18, 0.08, 0.005), w.accent, 0.04, 1.22, 0); // a pennant ribbon
+      break;
+    }
+    case 'halberd': {
+      // An axe blade and a spike on a long ash pole, a hook behind the blade for pulling riders down
+      add(rbox(0.05, 1.95, 0.05, 0.015), G, 0, 0.36, 0);
+      for (const y of [0.0, 0.55]) add(rbox(0.065, 0.12, 0.065, 0.02), H, 0, y, 0); // grip wraps
+      const top = 1.36;
+      add(rbox(0.075, 0.2, 0.075, 0.02), H, 0, top - 0.02, 0); // the socket, riveted to the pole
+      for (const d of [1, -1]) add(rbox(0.012, 0.3, 0.02, 0.004), dark, d * 0.04, top - 0.16, 0); // the langets down the pole
+      const bladeM = new THREE.Mesh(outlineGeometry([[0.03, -0.12], [0.03, 0.12], [0.16, 0.16], [0.26, 0.2], [0.3, 0.12], [0.3, -0.16], [0.24, -0.24], [0.14, -0.16]], 0.04, 'halberd'), steel(M, 70));
+      bladeM.position.set(0, top, 0); bladeM.castShadow = true; g.add(bladeM);
+      add(rbox(0.004, 0.36, 0.01, 0.002), steel(shade(M, 1.35), 120), 0, top - 0.02, 0.302); // the bright edge
+      const hookM = new THREE.Mesh(outlineGeometry([[0.03, -0.03], [0.03, 0.04], [0.12, 0.02], [0.19, -0.06], [0.16, -0.08], [0.1, -0.03]], 0.035, 'halberdhook'), steel(dark, 50));
+      hookM.position.set(0, top + 0.02, 0); hookM.scale.z = -1; hookM.castShadow = true; g.add(hookM);
+      add(rbox(0.035, 0.3, 0.05, 0.01), M, 0, top + 0.27, 0);
+      add(cone(0.035, 0.16), M, 0, top + 0.5, 0); // the spike
+      add(rbox(0.06, 0.08, 0.06, 0.02), A, 0, -0.6, 0); // the butt cap
+      if (w.accent) add(rbox(0.02, 0.2, 0.1, 0.005), w.accent, 0.04, top - 0.3, 0.06); // a tassel of the maker's colour
+      break;
+    }
+    case 'scythe': {
+      // A long snath with two grips, and a curved blade out at right angles from the top, its point turned down
+      add(new THREE.CylinderGeometry(0.028, 0.033, 1.75, 9), G, 0, 0.32, 0);
+      add(rbox(0.12, 0.05, 0.05, 0.015), H, 0.06, 0.35, 0); // the second grip, a peg off the snath
+      for (const y of [-0.05]) add(rbox(0.07, 0.14, 0.07, 0.02), H, 0, y, 0);
+      const top = 1.18;
+      add(rbox(0.07, 0.1, 0.07, 0.02), H, 0, top, 0); // the collar
+      const sc = new THREE.Mesh(outlineGeometry([[0.0, 0.05], [0.18, 0.08], [0.38, 0.05], [0.56, -0.04], [0.68, -0.18], [0.64, -0.19], [0.5, -0.08], [0.32, -0.02], [0.14, -0.01], [0.0, -0.03]], 0.03, 'scythe'), glow ?? steel(M, 80));
+      sc.position.set(0, top + 0.02, 0); sc.castShadow = true; g.add(sc);
+      // the edge along the underside, bright
+      const ed = new THREE.Mesh(outlineGeometry([[0.12, -0.015], [0.32, -0.03], [0.5, -0.09], [0.64, -0.2], [0.62, -0.2], [0.48, -0.1], [0.3, -0.045], [0.12, -0.03]], 0.034, 'scytheedge'), steel(shade(M, 1.35), 120));
+      ed.position.set(0, top + 0.02, 0); g.add(ed);
+      add(rbox(0.06, 0.06, 0.06, 0.02), A, 0, -0.56, 0);
+      break;
+    }
+    case 'flail': {
+      // A short haft, a ring at its head, three links of chain and a spiked ball hanging off them
+      add(rbox(0.055, 0.5, 0.055, 0.02), G, 0, 0.13, 0);
+      add(rbox(0.07, 0.16, 0.07, 0.02), H, 0, -0.02, 0); // the wrapped grip
+      add(rbox(0.07, 0.06, 0.07, 0.02), A, 0, 0.4, 0);
+      add(new THREE.TorusGeometry(0.03, 0.009, 5, 10), steel(dark, 50), 0, 0.46, 0);
+      const links: [number, number][] = [[0.53, 0.03], [0.58, 0.09], [0.6, 0.16]];
+      links.forEach(([y, z], k) => add(new THREE.TorusGeometry(0.026, 0.008, 5, 10), steel(dark, 50), 0, y, z, 0, k % 2 ? Math.PI / 2 : 0));
+      const by = 0.58, bz = 0.25;
+      add(new THREE.IcosahedronGeometry(0.075, 0), glow ?? steel(M, 60), 0, by, bz);
+      for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0.6, 0.6, 0.5], [-0.6, -0.6, 0.5], [0.6, -0.6, -0.5], [-0.6, 0.6, -0.5]]) {
+        const s = add(cone(0.022, 0.08), dark, x * 0.085, by + y * 0.085, bz + z * 0.085);
+        s.lookAt(new THREE.Vector3(x * 2, by + y * 2, bz + z * 2)); s.rotateX(Math.PI / 2);
+      }
+      add(rbox(0.07, 0.06, 0.07, 0.02), glow ?? A, 0, -0.13, 0);
+      break;
+    }
+    case 'rapier': {
+      // A long, narrow blade made for the point, and a cage of bars round the hand
+      add(new THREE.CylinderGeometry(0.03, 0.034, 0.15, 10), G, 0, -0.02, 0);
+      for (let k = 1; k < 4; k++) add(new THREE.TorusGeometry(0.033, 0.005, 4, 12), shade(G, 0.68), 0, 0.06 - 0.045 * k, 0, Math.PI / 2);
+      add(rbox(0.06, 0.04, 0.24, 0.012), H, 0, 0.07, 0); // the quillons
+      for (const s of [1, -1]) { add(cone(0.016, 0.05), H, 0, 0.07, s * 0.14, s * Math.PI / 2); }
+      // the knuckle bow down to the pommel, and two side rings
+      add(rbox(0.018, 0.2, 0.018, 0.006), H, 0, -0.03, 0.09);
+      add(rbox(0.018, 0.018, 0.09, 0.006), H, 0, -0.13, 0.045);
+      for (const s of [1, -1]) add(new THREE.TorusGeometry(0.05, 0.008, 5, 14), H, s * 0.03, 0.1, 0, 0, Math.PI / 2);
+      add(new THREE.TorusGeometry(0.04, 0.008, 5, 14), A, 0, 0.11, 0, Math.PI / 2);
+      const bm = new THREE.Mesh(bladeGeometry(0.95, (t: number) => 0.02 * (1 - 0.55 * t), 0.05, 0.02, 'rapier'), glow ?? steel(M, 90));
+      bm.position.set(0, 0.11, 0); bm.castShadow = true; g.add(bm);
+      pommel(-0.13, 0.055);
+      break;
+    }
+    case 'crossbow': {
+      // Drawn along +Z toward the mark like a bow: the tiller, a steel prod across its nose, the string spanned
+      // back to the nut, a bolt in the groove; the stirrup at the front for spanning it with a foot
+      const wood = shade(G, 1.2);
+      add(rbox(0.07, 0.07, 0.62, 0.02), wood, 0, 0, 0.12); // the tiller
+      add(rbox(0.075, 0.12, 0.2, 0.02), shade(G, 0.9), 0, -0.04, -0.24); // the butt
+      add(rbox(0.04, 0.1, 0.05, 0.01), H, 0, -0.08, 0.0); // the trigger lever
+      const prod = new THREE.CatmullRomCurve3([-1, -0.5, 0, 0.5, 1].map((t) => new THREE.Vector3(t * 0.3, 0, 0.42 - 0.08 * t * t)));
+      const pm = new THREE.Mesh(new THREE.TubeGeometry(prod, 16, 0.018, 6, false), steel(M, 80)); pm.castShadow = true; g.add(pm);
+      // the string, spanned from each tip of the prod back to the nut
+      for (const s of [1, -1]) {
+        const a = new THREE.Vector3(s * 0.3, 0, 0.34), b = new THREE.Vector3(0, 0.03, 0.18), d = b.clone().sub(a);
+        const str = add(new THREE.CylinderGeometry(0.003, 0.003, d.length(), 4), '#e8e0cc', (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      }
+      add(rbox(0.05, 0.05, 0.04, 0.01), A, 0, 0.04, 0.18); // the nut
+      add(new THREE.TorusGeometry(0.05, 0.008, 5, 12), steel(dark, 50), 0, 0, 0.5, 0, 0); // the stirrup
+      add(rbox(0.012, 0.012, 0.3, 0.004), '#5a4a32', 0, 0.045, 0.32); // the bolt
+      add(cone(0.016, 0.05), steel(M), 0, 0.045, 0.49, Math.PI / 2, 0);
       break;
     }
     case 'staff': {
@@ -2543,7 +2631,7 @@ export class Humanoid {
     }
     const model = TOOLS.has(kind) ? null : weaponModelOf(kind);
     this.held = kind === 'none' ? null : model ? weaponMesh(model) : heldMesh(TOOLS.has(kind) ? (kind as HeldItem) : 'sword');
-    this.bow = model?.family === 'bow';
+    this.bow = model?.family === 'bow' || model?.family === 'crossbow';
     if (this.held) {
       this.held.rotation.x = Math.PI / 2;
       this.handR.add(this.held);
@@ -3388,7 +3476,7 @@ export function heldObject(kind: string): { mesh: THREE.Group | null; bow: boole
   if (!kind || kind === 'none' || (!TOOLS.has(kind) && instrumentOf(kind))) return { mesh: null, bow: false };
   const model = TOOLS.has(kind) ? null : weaponModelOf(kind);
   const mesh = model ? weaponMesh(model) : heldMesh(TOOLS.has(kind) ? (kind as HeldItem) : 'sword');
-  return { mesh, bow: model?.family === 'bow' };
+  return { mesh, bow: model?.family === 'bow' || model?.family === 'crossbow' };
 }
 /** The family of weapon a held id is (a sword, a greataxe, a bow), or null for a tool or nothing: first person grips each its own way. */
 export function heldFamily(kind: string): WeaponFamily | null {

@@ -2,6 +2,7 @@ import type { CallingId } from './classes';
 import type { Appearance, HeldItem } from '../entities/humanoid';
 import { dungeonArmour } from './armour';
 import { DUNGEON_WEAPONS } from './weapons';
+import './shields'; // (its shields join the dungeon's weapons before the lists below are made)
 import { MORROW_OX, WH_DOOR, WH_HALLS } from '../world/morrow';
 import { BRIDGES, CORVO_DOOR, CORVO_HALLS } from '../world/ambry';
 

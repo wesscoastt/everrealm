@@ -33,13 +33,14 @@ export class Doll {
   }
 
   /** Dress it: rebuilt only when what you're wearing (or holding) changes. */
-  set(look: Appearance, held: HeldItem): void {
-    const key = JSON.stringify(look) + held;
+  set(look: Appearance, held: HeldItem | string, offhand: string | null = null): void {
+    const key = JSON.stringify(look) + held + '|' + offhand;
     if (key === this.key) return;
     this.key = key;
     if (this.model) this.scene.remove(this.model.root);
     this.model = new Humanoid(look);
     this.model.setHeld(held);
+    this.model.setOffhand(offhand);
     this.model.setState('idle');
     this.scene.add(this.model.root);
   }

@@ -8,7 +8,8 @@ import type { Appearance } from '../entities/humanoid';
 //   +Y runs back up the forearm from the wrist to the elbow (the view points it at the elbow, out of frame);
 //   +Z runs along the handle of what the hand holds, through the middle of the fist (the blade's way), and for the open
 //   hand is the way the palm faces;
-//   +X is the back of the hand for the right arm (side 1); the left (side -1) is its mirror.
+//   +X is the outside of the right forearm (side 1); the left (side -1) is its mirror. The closed hand's back is at -X on the
+//   right (a true right hand in that frame, its palm in toward the body), and +X on the left.
 // What it's dressed in comes from the figure's own look: a cloth sleeve and cuff, or a leather bracer laced in three straps
 // over the sleeve with fingerless gloves, or a plate vambrace in three lames with an elbow cop and a gauntlet; gloves where
 // the look has them, the skin where it hasn't. Shades vary a touch from block to block, as the world's own do.
@@ -100,21 +101,23 @@ export function buildArm(look: Appearance, side: 1 | -1): ArmParts {
   }
 
   // ---- the hand round a handle (the handle runs along Z through the origin; fingers stacked along it, wrapping from the
-  // back of the hand under the grip to the tips on the inside, the thumb over the top)
+  // back of the hand under the grip to the tips on the inside, the thumb over the top). Built with the back of the hand at
+  // -X for the right hand (+X for the left), the thumb toward +Z and the wrist up +Y: a true right hand in the hand's basis
+  // (FirstPerson.orient), so the palm faces in (owner 2026-12-19: "hands look backwards the palms should face in")
   const handC = kind === 'plate' ? glove ?? '#3a3c40' : glove ?? skin;
   const tipC = kind === 'leather' ? skin : handC; // (a leather glove's fingers are cut short)
   const backC = kind === 'plate' ? brace : handC;
-  b(closed, 0.075, 0.12, 0.165, backC, 0.055, 0.085, 0); // the back of the hand
-  b(closed, 0.05, 0.1, 0.15, handC, -0.022, 0.08, 0); // the palm, against the grip
-  b(closed, 0.032, 0.026, 0.162, kind === 'plate' ? shadeOf(brace, 1.2) : shadeOf(handC, 0.85), 0.09, 0.026, 0); // the knuckles
+  b(closed, 0.075, 0.12, 0.165, backC, -0.055, 0.085, 0); // the back of the hand
+  b(closed, 0.05, 0.1, 0.15, handC, 0.022, 0.08, 0); // the palm, against the grip
+  b(closed, 0.032, 0.026, 0.162, kind === 'plate' ? shadeOf(brace, 1.2) : shadeOf(handC, 0.85), -0.09, 0.026, 0); // the knuckles
   const FINGERS: [number, number][] = [[0.06, 0.037], [0.021, 0.038], [-0.018, 0.036], [-0.054, 0.03]];
   for (const [zf, fw] of FINGERS) {
-    b(closed, 0.05, 0.066, fw, kind === 'plate' ? shadeOf(brace, 0.95) : handC, 0.058, -0.018, zf); // over the grip
-    b(closed, 0.082, 0.04, fw - 0.001, tipC === skin ? handC : tipC, 0.006, -0.06, zf); // under it
-    b(closed, 0.038, 0.048, fw - 0.003, tipC, -0.044, -0.034, zf); // the tip, curled round on the inside
+    b(closed, 0.05, 0.066, fw, kind === 'plate' ? shadeOf(brace, 0.95) : handC, -0.058, -0.018, zf); // over the grip
+    b(closed, 0.082, 0.04, fw - 0.001, tipC === skin ? handC : tipC, -0.006, -0.06, zf); // under it
+    b(closed, 0.038, 0.048, fw - 0.003, tipC, 0.044, -0.034, zf); // the tip, curled round on the inside
   }
-  b(closed, 0.046, 0.07, 0.06, handC, -0.036, 0.085, 0.04); // the ball of the thumb
-  b(closed, 0.04, 0.04, 0.082, tipC === skin && kind === 'leather' ? skin : handC, -0.044, 0.04, 0.062, 0, 0, 0.15); // the thumb, over the grip
+  b(closed, 0.046, 0.07, 0.06, handC, 0.036, 0.085, 0.04); // the ball of the thumb
+  b(closed, 0.04, 0.04, 0.082, tipC === skin && kind === 'leather' ? skin : handC, 0.044, 0.04, 0.062, 0, 0, -0.15); // the thumb, over the grip
 
   // ---- the hand open (a spell, a heal, a ward, or at rest with nothing in it): the palm faces +Z, the fingers run on
   // past the wrist (-Y), a little apart and a little curled, the thumb out on the inside
