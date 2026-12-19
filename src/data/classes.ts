@@ -10,6 +10,8 @@
 // a master of another calling will teach an apprentice one of their utilities (data/content/masters.ts).
 // Each calling has three talent trees (data/talents.ts), one for each way of playing it.
 
+import type { OffhandModel } from '../entities/humanoid';
+
 export type CallingId = 'warden' | 'reaver' | 'ashcaller' | 'pathfinder' | 'wizard' | 'mender' | 'gravecaller' | 'prowler';
 
 export interface SkillDef {
@@ -245,7 +247,7 @@ export const TUNE = {
   leap: { dmg: 2.4, r: 2.8, range: 10, stun: 0 },
   redhour: { secs: 10, dealt: 1.4, taken: 1.2 },
   ward: { heal: 0.33, secs: 5, burn: 0.35, r: 4 },
-  bolt: { dmg: 1.8, range: 22, burst: 1.2, r: 3, every: 3 },
+  bolt: { dmg: 1.6, range: 22, burst: 1.2, r: 3, every: 3 },
   /** twice: a second star's strength (0 none). */
   starfall: { dmg: 5, r: 4.5, delay: 1.1, range: 22, twice: 0 },
   /** hot: a further share of health over five seconds. */
@@ -282,7 +284,7 @@ export const TUNE = {
   /** self: the share of it a mender gets themself (they look after the rest first). */
   mend: { heal: 0.3, r: 15, self: 0.35 },
   /** bounce: a second foe the light springs on to (0 none). */
-  lanternlight: { dmg: 1.8, heal: 0.015, range: 22, r: 15, bounce: 0 },
+  lanternlight: { dmg: 2.6, heal: 0.015, range: 22, r: 15, bounce: 0 },
   sanctuary: { r: 6, secs: 8, heal: 0.03, taken: 0.85, burn: 0.4 },
   lampward: { shield: 0.1, secs: 8, r: 10 },
   /** heal: a share of health for you and yours for each foe it strikes. */
@@ -343,6 +345,7 @@ export const TUNE = {
   spearsweep: { r: 4.2, dmg: 1.1, knock: 5 },
   pointblank: { dmg: 1.6, range: 5, knock: 10 },
   staffflurry: { hits: 3, dmg: 0.6, every: 0.18, range: 3.6 },
+  heavybolt: { dmg: 2.2, range: 22 },
   /** The Prowler: Openings (every blow one, a blow from behind, on a stunned foe or from hiding two); dodge: the share of blows on it that miss. */
   openings: { max: 5, back: 2, dodge: 0.33 },
   /** Slip Away (heal): a share of your health, and out of sight for hide seconds; the first blow from hiding hits mult times as hard. */
@@ -401,7 +404,28 @@ export function weaponLine(speed: number | undefined): WeaponLine {
  * cuts quick, a two-handed blade sunders, an axe opens a wound, a great axe whirls, a hammer rings a
  * skull, a spear reaches, a bow hobbles, a staff sweeps. With nothing in hand, by how fast your fists are.
  */
-export type WeaponKit = WeaponLine | 'axe' | 'greataxe' | 'hammer' | 'spear' | 'bow' | 'staff';
+export type WeaponKit = WeaponLine | 'axe' | 'greataxe' | 'hammer' | 'spear' | 'bow' | 'staff' | 'spellstaff';
+/**
+ * What a calling carries in the off hand by right: the Warden's shield, with any one-handed weapon out (Game: drawn
+ * by id, as an item's would be; the Warden's guard already takes more off a blow for it, data/combat.ts GUARD).
+ */
+export const CALLING_OFFHAND: Record<string, OffhandModel> = {
+  'calling:warden': { family: 'heater', face: '#2e4a72', rim: '#a8aeb8', boss: '#c8b070', emblem: '#d8c890' },
+};
+/** Weapons that take both hands: no shield beside them. */
+export const BOTH_HANDS = new Set(['greatsword', 'greataxe', 'hammer', 'spear', 'staff', 'bow', 'cleaver']);
+/** The callings that fight with spells: a staff in their hands is a caster's staff (key 1 a spell, key 2 Heavy Bolt). */
+export const CASTERS = new Set<CallingId>(['ashcaller', 'wizard', 'mender', 'gravecaller']);
+/**
+ * A caster's light attack (key 1 with a staff in hand, auto-attack from range as an archer's arrows are): a small
+ * bolt of the calling's own, from up to twenty-two blocks (data/combat.ts SPELL_SHOT). ESO's staff light attack.
+ */
+export const LIGHT_ATTACK: Partial<Record<CallingId, { name: string; desc: string }>> = {
+  ashcaller: { name: 'Cinder', desc: 'Flick a live cinder off the end of your staff at your target, up to twenty-two blocks off. It keeps flying while you keep fighting.' },
+  wizard: { name: 'Hailstone', desc: 'A hard pellet of ice off the end of your staff at your target, up to twenty-two blocks off. It keeps flying while you keep fighting.' },
+  mender: { name: 'Taper', desc: 'A thin flame of lamplight off the end of your staff at your target, up to twenty-two blocks off. It keeps flying while you keep fighting.' },
+  gravecaller: { name: 'Bone Shard', desc: 'A splinter of old bone off the end of your staff at your target, up to twenty-two blocks off. It keeps flying while you keep fighting.' },
+};
 export const WEAPON_SKILLS: Record<WeaponKit, SkillDef> = {
   balanced: { id: 'riposte', name: 'Riposte', icon: 'riposte', cd: 12, desc: 'Raise your blade: the next blow that reaches you in the next second is turned aside, and you strike back hard.' },
   quick: { id: 'flurry', name: 'Flurry', icon: 'flurry', cd: 10, desc: 'Four quick cuts at your target.' },
@@ -412,6 +436,8 @@ export const WEAPON_SKILLS: Record<WeaponKit, SkillDef> = {
   spear: { id: 'longthrust', name: 'Long Thrust', icon: 'longthrust', cd: 10, desc: 'Lunge with the spear: everything in a line six blocks long takes a heavy thrust.' },
   bow: { id: 'hobble', name: 'Hobbling Shot', icon: 'hobble', cd: 12, desc: 'An arrow at the legs: a solid hit, and the target moves at two thirds of its pace for four seconds.' },
   staff: { id: 'sweep', name: 'Staff Sweep', icon: 'sweep', cd: 14, desc: 'Sweep the staff round low: everything near you is struck, knocked back and off its feet for a moment.' },
+  // (a caster's staff keeps the sweep: what clears the room when they get too close)
+  spellstaff: { id: 'sweep', name: 'Staff Sweep', icon: 'sweep', cd: 14, desc: 'Sweep the staff round low when they get too close: everything near you is struck, knocked back and off its feet for a moment.' },
 };
 /**
  * Key 2, by the kind of weapon in hand: Cleave (Game.cleave) for swords and two-handed blades, and for
@@ -426,9 +452,11 @@ export const SECOND_SKILLS: Partial<Record<WeaponKit, SkillDef>> = {
   spear: { id: 'spearsweep', name: 'Spear Sweep', icon: 'spearsweep', cd: 8, desc: 'Sweep the spear round at the end of its reach: everything within four blocks is struck and pushed back.' },
   bow: { id: 'pointblank', name: 'Point Blank', icon: 'pointblank', cd: 10, desc: 'Something too close? An arrow at five blocks or less, hard enough to knock it back.' },
   staff: { id: 'staffflurry', name: 'Staff Flurry', icon: 'staffflurry', cd: 8, desc: 'Both ends of the staff, three quick blows on your target.' },
+  spellstaff: { id: 'heavybolt', name: 'Heavy Bolt', icon: 'heavybolt', cd: 8, desc: 'Stand and gather a bolt of your own for a second, then loose it at your target, up to twenty-two blocks off: the hardest blow your staff has.' },
 };
 /** The weapon skill's kind for a weapon: by its family, or (with nothing in hand) by speed. */
-export function weaponKit(family: string | undefined, speed: number | undefined): WeaponKit {
+export function weaponKit(family: string | undefined, speed: number | undefined, calling?: CallingId): WeaponKit {
+  if (family === 'staff' && calling && CASTERS.has(calling)) return 'spellstaff';
   switch (family) {
     case 'sword': case 'longsword': case 'falchion': return 'balanced';
     case 'sabre': case 'dagger': return 'quick';

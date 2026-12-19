@@ -772,6 +772,9 @@ const GLYPHS: Record<string, [string[], string]> = {
   sanctuary: [['...XXXX...', '.XX....XX.', '.X..XX..X.', 'X..XXXX..X', 'X..XXXX..X', 'X...XX...X', '.X......X.', '.XX....XX.', '...XXXX...', '..........'], '#fff0c0'],
   lampward: [['XXXXXXXXXX', 'X........X', 'X...XX...X', 'X..XXXX..X', 'X..XXXX..X', '.X..XX..X.', '.X......X.', '..X....X..', '...XXXX...', '..........'], '#fff4d0'],
   // The interrupts (key 9): a sword turned to strike with the pommel, an arrow pinning to a stake, a spell struck through
+  // A caster's staff: the light attack's small bolt, and the heavy bolt with its tail
+  mote: [['..........', '..........', '...XXXX...', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..', '..XXXXXX..', '...XXXX...', '..........', '..........'], '#ffe8b0'],
+  heavybolt: [['......XXXX', '.....XXXXX', '....XXXXXX', '...XXXXXX.', '..XXXXXX..', '.XXXXX....', '.XXX......', 'XX........', 'X.........', '..........'], '#ffd8a0'],
   pommel: [['....XX....', '....XX....', '....XX....', '....XX....', '..XXXXXX..', '....XX....', '....XX....', '...XXXX...', 'X..XXXX..X', '.X..XX..X.'], '#f6ecd0'],
   pinshot: [['........X.', '........X.', '.X......X.', '..X.....X.', 'XXXXXXXXXX', '..X.....X.', '.X......X.', '........X.', '........X.', '........X.'], '#e8f0c8'],
   quell: [['..XXXXXX..', '.XX....XXX', 'XX....XXXX', 'X....XXX.X', 'X...XXX..X', 'X..XXX...X', 'X.XXX....X', 'XXXX....XX', 'XXX....XX.', '..XXXXXX..'], '#d8ecff'],
@@ -790,6 +793,7 @@ export function abilityIcon(kind: string): string {
   const tones: Record<string, [string, string, string]> = {
     strike: ['#c4553a', '#8a2e1c', '#5a1a0e'], cleave: ['#d88a3a', '#9a5a1c', '#5a320c'], wind: ['#6ab04a', '#3f7a2a', '#204a14'],
     roll: ['#4a8ac8', '#2a5a8a', '#163452'], eat: ['#c8a050', '#8a6a2a', '#4a3a14'],
+    mote: ['#c86ad8', '#8a3a9a', '#4a1a5a'], heavybolt: ['#c86ad8', '#8a3a9a', '#4a1a5a'],
     pommel: ['#8a6a9a', '#5a3a6a', '#2e1a3a'], pinshot: ['#8a6a9a', '#5a3a6a', '#2e1a3a'], quell: ['#8a6a9a', '#5a3a6a', '#2e1a3a'],
     shield: ['#6a9ad0', '#3a6aa0', '#1a3a60'], bash: ['#7a8aa8', '#4a5a78', '#262e44'], oath: ['#d8b860', '#9a7a30', '#5a4414'],
     bleed: ['#c84040', '#8a1e1e', '#4a0c0c'], leap: ['#d86a3a', '#9a3a1a', '#5a1e0a'], redhour: ['#a82a2a', '#6a1010', '#3a0606'],

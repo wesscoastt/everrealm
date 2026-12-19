@@ -7,6 +7,7 @@ import { lineSkill, type Fx, type LineSkill } from '../data/skillLines';
 /** The calling's numbers with the player's talents applied (data/talents.ts); one kit, one player. */
 let T: Tune = TUNE;
 import type { Enemy } from '../entities/Enemy';
+import { CALLING_ELEMENT, ELEMENTS } from '../data/elements';
 import type { Particles } from '../systems/Particles';
 import { Ally } from '../entities/Ally';
 import type { Henchman } from '../data/dungeons';
@@ -34,7 +35,7 @@ export interface KitHost {
   /** Base damage of an ordinary swing at this level and with this weapon (before the roll and crits). */
   power(): number;
   /** Deal damage (rolls ±10% and crits, shows it, gives experience, handles a kill). Returns what was dealt. */
-  hit(e: Enemy, dmg: number, opts?: { crit?: boolean; quiet?: boolean }): number;
+  hit(e: Enemy, dmg: number, opts?: { crit?: boolean; quiet?: boolean; label?: string }): number;
   heal(n: number): void;
   maxHp(): number;
   anim(state: 'attack' | 'cleave' | 'heal' | 'shoot' | 'cast' | 'stomp' | 'dash' | 'throw' | 'whistle' | 'crouch'): void;
@@ -71,7 +72,7 @@ export interface KitHost {
 /** A body of yours foes can turn on: a raised one, the hound. */
 export interface Body { pos: THREE.Vector3; down: boolean; hurt(dmg: number): boolean }
 
-interface Flying { mesh: THREE.Object3D; to: Enemy; speed: number; dmg: number; burst?: number; stun?: number; chill?: boolean; lance?: boolean; crit?: boolean; bounce?: number; wither?: boolean }
+interface Flying { label?: string; mesh: THREE.Object3D; to: Enemy; speed: number; dmg: number; burst?: number; stun?: number; chill?: boolean; lance?: boolean; crit?: boolean; bounce?: number; wither?: boolean }
 interface Pending { at: THREE.Vector3; t: number; ring: THREE.Mesh; r: number; dmg: number; stun?: number }
 interface Dot { e: Enemy; perSec: number; left: number; tick: number }
 /** Ground that hurts for a while (a ring of fire, a rain of arrows, cinders), or a snare waiting for a foot. */
@@ -202,7 +203,20 @@ export class ClassKit {
     m.position.copy(P).setY(P.y + 1.45);
     m.visible = false;
     this.host.scene.add(m);
-    this.flying.push({ mesh: m, to: e, speed: 38, dmg, crit, burst: -0.12 });
+    this.flying.push({ mesh: m, to: e, speed: 38, dmg, crit, burst: -0.12, label: 'arrow' });
+  }
+
+  /** The colour of the calling's own magic: its bolts, a caster's light attack. */
+  get spellColor(): string { const el = CALLING_ELEMENT[this.calling.id]; return el ? ELEMENTS[el].color : '#ffd080'; }
+
+  /** A caster's light attack (key 1 with a staff in hand): a small bolt of the calling's colour, flown to the target. */
+  spellShot(e: Enemy, dmg: number, crit: boolean, label?: string): void {
+    const P = this.host.player();
+    const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: this.spellColor }));
+    m.position.copy(P).setY(P.y + 1.5);
+    m.scale.setScalar(crit ? 0.85 : 0.6);
+    this.host.scene.add(m);
+    this.flying.push({ mesh: m, to: e, speed: 30, dmg, crit, label });
   }
 
   outgoing(e: Enemy, dmg: number, quiet = false): number {
@@ -1155,6 +1169,19 @@ export class ClassKit {
         return true;
       }
       // A staff: three quick blows with both ends
+      // A caster's staff: a heavy bolt of the calling's own, after its cast (data/combat.ts CAST_TIME)
+      case 'heavybolt': {
+        const e = H.faceTarget(T.heavybolt.range);
+        if (!e) return false;
+        H.anim('cast');
+        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: this.spellColor }));
+        m.position.copy(P).setY(P.y + 1.5);
+        m.scale.setScalar(1.7);
+        H.scene.add(m);
+        this.flying.push({ mesh: m, to: e, speed: 26, dmg: pw * T.heavybolt.dmg });
+        H.sfx('hitHeavy');
+        return true;
+      }
       case 'staffflurry': {
         const e = H.faceTarget(T.staffflurry.range);
         if (!e) return false;
@@ -1648,7 +1675,7 @@ export class ClassKit {
         if (f.to.alive) {
           // An Ice Lance on a frozen foe (stunned, by frost or anything else) hits far harder
           const frozen = f.lance && f.to.stun > 0;
-          H.hit(f.to, f.dmg * (frozen ? T.icelance.frozen : 1), frozen || f.crit ? { crit: true } : undefined);
+          H.hit(f.to, f.dmg * (frozen ? T.icelance.frozen : 1), frozen || f.crit || f.label ? { crit: frozen || f.crit, label: f.label } : undefined);
           if (f.lance) H.particles.burst(to, '#dff6ff', frozen ? 24 : 10);
           if (f.chill) this.addChill(f.to);
           if (f.wither) this.addWither(f.to, 1);

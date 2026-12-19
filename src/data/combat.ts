@@ -18,6 +18,8 @@ export const SKILL_COST: Record<string, Cost> = {
   // Key 2's (Cleave itself is free)
   backstab: { pool: 'stamina', n: 10 }, hook: { pool: 'stamina', n: 10 }, overhead: { pool: 'stamina', n: 12 }, groundpound: { pool: 'stamina', n: 12 },
   spearsweep: { pool: 'stamina', n: 10 }, pointblank: { pool: 'stamina', n: 10 }, staffflurry: { pool: 'stamina', n: 10 },
+  // A caster's staff (key 2): a spell, paid in magicka
+  heavybolt: { pool: 'magicka', n: 10 },
   // Warden: the body and the shield
   bulwark: { pool: 'stamina', n: 18 }, bash: { pool: 'stamina', n: 12 }, oath: { pool: 'stamina', n: 30 },
   holdfast: { pool: 'stamina', n: 14 }, shieldthrow: { pool: 'stamina', n: 12 }, rally: { pool: 'stamina', n: 16 },
@@ -62,8 +64,12 @@ export const QUEUE_WINDOW = 0.4;
  * blow that lands pushes the cast back a little, and a dodge breaks it. The cooldown runs from when the cast
  * starts, so a caster's rhythm is the same as before, only now it can be seen, and broken.
  */
+/** A caster's light attack (key 1 with a staff): reach, seconds between bolts, and a share of a swing's power. */
+export const SPELL_SHOT = { range: 22, every: 0.62, dmg: 1.3 };
+/** An archer's light attack (key 1 with a bow): a little lighter a shot than a caster's (the bow has the most of its skills at range), a little farther. */
+export const ARROW_SHOT = { range: 24, every: 0.62, dmg: 1.0 };
 export const CAST_TIME: Record<string, number> = {
-  bolt: 1.0, frostbolt: 1.0, lanternlight: 1.0, siphon: 1.0, mend: 1.5,
+  bolt: 1.0, frostbolt: 1.0, lanternlight: 1.0, siphon: 1.0, mend: 1.5, heavybolt: 1.0,
 };
 /** A blow on you mid-cast sets it back this much, at most this many times a cast. */
 export const PUSHBACK = { secs: 0.25, max: 2 };

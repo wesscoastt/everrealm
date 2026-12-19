@@ -152,7 +152,7 @@ import { GuildHalls } from './GuildHalls';
 import type { Friend } from './ClassKit';
 import { PostStations } from './PostStations';
 import { POST_CART_KEY } from '../data/postStations';
-import { BASH, CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
+import { ARROW_SHOT, BASH, SPELL_SHOT, CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
 import { Tower, TOWER_DAILY, TOWER_WEEKLY } from './Tower';
 import { Arena } from './Arena';
 import { Survival } from './Survival';
@@ -229,7 +229,7 @@ import { WORLD_BOSSES } from '../data/activities';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
-import { CallingDef, CallingId, callingById, crossUtilities, elitesOf, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
+import { BOTH_HANDS, CALLING_OFFHAND, CallingDef, CallingId, callingById, CASTERS, crossUtilities, elitesOf, LIGHT_ATTACK, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
 import { DUMMY_SPOTS, MASTER_OF } from '../data/content/masters';
 import { INTRO } from '../data/intro';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
@@ -1090,7 +1090,7 @@ export class Game implements GameApi {
     this.inv = new Inventory(this.save);
     // Weapons and off-hand pieces are drawn from their items (data/weapons.ts, data/offhand.ts)
     // (and a few held only by people in the world, with no item behind them: Dave's gaff, the Reckoner's hook)
-    setGearModels((id) => ITEMS[id]?.weapon?.model ?? OLD_WEAPON_MODELS[id] ?? null, (id) => ITEMS[id]?.trinket?.model ?? null, (id) => ITEMS[id]?.instrument ?? null);
+    setGearModels((id) => ITEMS[id]?.weapon?.model ?? OLD_WEAPON_MODELS[id] ?? null, (id) => ITEMS[id]?.trinket?.model ?? CALLING_OFFHAND[id] ?? null, (id) => ITEMS[id]?.instrument ?? null);
     this.hud = new Hud(this.uiCtx());
     new TouchControls(this.input, this.hud.root);
     this.front = new Frontend(this.frontCtx(), this.hud.root);
@@ -1460,7 +1460,12 @@ export class Game implements GameApi {
       faceTarget: (r) => this.faceTarget(r),
       setTarget: (e) => { this.target = e; },
       power: () => this.swingPower(),
-      hit: (e, d, o) => this.dealDamage(e, d * (0.9 + Math.random() * 0.2), o?.crit ?? (!o?.quiet && Math.random() < 0.12 + (this.blade?.crit ?? 0)), !!o?.quiet, this.weaponElement() ?? CALLING_ELEMENT[this.calling] ?? null),
+      hit: (e, d, o) => {
+        // (a light attack's bolt or arrow carries its own name to the combat log)
+        const was = this.hitLabel; if (o?.label) this.hitLabel = o.label;
+        const n = this.dealDamage(e, d * (0.9 + Math.random() * 0.2), o?.crit ?? (!o?.quiet && Math.random() < 0.12 + (this.blade?.crit ?? 0)), !!o?.quiet, this.weaponElement() ?? CALLING_ELEMENT[this.calling] ?? null);
+        this.hitLabel = was; return n;
+      },
       heal: (n) => {
         n *= this.healingTaken();
         const h = Math.min(this.maxHp - this.hp, Math.round(n));
@@ -5768,7 +5773,8 @@ export class Game implements GameApi {
     this.migrateCompanionDeaths();
     this.retune();
     this.appliedApprentice = this.flag('apprentice');
-    this.kit.weapon = weaponKit(this.blade?.model?.family, this.blade?.speed);
+    this.kit.weapon = weaponKit(this.blade?.model?.family, this.blade?.speed, this.kit.calling.id);
+    this.migrateCasterStaff();
     this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill);
   }
 
@@ -5933,6 +5939,21 @@ export class Game implements GameApi {
     }
   }
 
+  /**
+   * A caster made before a staff was their weapon (2026-12-18): a Hollin crook, once, in hand if all they carried was
+   * the worn shortsword they started with, otherwise in the bag.
+   */
+  private migrateCasterStaff(): void {
+    if (this.mode !== 'play' || !CASTERS.has(this.kit.calling.id) || this.flag('casterStaff') || !ITEMS.w_hollin_staff) return;
+    this.setFlag('casterStaff', 1);
+    const hasStaff = this.blade?.model?.family === 'staff' || this.save.inv.some((s) => s && ITEMS[s.id]?.weapon?.model?.family === 'staff');
+    if (hasStaff) return;
+    const worn = !this.save.equip.weapon || this.save.equip.weapon === 'worn_sword';
+    if (worn) { if (this.save.equip.weapon) this.inv.add(this.save.equip.weapon, 1); this.save.equip.weapon = 'w_hollin_staff'; this.dress(); }
+    else this.inv.add('w_hollin_staff', 1);
+    this.hud.system(worn ? 'A caster fights with a staff: a Hollin crook is in your hand now, and your spells come off the end of it. Your old shortsword is in your bag.' : 'A caster fights with a staff: there\'s a Hollin crook in your bag. With a staff in hand your spells come off the end of it.');
+  }
+
   private migrateSkills(): void {
     const key = 'skv2:' + this.calling;
     if (this.flag(key)) return;
@@ -6073,6 +6094,10 @@ export class Game implements GameApi {
     this.save.flags.callingSet = 1; // chosen at creation, for life
     // A Pathfinder starts with a hunting bow from the Hollin smithy, the old sword in the pack beside it
     if (calling === 'pathfinder' && ITEMS.w_hollin_bow) { this.save.equip.weapon = 'w_hollin_bow'; const slot = this.save.inv.indexOf(null); if (slot >= 0) this.save.inv[slot] = { id: 'worn_sword', n: 1 }; }
+    // (a Prowler starts with a dagger: quick, and made for the back of a foe that's looking elsewhere)
+    if (calling === 'prowler' && ITEMS.w_hollin_dagger) { this.save.equip.weapon = 'w_hollin_dagger'; const slot = this.save.inv.indexOf(null); if (slot >= 0) this.save.inv[slot] = { id: 'worn_sword', n: 1 }; }
+    // (a caster starts with a staff in hand: their spells come off the end of it. The sword goes in the bag)
+    if (CASTERS.has(calling) && ITEMS.w_hollin_staff) { this.save.equip.weapon = 'w_hollin_staff'; const slot = this.save.inv.indexOf(null); if (slot >= 0) this.save.inv[slot] = { id: 'worn_sword', n: 1 }; this.save.flags.casterStaff = 1; }
     const o = originById(origin);
     if ('marks' in o.start) this.save.marks += o.start.marks;
     else this.save.xp[o.start.skill] = xpForLevel(o.start.level, o.start.skill);
@@ -9338,7 +9363,7 @@ export class Game implements GameApi {
     // (cooling down: the sweep on the key says so; nothing to say in the chat)
     if (sk && (i > 2 ? this.kit.cds[i - 3] > 0 : i === 2 ? this.kit.wcd > 0 : this.kit.w2cd > 0)) return;
     // A spell with a cast time: you stand and gather it (moving stops it, at no cost); it goes off when the bar fills
-    const cast = sk && i > 2 ? CAST_TIME[sk.id] ?? 0 : 0;
+    const cast = sk && (i > 2 || i === 1) ? CAST_TIME[sk.id] ?? 0 : 0;
     if (sk && cast) {
       const range = this.skillRange(sk.id);
       if (range && !this.faceTarget(range)) { this.why(`Nothing in reach for ${sk.name}: it reaches ${range} blocks. Tab picks the next foe ahead.`); return; }
@@ -9439,7 +9464,7 @@ export class Game implements GameApi {
     // (the guard up: a bash, never a swing)
     if (this.guarding) { this.bash(); return; }
     if (this.save.settings.autoAttack === false) { this.strike(); return; }
-    const reach = this.bowInHand ? 24 : MELEE_REACH;
+    const reach = this.attackReach;
     const e = this.target?.alive ? this.target : this.faceTarget(reach);
     // (nothing about: a swing at the air, for the pots and crates)
     if (!e) { this.strike(); return; }
@@ -9454,7 +9479,7 @@ export class Game implements GameApi {
     if (this.guarding) { this.bash(); return; }
     if (this.save.settings.autoAttack !== false) this.autoFoe = e;
     const d = Math.hypot(e.pos.x - this.player.position.x, e.pos.z - this.player.position.z);
-    if (!this.attack && this.cds.strike <= 0 && !this.spell && (this.bowInHand ? d <= 24 : d <= MELEE_REACH)) this.strike();
+    if (!this.attack && this.cds.strike <= 0 && !this.spell && d <= this.attackReach) this.strike();
   }
   /** The foe under the first-person crosshair, if any (updateHud). */
   private fpAim: Enemy | null = null;
@@ -9637,6 +9662,35 @@ export class Game implements GameApi {
     return best;
   }
 
+  /** A Warden with a one-handed weapon drawn carries a shield on the other arm (data/classes.ts CALLING_OFFHAND). */
+  private get wardenShield(): boolean {
+    const fam = this.blade?.model?.family;
+    return this.kit.calling.id === 'warden' && !this.sheathed && !!fam && !BOTH_HANDS.has(fam);
+  }
+  /** A caster with a staff in hand: key 1 throws their light attack (data/classes.ts LIGHT_ATTACK) instead of swinging. */
+  private get staffCaster(): boolean { return this.kit.weapon === 'spellstaff'; }
+  /** How far key 1 reaches with the weapon in hand: a bow's arrow, a caster's bolt, or a blade. */
+  private get attackReach(): number { return this.bowInHand ? ARROW_SHOT.range : this.staffCaster ? SPELL_SHOT.range : MELEE_REACH; }
+
+  /** A caster's light attack: a small bolt of their own off the end of the staff, a little slower than a swing. */
+  private spellShot(): void {
+    if (this.cds.strike > 0) return;
+    const L = LIGHT_ATTACK[this.kit.calling.id];
+    const e = this.faceTarget(SPELL_SHOT.range);
+    if (!e) { this.why(`Nothing in reach for ${L?.name ?? 'your staff'}: target something (Tab) within ${SPELL_SHOT.range} blocks.`); this.cds.strike = 0.4; return; }
+    this.autoFoe = e;
+    const dur = SPELL_SHOT.every / this.pace;
+    this.cds.strike = dur;
+    this.skillAnim = { st: 'cast', left: Math.min(0.4, dur) };
+    this.player.model.setState('cast');
+    this.player.model.stateTime = 0;
+    this.fpSkill = { name: L?.name ?? 'Attack', desc: '', at: this.elapsed, move: 'flick' };
+    const bonus = this.kit.strikeBonus();
+    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
+    this.kit.spellShot(e, this.swingPower() * SPELL_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit, L?.name);
+    this.sfx('cast', 0.55);
+  }
+
   /** Whether the weapon in hand is a bow (Strike looses an arrow instead of swinging). */
   private get bowInHand(): boolean { return this.blade?.model?.family === 'bow'; }
 
@@ -9644,6 +9698,7 @@ export class Game implements GameApi {
     if (this.guarding) { this.bash(); return; }
     if (this.action || this.craftAction) this.cancelActions();
     if (this.bowInHand) { this.loose(); return; }
+    if (this.staffCaster) { this.spellShot(); return; }
     if (this.attack) { this.queuedStrike = true; return; }
     if (this.cds.strike > 0) return;
     const at = this.faceTarget(this.player.swimming ? 6 : MELEE_REACH);
@@ -9683,15 +9738,18 @@ export class Game implements GameApi {
   /** A bow's Strike: an arrow at the target, up to twenty-four blocks off, a little slower than a swing. */
   private loose(): void {
     if (this.cds.strike > 0) return;
-    const e = this.faceTarget(24);
+    const e = this.faceTarget(ARROW_SHOT.range);
     if (!e) { this.hud.system('Nothing in range to shoot at: target something (Tab) within twenty-four blocks.'); this.cds.strike = 0.6; return; }
     this.autoFoe = e;
-    const dur = 0.62 / this.pace;
+    const dur = ARROW_SHOT.every / this.pace;
     this.cds.strike = dur;
+    this.skillAnim = { st: 'shoot', left: Math.min(0.45, dur) };
     this.player.model.setState('shoot');
     this.player.model.stateTime = 0;
-    const crit = Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
-    this.kit.loose(e, this.swingPower() * (0.9 + Math.random() * 0.2), crit);
+    // (Shadowstep's heavy blow goes into the next arrow as it would a swing)
+    const bonus = this.kit.strikeBonus();
+    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
+    this.kit.loose(e, this.swingPower() * ARROW_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit);
     this.sfx('swing', 1.6);
   }
 
@@ -11014,7 +11072,7 @@ export class Game implements GameApi {
     if (this.autoFoe) {
       if (this.target && this.target !== this.autoFoe && this.target.alive) this.autoFoe = this.target;
       const e = this.autoFoe, d = Math.hypot(e.pos.x - P.position.x, e.pos.z - P.position.z);
-      const bow = this.bowInHand, reach = bow ? 24 : MELEE_REACH;
+      const bow = this.bowInHand || this.staffCaster, reach = this.attackReach;
       if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > 40 || this.save.settings.autoAttack === false) this.autoFoe = null;
       // (in reach of a swing, or of a lunge; never while a spell is gathering)
       else if (!this.attack && !this.dash && !this.spell && !this.guarding && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
@@ -11207,8 +11265,9 @@ export class Game implements GameApi {
       // (the light in your Light slot, out after dark of itself, or by day once you've taken it out with L)
       const light = this.lightWorn();
       const want = !!light && !this.flag('lightOff') && (this.world.sky.night > 0.45 || this.underCover || !!this.flag('lightDay')) && !P.swimming && !this.dead && !this.justice.jailed;
-      const hand = want && light === 'torch' && !this.bowInHand && !this.music.out;
-      const belt = want && !hand && (light === 'belt_lantern' || light === 'becky_lantern' || this.inv.count('belt_lantern') > 0);
+      // (a bow, or the Warden's shield, fills the off hand: the light goes to the belt)
+      const hand = want && light === 'torch' && !this.bowInHand && !this.wardenShield && !this.music.out;
+      const belt = want && !hand && (light === 'belt_lantern' || light === 'becky_lantern' || this.inv.count('belt_lantern') > 0 || (light === 'torch' && this.wardenShield));
       this.lightLit = hand || belt;
       this.lightShown = hand ? 1 : belt ? 2 : 0;
       P.model.setTorch(hand);
@@ -11297,6 +11356,8 @@ export class Game implements GameApi {
     const weaponOut = !!wid && held === (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none');
     if (this.sheathed && weaponOut) { M.setSlung(held); held = 'none'; } else M.setSlung('none');
     M.setHeld(P.swimming && (M.state === 'swim' || M.state === 'tread') ? 'none' : held);
+    // The Warden's shield, beside a one-handed weapon that's out (not with a torch in that hand, or in the water)
+    M.setOffhand(this.wardenShield && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? 'calling:warden' : null);
     M.swimPitch = P.swimPitch;
     M.straddle = this.horse?.girth ?? 0.38;
     M.update(dt, P.speed, !P.onGround && !P.swimming);
@@ -12123,7 +12184,8 @@ export class Game implements GameApi {
       L < INTERRUPT_AT ? { left: 0, total: 0, locked: INTERRUPT_AT } : { left: this.icd, total: I.cd, disabled: !this.canPay(I.cost), cost: I.cost, far: tgtD > I.range + 0.5, alert: !!t?.casting?.breakable && this.icd <= 0 && tgtD >= 0 && tgtD <= I.range + 0.5 },
     ]);
     // The weapon skill follows the weapon in hand
-    const line = weaponKit(this.blade?.model?.family, this.blade?.speed);
+    if (this.mode === 'play') this.migrateCasterStaff();
+    const line = weaponKit(this.blade?.model?.family, this.blade?.speed, this.kit.calling.id);
     if (line !== this.kit.weapon) { this.kit.weapon = line; this.kit.wcd = 0; this.kit.w2cd = 0; this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill); }
     const gauge = this.kit.gauge();
     this.hud.setGauge(gauge.label, gauge.value, gauge.max);

@@ -4,12 +4,12 @@
 // is more than 7% off the average, or if one is best at everything.
 //
 // Units: damage in P (one ordinary swing at your level); health as a fraction of your own.
-import { CALLINGS, CallingId, chosenUtilities, elitesOf, type SkillDef, TUNE as BASE } from '../src/data/classes';
+import { CALLINGS, CallingId, CASTERS, chosenUtilities, elitesOf, type SkillDef, TUNE as BASE } from '../src/data/classes';
 import { LINE_SKILLS, lineSkill } from '../src/data/skillLines';
 import { fullTree, TREES, tuned, type Tune } from '../src/data/talents';
 import { PAYBACK_DAYS, shareOwed, STAKE_TIERS } from '../src/data/stakes';
 import { applyRank, MORPHS } from '../src/data/skillpoints';
-import { CALLING_POOL, CAST_TIME, GCD, OFF_GCD, POOLS, SKILL_COST, SLOT_COST, type Cost } from '../src/data/combat';
+import { CALLING_POOL, CAST_TIME, GCD, OFF_GCD, POOLS, SKILL_COST, SLOT_COST, SPELL_SHOT, ARROW_SHOT, type Cost } from '../src/data/combat';
 
 const DT = 0.05;
 /** The pools as the game keeps them in a fight (Game.ts): stamina back at 12 a second, magicka at POOLS.magicka.regenFight. */
@@ -21,6 +21,14 @@ let dry = 0;
 const CRIT = 0.12, CRIT_MULT = 1.6;
 const CHAIN = [{ m: 1, d: 0.42 }, { m: 1.1, d: 0.42 }, { m: 1.5, d: 0.55 }];
 const CLEAVE = { m: 1.5, d: 0.6, cd: 6 };
+/**
+ * The ranged callings' key 1, as each starts with it: a caster's staff throws its light attack (SPELL_SHOT), the
+ * Pathfinder's bow an arrow (ARROW_SHOT). Both go from range as well as close.
+ */
+const LIGHT: Partial<Record<CallingId, { m: number; d: number }>> = {
+  pathfinder: { m: ARROW_SHOT.dmg, d: ARROW_SHOT.every },
+  ...Object.fromEntries([...CASTERS].map((c) => [c, { m: SPELL_SHOT.dmg, d: SPELL_SHOT.every }])),
+};
 
 interface Foe { hp: number; stun: number; hitIn: number; rate: number; bleed: number; bleedPer: number; mark: number; chill: number; burned?: boolean; wither?: number; withered?: number; max: number; weak: number }
 interface Fight { name: string; foes: () => Foe[]; secs: number; ranged: boolean; dummy: boolean }
@@ -334,7 +342,21 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       return true;
     };
     if (use(4) || use(3) || use(2) || use(1) || use(0)) continue;
-    if (ranged) continue; // at range, only the ranged skills
+    const light = LIGHT[id];
+    // A caster's staff: key 2 is Heavy Bolt (cast, single target, magicka) in place of the cleave
+    if (CASTERS.has(id)) {
+      const hb = SKILL_COST.heavybolt;
+      if (cleaveCd <= 0 && gcd <= 0 && canPay(hb)) {
+        pay(hb); hit(tgt, TUNE.heavybolt.dmg); cleaveCd = 8; busy = CAST_TIME.heavybolt ?? 1; gcd = Math.max(GCD, busy); chain = 0; continue;
+      }
+    } else if (ranged && !light) continue; // at range, only the ranged skills
+    if (light) {
+      if (!ranged && !CASTERS.has(id) && cleaveCd <= 0 && gcd <= 0 && L.length > 1 && canPay(WEAPON_COST)) { pay(WEAPON_COST); aoe(Math.min(L.length, 4), CLEAVE.m); cleaveCd = CLEAVE.cd; busy = CLEAVE.d; gcd = GCD; continue; }
+      if (stepUntil > t) { hit(tgt, light.m * TUNE.shadowstep.mult, true); stepUntil = 0; }
+      else if (critNext) { hit(tgt, light.m, true); critNext = false; } else hit(tgt, light.m);
+      busy = light.d / (rushUntil > t ? TUNE.rush.speed : 1);
+      continue;
+    }
     if (cleaveCd <= 0 && gcd <= 0 && L.length > 1 && canPay(WEAPON_COST)) {
       pay(WEAPON_COST); aoe(Math.min(L.length, 4), CLEAVE.m); cleaveCd = CLEAVE.cd; busy = CLEAVE.d; gcd = GCD; chain = 0; continue;
     }
@@ -350,7 +372,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
 
 // Average many runs; ranged callings fight the way that suits them better
 const RUNS = 300;
-const rangedCallings = new Set<CallingId>(['ashcaller', 'wizard', 'mender', 'gravecaller']);
+const rangedCallings = new Set<CallingId>(['ashcaller', 'wizard', 'mender', 'gravecaller', 'pathfinder']);
 const rows: Record<string, number[]> = {};
 /** How long each calling had a skill ready and couldn't pay for it, seconds a minute of fighting. */
 const dryRate: Record<string, number> = {};

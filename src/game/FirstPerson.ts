@@ -74,6 +74,8 @@ const MOVES: Record<string, Move> = {
   bash: { L: [K(0, LIDLE), [0.1, -0.42, -0.45, -0.4, 0.3, 0.1, -0.9], [0.2, -0.1, -0.25, -0.88, 0.05, 0, -1], [0.32, -0.12, -0.27, -0.85, 0.05, 0, -1], K(0.55, LIDLE)], R: [K(0, READY), [0.15, 0.62, -0.45, -0.45, 0.1, 0.6, -0.6], K(0.55, READY)], dur: 0.55, kickAt: 0.2, kick: 0.08 },
   uppercut: { R: [K(0, READY), [0.14, 0.2, -0.6, -0.5, 0.1, -0.4, -0.9], [0.26, 0.05, 0.1, -0.75, 0, 0.95, -0.3], K(0.55, READY)], dur: 0.55, trail: [0.14, 0.3], kickAt: 0.26, kick: 0.05 },
   warcry: { R: [K(0, READY), [0.15, 0.45, 0.15, -0.55, 0, 1, 0.1], [0.55, 0.45, 0.18, -0.55, 0, 1, 0.1], K(0.8, READY)], L: [K(0, LIDLE), [0.15, -0.4, 0.12, -0.55, 0, 1, 0.1], [0.55, -0.4, 0.15, -0.55, 0, 1, 0.1], K(0.8, LIDLE)], dur: 0.8, kickAt: 0.15, kick: 0.1 },
+  // A caster's light attack: the off hand snaps forward past the staff and lets a small bolt go, quick enough to keep up
+  flick: { L: [K(0, LIDLE), [0.07, -0.24, -0.24, -0.6, -0.2, 0.4, -0.9], [0.15, -0.1, -0.15, -0.9, 0, 0.1, -1], K(0.4, LIDLE)], R: [K(0, READY), [0.12, 0.56, -0.24, -0.84, 0.1, 0.8, -0.5], K(0.4, READY)], dur: 0.4, open: true, glow: 'L', glowAt: [0.02, 0.22], kickAt: 0.14, kick: 0.025 },
   cast: { L: [K(0, LIDLE), [0.14, -0.3, -0.35, -0.4, 0.1, 0.5, -0.85], [0.26, -0.08, -0.15, -0.88, 0, 0.1, -1], [0.4, -0.08, -0.15, -0.85, 0, 0.1, -1], K(0.65, LIDLE)], R: [K(0, READY), [0.2, 0.62, -0.5, -0.55, -0.1, 0.5, -0.85], K(0.65, READY)], dur: 0.65, open: true, glow: 'L', glowAt: [0.05, 0.45] },
   castBoth: { L: [K(0, LIDLE), [0.14, -0.3, -0.35, -0.4, 0.1, 0.5, -0.85], [0.26, -0.1, -0.15, -0.88, 0.2, 0.1, -1], [0.4, -0.1, -0.15, -0.85, 0.2, 0.1, -1], K(0.65, LIDLE)], R: [K(0, READY), [0.14, 0.3, -0.3, -0.45, -0.3, 0.5, -0.8], [0.26, 0.12, -0.15, -0.85, -0.2, 0.2, -0.95], [0.4, 0.12, -0.15, -0.82, -0.2, 0.2, -0.95], K(0.65, READY)], dur: 0.65, open: true, glow: 'both', glowAt: [0.05, 0.45], kickAt: 0.26, kick: 0.05 },
   channel: { L: [K(0, LIDLE), [0.18, -0.12, -0.18, -0.8, 0.15, 0.15, -1], [0.85, -0.12, -0.16, -0.8, 0.15, 0.15, -1], K(1.05, LIDLE)], R: [K(0, READY), [0.18, 0.14, -0.18, -0.8, -0.15, 0.2, -0.95], [0.85, 0.14, -0.16, -0.8, -0.15, 0.2, -0.95], K(1.05, READY)], dur: 1.05, open: true, glow: 'both', glowAt: [0.1, 0.9] },
@@ -146,6 +148,8 @@ const REST: Partial<Record<WeaponFamily, Pose>> = {
 const TWO_HANDED = new Set<WeaponFamily>(['greatsword', 'greataxe', 'hammer', 'spear']);
 const LEFT_SHIELD: Pose = [-0.56, -0.3, -0.72, 0.25, 0.12, -0.96];
 const LEFT_BLOCK: Pose = [-0.14, -0.3, -0.5, 0.05, 0.05, -1];
+/** A shield's guard: up and turned face-on, left of the middle so the crosshair stays clear (the plain guard held it edge-on, out of sight). */
+const LEFT_SHIELD_BLOCK: Pose = [-0.35, -0.2, -0.65, 1, 0.3, -0.3];
 /** A torch after dark (owner 2026-12-18: "need to see torch you hold when in first"): up on the left, the brand upright and
  *  leaning a little out, the flame high enough to see by without filling the view. */
 const LEFT_TORCH: Pose = [-0.52, -0.26, -0.8, -0.14, 0.95, -0.28];
@@ -446,7 +450,7 @@ export class FirstPerson {
     if (s.blocking) {
       // a two-hander is held across the body to take the blow; a shield comes up; an empty off hand comes up with the blade
       if (this.twoH) { R = [0.18, -0.22, -0.62, -0.95, 0.28, -0.1]; kR = 24; }
-      else { L = [...LEFT_BLOCK] as Pose; kL = 24; if (!this.left.held) { R = [0.2, -0.3, -0.5, -0.9, 0.4, -0.2]; kR = 24; } }
+      else { L = [...(this.left.held && !this.torchHeld ? LEFT_SHIELD_BLOCK : LEFT_BLOCK)] as Pose; kL = 24; if (!this.left.held) { R = [0.2, -0.3, -0.5, -0.9, 0.4, -0.2]; kR = 24; } }
       // A bash out of the guard: the shield (or the blade held across) driven out at the foe and drawn back
       if (s.skill?.move === 'guardbash' && mt < 0.42) {
         const b = Math.sin(Math.min(1, mt / 0.3) * Math.PI) * (mt < 0.3 ? 1 : 0);

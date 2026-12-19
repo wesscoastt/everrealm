@@ -142,6 +142,33 @@ fireSkill, updateCasting, attackKey, attackFoe, interruptSkill, threatLine, upda
 (the bar, the cast bar, the threat line, the Combat tab, the crosshair); `scripts/classbalance.ts`.
 
 
+**Every calling like itself** (owner: "mage class needs to feel like a mage class, archer like Archer etc"). Until
+now a caster's staff was a quarterstaff and every calling but the Pathfinder started with the same worn sword, so
+the four magicka callings opened every fight walking up and hitting things. Now:
+
+- **A caster's staff throws spells.** `weaponKit(family, speed, calling)` gives a staff in the hands of one of
+  `CASTERS` (Kindler, Wizard, Mender, Gravecaller) the `spellstaff` kit. Key 1 is the calling's light attack
+  (`LIGHT_ATTACK` in data/classes.ts: Cinder, Hailstone, Taper, Bone Shard), a small bolt in the calling's element
+  colour (`ClassKit.spellShot`) from 22 blocks, one every 0.62 s at 1.3 of a swing (`SPELL_SHOT`), and auto-attack
+  throws it from range as the bow shoots. Key 2 is **Heavy Bolt** (cast 1 s, 10 magicka, 2.2 of a swing, 8 s);
+  key 3 keeps Staff Sweep as the "get off me". Third person plays 'cast', first person the off hand's quick
+  'flick' with its glow. A caster with a sword or mace still swings it.
+- **Starting weapons by calling.** Casters start with the Hollin crook, the Pathfinder the hunting bow, the Prowler
+  the Hollin dagger; the worn shortsword goes in the bag. A caster with no staff gets a crook once
+  (`migrateCasterStaff`): in hand if all they held was the worn sword, else in the bag.
+- **The Warden's shield.** With a one-handed weapon drawn the Warden carries a heater shield (`CALLING_OFFHAND`,
+  drawn through the off-hand model lookup, so third and first person both show it and the guard and bash use it).
+- **The bow by the same rule.** `ARROW_SHOT` (24 blocks, 0.62 s, 1.0 of a swing). Shadowstep's heavy blow
+  (`strikeBonus`) now goes into the next arrow or bolt as well as the next swing.
+
+The sim plays it: each ranged calling's key 1 is its light attack (`LIGHT` in scripts/classbalance.ts), usable at
+range as well as close; casters' key 2 is Heavy Bolt instead of the cleave; the Pathfinder now fights as an archer
+(it used to be given the sword chain). To keep every row level: Ember Bolt 1.8 to 1.6 of a swing, Lantern Light 1.8
+to 2.6; Reaver talents Deep Cuts and Red Tide 8% to 6%, Jagged Edge 6% to 4%, Open Vein 7% to 4%, Drinker 0.2% to
+0.1%, Quick Temper 0.7 to 0.5 Fury, Seething 5% to 3%, Bloodlust 2% to 1%, Frenzy 4% to 3%, Wrath 7% to 5%;
+Pathfinder Sharp Eye 2% to 1%, Eagle Eye 3% to 2%; Wizard Cold Counter 16% to 22%, Thick Ice 8% to 10%. Callings
+come out 0.982 to 1.037 overall, every tree, bar, morph and elite within its limit.
+
 ## A. What exists (audited 2026-10-28)
 
 Traced from character creation through combat, levelling, gear and skills, by reading the code and

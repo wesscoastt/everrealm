@@ -214,7 +214,7 @@ function withItemIcons(html: string): string {
 
 /** The marks coin, for reward lines. */
 const COIN_ICON = () => shapeIcon('coin', '#e8c050', '#a87a20');
-import { CALLINGS, CallingDef, CallingId, callingById, type SkillDef } from '../data/classes';
+import { CALLINGS, CallingDef, CallingId, callingById, LIGHT_ATTACK, type SkillDef } from '../data/classes';
 import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
 import { EMOTES } from '../data/emotes';
@@ -960,6 +960,12 @@ export class Hud {
     // Key 9: the calling's interrupt (data/combat.ts)
     const I = INTERRUPTS[INTERRUPT_OF[c.id] ?? 'melee'], nine = this.root.querySelector<HTMLElement>('.ab-slot[data-ab="10"]');
     if (nine) { nine.querySelector('img')!.src = abilityIcon(I.icon); nine.title = `${I.name} (9) · Interrupt, off the global cooldown: ${I.desc}`; }
+    // Key 1: a caster's staff throws its light attack (data/classes.ts LIGHT_ATTACK); anything else swings
+    const one = slots[0], light = second?.id === 'heavybolt' ? LIGHT_ATTACK[c.id] : null;
+    if (one) {
+      one.querySelector('img')!.src = abilityIcon(light ? 'mote' : 'strike');
+      one.title = light ? `${light.name} (1) · Attack, auto-attack from range: ${light.desc}` : 'Attack (1): auto-attack on your target.';
+    }
     // Key 2: the weapon's own skill, or Cleave
     const two = slots[1];
     if (two) {

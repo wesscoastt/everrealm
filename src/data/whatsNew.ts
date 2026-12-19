@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 28, date: '19 December', title: 'Every calling fights like itself',
+    items: [
+      ['A caster’s staff throws spells.', 'With a staff in hand, the Kindler, Wizard, Mender and Gravecaller no longer swing it. Key 1 throws a small bolt of their own at the target from up to twenty-two blocks, and auto-attack keeps throwing them from range the way an archer keeps shooting: Cinder for the Kindler, Hailstone for the Wizard, Taper for the Mender and Bone Shard for the Gravecaller, each in the calling’s own colour. Your off hand flicks each one away in first person.'],
+      ['Heavy Bolt.', 'Key 2 on a caster’s staff is Heavy Bolt: stand still for a second while it gathers, then a big bolt goes at your target. It costs magicka and is the hardest blow a staff has. Staff Sweep stays on key 3 to knock back anything that gets too close.'],
+      ['Casters start with a staff.', 'A new Kindler, Wizard, Mender or Gravecaller starts with a Hollin crook in hand, with the old shortsword in the bag. A caster who has no staff yet finds a crook in their hand or bag the next time they play. A sword or mace still swings as it always has, if you’d rather fight up close.'],
+      ['The Warden’s shield, the Prowler’s dagger.', 'A Warden with a one-handed weapon drawn now carries a shield on the other arm, which you see in first person and when you block and bash. A new Prowler starts with a dagger.'],
+      ['Arrows and bolts, rebalanced.', 'An archer’s arrow and a caster’s light attack are one steady shot about every two thirds of a second. Shadowstep’s heavy blow now goes into the next arrow or bolt as well as the next swing. Ember Bolt hits a little softer, Lantern Light harder, and a few Reaver, Pathfinder and Wizard talents have been evened out. The talent window shows the new numbers.'],
+    ],
+  },
+  {
     v: 27, date: '19 December', title: 'Verrum’s water, and its arena',
     items: [
       ['The Verrum aqueduct.', 'Verrum’s water rises in the Head of the Water, a spring-house cut into the Shelves’ slope east of the city. From there the aqueduct runs west through a cutting in the hill, then on two tiers of arches across the fields, over the east wall and into the water castle. If you have a head for heights, you can walk its coping from the spring to the city.'],
