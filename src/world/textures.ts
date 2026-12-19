@@ -11,6 +11,8 @@ export const TILE = 32;
 const EMIT_A = 190;
 /** Window glass: its own alpha, so the shader can show it as plain glass by day and lit at night. */
 const GLASS_A = 160;
+/** The Long Quiet's lit shell: light the shader moves through the wall, by day and night (world/materials.ts). */
+export const FLOW_A = 235;
 
 type RGB = [number, number, number];
 type Px = { data: Uint8ClampedArray; rnd: () => number };
@@ -728,6 +730,49 @@ const painters: Record<number, (p: Px) => void> = {
       for (let y = 0; y < S - 1; y++) for (let x = 0; x < S - 1; x++) set(p, tx * S + x, ty * S + y, mul(hex(c), 0.96 + p.rnd() * 0.08));
     }
   },
+  // The Long Quiet (docs/CONTINENT3.md "The elves"): nothing the realm builds with. The shell is nacre, ivory going to
+  // pearl, laid down in fine curved growth lines with a sheen of rose and of blue across them, as the inside of a
+  // shell is; smooth, no joints, no tool marks.
+  [T.ShipShell]: (p) => nacre(p, 1301),
+  // A rib: the same stuff grown thick and standing proud, creamier, in ridges that run along it, darker in the grooves
+  [T.ShipRib]: (p) => {
+    base(p, '#d4cec0', '#ddd8cc', '#e6e2d8', 1311, 0.02);
+    for (let x = 0; x < TILE; x++) {
+      const k = (x + Math.round(Math.sin(x * 0.4) * 0.6)) % 6;
+      for (let y = 0; y < TILE; y++) {
+        const wob = Math.sin((y + x * 0.3) * 0.35) * 0.04;
+        if (k === 0) set(p, x, y, mul(get(p, x, y), 0.88 + wob));
+        else if (k === 3) set(p, x, y, mix(get(p, x, y), hex('#ece6da'), 0.45 + wob));
+      }
+    }
+    speckle(p, '#ddd6c8', 10);
+  },
+  // The lit shell: nacre with two threads of light running through it, pale sea-green going white at the heart. They
+  // run the block's width and meet the next block's, so a band of these is two unbroken lines round a hall; their
+  // pixels carry FLOW_A, and the shader sends the light along them.
+  [T.LitShell]: (p) => {
+    nacre(p, 1321);
+    vein(p, (x) => 9.5 + Math.sin((x * Math.PI) / 16) * 2.2);
+    vein(p, (x) => 22.5 + Math.sin((x * Math.PI) / 8 + Math.PI) * 1.4);
+  },
+  // The Crossing Roll: a name to a stretch, in the Far Folk's letters, lines of light standing on a lit baseline
+  [T.RollShell]: (p) => {
+    nacre(p, 1331);
+    vein(p, () => 22.5, 0.6);
+    // the letters: upright strokes, hooks and bars, a word of them, a gap, the start of the next
+    let x = 2;
+    while (x < TILE - 3) {
+      const w = 2 + Math.floor(p.rnd() * 3);
+      for (let i = 0; i < w && x < TILE - 2; i++, x += 2) {
+        const h = 5 + Math.floor(p.rnd() * 6), kind = p.rnd();
+        for (let y = 22 - h; y <= 22; y++) set(p, x, y, hex(y < 22 - h + 2 ? '#e8fff8' : '#a8f0e0'), FLOW_A);
+        if (kind < 0.35) set(p, x + 1, 22 - h, hex('#c8f8ee'), FLOW_A); // a hook
+        else if (kind < 0.6) set(p, x - 1, 22 - Math.floor(h / 2), hex('#c8f8ee'), FLOW_A); // a bar
+        else if (kind < 0.75) set(p, x, 22 - h - 2, hex('#e8fff8'), FLOW_A); // a point over it
+      }
+      x += 3;
+    }
+  },
   // Gammer's shell (docs/GAMMER.md): horn plate, olive-brown with amber flames running out from the plate's middle and
   // fine growth lines across it, the way a sea turtle's scutes are marked, but weathered pale where the Back walks
   [T.Scute]: (p) => {
@@ -796,6 +841,35 @@ const painters: Record<number, (p: Px) => void> = {
   },
   [T.Basalt]: (p) => { base(p, '#2a2a30', '#36363e', '#44444c', 431, 0.1); for (let y = 0; y < TILE; y += 8) for (let x = 0; x < TILE; x++) set(p, x, y, hex('#1e1e24')); for (let x = 0; x < TILE; x += 8) for (let y = 0; y < TILE; y++) set(p, x + ((Math.floor(y / 8)) % 2) * 4, y, hex('#1e1e24')); },
 };
+
+/** Nacre: ivory to pearl in fine growth lines that run on from block to block, under a broad sheen of rose and blue. */
+function nacre(p: Px, seed: number): void {
+  base(p, '#e6e2d8', '#eeebe2', '#f4f2ec', seed, 0.012);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    // growth lines: gentle waves, period the block's width so they join the next block's
+    const arc = y + Math.sin((x * Math.PI) / 16) * 1.3 + Math.sin((x * Math.PI) / 8) * 0.4;
+    const line = Math.abs((((arc % 4) + 4) % 4) - 2) < 0.4;
+    const sheen = fbm(x * 0.6, y * 0.6, seed + 7);
+    let c = get(p, x, y);
+    if (line) c = mul(c, 0.965);
+    if (sheen > 0.56) c = mix(c, hex('#f0dce4'), Math.min(0.6, (sheen - 0.56) * 1.6));
+    else if (sheen < 0.42) c = mix(c, hex('#d8e8f0'), Math.min(0.6, (0.42 - sheen) * 1.8));
+    set(p, x, y, c);
+  }
+}
+
+/** A thread of light across a tile at height f(x): a white core a pixel wide, sea-green either side, at FLOW_A. */
+function vein(p: Px, f: (x: number) => number, glow = 1): void {
+  for (let x = 0; x < TILE; x++) {
+    const yc = f(x);
+    for (let dy = -2; dy <= 2; dy++) {
+      const y = Math.round(yc) + dy, d = Math.abs(yc - y);
+      if (y < 0 || y >= TILE || d > 1.8) continue;
+      const c = d < 0.6 ? hex('#effffa') : d < 1.2 ? hex('#a8f0e0') : hex('#7cd4c8');
+      set(p, x, y, mix(get(p, x, y), c, d < 1.2 ? 1 : 0.5 * glow), FLOW_A);
+    }
+  }
+}
 
 function roofTile(p: Px, dark: string, mid: string, light: string): void {
   base(p, dark, mid, light, 341, 0.08);

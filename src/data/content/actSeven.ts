@@ -58,12 +58,12 @@ function comp(g: GameApi, lines: Partial<Record<'wenna' | 'ottilie' | 'tam' | 'w
 
 // ---------------------------------------------------------------- Looks
 
-const SENNET: Appearance = { race: 'elf', marks: '#9ee0ee', skin: '#e8dcd0', hair: '#f2f2f4', hairStyle: 16, eyes: '#9ee0ee', tunic: '#3a4250', trim: '#9aa8b8', shirt: '#d8d4cc', trousers: '#2a2e36', boots: '#2a2420', cape: '#4a5262', build: 0.92, age: 0.8 } as Appearance;
-const WEND: Appearance = { race: 'elf', skin: '#d6bcc4', hair: '#2a3446', hairStyle: 17, eyes: '#c8e4a0', tunic: '#3e4a2e', trim: '#8a7a4a', trousers: '#2e3424', boots: '#3a2e22', cape: '#4a5a34', frame: 'f', lashes: true, build: 0.96, age: 0.35, held: 'bow' } as Appearance;
-const GERRIT: Appearance = { skin: '#d8a882', hair: '#8a7a68', hairStyle: 1, facial: 2, eyes: '#4a5a6a', tunic: '#5a4a3a', trim: '#c8b070', trousers: '#2a2a30', boots: '#2a2018', hat: 'cap', hatColor: '#3a3028', build: 1.06, age: 0.6 } as Appearance;
-const PIET: Appearance = { skin: '#e8c4a0', hair: '#3a2a1e', hairStyle: 2, eyes: '#5a4a3a', tunic: '#1e2232', trim: '#8a1e1e', shirt: '#e8e2d4', trousers: '#1e1e26', boots: '#1a1612', build: 0.9, age: 0.3 } as Appearance;
-const MOLL: Appearance = { skin: '#d8a882', hair: '#d8d4cc', hairStyle: 6, eyes: '#4a3a2a', tunic: '#5a3a3a', trim: '#8a7a5a', trousers: '#3a3028', boots: '#2a2018', frame: 'f', build: 0.9, age: 0.85 } as Appearance;
-const KIT: Appearance = { skin: '#d8a882', hair: '#6a4a2a', hairStyle: 1, eyes: '#4a5a6a', tunic: '#3a5a7a', trim: '#d8cdb0', trousers: '#3a3028', boots: '#2a2018', build: 0.62, age: 0.1 } as Appearance;
+export const SENNET: Appearance = { race: 'elf', marks: '#9ee0ee', skin: '#e8dcd0', hair: '#f2f2f4', hairStyle: 16, eyes: '#9ee0ee', tunic: '#3a4250', trim: '#9aa8b8', shirt: '#d8d4cc', trousers: '#2a2e36', boots: '#2a2420', cape: '#4a5262', build: 0.92, age: 0.8 } as Appearance;
+export const WEND: Appearance = { race: 'elf', skin: '#d6bcc4', hair: '#2a3446', hairStyle: 17, eyes: '#c8e4a0', tunic: '#3e4a2e', trim: '#8a7a4a', trousers: '#2e3424', boots: '#3a2e22', cape: '#4a5a34', frame: 'f', lashes: true, build: 0.96, age: 0.35, held: 'bow' } as Appearance;
+export const GERRIT: Appearance = { skin: '#d8a882', hair: '#8a7a68', hairStyle: 1, facial: 2, eyes: '#4a5a6a', tunic: '#5a4a3a', trim: '#c8b070', trousers: '#2a2a30', boots: '#2a2018', hat: 'cap', hatColor: '#3a3028', build: 1.06, age: 0.6 } as Appearance;
+export const PIET: Appearance = { skin: '#e8c4a0', hair: '#3a2a1e', hairStyle: 2, eyes: '#5a4a3a', tunic: '#1e2232', trim: '#8a1e1e', shirt: '#e8e2d4', trousers: '#1e1e26', boots: '#1a1612', build: 0.9, age: 0.3 } as Appearance;
+export const MOLL: Appearance = { skin: '#d8a882', hair: '#d8d4cc', hairStyle: 6, eyes: '#4a3a2a', tunic: '#5a3a3a', trim: '#8a7a5a', trousers: '#3a3028', boots: '#2a2018', frame: 'f', build: 0.9, age: 0.85 } as Appearance;
+export const KIT: Appearance = { skin: '#d8a882', hair: '#6a4a2a', hairStyle: 1, eyes: '#4a5a6a', tunic: '#3a5a7a', trim: '#d8cdb0', trousers: '#3a3028', boots: '#2a2018', build: 0.62, age: 0.1 } as Appearance;
 const GRIET: Appearance = { skin: '#e0b898', hair: '#a86a3a', hairStyle: 5, eyes: '#4a5a6a', tunic: '#6a3a2a', trim: '#d8cdb0', trousers: '#3a3028', boots: '#2a2018', frame: 'f', build: 0.98, age: 0.4 } as Appearance;
 const JOS: Appearance = { skin: '#c89070', hair: '#2a1e16', hairStyle: 3, facial: 1, eyes: '#3a3020', tunic: '#3a4a5a', trim: '#8a8070', trousers: '#2a2a30', boots: '#1e1a16', build: 1.12, age: 0.45 } as Appearance;
 
@@ -341,7 +341,7 @@ const QUESTS: Record<string, QuestDef> = {
     },
   },
   [LIGHT]: {
-    id: LIGHT, name: 'The Light Going South', story: { chapter: 54, title: 'The Light Going South', act: ACT },
+    id: LIGHT, name: 'The Light Going South', story: { chapter: 54, title: 'The Light Going South', act: ACT }, next: ['storyLanding', 'walk'],
     notes: (_g, s) => {
       if (s === 'fold') return 'The ones who got out of Stair are camped at the fold on the down, by the Ambry road.';
       if (s === 'dusk') return 'The fold on the down above Stair, at dusk. Gerrit Daal is counting. Sennet is standing away from the fire, facing east.';

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from './blocks';
 
 export interface SharedUniforms {
   uTime: { value: number };
@@ -45,7 +46,8 @@ uniform float uTime;
 varying vec2 vClipXZ;
 varying float vLayer;
 varying float vSway;
-varying vec2 vTileUv;`)
+varying vec2 vTileUv;
+varying float vWorldY;`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
 if (aMeta.y > 0.5) {
   float ph = position.x * 0.31 + position.z * 0.23 + position.y * 0.17;
@@ -56,18 +58,23 @@ if (aMeta.y > 0.5) {
 vLayer = aMeta.x;
 vSway = aMeta.y;
 vTileUv = aUv;
-vClipXZ = (modelMatrix * vec4(position, 1.0)).xz;`);
+vClipXZ = (modelMatrix * vec4(position, 1.0)).xz;
+vWorldY = (modelMatrix * vec4(position, 1.0)).y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uAtlas;
 uniform float uGlow;
+uniform float uTime;
 uniform float uIndoor;
 uniform vec3 uClip;
 varying vec2 vClipXZ;
 varying float vLayer;
 varying float vSway;
-varying vec2 vTileUv;`)
+varying vec2 vTileUv;
+varying float vWorldY;
+const float FLOW_LAYER = ${T.LitShell}.0;
+const float ROLL_LAYER = ${T.RollShell}.0;`)
       .replace('void main() {', `void main() {
   if (distance(vClipXZ, uClip.xy) > uClip.z) discard;`)
       .replace('#include <map_fragment>', `vec4 texel = texture(uAtlas, vec3(vTileUv, floor(vLayer + 0.5)));
@@ -84,7 +91,15 @@ vec3 dayGlass = vec3(0.42, 0.55, 0.64) * (0.75 + lum * 0.35);
 diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += texel.rgb * emitMask * uGlow;
-totalEmissiveRadiance += texel.rgb * glassMask * nightK * 1.3;`);
+totalEmissiveRadiance += texel.rgb * glassMask * nightK * 1.3;
+// The Long Quiet's lit shell: light moving through the wall like water down glass, two slow swells crossing, faint by
+// day and bright at night (its vein pixels carry their own alpha: world/textures.ts FLOW_A)
+if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
+  float sw1 = 0.5 + 0.5 * sin(vWorldY * 0.55 + (vClipXZ.x + vClipXZ.y) * 0.09 - uTime * 1.3);
+  float sw2 = 0.5 + 0.5 * sin(vWorldY * 0.21 - (vClipXZ.x * 0.13 - vClipXZ.y * 0.07) - uTime * 0.55);
+  float flow = 0.22 + pow(sw1, 3.0) * 0.9 + pow(sw2, 4.0) * 0.6;
+  totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
+}`);
   };
   mat.customProgramCacheKey = () => 'everrealm-voxel';
   return mat;

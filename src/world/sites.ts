@@ -17,7 +17,8 @@ import { BUSINESSES, bizAt, SHOP_PLAN, type BusinessDef } from '../data/business
 import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } from './interiors';
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
-import { STAIR, STAIR_LANDING } from './serra';
+import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
+import { buildLongQuiet, lqRects } from './longQuiet';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
@@ -1381,8 +1382,18 @@ function* planBody(): Generator<string, Plan> {
       ...VERRUM_VILLAS.map((V) => ({ id: 'verrum-villa-' + V.id, name: 'The ' + V.who.replace(/^the /, '').replace(/ family$/, '') + ' villa', x: V.x, z: V.z, r0: 0, r1: 0, build: (st: Site) => buildVerrumVilla(st, V) })),
       { id: 'verrum-arena', name: 'The Arena of Verrum', x: ARENA.x, z: ARENA.z, r0: 0, r1: 0, build: (st) => buildVerrumArena(st) },
       { id: 'verrum-aqueduct', name: 'The Verrum aqueduct', x: (AQUEDUCT.x0 + SPRING_HOUSE.x1) / 2, z: AQUEDUCT.z, r0: 0, r1: 0, build: (st) => buildVerrumAqueduct(st) },
+      // The Long Quiet, the Far Folk's ship, down on the east down above Stair (Act VII): no far-off box for it, so
+      // nobody sees it from the fold before the night it comes down
+      { id: 'long-quiet', name: 'The Long Quiet', x: LONG_QUIET.x, z: LONG_QUIET.z, r0: 0, r1: 0, build: (st) => buildLongQuietSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
+  }
+
+  /** The Long Quiet (world/longQuiet.ts lays her; this gives her the ground she stands on). */
+  function buildLongQuietSite(s: Site) {
+    s.r = 120;
+    buildLongQuiet((x, y, z, b) => O.set(x, y, z, b), heightAt);
+    for (const r of lqRects()) s.rects.push(r);
   }
 
   /**

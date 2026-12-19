@@ -52,7 +52,9 @@ export interface SetPiece {
     | 'sign' | 'hut' | 'jetty' | 'duck' | 'puddle'
     /** A town on fire (Act VII at Stair, data/content/actSeven.ts): a fire on the ground with its smoke going up, `len`
      *  blocks across; a heap of fallen stone and burnt timber; a roof beam down across a doorway, burning at one end. */
-    | 'blaze' | 'rubble' | 'beam';
+    | 'blaze' | 'rubble' | 'beam'
+    /** One of the Long Quiet's ribs fallen across a hall's floor, on the shell it broke out of (Act VII, actSevenB.ts). */
+    | 'rib';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

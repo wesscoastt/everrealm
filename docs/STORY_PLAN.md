@@ -229,12 +229,16 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
     `stairCarried` (`piet` or `moll`). Wend, a Sallow ranger, takes you up the chalk by the gully, not the stair.
 54. **The Light Going South** (`storyLight`). The survivors' fold on the down above Stair at night. A second light
     crosses the sky and comes down slow on the downs to the east. Sennet stops walking and doesn't say a word.
-55. **The Landing Ground** (`storyLanding`). The Long Quiet on the downs, half its halls cracked open by the brood.
-    Carry the wounded out of a broken hall. Tavet, the pilot of that hall, owes you her life.
-56. **The Crossing Roll** (`storyCrossingRoll`). Elder Ammet keeps the names of everyone who died on the crossing,
+55. **The Landing Ground** (`storyLanding`, built: content/actSevenB.ts, the ship world/longQuiet.ts). The Long Quiet
+    on the downs, one of her halls broken open by three brood. Carry Callet, Oska and Pell out of it, then lift the
+    rib off Tavet, its pilot. Ammet, the elder, takes Wend's hand ("You have our eyes") and goes still at Sennet's name.
+56. **The Crossing Roll** (`storyCrossingRoll`, built). Elder Ammet keeps the names of everyone who died on the crossing,
     grown into the ship's wall. Sennet's is on it: he came down in a sounding boat sixty years ago and was written off.
-57. **A Letter of Credit** (`storyLetterCredit`). The ledgers, at the chapel at the top of Stair, now a hospital:
-    every bank in Ambry called in its loans in the same week, to pay for one thing. Pipes.
+    His mother Hessa was its pilot. Flag `sennetRoll` (`off`, `wait`, `his`) for Act IX. Ammet: the green light under
+    Serra flared last spring; a ship went down toward it a thousand years ago and was never heard from.
+57. **A Letter of Credit** (`storyLetterCredit`, built). The ledgers, at the chapel at the top of Stair, now a hospital:
+    every bank in Ambry called in its loans in the same week, to meet a letter of credit drawn by the Hill Works. Pipes.
+    Read with Piet if he lived, or with Gerrit. No `next` yet: 58 is unbuilt.
 58. **Warm Ground** (`storyWarmGround`). Ambry. Joan reads the springs at the baths: the Corvo pipes are drawing heat
     out of the dragon.
 59. **The Wardens** (`storyWardens`). The cathedral's wardens ask you to help chain the Old Mother to the Hill. It

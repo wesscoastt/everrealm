@@ -309,6 +309,34 @@ export class SetPieces {
         }
         return { o: g, smoke, flick: light, flickAt: light.intensity };
       }
+      case 'rib': {
+        // One of the Long Quiet's ribs, down (world/longQuiet.ts): a long pale bow of it lying across the floor, one end
+        // propped on the shards of the shell it broke out of, `len` long. Nacre-pale, ridged, no tool marks on it.
+        const g = new THREE.Group(), L = p.len ?? 5, bone = P.flat('#e2dccf'), pale = P.flat('#f0ece4'), groove = P.flat('#b8b0a2');
+        // one smooth bow, its segments laid tangent along an arc, thinning toward the tip; one end on the floor, the
+        // other propped up on the flakes
+        const n = Math.max(8, Math.round(L * 2.4)), span = 0.9, R = L / span;
+        for (let i = 0; i < n; i++) {
+          const th = -span / 2 + (span * (i + 0.5)) / n, k = i / (n - 1);
+          const x = R * Math.sin(th), y = R * Math.cos(th) - R * Math.cos(span / 2) + 0.22 + (x / L + 0.5) * 0.65;
+          const tilt = Math.atan(0.65 / L) - th, thick = 0.46 - k * 0.16, wide = 0.56 - k * 0.2;
+          const seg = new THREE.Mesh(P.box((L / n) * 1.12, thick, wide), bone);
+          seg.position.set(x, y, 0); seg.rotation.z = tilt; g.add(seg);
+          const crest = new THREE.Mesh(P.box((L / n) * 1.12, 0.07, wide * 0.4), pale);
+          crest.position.set(x - Math.sin(tilt) * thick * 0.5, y + Math.cos(tilt) * thick * 0.5, 0); crest.rotation.z = tilt; g.add(crest);
+          for (const side of [-1, 1]) {
+            const gr = new THREE.Mesh(P.box((L / n) * 1.12, thick * 0.6, 0.04), groove);
+            gr.position.set(x, y, side * (wide / 2 + 0.005)); gr.rotation.z = tilt; g.add(gr);
+          }
+        }
+        // the shell it broke out of, in curved flakes under the high end
+        for (let i = 0; i < 7; i++) {
+          const s = 0.3 + ((i * 3) % 5) * 0.12, f = new THREE.Mesh(P.box(s * 1.6, 0.08, s), i % 2 ? pale : bone);
+          f.position.set(L * 0.42 + Math.cos(i * 2.4) * 0.7, 0.05 + (i % 3) * 0.09, Math.sin(i * 2.4) * 0.7); f.rotation.set(i * 0.5, i * 1.1, 0.3 * (i % 3));
+          g.add(f);
+        }
+        return { o: g };
+      }
       case 'rubble': {
         // Fallen stone and burnt timber in a heap, len across: what a wall or a tower is when it's come down
         const g = new THREE.Group(), w = p.len ?? 3, stone = P.flat(p.tint ?? '#d8d2c4'), dark = P.flat('#8a847a'), char = P.flat('#241c16');

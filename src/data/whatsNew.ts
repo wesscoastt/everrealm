@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 55, date: '19 December', title: 'Landfall goes on: the Long Quiet',
+    items: [
+      ['The Landing Ground.', 'After The Light Going South, follow Wend and Sennet to the east down above Stair at first light. What came down is a ship, grown and not built, longer than Stair’s quay, and the brood are on her back. Her name is the Long Quiet, and you can walk all through her: the keel hall, the bow, and the halls that branch off it.'],
+      ['The Crossing Roll.', 'The Far Folk grow the names of their dead into the wall of the bow hall, and the lines of light run along them as you look. One of the names is Sennet’s.'],
+      ['A Letter of Credit.', 'Back at the top of Stair, the chapel is a hospital, and the Corvo’s ledgers came out of the fire. Read them, and find out what every bank in Ambry needed the money for.'],
+      ['The Long Quiet stays.', 'Once you’ve been aboard, the ship stays on the down for good, and Ammet, Tavet and Sennet are in the bow hall.'],
+    ],
+  },
+  {
     v: 54, date: '19 December', title: 'A story in Northgate',
     items: [
       ['The Seventh Stone.', 'Wyn Snaith of the watch says a Snaith kept the gate once, but there’s no Snaith on the keepers’ stones. The seventh says another name, cut deep over one scraped away.'],

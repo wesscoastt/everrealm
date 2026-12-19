@@ -39,6 +39,9 @@ export enum T {
   Travertine,
   Mosaic,
   Floorboards,
+  // The Long Quiet, the Far Folk's ship (docs/CONTINENT3.md "The elves"): its pale shell, its ribs, and the shell with
+  // light running through it
+  ShipShell, ShipRib, LitShell, RollShell,
   Count,
 }
 
@@ -87,6 +90,9 @@ export enum B {
   Mosaic,
   // Verrum's upper floors: wide boards on beams, pale with lime where the plaster's been swept
   Floorboards,
+  // The Long Quiet's: a hull like the inside of a shell, nacre-pale; the ribs that stand out of it; and the shell where
+  // light moves through it like water (the voxel shader runs it: world/materials.ts)
+  ShipShell, ShipRib, LitShell, RollShell,
   Count,
 }
 
@@ -207,6 +213,10 @@ BLOCKS[B.ThinBrick] = D('thin brick', T.ThinBrick);
 BLOCKS[B.Travertine] = D('travertine', T.Travertine);
 BLOCKS[B.Mosaic] = D('mosaic', T.Mosaic);
 BLOCKS[B.Floorboards] = D('floorboards', T.Floorboards);
+BLOCKS[B.ShipShell] = D('ship shell', T.ShipShell, T.ShipShell, T.ShipShell, { jitter: 0.02 });
+BLOCKS[B.ShipRib] = D('ship rib', T.ShipRib, T.ShipRib, T.ShipRib, { jitter: 0.03 });
+BLOCKS[B.LitShell] = D('lit shell', T.LitShell, T.LitShell, T.LitShell, { jitter: 0 });
+BLOCKS[B.RollShell] = D('roll shell', T.RollShell, T.RollShell, T.RollShell, { jitter: 0 });
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
