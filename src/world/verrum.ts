@@ -72,8 +72,36 @@ export function verrumWeight(x: number, z: number): number {
   return 1 - smooth(0, 44, out);
 }
 
-/** Verrum's ground at a point: the city's level inside the walls and round them, eased into the Hill Country. */
+/**
+ * The arena outside the Arena Gate: an oval, its long axis east to west. t (arenaT) is how far out a point is, 0 at
+ * the middle and 1 on the outer wall's face. The sand floor is two blocks down inside the podium wall; the seats rise
+ * from the podium to the outer wall. The Fighters' Gate is at the east end, the Beast Gate at the west.
+ */
+export const ARENA = { x: VERRUM.x, z: 8206, a: 44, b: 34, floorY: VERRUM_Y - 2 };
+export const arenaT = (x: number, z: number): number => Math.hypot((x - ARENA.x) / ARENA.a, (z - ARENA.z) / ARENA.b);
+/** Where the sand ends and the podium wall begins (in t), and where the cells behind it end. */
+export const ARENA_FLOOR_T = 0.52, ARENA_PODIUM_T = 0.57, ARENA_CELLS_T = 0.66;
+/** The sand's middle, and where the fighters come in and the beasts come out, on the floor. */
+export const ARENA_FIGHTERS = { x: ARENA.x + Math.floor(ARENA.a * ARENA_FLOOR_T) - 3, z: ARENA.z };
+export const ARENA_BEASTS = { x: ARENA.x - Math.floor(ARENA.a * ARENA_FLOOR_T) + 3, z: ARENA.z };
+const arenaWeight = (x: number, z: number): number => 1 - smooth(1.2, 1.7, arenaT(x, z));
+
+/** Verrum's ground at a point: the city's level inside the walls and round them, and the arena's pad, eased into the Hill Country. */
 export function verrumGround(x: number, z: number, h: number): number {
-  const w = verrumWeight(x, z);
+  const w = Math.max(verrumWeight(x, z), arenaWeight(x, z));
   return w <= 0 ? h : h + (VERRUM_Y - h) * w;
 }
+
+/**
+ * The aqueduct: from the spring-house on the Shelves' slope west along one line, in a cutting through the hillside
+ * and then on arches, two tiers where the fields are lowest, over the east wall and the lane inside it into the
+ * water castle. The water's level in the channel steps down twice on the way.
+ */
+export const AQUEDUCT = { z: 7980, x0: 2013, x1: 2198 };
+export const aqueductWater = (x: number): number => 41 + (x >= 2074 ? 1 : 0) + (x >= 2144 ? 1 : 0);
+/** The water castle inside the east wall, where the channel ends in a tank and the pipes go out to the fountains. */
+export const WATER_CASTLE = { x0: 2000, x1: 2012, z0: 7974, z1: 7986 };
+/** The spring-house at the aqueduct's head, cut into the slope. */
+export const SPRING_HOUSE = { x0: 2198, x1: 2210, z0: 7974, z1: 7986 };
+/** The baths: four islands east of the Forum and south of the Cross Street, the lanes between them closed. */
+export const BATHS = { x0: LANES_X[5] + LANE_HW + 1, x1: LANES_X[7] - LANE_HW - 1, z0: VERRUM.z + GREAT_HW + 1, z1: LANES_Z[6] - LANE_HW - 1 };

@@ -10,9 +10,10 @@ import type { ItemDef } from './items';
 // - The four group dungeons' last bosses: the helm drops from the last boss on veteran (always the
 //   first time, half the time after); the shoulders are the Lamp Company's, for Lamp keys.
 // - The Endless Tower: Annot Crowle sells both pieces for tower tokens, once you have climbed far enough.
+// - The Arena of Verrum: Corvin Daro sells the Champion's pieces for palms, the card's pay (data/arena.ts).
 // The moves themselves are in game/Game.ts (trophy, and the hooks in dealDamage and hitPlayer).
 
-export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'warden' | 'longstair' | 'whitehair';
+export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'warden' | 'longstair' | 'whitehair' | 'champion';
 
 export interface TrophySet {
   id: TrophyId;
@@ -113,6 +114,17 @@ export const TROPHY_SETS: Record<TrophyId, TrophySet> = {
       { helm: { style: 'wolfpelt', color: '#e8e4dc', trim: '#7a8a98', glow: '#c8e8ff' } }],
     shoulders: ['Whitehair mantle', 'White fur, long enough to blow about, over a grey hood that falls behind. Warm. Nobody who wears it seems to feel the cold again.',
       { shoulders: { style: 'pelt', color: '#e8e4dc', trim: '#7a8a98' } }],
+  },
+  champion: {
+    id: 'champion', name: 'The Crowd’s Favourite', from: 'the Arena of Verrum', weight: 'heavy', rarity: 'epic',
+    where: 'Corvin Daro at the Arena of Verrum, for palms, which the weekly card pays',
+    one: { text: 'Critical hits +3%.', crit: 0.03 },
+    two: 'The crowd’s favourite: every foe you bring down gives you back a twentieth of your health, and an elite a fifth.',
+    colour: '#c8a050', trim: '#7a2a24',
+    helm: ['Champion’s helm', 'Brass, with a broad brim and a grille over the face, and a crest of white horsehair from front to back. Verrum gives one to every fighter who wins a full card. Most of them sell it.',
+      { helm: { style: 'barbute', color: '#c8a050', trim: '#7a2a24', plume: '#e8e0d0' } }],
+    shoulders: ['Champion’s plates', 'Bands of brass laced over oxblood leather, the old legion pattern. The leather on the inside is stamped with the names of everyone who wore them before you. There is room for a few more.',
+      { shoulders: { style: 'layered', color: '#c8a050', trim: '#7a2a24' } }],
   },
 };
 

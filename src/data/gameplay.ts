@@ -2,6 +2,7 @@ import { MOUNT_DROPS } from './content/mounts';
 import type { CreatureKind, Palette } from '../entities/creatures';
 import type { Appearance, HeldItem, OffhandModel } from '../entities/humanoid';
 import { FOE_KIND_REGION, FOE_KINDS, type FoeKindType } from './foeKinds';
+import { ARENA_FOES, type ArenaFoeType } from './arena';
 import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
@@ -352,6 +353,8 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   | 'revenueman' | 'revenuelt'
   // Casters, menders, guards and summoners, one in every region (data/foeKinds.ts)
   | FoeKindType
+  // The Arena of Verrum's beasts, fighters and champions (data/arena.ts)
+  | ArenaFoeType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
   // The Amberwold's: Old Lantern, the great lamp-moth the Wold's swarms come down to at dusk
@@ -699,6 +702,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   barrowspider: { type: 'barrowspider', model: 'spider', palette: { a: '#2a2a2e', b: '#b8b8a8', c: '#9fe8ff', glow: true }, scale: 1.25, level: 84, hp: 1700, damage: 82, xp: 1050, marks: [17, 30], name: 'Barrow spider', speed: 5.4, aggro: 13, leash: 30, attack: 'lunge', windup: 0.5, range: 3, cooldown: 1.5, loot: [{ item: 'spider_silk', chance: 0.7 }, { item: 'grave_iron', chance: 0.15 }], respawn: 130 },
   cavebear: { type: 'cavebear', model: 'bear', palette: { a: '#4a3a30', b: '#2e241e', c: '#7a6a58' }, scale: 1.35, level: 94, hp: 3400, damage: 92, xp: 1500, marks: [18, 32], name: 'Cave bear', speed: 5, aggro: 11, leash: 30, attack: 'slam', windup: 0.85, range: 3.4, cooldown: 2.4, loot: [{ item: 'bear_pelt', chance: 1 }, { item: 'bear_pelt', chance: 0.4 }], respawn: 160 },
   ...FOE_KINDS,
+  ...ARENA_FOES,
 };
 
 /** Which creatures turn up where in the streamed regions. */

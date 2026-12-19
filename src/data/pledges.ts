@@ -1,3 +1,4 @@
+import { ARENA_PRICE } from './arena';
 import { utcDay } from './calendar';
 import { DUNGEONS, type DungeonDef } from './dungeons';
 import { ITEMS } from './items';
@@ -49,6 +50,14 @@ SHOPS.tower_crowle = {
   }))),
   buyRate: () => 0,
   footer: (g) => g.towerBest() >= 40 ? 'Priced in tower tokens. Every floor pays them, the first time more.' : `Priced in tower tokens. More for one who has cleared floor ${g.towerBest() >= 20 ? 40 : 20}.`,
+};
+
+// Corvin Daro's stock at the Arena of Verrum (content/verrumArena.ts), priced in palms: the Champion's set
+SHOPS.arena_daro = {
+  id: 'arena_daro', name: 'The Arena of Verrum', owner: 'arena_daro', currency: 'arena_palm',
+  stock: [{ item: 'trophy_champion_helm', price: ARENA_PRICE.helm }, { item: 'trophy_champion_shoulders', price: ARENA_PRICE.shoulders }],
+  buyRate: () => 0,
+  footer: () => 'Priced in palms. The card pays one a bout the first time you win it in a week, three for the champion.',
 };
 
 // A partner pays the family price at the town trades they've bought into (data/stakes.ts TOWN_STAKES)

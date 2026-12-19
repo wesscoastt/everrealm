@@ -154,6 +154,7 @@ import { PostStations } from './PostStations';
 import { POST_CART_KEY } from '../data/postStations';
 import { BASH, CALLING_POOL, CAST_TIME, EXPOSED, GCD, GUARD, INTERRUPT_AT, INTERRUPT_OF, INTERRUPTS, OFF_GCD, POOLS, PUSHBACK, QUEUE_WINDOW, SKILL_COST, SLOT_COST, type Cost, type Interrupt } from '../data/combat';
 import { Tower, TOWER_DAILY, TOWER_WEEKLY } from './Tower';
+import { Arena } from './Arena';
 import { Survival } from './Survival';
 import { restoreStash } from './survivalStash';
 import { SurvivalUi, survivalTab } from '../ui/survivalUi';
@@ -1746,6 +1747,23 @@ export class Game implements GameApi {
       remote: (id) => this.online.remotes.get(id)?.model.root.position ?? null,
       killed: (e) => this.onEnemyKilled(e),
     });
+    // The Arena of Verrum's weekly card (game/Arena.ts), fought on the sand outside the city's south gate
+    this.arena = new Arena({
+      scene: this.scene, voxels: this.world.voxels, player: () => this.player.position, dead: () => this.dead,
+      partySize: () => (this.social.inGroup ? this.social.group!.members.length : 1),
+      level: () => this.level('melee'),
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); },
+      removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      travel: (at, yaw, banner, sub) => this.travelInto([at.x, at.y || Math.floor(heightAt(at.x, at.z)), at.z], yaw, banner, sub),
+      banner: (t, sub) => this.hud.banner(t, sub),
+      system: (t) => this.hud.system(t),
+      reward: (xp, marks, items, why) => { if (xp) this.addXp('melee', xp); if (marks) this.addMarks(marks); for (const it of items) this.give(it, 1); this.hud.system(why + (xp ? ` (+${xp} XP)` : '')); },
+      flag: (k) => this.flag(k), setFlag: (k, v) => { this.setFlag(k, v); this.persist(); },
+      sfx: (n) => this.sfx(n),
+      net: { event: (run, k, i, dmg) => this.online.dEv(run, k, i, dmg), leaveRun: (run) => this.online.dLeave(run) },
+      remote: (id) => this.online.remotes.get(id)?.model.root.position ?? null,
+      killed: (e) => this.onEnemyKilled(e),
+    });
     // The Survival Games on the Forgotten Kingdom (game/Survival.ts, docs/SURVIVAL.md)
     this.survival = new Survival({
       scene: this.scene, voxels: this.world.voxels,
@@ -1884,8 +1902,8 @@ export class Game implements GameApi {
         this.hud.system(`${d.name}, No. ${n} of the ${cap} in the realm. ${d.named.text}`);
         this.audio.sting('victory');
       },
-      qReady: (run, d, names, hench, secs) => (d.startsWith('tw-') ? this.towerReady(run, d, names, secs) : this.dungeons.onReady(run, d, names, hench, secs)),
-      dStart: (run, d, members, missing, state) => d.startsWith('tw-') ? void this.tower.begin(Number(d.slice(3)), { id: run, others: members.map((m) => ({ id: m.id, name: m.name })) }) : this.dungeons.onStart(run, d, members.map((m) => ({ id: m.id, name: m.name, role: (m.role === 'tank' || m.role === 'healer' ? m.role : 'damage') as Role })), henchmenFor(missing.filter((r): r is Role => r === 'tank' || r === 'healer' || r === 'damage')).map((h) => h.id), state),
+      qReady: (run, d, names, hench, secs) => (d.startsWith('ar-') ? this.arenaReady(run, d, names, secs) : d.startsWith('tw-') ? this.towerReady(run, d, names, secs) : this.dungeons.onReady(run, d, names, hench, secs)),
+      dStart: (run, d, members, missing, state) => d.startsWith('ar-') ? void this.arena.begin(Number(d.slice(3)), { id: run, others: members.filter((m) => m.id !== this.online.myId).map((m) => ({ id: m.id, name: m.name })) }) : d.startsWith('tw-') ? void this.tower.begin(Number(d.slice(3)), { id: run, others: members.map((m) => ({ id: m.id, name: m.name })) }) : this.dungeons.onStart(run, d, members.map((m) => ({ id: m.id, name: m.name, role: (m.role === 'tank' || m.role === 'healer' ? m.role : 'damage') as Role })), henchmenFor(missing.filter((r): r is Role => r === 'tank' || r === 'healer' || r === 'damage')).map((h) => h.id), state),
       dResume: (run, d) => {
         // still in it here: straight back in; otherwise asked
         if (this.dungeons.inRun(run)) { this.dungeons.rejoin(run); return; }
@@ -1893,8 +1911,8 @@ export class Game implements GameApi {
         this.hud.ask(`Your group is still in ${name}. Go back in to them?`, () => this.dungeons.rejoin(run), () => {}, 60);
       },
       dBack: (id, name, role) => this.dungeons.onBack(id, name, (role === 'tank' || role === 'healer' ? role : 'damage') as Role),
-      dEv: (from, k, i, dmg) => (this.tower.grouped ? this.tower.onEvent(from, k, i, dmg) : this.dungeons.onEvent(from, k, i, dmg)),
-      dLeft: (name, back) => { this.tower.onLeft(name); this.dungeons.onLeft(name, back); },
+      dEv: (from, k, i, dmg) => (this.arena.grouped ? this.arena.onEvent(from, k, i, dmg) : this.tower.grouped ? this.tower.onEvent(from, k, i, dmg) : this.dungeons.onEvent(from, k, i, dmg)),
+      dLeft: (name, back) => { this.tower.onLeft(name); this.arena.onLeft(name); this.dungeons.onLeft(name, back); },
       pledged: (withName) => this.onPledged(withName),
       parted: (from) => this.onParted(from),
       ...this.social.hooks(),
@@ -2515,7 +2533,7 @@ export class Game implements GameApi {
     if (this.online.status !== 'online') { this.hud.system('That needs the online realm.'); return; }
     if (this.dead) { this.hud.system('Not while you\'re down.'); return; }
     if (this.inCombat()) { this.hud.system('Not in the middle of a fight.'); return; }
-    if (this.dungeons.active || this.tower.grouped || this.voyage.active || this.post.active || this.boat.aboard) { this.hud.system('Not from here: finish where you are first.'); return; }
+    if (this.dungeons.active || this.tower.grouped || this.arena.fight || this.voyage.active || this.post.active || this.boat.aboard) { this.hud.system('Not from here: finish where you are first.'); return; }
     this.online.goToFriend(name);
   }
   /** The realm says where they are: firm ground at their side (never in the water or in a wall), then the travel. */
@@ -2832,6 +2850,30 @@ export class Game implements GameApi {
   private svUi!: SurvivalUi;
   /** Out of the match you're in on the isle, watching: neither down nor up (game/Survival.ts). */
   private survivalOut = false;
+  /** The Arena of Verrum's weekly card (game/Arena.ts, data/arena.ts). */
+  arena!: Arena;
+  arenaBegin(n: number): string | null { return this.inInstance() && !this.arena.fight ? `You are in ${this.inInstance()}.` : this.arena.begin(n); }
+  /** Take your group out onto the sand for bout n: the realm asks everyone, and out you all go together. */
+  arenaGroup(n: number): string | null {
+    if (this.arena.fight) return 'You are already on the sand.';
+    if (this.online.status !== 'online') return 'Fighting together needs the online realm.';
+    if (!this.social.inGroup) return 'You need a group to fight together.';
+    if (this.social.group!.leader !== this.online.myId) return 'Your group\'s leader takes the group out.';
+    this.online.qGroup('ar-' + n);
+    this.hud.system('Asking your group whether they\'re ready to go out on the sand.');
+    return null;
+  }
+  private arenaReady(run: number, d: string, names: string[], secs: number): void {
+    const n = Number(d.slice(3)), bout = this.arena.card().find((b) => b.n === n);
+    this.sfx('bell');
+    this.hud.ask(`Your group is going out for bout ${n} of the Arena of Verrum's card, ${bout?.name ?? 'the next bout'}, with ${names.join(', ')}. Fight?`, () => {
+      if (this.arena.fight || this.tower.run || this.dungeons.run) { this.hud.system('You\'re busy elsewhere. Leave that first.'); this.online.qAnswer(run, false, 'damage'); return; }
+      this.online.qAnswer(run, true, 'damage');
+    }, () => this.online.qAnswer(run, false, 'damage'), secs);
+  }
+  arenaNext(): number { return this.arena.next(); }
+  arenaWon(): number { const w = this.arena.week().won; let k = 0; for (let i = 0; i < 5; i++) if (w & (1 << i)) k++; return k; }
+  arenaFighting(): boolean { return !!this.arena.fight; }
   towerBegin(from: number): string | null { return this.tower.begin(from); }
   /** Lead your group up the tower: the realm asks everyone, and in you all go together. */
   towerGroup(from: number): string | null {
@@ -7052,6 +7094,7 @@ export class Game implements GameApi {
   leaveInstance(): boolean {
     if (this.survival.active) { this.survival.leave(true); return true; }
     if (this.tower.run) { this.tower.leave('You walk out of the tower.'); return true; }
+    if (this.arena.fight) { this.arena.leave(); return true; }
     if (this.dungeons.run) { this.dungeons.leave(); return true; }
     return false;
   }
@@ -7063,7 +7106,7 @@ export class Game implements GameApi {
     this.hud.close('finder');
   }
   survivalBusy(): string | null { return this.survival.why(); }
-  inInstance(): string | null { return this.survival.active ? 'the Survival Games' : this.tower.run ? 'the Endless Tower' : this.dungeons.run ? 'the dungeon' : null; }
+  inInstance(): string | null { return this.survival.active ? 'the Survival Games' : this.tower.run ? 'the Endless Tower' : this.arena?.fight ? 'a bout in the Arena of Verrum' : this.dungeons.run ? 'the dungeon' : null; }
 
   /** A word from someone with no conversation of their own: one of their lines, or a nod. */
   private smallTalk(npc: Npc): (typeof DIALOGUE)[string] {
@@ -7167,6 +7210,9 @@ export class Game implements GameApi {
     // A run up the Endless Tower, first while it lasts (game/Tower.ts)
     const tw = this.tower?.objective();
     if (tw) out.push({ id: 'tower', name: tw.title, notes: '', objectives: tw.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
+    // A bout on the Arena of Verrum's card (game/Arena.ts)
+    const ar = this.arena?.objective();
+    if (ar) out.push({ id: 'arena', name: ar.title, notes: '', objectives: ar.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
     // A Counting House contract you hold (data/company.ts)
     const co = this.save.flags['co:job'] as Contract | false | undefined;
     if (co && typeof co === 'object') out.push({ id: 'company', name: 'The Counting House: ' + contractTitle(co), notes: '', objectives: contractSteps(co, (it) => this.inv.count(it) > 0).map((text) => ({ text })), done: false, tracked: true, focus: !tw });
@@ -8941,7 +8987,7 @@ export class Game implements GameApi {
    */
   openCompanions(): void {
     const bondLine = (r: number) => { const b = bondOf(r), n = nextBond(r); return n ? `${b.name}, ${n.at - r} more to ${n.name.toLowerCase()}` : b.name; };
-    const busy = this.dead ? 'Not while you\'re down.' : this.dungeons.run || this.tower.run ? 'Not from in here. They\'ll be waiting outside.' : this.reckoning.active ? 'Not in the middle of this.' : this.save.flags.jail ? 'The watch won\'t let anyone in to see you.' : null;
+    const busy = this.dead ? 'Not while you\'re down.' : this.dungeons.run || this.tower.run || this.arena.fight ? 'Not from in here. They\'ll be waiting outside.' : this.reckoning.active ? 'Not in the middle of this.' : this.save.flags.jail ? 'The watch won\'t let anyone in to see you.' : null;
     const ids = (Object.keys(COMPANIONS) as CompanionId[]).filter((id) => this.save.flags[`comp:${id}:joined`] && !this.save.flags[`comp:${id}:gone`]);
     const home = !!this.myHome(), canGift = this.compCanGift();
     const rows = ids.map((id) => {
@@ -9763,6 +9809,7 @@ export class Game implements GameApi {
     if (e.def.anchored) this.practiced(landed, crit);
     this.dungeons.onPlayerHit(e, dmg);
     this.tower?.onPlayerHit(e, dmg);
+    this.arena?.onPlayerHit(e, dmg);
     this.activities.escorts.onPlayerHit(e);
     this.activities.onPlayerHit(e);
     // Barrowborn: below half health, a tenth of every blow comes back to you
@@ -9938,6 +9985,8 @@ export class Game implements GameApi {
       this.stair = { n: this.stair.until > this.elapsed ? Math.min(8, this.stair.n + 1) : 1, until: this.elapsed + 12 };
       this.floatAt(this.player.position, 2.6, `Step ${this.stair.n}`, 'heal');
     }
+    // The Crowd's Favourite (the arena's set): a foe down gives back a twentieth of your health, an elite a fifth
+    if (!byOther && this.trophy === 'champion' && !this.dead) this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * (e.def.elite ? 0.2 : 0.05)));
     // Corvo black (the Corvo Job's set): a foe down gives back a little
     if (!byOther && this.gearSet === 'corvo' && !this.dead) { this.energy = Math.min(100, this.energy + 10); this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.03)); }
     this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'die'), e.pos.distanceTo(this.player.position), 0.9);
@@ -9967,6 +10016,7 @@ export class Game implements GameApi {
     this.activities.onKilled(e);
     this.dungeons.onKilled(e);
     this.tower?.onKilled(e);
+    this.arena?.onKilled(e);
     // A Bright-cut piece (data/armour.ts): anything, anywhere, about one kill in four thousand, and
     // always a piece you haven't found before
     if (Math.random() < 1 / 4000) {
@@ -10456,6 +10506,7 @@ export class Game implements GameApi {
     this.dungeons.update(dt);
     this.breakables.update(dt);
     this.tower?.update(dt);
+    this.arena?.update(dt);
     this.survival.update(dt);
     if (this.survivalOut) this.hp = this.maxHp; // (out and watching: nothing touches you, and the bar says so)
     this.survival.tick();

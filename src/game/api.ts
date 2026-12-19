@@ -135,6 +135,13 @@ export interface GameApi {
   towerGroup(from: number): string | null;
   /** Leading a group, online. */
   towerLeads(): boolean;
+  /** The Arena of Verrum's weekly card (game/Arena.ts): out onto the sand for bout n, alone or leading your group (why not, if not);
+   *  the next bout you haven't won this week (6 once you've won all five), how many you've won, and whether you're fighting now. */
+  arenaBegin(n: number): string | null;
+  arenaGroup(n: number): string | null;
+  arenaNext(): number;
+  arenaWon(): number;
+  arenaFighting(): boolean;
   /** The day's and the week's climbs: floors cleared toward each, and whether paid. */
   towerTally(): { day: { floors: number; paid: boolean }; week: { floors: number; paid: boolean } };
   /** At an infirmary (data/infirmary.ts): every harm off you and full health, for the fee (free when you're poor); why not, or null. */

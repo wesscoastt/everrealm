@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 27, date: '19 December', title: 'Verrum’s water, and its arena',
+    items: [
+      ['The Verrum aqueduct.', 'Verrum’s water rises in the Head of the Water, a spring-house cut into the Shelves’ slope east of the city. From there the aqueduct runs west through a cutting in the hill, then on two tiers of arches across the fields, over the east wall and into the water castle. If you have a head for heights, you can walk its coping from the spring to the city.'],
+      ['Fountains.', 'A stone basin with a bronze spout at every other street corner, fed from the water castle.'],
+      ['The Arena of Verrum.', 'Outside the Arena Gate, at the end of the Long Street: an oval of seats in three storeys of arches over the beasts’ cells, with a walk round under the seats and flights up to them, the magistrates’ box, and the sand. The Fighters’ Gate is at the east end. Keep clear of the Beast Gate at the west.'],
+      ['The weekly card.', 'Corvin Daro, Master of the Card, stands by the arena’s north door. Every week he makes up a card of five bouts: a hunt, the pairs, a big beast, the legion’s line, and one of four champions. Fight them in order, alone or with your group (he makes each bout up for however many of you walk out). Each bout pays marks, and a palm the first time you win it each week, three for the champion. Win the whole card and he adds two more palms. Lose a bout and you can try again; walk off the sand and you’ve given it up. A new card every Monday.'],
+      ['The Crowd’s Favourite.', 'A new trophy set, the helm with the white crest and the brass plates, from Daro for palms. One piece: critical hits +3%. Both: every foe you bring down gives you back a twentieth of your health, and an elite a fifth.'],
+      ['The Baths of Verrum.', 'East of the Forum. An exercise yard with a long open pool, then the changing room, the cold hall and its plunge pool, the warm hall, and the hot hall. Look down through the gratings in the hot hall’s floor and you can see the brick stacks the furnace’s heat runs under. The furnace room is behind, off the lane.'],
+    ],
+  },
+  {
     v: 26, date: '19 December', title: 'Verrum',
     items: [
       ['Verrum, the Dominion’s city.', 'South-east of Ambry, on the warm Hill Country, the Old Dominion’s city still stands inside its square wall of thin red brick. Four gates, a tower at every corner and two more down each side, and dead-straight streets paved in black basalt. You can climb up inside any gate and walk the wall right round, through the towers.'],

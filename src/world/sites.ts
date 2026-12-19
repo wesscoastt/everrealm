@@ -20,7 +20,7 @@ import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, h
 import { STAIR, STAIR_LANDING } from './serra';
 import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
-import { BASILICA as VERRUM_BASILICA, COLONNADE_D, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
+import { AQUEDUCT, aqueductWater, ARENA, ARENA_CELLS_T, ARENA_FLOOR_T, ARENA_PODIUM_T, arenaT, BASILICA as VERRUM_BASILICA, BATHS, COLONNADE_D, SPRING_HOUSE, WATER_CASTLE, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
 import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
@@ -1353,6 +1353,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'ostra', name: 'Ostra', x: OSTRA.x, z: OSTRA.z, r0: 0, r1: 0, build: (st) => buildOstra(st) },
       // Verrum, the Old Dominion's city in the warm south (docs/SERRA_CITIES.md): its level ground is its own (world/verrum.ts)
       { id: 'verrum', name: 'Verrum', x: VERRUM.x, z: VERRUM.z, r0: 0, r1: 0, build: (st) => buildVerrum(st) },
+      { id: 'verrum-arena', name: 'The Arena of Verrum', x: ARENA.x, z: ARENA.z, r0: 0, r1: 0, build: (st) => buildVerrumArena(st) },
+      { id: 'verrum-aqueduct', name: 'The Verrum aqueduct', x: (AQUEDUCT.x0 + SPRING_HOUSE.x1) / 2, z: AQUEDUCT.z, r0: 0, r1: 0, build: (st) => buildVerrumAqueduct(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
   }
@@ -5180,12 +5182,447 @@ function* planBody(): Generator<string, Plan> {
     verrumBasilica(s);
     verrumCuria(s);
     verrumTemple(s);
+    verrumWater(s);
+    verrumBaths(s);
+  }
+
+  /**
+   * The Verrum aqueduct (world/verrum.ts AQUEDUCT): the spring-house on the Shelves' slope, the channel west in a
+   * cutting through the hill, then on arches across the fields, two tiers where the ground is lowest, over the east
+   * wall (an arch left for the walk) and the lane inside it to the water castle. The channel runs open, three wide:
+   * a travertine bed, brick sides with a coping, the water in the middle.
+   */
+  function buildVerrumAqueduct(s: Site) {
+    s.r = 120;
+    const Z = AQUEDUCT.z, P0 = AQUEDUCT.x0 + 8; // the first pier outside the wall
+    rect(s, AQUEDUCT.x0, Z - 4, SPRING_HOUSE.x1 + 2, Z + 4);
+    rect(s, SPRING_HOUSE.x0 - 2, SPRING_HOUSE.z0 - 2, SPRING_HOUSE.x1 + 2, SPRING_HOUSE.z1 + 2);
+    const wallX = (x: number) => x > VERRUM_X1 - WALL_T && x <= VERRUM_X1;
+    // each span between piers opens to the same height, set by the highest ground under it
+    const spanTop = new Map<number, number>();
+    for (let x = P0; x < SPRING_HOUSE.x0; x++) {
+      const sp = Math.floor((x - P0) / 7);
+      let g = 0;
+      for (let dz = -1; dz <= 1; dz++) g = Math.max(g, heightAt(x, Z + dz));
+      spanTop.set(sp, Math.max(spanTop.get(sp) ?? 0, g));
+    }
+    for (let x = AQUEDUCT.x0 + 1; x < SPRING_HOUSE.x0; x++) {
+      const W = aqueductWater(x), BED = W - 1;
+      const k = (x - P0) % 7, sp = Math.floor((x - P0) / 7), pier = x >= P0 && k < 2;
+      for (let dz = -1; dz <= 1; dz++) {
+        const z = Z + dz, g = heightAt(x, z);
+        if (wallX(x)) {
+          // over the wall: the walk passes under in an arch, the channel's body over it
+          for (let y = VERRUM_Y + WALL_H; y < BED; y++) O.set(x, y, z, y < VERRUM_Y + WALL_H + 2 ? B.Air : B.ThinBrick);
+        } else if (g >= BED) {
+          // the cutting: dug down through the slope, lined in brick, the bank cut back a step either side
+          for (let y = BED; y <= g + 2; y++) O.set(x, y, z, B.Air);
+          for (const side of [-2, 2]) for (let y = W + 2; y <= heightAt(x, Z + side) + 2; y++) O.set(x, y, Z + side, B.Air);
+          O.set(x, BED - 1, z, B.ThinBrick);
+        } else if (x < P0) {
+          // the lane inside the wall: one long opening under the channel
+          const opening = x > WATER_CASTLE.x1 && x < VERRUM_X1 - WALL_T + 1;
+          for (let y = Math.min(g, VERRUM_Y) - 1; y < BED; y++) O.set(x, y, z, opening && y >= g && y < BED - 2 ? B.Air : B.ThinBrick);
+        } else {
+          const top = spanTop.get(sp) ?? g, H = BED - 1 - top; // the blocks between the ground and the bed
+          const foot = Math.min(g, top) - 3;
+          // the arches: five wide between piers two thick, their shoulders a block lower than their crowns
+          const rise = k === 2 || k === 6 ? 0 : 1;
+          let open: [number, number][] = [];
+          if (!pier) {
+            if (H >= 12) {
+              const split = top + Math.floor(H * 0.55);
+              open = [[g, split - 2 + rise], [split + 2, BED - 3 + rise]];
+            } else if (H >= 5) open = [[g, BED - 3 + rise]];
+          }
+          for (let y = foot; y < BED; y++) {
+            if (open.some(([a, b]) => y >= a && y <= b)) { O.set(x, y, z, B.Air); continue; }
+            // a travertine band where the tiers meet and under the channel, and round each pier's foot
+            const band = (H >= 12 && y === top + Math.floor(H * 0.55)) || y === BED - 1 || (pier && y === g);
+            O.set(x, y, z, band ? B.Travertine : B.ThinBrick);
+          }
+          clearUp(x, z, BED + 2, BED + 8);
+        }
+        // the channel: the bed, brick sides with a travertine coping, the water down the middle
+        O.set(x, BED, z, B.Travertine);
+        if (dz === 0) { O.set(x, W, z, B.Water); O.set(x, W + 1, z, B.Air); }
+        else { O.set(x, W, z, B.ThinBrick); O.set(x, W + 1, z, B.Travertine); }
+      }
+    }
+
+    // ---- the spring-house: a brick vault cut into the slope over the spring, the water welling up into a stone
+    // tank and out over a lip into the channel; a door on the north side and a keeper's bench
+    {
+      const { x0, x1, z0, z1 } = SPRING_HOUSE, W = aqueductWater(x0), F = W - 1, H = F + 7, zc = Z;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const edge = x === x0 || x === x1 || z === z0 || z === z1;
+        for (let y = F - 2; y < F; y++) O.set(x, y, z, B.ThinBrick);
+        O.set(x, F, z, edge ? B.ThinBrick : B.Travertine);
+        for (let y = F + 1; y <= H; y++) {
+          const door = z === z0 && Math.abs(x - (x0 + 9)) <= 1 && y <= F + 3;
+          const mouth = x === x0 && Math.abs(z - zc) <= 1 && y <= W + 1;
+          O.set(x, y, z, edge && !door && !mouth ? (y === F + 4 || y === H ? B.Travertine : B.ThinBrick) : B.Air);
+        }
+        // a barrel vault: the roof rises over the middle
+        const vz = Math.abs(z - (z0 + z1) / 2);
+        if (!edge) O.set(x, H - (vz > 4 ? 1 : 0), z, B.ThinBrick);
+        O.set(x, H + 1, z, vz < 6 ? B.ThinBrick : B.Air);
+        // the soil the house is cut into, heaped back over its roof at the back
+        if (x > x1 - 3) for (let y = H + 2; y <= Math.max(H + 2, heightAt(x, z)); y++) O.set(x, y, z, B.Dirt);
+      }
+      // the tank: a stone kerb round a pool where the spring rises, a lip west into the channel
+      for (let z = zc - 3; z <= zc + 3; z++) for (let x = x0 + 2; x <= x0 + 8; x++) {
+        const rim = z === zc - 3 || z === zc + 3 || x === x0 + 8 || (x === x0 + 2 && Math.abs(z - zc) > 1);
+        O.set(x, F, z, B.Travertine);
+        O.set(x, F + 1, z, rim ? B.Travertine : B.Water);
+      }
+      for (let x = x0; x <= x0 + 1; x++) { O.set(x, F, zc, B.Travertine); O.set(x, W, zc, B.Water); }
+      // clear the way in from the north, down the slope to the door
+      for (let z = z0 - 6; z < z0; z++) for (let x = x0 + 8; x <= x0 + 10; x++) {
+        const y = Math.max(F + 1, Math.min(heightAt(x, z), F + 1 + (z0 - z)));
+        for (let yy = F - 1; yy < y; yy++) O.set(x, yy, z, B.ThinBrick);
+        O.set(x, y - 1, z, B.Travertine);
+        clearUp(x, z, y, y + 8);
+      }
+      s.props.push({ t: 'bench', x: x0 + 10.5, y: F + 1, z: zc + 3.5, ry: Math.PI / 2 });
+      s.props.push({ t: 'glow', x: x0 + 5.5, y: F + 4, z: zc + 0.5, r: 7, color: '#bfe0ff', lit: true } as PropDesc);
+      s.props.push({ t: 'sign', x: x0 + 7.5, y: heightAt(x0 + 7, z0 - 2), z: z0 - 1.5, ry: Math.PI, text: 'The Head of the Water\nVerrum’s spring and the aqueduct’s start\nKeep out of the tank' });
+    }
+    s.props.push({ t: 'sign', x: P0 + 3.5, y: heightAt(P0 + 3, Z + 3), z: Z + 3.5, ry: 0, text: 'The Verrum aqueduct\nFrom the Head of the Water to the water castle\nDamage to it is a crime against the city' });
+  }
+
+  /**
+   * The water castle, where the aqueduct ends inside the east wall: a tall brick tower, the channel spilling into the
+   * tank on its top, three bronze pipes down its face and away under the streets. And the fountains: a stone basin
+   * at every other crossing of the lanes, a post with a bronze spout over it.
+   */
+  function verrumWater(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1 } = WATER_CASTLE, W = aqueductWater(x1), T = W + 1;
+    rect(s, x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const edge = x === x0 || x === x1 || z === z0 || z === z1;
+      for (let y = Y - 2; y < Y; y++) O.set(x, y, z, B.ThinBrick);
+      O.set(x, Y - 1, z, edge ? B.Travertine : B.Flagstone);
+      for (let y = Y; y <= T; y++) {
+        const door = z === z0 && Math.abs(x - (x0 + 6)) <= 1 && y < Y + 4;
+        const inlet = x === x1 && Math.abs(z - AQUEDUCT.z) <= 1 && y >= W - 1;
+        const ns = (z === z0 || z === z1) && x !== x0 && x !== x1, ew = (x === x0 || x === x1) && z !== z0 && z !== z1;
+        const win = (y === Y + 6 || y === Y + 7 || y === Y + 11 || y === Y + 12) && !inlet && ((ns && (x - x0) % 4 === 2) || (ew && (z - z0) % 4 === 2));
+        if (!edge) { O.set(x, y, z, y >= W - 2 ? (y === W - 2 ? B.ThinBrick : y === W - 1 ? B.Travertine : B.Water) : B.Air); continue; }
+        if (door || win) { O.set(x, y, z, win ? B.Bars : B.Air); continue; }
+        O.set(x, y, z, inlet ? (z === AQUEDUCT.z && y === W ? B.Water : B.Travertine) : y === Y + 4 || y === T ? B.Travertine : B.ThinBrick);
+      }
+      if (edge && (x + z) % 2 === 0) O.set(x, T + 1, z, B.ThinBrick);
+    }
+    // the downpipe: green bronze from the tank to the ground on the west face, where the mains go off under the streets
+    for (let y = Y; y <= W - 1; y++) O.set(x0 - 1, y, z0 + 6, B.Copper);
+    O.set(x0 - 1, Y - 1, z0 + 6, B.Copper);
+    s.props.push({ t: 'sign', x: x0 + 3.5, y: Y, z: z0 - 1.5, ry: Math.PI, text: 'The Water Castle\nThe aqueduct ends here\nThe water is shared out to the fountains\nevery morning at the first hour' });
+    s.props.push({ t: 'glow', x: x0 + 6.5, y: Y + 3, z: z0 + 6.5, r: 6, color: '#ffd090', lit: true } as PropDesc);
+
+    // ---- the fountains
+    for (let i = 1; i < VERRUM_LANES_X.length - 1; i++) for (let j = 1; j < VERRUM_LANES_Z.length - 1; j++) {
+      if ((i + j) % 2) continue;
+      const lx = VERRUM_LANES_X[i], lz = VERRUM_LANES_Z[j];
+      const hwx = lx === VERRUM.x ? GREAT_HW : LANE_HW, hwz = lz === VERRUM.z ? GREAT_HW : LANE_HW;
+      const fx = lx + hwx + 1, fz = lz + hwz + 1; // the island corner south-east of the crossing
+      const taken = (x: number, z: number) => verrumBuilt(x, z) || inR(BATHS, x, z) || inR(WATER_CASTLE, x, z) || inR(TEMPLE, x, z);
+      if (taken(fx, fz) || taken(fx + 4, fz + 3)) continue;
+      // a basin five by four, its kerb a block high, the water a step down inside it
+      for (let dz = 0; dz <= 3; dz++) for (let dx = 0; dx <= 4; dx++) {
+        const x = fx + dx, z = fz + dz, rim = dx === 0 || dx === 4 || dz === 0 || dz === 3;
+        O.set(x, Y - 3, z, B.Travertine); O.set(x, Y - 2, z, rim ? B.Travertine : B.Water);
+        clearUp(x, z, Y, Y + 6);
+        O.set(x, Y - 1, z, rim ? B.Travertine : B.Water);
+        if (rim) O.set(x, Y, z, B.Travertine);
+      }
+      // the post on the back kerb, the bronze spout on top
+      for (let y = Y + 1; y <= Y + 2; y++) O.set(fx + 2, y, fz + 3, B.Travertine);
+      O.set(fx + 2, Y + 3, fz + 3, B.Brass);
+      O.set(fx + 2, Y + 2, fz + 2, B.Air);
+    }
+  }
+  function inR(r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) { return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; }
+
+  /**
+   * The Baths (world/verrum.ts BATHS), four islands east of the Forum. The exercise yard on the west half: a sand
+   * court inside a colonnade, a long open pool at its south end, the latrine in its corner. The bath block on the east
+   * half, from the Cross Street in: the changing room, the cold hall with its plunge pool, the warm hall, and the hot
+   * hall over its furnace floor, the hot pool under the south windows. The furnace room is in the corner behind it,
+   * stoked from the lane; you can see the brick stacks under the hot hall's floor through gratings.
+   */
+  function verrumBaths(s: Site) {
+    const Y = VERRUM_Y, { x0, x1, z0, z1 } = BATHS;
+    const BX = VERRUM_LANES_X[6] - LANE_HW; // the bath block's west wall, where the closed lane was
+    const H = Y + 10, FURN = x1 - 5; // the halls' walls' height; the furnace room's west wall
+    const ROOMS = [z0, z0 + 11, z0 + 23, z0 + 35, z1]; // the bath block's walls across, north to south
+    const AX = Math.floor((BX + x1) / 2); // the block's axis, the doors on it
+    rect(s, x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      for (let y = Y - 4; y < Y - 1; y++) O.set(x, y, z, B.ThinBrick);
+      O.set(x, Y - 1, z, B.Travertine);
+      clearUp(x, z, Y, Y + 22);
+    }
+    // ---- the exercise yard
+    {
+      const yx0 = x0, yx1 = BX - 1, C = 3; // the colonnade's depth
+      for (let z = z0; z <= z1; z++) for (let x = yx0; x <= yx1; x++) {
+        const wall = x === yx0 || z === z0 || z === z1, inCourt = x > yx0 + C && x < yx1 - C + 1 && z > z0 + C && z < z1 - C;
+        const gate = z === z0 && x >= yx0 + 10 && x <= yx0 + 13;
+        if (wall && !gate) for (let y = Y; y <= Y + 5; y++) O.set(x, y, z, y === Y + 5 ? B.Travertine : B.ThinBrick);
+        if (inCourt) O.set(x, Y - 1, z, B.Sand);
+        else if (!wall) O.set(x, Y - 1, z, (x + z) % 2 ? B.Travertine : B.Marble);
+        const colLine = (x === yx0 + C || x === yx1 - C + 1) && z >= z0 + C && z <= z1 - C || (z === z0 + C || z === z1 - C) && x >= yx0 + C && x <= yx1 - C + 1;
+        const alongX = (x - (yx0 + C)) % 3 === 0 || x === yx1 - C + 1, alongZ = (z - (z0 + C)) % 4 === 0 || z === z1 - C;
+        const onV = x === yx0 + C || x === yx1 - C + 1, onH = z === z0 + C || z === z1 - C;
+        if (colLine && ((onV && alongZ) || (onH && alongX))) { for (let y = Y; y < Y + 4; y++) O.set(x, y, z, B.Fluted); O.set(x, Y + 4, z, B.Marble); }
+        if (!inCourt && !wall && !(x > yx1 - C)) { O.set(x, Y + 5, z, colLine ? B.CarvedStone : B.Travertine); O.set(x, Y + 6, z, B.TerraOrange); }
+        if (x > yx1 - C && !wall && !inCourt) { O.set(x, Y + 5, z, B.Travertine); O.set(x, Y + 6, z, B.TerraOrange); }
+      }
+      // the long pool, open to the sky, steps down at its east end
+      const px0 = yx0 + C + 3, px1 = yx1 - C - 2, pz0 = z1 - C - 13, pz1 = z1 - C - 3;
+      for (let z = pz0 - 1; z <= pz1 + 1; z++) for (let x = px0 - 1; x <= px1 + 1; x++) {
+        const rim = x < px0 || x > px1 || z < pz0 || z > pz1;
+        if (rim) { O.set(x, Y - 1, z, B.Marble); continue; }
+        O.set(x, Y - 4, z, B.Travertine);
+        for (let y = Y - 3; y < Y - 1; y++) O.set(x, y, z, x === px1 && y === Y - 3 ? B.Travertine : B.Water);
+        O.set(x, Y - 1, z, B.Water);
+      }
+      // the latrine in the north-west corner: a stone seat round three walls with its gaps, the channel in front
+      const lx1 = yx0 + 7, lz1 = z0 + 6;
+      for (let z = z0; z <= lz1; z++) for (let x = yx0; x <= lx1; x++) {
+        const wall = x === yx0 || x === lx1 || z === z0 || z === lz1;
+        const door = x === lx1 && z === lz1 - 2;
+        if (wall) { for (let y = Y; y <= Y + 4; y++) O.set(x, y, z, door && y < Y + 3 ? B.Air : y === Y + 4 ? B.Travertine : B.ThinBrick); continue; }
+        for (let y = Y; y < Y + 4; y++) O.set(x, y, z, B.Air);
+        const seat = x === yx0 + 1 || z === z0 + 1 || z === lz1 - 1 && x < lx1 - 2;
+        const chan = !seat && (x === yx0 + 2 || z === z0 + 2 || z === lz1 - 2 && x < lx1 - 2);
+        if (seat) { O.set(x, Y - 1, z, B.ThinBrick); O.set(x, Y, z, (x + z) % 2 ? B.Travertine : B.Air); }
+        else if (chan) O.set(x, Y - 1, z, B.Water);
+        O.set(x, Y + 4, z, B.Travertine);
+      }
+      s.props.push({ t: 'sign', x: lx1 + 1.5, y: Y, z: lz1 - 1.5, ry: Math.PI / 2, text: 'The latrine\nThe sponges on sticks are the city’s\nRinse them in the channel and put them back' });
+      for (const [dx, dz] of [[6, 8], [12, 8], [6, 26], [12, 26], [18, 17]] as const) s.props.push({ t: 'bench', x: yx0 + dx + 0.5, y: Y, z: z0 + dz + 0.5, ry: 0 });
+      s.props.push({ t: 'statue', x: yx0 + 13.5, y: Y, z: z0 + 18.5, ry: Math.PI / 2 });
+      s.props.push({ t: 'sign', x: yx0 + 9.5, y: Y, z: z0 - 1.5, ry: Math.PI, text: 'The Baths of Verrum\nThe exercise yard\nThe baths through the east door' });
+    }
+    // ---- the bath block
+    for (let z = z0; z <= z1; z++) for (let x = BX; x <= x1; x++) {
+      const wallZ = ROOMS.includes(z), wallX = x === BX || x === x1 || (x === FURN && z > ROOMS[3]);
+      const room = ROOMS.findIndex((r, i) => i < ROOMS.length - 1 && z > r && z < ROOMS[i + 1]);
+      if (wallZ || wallX) for (let y = Y; y <= H; y++) {
+        const axisDoor = wallZ && z !== z0 && z !== z1 && Math.abs(x - AX) <= 1 && y < Y + 4;
+        const mainDoor = z === z0 && Math.abs(x - AX) <= 2 && y < Y + 5;
+        const yardDoor = x === BX && !wallZ && room >= 0 && Math.abs(z - (ROOMS[room] + ROOMS[room + 1]) / 2) < 1 && y < Y + 4;
+        const furnDoor = x === x1 && z === ROOMS[3] + 6 && y < Y + 3;
+        const furnIn = x === FURN && z === ROOMS[3] + 3 && y < Y + 3;
+        const glass = z === z1 && x < FURN && y >= Y + 3 && y <= Y + 6 && (x - BX) % 4 >= 2;
+        const high = (x === BX || x === x1) && !wallZ && y >= Y + 7 && y <= Y + 8 && (z - z0) % 4 === 2;
+        if (axisDoor || mainDoor || yardDoor || furnDoor || furnIn) { O.set(x, y, z, B.Air); continue; }
+        if (glass || high) { O.set(x, y, z, glass ? B.Glass : B.Bars); continue; }
+        // the front on the Cross Street: a carved band, and high windows along it
+        if (z === z0 && y === Y + 7) { O.set(x, y, z, B.CarvedStone); continue; }
+        if (z === z0 && (y === Y + 8 || y === Y + 9) && (x - BX) % 4 === 2 && Math.abs(x - AX) > 3) { O.set(x, y, z, B.Bars); continue; }
+        O.set(x, y, z, y === Y || y === Y + 7 && !wallZ || y === H ? B.Travertine : B.ThinBrick);
+      }
+      if (mainFrame(x, z)) for (let y = Y; y <= Y + 5; y++) O.set(x, y, z, y === Y + 5 ? B.CarvedStone : B.Marble);
+      // the ceilings, and a gabled roof over each hall, its ridge east to west
+      if (room >= 0 || wallZ) {
+        O.set(x, H, z, wallZ || wallX ? B.Travertine : B.Plaster);
+        const r = room >= 0 ? room : Math.max(0, ROOMS.indexOf(z) - 1);
+        const a = ROOMS[r], b = ROOMS[r + 1], HW = (b - a) / 2 + 1;
+        O.set(x, H + 1 + Math.floor((HW - Math.abs(z - (a + b) / 2)) / 2), z, B.TerraOrange);
+      }
+      if (room >= 0 && !wallX && !wallZ) O.set(x, Y - 1, z, room === 0 ? B.Travertine : ((x + z) % 2 ? B.Marble : B.Travertine));
+    }
+    // the gable ends, carried up from the side walls
+    for (const x of [BX, x1]) for (let r = 0; r < ROOMS.length - 1; r++) {
+      const a = ROOMS[r], b = ROOMS[r + 1], HW = (b - a) / 2 + 1;
+      for (let z = a; z <= b; z++) { const ry = H + 1 + Math.floor((HW - Math.abs(z - (a + b) / 2)) / 2); for (let y = H + 1; y < ry; y++) O.set(x, y, z, B.ThinBrick); }
+    }
+    function mainFrame(x: number, z: number) { return z === z0 && Math.abs(x - AX) === 3; }
+    // the changing room: benches down the middle, shelves for clothes along both walls
+    {
+      const a = ROOMS[0], b = ROOMS[1];
+      for (let x = BX + 3; x <= x1 - 3; x += 4) s.props.push({ t: 'bench', x: x + 0.5, y: Y, z: (a + b) / 2, ry: 0 });
+      for (let z = a + 2; z <= b - 2; z += 3) for (const [x, ry] of [[BX + 1, Math.PI / 2], [x1 - 1, -Math.PI / 2]] as const) s.props.push({ t: 'furn', item: 'shelves', x: x + 0.5, y: Y, z: z + 0.5, ry } as PropDesc);
+      s.props.push({ t: 'sign', x: AX + 4.5, y: Y, z: z0 - 1.5, ry: Math.PI, text: 'The Baths of Verrum\nThe changing room, the cold hall\nthe warm hall and the hot hall\nOpen from the sixth hour to dark' });
+      s.props.push({ t: 'glow', x: AX + 0.5, y: Y + 5, z: (a + b) / 2, r: 8, color: '#ffe0b0', lit: true } as PropDesc);
+    }
+    // the cold hall: a plunge pool in the middle, a step down into it, a statue at each end
+    {
+      const a = ROOMS[1], b = ROOMS[2];
+      for (let z = a + 3; z <= b - 3; z++) for (let x = BX + 5; x <= x1 - 5; x++) {
+        const rim = z === a + 3 || z === b - 3 || x === BX + 5 || x === x1 - 5;
+        if (rim) { O.set(x, Y, z, B.Marble); continue; }
+        O.set(x, Y - 4, z, B.Marble);
+        for (let y = Y - 3; y <= Y - 1; y++) O.set(x, y, z, B.Water);
+      }
+      s.props.push({ t: 'statue', x: BX + 2.5, y: Y, z: (a + b) / 2 + 0.5, ry: Math.PI / 2 }, { t: 'statue', x: x1 - 1.5, y: Y, z: (a + b) / 2 + 0.5, ry: -Math.PI / 2 });
+      s.props.push({ t: 'glow', x: AX + 0.5, y: Y + 6, z: (a + b) / 2, r: 9, color: '#d8ecff', lit: true } as PropDesc);
+    }
+    // the warm hall: benches round the walls, two braziers
+    {
+      const a = ROOMS[2], b = ROOMS[3];
+      for (let x = BX + 3; x <= x1 - 3; x += 4) for (const z of [a + 1.5, b - 0.5]) s.props.push({ t: 'bench', x: x + 0.5, y: Y, z, ry: z < (a + b) / 2 ? 0 : Math.PI });
+      for (const dx of [-6, 6]) s.props.push({ t: 'firepit', x: AX + dx + 0.5, y: Y, z: (a + b) / 2 + 0.5, ry: 0 } as PropDesc);
+      s.props.push({ t: 'smoke', x: AX + 0.5, y: Y + 4, z: (a + b) / 2, ry: 0 } as PropDesc);
+    }
+    // the hot hall: the floor carried on brick stacks over the furnace's heat, gratings to see them by; the hot pool
+    // under the south windows, a round basin of cold water on a stand at the north side
+    {
+      const a = ROOMS[3], b = ROOMS[4], pz0 = b - 5;
+      for (let z = a + 1; z < pz0 - 1; z++) for (let x = BX + 1; x < FURN; x++) {
+        for (let y = Y - 4; y < Y - 1; y++) O.set(x, y, z, (x + z) % 2 === 0 ? B.ThinBrick : B.Air);
+        O.set(x, Y - 5, z, B.ThinBrick);
+        const grate = (z === a + 3 || z === a + 6) && (x - BX) % 6 === 3;
+        O.set(x, Y - 1, z, grate ? B.Bars : (x + z) % 2 ? B.Marble : B.Travertine);
+      }
+      for (let z = pz0 - 1; z < b; z++) for (let x = BX + 1; x < FURN; x++) {
+        const rim = z === pz0 - 1;
+        if (rim) { O.set(x, Y, z, B.Marble); continue; }
+        O.set(x, Y - 4, z, B.Marble);
+        for (let y = Y - 3; y <= Y - 1; y++) O.set(x, y, z, B.Water);
+      }
+      // the basin on its stand
+      const bx = AX, bz = a + 3;
+      O.set(bx, Y, bz, B.Marble);
+      for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) O.set(bx + dx, Y + 1, bz + dz, B.Marble);
+      O.set(bx, Y + 1, bz, B.Water);
+      for (let x = BX + 3; x < FURN - 1; x += 4) s.props.push({ t: 'smoke', x: x + 0.5, y: Y, z: b - 2.5, ry: 0 } as PropDesc);
+      s.props.push({ t: 'glow', x: AX + 0.5, y: Y + 5, z: (a + b) / 2, r: 10, color: '#ffb070', lit: true } as PropDesc);
+      // the furnace room: the fire at the mouth of the stoke-hole under the hot hall, wood stacked, the flue up
+      for (let z = a + 1; z < b; z++) for (let x = FURN + 1; x < x1; x++) O.set(x, Y - 1, z, B.Flagstone);
+      for (let y = Y - 4; y < Y; y++) for (const dz of [2, 3]) O.set(FURN, y, a + dz, y < Y - 1 ? B.Air : B.ThinBrick);
+      // the fire: in a pit in front of the stoke-hole, its heat going in under the hot hall
+      for (const dz of [2, 3]) { O.set(FURN + 1, Y - 1, a + dz, B.Air); O.set(FURN + 1, Y - 2, a + dz, B.Air); O.set(FURN + 1, Y - 3, a + dz, B.Emberstone); O.set(FURN - 1, Y - 4, a + dz, B.Emberstone); }
+      s.props.push({ t: 'glow', x: FURN + 1.5, y: Y + 1, z: a + 3, r: 6, color: '#ff7a30', lit: true } as PropDesc);
+      s.props.push({ t: 'woodpile', x: FURN + 2.5, y: Y, z: b - 3.5, ry: 0 } as PropDesc);
+      for (let y = H + 1; y <= H + 6; y++) O.set(x1 - 2, y, b - 2, B.ThinBrick);
+      s.props.push({ t: 'smoke', x: x1 - 1.5, y: H + 7, z: b - 1.5, ry: 0 } as PropDesc);
+      s.props.push({ t: 'sign', x: x1 + 1.5, y: Y, z: a + 4.5, ry: Math.PI / 2, text: 'The furnace room\nThe stokers’ door\nKeep this lane clear for the wood carts' });
+    }
+  }
+
+  /**
+   * The Arena of Verrum (world/verrum.ts ARENA), outside the Arena Gate: an oval of brick faced in travertine. The
+   * sand floor two blocks down inside a podium wall six high, the beasts' cells behind it with barred doors onto the
+   * sand. The seats rise from the podium to the outer wall, which stands in three storeys of arches with poles along
+   * its top for the awning. A walk runs round under the seats, open to the outside through the ground-floor arches;
+   * flights go up from it to the seats at the north and south. The Fighters' Gate tunnels in at the east end; the Beast
+   * Gate at the west is barred at the sand. The magistrates' box over the north podium.
+   */
+  function buildVerrumArena(s: Site) {
+    const { x: cx, z: cz, a, b, floorY: FY } = ARENA, Y = VERRUM_Y;
+    s.r = 90;
+    rect(s, cx - a - 2, cz - b - 2, cx + a + 2, cz + b + 2);
+    const SEAT0 = ARENA_PODIUM_T, SEAT1 = 0.95, AMB0 = 0.84, AMB1 = 0.94, TOP = Y + 16;
+    const seatTop = (t: number) => Y + 4 + Math.floor((t - SEAT0) / (SEAT1 - SEAT0) * 11); // a seat's top block
+    const angle = (x: number, z: number) => Math.atan2((z - cz) / b, (x - cx) / a);
+    const bay = (x: number, z: number, n: number) => Math.floor(((angle(x, z) + Math.PI) / (Math.PI * 2)) * n);
+    const gate = (x: number, z: number) => Math.abs(z - cz) <= 2; // the tunnels along the long axis
+    const vom = (x: number) => Math.abs(x - cx) <= 1; // the flights up at the north and south
+    // The cells' doors onto the sand, twelve of them at 15, 45, 75 degrees and so on round the oval (clear of the gates
+    // and the flights), and the cells' walls halfway between: how far along the wall a point is from the nearest
+    const along = (x: number, z: number, off: number) => {
+      const th = angle(x, z), k = Math.round((th - off) / (Math.PI / 6)), d = th - (k * Math.PI / 6 + off);
+      return Math.abs(d) * Math.hypot(a * Math.sin(th), b * Math.cos(th)) * arenaT(x, z);
+    };
+    for (let z = cz - b - 1; z <= cz + b + 1; z++) for (let x = cx - a - 1; x <= cx + a + 1; x++) {
+      const t = arenaT(x, z);
+      if (t > 1.0) continue;
+      clearUp(x, z, Y, TOP + 6);
+      const foot = Math.min(heightAt(x, z), FY) - 3;
+      if (t <= ARENA_FLOOR_T) {
+        // the sand, and under it the old floor of brick
+        for (let y = foot; y < FY - 1; y++) O.set(x, y, z, B.ThinBrick);
+        O.set(x, FY - 1, z, B.Sand);
+        for (let y = FY; y < Y + 8; y++) O.set(x, y, z, B.Air);
+        continue;
+      }
+      if (t <= SEAT0) {
+        // the podium wall: travertine on the sand side, its top a walk a block over the first seats' front
+        const door = !gate(x, z) && along(x, z, Math.PI / 12) < 1.6, face = t < ARENA_FLOOR_T + 0.04;
+        for (let y = foot; y <= Y + 3; y++) {
+          if (door && y >= FY && y <= FY + 2) { O.set(x, y, z, t < ARENA_FLOOR_T + 0.02 ? B.Bars : B.Air); continue; }
+          O.set(x, y, z, y === Y + 3 || face ? B.Travertine : B.ThinBrick);
+        }
+        if (t < ARENA_FLOOR_T + 0.025 && (x + z) % 2 === 0) O.set(x, Y + 4, z, B.Marble);
+        continue;
+      }
+      // the seats, solid brick under a travertine step; the cells and the walk hollowed out of them
+      const outer = t > SEAT1;
+      const top = outer ? TOP : seatTop(t);
+      for (let y = foot; y <= top; y++) {
+        let blk: B = y === top && !outer ? B.Travertine : B.ThinBrick;
+        if (t <= ARENA_CELLS_T && y >= FY && y <= FY + 2) blk = along(x, z, 0) < 0.7 ? B.ThinBrick : B.Air; // the cells, a wall halfway between each door
+        if (t > AMB0 && t <= AMB1 && y >= Y && y <= Y + 3) blk = B.Air; // the walk under the seats
+        if (outer) {
+          // the outer wall: three storeys of arches, travertine bands between, a cornice
+          const arch = bay(x, z, 56) % 2 === 0;
+          if (arch && y >= Y && y <= Y + 3) blk = B.Air;
+          if (arch && (y === Y + 6 || y === Y + 7 || y === Y + 11 || y === Y + 12)) blk = B.Bars;
+          if (y === Y + 4 || y === Y + 9 || y === Y + 14 || y === TOP) blk = B.Travertine;
+          if (!arch && (y < Y + 4)) blk = B.Travertine; // the piers between the ground arches, faced in stone
+        }
+        O.set(x, y, z, blk);
+      }
+      if (t > AMB0 && t <= AMB1) O.set(x, Y - 1, z, B.Travertine);
+      if (t <= ARENA_CELLS_T) { O.set(x, FY - 1, z, B.Flagstone); O.set(x, FY + 3, z, B.ThinBrick); }
+      // the awning's poles along the top of the outer wall
+      if (outer && t > 0.985 && bay(x, z, 56) % 8 === 0) for (let y = TOP + 1; y <= TOP + 4; y++) O.set(x, y, z, B.Planks);
+    }
+    // ---- the gates along the long axis: a tunnel from outside down to the sand, two steps down on the way. The
+    // Fighters' Gate (east) open, the Beast Gate (west) barred where it meets the sand
+    for (const side of [1, -1]) for (let dz = -2; dz <= 2; dz++) for (let k = 0; k <= a + 1; k++) {
+      const x = cx + side * k, z = cz + dz, t = arenaT(x, z);
+      if (t <= ARENA_FLOOR_T - 0.02 || t > 1.0) continue;
+      const stand = t <= ARENA_FLOOR_T + 0.06 ? FY : t <= ARENA_CELLS_T ? FY + 1 : Y;
+      O.set(x, stand - 1, z, B.Flagstone);
+      for (let y = stand; y <= stand + 4; y++) O.set(x, y, z, Math.abs(dz) === 2 && y === stand + 4 ? B.Travertine : B.Air);
+      if (side === -1 && t > ARENA_FLOOR_T && t <= ARENA_FLOOR_T + 0.03) for (let y = stand; y <= stand + 4; y++) O.set(x, y, z, B.Bars);
+    }
+    // ---- the flights up to the seats from the walk, north and south: each starts at the walk's inner side and
+    // climbs inward until it comes out on the seats
+    for (const side of [-1, 1]) for (let dx = -1; dx <= 1; dx++) {
+      let d = 0;
+      for (let k = b; k > 0; k--) {
+        const x = cx + dx, z = cz + side * k, t = arenaT(x, z);
+        if (t > AMB0) continue;
+        d++;
+        const stand = Y + d, top = seatTop(t);
+        for (let y = Y - 1; y < stand; y++) O.set(x, y, z, y === stand - 1 ? B.Travertine : B.ThinBrick);
+        if (stand - 1 >= top) { for (let y = stand; y <= stand + 3; y++) O.set(x, y, z, B.Air); break; }
+        for (let y = stand; y <= Math.min(stand + 2, top); y++) O.set(x, y, z, B.Air);
+      }
+    }
+    // ---- the magistrates' box over the north podium: a marble front, three chairs, the city's standard
+    {
+      const bz = cz - Math.floor(b * (SEAT0 + 0.03)), y0 = seatTop(SEAT0 + 0.03) + 1;
+      for (let dx = -4; dx <= 4; dx++) for (let dz = -2; dz <= 0; dz++) {
+        O.set(cx + dx, y0 - 1, bz + dz, B.Marble);
+        for (let y = y0; y < y0 + 3; y++) O.set(cx + dx, y, bz + dz, B.Air);
+        if (dz === 0) O.set(cx + dx, y0, bz + dz, B.Marble);
+      }
+      for (const dx of [-2, 0, 2]) s.props.push({ t: 'furn', item: 'chair', x: cx + dx + 0.5, y: y0, z: bz - 1.5, ry: 0 } as PropDesc);
+    }
+    // ---- the way from the Arena Gate: the Long Street carried on out to the arena's north flight
+    for (let z = VERRUM_Z1 + 15; z < cz - b; z++) for (let dx = -GREAT_HW; dx <= GREAT_HW; dx++) {
+      const x = cx + dx, h = heightAt(x, z);
+      O.set(x, h - 1, z, Math.abs(dx) === GREAT_HW ? B.Travertine : B.Basalt);
+      clearUp(x, z, h, h + 8);
+    }
+    for (const dx of [-6, 6]) s.props.push({ t: 'lantern', x: cx + dx + 0.5, y: Y, z: cz - b - 1.5, ry: Math.PI });
+    s.props.push({ t: 'sign', x: cx + 5.5, y: Y, z: cz - b - 2.5, ry: Math.PI, text: 'The Arena of Verrum\nThe seats: up the flight inside\nFighters go round to the east gate' });
+    s.props.push({ t: 'sign', x: cx + a + 2.5, y: heightAt(cx + a + 2, cz + 4), z: cz + 4.5, ry: Math.PI / 2, text: 'The Fighters’ Gate\nThe week’s card is fought here\nAlone or with your company' });
+    s.props.push({ t: 'sign', x: cx - a - 2.5, y: heightAt(cx - a - 2, cz + 4), z: cz + 4.5, ry: -Math.PI / 2, text: 'The Beast Gate\nKeep clear when the bars are up' });
+    for (let i = 0; i < 4; i++) s.props.push({ t: 'glow', x: cx + Math.cos(i * Math.PI / 2) * a * 0.89 + 0.5, y: Y + 2, z: cz + Math.sin(i * Math.PI / 2) * b * 0.89 + 0.5, r: 7, color: '#ffc880', lit: true } as PropDesc);
   }
 
   /** Inside one of the great buildings, which pave and clear their own ground. */
   function verrumBuilt(x: number, z: number): boolean {
     const inside = (r: { x0: number; x1: number; z0: number; z1: number }) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-    return inside(FORUM) || inside(VERRUM_BASILICA) || inside(VERRUM_CURIA);
+    return inside(FORUM) || inside(VERRUM_BASILICA) || inside(VERRUM_CURIA) || inside(BATHS);
   }
 
   /**
