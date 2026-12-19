@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 31, date: '19 December', title: 'Verrum’s people',
+    items: [
+      ['Verrum’s townsfolk.', 'Nine people with something to say: Cassius Brand on the Rostra, Senator Aurea Vell outside the Curia, Felix Arrun teaching in the Forum, and more at the gates, the barracks and a crossroads shrine.'],
+      ['Livia Corro hears everything.', 'Find her at the doors of the Baths. She knows how Verrum’s five stories ended, because you ended them.'],
+      ['Sesta Galen’s stall.', 'Hot food on the Long Street, inside the Arena Gate: pork and lentils, smoked sausage, spelt porridge and dates in honey. Bring the bowl back.'],
+    ],
+  },
+  {
     v: 30, date: '19 December', title: 'Three more stories in Callis',
     items: [
       ['The Second Grade.', 'Montse Soler, who copies the Speaker’s letters, waits on the Assembly’s plaza. Her father, a retired mason, measures the Evening Tower’s pins every day and won’t tell her why. Morrow, level 30 and up.'],

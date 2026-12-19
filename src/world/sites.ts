@@ -5870,7 +5870,7 @@ function* planBody(): Generator<string, Plan> {
     f.prop({ t: 'furn', item: 'hearth', y: Y, ry: f.out }, ku, D - 2);
     f.prop({ t: 'furn', item: 'counter', y: Y, ry: kitchenLeft ? -Math.PI / 2 : Math.PI / 2 }, ku, P1 + 2);
     f.prop({ t: 'smoke', y: R + 2, ry: 0 }, ku, D - 2);
-    // the back door (the posticum), out of the kitchen onto the back lane, for the slaves, the deliveries and anyone the house would rather not see come in
+    // the back door (the posticum), out of the kitchen onto the back lane, for the servants, the deliveries and anyone the house would rather not see come in
     const pu = kitchenLeft ? 3 : W - 4;
     for (let y = Y; y < Y + 2; y++) f.set(pu, D - 1, y, B.Air);
     f.set(pu, D - 1, Y + 2, B.Travertine);
@@ -6392,6 +6392,13 @@ function* planBody(): Generator<string, Plan> {
       if (verrumBuilt(x, z) || Math.abs(x - VERRUM.x) <= GREAT_HW + 1 || Math.abs(z - VERRUM.z) <= GREAT_HW + 1) continue;
       s.props.push({ t: 'furn', item: 'candles', x: x - 1.5, y: VERRUM_Y, z: z - 1.5, ry: 0 } as PropDesc);
     }
+    // Sesta Galen's hot-food stall on the Long Street, inside the Arena Gate (data/content/verrumPeople.ts): a counter
+    // across the pavement with the lentil pot steaming on a brazier behind it, and the sausages' barrel
+    const sx = VERRUM.x + 1, sz = 8090;
+    for (const dz of [-1, 0, 1]) s.props.push({ t: 'furn', item: 'counter', x: sx + 0.5, y: VERRUM_Y, z: sz + dz + 0.5, ry: -Math.PI / 2 } as PropDesc);
+    s.props.push({ t: 'glow', x: sx + 2.5, y: VERRUM_Y + 0.4, z: sz - 1.5, r: 4, color: '#ff9a40', lit: true } as PropDesc,
+      { t: 'smoke', x: sx + 2.5, y: VERRUM_Y + 1, z: sz - 1.5, ry: 0 } as PropDesc,
+      { t: 'barrel', x: sx + 2.5, y: VERRUM_Y, z: sz + 1.5, ry: 0.4 } as PropDesc);
   }
 
   /** Inside one of the great buildings, which pave and clear their own ground. */
