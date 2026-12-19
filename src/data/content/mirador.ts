@@ -7,6 +7,7 @@ import type { QuestDef } from '../quests';
 import type { ShopDef } from '../shops';
 import { at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
+import { NINA_SUPPER_NODES, ninaGone, ninaSupperStart } from './miradorSupper';
 
 // The Mirador, the houses on the scarp above Callis (data/mirador.ts, world/sites.ts buildMirador).
 // Teresa Mas sells them for the families; two are still lived in. Bernat Roig, the last of the Roig
@@ -82,7 +83,7 @@ const npcs: NpcDef[] = [
     barks: ['Black hull, white band. You\'d know her.', 'Wind\'s from the Keys. Good.'],
   },
   {
-    land: 'morrow', id: 'nina_vidal', name: 'Nina Vidal', title: 'Painter',
+    land: 'morrow', id: 'nina_vidal', name: 'Nina Vidal', title: 'Painter', when: (g) => !ninaGone(g),
     look: look({ skin: '#e0b090', hair: '#8a8a88', hairStyle: 2, eyes: '#4a6a7a', tunic: '#7a5a3a', trim: '#3a6a9a', trousers: '#4a3a30', boots: '#2a1e14', apron: true, lashes: true, build: 0.9, age: 0.7 }),
     schedule: [
       { from: 6, to: 12, at: [EASEL[0] - 1.4, EASEL[1] - 0.9], face: [EASEL[0], EASEL[1] + 8], anim: 'idle' }, // (clear of the planter)
@@ -180,8 +181,9 @@ const bernat: DialogueTree = {
 };
 
 const nina: DialogueTree = {
-  start: () => 'hello',
+  start: (g) => ninaSupperStart(g) ?? 'hello',
   nodes: {
+    ...NINA_SUPPER_NODES,
     hello: {
       text: (g) => (g.flag('metNina') ? 'Still wrong. Come and see.' : 'Nina Vidal. I paint the view. I\'ve painted it every day for thirty years and I haven\'t got it yet. Don\'t say it\'s lovely. It isn\'t finished.'),
       effect: (g) => g.setFlag('metNina', true),
@@ -189,6 +191,7 @@ const nina: DialogueTree = {
         { text: 'What\'s wrong with it?', next: 'light' },
         { text: 'What are the neighbours like?', next: 'hill' },
         { text: 'Anything wrong on the hill?', next: 'bench', cond: (g) => !at(g, LIGHT) },
+        { text: 'How’s the supper?', next: 'nsAfter', cond: (g) => at(g, 'mrSupper') === 'done' },
         { text: 'Do you sell your easels?', effect: (g) => g.openShop('nina') },
         { text: 'Good day.' },
       ],

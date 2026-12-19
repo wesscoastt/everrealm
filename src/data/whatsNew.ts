@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 61, date: '19 December', title: 'A story on the Mirador',
+    items: [
+      ['The Suppers.', 'After Someone on the Bench, Nina Vidal’s nephew wants her to sell up and come down to Callis. Look at what she has been painting lately before you take a side.'],
+    ],
+  },
+  {
     v: 60, date: '19 December', title: 'A story in Tenwells',
     items: [
       ['The Top Nail.', 'Once Fellside’s people start going home, Sukey Harrow comes to Tenwells to ask the caravans to call again. The Fellside stop on Cass Moran’s road board has been painted out, and the carter who drives the north road won’t say why.'],

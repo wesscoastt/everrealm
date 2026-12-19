@@ -967,4 +967,11 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Fellside’s finished. There’s nothing up there for a caravan. I don’t stop there.',
     lines: ['Stand clear of the wheels.', 'North road.'],
   },
+  // The Mirador: The Suppers (data/content/miradorSupper.ts; Nina Vidal is voiced in cast8)
+  {
+    key: 'mr_esteve', name: 'Esteve Vidal', land: 'morrow',
+    describe: 'A city clerk in his forties with a clipped, educated Catalan-flavoured accent, worn thin by worry. Reasonable, tired, guilty about being reasonable; fond of his aunt and frightened for her.',
+    sample: 'Last week the night watch found her on the coast road, in her nightdress, walking down. She said she was going to the suppers.',
+    lines: ['She signed it. She knew. I think.', 'Thirty years of the same view.'],
+  },
 ];
