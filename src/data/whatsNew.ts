@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 41, date: '19 December', title: 'Two stories in Cala Roja',
+    items: [
+      ['The Blank Tile.', 'Every boat built in Cala Roja has a painted tile on the quay wall. The Pujols’ new boat goes in on the morning tide, and nobody can agree on her name.'],
+      ['Off La Roja.', 'Every child in Cala jumps off the red rock on their tenth birthday. Martí Ferrà’s is tomorrow, and his father won’t come to watch.'],
+    ],
+  },
+  {
     v: 40, date: '19 December', title: 'A song at the Leaning Mast',
     items: [
       ['The Ninth Verse.', 'Every Saturday Saltpenny sings The Constancy, and the ninth verse calls a man a coward. His great-granddaughter has never once gone in. Gale’s log may say otherwise.'],

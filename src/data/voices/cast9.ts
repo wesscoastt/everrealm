@@ -747,4 +747,29 @@ export const CAST_9: VoiceCast[] = [
     sample: 'A song’s true or it’s nothing. But songs get worn, like steps. If you want what Carrick did, ask the log, not me.',
     lines: ['True, or nothing.', 'Saturdays.'],
   },
+  // Cala Roja: The Blank Tile, Off La Roja (data/content/calaTales.ts)
+  {
+    key: 'cr_rafel', name: 'Rafel Sastre', land: 'morrow',
+    describe: 'An old tile painter in his late seventies with a warm, slow Valencian-flavoured accent. Patient, gently wry, a craftsman who has seen every quarrel before.',
+    sample: 'I’ve painted a hundred and twelve of these. Every boat built in Cala Roja. The Pujols’ new one goes in on the morning tide.',
+    lines: ['A hundred and twelve.', 'Blue on white.'],
+  },
+  {
+    key: 'cr_txell', name: 'Txell Pujol', land: 'morrow',
+    describe: 'A fishing skipper in her mid-thirties with a clipped, hard Catalan-flavoured accent. Tense, curt, every word bitten off; grief held down by work.',
+    sample: 'Enric went down with the Gavina six years ago. I’ll skipper this one. I won’t sail his name every morning.',
+    lines: ['Mind the slip.'],
+  },
+  {
+    key: 'cr_marti', name: 'Martí Ferrà', land: 'morrow',
+    describe: 'A boy about to turn ten with a quick, bright Catalan-flavoured accent. Eager, anxious, chattering, counting things to stay calm.',
+    sample: 'Martí Ferrà. I’m ten tomorrow. Tomorrow I jump off La Roja into the basin. Everybody does.',
+    lines: ['Twenty-two hollows.', 'Tomorrow.'],
+  },
+  {
+    key: 'cr_lluis', name: 'Lluís Ferrà', land: 'morrow',
+    describe: 'A big, quiet net-mender in his forties with a deep, soft Catalan-flavoured accent. Slow to speak, embarrassed, gentle; a man saying something for the first time.',
+    sample: 'My father drowned the week I turned ten. I never jumped. I hid in the net loft all that day, and nobody noticed.',
+    lines: ['Nets.', 'Not the rock.'],
+  },
 ];
