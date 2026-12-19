@@ -6,7 +6,11 @@ import type { RegionContent } from '../types';
 // TANNERS' ROW (storyline, three quests): the Gisborne foundry. Cold furnace, rings poured at night
 //   with Gisborne's mark, and who the foundry belongs to. foundryChoice = 'linnet' | 'maren' | 'gisborne'.
 // THE ALDERMERE STONE (quest): the Michaelmas trial of the Weighhouse's new set. Needs Honest Weight done.
-// WEIGHHOUSE PIES (posting): trout for Dory Pask, because Perrin next door has stopped buying in.
+//   Regraded 2026-12-18: if Honest Weight went quiet, the set is two grains heavy and Dorn asks you why. Tell him the
+//   Weighhouse read heavy all summer (crStoneSaid = 'told': it goes in the standards book in red, and the Charter
+//   asks for Penhallow's books at Lady Day), or send him to Gisborne ('kept').
+// WEIGHHOUSE PIES (posting): trout for Dory Pask, because Perrin next door has stopped buying in. Regraded
+//   2026-12-18: folded in as Word to Hollin Ford's opening: Dory's question is the one you put to Perrin.
 // WORD TO HOLLIN FORD (short): Perrin Gale's prices, carried to Tamsin Pargeter and back. Everything at cost and his
 //   pitch to let (the market rents doubled with the Weighhouse business); Tamsin offers half the rent. Perrin asks
 //   you: her half, or Harrowgate's company-store counter. pitchChoice = 'halves' | 'company'. Side quest bar, 2026-12-10.
@@ -198,7 +202,9 @@ const dorn: DialogueTree = {
   nodes: {
     main: {
       text: (g) => (at(g, STONE) === 'done'
-        ? 'Two grains heavy, in the carters\' favour. I\'ve written it in the standards book. In red.'
+        ? (g.flag('crStoneSaid') === 'told' ? 'Two grains heavy, in the carters\' favour. I\'ve written it in the standards book. In red.'
+          : g.flag('crStoneSaid') === 'kept' ? 'Two grains heavy. "Generous", the book says. Underlined.'
+          : 'True to the grain. It\'s in the book, in black, which is how I like it.')
         : 'Keeper of the Standards. The Ansbury stone is in the keep, under seal. You may not see it.'),
       options: [{ text: 'What is it for?', next: 'what' }, { text: 'Bye.' }],
     },
@@ -221,9 +227,29 @@ const dorn: DialogueTree = {
     },
     d9: {
       text: (g) => (g.flag('hwChoice') === 'quiet'
-        ? 'I\'ll pass them. Tell Penhallow it\'s two grains. He will pretend to be annoyed.'
+        ? 'You carried it from his hand. So. Do you know why a man casts his weights heavy in somebody else\'s favour?'
         : 'I\'ll pass them. Tell Penhallow they\'re true. He will pretend he never doubted it.'),
+      options: [
+        { text: 'The Weighhouse read heavy all summer. This is the carters getting it back, quietly.', cond: (g) => g.flag('hwChoice') === 'quiet', next: 'dQT',
+          moral: { id: 'crStone:told', tr: { honesty: 2 }, npc: { osric: -5 } } },
+        { text: 'Ask Gisborne. He cast them.', cond: (g) => g.flag('hwChoice') === 'quiet', next: 'dQK',
+          moral: { id: 'crStone:kept', tr: { loyalty: 1, deception: 1 }, npc: { osric: 5 }, note: 'Covered for Osric Penhallow\'s quiet recast when the Keeper of the Standards asked.' } },
+        { text: 'I\'ll tell him.', cond: (g) => g.flag('hwChoice') !== 'quiet', next: 'dEnd' },
+      ],
+    },
+    dEnd: {
+      speaker: 'narrator', text: 'He seals the set back in its box and writes the date in the standards book.',
       effect: (g) => { g.take('weighhouse_set'); g.addMarks(15); g.setStage(STONE, 'done'); },
+    },
+    dQT: { text: 'Quietly. Nothing in my standards book is quiet.', next: 'dQT2' },
+    dQT2: { speaker: 'narrator', text: 'He dips his pen in the red and writes a long line, and blots it, and doesn\'t look up.', next: 'dQT3' },
+    dQT3: {
+      text: 'The Charter reads this book at Lady Day. Penhallow can explain the summer to them himself. He\'s good at explaining. I\'ll pass the set. It\'s the first honest thing the Weighhouse has done since spring.',
+      effect: (g) => { g.take('weighhouse_set'); g.addMarks(15); g.setFlag('crStoneSaid', 'told'); g.setStage(STONE, 'done'); },
+    },
+    dQK: {
+      text: 'I will. Gisborne will tell me he was feeling generous. I\'ll write "generous" in the book, and underline it, and the next man who reads it will know what that means. I\'ll pass them.',
+      effect: (g) => { g.take('weighhouse_set'); g.addMarks(15); g.setFlag('crStoneSaid', 'kept'); g.setStage(STONE, 'done'); },
     },
   },
 };
@@ -357,6 +383,8 @@ export const CR_CITY: RegionContent = {
       notes: (g, s) => {
         if (s === 'osric') return 'Tallis Dorn, Keeper of the Standards, tries every set of weights in the city against the Ansbury stone at Michaelmas. Osric Penhallow\'s set is late, for the first time in thirty years.';
         if (s === 'dorn') return 'Osric gave me the Weighhouse set for Dorn. He says he wasn\'t late, he was dreading it.';
+        if (g.flag('crStoneSaid') === 'told') return 'The Weighhouse\'s new set is two grains heavy, the carters\' summer paid back in metal. When Dorn asked me why, I told him. It\'s in the standards book in red, and the Charter will read it at Lady Day.';
+        if (g.flag('crStoneSaid') === 'kept') return 'The Weighhouse\'s new set is two grains heavy, the carters\' summer paid back in metal. When Dorn asked me why, I sent him to Gisborne. He wrote "generous" in the book and underlined it.';
         return g.flag('hwChoice') === 'quiet' ? 'The Weighhouse\'s new set is two grains heavy in the pound, in the carters\' favour. Dorn says nobody gets two grains by accident: Gisborne cast it at his own cost.' : 'The Weighhouse\'s new set is true to the grain. Gisborne cast it, slow and sound.';
       },
       objectives: (_g, s) => {
@@ -369,11 +397,11 @@ export const CR_CITY: RegionContent = {
     },
     [PIE]: {
       id: PIE, name: 'Weighhouse Pies', region: 'crownroad', depth: 'short',
-      notes: (_g, s) => (s === 'trout'
+      notes: (g, s) => (s === 'trout'
         ? 'Dory Pask wants fresh trout for her pies on the Charter Market. Four will do.'
-        : 'Dory Pask paid four marks a trout and gave me the first pie out of them.'),
+        : at(g, NOTE) ? 'Dory Pask paid four marks a trout and gave me the first pie out of them.' : 'Dory Pask paid four marks a trout. Perrin Gale next door used to bring her fish. He\'s stopped buying in, fish, flour, anything, and won\'t say why.'),
       objectives: (g, s) => (s === 'trout' ? [{ text: `Bring Dory Pask raw trout (${Math.min(4, g.count('raw_trout'))}/4)`, marker: 'dory', done: g.count('raw_trout') >= 4 }] : []),
-      marks: (g, s): Marks => (s === 'trout' && g.count('raw_trout') >= 4 ? { dory: '?' } : {}),
+      marks: (g, s): Marks => (s === 'trout' && g.count('raw_trout') >= 4 ? { dory: '?' } : s === 'done' && !at(g, NOTE) ? { perrin: '!' } : {}),
       walk: { obtain: { trout: [['raw_trout', 4]] } },
     },
     [NOTE]: {
@@ -404,6 +432,7 @@ export const CR_CITY: RegionContent = {
         text: 'Take one to the Gisbornes. If it\'s theirs, I want my money. If it isn\'t, they\'ll want to know who\'s using their mark.',
         effect: (g) => { g.give('snapped_ring'); g.setStage(GIS2, 'linnet'); },
       },
+      crP0: { text: 'Dory notices everything that isn\'t a pie. I\'ll tell you why when I know myself. You could help me find out.', next: 'crP1' },
       crP1: { text: 'As it happens. Tamsin Pargeter keeps the stall at Hollin Ford. Take her this.', next: 'crP2' },
       crP2: {
         text: 'It\'s my prices. She\'ll say she doesn\'t want them. Watch what she does with her hands.',
@@ -440,7 +469,8 @@ export const CR_CITY: RegionContent = {
           : 'Gisborne paid me back for the rings. In rings. Good ones, this time.'),
       },
     });
-    addOption(D, 'perrin', 'main', { text: 'Need anything carried?', next: 'crP1', cond: (g) => !at(g, NOTE) });
+    addOption(D, 'perrin', 'main', { text: 'Dory Pask says you\'ve stopped buying in.', next: 'crP0', cond: (g) => !at(g, NOTE) && at(g, PIE) === 'done' });
+    addOption(D, 'perrin', 'main', { text: 'Need anything carried?', next: 'crP1', cond: (g) => !at(g, NOTE) && at(g, PIE) !== 'done' });
     addOption(D, 'perrin', 'main', { text: 'Did the Gisbornes pay you back?', next: 'crF9', cond: (g) => at(g, GIS3) === 'done' });
 
     // ---- Tamsin: the list
@@ -482,11 +512,17 @@ export const CR_CITY: RegionContent = {
       crS2: { text: 'The set\'s in the box. Carry it level.', next: 'crS3' },
       crS3: { speaker: 'narrator', text: 'He doesn\'t hand it over at once. He straightens the chain on his chest first.', next: 'crS4' },
       crS4: {
-        text: 'Tell Dorn I wasn\'t late. I was dreading it. It\'s a different thing.',
+        text: (g) => (g.flag('hwChoice') === 'quiet'
+          ? 'Tell Dorn I wasn\'t late. I was dreading it. If he finds them heavy, he\'ll ask you why. You don\'t know why. You only carried the box.'
+          : 'Tell Dorn I wasn\'t late. I was dreading it. It\'s a different thing.'),
         effect: (g) => { g.give('weighhouse_set'); g.setStage(STONE, 'dorn'); },
       },
       crS5: {
-        text: 'Two grains heavy. Gisborne did that. Gisborne, of all people, being generous with metal.',
+        text: (g) => (g.flag('crStoneSaid') === 'told'
+          ? 'The Charter wants my books at Lady Day. Dorn wrote the summer in red. You told him. I\'d have told him myself, in a year or two. I\'m told that\'s what everybody says.'
+          : g.flag('crStoneSaid') === 'kept'
+            ? 'Two grains heavy, and Dorn wrote "generous" in his book and underlined it. He knows. He\'s letting me carry it. That\'s worse.'
+            : g.flag('hwChoice') === 'quiet' ? 'Two grains heavy. Gisborne did that. Gisborne, of all people, being generous with metal.' : 'True to the grain. I\'d have bet the Weighhouse on it. I nearly did.'),
         effect: (g) => g.setFlag('crStoneTold'),
       },
     });

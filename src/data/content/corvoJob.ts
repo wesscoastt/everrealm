@@ -3,6 +3,7 @@ import type { NpcDef } from '../npcs';
 import type { QuestDef } from '../quests';
 import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
+import type { WorldThing } from '../places_regional';
 import { AX, AZ } from '../../world/ambry';
 
 // THE CORVO JOB (docs/HEIST.md; OWED 4x, the roadmap's January): the heist on the Corvo counting house, planned from
@@ -53,12 +54,20 @@ import { AX, AZ } from '../../world/ambry';
 // chart scene answers it. The wax shows two keys on Ruys's cord: the stair lock was changed the week she was put out.
 // A leaf of the vault book is stitched into the pattern gown's lining: Lapo Sarti signed for the sealed crate. The
 // barge's hire book shows the Corvo hired it one spring night for "one crate, sealed, from upriver".
+// Regraded 2026-12-18 (Blue Water): you read the hire book yourself on the Woad House shelf ('book'), and the line is
+// in Tibbe Aelst's hand: Brecht's boy poled the crate for five marks. Tell Brecht ('tell' -> cjTibbe 'told'): she burns
+// the page and sends him upriver, and Nanne has your word only. Keep it (cjTibbe 'kept'): Nanne gets the page, and
+// Tibbe poles the getaway.
+// Regraded 2026-12-18 (The Corvo Job): Nanne's own secret. She says she looked and didn't sign. The leaf in the gown
+// lining has her signature too, a spring earlier, on the first crate: she signed that one blind. Ask her about it
+// (cj:nanneSigned) and she owns it.
 const PLAN = 'cjPlan';
 const KEY = 'cjKey';
 const PLANS = 'cjPlans';
 const ROTA = 'cjRota';
 const CLOTH = 'cjCloth';
 const BOAT = 'cjBoat';
+const HIRE_BOOK = { x: AX - 234.5, z: AZ + 313.5 };
 const CHART = 'cjChart';
 /** The chart, and how it was settled. */
 export const CJ_CHART = 'cj_chart';
@@ -178,7 +187,12 @@ const nanneNodes: Record<string, DNode> = {
   btWait: { text: (g: GameApi) => (at(g, BOAT) === 'brecht'
     ? 'Brecht Aelst, at the Woad House on Madder Lane. The barge is moored below her steps.'
     : 'Wendela Garance keeps the Dyers’ river book. If the book says our night is blue, the river is blue.') },
-  btBack: { speaker: 'narrator', text: 'You give Nanne the barge’s hire book that came with the boat. She reads one spring night twice: “The Corvo, by night. One crate, sealed, from upriver, to the water gate.”', next: 'btBack1b' },
+  btBack: { speaker: 'narrator', text: (g: GameApi) => (g.flag('cjTibbe') === 'told'
+    ? 'You tell Nanne what the hire book said, word for word. The page itself is at the bottom of a woad vat.'
+    : 'You give Nanne the page from the hire book. She reads it twice: “The Corvo, by night. One crate, sealed, from upriver, to the water gate. Poled by T. Aelst.”'), next: 'btBack1' },
+  btBack1: { text: (g: GameApi) => (g.flag('cjTibbe') === 'told'
+    ? 'Your word, then. I’ll take it. A page would have looked better in Abel’s press. A boy’s name would have looked worse.'
+    : 'T. Aelst. Brecht’s boy, and he’ll pole for us on the night, and know the way to the water gate because he’s been there. I’ll keep this somewhere the Corvo don’t look.'), effect: (g) => g.take('cj_hirepage', 1), next: 'btBack1b' },
   btBack1b: { text: 'That’s how it came in. On a dye barge, under the stink, where nobody looks. So it goes out the same way. I like that more than I should.', next: 'btBack2' },
   btBack2: { text: 'There’s an old bullion drain out of the vault that comes out at the water gate under the Goldsmiths’ Bridge. The barge waits under the arch, and we go away on the blue water while the Watch stand on the bridge looking for us in the street. That’s the last of it. Everything’s on the board.', options: [
     { text: 'Good.', effect: (g) => { g.setFlag('cj:boat', 1); g.addMarks(40); g.setStage(BOAT, 'done'); } },
@@ -195,8 +209,14 @@ const nanneNodes: Record<string, DNode> = {
     return 'You have a gown? Then Ploeg has some cutting to do.';
   } },
   clBack: { speaker: 'narrator', text: 'Nanne holds one of the gowns up against herself and finds the lining stiff. Ploeg copied the pattern gown stitch for stitch, pocket and all, and what was in its pocket: a leaf of the vault book.', next: 'clBack1b' },
-  clBack1b: { speaker: 'narrator', text: '“Received, under seal, one crate. Not opened. L. Sarti, night clerk.” Nanne reads it, and for a moment looks twenty-two years younger and very angry.', next: 'clBack1c' },
-  clBack1c: { text: 'Lapo. I trained him. He signed what I wouldn’t. Of course he did. He has four children and a pension coming.', next: 'clBack2' },
+  clBack1b: { speaker: 'narrator', text: '“Received, under seal, one crate. Not opened. L. Sarti, night clerk.” Above it, a spring earlier, the same words in a firmer hand: “N. Corsini, keeper.”', next: 'clBack1c' },
+  clBack1c: { text: 'Lapo. I trained him. He signed what I wouldn’t. Of course he did. He has four children and a pension coming.', options: [
+    { text: 'There’s a line above his, Nanne. In your hand.', next: 'clN1' },
+    { text: 'Go on.', next: 'clBack2' },
+  ] },
+  clN1: { speaker: 'narrator', text: 'She doesn’t look at the leaf again. She knows what it says.', next: 'clN2' },
+  clN2: { text: 'The first one I signed. Twenty-two years, and you sign what the Corvo send down. That’s the job. I didn’t look, and I didn’t think about it, and I slept.', next: 'clN3' },
+  clN3: { text: 'The second one was warm through the canvas, the same as the first had been. I looked because I’d already signed for its brother. So. Now you know what I’m taking back out, and why it’s me taking it.', effect: (g) => g.setFlag('cj:nanneSigned'), next: 'clBack2' },
   clBack2: { text: 'Right to the stitch. The night clerk sits at the foot of the vault stair and looks up when anyone passes, and he’ll see four clerks working late. He’ll grumble about it. Then he’ll go back to his book. That’s a fight we don’t have.', options: [
     { text: 'Good.', effect: (g) => { g.take('cj_gowns', 1); g.setFlag('cj:cloth', 1); g.addMarks(40); g.setStage(CLOTH, 'done'); } },
   ] },
@@ -301,7 +321,7 @@ const quests: Record<string, QuestDef> = {
   [PLAN]: {
     id: PLAN, name: 'The Corvo Job', region: 'hill', depth: 'quest',
     notes: (g, s) => (s === 'done'
-      ? `Nanne Corsini, once keeper of the Corvo vault, is planning to rob it from a loft at the tanyard on Ambry’s Far Bank. I’m in her crew. The board: ${boardText(g)}`
+      ? `Nanne Corsini, once keeper of the Corvo vault, is planning to rob it from a loft at the tanyard on Ambry’s Far Bank. I’m in her crew.${g.flag('cj:nanneSigned') ? ' She told me she looked and didn’t sign. She did sign, once: the first crate, a spring earlier, without looking.' : ''} The board: ${boardText(g)}`
       : 'A woman in the old drying loft at the tanyard on Ambry’s Far Bank is asking for people who can keep a secret.'),
     objectives: () => [],
     marks: (_g, s): Marks => (!s ? { cj_nanne: '!' } : {}),
@@ -341,14 +361,18 @@ const quests: Record<string, QuestDef> = {
     id: BOAT, name: 'Blue Water', region: 'hill', depth: 'quest',
     notes: (g, s) => {
       if (s === 'brecht') return 'Nanne Corsini wants the getaway by river, in the Woad House barge on a blue day. Brecht Aelst keeps the Woad House on Madder Lane.';
+      if (s === 'book') return 'Brecht will lend the barge. She wants the night signed into the barge’s hire book, on the shelf by the Woad House door, so the Company’s man doesn’t fine her.';
+      if (s === 'tell') return 'In the hire book, one spring night in a boy’s careful hand: “The Corvo, by night. One crate, sealed, from upriver, to the water gate. Poled by T. Aelst. Five marks.” Tibbe is Brecht’s son. I tore the page out.';
       if (s === 'wendela') return 'Brecht will lend the barge. But the barge only hides on a blue day, and Wendela Garance keeps the Dyers’ river book that says whose day is whose.';
       if (s === 'back') return 'The Woad House barge is ours on the night, and the river will run blue. I should tell Nanne Corsini at the loft.';
       return 'The Woad House barge will be waiting below the steps on the night, on blue water. Nanne’s board is full.';
     },
     objectives: (_g, s) => (s === 'brecht' ? [{ text: 'Ask Brecht Aelst for the Woad House barge', marker: 'dy_brecht' }]
+      : s === 'book' ? [{ text: 'Sign the night into the barge’s hire book', marker: 'cjHireBook' }]
+      : s === 'tell' ? [{ text: 'Talk to Brecht Aelst', marker: 'dy_brecht' }]
       : s === 'wendela' ? [{ text: 'Ask Wendela Garance for a blue day', marker: 'dy_wendela' }]
         : s === 'back' ? [{ text: 'Tell Nanne Corsini the boat is ready', marker: 'cj_nanne' }] : []),
-    marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'brecht' ? { dy_brecht: '?' } : s === 'wendela' ? { dy_wendela: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
+    marks: (g, s): Marks => (!s && at(g, PLAN) === 'done' ? { cj_nanne: '!' } : s === 'brecht' || s === 'tell' ? { dy_brecht: '?' } : s === 'wendela' ? { dy_wendela: '?' } : s === 'back' ? { cj_nanne: '?' } : {}),
     walk: { cast: ['cj_nanne', 'dy_brecht', 'dy_wendela'], from: { quests: { [PLAN]: 'done', dyGreen: 'done' }, flags: { dyGreen: 'public' } } },
   },
   [CLOTH]: {
@@ -383,6 +407,16 @@ const quests: Record<string, QuestDef> = {
   },
 };
 
+const things: WorldThing[] = [
+  { land: 'serra', id: 'cjHireBook', x: HIRE_BOOK.x, z: HIRE_BOOK.z, y: 29, label: 'Read the barge’s hire book', radius: 1.8, look: 'glint',
+    when: (g) => at(g, BOAT) === 'book',
+    use: (g) => {
+      g.toast('The barge’s hire book. One spring night is written in a boy’s careful hand, and you tear the page out.');
+      g.toast('“The Corvo, by night. One crate, sealed, from upriver, to the water gate. Poled by T. Aelst. Five marks.”');
+      g.give('cj_hirepage', 1); g.setStage(BOAT, 'tell');
+    } },
+];
+
 export const CORVO_JOB_CONTENT: RegionContent = {
   id: 'corvoJob',
   items: [
@@ -400,9 +434,11 @@ export const CORVO_JOB_CONTENT: RegionContent = {
       desc: 'Grey on grey, a deep hood and a short cape, the colour of a wet street at night. Nobody on the Piazza remembers seeing anyone in it.', stats: 'Use it to add it to your wardrobe for good, and wear it at once if you like (/costume changes or takes it off).' },
     { id: 'halter_corvodray', name: 'The Corvo dray horse', kind: 'collectible', rarity: 'legendary', stack: false, value: 0, icon: { shape: 'shoe', a: '#141216', b: '#b8902a' }, mount: { coat: '#141216', mane: '#0a0a0c', cloth: '#b8902a', breed: 'shire', male: true },
       desc: 'A black shire from the Corvo’s own stable, the kind that pulls the bullion dray from the counting house to the quay on ship days, with the Corvo brass on every strap of his harness. Somebody will notice he’s gone. Nobody will say so.', stats: 'Use it, or press G, to ride. Every horse keeps the same pace.' },
+    { id: 'cj_hirepage', name: 'A page from the hire book', kind: 'quest', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'letter', a: '#d8d0b8', b: '#22336e' },
+      desc: 'Torn from the Woad House barge’s hire book, blue at the edges: “The Corvo, by night. One crate, sealed, from upriver, to the water gate. Poled by T. Aelst. Five marks.”' },
     { id: CJ_CHART, name: 'The Corvo chart', kind: 'quest', rarity: 'epic', stack: false, value: 0, icon: { shape: 'letter', a: '#d8c8a0', b: '#3a9a5a' },
       desc: 'The Hill drawn from underneath, every Corvo forge and furnace marked in red, with lines going down from each to a seam inked in green. Rolled up inside it is a lump of green stone the size of a fist. It is warm, and it stays warm.' },
   ],
-  npcs, quests, shops: {},
+  npcs, quests, things, shops: {},
   dialogue: { cj_nanne: nanne, cj_stam: stam },
 };

@@ -14,7 +14,11 @@ import type { WorldThing } from '../../places_regional';
 //   'axle' stages still finish for saves already in them.
 // HARNESS LEATHER (short): boar hides for Bel. If you've killed Pru Askew's boars (crNotch), one hide carries the
 //   Tannets' ear-mark, and Bel learns Hob turned their pigs out rather than say he couldn't feed them (belNotch).
+//   Regraded 2026-12-18: you saw the mark on Askew's boar yourself (The Askew Barley, road.ts k5b), so you can be the
+//   one to put it to her before she finds it (belNotchTold).
 // SPOKES (short): birch for the Charter Post's new wheels.
+//   Regraded 2026-12-18: folded into Dropped Post (road.ts) as the clue it is: once Garth has told you about the
+//   scraped rim, you can put it to Bess there.
 
 const TAN1 = 'crTan1', TAN2 = 'crTan2', TAN3 = 'crTan3', HIDES = 'crHides', SPOKES = 'crSpokes';
 /** The company slate on the wall of Hetty Brannock\'s back room at the Waystation, by where Linus waits. */
@@ -117,7 +121,16 @@ const bel: DialogueTree = {
       options: [{ text: 'Three hides. All right.', next: 'h2b' }, { text: 'Not now.' }],
     },
     h2b: { text: 'Not hacked about, if you can help it. I\'m making harness, not a quilt.', effect: (g) => g.setStage(HIDES, 'hides') },
-    h3: { text: 'Three hides.', options: [{ text: 'Hand them over.', next: 'h4', cond: (g) => !g.flag('crNotch') }, { text: 'Hand them over.', next: 'h4n', cond: (g) => !!g.flag('crNotch') }] },
+    h3: { text: 'Three hides.', options: [
+      { text: 'Hand them over.', next: 'h4', cond: (g) => !g.flag('crNotch') },
+      { text: 'Hand them over.', next: 'h4n', cond: (g) => !!g.flag('crNotch') },
+      { text: 'Before you take them. Pru Askew\'s boars had an ear-mark. Two nicks and a slit.', next: 'h4t', cond: (g) => !!g.flag('crNotch') },
+    ] },
+    h4t: {
+      speaker: 'narrator', text: 'Bel goes still. She takes the hides without looking at them and turns the ear flaps over one by one until she finds it.',
+      effect: (g) => { g.take('boar_hide', 3); g.addMarks(15); g.setFlag('belNotchTold'); g.setStage(HIDES, 'done'); },
+      next: 'h6',
+    },
     h4: {
       text: 'Good ones. Here. When Hob\'s harness doesn\'t snap on the Weighhouse hill, I\'ll take the credit.',
       effect: (g) => { g.take('boar_hide', 3); g.addMarks(15); g.setStage(HIDES, 'done'); },

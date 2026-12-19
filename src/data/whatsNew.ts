@@ -52,6 +52,10 @@ export const UPDATES: Update[] = [
       ['The Late Sledge, retold.', 'Oswy Hale\'s sledge is in the drift with its load, but the Garth children\'s syrup has been dragged off to a barrow on the Held, and what you find inside tells you what Oswy did before he tells you himself.'],
       ['The Fourth Well and Drinks First agree now.', 'The salt reavers\' headman, Sarn, will talk before he fights, and the tally he keeps names who paid for the salt and who carried it. When Dace walks into Tenwells afterwards, what he and Ennis Wade say depends on what the fort already knows.'],
       ['Jory\'s hold.', 'On the Brasswick quay, Jory Tallack has something to tell you before you go up to the Wheel: what he carried over for Harrowgate at Easter. Whether Ebrel hears it now is up to you, and both of them remember.'],
+      ['Errands that lead somewhere.', 'On the Crown Road and in the Greenwake, four small errands now feed the stories beside them. Dory Pask\'s trout leads you to Perrin Gale. Corrie\'s letter leads Hesk to the light carts. Garth\'s scraped rim gives you a question for Bess. And if you saw the ear-mark on Askew\'s boars, you can tell Bel yourself.'],
+      ['Fight Night Glass, and what came of it.', 'In Gorran, Loveday\'s choice now shows. Ask for a man on the wall and the Arena sends Col Penrose to stand in Tressa\'s beans on fight nights. Send a bill and the bottles keep coming. The betting slip you find in the rows can now go straight to Agnes Truscott.'],
+      ['The Ansbury Stone, retold.', 'If Penhallow recast the Weighhouse set quietly, Tallis Dorn finds it two grains heavy and asks you why. You can tell him the truth or send him to Gisborne, and Penhallow lives with whichever you choose.'],
+      ['Blue Water, and Nanne\'s signature.', 'In Ambry, you now read the Woad House hire book yourself, and find whose boy poled the Corvo\'s crate. You can tell his mother or keep the page for Nanne, and either choice costs something. And the vault-book leaf in the Corvo gowns has one more name on it than Nanne admitted.'],
     ],
   },
   {

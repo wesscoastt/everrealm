@@ -203,7 +203,7 @@ const shrine = (flag: string, toast: string, extra?: (g: GameApi) => void) => (g
   g.toast(toast);
 };
 // Dropped Post: the third and fourth letters lie where Bess's cart left the road, which is how you learn she can't
-// see after dark (crBessEyes).
+// see after dark (crBessEyes). Or Garth's word, from Spokes (cotters.ts): the near-side rim scraped at hub height.
 const LETTER_TOASTS: Record<string, string> = {
   crPost1: 'A letter, damp, and stepped on by something with claws.',
   crPost2: 'A letter in the verge. There are wolf prints here, but they cross the road well behind the wheel ruts, not in front of them.',
@@ -419,6 +419,8 @@ export const CR_ROAD: RegionContent = {
         effect: (g) => g.setFlag('crPostTold'),
         options: [
           { text: 'The wolves crossed behind your ruts. Your wheel hit the milestone. Did you see them at all?', next: 'crB10', cond: (g) => !!g.flag('crBessEyes') },
+          // (Spokes, cotters.ts: Garth's clue, folded in here on 2026-12-18)
+          { text: 'Garth Mallow says your near-side rim is scraped at the height of a hub. Wolves don\'t do that.', next: 'crB10', cond: (g) => !g.flag('crBessEyes') && !!g.stage('crSpokes') },
           { text: 'I won\'t.', next: 'crB9x' },
         ],
       },

@@ -23,6 +23,8 @@ import type { RegionContent } from '../types';
 //                               right there was a pike, Pell that he never sold it. creelChoice = 'told' (Agnes wipes the slate,
 //                               Pell eats inside) | 'kept' (Pell keeps his name as a thief, you keep the creel).
 // LETTER FOR THE FOREMAN (short) Bess Tull's post: Corrie Dunmore writes to her brother that a weigh-clerk comes at quarter day (it raises the stakes of Under the Counter, village.ts).
+// Regraded 2026-12-18: folded in as Under the Counter's opening. Once you've worked a shift at the Pit, Hesk reads the
+// letter and goes straight on to the light carts.
 // HINGES (quest)                After the Ford Bell, Nance makes the moot hall hinges Bram never started, and asks you
 //                               whose mark goes on the door. hingeMark = 'w' | 'tolley' | 'both'; Maud and Bram answer it.
 
@@ -588,7 +590,16 @@ export const GW_VALE: RegionContent = {
           : 'And the Works are sending a weigh-clerk round every pit at quarter day. Any foreman short on his count goes, and his gallery\'s shut behind him. She says don\'t be soft. She says it every letter.'),
         next: 'gwL4',
       },
-      gwL4: { text: 'Thank you. Bess could bring them up herself. Bess never brings them up.', effect: (g) => { g.take('corrie_letter'); g.addMarks(6); g.setStage(LETTER, 'done'); } },
+      gwL4: {
+        text: 'Thank you. Bess could bring them up herself. Bess never brings them up.',
+        effect: (g) => { g.take('corrie_letter'); g.addMarks(6); g.setStage(LETTER, 'done'); },
+        // (folded into Under the Counter, village.ts, 2026-12-18: the letter is why he asks you)
+        options: [
+          { text: 'Something else in it, by your face.', next: 'gwL5', cond: (g) => g.stage('gwHands') === 'done' && !g.stage('gwCopper') },
+          { text: 'Bye.' },
+        ],
+      },
+      gwL5: { text: 'A weigh-clerk at quarter day. And my carts coming up light. You\'d better hear the rest.', next: 'gwC1' },
     });
   },
 };

@@ -21,10 +21,15 @@ import type { WorldThing } from '../places_regional';
 // reads, and which Drew answers to. Loveday asks whether to bill the Arena (Tressa is paid, the bottles keep coming)
 // or ask it for a man on the wall on fight nights instead (gorGlass = 'bill' | 'wall'). In The Grandson, if you paid
 // the rent, Agnes asks you straight who paid it (gorAgnes = 'truth' | 'drew').
+// Regraded 2026-12-18: the choice shows. 'wall' puts Col Penrose, an Arena steward, in Tressa's field on fight
+// nights (gor_steward, 19:00 to 02:00). 'bill' keeps the glass coming and Tressa says so. The slip opens The Grandson:
+// show it to Agnes and she knows what Drew did before you find him.
 
 const DREW_Q = 'gorDrew', GLASS = 'gorGlass';
 const DREW = { x: -3370.5, y: 22, z: 2308.5 };
 const SHARDS: [number, number][] = [[-3392.5, 2285.5], [-3393.5, 2288.5], [-3391.5, 2290.5], [-3392.5, 2292.5]];
+
+const STEWARD = { x: -3389.5, z: 2287.5 };
 
 const picked = (g: GameApi) => SHARDS.filter((_, i) => g.flag('gorShard' + i)).length;
 
@@ -38,11 +43,15 @@ const agnes: DialogueTree = {
         : g.flag('gorAgnes') === 'truth' ? 'A mark a week, he pays you back. I stand over him. He hates it, and he does it.'
         : 'Drew\'s home. He mends the roof now, instead of his face. It\'s an improvement.') : 'Wipe your boots. I\'ve swept that floor twice today.'),
       options: [
-        { text: 'You look worried, Agnes.', cond: (g) => !at(g, DREW_Q), next: 'a1' },
+        { text: 'I found this in Tressa\'s beans. It has Drew\'s name on it.', cond: (g) => !at(g, DREW_Q) && g.has('gor_slip'), next: 'aS1' },
+        { text: 'You look worried, Agnes.', cond: (g) => !at(g, DREW_Q) && !g.has('gor_slip'), next: 'a1' },
         { text: 'Good day.' },
       ],
     },
     a1: { text: 'My grandson Drew. He fights in the Arena, more fool him, and he hasn\'t been home since Saturday\'s fight night. He always comes home. Even when he loses, he comes home, and I put the beef on his eye, and I don\'t say anything.', next: 'a2' },
+    aS1: { speaker: 'narrator', text: 'Agnes holds the slip at arm\'s length to read it, then close, then at arm\'s length again.', next: 'aS2' },
+    aS2: { text: 'Thirty marks. That\'s my quarter rent, to the mark. He hasn\'t been home since Saturday. He always comes home, even when he loses.', next: 'aS3' },
+    aS3: { text: 'So now I know why. I\'d rather not have known it from a bean row.', effect: (g) => g.setFlag('gorAgnesSlip'), next: 'a2' },
     a2: {
       text: 'Kenver mends his sword. Kenver would know if he\'s hurt. Would you ask him? I can\'t go round the village asking where my grandson is. They\'ll think I\'ve lost him.',
       options: [{ text: 'I\'ll ask Kenver.', effect: (g) => g.setStage(DREW_Q, 'kenver') }, { text: 'Not now.' }],
@@ -100,8 +109,24 @@ const drew: DialogueTree = {
 
 // ================================================================ Fight Night Glass
 
+const steward: DialogueTree = {
+  start: () => 'hello',
+  nodes: {
+    hello: {
+      text: 'Col Penrose. The Arena sends me to stand in a bean field on fight nights. Two marks a night, and nobody hits me. Best work I\'ve had.',
+      options: [{ text: 'Anyone tried their luck?', next: 'luck' }, { text: 'Good night.' }],
+    },
+    luck: { text: 'One. Big lad, bottle in each hand, half over the wall. I said Tressa\'s name. He climbed back down. Everyone in Gorran\'s been cut on her glass, or knows someone who has.' },
+  },
+};
+
 const tressaNodes: Record<string, DNode> = {
   t1: { text: 'Look at this. Glass. In my bean rows. Every fight night the crowd comes out of the Arena with their bottles, and when the bottles are empty they throw them over my wall, and they burst on the stones and the pieces go everywhere. I\'ve cut my hands to ribbons.', next: 't2' },
+  tAfter: {
+    text: (g) => (g.flag('gorGlass') === 'wall'
+      ? 'The Arena sends Col Penrose to stand in my rows on fight nights. He eats my peas and stops the bottles. I\'ll take that trade.'
+      : 'The Arena paid Loveday\'s bill to the penny, and the bottles still come over every Saturday. I pick them out Sunday with gloves on now. The Arena bought the gloves.'),
+  },
   t2: { text: 'Pick out what you can see glinting in the rows. Mind your fingers. Then take it to Loveday. She\'s the reeve. She\'s good at being angry on paper.', options: [{ text: 'I\'ll clear the rows.', effect: (g) => g.setStage(GLASS, 'pick') }, { text: 'Not now.' }] },
 };
 
@@ -156,6 +181,11 @@ const things: WorldThing[] = SHARDS.map(([x, z], i): WorldThing => ({
 }));
 
 const NPCS: NpcDef[] = [
+  // Fight Night Glass, 'wall': the Arena's man in Tressa's field on fight nights.
+  { id: 'gor_steward', name: 'Col Penrose', title: 'Arena steward', look: { skin: '#c89a78', hair: '#3a2a1c', hairStyle: 2, eyes: '#4a3a2a', tunic: '#7a2a24', trim: '#c8a050', trousers: '#3a3430', boots: '#2a1e14', build: 1.2, age: 0.4 },
+    schedule: [{ from: 19, to: 2, at: [STEWARD.x, STEWARD.z], face: [STEWARD.x - 3, STEWARD.z], anim: 'idle', y: 23 }],
+    when: (g) => at(g, GLASS) === 'done' && g.flag('gorGlass') === 'wall',
+    barks: ['Bottles go home with you. Not over the wall.', 'Arena\'s orders. Nothing comes over this wall while I\'m on it.'] },
   { id: 'gor_drew', name: 'Drew Truscott', title: 'Fights in the Arena', look: { skin: '#d8a882', hair: '#5a3a22', hairStyle: 0, eyes: '#3a4a5a', tunic: '#6a3a2a', trim: '#3a2a1c', trousers: '#3a3430', boots: '#2a1e14', build: 1.3, age: 0.22, scar: true },
     schedule: [{ from: 0, to: 24, at: [DREW.x, DREW.z], face: [DREW.x + 2, DREW.z], anim: 'seated', y: DREW.y }],
     when: (g) => at(g, DREW_Q) === 'kenver' || at(g, DREW_Q) === 'drew', barks: ['Leave me be.'] },
@@ -165,7 +195,7 @@ export const GORRAN_MORE: RegionContent = {
   id: 'gorranMore',
   items: [{ id: 'gor_slip', name: 'A soaked betting slip', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'scroll', a: '#d8d0b8' }, desc: 'Out of the glass in Tressa Jago\'s beans. In blurred ink: "Saturday. Truscott to win. Thirty marks."' }],
   npcs: NPCS,
-  dialogue: { gor_agnes: agnes, gor_drew: drew },
+  dialogue: { gor_agnes: agnes, gor_drew: drew, gor_steward: steward },
   quests,
   things,
   hooks: (D) => {
@@ -176,6 +206,7 @@ export const GORRAN_MORE: RegionContent = {
     addOption(D, 'gor_kenver', 'hello', { text: 'Agnes Truscott is looking for her grandson.', cond: (g) => at(g, DREW_Q) === 'kenver', next: 'kd1' });
     hook(D, 'gor_tressa', () => undefined, tressaNodes);
     addOption(D, 'gor_tressa', 'hello', { text: 'What\'s wrong with the beans?', cond: (g) => !at(g, GLASS), next: 't1' });
+    addOption(D, 'gor_tressa', 'hello', { text: 'How are the beans?', cond: (g) => at(g, GLASS) === 'done' && !!g.flag('gorGlass'), next: 'tAfter' });
     hook(D, 'gor_loveday', (g) => (at(g, GLASS) === 'reeve' ? 'l1' : undefined), lovedayNodes);
   },
 };

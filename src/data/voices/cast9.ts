@@ -533,4 +533,10 @@ export const CAST_9: VoiceCast[] = [
     sample: 'We sold salt. Six sacks, rock salt, at midsummer. Somebody inside your walls paid for them. It is on the board at the well-head. We keep honest books. Out here nobody else does.',
     lines: ['A mark a skin.', 'Honest books. Out here nobody else keeps them.'],
   },
+  {
+    key: 'gor_steward', name: 'Col Penrose', land: 'counties',
+    describe: 'An Arena steward in his thirties, big and easy-going, with a soft Cornish West Country accent. Warm, unhurried baritone; a man who likes a quiet night and gets one by being large.',
+    sample: 'Col Penrose. The Arena sends me to stand in a bean field on fight nights. Two marks a night, and nobody hits me. Best work I\'ve had.',
+    lines: ['Bottles go home with you. Not over the wall.', 'Arena\'s orders. Nothing comes over this wall while I\'m on it.'],
+  },
 ];

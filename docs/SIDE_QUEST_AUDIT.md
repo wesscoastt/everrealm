@@ -26,7 +26,7 @@ graded hardest (14 A of 117); its C grades are still worth reading as Bs that ne
 
 The 199 quests rewritten from 2026-12-12 were read again against the same bar: **60 A, 123 B, 16 C.** The Cs:
 tdJoan, cjPlan, cjBoat, gorGlass, kellCrossing, hdSledge, mgHum, mwSalt, reedLizards, calaJackals, crPie, crSpokes,
-gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals, tdJoan, hdSledge, mwSalt, kellCrossing.) What still holds most at B: the choice is heard only from the quest's own people
+gwLetter, crHides, crStone, gfStruck. (Fixed so far: mgHum, gfStruck, reedLizards, calaJackals, tdJoan, hdSledge, mwSalt, kellCrossing, crPie, crSpokes, gwLetter, crHides, gorGlass, crStone, cjBoat, cjPlan: all sixteen.) What still holds most at B: the choice is heard only from the quest's own people
 (nothing outside the Teeth, the festivals, hdRounds, awAcorns or slHives reads theirs); then informant chains (each
 witness names the next) and kill-three openings; the festival quests still end on the hat, not the person.
 
@@ -83,10 +83,10 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 | unLadder | Booked Until Spring | ambryUniversity.ts:213 | quest | A | Varde's lectures are copied from Agathe Roon, and there are two routes to proving it. Matthijs's named/unnamed choice lands: Varde goes, the book is reprinted, and Wilma's lines change. |
 | weShort | Three Ells Short | ambryWeavers.ts:228 | quest | A | Ploeg stretches his cloth to pay a Corvo debt. Quiet or named costs either fifty looms or the seal, and lands in the Corvo gown price and in Aletta's and Dolf's lines. |
 | cjChart | What Was in the Vault | corvoJob.ts:275 | quest | A | The green-seam chart and the warm stone pay off the heist. The gazette/bassa/kept choice lands with Fenna and in the Gazette. |
-| cjPlan | The Corvo Job | corvoJob.ts:301 | quest | C (regraded 2026-12-18) | Fold it into Wax and a Key as that quest's opening scene, or mark it as the chain's hub and stop grading it as a side quest; if it stays, give Nanne something she hides that the chain uncovers. |
+| cjPlan | The Corvo Job | corvoJob.ts:301 | quest | C, fixed 2026-12-18: Nanne now hides something. She says she looked and didn't sign, but the vault-book leaf in the gown lining has her name on the first crate, a spring earlier. Ask her and she owns it. | Fold it into Wax and a Key as that quest's opening scene, or mark it as the chain's hub and stop grading it as a side quest; if it stays, give Nanne something she hides that the chain uncovers. |
 | cjKey | Wax and a Key | corvoJob.ts:310 | quest | B (regraded 2026-12-18) | Show both keys on Ruys's cord, or on the nail, in the pressing scene so the player notices the crow-bowed one, and let Ruys (helped) or Nico (used) react to the robbery afterwards. |
 | cjPlans | The Builders' Book | corvoJob.ts:313 | quest | A | Abel's forty-year secret, a night at the press printing the Gazette's list of named debtors, and Marjolein's favour carried over from fbDog. |
-| cjBoat | Blue Water | corvoJob.ts:340 | quest | C (regraded 2026-12-18) | Make the hire book something the player finds and reads at the Woad House, and add a complication with a cost: Brecht or Tibbe learning her barge carried the Corvo's crate, and naming a price or refusing. |
+| cjBoat | Blue Water | corvoJob.ts:340 | quest | C, fixed 2026-12-18: you read the hire book yourself at the Woad House and find Brecht's son Tibbe poled the Corvo's crate. Tell Brecht and she burns the page and sends him upriver, so Nanne gets your word only. Keep the page and Tibbe poles your getaway. | Make the hire book something the player finds and reads at the Woad House, and add a complication with a cost: Brecht or Tibbe learning her barge carried the Corvo's crate, and naming a price or refusing. |
 | cjCloth | Four Gowns | corvoJob.ts:354 | quest | B (regraded 2026-12-18) | Let the player find the leaf when they take the gown, and have Lapo (at the Piazza counter) or Pim answer for it afterwards: the towel walk home, or Lapo knowing his signature has gone. |
 | cjRota | The Night Rota | corvoJob.ts:358 | quest | A | Three ways in: cards, drink or kindness. Paying Stam's debt before he is named at the cross is what puts him on the door that night. |
 
@@ -100,7 +100,7 @@ This audit grades the side quests in the 40 files listed in `sq-part-00` against
 | fgLights | Wreckers' Lights | fightersGuild.ts:292 | storyline | B (regraded 2026-12-18) | Tie it to Silent Waters, where Hugh stamps a pre-written clearance: letting Hugh carry the slip to the king should matter there; and replace the kill-four with a night watch on the Head. |
 | fgWord | The Guild's Word | fightersGuild.ts:311 | storyline | B (regraded 2026-12-18) | Make king/free show later: the Guild in the king's colours sent to clear a quay or collect a debt (Gullmouth porters), or the free Guild losing a caravan contract, seen in another quest. |
 | gorDrew | The Grandson | gorranMore.ts:125 | quest | B (regraded 2026-12-18) | Make finding Drew the player's work (the slip, a bloody practice sword at the smithy, his bed unslept in), and let Kenver or the Arena read paid/told/again. |
-| gorGlass | Fight Night Glass | gorranMore.ts:138 | quest | C (regraded 2026-12-18) | Fold it into The Grandson as its opening clue (the slip found in Tressa's beans sends you to Agnes), or make bill/wall show on fight night: a man on the wall, or more glass. |
+| gorGlass | Fight Night Glass | gorranMore.ts:138 | quest | C, fixed 2026-12-18: both choices now show. With a man on the wall, Col Penrose stands in Tressa's rows on fight nights. With the bill, the bottles keep coming and Tressa says so. The slip opens The Grandson: show it to Agnes. | Fold it into The Grandson as its opening clue (the slip found in Tressa's beans sends you to Agnes), or make bill/wall show on fight night: a man on the wall, or more glass. |
 | vhRope | The Rope on the Step | hangmansHouse.ts:87 | quest | A | The knot (seven turns, not thirteen) and the prints tell you who did it before anyone says. Both men are reasonable, the Honest path makes Thomas say what he never said, and the king strikes Will Angove's name from the roll. |
 
 ### Saltwind (`saltwind`)
@@ -554,7 +554,7 @@ The same few things come up again and again:
 | gwSalt | Six Fingers | greenwake/vale.ts:343 | quest | A (regraded 2026-12-18) | Cut the three jellies. |
 | gwInitials | Initials | src/data/content/greenwake/vale.ts:266 | short | A | Works: a boy's dare turns up "J.W. + R.A." in a heart. The tell-or-keep choice lands on Tobin, Joss and Ruth, who "looks at you for exactly as long as it takes to know you do". |
 | gwCreel | The Summer of the Low Water | greenwake/vale.ts:376 | short | A (regraded 2026-12-18) | none |
-| gwLetter | Letter for the Foreman | greenwake/vale.ts:392 | short | C (regraded 2026-12-18) | Fold it into Under the Counter. |
+| gwLetter | Letter for the Foreman | greenwake/vale.ts:392 | short | C, fixed 2026-12-18: folded in as Under the Counter's opening. Once you've worked a shift at the Pit, Hesk reads Corrie's warning and asks you about the light carts. | Fold it into Under the Counter. |
 | gwHinges | Hinges | greenwake/vale.ts:398 | quest | B (regraded 2026-12-18) | Give the hinges a turn (the bars are short weight, or the wrong mark) the player finds. |
 | gwBench | The Good Bench | greenwake/village.ts:123 | quest | A (regraded 2026-12-18) | Make the player look for Gil instead of marking him under the Oak. |
 | gwHands | Hands Wanted | greenwake/village.ts:145 | short | B (regraded 2026-12-18) | Let the player read the steelyard beam themselves. |
@@ -582,14 +582,14 @@ The same few things come up again and again:
 | crGis1 | Cold Furnace | crownroad/city.ts:298 | storyline | B (regraded 2026-12-18) | Replace the six-oak fetch with a reason the furnace is cold that the player finds. |
 | crGis2 | The Founder's Mark | crownroad/city.ts:317 | storyline | A (regraded 2026-12-18) | none |
 | crGis3 | Under Whose Mark | crownroad/city.ts:338 | storyline | B (regraded 2026-12-18) | Put Gisborne in the room for the decision so someone answers it to your face. |
-| crStone | The Ansbury Stone | crownroad/city.ts:356 | quest | C (regraded 2026-12-18) | Fold it into the Gisborne or Honest Weight story as a beat there, or give the carry a turn (the stone isn't what Osric says). |
-| crPie | Weighhouse Pies | crownroad/city.ts:371 | short | C (regraded 2026-12-18) | Fold it into Word to Hollin Ford as that quest's opening, or cut it. |
+| crStone | The Ansbury Stone | crownroad/city.ts:356 | quest | C, fixed 2026-12-18: if Honest Weight went quiet, Dorn finds the set two grains heavy and asks you why. Tell him and it goes in the standards book in red, with Penhallow called to the Charter at Lady Day. Or send him to Gisborne and he writes "generous". Osric and Dorn both remember which. | Fold it into the Gisborne or Honest Weight story as a beat there, or give the carry a turn (the stone isn't what Osric says). |
+| crPie | Weighhouse Pies | crownroad/city.ts:371 | short | C, fixed 2026-12-18: folded in as Word to Hollin Ford's opening. Dory's question about Perrin is the one you take to him. | Fold it into Word to Hollin Ford as that quest's opening, or cut it. |
 | crPerrin | Word to Hollin Ford | crownroad/city.ts:380 | short | B (regraded 2026-12-18) | Make "watch her hands" something the player has to do (it is the only dialogue option), and cut a leg of the relay. |
 | crTan1 | A Letter for Davy | crownroad/cotters.ts:288 | storyline | B (regraded 2026-12-18) | Fold it into The Company Slate as its opening scene. |
 | crTan2 | Cracked Axle | crownroad/cotters.ts:296 | storyline | A (regraded 2026-12-18) | none |
 | crTan3 | Company Time | crownroad/cotters.ts:315 | storyline | A (regraded 2026-12-18) | none |
-| crHides | Harness Leather | crownroad/cotters.ts:339 | short | C (regraded 2026-12-18) | Fold it into The Askew Barley, or let the player find the ear-mark on a hide themselves. |
-| crSpokes | Spokes | crownroad/cotters.ts:350 | short | C (regraded 2026-12-18) | Fold it into Dropped Post as the clue it already is. |
+| crHides | Harness Leather | crownroad/cotters.ts:339 | short | C, fixed 2026-12-18: if you saw the ear-mark on Askew's boar, you can be the one to tell Bel before she finds it. | Fold it into The Askew Barley, or let the player find the ear-mark on a hide themselves. |
+| crSpokes | Spokes | crownroad/cotters.ts:350 | short | C, fixed 2026-12-18: Garth's scraped rim now counts as evidence in Dropped Post, so you can put it to Bess. | Fold it into Dropped Post as the clue it already is. |
 | crPage | Page One Hundred and Twelve | src/data/content/crownroad/gate.ts:177 | quest | A | Works: you decode "empty cart, second bell" from the marks pressed into page 113 with Strake's key, and Ferris lies about the wind. The cut page hides a mercy (Bee Mallow's croup), and each of the three endings costs someone. |
 | crChalk | The Chalk Hand | crownroad/gate.ts:211 | short | A (regraded 2026-12-18) | none (optionally let the board show the chalk). |
 | crWolves | The Hollin Ford Road | crownroad/gate.ts:236 | short | B (regraded 2026-12-18) | Make it a hunt (tracks, the den found by following them) instead of a kill-four counter. |

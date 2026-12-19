@@ -129,10 +129,24 @@ const brechtNodes: Record<string, DNode> = {
     if (f === 'private') return 'The barge. Wout paid me, and you got him to do it, and my name’s still in their book. I’ll not ask what it’s for. Forty marks, for the woad that won’t go down to the fields that night.';
     return 'Lend the Woad House barge to somebody I’ve never met, for a night I’m not to ask about? A hundred marks. If anything comes back in it but woad, I never saw you.';
   }, options: [
-    { text: 'Thank you, Brecht.', cond: (g: GameApi) => bargePrice(g) === 0, next: 'bb2' },
-    { text: 'Pay her.', cond: (g: GameApi) => bargePrice(g) > 0 && g.marks >= bargePrice(g), effect: (g) => g.addMarks(-bargePrice(g)), next: 'bb2' },
+    { text: 'Thank you, Brecht.', cond: (g: GameApi) => bargePrice(g) === 0, next: 'bbB' },
+    { text: 'Pay her.', cond: (g: GameApi) => bargePrice(g) > 0 && g.marks >= bargePrice(g), effect: (g) => g.addMarks(-bargePrice(g)), next: 'bbB' },
     { text: 'I’ll come back with the money.', cond: (g: GameApi) => bargePrice(g) > g.marks },
   ] },
+  bbB: { text: 'Sign the night into the hire book, on the shelf by the door. Any name you like. The Company fines me if a night goes out unwritten.', effect: (g) => g.setStage('cjBoat', 'book') },
+  bbBW: { text: 'The hire book. On the shelf by the door. Any name you like.' },
+  bbT: { text: 'Signed? You’ve a face on you like you’ve read something.', options: [
+    { text: 'Tibbe poled a crate for the Corvo last spring. His name’s in your book.', next: 'bbT1',
+      moral: { id: 'cjBoat:told', tr: { honesty: 2, compassion: 1 }, npc: { dy_brecht: 10 } } },
+    { text: 'Only the smell. I’m getting used to it.', next: 'bbK',
+      moral: { id: 'cjBoat:kept', tr: { deception: 1 }, npc: { dy_brecht: -5 }, note: 'Kept the page from the Woad House hire book that names Brecht Aelst’s son, and let him pole the Corvo getaway.' } },
+  ] },
+  bbT1: { speaker: 'narrator', text: 'You give her the page. She reads it, then reads it again with her blue thumb under the name.', next: 'bbT2' },
+  bbT2: { text: 'Five marks. He told me he found five marks in the gutter on Madder Lane. He bought me a comb with it.', next: 'bbT3' },
+  bbT3: { text: 'If the Corvo lose something by water, they’ll open their own book and find whose barge, and whose boy. Tibbe goes to his aunt’s upriver tomorrow, for the month.', next: 'bbT4' },
+  bbT4: { speaker: 'narrator', text: 'She folds the page twice and drops it in the nearest vat. It goes under without a sound.', next: 'bbT5' },
+  bbT5: { text: 'You’ll pole it yourselves. It’s harder than it looks.', effect: (g) => { g.take('cj_hirepage', 1); g.setFlag('cjTibbe', 'told'); }, next: 'bb2' },
+  bbK: { text: 'Nobody gets used to it. Tibbe will pole for you on the night. He knows the river better than I do these days. I don’t know where he learned it.', effect: (g) => g.setFlag('cjTibbe', 'kept'), next: 'bb2' },
   bb2: { text: 'There’s a catch, and it isn’t mine. The barge hides on a blue day and nowhere else. On a red day you’re four people in a boat on a pink river. The Dyers’ Company book says whose day is whose, and Wendela keeps the book.', options: [
     { text: 'I’ll talk to Wendela.', effect: (g) => g.setStage('cjBoat', 'wendela') },
   ] },
@@ -153,6 +167,8 @@ const brecht: DialogueTree = {
   start: (g) => {
     const s = at(g, Q);
     if (at(g, 'cjBoat') === 'brecht' && s !== 'woad' && s !== 'weld' && s !== 'back') return 'bb1';
+    if (at(g, 'cjBoat') === 'book') return 'bbBW';
+    if (at(g, 'cjBoat') === 'tell') return 'bbT';
     return s === 'woad' ? 'ba1' : s === 'weld' ? 'baWait' : s === 'done' || s === 'back' ? 'baAfter' : 'baHi';
   },
   nodes: brechtNodes,
