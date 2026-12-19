@@ -626,4 +626,23 @@ export const CAST_9: VoiceCast[] = [
     sample: 'Every spring she walked out to Father’s cairn and sat by it. Now she stands on the rim and looks up. She doesn’t say anything.',
     lines: ['Mind the rim.'],
   },
+  // Reedwater: A Glim in a Jar, The Fourth Year (data/content/reedwaterTales.ts)
+  {
+    key: 'rw_ollie', name: 'Ollie Reddy', land: 'morrow',
+    describe: 'A boy of about ten with a soft Fenland accent. Quick, defensive, earnest child\'s voice, trying hard to sound grown up and failing when he worries.',
+    sample: 'Glims burned our roof on glim night. Since then Mae won’t sleep in the dark. So I caught one. To show her they’re only small.',
+    lines: ['It’s nothing. It’s a lamp.'],
+  },
+  {
+    key: 'rw_mae', name: 'Mae Reddy', land: 'morrow',
+    describe: 'A small girl of about six with a soft Fenland accent. Very quiet, flat, serious little voice; says exactly what she means and no more.',
+    sample: 'I’m not scared of the dark. I’m scared of that. I want a light that can’t burn anything. That’s all. Nobody asks.',
+    lines: [],
+  },
+  {
+    key: 'rw_lem', name: 'Lem Cottle', land: 'morrow',
+    describe: 'An old eel-man of about eighty with a broad Fenland accent. Slow, low, cracked voice, plain and unhurried; nine years of grief worn down to patience.',
+    sample: 'It was a flood year here. Nine years I’ve wanted it on that punt. Tell Orla, if you like. I’m too old to hide.',
+    lines: ['Mind the end boards.'],
+  },
 ];

@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 34, date: '19 December', title: 'Two stories in Reedwater',
+    items: [
+      ['A Glim in a Jar.', 'Somebody is cutting Nan Sedge’s glowcress a handful a night and dropping the leaves along the east walk. Once the Lantern Pool runs clear, ask her.'],
+      ['The Fourth Year.', 'Somebody has painted a fourth year on Reedwater’s flood punt, in a year the water never came over the walks. Once Flood Marks is settled, Orla Pike has a question.'],
+    ],
+  },
+  {
     v: 33, date: '19 December', title: 'Three stories in Liftwick',
     items: [
       ['The Bees Ride Free.', 'Eloi Valls, the Assembly’s new lift-keeper, has bees in his wheelhouse and someone rubbing out his posted rate every night.'],
