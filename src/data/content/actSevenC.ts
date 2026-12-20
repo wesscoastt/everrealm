@@ -18,7 +18,7 @@ import { AX, AZ, CRYPT } from '../../world/ambry';
 //          warm for a thousand years, and the Corvo have been selling its warmth to the forges. Everything that
 //          sleeps keeps warm. Take the warm away and it wakes.
 //
-// Next: LIX, The Wardens (storyWardens), not yet built.
+// Next: LIX, The Wardens (storyWardens, content/actSevenD.ts).
 
 const WARM = 'storyWarmGround';
 const ACT = 'Landfall';
@@ -129,7 +129,7 @@ const livia: DialogueTree = {
 
 const QUESTS: Record<string, QuestDef> = {
   [WARM]: {
-    id: WARM, name: 'Warm Ground', story: { chapter: 58, title: 'Warm Ground', act: ACT },
+    id: WARM, name: 'Warm Ground', story: { chapter: 58, title: 'Warm Ground', act: ACT }, next: ['storyWardens', 'square'],
     notes: (g, s) => {
       if (s === 'road') return 'Joan Harrowgate has written from Ambry: she is at the spring house at the baths, and she has found a number she can\'t leave alone.';
       if (s === 'read') return `Ambry's springs have run hotter every month since last spring. Joan wants three readings with her glass: the spring house, the Great Bath, and the crypt under Saint Ilse's dome.${allRead(g) ? ' I have all three.' : ''}`;

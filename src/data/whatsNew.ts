@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 64, date: '19 December', title: 'Landfall goes on: The Wardens',
+    items: [
+      ['The Wardens.', 'After Warm Ground, Livia Kroes asks you up to the Top at dusk. The Old Mother has come down and is lying on Saint Ilse’s dome, and the cathedral’s wardens mean to chain her to the Hill. Four rings in the rock round the drum, a warden at each, and the brood coming down at them while you make the chains fast.'],
+      ['The Old Mother, close.', 'Until now she has only gone over. This time she is lying still on the dome, breathing, and you can walk round the drum under her.'],
+    ],
+  },
+  {
     v: 63, date: '19 December', title: 'Landfall goes on: Warm Ground',
     items: [
       ['Warm Ground.', 'After A Letter of Credit, Joan Harrowgate writes from Ambry. Find her at the spring house in the baths: Ambry’s springs have run hotter every month since last spring, and she wants three readings with her glass.'],

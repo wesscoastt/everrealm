@@ -13,7 +13,7 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 const NEAR = 170;
 
 /** A piece standing in the world, and what moves on it. */
-interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
+interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
 
 let smokeTex: THREE.CanvasTexture | null = null;
 /** A soft grey puff, dense at the middle and gone at the edge, shared by every fire's smoke. */
@@ -95,12 +95,28 @@ export class SetPieces {
 
   constructor(private scene: THREE.Scene, private voxels: VoxelWorld, private M: P.PropMaterials, private pieces: SetPiece[]) {}
 
+  /** A dragon lying down as a cat does: all four legs folded forward flat under her, her body tipped a little nose-down,
+   *  wings drawn in along her sides and drooping. */
+  private static lie(m: CreatureModel): void {
+    m.legs.forEach((leg, i) => { leg.rotation.set(i < 2 ? -1.5 : -1.35, 0, 0); });
+    for (const w of m.segs) { const sd = w.userData.sd as number; w.rotation.set(0, sd * 1.5, sd * -0.7); }
+    m.body.rotation.x = 0.12;
+  }
+
   update(dt: number, g: GameApi, at: THREE.Vector3): void {
     this.clock += dt;
     for (const l of this.live.values()) {
       if (l.fire) l.fire.rotation.y += dt * 0.6;
       // a loose goose grazes and turns about where she stands
       if (l.goose) { l.goose.update(dt, 0.4); l.o.rotation.y += Math.sin(this.clock * 0.7 + l.o.position.x) * dt * 0.5; }
+      // the Old Mother lying on the dome: wings folded, legs drawn under her, her head down on her forefeet, breathing slow
+      if (l.mother) {
+        const m = l.mother;
+        m.update(dt, 0);
+        SetPieces.lie(m);
+        if (m.head) m.head.rotation.set(0.55 + Math.sin(this.clock * 0.21) * 0.04, Math.sin(this.clock * 0.13) * 0.12, 0);
+        m.root.scale.set(1, 1 + Math.sin(this.clock * 0.55) * 0.018, 1);
+      }
       // a town fire: the flames pulling at the light, and the smoke rolling up and thinning out
       if (l.flick) l.flick.intensity = l.flickAt! * (0.8 + Math.sin(this.clock * 11 + l.o.position.x) * 0.12 + Math.sin(this.clock * 23.7) * 0.08);
       if (l.smoke) for (const s of l.smoke) {
@@ -160,6 +176,49 @@ export class SetPieces {
         g.add(new THREE.Mesh(P.box(0.9, 0.05, 2.0), P.flat('#4a4436')).translateY(0.03));
         g.add(new THREE.Mesh(P.box(0.8, 0.12, 1.5), P.flat(p.tint ?? '#7a3a2e')).translateY(0.1).translateZ(0.2));
         g.add(new THREE.Mesh(P.box(0.6, 0.3, 0.35), P.flat('#6a5a3e')).translateY(0.18).translateZ(-0.8));
+        return { o: g };
+      }
+      case 'mother': {
+        // The Old Mother of Serra, lying on the Hill (Act VII, actSevenD.ts): the dragon of the sky passes (game/DragonPass.ts),
+        // come down, the same scale and colours
+        const c = new CreatureModel('dragon', { a: '#1c1a20', b: '#7a2a14', c: '#ff8a3a' }, 13);
+        SetPieces.lie(c);
+        // her belly, legs and wings left out, set down on the piece's floor: lying, not standing
+        const skip = new Set<THREE.Object3D>([...c.legs, ...c.segs]), box = new THREE.Box3(), v = new THREE.Vector3();
+        c.root.updateMatrixWorld(true);
+        c.root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          for (let a: THREE.Object3D | null = o; a; a = a.parent) if (skip.has(a)) return;
+          m.geometry.computeBoundingBox();
+          const b = m.geometry.boundingBox!;
+          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) box.expandByPoint(m.localToWorld(v.set(x, y, z)));
+        });
+        c.root.position.y = -box.min.y;
+        const g = new THREE.Group(); g.add(c.root);
+        return { o: g, mother: c };
+      }
+      case 'chain': {
+        // A wardens' chain (Act VII, actSevenD.ts): an iron ring let into the rock, and from it a chain of links as long as
+        // a forearm going `len` forward and `rise` up, sagging a little, to where it lies over her
+        // (small: a further length, joined on to the one before, with no ring of its own)
+        const g = new THREE.Group(), iron = P.flat(p.tint ?? '#3a3a3e'), rust = P.flat('#5a3a2a');
+        if (!p.small) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.16, 6, 14), iron); ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
+          const plate = new THREE.Mesh(P.box(1.8, 0.12, 1.8), rust); plate.position.y = 0.04; g.add(plate);
+        }
+        const link = new THREE.TorusGeometry(0.34, 0.09, 5, 10); link.scale(1.55, 1, 1);
+        const A = new THREE.Vector3(0, 0.3, 0), Bp = new THREE.Vector3(0, p.rise ?? 10, p.len ?? 10);
+        const L = A.distanceTo(Bp), n = Math.max(4, Math.round(L / 0.62));
+        for (let i = 0; i < n; i++) {
+          const k = (i + 0.5) / n, q = A.clone().lerp(Bp, k);
+          q.y -= Math.sin(k * Math.PI) * L * 0.04; // the sag
+          const nx = A.clone().lerp(Bp, Math.min(1, k + 0.01)); nx.y -= Math.sin(Math.min(1, k + 0.01) * Math.PI) * L * 0.04;
+          const holder = new THREE.Object3D(); holder.position.copy(q); holder.lookAt(nx);
+          if (i % 2) holder.rotateZ(Math.PI / 2);
+          const m = new THREE.Mesh(link, i % 7 === 3 ? rust : iron); m.rotation.y = Math.PI / 2; holder.add(m);
+          g.add(holder);
+        }
         return { o: g };
       }
       case 'goose': {

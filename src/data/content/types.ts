@@ -53,8 +53,12 @@ export interface SetPiece {
     /** A town on fire (Act VII at Stair, data/content/actSeven.ts): a fire on the ground with its smoke going up, `len`
      *  blocks across; a heap of fallen stone and burnt timber; a roof beam down across a doorway, burning at one end. */
     | 'blaze' | 'rubble' | 'beam'
+    /** (A chain with `small` is a further length joined on, with no ring.) */
     /** One of the Long Quiet's ribs fallen across a hall's floor, on the shell it broke out of (Act VII, actSevenB.ts). */
-    | 'rib';
+    | 'rib'
+    /** The Old Mother lying on the Hill, and one of the wardens' chains run over her from a ring in the rock (Act VII,
+     *  actSevenD.ts): the chain goes `len` forward and `rise` up. */
+    | 'mother' | 'chain';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */
@@ -67,6 +71,8 @@ export interface SetPiece {
   fallen?: boolean;
   /** A rope's length, hanging down from y. */
   len?: number;
+  /** How far a chain climbs over its length. */
+  rise?: number;
   /** A colour: the wagon's paint, the blanket, the tent's canvas. */
   tint?: string;
   when: (g: GameApi) => boolean;

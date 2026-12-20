@@ -242,8 +242,9 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
 58. **Warm Ground** (`storyWarmGround`, built: content/actSevenC.ts, the crypt in buildAmbryTop). Ambry. Joan reads
     the springs at the baths, the Great Bath and the new crypt under Saint Ilse: the Corvo pipes are drawing heat out of
     the dragon. Livia Kroes, a warden, sits in the crypt and asks you up to the Top at dusk (59).
-59. **The Wardens** (`storyWardens`). The cathedral's wardens ask you to help chain the Old Mother to the Hill. It
-    works (the wrong turn).
+59. **The Wardens** (`storyWardens`, built: content/actSevenD.ts). The Old Mother lies on Saint Ilse's dome; the
+    wardens chain her to the four rings round the drum while the brood come down. It works (the wrong turn). The Corvo
+    paid to have the rings reset; the pipe in the crypt knocks faster after.
 60. **The Sallow Wood** (`storySallowWood`). You need someone to speak for you; Wend can if you've never lied to her.
     Wend joins.
 61. **What the Wood Remembers** (`storyWoodRemembers`). The carved oak: the dragon lying down on the green, and the
