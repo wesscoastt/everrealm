@@ -349,7 +349,7 @@ const QUESTS: Record<string, QuestDef> = {
     },
   },
   [CREDIT]: {
-    id: CREDIT, name: 'A Letter of Credit', story: { chapter: 57, title: 'A Letter of Credit', act: ACT },
+    id: CREDIT, name: 'A Letter of Credit', story: { chapter: 57, title: 'A Letter of Credit', act: ACT }, next: ['storyWarmGround', 'road'],
     notes: (g, s) => {
       if (s === 'word') return `Gerrit Daal has sent word up the road: the chapel at the top of Stair is a hospital now, and the Corvo's ledgers came out of the fire.${pietLives(g) ? ' Piet Hoek wants somebody to read them with him.' : ' He wants somebody to read them.'}`;
       if (s === 'books') return 'The ledgers from the Corvo\'s office at Stair, laid out by the chapel: the loan book, the letter book and the cash book.';

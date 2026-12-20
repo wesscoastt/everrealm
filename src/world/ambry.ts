@@ -62,6 +62,12 @@ export const PIAZZA_NOVA = { x: AX + 40, z: AZ - 172, rx: 46, rz: 28 };
  */
 export const CORVO_DOOR = { x: AX + 77, z: AZ - 236, y: 45 };
 export const CORVO_HALLS = { x: AX - 40, z: AZ - 110, f: 12 };
+/**
+ * Saint Ilse's crypt, under the drum (world/sites.ts buildAmbryTop): round, fourteen across the middle, its floor `y`
+ * (the stand height: the cathedral floor, 61, less twelve). The stair comes down from the west aisle by `stair` (the
+ * top step, in the nave); the Corvo pipe comes in through the east wall and goes down the shaft in the middle.
+ */
+export const CRYPT = { x: AX, z: AZ + 82, y: 49, r: 14, stair: { x: AX - 12, z: AZ + 47 } };
 
 /** Inside a polygon (even-odd). */
 export function inPoly(x: number, z: number, poly: P[]): boolean {

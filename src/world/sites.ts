@@ -19,7 +19,7 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
 import { buildLongQuiet, lqRects } from './longQuiet';
-import { AX, AZ, CORVO_HALLS, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
+import { AX, AZ, CORVO_HALLS, CRYPT, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
 import { islandRect as verrumIsland, VERRUM_QUARTERS, type Island as VIsland, type Quarter as VQuarter, type Taberna as VTaberna, type DomusHas as VDomusHas } from './verrum';
@@ -1961,6 +1961,91 @@ function* planBody(): Generator<string, Plan> {
     }
     house(s, YX + 4, YZ + 20, 10, 8, 2, YB, 'red', 'n', { wall: B.Sandstone, role: 'shop', closed: true, signs: false });
     s.props.push({ t: 'sign', x: YX + 2.5, y: YB, z: YZ + 2.5, ry: Math.PI / 2, text: 'The Works of Saint Ilse\nMasons, carvers and tilers\nThe lodge is open to the trade' });
+    // ---- The crypt under the drum (Act VII, Warm Ground; and the way down Under the Hill). A stair from the west
+    // aisle, a passage, and a round vault on eight green-black piers, the founders' tombs between them. Since the spring
+    // it has been too hot to stand in: the flags sweat, the candles won't stay lit, and the Corvo's pipe comes through
+    // the east wall, new iron through old masonry, and down a shaft broken through the floor where the altar's over it.
+    {
+      const KF = CRYPT.y, CR = CRYPT.r, SX0 = CRYPT.stair.x - 1, SX1 = CRYPT.stair.x + 1, SZ = CRYPT.stair.z;
+      const steps = C - KF; // a block down a step, from the nave floor to the crypt's
+      for (let i = 0; i <= steps; i++) {
+        const z = SZ + i, stand = C - i;
+        for (let x = SX0 - 1; x <= SX1 + 1; x++) {
+          const wall = x < SX0 || x > SX1;
+          const ceil = Math.min(C - 1, stand + 4);
+          if (!wall) {
+            O.set(x, stand - 1, z, i % 2 ? B.StoneBrick : B.Flagstone);
+            for (let y = stand; y <= ceil; y++) O.set(x, y, z, B.Air);
+            if (stand + 5 <= C - 2) O.set(x, stand + 5, z, B.StoneBrick);
+          } else if (i > 0) {
+            for (let y = stand - 1; y <= Math.min(C - 2, stand + 5); y++) O.set(x, y, z, B.StoneBrick);
+            O.set(x, C, z, B.CarvedStone); // the balustrade round the stairwell, up in the aisle
+          }
+        }
+      }
+      for (let x = SX0; x <= SX1; x++) O.set(x, C, SZ + steps + 1, B.CarvedStone);
+      // The passage south under the drum, to the crypt's west door
+      const PZ0 = SZ + steps + 1, PZ1 = CRYPT.z - Math.floor(Math.sqrt(CR * CR - (CRYPT.stair.x - CRYPT.x) ** 2)) + 1;
+      for (let z = PZ0; z <= PZ1; z++) for (let x = SX0 - 1; x <= SX1 + 1; x++) {
+        const wall = x < SX0 || x > SX1;
+        for (let y = KF - 1; y <= KF + 5; y++) O.set(x, y, z, wall || y === KF - 1 || y === KF + 5 ? (y === KF + 4 && !wall ? B.Air : B.StoneBrick) : B.Air);
+        if (!wall && z % 6 === 0) s.props.push({ t: 'glow', x: x + 0.5, y: KF + 3, z: z + 0.5, r: 2, color: '#ffb060' });
+      }
+      // The vault: a shallow dome on a ring of piers, a wall round it
+      for (let dz = -CR - 2; dz <= CR + 2; dz++) for (let dx = -CR - 2; dx <= CR + 2; dx++) {
+        const r = Math.hypot(dx, dz), x = CRYPT.x + dx, z = CRYPT.z + dz;
+        if (r > CR + 1.5) continue;
+        const top = KF + 4 + Math.round(Math.sqrt(Math.max(0, CR * CR - r * r)) * 0.3);
+        if (r > CR + 0.5) { for (let y = KF - 1; y <= top + 1; y++) O.set(x, y, z, B.StoneBrick); continue; }
+        O.set(x, KF - 1, z, Math.floor(r) % 4 === 0 ? B.DarkPrismarine : (x + z) % 2 ? B.Flagstone : B.Whitestone);
+        for (let y = KF; y < top; y++) O.set(x, y, z, B.Air);
+        O.set(x, top, z, Math.floor(r) % 4 === 1 ? B.CarvedStone : B.StoneBrick);
+        O.set(x, top + 1, z, B.StoneBrick);
+      }
+      // the west door from the passage
+      for (let x = SX0; x <= SX1; x++) for (let z = PZ1 - 1; z <= PZ1 + 2; z++) for (let y = KF; y <= KF + 3; y++) if (Math.hypot(x - CRYPT.x, z - CRYPT.z) > CR - 1.5) O.set(x, y, z, B.Air);
+      // Eight piers on a ring, and between each pair a founder's tomb along the wall, lid of white marble
+      for (let k = 0; k < 8; k++) {
+        const a = ((k + 0.5) * Math.PI) / 4, px = CRYPT.x + Math.round(Math.cos(a) * 8) - 1, pz = CRYPT.z + Math.round(Math.sin(a) * 8) - 1;
+        const pierTop = KF + 4 + Math.round(Math.sqrt(CR * CR - 64) * 0.3);
+        for (let y = KF; y < pierTop; y++) for (const [ox, oz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) O.set(px + ox, y, pz + oz, y === KF || y === pierTop - 1 ? B.CarvedStone : B.DarkPrismarine);
+        const b = (k * Math.PI) / 4, tx = CRYPT.x + Math.cos(b) * 11.5, tz = CRYPT.z + Math.sin(b) * 11.5;
+        if (k === 4 || k === 6) continue; // not across the west door, nor where the passage comes in
+        const along = Math.abs(Math.cos(b)) < Math.abs(Math.sin(b)); // run the tomb along the wall: x-long where the wall runs east-west
+        for (let u = -1; u <= 1; u++) for (let v = 0; v <= 1; v++) {
+          const x = R(tx + (along ? u : v)), z = R(tz + (along ? v : u));
+          O.set(x, KF, z, B.CarvedStone); O.set(x, KF + 1, z, B.Marble);
+        }
+        s.props.push({ t: 'motes', x: tx + 0.5, y: KF + 1, z: tz + 0.5, r: 2, h: 3, color: '#f4f0ea' });
+      }
+      // The pipe: three across, in through the east wall a block below the vault's spring, west to the middle, then down
+      const PY = KF + 3;
+      for (let x = CRYPT.x + 1; x <= CRYPT.x + CR + 3; x++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        if (Math.abs(dy) === 1 && Math.abs(dz) === 1) continue;
+        O.set(x, PY + dy, CRYPT.z + dz, B.PipeIron);
+      }
+      // where it came through the wall: the old stone broken out round it and never made good
+      for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) if ((Math.abs(dy) === 2 || Math.abs(dz) === 2) && hash2(dy, dz, 1371) < 0.6) O.set(CRYPT.x + CR + 1, PY + dy, CRYPT.z + dz, B.Cobble);
+      // The shaft: the floor broken open round the middle, a ring of bars at its lip, the pipe going down it into the
+      // dark and the heat coming up
+      for (let y = KF - 30; y <= PY + 1; y++) for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+        const r = Math.hypot(dx, dz), x = CRYPT.x + dx, z = CRYPT.z + dz;
+        if (y >= KF) { if (r <= 1.5 && y <= PY && (r < 0.5 || y === PY || Math.abs(dx) + Math.abs(dz) === 1) && !(Math.abs(dx) === 1 && Math.abs(dz) === 1)) O.set(x, y, z, B.PipeIron); continue; }
+        if (r > 4.5) continue;
+        if (r <= 1.2) { O.set(x, y, z, B.PipeIron); continue; }
+        if (r <= 3.4) { O.set(x, y, z, B.Air); continue; }
+        if (y === KF - 1) O.set(x, y, z, hash2(x, z, 1373) < 0.5 ? B.Cobble : B.Flagstone); // the broken edge
+        else O.set(x, y, z, hash2(x, y, z) < 0.3 ? B.Emberstone : B.Stone); // the shaft's wall, warm in its cracks
+      }
+      for (let a = 0; a < Math.PI * 2; a += 0.2) O.set(R(CRYPT.x + Math.cos(a) * 4), KF, R(CRYPT.z + Math.sin(a) * 4), B.Bars);
+      s.props.push(
+        { t: 'smoke', x: CRYPT.x + 2.5, y: KF + 1, z: CRYPT.z + 0.5 },
+        { t: 'motes', x: CRYPT.x + 0.5, y: KF - 2, z: CRYPT.z + 0.5, r: 4, h: 8, color: '#f4f0ea' },
+        { t: 'glow', x: CRYPT.x + 0.5, y: KF - 6, z: CRYPT.z + 0.5, r: 5, color: '#ff9050' },
+        { t: 'glow', x: CRYPT.x - 7.5, y: KF + 2, z: CRYPT.z + 0.5, r: 3, color: '#ffb060' },
+        { t: 'sign', x: CRYPT.stair.x + 0.5, y: C, z: CRYPT.stair.z - 1.5, ry: 0, text: 'The crypt of Saint Ilse\nThe founders lie below\nClosed since the spring for the heat' },
+      );
+    }
     // Stand-ins from far off: the nave, the drum and its ribs, the tower, the baptistery
     s.impostor.push(
       { x: AX + 0.5, y: C + 15, z: (NZ0 + NZ1) / 2, w: 31, h: 30, d: NZ1 - NZ0, color: '#e8e2d4' },

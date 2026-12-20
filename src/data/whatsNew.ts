@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 63, date: '19 December', title: 'Landfall goes on: Warm Ground',
+    items: [
+      ['Warm Ground.', 'After A Letter of Credit, Joan Harrowgate writes from Ambry. Find her at the spring house in the baths: Ambry’s springs have run hotter every month since last spring, and she wants three readings with her glass.'],
+      ['The crypt of Saint Ilse.', 'Under the cathedral’s dome, down a stair from the west aisle: a round vault where the founders lie, shut since the spring for the heat. The Corvo’s pipe comes through its wall and goes down a shaft in the floor. Mind the bars.'],
+    ],
+  },
+  {
     v: 62, date: '19 December', title: 'A story in Callis',
     items: [
       ['The Book of the Door.', 'Tomàs Call was left at the door of the Hall of the Two Stones as a baby. A baker in the Market says she is his mother, and the Hall’s book of the door says who was left there the night she means.'],

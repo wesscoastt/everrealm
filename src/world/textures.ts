@@ -755,6 +755,21 @@ const painters: Record<number, (p: Px) => void> = {
     vein(p, (x) => 9.5 + Math.sin((x * Math.PI) / 16) * 2.2);
     vein(p, (x) => 22.5 + Math.sin((x * Math.PI) / 8 + Math.PI) * 1.4);
   },
+  // The Corvo's pipe (Act VII, Warm Ground): cast iron in lengths a block long, a flange at each joint bolted round
+  // with rivets, the black gone brown where the water weeps at the joints and runs down
+  [T.PipeIron]: (p) => {
+    base(p, '#34363a', '#3e4044', '#484a4e', 1341, 0.05);
+    for (let x = 0; x < TILE; x++) {
+      for (const y of [0, 1, 2, 29, 30, 31]) set(p, x, y, mul(hex('#4c4e52'), y === 1 || y === 30 ? 1.12 : 0.92));
+      if (x % 4 === 2) for (const y of [1, 30]) set(p, x, y, hex('#7a7c80'));
+    }
+    // weeping at the joint: rust run down from a few rivets
+    for (let k = 0; k < 4; k++) {
+      const x = 2 + Math.floor(p.rnd() * 7) * 4, len = 4 + Math.floor(p.rnd() * 12);
+      for (let y = 3; y < 3 + len && y < 29; y++) set(p, x, y, mix(get(p, x, y), hex(y < 6 ? '#8a5430' : '#6a4028'), 0.7 - (y - 3) / (len * 2)));
+    }
+    speckle(p, '#2a2c30', 20);
+  },
   // The Crossing Roll: a name to a stretch, in the Far Folk's letters, lines of light standing on a lit baseline
   [T.RollShell]: (p) => {
     nacre(p, 1331);

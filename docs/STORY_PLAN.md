@@ -238,9 +238,10 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
     Serra flared last spring; a ship went down toward it a thousand years ago and was never heard from.
 57. **A Letter of Credit** (`storyLetterCredit`, built). The ledgers, at the chapel at the top of Stair, now a hospital:
     every bank in Ambry called in its loans in the same week, to meet a letter of credit drawn by the Hill Works. Pipes.
-    Read with Piet if he lived, or with Gerrit. No `next` yet: 58 is unbuilt.
-58. **Warm Ground** (`storyWarmGround`). Ambry. Joan reads the springs at the baths: the Corvo pipes are drawing heat
-    out of the dragon.
+    Read with Piet if he lived, or with Gerrit.
+58. **Warm Ground** (`storyWarmGround`, built: content/actSevenC.ts, the crypt in buildAmbryTop). Ambry. Joan reads
+    the springs at the baths, the Great Bath and the new crypt under Saint Ilse: the Corvo pipes are drawing heat out of
+    the dragon. Livia Kroes, a warden, sits in the crypt and asks you up to the Top at dusk (59).
 59. **The Wardens** (`storyWardens`). The cathedral's wardens ask you to help chain the Old Mother to the Hill. It
     works (the wrong turn).
 60. **The Sallow Wood** (`storySallowWood`). You need someone to speak for you; Wend can if you've never lied to her.
