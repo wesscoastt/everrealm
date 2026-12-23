@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { box, cyl, flat, type PropMaterials } from './props';
-import { gunwale, halfBeam, rocker, SHIPS, type SailState, type ShipKind, type Spec } from './shipHull';
+import { box, cyl, flat, textTexture, type PropMaterials } from './props';
+import { gunwale, halfBeam, rocker, roofSpec, SHIPS, type SailState, type ShipKind, type Spec } from './shipHull';
 
 export { deckAt, hullHalf, inHull, shipDeckY, SHIPS, type SailState, type ShipKind } from './shipHull';
 
@@ -137,6 +137,31 @@ function clothMat(color: string): THREE.Material {
 const windowGlow = new THREE.MeshLambertMaterial({ color: '#ffd080', emissive: new THREE.Color('#ff9a40'), emissiveIntensity: 0.9 });
 
 // ---------------------------------------------------------------- Building one
+
+/**
+ * An old hull keel up, its rail at y 0 for eaves: her planking, the tar on her bottom, her painted wale, her keel along the
+ * ridge, and her name still on both sides of her, the right way up for whoever lives there now.
+ */
+export function keelRoof(M: PropMaterials, len: number, beam: number, rise: number, o: { hull?: string; wale?: string; name?: string }): THREE.Group {
+  const s = roofSpec(len, beam, rise), g = new THREE.Group(), over = new THREE.Group(), p = new THREE.Vector3();
+  over.rotation.x = Math.PI; over.position.y = rise - s.draft; g.add(over);
+  const skin = hullMat(M, o.hull ?? s.hull);
+  over.add(new THREE.Mesh(hullGeometry(s), skin), new THREE.Mesh(transomGeometry(s), skin), new THREE.Mesh(hullGeometry(s, 0.74, 0.82, 0.035), flat(o.wale ?? s.wale)), new THREE.Mesh(hullGeometry(s, 0, 0.2, 0.02), flat('#4a423a')));
+  const N = 14; // the keel, in lengths that follow her rocker, and the stem down the bow
+  for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, ya = rise - rocker(s, a), yb = rise - rocker(s, b), l = Math.hypot(len / N, yb - ya); const m = new THREE.Mesh(box(l + 0.06, 0.3, 0.26), M.darkWood); m.position.set(((a + b) / 2 - 0.5) * len, (ya + yb) / 2 + 0.08, 0); m.rotation.z = Math.atan2(yb - ya, len / N); g.add(m); }
+  { const top = rise - rocker(s, 1), low = rise - gunwale(s, 1); const m = new THREE.Mesh(box(0.28, top - low + 0.4, 0.28), M.darkWood); m.position.set(len / 2, (top + low) / 2, 0); g.add(m); }
+  if (o.name) {
+    const w = Math.min(4.6, 0.8 + o.name.length * 0.26), mat = new THREE.MeshLambertMaterial({ map: textTexture(o.name.toUpperCase(), 512, 72, '#2e2822', '#f0e4c8', 54), side: THREE.DoubleSide });
+    for (const sd of [1, -1]) { hullPoint(s, 0.42, 0.93, sd, p, 0.07); const y = rise - (p.y + s.draft), m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 72 / 512 * 1.5), mat); m.position.set(p.x, y, p.z); m.rotation.y = sd > 0 ? 0 : Math.PI; g.add(m); }
+  }
+  return g;
+}
+/** A great chain slung along +x for `len`, sagging `sag`: iron links as long as your arm. */
+export function harbourChain(M: PropMaterials, len: number, sag: number): THREE.Group {
+  const g = new THREE.Group(), n = Math.round(len / 0.62), y = (t: number) => -sag * 4 * t * (1 - t), link = new THREE.TorusGeometry(0.3, 0.085, 5, 10); link.scale(1.35, 0.8, 1);
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, m = new THREE.Mesh(link, M.iron); m.position.set(t * len, y(t), 0); m.rotation.order = 'ZYX'; m.rotation.z = Math.atan2(y(t + 0.01) - y(t - 0.01), 0.02 * len); m.rotation.x = i % 2 ? Math.PI / 2 : 0; g.add(m); }
+  return g;
+}
 
 /** A ship of a kind, sails set, furled, or bare (no masts: a hull still on the slip). */
 export function shipModel(M: PropMaterials, kind: ShipKind, o: ShipOpts = {}): THREE.Group {

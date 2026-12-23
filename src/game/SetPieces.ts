@@ -190,6 +190,20 @@ export class SetPieces {
         g.add(new THREE.Mesh(P.box(0.6, 0.3, 0.35), P.flat('#6a5a3e')).translateY(0.18).translateZ(-0.8));
         return { o: g };
       }
+      case 'ewe': {
+        // An old ewe with a bell and a flat bag under her fleece (data/content/kleft.ts): she stands, looks round, and waits for you
+        const c = new CreatureModel('sheep', { a: '#efe8d8', b: '#3a322c' }), g = new THREE.Group(); g.add(c.root);
+        const bell = new THREE.Mesh(P.box(0.13, 0.15, 0.11), P.flat('#b8863a')); bell.position.set(0, 0.52, 0.62); g.add(bell);
+        return { o: g, beat: () => c.update(0.016, 0) };
+      }
+      case 'cairn': {
+        // A heap of white stones with a hat on it and a bunch of thyme
+        const g = new THREE.Group();
+        for (let i = 0; i < 26; i++) { const h = Math.abs(Math.sin(i * 47.3 + 2)), a = i * 2.4, ring = Math.floor(i / 10), r = 0.85 - ring * 0.32, m = new THREE.Mesh(P.box(0.3 + h * 0.22, 0.2 + h * 0.1, 0.28 + h * 0.12), P.flat(['#d8d0ba', '#c4bca6', '#e4dcc8'][i % 3])); m.position.set(Math.cos(a) * r, 0.12 + ring * 0.22, Math.sin(a) * r * 1.4); m.rotation.set(h * 0.3, a, h * 0.2); g.add(m); }
+        g.add(new THREE.Mesh(P.box(0.46, 0.04, 0.46), P.flat('#6a5638')).translateY(0.78)); g.add(new THREE.Mesh(P.box(0.24, 0.16, 0.24), P.flat('#6a5638')).translateY(0.87));
+        for (let i = 0; i < 7; i++) { const t = new THREE.Mesh(P.box(0.03, 0.3, 0.03), P.flat('#6a8a4a')); t.position.set(-0.1 + i * 0.03, 0.5, 1.0); t.rotation.set(1.2, 0, (i - 3) * 0.15); g.add(t); }
+        return { o: g };
+      }
       case 'redstake': {
         // The Hill Works' mark: a sawn stake painted red to the shoulder, a number nailed on, a rag tied under its head
         const g = new THREE.Group(), red = P.flat('#a8342a');

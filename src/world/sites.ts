@@ -25,6 +25,8 @@ import { buildCellarRow, DROP } from './cellarRow';
 import { buildGreenSeam } from './greenSeam';
 import { buildUnderhill } from './underhill';
 import { buildPerch, FOOT, PERCH } from './perch';
+import { buildAmbryMouth, MOUTH } from './ambryMouth';
+import { buildKleft, KLEFT } from './kleft';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
 import { AX, AZ, CORVO_HALLS, CRYPT, UNDERHILL, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
@@ -141,7 +143,10 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'roll'
   /** Viking City's (world/props.ts): a neon sign on a wall (text, color, len wide, h high, tint 1 joined-up letters), a palm (h high),
    *  a carved dragon's head on a gable post (color its paint), a sun-lounger (color its stripe). */
-  | 'neon' | 'palm' | 'dragonHead' | 'sunLounger';
+  | 'neon' | 'palm' | 'dragonHead' | 'sunLounger'
+  /** Ambry Mouth's (world/ships.ts): an old hull keel up for a roof (len along x, span her beam, rise; y the eaves; hull, color her wale, text her name),
+   *  a harbour's chain (len along x, sagging r), and a little ship hung up in a chapel by somebody who came home (ship, color, len its length). */
+  | 'keelRoof' | 'harbourChain' | 'votive';
 
 export interface PropDesc {
   t: PropType;
@@ -1453,6 +1458,8 @@ function* planBody(): Generator<string, Plan> {
       // Pitch Landing, the port on stilts over the tar (Act VIII, Cane and Pitch; world/pitchLanding.ts)
       // Perch, the Sallows' town in the trees over the wood's river, at the end of the west road (world/perch.ts)
       { id: 'perch', name: 'Perch', x: FOOT.x, z: FOOT.z, r0: 5, r1: 14, h: FOOT.y, build: (st) => buildPerchSite(st) },
+      { id: 'ambry-mouth', name: 'Ambry Mouth', x: MOUTH.x, z: MOUTH.z, r0: 0, r1: 0, build: (st) => buildAmbryMouthSite(st) },
+      { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
       // Under the Hill (data/dungeons.ts gd-underhill): the raid's halls, below the green seam (world/underhill.ts)
@@ -1498,6 +1505,22 @@ function* planBody(): Generator<string, Plan> {
     rect(s, -756, 6900, -728, 6940);
     rect(s, -622, 6878, -602, 6898); // (the trial shaft)
     buildPerch((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Ambry Mouth (world/ambryMouth.ts): Ambry's port, roofed with its own old ships. */
+  function buildAmbryMouthSite(s: Site) {
+    s.r = 190;
+    rect(s, 3024, 7386, 3190, 7520);
+    s.animals = [{ kind: 'chicken', x: 3088, z: 7391, r: 4 }, { kind: 'chicken', x: 3074, z: 7390, r: 3 }, { kind: 'sheep', x: 3060, z: 7506, r: 5 }];
+    buildAmbryMouth((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Kleft (world/kleft.ts): the cave town in the canyon's two walls, and the pasture on the Loaf. */
+  function buildKleftSite(s: Site) {
+    s.r = 170;
+    rect(s, 2172, 6572, 2300, 6652);
+    s.animals = [{ kind: 'sheep', x: 2190, z: 6611, r: 5 }, { kind: 'sheep', x: 2188, z: 6613, r: 4 }, { kind: 'sheep', x: 2192, z: 6609, r: 4 }, { kind: 'sheep', x: 2196, z: 6616, r: 4 }, { kind: 'sheep', x: 2184, z: 6608, r: 4 }, { kind: 'sheep', x: 2240, z: 6630, r: 3 }, { kind: 'sheep', x: 2241, z: 6628, r: 3 }, { kind: 'chicken', x: 2236, z: 6596, r: 4 }, { kind: 'chicken', x: 2234, z: 6604, r: 4 }];
+    buildKleft((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Pitch Landing (world/pitchLanding.ts): the Plank out over the tar and what hangs off it, and the boilers' yard ashore. */

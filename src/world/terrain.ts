@@ -3,6 +3,7 @@ import { fbm2, hash2, smoothstep, valueNoise } from './noise';
 import { inMcLand, mcHeight } from './mcland';
 import { fkDist, fkHeight } from './arenaIsle';
 import { inMorrow, inMorrowWaters, MORROW_EDGE, MORROW_LAKES, MORROW_RIVERS, MORROW_ROADS, morrowColumn, morrowHeight, morrowLandDist, morrowRegionId, type MorrowRegion } from './morrow';
+import { yellowBed } from './kleft';
 import { inSerra, SERRA_EDGE, SERRA_LAKES, SERRA_RIVERS, SERRA_ROADS, serraColumn, serraHeight, serraLandDist, serraRegionId, type SerraRegion } from './serra';
 
 // One world: the Counties to the west, Morrow east across the open sea (world/morrow.ts). East of the seam
@@ -886,5 +887,7 @@ export function deepBlock(x: number, y: number, z: number, region: RegionId, n =
     return band === 0 ? B.TerraCream : band === 1 ? B.TerraBrown : band === 3 ? B.RedSand : B.TerraOrange;
   }
   if (region === 'starfall' && y > 40) return (y + Math.floor(n * 9)) % 6 < 2 ? B.Basalt : B.Stone;
+  // the Shelves are limestone all the way down, laid in level beds, with a hard yellow one here and there (as world/kleft.ts has it)
+  if (region === 'shelves' && y >= 14) return yellowBed(y) ? B.BandedLime : B.Limestone;
   return y < 10 && hash2(x, z + y * 31, 33) > 0.72 ? B.DeepStone : B.Stone;
 }

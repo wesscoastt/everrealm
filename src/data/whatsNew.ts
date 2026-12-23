@@ -6,6 +6,22 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 74, date: '23 December', title: 'Ambry Mouth, and Kleft the cave town',
+    items: [
+      ['Ambry Mouth.', 'Ambry’s port, at the end of the river road. When a ship’s too old to sail, they haul her up, turn her over and move in, and a house goes by the name on its roof. There’s a chain across the harbour, and a customs house built on a bridge, so nobody can go round it.'],
+      ['The Politest Mutiny.', 'Nineteen men won’t get off the Salt Margaret. They’re very nice about it. If you ever looked for a dog’s owner on the Far Bank, have a look at who’s aboard.'],
+      ['An Honest Pound.', 'Aaltje Prins says her sugar’s short. The Weigher hasn’t been a grain out in thirty-one years.'],
+      ['Two Candles.', 'Every year, two people light a candle for the same lost ship. They’ve never met.'],
+      ['The Last Dry.', 'An inn that’s still a whole ship. Barley loaves, burnt-sugar buns and smoked eel, from Saskia Groot.'],
+      ['Kleft.', 'A town in both walls of a canyon on the Shelves, west of the Ostra road. The Front is four galleries of rooms cut in a sheer cliff. The Brow is the old town, under an overhang across from it. There’s a rope bridge between them, sixteen blocks up.'],
+      ['The Party Wall.', 'Two families have both been digging in secret for more room. Last night they broke through, into a bedroom that wasn’t on anybody’s plan. The bed’s made.'],
+      ['Gavro’s Cheese.', 'Everyone born in Kleft has a cheese laid down that day, and it’s eaten at their funeral. Gavro is ninety-seven, and he’d like to know what his tastes like.'],
+      ['One Too Many.', 'Roza has ninety-four sheep on top of the cliff. Every ninth day she has ninety-five.'],
+      ['The Long House.', 'Soup, ring bread and three-year ewe’s cheese, from Melika on the Brow.'],
+      ['The Shelves’ own rock.', 'The canyons and cliffs of the Shelves are bedded limestone now, pale with hard yellow seams.'],
+    ],
+  },
+  {
     v: 73, date: '23 December', title: 'Perch, the town in the willows',
     items: [
       ['Perch.', 'The Sallows’ own town is open, up in the crowns at the end of the west road from Ambry. Climb the stair round the first trunk. The streets are limbs, the houses are baskets, and everybody eats at one table.'],

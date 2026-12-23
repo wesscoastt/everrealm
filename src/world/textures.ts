@@ -856,6 +856,47 @@ const painters: Record<number, (p: Px) => void> = {
     for (const [x, y] of [[5, 6], [20, 14], [27, 25], [11, 28]]) { set(p, x, y, hex('#9cc060')); set(p, x + 1, y, hex('#7aa048')); set(p, x + 1, y - 1, hex('#8cb054')); }
     speckle(p, '#c4a86a', 8);
   },
+  // Limestone as it lies: cream gone grey where the rain runs, soft beds and hard ones, pits and a dark weep here and there
+  [T.Limestone]: (p) => {
+    base(p, '#b4ac98', '#cbc2aa', '#ddd5bd', 1401, 0.05);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const bed = vnoise(3, y + vnoise(x, 5, 12, 1402) * 5, 5, 1403), weep = vnoise(x, y * 0.25, 5, 1404);
+      let c = mul(get(p, x, y), 0.9 + bed * 0.18);
+      if (weep > 0.72) c = mix(c, hex('#8e8a7c'), (weep - 0.72) * 1.6);
+      set(p, x, y, c);
+    }
+    for (let i = 0; i < 16; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); set(p, x, y, hex('#8c8472')); set(p, x, (y + 1) % TILE, hex('#e6dfca')); }
+    for (let i = 0; i < 3; i++) { let x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); for (let k = 0; k < 9; k++) { set(p, x, y, hex('#989080')); x = (x + 1) % TILE; if (p.rnd() < 0.35) y = (y + 1) % TILE; } }
+  },
+  // The hard yellow bed: rows of shells packed on edge, ledges that stand out from the soft rock and drip shadow under them
+  [T.BandedLime]: (p) => {
+    base(p, '#b89a64', '#ccae78', '#dcc290', 1411, 0.05);
+    for (const y of [0, 9, 10, 21, 22, 31]) for (let x = 0; x < TILE; x++) { const j = vnoise(x, y, 6, 1412) > 0.6 ? 1 : 0; set(p, x, (y + j) % TILE, hex(y === 9 || y === 21 ? '#ecd8a8' : '#8a7148')); }
+    for (const [row, off] of [[4, 0], [15, 3], [26, 1]]) for (let x = off; x < TILE; x += 5) { const y = row + Math.floor(p.rnd() * 3); for (let k = -1; k <= 1; k++) set(p, (x + k + TILE) % TILE, y - Math.abs(k) + 1, hex('#f0e6cc')); set(p, x, y + 2, hex('#96804f')); }
+  },
+  // Rock cut by hand: short slanting strokes in rows, the direction changing where somebody stopped for the day
+  [T.PickedStone]: (p) => {
+    base(p, '#c0b498', '#d0c4a8', '#ded2b6', 1421, 0.04);
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 9; i++) {
+      const lean = row === 2 ? -1 : 1, x0 = Math.floor(i * 3.6 + p.rnd() * 2), y0 = row * 8 + 1 + Math.floor(p.rnd() * 2), len = 4 + Math.floor(p.rnd() * 3);
+      for (let k = 0; k < len; k++) { const x = (x0 + Math.floor(k * 0.5) * lean + TILE) % TILE, y = (y0 + k) % TILE; set(p, x, y, hex('#a4987c')); set(p, (x + 1) % TILE, y, hex('#e8dec4')); }
+    }
+  },
+  // The rock over a fire that's been lit every night for four hundred years: brown, and shiny where it's thickest
+  [T.SootStone]: (p) => {
+    base(p, '#5a4e40', '#6e6050', '#857660', 1441, 0.06);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const s = vnoise(x, y, 9, 1442); set(p, x, y, mix(get(p, x, y), hex('#3a3028'), Math.max(0, s - 0.45) * 1.1)); }
+    speckle(p, '#a08f74', 9);
+  },
+  // Four holes to a block, each with a step to land on, whitewash round them and what doves leave under them
+  [T.DoveHoles]: (p) => {
+    base(p, '#cfc6b0', '#ddd5c0', '#e8e1ce', 1431, 0.04);
+    for (const [cx, cy] of [[8, 7], [24, 7], [8, 23], [24, 23]]) {
+      for (let y = -5; y <= 4; y++) for (let x = -4; x <= 3; x++) { const r = y < 0 ? Math.hypot(x + 0.5, y * 0.9) : Math.abs(x + 0.5); if (r > 4) continue; set(p, cx + x, cy + y, hex(y < -2 ? '#1c1812' : r > 3 ? '#4a4234' : '#2a241a')); }
+      for (let x = -5; x <= 4; x++) { set(p, cx + x, cy + 5, hex('#f2ecdc')); set(p, cx + x, cy + 6, hex('#9a9078')); }
+      for (let k = 0; k < 5; k++) { const x = cx - 3 + Math.floor(p.rnd() * 6); for (let y = 0; y < 2 + Math.floor(p.rnd() * 3); y++) set(p, x, Math.min(TILE - 1, cy + 6 + y), hex('#f6f4ea')); }
+    }
+  },
   // The top of a limb that's a street: the bark long gone, long grain polished pale by feet, a knot or two, moss in the cracks
   [T.WornBough]: (p) => {
     base(p, '#8a7a58', '#a08e68', '#b4a27a', 1393, 0.035);

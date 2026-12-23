@@ -1224,6 +1224,22 @@ Seven willows over a clear river at the end of the west road, and two hundred an
 - *What the Horn Heard*: Linnet heard two men calling from a fallen trial shaft for four nights, didn't trust her ears, and wrote "wind". Joost lived. Piet died two days before anyone came.
 - *Whose Tree*: Hob is nine and his tree is dying. Tansy has quietly replaced nine trees in forty years.
 
+## Ambry Mouth, the port [in game]
+
+Where the Lisse meets the sea (`src/world/ambryMouth.ts`, `src/data/content/ambryMouth.ts`). There's no good timber near, so ships too old to sail are turned keel up and lived under, and a house goes by the name on its roof. **The Weigh**, the customs house, is built on a bridge over the river, so everything that crosses goes over its scales. **The Last Dry** is an inn in a whole ship, the right way up. **The Returned** is the chapel: if you come home from sea you hang up a little ship. A chain goes across the Pool at dusk. The Lazaret can be seen from the mole, with a ship lying off it that nobody will let land.
+
+- *The Politest Mutiny*: nineteen crimped men on the **Salt Margaret** (Hendrik Vink of *The Dog at the Last Mile* among them) won't go ashore and won't sail. The agent, **Cornelis Dool**, forged their articles, dated the day after she sailed. Captain **Evert Brandt** knew.
+- *An Honest Pound*: **Barend Loos**, the Weigher, has polished the city's brass pound light, over thirty-one years. **Aaltje Prins** noticed.
+- *Two Candles*: the **Constance** went on the Bell Rocks twenty-six years ago, drawn by a light where there shouldn't have been one. Her captain, **Oda Vennik**, thought her four men drowned. They thought she had. **Harm Sluyter**, the boy, now has the yard, and the Constance is Jette Tiele's roof. (The false light belongs to the Bell Rocks' story.)
+
+## Kleft, the Shelvers' cave town [in game]
+
+A canyon in the Shelves' limestone with a town in both its walls (`src/world/kleft.ts`, `src/data/content/kleft.ts`). The west wall is the Front: four galleries cut in the sheer face of the Loaf, a pillar of rock with pasture on top. The east wall is the Brow: free-standing houses under a great overhang, a spring, a fig tree. The rope bridge between them is the Line; the stair inside the rock is the Chimney. Nobody on the Front has ever built a room. You cut it, and what you cut you carry down to the canyon floor yourself. Kleft's people are citizens of Ostra, and their names go in the urn with everybody else's.
+
+- *The Party Wall*: Yanna Varo and Petro Hadri, at nineteen, cut a room between their families' houses with spoons. He left for Callis on the eighth and not the ninth, and sent his brother Lukas, fourteen, to tell her. Lukas didn't. Petro wrote after eleven years; he has a wife, three girls, and a boat called the Yanna.
+- *Gavro's Cheese*: everyone born in Kleft has a cheese laid down that day, cut at their funeral. The custom says "when the Hall has spoken over them". The cheeses are always horrible, and nobody ever says so. **Stessa Koll** keeps the cave.
+- *One Too Many*: **Kostan Dree** was drawn by lot to be Speaker of Ostra nineteen years ago, and pretended to be dead. He lives on a ledge on the Loaf's far side. His wife **Melika** keeps the Long House and sends him things by a ewe called Dorit. **Theo Marr**, clerk to the Assembly, has been drawn as next year's Speaker.
+
 ## The Old Mother going over [in game]
 
 Every three hours on the realm clock (a moment set per cycle, the same for everyone), Serra's Old Mother crosses the sky over the Counties and Morrow: out of the south over the sea, far overhead, north, never looking down (`src/game/DragonPass.ts`). A dark dragon thirteen times a drake's size, ember-bellied, her shadow sweeping the ground; a low roar and a tremor as she passes. Nobody knows what she is yet. People near you look up and say what people say ("That's no gull." "It came up from the south. Nothing comes up from the south." In Morrow: "That came from Serra. Ask any sailor."). Foreshadowing for continent 3.

@@ -18,6 +18,7 @@ import { MC_THINGS } from '../src/data/mcSigns';
 /** The owner's ladders (Verandah): climbed up and down as in the game (entities/Player.ts). */
 const LADDERS = new Set<string>(MC_THINGS.filter((t) => t[0] === 'mcladder').map((t) => `${Math.floor(t[1] as number)},${t[2]},${Math.floor(t[3] as number)}`));
 import { BLOCKS, B } from '../src/world/blocks';
+import { hullHalf } from '../src/world/shipHull';
 import { plan, PropDesc, PropType } from '../src/world/sites';
 import { CHUNK, idxY, keyChunk } from '../src/world/VoxelWorld';
 import { GW, heightAt, SEA } from '../src/world/terrain';
@@ -84,6 +85,9 @@ const problems: string[] = [];
 const raised: string[] = [];
 let checked = 0;
 
+// A moored ship's deck is barrier under her planking (sites.ts, 'ship'): standing on it is standing on a deck
+const moored = P.sites.flatMap((s) => s.props.filter((p) => p.t === 'ship'));
+const aboard = (x: number, z: number) => moored.some((p) => { const c = Math.cos(p.ry ?? 0), sn = Math.sin(p.ry ?? 0), dx = x - p.x, dz = z - p.z, half = hullHalf(p.ship ?? 'carrack', dx * c - dz * sn); return half > 0 && Math.abs(dx * sn + dz * c) < half - 0.3; });
 function check(label: string, x: number, z: number, opts: { y?: number; water?: boolean; seated?: boolean } = {}) {
   if (x >= 0 && z >= 0 && x < GW + 40 && z < GW + 40) return; // authored valley
   if (inMcLand(x, z)) return; // the owner's Minecraft land: its blocks are in public/mcland, not the plan
@@ -103,7 +107,7 @@ function check(label: string, x: number, z: number, opts: { y?: number; water?: 
   while (top > 0 && (!solid(x, top, z) || ceiling(top))) top--;
   const stand = top + 1;
   const under = cells.get(key(x, top, z));
-  if (under === B.Barrier && !opts.seated) problems.push(`${label} (${x.toFixed(1)}, ${z.toFixed(1)}): standing on a barrier (a fence, door or prop)`);
+  if (under === B.Barrier && !opts.seated && !aboard(x, z)) problems.push(`${label} (${x.toFixed(1)}, ${z.toFixed(1)}): standing on a barrier (a fence, door or prop)`);
   // (a bridge deck over a lake or river carries the road: standing on it is standing on the road)
   // (and Reedwater stands on its deck over the marsh: the deck is its ground)
   else if (stand - ground >= 2 && !GROUNDLIKE.has(under ?? -1) && !(under === B.Planks && ground <= SEA) && !((under === B.Planks || under === B.DarkPlanks) && top === REED_DECK)) {

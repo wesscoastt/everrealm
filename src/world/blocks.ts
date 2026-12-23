@@ -55,6 +55,9 @@ export enum T {
   GreenSeam,
   // Perch (world/perch.ts): green withies woven tight and left to grow, and the top of a limb worn flat by four hundred years of feet
   Wicker, WornBough, WillowLeaves,
+  // The Shelves (world/kleft.ts): raw limestone, weathered in the bed; a harder yellow bed of it, full of shells; the same rock
+  // cut by hand, every stroke of the pick still in it; and a wall of holes for doves
+  Limestone, BandedLime, PickedStone, DoveHoles, SootStone,
   Count,
 }
 
@@ -119,6 +122,9 @@ export enum B {
   GreenSeam,
   // Perch (world/perch.ts): green withies woven tight and left to grow, and the top of a limb worn flat by four hundred years of feet
   Wicker, WornBough, WillowLeaves,
+  // The Shelves (world/kleft.ts): raw limestone, weathered in the bed; a harder yellow bed of it, full of shells; the same rock
+  // cut by hand, every stroke of the pick still in it; and a wall of holes for doves
+  Limestone, BandedLime, PickedStone, DoveHoles, SootStone,
   Count,
 }
 
@@ -249,6 +255,11 @@ BLOCKS[B.TarWet] = D('wet tar', T.TarWet, T.TarWet, T.TarWet, { jitter: 0 });
 BLOCKS[B.ScalePrint] = D('printed rock', T.ScalePrint, T.ScalePrint, T.ScalePrint, { jitter: 0.03 });
 BLOCKS[B.GreenSeam] = D('green crystal', T.GreenSeam, T.GreenSeam, T.GreenSeam, { jitter: 0.02, emissive: 0.75 });
 BLOCKS[B.WillowLeaves] = D('willow leaves', T.WillowLeaves, T.WillowLeaves, T.WillowLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.Limestone] = D('limestone', T.Limestone, T.Limestone, T.Limestone, { jitter: 0.04 });
+BLOCKS[B.BandedLime] = D('shell limestone', T.Limestone, T.BandedLime, T.Limestone, { jitter: 0.04 });
+BLOCKS[B.PickedStone] = D('picked stone', T.PickedStone, T.PickedStone, T.PickedStone, { jitter: 0.03 });
+BLOCKS[B.SootStone] = D('sooted rock', T.SootStone, T.SootStone, T.SootStone, { jitter: 0.06 });
+BLOCKS[B.DoveHoles] = D('dove holes', T.PickedStone, T.DoveHoles, T.PickedStone);
 BLOCKS[B.Wicker] = D('wicker', T.Wicker, T.Wicker, T.Wicker, { jitter: 0.05 });
 BLOCKS[B.WornBough] = D('worn bough', T.WornBough, T.WillowBark, T.WillowBark, { jitter: 0.04 });
 BLOCKS[B.SugarCane] = D('sugar cane', T.SugarCane, T.SugarCane, T.SugarCane, { seeThrough: true, jitter: 0.1 });

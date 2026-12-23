@@ -128,6 +128,9 @@ export const SERRA_ROADS: [number, number][][] = [
   // The Shelvers' road: off the Ambry Mouth road north over the Shelves' flats, round the ridges behind Ostra, to
   // the foot of the flight up to the Shepherds' Gate (world/ostra.ts SHEPHERDS_GATE)
   [[2600, 7380], [2610, 7100], [2690, 6990], [2700, 6790], [2600, 6700], [2570, 6450], [2575, 6200], [2610, 6060], [2690, 6050], [2748, 6080]],
+  // The Kleft track: west off the Shelvers' road, down into the first canyon and out again, and up the second to the cave town
+  // (world/kleft.ts)
+  [[2570, 6450], [2470, 6447], [2440, 6447], [2335, 6445], [2296, 6442], [2258, 6444], [2244, 6476], [2244, 6530], [2245, 6572]],
   // The Verrum road: off the Cane Coast road below Ambry's south gate, east over the Hill Country to Verrum's Ambry
   // Gate (world/verrum.ts)
   [[AMBRY.x + 20, AMBRY.z + 560], [1200, 8070], [1500, 7990], [1766, 8000]],
@@ -244,7 +247,8 @@ function regionHeight(reg: SerraRegion, x: number, z: number, n1: number, n2: nu
 
 function serraFinish(h0: number, x: number, z: number, L: number, reg: SerraRegion): number {
   let h = h0 + hillLift(x, z);
-  const rd = riverDistS(x, z);
+  // (the Pool at Ambry Mouth: the river let out to three times its width, and dredged for ships)
+  const rd = riverDistS(x, z) - (x > 3058 && x < 3240 && Math.abs(z - AMBRY_MOUTH.z) < 60 ? 12 * smoothstep(3060, 3070, x) : 0);
   if (rd < 16) h = Math.min(h, SEA - 2 + rd * 0.35 + smoothstep(7, 16, rd) * 8);
   for (const l of SERRA_LAKES) {
     const d = Math.hypot(x - l.x, z - l.z) - l.r * (0.85 + fbm2(x / 50, z / 50, 2, 981) * 0.3);
@@ -284,7 +288,7 @@ function riverDistS(x: number, z: number): number {
 
 /** Top and under blocks for a Serra column (terrain.ts columnBlocks). */
 export function serraColumn(x: number, z: number, h: number, maxDiff: number, region: SerraRegion, stony: number, beach: boolean): { top: number; sub: number } {
-  if (h > SEA + 60) return { top: maxDiff >= 3 ? B.Stone : B.Snow, sub: B.Stone };
+  if (h > SEA + 60 && region !== 'shelves') return { top: maxDiff >= 3 ? B.Stone : B.Snow, sub: B.Stone };
   switch (region) {
     case 'shingle':
       if (beach) return { top: hash2(x, z, 991) < 0.6 ? B.Gravel : B.Sand, sub: B.Gravel };
@@ -301,8 +305,8 @@ export function serraColumn(x: number, z: number, h: number, maxDiff: number, re
     case 'shelves':
       if (beach) return { top: B.Gravel, sub: B.Gravel };
       // White rock where the ground breaks; down-turf over it everywhere else, with the odd scar of bare stone
-      if (maxDiff >= 3) return { top: B.Whitestone, sub: B.Whitestone };
-      return { top: stony > 0.84 ? B.Whitestone : stony > 0.78 ? B.Gravel : B.Grass, sub: B.Whitestone };
+      if (maxDiff >= 3) return { top: B.Limestone, sub: B.Limestone };
+      return { top: stony > 0.84 ? B.Limestone : stony > 0.78 ? B.Gravel : B.Grass, sub: B.Limestone };
     case 'cane':
       if (h <= SEA + 1) return { top: B.Clay, sub: B.Clay };
       if (beach) return { top: B.Sand, sub: B.Sand };

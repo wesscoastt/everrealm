@@ -74,3 +74,13 @@ export function hullHalf(kind: ShipKind, lx: number): number {
 export function shipDeckY(kind: ShipKind, y: number, deck?: number): number {
   return deck ?? Math.round(y + SHIPS[kind].deck);
 }
+
+/** A hull turned keel up for a roof (Ambry Mouth, world/ambryMouth.ts). */
+export const roofSpec = (len: number, beam: number, rise: number): Spec => ({ len, beam, draft: rise * 0.38, deck: rise * 0.62 - 0.55, sheer: 0.7, fine: 0.45, transom: 0.55, hull: '#3a2a1e', wale: '#c8a050', sail: '#fff', trim: '#c8a050' });
+/** The top of such a roof over the eaves at (lx, lz) in the hull's frame, or -1 off it. */
+export function roofTop(s: Spec, lx: number, lz: number): number {
+  const u = lx / s.len + 0.5; if (u < 0 || u > 1) return -1;
+  const q = Math.abs(lz) / ((s.beam / 2) * halfBeam(s, u)); if (q >= 1) return -1;
+  const v = (Math.asin(Math.pow(q, 1 / 0.6)) * 2) / Math.PI / 1.25, k = rocker(s, u), T = gunwale(s, u);
+  return s.draft + s.deck + 0.55 - (k + (T - k) * v);
+}
