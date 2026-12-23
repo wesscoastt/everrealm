@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as P from '../world/props';
 import { CreatureModel, mountModel } from '../entities/creatures';
 import type { GameApi } from './api';
+import { sleepingMother } from './sleepingMother';
 import type { SetPiece } from '../data/content/types';
 import type { VoxelWorld } from '../world/VoxelWorld';
 
@@ -189,10 +190,25 @@ export class SetPieces {
         g.add(new THREE.Mesh(P.box(0.6, 0.3, 0.35), P.flat('#6a5a3e')).translateY(0.18).translateZ(-0.8));
         return { o: g };
       }
+      case 'redstake': {
+        // The Hill Works' mark: a sawn stake painted red to the shoulder, a number nailed on, a rag tied under its head
+        const g = new THREE.Group(), red = P.flat('#a8342a');
+        g.add(new THREE.Mesh(P.box(0.13, 0.7, 0.13), P.flat('#8a6a42')).translateY(0.35)); g.add(new THREE.Mesh(P.box(0.15, 0.62, 0.15), red).translateY(1.0));
+        g.add(new THREE.Mesh(P.box(0.2, 0.14, 0.03), P.flat('#d8cba8')).translateY(0.95).translateZ(0.09)); g.add(new THREE.Mesh(P.box(0.19, 0.07, 0.19), red).translateY(1.2));
+        const rag = new THREE.Mesh(P.box(0.3, 0.13, 0.02), red); rag.position.set(0.2, 1.16, 0.04); rag.rotation.z = -0.35; g.add(rag);
+        g.rotation.z = Math.sin(p.x * 5 + p.z) * 0.07; g.traverse((o) => { o.castShadow = true; });
+        const o = new THREE.Group(); o.add(g); return { o };
+      }
+      case 'mothersleep': {
+        // Asleep on Cellar Row (Acts VIII and IX), with a little steam at her nose
+        const s = sleepingMother(), g = new THREE.Group(), smoke: THREE.Sprite[] = []; g.add(s.root);
+        for (let k = 0; k < 3; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: '#dcd4cc', transparent: true, opacity: 0, depthWrite: false })); m.userData = { k: k / 3, top: 2.2, w: 0.35 + k * 0.1, x: (k - 1) * 0.3, faint: 0.2 }; s.nose.add(m); smoke.push(m); }
+        return { o: g, smoke, beat: s.breathe };
+      }
       case 'mother': {
         // The Old Mother of Serra, lying on the Hill (Act VII, actSevenD.ts): the dragon of the sky passes (game/DragonPass.ts),
         // come down, the same scale and colours
-        const c = new CreatureModel('dragon', { a: '#1c1a20', b: '#7a2a14', c: '#ff8a3a' }, 13);
+        const c = new CreatureModel('dragon', { a: '#3b3030', b: '#8a3a22', c: '#ff8a3a' }, 13);
         SetPieces.lie(c);
         // her belly, legs and wings left out, set down on the piece's floor: lying, not standing
         const skip = new Set<THREE.Object3D>([...c.legs, ...c.segs]), box = new THREE.Box3(), v = new THREE.Vector3();

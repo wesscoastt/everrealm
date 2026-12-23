@@ -53,6 +53,8 @@ export enum T {
   ScalePrint,
   // Star crystal that lay in her heat till it turned: green right through, and it makes things grow
   GreenSeam,
+  // Perch (world/perch.ts): green withies woven tight and left to grow, and the top of a limb worn flat by four hundred years of feet
+  Wicker, WornBough, WillowLeaves,
   Count,
 }
 
@@ -115,6 +117,8 @@ export enum B {
   ScalePrint,
   // Star crystal that lay in her heat till it turned: green right through, and it makes things grow
   GreenSeam,
+  // Perch (world/perch.ts): green withies woven tight and left to grow, and the top of a limb worn flat by four hundred years of feet
+  Wicker, WornBough, WillowLeaves,
   Count,
 }
 
@@ -244,9 +248,12 @@ BLOCKS[B.Tar] = D('tar', T.Tar, T.Tar, T.Tar, { jitter: 0.03 });
 BLOCKS[B.TarWet] = D('wet tar', T.TarWet, T.TarWet, T.TarWet, { jitter: 0 });
 BLOCKS[B.ScalePrint] = D('printed rock', T.ScalePrint, T.ScalePrint, T.ScalePrint, { jitter: 0.03 });
 BLOCKS[B.GreenSeam] = D('green crystal', T.GreenSeam, T.GreenSeam, T.GreenSeam, { jitter: 0.02, emissive: 0.75 });
+BLOCKS[B.WillowLeaves] = D('willow leaves', T.WillowLeaves, T.WillowLeaves, T.WillowLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.Wicker] = D('wicker', T.Wicker, T.Wicker, T.Wicker, { jitter: 0.05 });
+BLOCKS[B.WornBough] = D('worn bough', T.WornBough, T.WillowBark, T.WillowBark, { jitter: 0.04 });
 BLOCKS[B.SugarCane] = D('sugar cane', T.SugarCane, T.SugarCane, T.SugarCane, { seeThrough: true, jitter: 0.1 });
-BLOCKS[B.WillowBark] = D('willow bark', T.LogTop, T.WillowBark, T.LogTop, { jitter: 0.04 });
-BLOCKS[B.CarvedBark] = D('carved bark', T.LogTop, T.CarvedBark, T.LogTop);
+BLOCKS[B.WillowBark] = D('willow bark', T.WillowBark, T.WillowBark, T.WillowBark, { jitter: 0.04 });
+BLOCKS[B.CarvedBark] = D('carved bark', T.WillowBark, T.CarvedBark, T.WillowBark);
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
@@ -268,5 +275,5 @@ export function exposesFace(id: number): boolean {
 }
 
 export function isLeaves(id: number): boolean {
-  return id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves;
+  return id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves || id === B.WillowLeaves;
 }

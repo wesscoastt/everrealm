@@ -42,7 +42,7 @@ export const UNDERHILL_FOES: Record<UnderhillFoeType, EnemyDef> = {
   uh_graft: { ...deep(), type: 'uh_graft' as EnemyType, model: 'golem', palette: { a: '#4a3c2a', b: '#3e6a34', c: '#c8ffe0' }, scale: 3.3, girth: 1.3, name: 'The Graft', level: 100, hp: 160000, damage: 168, speed: 3.4, aggro: 16, leash: 46,
     attack: 'slam', windup: 1.0, range: 5.2, cooldown: 2.3, signature: 9, xp: 31000, marks: [240, 360], elite: true, phases: [] },
   // The Old Mother of Serra: the dragon of the sky passes, the crypt and the Hill, in her own bed
-  uh_mother: { ...deep(), type: 'uh_mother' as EnemyType, model: 'dragon', palette: { a: '#1c1a20', b: '#7a2a14', c: '#ff8a3a' }, scale: 8.5, girth: 3.6, name: 'The Old Mother', level: 100, hp: 330000, damage: 170, speed: 2.4, aggro: 24, leash: 60,
+  uh_mother: { ...deep(), type: 'uh_mother' as EnemyType, model: 'dragon', palette: { a: '#3b3030', b: '#8a3a22', c: '#ff8a3a' }, scale: 8.5, girth: 3.6, name: 'The Old Mother', level: 100, hp: 330000, damage: 170, speed: 2.4, aggro: 24, leash: 60,
     attack: 'throw', blast: 3.6, shot: '#ff9a3a', windup: 1.4, range: 16, cooldown: 2.6, signature: 10, xp: 70000, marks: [520, 780], elite: true, phases: [] },
 };
 

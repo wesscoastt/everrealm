@@ -95,7 +95,7 @@ export class DragonPass {
     const from = P.clone().add(side).addScaledVector(dir, -REACH);
     this.pass = { t: 0, from, dir, overhead: false, told: low, said: [], low };
     if (!this.model) {
-      this.model = new CreatureModel('dragon', { a: '#1c1a20', b: '#7a2a14', c: '#ff8a3a' }, 13);
+      this.model = new CreatureModel('dragon', { a: '#3b3030', b: '#8a3a22', c: '#ff8a3a' }, 13);
       this.host.scene.add(this.model.root);
       const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
       sh.rotation.x = -Math.PI / 2;

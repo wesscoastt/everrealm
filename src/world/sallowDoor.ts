@@ -41,7 +41,7 @@ export function buildSallowDoor(
   const F = DOOR.y, X0 = Math.floor(DOOR.x - 46), X1 = Math.ceil(DOOR.x + 46), Z0 = Math.floor(DOOR.z - 46), Z1 = Math.ceil(DOOR.z + 46);
   const leaves = new Map<number, number>(); // column -> lowest leaf, for the hanging strands
   const key = (x: number, z: number) => (x - X0) * 4096 + (z - Z0);
-  const leaf = (x: number, y: number, z: number) => { set(x, y, z, B.OakLeaves); const k = key(x, z), lo = leaves.get(k); if (lo === undefined || y < lo) leaves.set(k, y); };
+  const leaf = (x: number, y: number, z: number) => { set(x, y, z, B.WillowLeaves); const k = key(x, z), lo = leaves.get(k); if (lo === undefined || y < lo) leaves.set(k, y); };
 
   // ---- The ground: moss and leaf mould through the clearing, a worn way from the road into the ring, the air cleared
   for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
@@ -120,7 +120,7 @@ export function buildSallowDoor(
     const { c } = local(x + 0.5, z + 0.5), m = Math.hypot(x + 0.5 - MOOT.x, z + 0.5 - MOOT.z);
     // long over the open ground, short over the road (a rider's head clears it) and over the way into the ring
     const len = Math.abs(c) < 4.5 ? Math.min(4, Math.floor(h * 8)) : 3 + Math.floor(h * 14), floor = Math.abs(c) < 4.5 ? F + 6 : m < MR + 2 ? F + 5 : F + 2;
-    for (let y = low - 1; y >= Math.max(floor, low - len); y--) set(x, y, z, B.OakLeaves);
+    for (let y = low - 1; y >= Math.max(floor, low - len); y--) set(x, y, z, B.WillowLeaves);
   }
 
   // ---- The rangers' platform round the north tree: planks on bearers, a rim, a lean-to against the trunk, a rope down

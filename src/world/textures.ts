@@ -170,6 +170,20 @@ function bark(p: Px, dark: string, mid: string, light: string, seed: number): vo
   }
 }
 
+/** A great willow's bark: long plates, silver over green, with narrow furrows wandering up between them and joining. */
+function willowbark(p: Px, seed: number): void {
+  const dark = hex('#5a604f'), mid = hex('#777e6a'), pale = hex('#949b84'), T2 = Math.PI * 2;
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    // (each furrow wanders its own way, and shallows out where it feels like it, so they don't run in step)
+    const u = x + (vnoise(x, y, 8, seed + 3) - 0.5) * 5 + Math.sin((y / TILE) * T2) * 0.7, k = ((u % 8) + 8) % 8, plate = Math.floor(((u + TILE) % TILE) / 8), deep = vnoise(x, y, 11, seed + 21);
+    const n = vnoise(x, y, 7, seed + plate) * 0.6 + vnoise(x, y, 3, seed + 9) * 0.4;
+    let c = mix(mid, pale, n * 0.8);
+    if (k < 0.9) c = mix(dark, c, 0.3 + deep * 0.6); else if (k < 1.8 || k > 7.2) c = mix(dark, c, 0.65 + deep * 0.3);
+    if ((y + plate * 11) % 16 === 0 && k > 1.8 && k < 6) c = mix(c, dark, 0.4); // where a plate has cracked across
+    set(p, x, y, c);
+  }
+}
+
 function planks(p: Px, dark: string, mid: string, light: string, seed: number): void {
   base(p, dark, mid, light, seed, 0.08);
   const d = hex(dark);
@@ -759,14 +773,14 @@ const painters: Record<number, (p: Px) => void> = {
   // with rivets, the black gone brown where the water weeps at the joints and runs down
   // A great willow's bark: silver-grey over green, furrowed deep, with moss in the furrows on the shady side
   [T.WillowBark]: (p) => {
-    bark(p, '#3e4438', '#5e6656', '#8a917c', 1351);
+    willowbark(p, 1351);
     for (let k = 0; k < 26; k++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); if (vnoise(x, y, 6, 1352) > 0.55) set(p, x, y, mix(get(p, x, y), hex('#5a7a3a'), 0.6)); }
     speckle(p, '#a8ae98', 14);
   },
   // The Sallows' writing in living wood: two lines of narrow strokes cut through to the pale sapwood, each stroke with a
   // hook at its foot, and the bark grown back over their edges in rolls, so the words sit a little sunk
   [T.CarvedBark]: (p) => {
-    bark(p, '#3e4438', '#5e6656', '#8a917c', 1353);
+    willowbark(p, 1353);
     for (const row of [6, 19]) {
       let x = 2 + Math.floor(p.rnd() * 2);
       while (x < TILE - 3) {
@@ -814,6 +828,44 @@ const painters: Record<number, (p: Px) => void> = {
       if (edge) set(p, x, y, hex('#123a28')); else if (mid) set(p, x, y, mix(get(p, x, y), hex('#a8f8c0'), 0.55)); else if (k === 7) set(p, x, y, mix(get(p, x, y), hex('#123a28'), 0.4));
     }
     speckle(p, '#e8fff0', 9);
+  },
+  // Willow leaf: long and narrow, hanging in strands down the block and on into the next one, silver on the undersides
+  [T.WillowLeaves]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) set(p, x, y, mix(hex('#3c5a2c'), hex('#4a6c34'), vnoise(x, y, 5, 1396)), vnoise(x, y, 4, 1397) > 0.36 ? 255 : 0);
+    for (let s = 0; s < 11; s++) {
+      const x0 = s * 3, ph = Math.floor(p.rnd() * 6);
+      for (let y = 0; y < TILE; y++) {
+        const w = Math.round(Math.sin(((y + s * 5) / TILE) * Math.PI * 2) * 0.9), k = (y + ph) % 6, side = Math.floor((y + ph) / 6) % 2 ? 1 : -1, c = hex(['#7fa04e', '#94b264', '#6a8c40'][s % 3]);
+        const px = (x0 + w + TILE) % TILE;
+        set(p, px, y, mul(c, 0.8));
+        if (k < 4) set(p, (px + side * (k < 2 ? 1 : 2) + TILE) % TILE, y, k === 3 ? hex('#b4c894') : mul(c, 1.06 - k * 0.06));
+      }
+    }
+  },
+  // Living wicker: withies as thick as a finger woven over and under upright stakes, brown where they're old and green where
+  // they've put on this year's growth, a leaf here and there, and dark in the gaps
+  [T.Wicker]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const row = Math.floor(y / 4), stake = Math.floor(x / 8), over = (row + stake) % 2 === 0, sx = x % 8, wy = y % 4;
+      const age = vnoise(row * 9, stake * 3 + row, 5, 1391), cane = mix(hex('#8a6e3e'), hex(age > 0.55 ? '#7d8a45' : '#a88a52'), 0.35 + age * 0.5);
+      let c = wy === 3 ? hex('#33291a') : mul(cane, wy === 0 ? 1.18 : wy === 1 ? 1 : 0.78);
+      if (!over && (sx === 3 || sx === 4)) c = mul(hex('#6e5a36'), sx === 3 ? 1.15 : 0.85); // the stake, where the withy goes behind it
+      else if (over && wy < 3) c = mul(c, 1 + Math.sin(((sx + 0.5) / 8) * Math.PI) * 0.16 - 0.06); // the withy, bulging where it comes over
+      set(p, x, y, c);
+    }
+    for (const [x, y] of [[5, 6], [20, 14], [27, 25], [11, 28]]) { set(p, x, y, hex('#9cc060')); set(p, x + 1, y, hex('#7aa048')); set(p, x + 1, y - 1, hex('#8cb054')); }
+    speckle(p, '#c4a86a', 8);
+  },
+  // The top of a limb that's a street: the bark long gone, long grain polished pale by feet, a knot or two, moss in the cracks
+  [T.WornBough]: (p) => {
+    base(p, '#8a7a58', '#a08e68', '#b4a27a', 1393, 0.035);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const g = y + Math.sin((x / TILE) * Math.PI * 2) * 1.6 + Math.sin((x / TILE) * Math.PI * 4 + 1) * 0.7, k = ((Math.round(g) % 7) + 7) % 7;
+      if (k === 0) set(p, x, y, mix(get(p, x, y), hex('#6e5e42'), 0.4)); else if (k === 3) set(p, x, y, mix(get(p, x, y), hex('#cdbd94'), 0.35));
+      if (k === 0 && vnoise(x, y, 5, 1394) > 0.7) set(p, x, y, mix(get(p, x, y), hex('#6c8440'), 0.6));
+    }
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx / 1.9, dy); if (d <= 2.1) set(p, 22 + dx, 12 + dy, mix(get(p, 22 + dx, 12 + dy), hex(d < 0.9 ? '#6e5e42' : '#7e6c4a'), 0.6)); }
+    speckle(p, '#d8caa4', 8);
   },
   // Sugar cane: four stalks to a block, green going yellow with a dark ring at every joint, long blades falling off them,
   // and the gaps between open so the row behind shows through

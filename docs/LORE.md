@@ -1215,6 +1215,15 @@ Every ninety minutes on the realm clock one town lights its fire for twenty minu
 - **What the Mere Gave Back** (Obed Gedge, puntsman): the drain has dropped the mere far enough that a punt has come up on the mud. Raft spiders under it; GEDGE burned in the transom. His brother Thomas went out in fog thirty-one years ago, a quarter-mile from the staithe. `hsPunt`: `home` (Obed mends her, for the day the water comes back) or `burn` (the Levels' way with a drowned man's punt; half the village watches from the staithe).
 - **Rooted Out** (Tilly Brewer, after Brittle Reed): bog boars rooting the reed beds the drain left dry.
 
+## Perch, the Sallows' town [in game]
+
+Seven willows over a clear river at the end of the west road, and two hundred and twelve people in them (`src/world/perch.ts`, `src/data/content/perch.ts`). The streets are limbs worn pale by feet; the houses are baskets, woven on the living branch and rewoven every few years; the light is lamp-cap, a fungus the lampwright farms. Everyone eats at the Long Table once a day. If you've wronged somebody you sit across from them until it's mended.
+
+- **Osier** cooks. **Burr** farms the lamps; **Teal** is his daughter. **Sedge** keeps the Loan, which is the shop and the strangers' floor. **Tansy** keeps the Seed House, where everyone born in Perch has a sapling with a tag on it. **Linnet** listens at the Horn, a hollow limb that carries sound up from the roots of the whole wood; **Moss**, twelve, is learning it.
+- *The Empty Place*: Dock, Burr's brother, sold the Hill Works a map of the wood for forty marks, to pay the surgeon who saved Teal. That was eleven years ago. The place is his.
+- *What the Horn Heard*: Linnet heard two men calling from a fallen trial shaft for four nights, didn't trust her ears, and wrote "wind". Joost lived. Piet died two days before anyone came.
+- *Whose Tree*: Hob is nine and his tree is dying. Tansy has quietly replaced nine trees in forty years.
+
 ## The Old Mother going over [in game]
 
 Every three hours on the realm clock (a moment set per cycle, the same for everyone), Serra's Old Mother crosses the sky over the Counties and Morrow: out of the south over the sea, far overhead, north, never looking down (`src/game/DragonPass.ts`). A dark dragon thirteen times a drake's size, ember-bellied, her shadow sweeping the ground; a low roar and a tremor as she passes. Nobody knows what she is yet. People near you look up and say what people say ("That's no gull." "It came up from the south. Nothing comes up from the south." In Morrow: "That came from Serra. Ask any sailor."). Foreshadowing for continent 3.

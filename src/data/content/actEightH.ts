@@ -337,6 +337,6 @@ She puts her chin down on the end of the lane and breathes out. All along Cellar
     { id: 'a24RollA', kind: 'bedroll', x: S(4.6, 8.6).x, z: S(4.6, 8.6).z, ry: 0.8, tint: '#4a5a34', when: lit },
     { id: 'a24RollB', kind: 'bedroll', x: S(-4.8, 8.8).x, z: S(-4.8, 8.8).z, ry: -0.9, tint: '#6a5a3a', when: lit },
     // The Old Mother, back in the place she kept warm: her tail and legs down in the Drop, her chin on the lane between two houses (Act IX sends her to sleep, or doesn't)
-    { id: 'a24MotherP', kind: 'mother', x: dropAt(2.9, 3).x, z: dropAt(2.9, 3).z, y: 47, ry: Math.atan2(Math.cos(2.9), Math.sin(2.9)), when: (g) => !!g.flag('a24Mother') && !g.flag('hillEnd') },
+    { id: 'a24MotherP', kind: 'mothersleep', x: dropAt(2.9, 3).x, z: dropAt(2.9, 3).z, y: 47, ry: Math.atan2(Math.cos(2.9), Math.sin(2.9)), when: (g) => !!g.flag('a24Mother') && !g.flag('hillEnd') },
   ],
 };

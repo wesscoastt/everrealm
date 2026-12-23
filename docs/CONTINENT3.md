@@ -348,7 +348,8 @@ owner, 2026-12-19: "Story acts first"):
    the four fights src/data/dungeons.ts (gd-underhill), its rooms src/data/rooms.ts, Ines Sarto and the scale shop src/data/content/underhill.ts.
    The dungeon bot clears it with henchmen in about 14 minutes on normal and 21 to 31 on veteran, and as a pair online in 18. Act IX gives it its endings
    (the flag `hillWay`). Still wanted: music of its own, and the realm server redeployed so that groups of ten can form.
-3. **The Sallow Wood's tree-towns**, the Shelves' cave towns, Ambry Mouth, and the Burnt Reach's glassblowers. (Regions with roads and no town.)
+3. ~~The Sallow Wood's tree-town~~: BUILT 2026-12-23. Perch (src/world/perch.ts, its people and three stories src/data/content/perch.ts), at the end
+   of the west road. Still to build: the Shelves' cave towns, Ambry Mouth, and the Burnt Reach's glassblowers. (Regions with roads and no town.)
 4. **The seven isles**: the Lazaret, Murra, the Bell Rocks, Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet.
 5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
