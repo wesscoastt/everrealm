@@ -29,6 +29,13 @@ import { buildAmbryMouth, MOUTH } from './ambryMouth';
 import { buildCullet, CULLET } from './cullet';
 import { buildLazaret, LAZARET } from './lazaret';
 import { buildMurra, MURRA } from './murra';
+import { buildSaltHolm, SALT_HOLM } from './saltHolm';
+import { buildCorrie } from './corrie';
+import { CORRIE } from './corrieLand';
+import { buildBrotherIsle } from './brotherIsle';
+import { BROTHER } from './brotherLand';
+import { buildTorAma } from './torAma';
+import { TOR_AMA } from './torAmaLand';
 import { BELL_ROCKS, buildBellRocks, CLAPPER, SKERRIES } from './bellRocks';
 import { buildKleft, KLEFT } from './kleft';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
@@ -150,6 +157,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'neon' | 'palm' | 'dragonHead' | 'sunLounger'
   /** Ambry Mouth's (world/ships.ts): an old hull keel up for a roof (len along x, span her beam, rise; y the eaves; hull, color her wale, text her name),
    *  a harbour's chain (len along x, sagging r), and a little ship hung up in a chapel by somebody who came home (ship, color, len its length). */
+  /** Corrie's Horn (world/corrieProps.ts). */
+  | 'longHorn'
   /** A lighthouse's lens (h), its two arms of light going round (len), and a cold fire basket (world/seaLights.ts). */
   | 'lens' | 'lightBeam' | 'cresset'
   /** Murra's glass (world/glassworks.ts): a bed of flowers (len, tint), a tree (h, tint), the great chandelier (r), and one real poppy. */
@@ -1473,6 +1482,10 @@ function* planBody(): Generator<string, Plan> {
       { id: 'murra', name: 'Murra', x: MURRA.x, z: MURRA.z, r0: 88, r1: 98, h: MURRA.y, build: (st) => buildMurraSite(st), flats: [{ x: 3640, z: 8418, r0: 72, r1: 80, h: 7 }] },
       { id: 'bellrocks', name: 'The Bell Rocks', x: BELL_ROCKS.x, z: BELL_ROCKS.z, r0: 30, r1: 44, h: BELL_ROCKS.y - 1, build: (st) => buildBellRocksSite(st),
         flats: [...SKERRIES.map((k) => ({ x: BELL_ROCKS.x + k.u, z: BELL_ROCKS.z + k.v, r0: k.r, r1: k.r + 9, h: k.y - 1 })), { x: BELL_ROCKS.x + CLAPPER.u, z: BELL_ROCKS.z + CLAPPER.v, r0: 11, r1: 21, h: CLAPPER.y - 1 }] },
+      { id: 'saltholm', name: 'Salt Holm', x: SALT_HOLM.x, z: SALT_HOLM.z, r0: 94, r1: 112, h: SALT_HOLM.y, build: (st) => buildSaltHolmSite(st), flats: [{ x: SALT_HOLM.x, z: SALT_HOLM.z + 152, r0: 46, r1: 54, h: 7 }] },
+      { id: 'corrie', name: 'Corrie', x: CORRIE.x, z: CORRIE.z, r0: 0, r1: 0, build: (st) => buildCorrieSite(st) },
+      { id: 'brothers', name: 'The Brother’s Isle', x: BROTHER.x, z: BROTHER.z, r0: 0, r1: 0, build: (st) => buildBrotherSite(st) },
+      { id: 'torama', name: 'Tor Ama', x: TOR_AMA.x, z: TOR_AMA.z, r0: 0, r1: 0, build: (st) => buildTorAmaSite(st) },
       { id: 'cullet', name: 'Cullet', x: CULLET.x, z: CULLET.z, r0: 34, r1: 56, h: CULLET.y, build: (st) => buildCulletSite(st) },
       { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
@@ -1551,6 +1564,38 @@ function* planBody(): Generator<string, Plan> {
     rect(s, 3590, 8840, 3758, 8950);
     s.animals = [{ kind: 'chicken', x: 3654, z: 8918, r: 3 }];
     buildBellRocks((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Salt Holm (world/saltHolm.ts): the salt pans, and the Bench. */
+  function buildSaltHolmSite(s: Site) {
+    s.r = 220;
+    rect(s, 3508, 9408, 3732, 9636);
+    s.animals = [{ kind: 'sheep', x: 3622, z: 9438, r: 5 }, { kind: 'chicken', x: 3622, z: 9558, r: 3 }];
+    buildSaltHolm((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Corrie (world/corrie.ts, corrieLand.ts): the whalers' village in the bowl of the mountain. */
+  function buildCorrieSite(s: Site) {
+    s.r = 230;
+    rect(s, CORRIE.x - 135, CORRIE.z - 140, CORRIE.x + 135, CORRIE.z + 125);
+    s.animals = [{ kind: 'sheep', x: 3641, z: 6375, r: 4 }, { kind: 'sheep', x: 3596, z: 6324, r: 5 }, { kind: 'sheep', x: 3646, z: 6320, r: 4 }, { kind: 'chicken', x: 3601, z: 6370, r: 3 }];
+    buildCorrie((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** The Brother's Isle (world/brotherIsle.ts, brotherLand.ts): the monks who keep bees. */
+  function buildBrotherSite(s: Site) {
+    s.r = 210;
+    rect(s, BROTHER.x - 118, BROTHER.z - 118, BROTHER.x + 118, BROTHER.z + 112);
+    s.animals = [{ kind: 'chicken', x: BROTHER.x - 40, z: BROTHER.z + 14, r: 3 }];
+    buildBrotherIsle((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Tor Ama (world/torAma.ts, torAmaLand.ts): the pearl divers' reef, with a line down the middle. */
+  function buildTorAmaSite(s: Site) {
+    s.r = 210;
+    rect(s, TOR_AMA.x - 104, TOR_AMA.z - 104, TOR_AMA.x + 104, TOR_AMA.z + 104);
+    s.animals = [{ kind: 'chicken', x: TOR_AMA.x + 64, z: TOR_AMA.z + 22, r: 3 }, { kind: 'chicken', x: TOR_AMA.x - 64, z: TOR_AMA.z + 22, r: 3 }];
+    buildTorAma((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Cullet (world/cullet.ts): the glassblowers' town on the Burnt Reach, its cones and its houses of bottles. */

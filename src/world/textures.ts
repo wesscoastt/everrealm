@@ -65,6 +65,21 @@ function get(p: Px, x: number, y: number): RGB {
 }
 
 /** Base fill with a three-shade painterly ramp driven by fbm. */
+/** Coral from close to: round knobs, dark between, pale at the tips (Tor Ama). */
+function coral(p: Px, deep: string, mid: string, tip: string, seed: number): void {
+  const knobs = Array.from({ length: 22 }, (_, i) => [hash2(i, 1, seed) * TILE, hash2(i, 2, seed) * TILE, 3 + hash2(i, 3, seed) * 2.6]);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { let q = 1; for (const [a, b, r] of knobs) { const dx = Math.min(Math.abs(x - a), TILE - Math.abs(x - a)), dy = Math.min(Math.abs(y - b), TILE - Math.abs(y - b)); q = Math.min(q, Math.hypot(dx, dy) / r); } set(p, x, y, q < 0.35 ? mix(hex(tip), hex(mid), q / 0.35 * 0.6) : mix(hex(mid), hex(deep), Math.min(1, (q - 0.35) / 0.65))); }
+}
+
+/** A bed of one flower from above: leaves, and the heads over them, in drills or thick all over (the Brother's Isle). */
+function flowerBed(p: Px, leaf: string[], head: string[], seed: number, drills: boolean): void {
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) set(p, x, y, mix(hex(leaf[0]), hex(leaf[1]), hash2(x, y, seed)));
+  for (let i = 0; i < 150; i++) {
+    const x = Math.floor(hash2(i, 1, seed + 40) * TILE); let y = Math.floor(hash2(i, 2, seed + 40) * TILE); if (drills) y = (Math.floor(y / 8) * 8 + 2 + Math.floor(hash2(i, 3, seed + 40) * 4)) % TILE;
+    const c = hex(head[Math.floor(hash2(i, 4, seed + 40) * head.length)]); set(p, x, y, c); set(p, (x + 1) % TILE, y, mix(c, hex(leaf[0]), 0.25)); if (i % 3 === 0) set(p, x, (y + 1) % TILE, mix(c, hex("#ffffff"), 0.2));
+  }
+}
+
 function base(p: Px, dark: string, mid: string, light: string, seed: number, grain = 0.1): void {
   const d = hex(dark), m = hex(mid), l = hex(light);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
@@ -895,6 +910,68 @@ const painters: Record<number, (p: Px) => void> = {
     base(p, '#4a5a54', '#5c6c64', '#707f74', 1453, 0.08);
     const c = ['#8ac0a0', '#a8d0b8', '#6aa088', '#c89a5a', '#e4ece4', '#d0dcd4', '#a87a4a', '#5a8ac0'];
     for (let i = 0; i < 74; i++) { const cx = Math.floor(p.rnd() * TILE), cy = Math.floor(p.rnd() * TILE), rx = 1.2 + p.rnd() * 1.8, ry = 1 + p.rnd() * 1.2, k = hex(c[Math.floor(p.rnd() * (i % 9 === 0 ? 8 : 7))]); for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x / rx, y / ry); if (d <= 1) set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, y > 0 && d > 0.6 ? mix(k, hex('#26302c'), 0.4) : x + y < -1 ? mix(k, hex('#ffffff'), 0.35) : k); } }
+  },
+  // Coral, alive: knobs of it packed together, each with a pale tip
+  [T.CoralRed]: (p) => coral(p, '#8e2c3a', '#d25460', '#f6b0a8', 1490),
+  [T.CoralGold]: (p) => coral(p, '#a8662a', '#e8a848', '#fae6b0', 1491),
+  // Coral rock, sawn for building: cream, full of worm-holes, and the odd whole shell
+  [T.CoralRock]: (p) => {
+    base(p, '#cdbd9e', '#dccfb4', '#eae0ca', 1492, 0.05);
+    for (let i = 0; i < 34; i++) { const x = Math.floor(hash2(i, 1, 1493) * TILE), y = Math.floor(hash2(i, 2, 1493) * TILE); set(p, x, y, hex('#a8926e')); if (i % 3 === 0) set(p, (x + 1) % TILE, y, hex('#b8a480')); }
+    for (let i = 0; i < 4; i++) { const x = Math.floor(hash2(i, 5, 1493) * TILE), y = Math.floor(hash2(i, 6, 1493) * TILE); for (let k = 0; k < 5; k++) set(p, (x + k) % TILE, (y + (k === 0 || k === 4 ? 1 : 0)) % TILE, hex(k % 2 ? '#e6b8a4' : '#f4e6d4')); }
+  },
+  // The inside of a shell: grey-white, with pink and green sliding about in it
+  [T.MotherOfPearl]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const a = Math.sin((x * 2 + y) / TILE * Math.PI * 2 + Math.sin(y / TILE * Math.PI * 4) * 1.4), b = Math.sin((x - y * 2) / TILE * Math.PI * 2); set(p, x, y, mix(mix(hex('#d8dce0'), a > 0 ? hex('#f2c8d8') : hex('#b8e4d8'), Math.abs(a) * 0.55), hex('#ffffff'), Math.max(0, b) * 0.45)); }
+  },
+  // Lavender in drills: grey-green stalks, and the purple standing up in rows
+  [T.Lavender]: (p) => flowerBed(p, ['#5a6a4a', '#74845e'], ['#7a5ea8', '#9a7cc8', '#b89ade'], 1480, true),
+  // Clover: white heads and a few pink, over three-leaved green
+  [T.Clover]: (p) => flowerBed(p, ['#4a7a34', '#619246'], ['#f0ead6', '#e2d6bc', '#dca8b8'], 1481, false),
+  // Borage: the bluest thing there is
+  [T.Borage]: (p) => flowerBed(p, ['#4c6c3e', '#638452'], ['#3c62b8', '#5a86dc', '#86a8ec'], 1482, false),
+  // Comb: six-sided cells in rows, half a cell across from each other, some capped with wax and some full
+  [T.Honeycomb]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      let best = 99, second = 99, id = 0; for (let j = -1; j <= 4; j++) for (let i = -1; i <= 4; i++) { const cx = i * 8 + (((j % 2) + 2) % 2) * 4, cy = j * 8, d = Math.hypot(x - cx, (y - cy) * 1.02); if (d < best) { second = best; best = d; id = ((i + 4) % 4) + ((j + 4) % 4) * 4; } else if (d < second) second = d; }
+      const wall = second - best < 1.5, cap = hash2(id, 5, 1483) > 0.66; set(p, x, y, wall ? hex('#f0c868') : cap ? mix(hex('#e2b45c'), hex('#cc9840'), hash2(x, y, 1484) * 0.6) : mix(hex('#e89a28'), hex('#8e4e10'), Math.min(1, Math.max(0, (y % 8) / 8)) * 0.6));
+    }
+  },
+  // Amber glass in lead, small panes, and lit from inside at night
+  [T.AmberPane]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const a = (x + y) % 16, b = (x - y + 32) % 16, lead = a < 1 || b < 1, n = hash2((x + y) >> 4, (x - y + 64) >> 4, 1485); set(p, x, y, lead ? hex('#4a3a24') : mix(hex(n > 0.6 ? '#f6c050' : n > 0.3 ? '#e89a2c' : '#d07a1c'), hex('#ffe8a0'), a > 3 && a < 6 && b > 3 && b < 9 ? 0.45 : 0), lead ? 255 : EMIT_A); }
+  },
+  // Heather in flower: dark springy stuff, with the purple in drifts over it
+  [T.Heather]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const c = hash2(x >> 2, y >> 2, 1470), n = hash2(x, y, 1471); set(p, x, y, n > 0.5 + (c - 0.5) * 0.5 ? mix(hex('#8e5a86'), hex('#b98ab4'), hash2(x, y, 1472)) : mix(hex('#3f4a30'), hex('#5e6440'), hash2(y, x, 1473))); }
+    for (let i = 0; i < 12; i++) set(p, Math.floor(hash2(i, 2, 1474) * TILE), Math.floor(hash2(i, 7, 1474) * TILE), hex('#dcb4d8'));
+  },
+  // Whalebone, weathered: long grain, pores, and yellow where the oil never came out
+  [T.WhaleBone]: (p) => {
+    base(p, '#cfc3a4', '#ddd3b8', '#ebe4d0', 1475, 0.04);
+    for (let x = 0; x < TILE; x++) { const c = hash2(x, 1, 1476); if (c > 0.62) for (let y = 0; y < TILE; y++) if (hash2(x, y >> 3, 1477) > 0.35) set(p, x, y, mix(get(p, x, y), hex('#a8966c'), 0.35)); }
+    for (let i = 0; i < 22; i++) set(p, Math.floor(hash2(i, 3, 1478) * TILE), Math.floor(hash2(i, 8, 1478) * TILE), hex('#8e7c58'));
+  },
+  // Salt in a heap: white, with a blue cast in the hollows and a grain that catches the light
+  [T.Salt]: (p) => {
+    base(p, '#dcdcdc', '#ebe9e4', '#f6f4ef', 1460, 0.05);
+    for (let i = 0; i < 46; i++) { const x = Math.floor(hash2(i, 3, 1461) * TILE), y = Math.floor(hash2(i, 9, 1461) * TILE); set(p, x, y, hex(i % 3 ? '#ffffff' : '#c4cad2')); if (i % 5 === 0) set(p, (x + 1) % TILE, y, hex('#d2d4d8')); }
+  },
+  // A pan dried right out: plates of salt with a raised white edge to each where it pushed up against the next
+  [T.SaltCrust]: (p) => {
+    base(p, '#dad6d0', '#e6e2dc', '#f0ece6', 1462, 0.03);
+    const c: [number, number][] = [[6, 5], [19, 3], [28, 11], [12, 15], [22, 20], [4, 24], [15, 28], [29, 28]];
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const d = c.map(([a, b]) => { const dx = Math.min(Math.abs(x - a), TILE - Math.abs(x - a)), dy = Math.min(Math.abs(y - b), TILE - Math.abs(y - b)); return Math.hypot(dx, dy); }).sort((a, b) => a - b), k = d[1] - d[0]; if (k < 0.9) set(p, x, y, hex('#ffffff')); else if (k < 2) set(p, x, y, hex('#cbc3bf')); else if (k > 6) set(p, x, y, mix(get(p, x, y), hex('#ecd8d6'), 0.4)); }
+  },
+  // Brine the week it goes pink: flat calm, a paler band where the sky's in it, and crystals starting
+  [T.RoseBrine]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const w = Math.sin((x + y * 0.5) / TILE * Math.PI * 2) * 0.5 + 0.5, n = hash2(x >> 2, y >> 1, 1463); set(p, x, y, mix(mix(hex('#d87c8c'), hex('#eba6ae'), w * 0.7), hex('#f4c8c8'), n > 0.8 ? 0.35 : 0)); }
+    for (let i = 0; i < 9; i++) { const x = Math.floor(hash2(i, 1, 1464) * TILE), y = Math.floor(hash2(i, 5, 1464) * TILE); set(p, x, y, hex('#fff4f0')); set(p, (x + 1) % TILE, y, hex('#f8dcd8')); }
+  },
+  // Sacks, laid like bricks, tied at the ear, and white where they've leaked
+  [T.SaltSacks]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const row = y >> 3, xx = (x + (row % 2) * 8) % TILE, fx = (xx % 16) / 15, fy = (y % 8) / 7, r = Math.pow(Math.abs(fx * 2 - 1), 4) + Math.pow(Math.abs(fy * 2 - 1), 3), weave = (x + y) % 2 ? 0.05 : 0; set(p, x, y, r > 1.15 ? hex('#4a3c2a') : mix(mix(hex('#c8b088'), hex('#8e7650'), Math.min(1, r * 0.8) * 0.8), hex('#5a4a30'), weave)); }
+    for (let row = 0; row < 4; row++) for (const c of [0, 16]) { const x = (c + 7 + (row % 2) * 8) % TILE, y = row * 8 + 3; for (let i = -2; i <= 2; i++) set(p, (x + i + TILE) % TILE, y, hex('#7a5a3a')); if ((row + c) % 3 === 0) for (let i = 0; i < 4; i++) set(p, (x + 4 + i) % TILE, y + 3, hex('#f0ece4')); }
   },
   // Slices off a glass rod with a flower all the way through it, set in white: rings of petals, no two next to each other alike
   [T.Millefiori]: (p) => {

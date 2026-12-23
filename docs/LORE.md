@@ -1239,6 +1239,34 @@ The glassmakers' island (`src/world/murra.ts`, `src/data/content/murra.ts`), the
 - *A Nice Room*: **Berto Casal**, the first master, has been locked in the Good Room for twenty-six years. His daughter **Nives** wants to build boats in Ambry Mouth. Item nine of the Rule used to send every child out at twenty for a year and a day while a master stood surety in that room. `muRoomEnd` = `crate` (Berto nails her into a chandelier's crate; Lucio lights her lamp every night), `year` (item nine is brought back) or `doors` (the Chain comes down, and Berto's door is opened).
 - *Something's Growing*: a real poppy in **Zuane**'s Glass Garden, the day before **Tonin** lights all twelve furnaces for the cathedral's nine hundred lamps. `muPoppyEnd` = `bell` (nine-year-old **Perla**'s crooked glass bell), `fires` (the furnaces go out for nine days) or `send` (Father Tjerk grows it on the Lazaret).
 
+## Tor Ama [in game]
+
+The last isle, south of Salt Holm: a ring of reef round a sunk volcano (`src/world/torAmaLand.ts`, `src/world/torAma.ts`, `src/data/content/torAma.ts`). For nine years a white line has run down the middle. East is **Morning** (pink), west is **Evening** (blue), and each has a chapel exactly like the other's. The volcano's throat is **the Hole**; divers go down it on a stone, with a rope.
+
+- *The Size of a Fist*: **Pelagia** had **Manolis** of Morning on one rope and **Pantelis** of Evening on the other. Both let go to reach for the pearl. She cut the ropes, climbed, and heard them arguing. She's lived on **the Stump** ever since, waiting to be asked. `taPearlEnd` = `tell` (the line's scrubbed out), `drop` (it's back in the Hole, and takes a pair of divers, one from each side) or `sell`.
+- *Long May It Last*: the Raft's guards, **Zambeta** and **Mikes**, have been secretly married for six years. Their mothers, **Areti** and **Fotini**, were best friends. **President** is a goat who's been stolen thirty-one times. `taGuardEnd` = `goat`, `mothers` or `boat`.
+
+## The Brother's Isle [in game]
+
+Between the Lazaret and Corrie: a hill cut into rings, each planted with one flower, with 203 hives along the walls and a chapel, **the Skep**, on top (`src/world/brotherLand.ts`, `src/world/brotherIsle.ts`, `src/data/content/brotherIsle.ts`). Nineteen monks, all called Brother. **The Rule** is eleven words a day, so a monk's whole conversation must fit in eleven: count them. The novice **Wendel** has a slate, which is cheating.
+
+- *Carry the Nought*: the Brother of the hives is **Lambert Hoek**, who kept the Corvo's books. At twenty-two he carried a nought to the wrong column and forty-one families in **the Val Serena** were sold up. The bank told him to leave it. He took forty thousand marks and has been paying them back in the bottoms of casks. **Lidia Mattei**, who finds people for the bank, is one of the forty-one. `biBankEnd` = `page` (she reads her own name, and finishes the list), `bank` or `grave`.
+- *Telling the Bees*: two words a hive is 406, and Wendel has saved 406 for his mother. `biBeesEnd` = `novice`, `you` or `abbot` (one night of talking, now every year).
+
+## Corrie [in game]
+
+The whalers' island, north of the Lazaret: a bowl in a mountain with a tarn in the bottom and a turf village round it (`src/world/corrieLand.ts`, `src/world/corrie.ts`, `src/data/content/corrie.ts`). Forty-four people, most of them Gows or Mathesons. **Murdo** is the harpooner, **Peigi** keeps the Count, **Fergus** has the shop. **Rushlight**, a Sallow, has come to tell them the names of the dolphins they've killed: Mudge, Old Pike, the Twins, Sorry-About-That, Nettle, Nettle's Boy, and two with no names yet.
+
+- *No Oil*: the Horn has been blown every spring for 312 years, and whales come to it, nearly all of them cows. The tune is what a lost calf says. **Ishbel Gow** worked it out, and blew it wrong on purpose. `krWhaleEnd` = `tell` (harpoons in the tarn, the Sallows send eels), `call` (nine whales taken, the river left alone, the tune will die with her) or `gone` (everybody's told that whales have died out).
+- *One Over*: the ram nobody has shorn for nine years was **Struan Gow's**, lost over the side after a rope. His father **Lachlan** has kept quiet about it. Struan's daughter **Eilidh** is nine. `krRamEnd` = `girl`, `shear` or `leave`.
+
+## Salt Holm [in game]
+
+A low white island south of the Bell Rocks, all salt pans inside a dyke (`src/world/saltHolm.ts`, `src/data/content/saltHolm.ts`). The grandmothers own it, and decide everything on **the Bench**, which has seven places. **Trijn Tamm** (81) speaks for it. **Geesje** and **Jeltje** sit on it too. **Hidde Tamm** (26) is Trijn's grandson, **Okke** (8) keeps a frog called Admiral in pan nine, and **Bas Overdijk** is there for the Bassa bank of Ambry.
+
+- *Good Salt*: a spring has come up under the dyke and eleven of the forty-two pans have gone fresh. For three years the grandmothers have bought Ostra salt by night and raked it in. They won't sell because it would be robbing the bank. `shSaleEnd` = `tell` (a loan for a stone dyke), `flood` (they let the sea in: no salt for two years) or `sell` (nine thousand marks, and the bank's been cheated).
+- *The Seventh Vote*: the seventh place belongs to **Old Salt**, dug out of a pan sixty years ago. He was **Matthijs Kolk**, a Bassa clerk who asked three times to buy the pans, and somebody stopped him with a knitting needle. `shManEnd` = `bury`, `bench` (only Geesje knows) or `wages` (the bank pays four hundred years of them).
+
 ## The Bell Rocks [in game]
 
 Four rocks and a lighthouse south of Murra (`src/world/bellRocks.ts`, `src/data/content/bellRocks.ts`). The **Rinks** have kept it for twelve generations, and every keeper adds a band to the tower. **Sietske** (84) was the eleventh, her son **Wybe** is the twelfth, and **Tjitske** (10) means to be the thirteenth. **Harke** and **Bauke** wind the light.

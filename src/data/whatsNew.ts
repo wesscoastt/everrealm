@@ -6,6 +6,40 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 83, date: '23 December', title: 'Tor Ama',
+    items: [
+      ['Tor Ama.', 'The last of Serra’s seven isles, at the end of the Sandpiper’s run. It’s a ring of reef round a volcano that sank, with coral all over the lagoon. There’s a white line painted down the middle of the town. One half’s pink, and the other half’s blue.'],
+      ['The Hole.', 'You can dive the volcano’s throat, in the middle of the lagoon. It goes down further than you’d like.'],
+      ['The Size of a Fist.', 'A pearl as big as your fist has split the island in two. Each side says it was their man who pulled the diver up. Nobody’s asked the diver.'],
+      ['Long May It Last.', 'Two guards have watched each other on a raft for nine years. They’d be very grateful if you could stop peace breaking out.'],
+    ],
+  },
+  {
+    v: 82, date: '23 December', title: 'The Brother’s Isle',
+    items: [
+      ['The Brother’s Isle.', 'The Turnstone’s first stop, before Corrie. It’s cut in rings like a straw hive, with a different flower on every ring, two hundred and three hives, and a chapel that glows at night. The monks are allowed eleven words a day.'],
+      ['Carry the Nought.', 'The Corvo bank’s cleverest clerk went out to lunch eleven years ago, with forty thousand marks in a hat box. He’s one of the nineteen monks, and they’re all called Brother.'],
+      ['Telling the Bees.', 'When a beekeeper dies, somebody has to tell the bees, one hive at a time, out loud. Nobody on the island has enough words left.'],
+    ],
+  },
+  {
+    v: 81, date: '23 December', title: 'Corrie',
+    items: [
+      ['Corrie.', 'The whalers’ island, north of the Lazaret. It’s a bowl in the top of a mountain, with a tarn at the bottom and a village under grass. The road up from the harbour goes through a whale.'],
+      ['The Turnstone.', 'There’s a second packet, for the northern isles. She lies on the new north arm of the mole at Ambry Mouth, and she’s free as well.'],
+      ['No Oil.', 'For three hundred years they’ve blown the Horn in the spring, and the whales have come. This year they didn’t, and the boats have gone up the Sallows’ river after dolphins. The dolphins have names.'],
+      ['One Over.', 'There are a hundred and seven sheep on Corrie. Peigi has never lost count in her life, and every year she counts a hundred and eight.'],
+    ],
+  },
+  {
+    v: 80, date: '23 December', title: 'Salt Holm',
+    items: [
+      ['Salt Holm.', 'A low white island south of the Bell Rocks, and the Sandpiper’s next stop. The sea’s let in through the dyke and raked from pan to pan, and it goes green, then pink, then white. The grandmothers own all of it. Mind where you put your feet.'],
+      ['Good Salt.', 'A bank’s offered nine thousand marks for the pans. The grandsons want to sell. The grandmothers have said no, and all they’ll say about it is “Because.”'],
+      ['The Seventh Vote.', 'There are seven places on the Bench, and one of them’s taken by a man who’s been dead for four hundred years. There’s a paper in his coat.'],
+    ],
+  },
+  {
     v: 79, date: '23 December', title: 'Smoother towns and cities',
     items: [
       ['A smoother picture.', 'The game does far less work each moment on people who are out of sight. You’ll notice it most in cities like Gullmouth, and it helps everywhere else too.'],

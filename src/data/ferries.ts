@@ -81,6 +81,18 @@ export const FERRY_ROUTES: FerryRoute[] = [
       { post: 'lazaret', name: 'the Lazaret', from: [3566, 7729], dir: [0, 1] },
       { post: 'murra', name: 'Murra', from: [3654, 8344], dir: [0, 1], deck: 18 },
       { post: 'bellrocks', name: 'the Bell Rocks', from: [3645, 8944], dir: [0, 1] },
+      { post: 'saltholm', name: 'Salt Holm', from: [3628, 9620], dir: [0, 1], deck: 18 },
+      { post: 'torama', name: 'Tor Ama', from: [3620, 10207], dir: [0, 1], deck: 18 },
+    ],
+  },
+  {
+    // The northern packet, off the mole's north arm
+    id: 'turnstone', ship: 'the Turnstone', kind: 'cog', land: 'serra', dock: 45, speed: 17,
+    livery: { wale: '#3f5a3a', trim: '#e8dcc0', flag: '#c8743a', sail: '#dccaa8' },
+    stops: [
+      { post: 'ambrymouth', name: 'Ambry Mouth', from: [3187, 7396], dir: [1, 0], deck: 18 },
+      { post: 'brothers', name: 'the Brother’s Isle', from: [3608, 7103], dir: [0, 1], deck: 18 },
+      { post: 'corrie', name: 'Corrie', from: [3628, 6466], dir: [0, 1], deck: 18 },
     ],
   },
   {

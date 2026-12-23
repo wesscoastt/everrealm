@@ -1,3 +1,5 @@
+import { bigRam, fistPearl, president } from '../world/corrieProps';
+import { saltFlood, saltMan } from '../world/saltworks';
 import * as THREE from 'three';
 import * as P from '../world/props';
 import { CreatureModel, mountModel } from '../entities/creatures';
@@ -196,6 +198,11 @@ export class SetPieces {
         const bell = new THREE.Mesh(P.box(0.13, 0.15, 0.11), P.flat('#b8863a')); bell.position.set(0, 0.52, 0.62); g.add(bell);
         return { o: g, beat: () => c.update(0.016, 0) };
       }
+      case 'saltman': return { o: saltMan() }; // (Salt Holm's seventh vote, content/saltHolm.ts)
+      case 'bigram': { const o = bigRam(); let k = 0; return { o, beat: () => { k += 0.016; o.scale.y = 1 + Math.sin(k * 1.4) * 0.012; } }; } // (Corrie's, content/corrie.ts)
+      case 'president': { const o = president(); let k = 0; return { o, beat: () => { k += 0.016; o.rotation.z = Math.sin(k * 0.9) * 0.015; } }; } // (and his goat)
+      case 'fistpearl': return { o: fistPearl() }; // (Tor Ama's, content/torAma.ts)
+      case 'saltflood': return { o: saltFlood(p.len ?? 80) };
       case 'cairn': {
         // A heap of white stones with a hat on it and a bunch of thyme
         const g = new THREE.Group();

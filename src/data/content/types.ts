@@ -58,7 +58,7 @@ export interface SetPiece {
     | 'rib'
     /** The Old Mother lying on the Hill, and one of the wardens' chains run over her from a ring in the rock (Act VII,
      *  actSevenD.ts): the chain goes `len` forward and `rise` up. */
-    | 'mother' | 'mothersleep' | 'redstake' | 'ewe' | 'cairn' | 'chain'
+    | 'mother' | 'mothersleep' | 'redstake' | 'ewe' | 'cairn' | 'saltman' | 'saltflood' | 'bigram' | 'fistpearl' | 'president' | 'chain'
     /** Steam off a hot pool `len` across; and the lines of light in the hull under the carved oak, lit by Ammet's hand
      *  (Act VII, actSevenF.ts). */
     | 'steam' | 'shiplight'

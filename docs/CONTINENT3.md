@@ -68,7 +68,7 @@ look, music and a quest chain.
 | **Murra** | Glassblowers: the whole island is furnaces, the Ambry guild's secret | Leaving is against guild law. A glassblower's daughter wants out, and the guild wants her back |
 | **The Bell Rocks** | Lighthouse keepers, a family trade for twelve generations | Somebody has been showing false lights to wreck the Cane Coast ships |
 | **Salt Holm** | Salt-makers, run by the grandmothers, who own everything and say so | The young men want to sell the pans to an Ambry bank; the grandmothers don't |
-| **Corrie** | Whalers on a cold, high island in the south-west, turf houses, sheep | The whales haven't come this year, and the whalers have started on the Sallows' river-dolphins |
+| **Corrie** | Whalers on a cold, high island (in the north-east, off the Shelves), turf houses, sheep | The whales haven't come this year, and the whalers have started on the Sallows' river-dolphins |
 | **The Brother's Isle** | Monks who keep bees and make mead, and say very little | One monk was a famous Ambry banker; the bank wants its money and its secrets back |
 | **Tor Ama** | Pearl divers on a ring of reef round a sunk volcano | A diver came up with a pearl the size of a fist and the island's been at war with itself ever since |
 
@@ -355,7 +355,7 @@ owner, 2026-12-19: "Story acts first"):
    src/data/content/cullet.ts), at the end of the Black Road. (Regions with roads and no town.)
 4. **The seven isles**: ~~the Lazaret~~ (BUILT 2026-12-23: src/world/lazaret.ts, src/data/content/lazaret.ts; its Old House is where the
    Drowned Abbey's door goes), ~~Murra~~ (BUILT 2026-12-23: src/world/murra.ts, src/world/glassworks.ts, src/data/content/murra.ts), ~~the Bell Rocks~~
-   (BUILT 2026-12-23: src/world/bellRocks.ts, src/world/seaLights.ts, src/data/content/bellRocks.ts), Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet
+   (BUILT 2026-12-23: src/world/bellRocks.ts, src/world/seaLights.ts, src/data/content/bellRocks.ts), ~~Salt Holm~~ (BUILT 2026-12-23: src/world/saltHolm.ts, src/world/saltworks.ts, src/data/content/saltHolm.ts), ~~Corrie~~ (BUILT 2026-12-23: src/world/corrieLand.ts, src/world/corrie.ts, src/world/corrieProps.ts, src/data/content/corrie.ts; a second packet, the Turnstone, sails to the northern isles from the mole's north arm), ~~the Brother's Isle~~ (BUILT 2026-12-23: src/world/brotherLand.ts, src/world/brotherIsle.ts, src/data/content/brotherIsle.ts), ~~Tor Ama~~ (BUILT 2026-12-23: src/world/torAmaLand.ts, src/world/torAma.ts, src/data/content/torAma.ts), and the island packet
    (~~the Sandpiper~~, BUILT: a route in src/data/ferries.ts; add each new isle as a stop and run `npm run -s ferries`).
 5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the

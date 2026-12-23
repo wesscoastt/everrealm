@@ -65,6 +65,14 @@ export enum T {
   Scrawl,
   // Murra (world/murra.ts): a floor of flowers cut from glass rod, and a wall of coloured panes
   Millefiori, Stained,
+  // Salt Holm (world/saltHolm.ts): heaped salt, a pan dried to a crust, brine the week it goes pink, and sacks of it
+  Salt, SaltCrust, RoseBrine, SaltSacks,
+  // Corrie (world/corrie.ts): heather on the hill, and whalebone
+  Heather, WhaleBone,
+  // The Brother's Isle (world/brotherIsle.ts): three flowers in drills, comb, and amber glass
+  Lavender, Clover, Borage, Honeycomb, AmberPane,
+  // Tor Ama (world/torAma.ts): coral, alive and cut for building, and the inside of a shell
+  CoralRed, CoralGold, CoralRock, MotherOfPearl,
   Count,
 }
 
@@ -139,6 +147,14 @@ export enum B {
   Scrawl,
   // Murra (world/murra.ts): a floor of flowers cut from glass rod, and a wall of coloured panes
   Millefiori, Stained,
+  // Salt Holm (world/saltHolm.ts): heaped salt, a pan dried to a crust, brine the week it goes pink, and sacks of it
+  Salt, SaltCrust, RoseBrine, SaltSacks,
+  // Corrie (world/corrie.ts): heather on the hill, and whalebone
+  Heather, WhaleBone,
+  // The Brother's Isle (world/brotherIsle.ts): three flowers in drills, comb, and amber glass
+  Lavender, Clover, Borage, Honeycomb, AmberPane,
+  // Tor Ama (world/torAma.ts): coral, alive and cut for building, and the inside of a shell
+  CoralRed, CoralGold, CoralRock, MotherOfPearl,
   Count,
 }
 
@@ -275,6 +291,21 @@ BLOCKS[B.PickedStone] = D('picked stone', T.PickedStone, T.PickedStone, T.Picked
 BLOCKS[B.BottleGreen] = D('bottle wall', T.BottleGreen, T.BottleGreen, T.BottleGreen, { jitter: 0.03, emissive: 0.55 });
 BLOCKS[B.BottleAmber] = D('amber bottle wall', T.BottleAmber, T.BottleAmber, T.BottleAmber, { jitter: 0.03, emissive: 0.55 });
 BLOCKS[B.SeaGlass] = D('sea glass', T.SeaGlass, T.SeaGlass, T.SeaGlass, { jitter: 0.04 });
+BLOCKS[B.CoralRed] = D('red coral', T.CoralRed, T.CoralRed, T.CoralRed, { jitter: 0.05 });
+BLOCKS[B.CoralGold] = D('gold coral', T.CoralGold, T.CoralGold, T.CoralGold, { jitter: 0.05 });
+BLOCKS[B.CoralRock] = D('coral rock', T.CoralRock, T.CoralRock, T.CoralRock, { jitter: 0.03 });
+BLOCKS[B.MotherOfPearl] = D('mother of pearl', T.MotherOfPearl, T.MotherOfPearl, T.MotherOfPearl, { jitter: 0.02 });
+BLOCKS[B.Lavender] = D('lavender', T.Lavender, T.Dirt, T.Dirt, { jitter: 0.04 });
+BLOCKS[B.Clover] = D('clover', T.Clover, T.Dirt, T.Dirt, { jitter: 0.04 });
+BLOCKS[B.Borage] = D('borage', T.Borage, T.Dirt, T.Dirt, { jitter: 0.04 });
+BLOCKS[B.Honeycomb] = D('honeycomb', T.Honeycomb, T.Honeycomb, T.Honeycomb, { jitter: 0.02 });
+BLOCKS[B.AmberPane] = D('amber glass', T.AmberPane, T.AmberPane, T.AmberPane, { jitter: 0, emissive: 0.4 });
+BLOCKS[B.Heather] = D('heather', T.Heather, T.Dirt, T.Dirt, { jitter: 0.05 });
+BLOCKS[B.WhaleBone] = D('whalebone', T.WhaleBone, T.WhaleBone, T.WhaleBone, { jitter: 0.03 });
+BLOCKS[B.Salt] = D('salt', T.Salt, T.Salt, T.Salt, { jitter: 0.02 });
+BLOCKS[B.SaltCrust] = D('salt crust', T.SaltCrust, T.Salt, T.Salt, { jitter: 0.02 });
+BLOCKS[B.RoseBrine] = D('pink brine', T.RoseBrine, T.RoseBrine, T.RoseBrine, { jitter: 0.015 });
+BLOCKS[B.SaltSacks] = D('sacks of salt', T.SaltSacks, T.SaltSacks, T.SaltSacks, { jitter: 0.04 });
 BLOCKS[B.Millefiori] = D('glass-flower floor', T.Millefiori, T.Millefiori, T.Millefiori, { jitter: 0.02 });
 BLOCKS[B.Stained] = D('coloured glass', T.Stained, T.Stained, T.Stained, { jitter: 0, emissive: 0.4 });
 BLOCKS[B.Scrawl] = D('drawn-on wall', T.Scrawl, T.Scrawl, T.Lime, { jitter: 0.04 });

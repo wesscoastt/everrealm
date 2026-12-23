@@ -1,3 +1,6 @@
+import { brotherGround } from './brotherLand';
+import { torAmaGround } from './torAmaLand';
+import { corrieGround, nearCorrie } from './corrieLand';
 import { B } from './blocks';
 import { fbm2, hash2, smoothstep } from './noise';
 import { WATER_LEVEL } from './VoxelWorld';
@@ -82,6 +85,10 @@ export const SERRA_ISLES: { id: string; name: string; x: number; z: number; r: n
   { id: 'lazaret', name: 'The Lazaret', x: 3560, z: 7620, r: 110 },
   { id: 'murra', name: 'Murra', x: 3640, z: 8260, r: 122 },
   { id: 'bellrocks', name: 'The Bell Rocks', x: 3640, z: 8900, r: 34 },
+  { id: 'saltholm', name: 'Salt Holm', x: 3620, z: 9520, r: 92 },
+  { id: 'corrie', name: 'Corrie', x: 3620, z: 6350, r: 118 },
+  { id: 'torama', name: 'Tor Ama', x: 3620, z: 10110, r: 90 },
+  { id: 'brothers', name: 'The Brother’s Isle', x: 3600, z: 7000, r: 98 },
 ];
 function islesDist(x: number, z: number): number {
   let d = -999;
@@ -191,7 +198,7 @@ export function serraHeight(x: number, z: number): number {
   const L = serraLandDist(x, z);
   if (L < 0) {
     const n = fbm2(x / 55, z / 55, 3, 12);
-    return ostraGround(x, z, Math.max(3, SEA - 3 - Math.min(9, -L * 0.12) - n * 3), true); // (Ostra's mole runs out over the sea)
+    return torAmaGround(x, z, brotherGround(x, z, corrieGround(x, z, ostraGround(x, z, Math.max(3, SEA - 3 - Math.min(9, -L * 0.12) - n * 3), true)))); // (Ostra's mole runs out over the sea)
   }
   const n1 = fbm2(x / 160, z / 160, 4, 941), n2 = fbm2(x / 40, z / 40, 3, 942);
   const ds = regionDists(x, z);
@@ -267,6 +274,10 @@ function serraFinish(h0: number, x: number, z: number, L: number, reg: SerraRegi
   h = ostraGround(x, z, h);
   // Verrum's level ground inside its walls (world/verrum.ts)
   h = verrumGround(x, z, h);
+  // Corrie, a mountain with a village in it (world/corrieLand.ts)
+  h = corrieGround(x, z, h);
+  h = brotherGround(x, z, h);
+  h = torAmaGround(x, z, h);
   return Math.min(90, h);
 }
 
@@ -292,6 +303,7 @@ function riverDistS(x: number, z: number): number {
 
 /** Top and under blocks for a Serra column (terrain.ts columnBlocks). */
 export function serraColumn(x: number, z: number, h: number, maxDiff: number, region: SerraRegion, stony: number, beach: boolean): { top: number; sub: number } {
+  if (nearCorrie(x, z) && h > SEA + 1) return h > 62 + (fbm2(x / 14, z / 14, 3, 9104) - 0.5) * 26 + (hash2(x, z, 9105) - 0.5) * 3 && maxDiff < 3 ? { top: stony > 0.6 ? B.SnowGrass : B.Snow, sub: B.Stone } : maxDiff >= 3 ? { top: stony > 0.62 ? B.MossyStone : B.Stone, sub: B.Stone } : { top: stony > 0.76 ? B.MossyStone : h > 37 && fbm2(x / 13, z / 13, 2, 9103) + (hash2(x, z, 9106) - 0.5) * 0.12 > 0.52 ? B.Heather : B.Grass, sub: B.Dirt };
   if (h > SEA + 60 && region !== 'shelves') return { top: maxDiff >= 3 ? B.Stone : B.Snow, sub: B.Stone };
   switch (region) {
     case 'shingle':

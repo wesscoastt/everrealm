@@ -43,6 +43,8 @@ export const SLIPS = [{ x: 3109, id: 'made' }, { x: 3120, id: 'bones' }];
 /** The chain's two towers, and the mole out to where the packets lie. */
 export const TOWERS = [{ x: 3144, z: 7437 }, { x: 3144, z: 7483 }];
 export const MOLE = { x0: 3148, x1: 3184, z0: 7434, z1: 7440 };
+/** The mole's north arm, where the Turnstone lies. */
+export const ARM = { x0: 3181, x1: 3186, z0: 7390, z1: 7435 };
 
 type PropIn = { t: string; x: number; y: number; z: number; ry?: number; r?: number; h?: number; len?: number; span?: number; rise?: number; color?: string; hull?: string; sail?: string; sails?: string; ship?: string; deck?: number; lit?: boolean; item?: string; tint?: number; swing?: boolean; doorKind?: string; text?: string; mat?: string; plain?: boolean; open?: boolean; altar?: boolean };
 
@@ -214,12 +216,14 @@ export function buildAmbryMouth(ground: (x: number, z: number) => number, set: (
   { const t = TOWERS[0]; for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) for (let k = 0; k < 4; k++) set(t.x + dx, QUAY + 12 + k, t.z + dz, B.Ashlar); for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) set(t.x + dx, QUAY + 16, t.z + dz, B.Copper); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) set(t.x + dx, QUAY + 17, t.z + dz, B.Copper); set(t.x, QUAY + 12, t.z, B.Brass); set(t.x, QUAY + 13, t.z, B.Glowstone); set(t.x, QUAY + 14, t.z, B.Glowstone); prop({ t: 'glow', x: t.x + 0.5, y: QUAY + 14, z: t.z + 0.5, r: 16, color: '#ffd890', lit: true }); }
   prop({ t: 'harbourChain', x: 3144.5, y: QUAY + 0.6, z: 7441.4, ry: W, len: 38, r: 3 });
   for (let z = MOLE.z0; z <= MOLE.z1; z++) for (let x = MOLE.x0 - 1; x <= MOLE.x1; x++) { const edge = z === MOLE.z0 || z === MOLE.z1 || x === MOLE.x1; for (let y = 2; y < QUAY; y++) if (y >= G(x, z) - 1) set(x, y, z, y === QUAY - 1 ? (edge ? B.Ashlar : paving(x, z)) : edge && y > 14 ? B.MossyStone : B.Ashlar); for (let y = QUAY; y < QUAY + 3; y++) set(x, y, z, B.Air); }
+  for (let z = ARM.z0; z <= ARM.z1; z++) for (let x = ARM.x0; x <= ARM.x1; x++) { const edge = z < MOLE.z0 && (z === ARM.z0 || x === ARM.x0 || x === ARM.x1); for (let y = 2; y < QUAY; y++) if (y >= G(x, z) - 1) set(x, y, z, y === QUAY - 1 ? (edge ? B.Ashlar : paving(x, z)) : edge && y > 14 ? B.MossyStone : B.Ashlar); } // (the north arm)
+  for (const z of [7426, 7410, 7393]) lamp(3182.4, QUAY, z, 7, true); prop({ t: 'lobsterPots', x: 3183, y: QUAY, z: 7404 }); furn('crate', 3182.6, QUAY, 7415, 0.2); furn('barrel', 3182.5, QUAY, 7416.4); prop({ t: 'bench', x: 3182.4, y: QUAY, z: 7400, ry: E }); prop({ t: 'sign', x: 3185.4, y: QUAY, z: 7431.6, ry: S, text: 'NORTH ARM\nThe Turnstone' });
   for (let x = 3140; x <= 3149; x++) for (let z = 7431; z <= 7433; z++) { for (let y = Math.min(G(x, z), 16) - 2; y < QUAY; y++) set(x, y, z, y === QUAY - 1 ? paving(x, z) : B.Ashlar); for (let y = QUAY; y < QUAY + 4; y++) set(x, y, z, Math.hypot(x - TOWERS[0].x, z - TOWERS[0].z) <= 4.6 ? B.Ashlar : B.Air); } // (round the back of the tower)
   for (let x = 3140; x <= 3149; x++) for (let y = Math.min(G(x, 7430), 16) - 2; y <= QUAY; y++) set(x, y, 7430, y === QUAY ? B.Ashlar : B.RedBrick);
   for (const x of [3154.5, 3168.5]) { lamp(x, QUAY, 7439.4, 7, true); prop({ t: 'bollard', x: x + 4, y: QUAY, z: 7434.5 }); } for (const x of [3160, 3174.5]) furn('crate', x, QUAY, 7439, 0.3); furn('barrel', 3161.2, QUAY, 7439); furn('coil', 3176, QUAY, 7438.8); prop({ t: 'bench', x: 3180.5, y: QUAY, z: 7439.2, ry: N });
 
   // ---- Afloat
-  prop({ t: 'ship', ship: 'carrack', x: 3168, y: 15.86, z: 7430.2, ry: 0, sails: 'furled', color: '#2f5a7a', hull: '#4a3a2a', text: '' });
+  prop({ t: 'ship', ship: 'carrack', x: 3164, y: 15.86, z: 7430.2, ry: 0, sails: 'furled', color: '#2f5a7a', hull: '#4a3a2a', text: '' });
   prop({ t: 'ship', ship: 'cog', x: 3112, y: 15.86, z: 7445.6, ry: N, sails: 'furled', color: '#4a6a3a' }); prop({ t: 'ship', ship: 'carrack', x: 3084, y: 15.86, z: 7474.4, ry: 0, sails: 'furled', color: '#7a2a1e', hull: '#2e2620' });
   prop({ t: 'ship', ship: 'smack', x: 3126, y: 15.86, z: 7444, ry: 0.05, sails: 'furled', color: '#c86a3a' }); prop({ t: 'ship', ship: 'smack', x: 3132, y: 15.86, z: 7474, ry: N + 0.1, sails: 'furled', color: '#2f528f' });
   for (const [x, z, ry] of [[3072, 7444, 0.1], [3079, 7444.4, 3.0], [3092, 7443.6, 0.05], [3068, 7476, 0.2], [3040, 7461, 1.6], [3096.4, 7446.4, 1.2]]) prop({ t: 'boat', x, y: 15.7, z, ry });
