@@ -10,6 +10,7 @@ import { Door, makeDoor } from './Doors';
 import { ImpostorBox, Site } from './sites';
 import { festivalAt } from '../data/festivals';
 import { glassBed, glassChandelier, glassTree, poppy } from './glassworks';
+import { cresset, lightBeam, seaLens } from './seaLights';
 import { harbourChain, keelRoof, yellowJack, shipDeckY, shipModel, SHIPS } from './ships';
 import { POSTS } from '../data/travel';
 import { realmNow, worldHour } from './clock';
@@ -219,6 +220,9 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         break;
       }
       case 'keelRoof': place(keelRoof(M, d.len ?? 14, d.span ?? 10, d.rise ?? 5, { hull: d.hull, wale: d.color, name: d.text }), d.x, d.y, d.z, d.ry); break;
+      case 'lens': place(seaLens(M, d.h ?? 3), d.x, d.y, d.z, d.ry); break;
+      case 'cresset': place(cresset(M), d.x, d.y, d.z, d.ry); break;
+      case 'lightBeam': { const b = lightBeam(d.len ?? 120, glowMat), up = new THREE.Group(); up.position.set(d.x, d.y, d.z); up.rotation.x = -Math.PI / 2; up.add(b); group.add(up); sails.push(b); break; } // (it turns with the sails, laid on its back)
       case 'glassBed': place(glassBed(M, d.len ?? 4, d.tint ?? 0, h3(d.x, d.z, 91)), d.x, d.y, d.z, d.ry); break;
       case 'glassTree': place(glassTree(M, d.h ?? 4, d.tint ?? 0, h3(d.x, d.z, 92)), d.x, d.y, d.z, d.ry); break;
       case 'glassChandelier': place(glassChandelier(M, d.r ?? 3), d.x, d.y, d.z, d.ry); break;

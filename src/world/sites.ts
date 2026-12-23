@@ -29,6 +29,7 @@ import { buildAmbryMouth, MOUTH } from './ambryMouth';
 import { buildCullet, CULLET } from './cullet';
 import { buildLazaret, LAZARET } from './lazaret';
 import { buildMurra, MURRA } from './murra';
+import { BELL_ROCKS, buildBellRocks, CLAPPER, SKERRIES } from './bellRocks';
 import { buildKleft, KLEFT } from './kleft';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
@@ -149,6 +150,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'neon' | 'palm' | 'dragonHead' | 'sunLounger'
   /** Ambry Mouth's (world/ships.ts): an old hull keel up for a roof (len along x, span her beam, rise; y the eaves; hull, color her wale, text her name),
    *  a harbour's chain (len along x, sagging r), and a little ship hung up in a chapel by somebody who came home (ship, color, len its length). */
+  /** A lighthouse's lens (h), its two arms of light going round (len), and a cold fire basket (world/seaLights.ts). */
+  | 'lens' | 'lightBeam' | 'cresset'
   /** Murra's glass (world/glassworks.ts): a bed of flowers (len, tint), a tree (h, tint), the great chandelier (r), and one real poppy. */
   | 'glassBed' | 'glassTree' | 'glassChandelier' | 'poppy'
   /** The yellow flag that says there's fever here, on a pole (h). */
@@ -1468,6 +1471,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'ambry-mouth', name: 'Ambry Mouth', x: MOUTH.x, z: MOUTH.z, r0: 0, r1: 0, build: (st) => buildAmbryMouthSite(st) },
       { id: 'lazaret', name: 'The Lazaret', x: LAZARET.x, z: LAZARET.z, r0: 62, r1: 84, h: LAZARET.y, build: (st) => buildLazaretSite(st), flats: [{ x: 3664, z: 7612, r0: 30, r1: 52, h: 15 }] },
       { id: 'murra', name: 'Murra', x: MURRA.x, z: MURRA.z, r0: 88, r1: 98, h: MURRA.y, build: (st) => buildMurraSite(st), flats: [{ x: 3640, z: 8418, r0: 72, r1: 80, h: 7 }] },
+      { id: 'bellrocks', name: 'The Bell Rocks', x: BELL_ROCKS.x, z: BELL_ROCKS.z, r0: 30, r1: 44, h: BELL_ROCKS.y - 1, build: (st) => buildBellRocksSite(st),
+        flats: [...SKERRIES.map((k) => ({ x: BELL_ROCKS.x + k.u, z: BELL_ROCKS.z + k.v, r0: k.r, r1: k.r + 9, h: k.y - 1 })), { x: BELL_ROCKS.x + CLAPPER.u, z: BELL_ROCKS.z + CLAPPER.v, r0: 11, r1: 21, h: CLAPPER.y - 1 }] },
       { id: 'cullet', name: 'Cullet', x: CULLET.x, z: CULLET.z, r0: 34, r1: 56, h: CULLET.y, build: (st) => buildCulletSite(st) },
       { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
@@ -1538,6 +1543,14 @@ function* planBody(): Generator<string, Plan> {
     s.r = 210;
     rect(s, 3536, 8166, 3744, 8402);
     buildMurra((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** The Bell Rocks (world/bellRocks.ts): the light, and the four rocks. */
+  function buildBellRocksSite(s: Site) {
+    s.r = 320;
+    rect(s, 3590, 8840, 3758, 8950);
+    s.animals = [{ kind: 'chicken', x: 3654, z: 8918, r: 3 }];
+    buildBellRocks((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Cullet (world/cullet.ts): the glassblowers' town on the Burnt Reach, its cones and its houses of bottles. */

@@ -1239,6 +1239,13 @@ The glassmakers' island (`src/world/murra.ts`, `src/data/content/murra.ts`), the
 - *A Nice Room*: **Berto Casal**, the first master, has been locked in the Good Room for twenty-six years. His daughter **Nives** wants to build boats in Ambry Mouth. Item nine of the Rule used to send every child out at twenty for a year and a day while a master stood surety in that room. `muRoomEnd` = `crate` (Berto nails her into a chandelier's crate; Lucio lights her lamp every night), `year` (item nine is brought back) or `doors` (the Chain comes down, and Berto's door is opened).
 - *Something's Growing*: a real poppy in **Zuane**'s Glass Garden, the day before **Tonin** lights all twelve furnaces for the cathedral's nine hundred lamps. `muPoppyEnd` = `bell` (nine-year-old **Perla**'s crooked glass bell), `fires` (the furnaces go out for nine days) or `send` (Father Tjerk grows it on the Lazaret).
 
+## The Bell Rocks [in game]
+
+Four rocks and a lighthouse south of Murra (`src/world/bellRocks.ts`, `src/data/content/bellRocks.ts`). The **Rinks** have kept it for twelve generations, and every keeper adds a band to the tower. **Sietske** (84) was the eleventh, her son **Wybe** is the twelfth, and **Tjitske** (10) means to be the thirteenth. **Harke** and **Bauke** wind the light.
+
+- *The Wrong Light*: it was Sietske who lit the Old Light on the Clapper twenty-six years ago, to help the **Constance** (see *A Candle for Each*), because the lens was cracked and Ambry wouldn't send a new one. In a northerly she thinks it's that night again. `brLightEnd` = `home` (she's told the Constance is in), `two` (white and red leading lights, the Rink Lights) or `board` (the Harbour Board takes the light, and the Rinks leave).
+- *The Ninth of October*: who ate the marmalade. `brJamEnd` = `own`, `forge` or `laugh`.
+
 ## Cullet, the glassblowers' town [in game]
 
 On the Burnt Reach (`src/world/cullet.ts`, `src/data/content/cullet.ts`). About three hundred people. The first of them ran away from **Murra**, where leaving is against guild law, two hundred and six years ago. Cullet is broken glass: a shovelful in with the new sand and it melts quicker. The furnaces stand over a crack in the rock with fire in it: the cones are called **the Old Lady** and **the Twins**. New glass cools in **the Lehr**. **Osk** speaks for them.

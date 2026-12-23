@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 78, date: '23 December', title: 'The Bell Rocks',
+    items: [
+      ['The Bell Rocks.', 'Four black rocks and a lighthouse, the Sandpiper’s next stop after Murra. One family has kept it for twelve generations, and each of them built a band of the tower. You can climb it, and at night you’ll see its beams going round.'],
+      ['The Wrong Light.', 'Three ships this winter have followed a second light toward the rocks. The Harbour Board thinks the keepers are wreckers. The keepers say they’ve seen nothing.'],
+      ['The Ninth of October.', 'It takes two men to wind the light. Harke and Bauke haven’t spoken for eleven weeks. It’s about marmalade.'],
+    ],
+  },
+  {
     v: 77, date: '23 December', title: 'Murra, the glass island',
     items: [
       ['Murra.', 'The glassmakers’ island is the Sandpiper’s next stop after the Lazaret. It has canals, painted houses, a leaning bell tower, and twelve furnaces in a row. Nobody who lives there is allowed to leave.'],

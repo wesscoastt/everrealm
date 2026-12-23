@@ -81,6 +81,7 @@ function mainDist(x: number, z: number): number {
 export const SERRA_ISLES: { id: string; name: string; x: number; z: number; r: number }[] = [
   { id: 'lazaret', name: 'The Lazaret', x: 3560, z: 7620, r: 110 },
   { id: 'murra', name: 'Murra', x: 3640, z: 8260, r: 122 },
+  { id: 'bellrocks', name: 'The Bell Rocks', x: 3640, z: 8900, r: 34 },
 ];
 function islesDist(x: number, z: number): number {
   let d = -999;
