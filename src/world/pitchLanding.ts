@@ -32,6 +32,8 @@ export const HOUSES: House[] = [
 export const doorOf = (id: string) => { const h = HOUSES.find((x) => x.id === id)!, s = h.door === 's' ? 1 : -1; return pitchAt(h.a, h.c + s * (h.d + 1.6)); };
 /** The Lift, at the end of the Plank: the frame over the hole. */
 export const LIFT = { a: 54, c: 0 };
+/** The second bell, past the Lift: the way down to what's at the bottom (data/serraDungeons.ts gd-pitch). */
+export const BELL2 = { a: 63, c: 0 };
 /** The boilers' yard, on the shore north of the Plank's foot. */
 export const YARD = { a: -14, c: -11 };
 
@@ -118,10 +120,25 @@ export function buildPitchLanding(
   for (let a = -2; a <= 2; a++) for (const c of [-2, 2]) put(LIFT.a + a, DECK + 6, LIFT.c + c, B.Timber);
   for (let c = -2; c <= 2; c++) put(LIFT.a, DECK + 7, LIFT.c + c, B.Timber);
   for (let y = TAR + 1; y <= DECK + 6; y++) put(LIFT.a, y, LIFT.c, B.Air);
-  prop({ t: 'crate', ...pitchAt(LIFT.a + 3.2, 1.4), y: DECK, ry: 0.4 });
-  prop({ t: 'barrel', ...pitchAt(LIFT.a + 3.2, -1.5), y: DECK });
+  prop({ t: 'crate', ...pitchAt(LIFT.a + 4.2, 4), y: DECK, ry: 0.4 });
+  prop({ t: 'barrel', ...pitchAt(LIFT.a + 4.2, -4), y: DECK });
   // what's come up lately, laid out to drain on the last of the Plank: ribs of something, a cartwheel, a ship's knee
-  for (const [a, c] of [[58, -2], [58, 0], [58, 2]]) put(a, DECK, c, B.Timber);
+  // ---- A way round the Lift on both sides, two boards wide (its legs stand where the Plank's edges were)
+  for (let a = 49; a <= 58; a++) for (const c of [-4, -3, 3, 4]) board(a, c, DECK, false);
+  for (let a = 57; a <= 58; a++) for (let c = -2; c <= 2; c++) board(a, c, DECK, false);
+  for (const a of [49, 58]) for (const c of [-4, 4]) leg(a, c, DECK - 1);
+  // ---- The second bell, on a stage of its own past the Lift, for going the whole way down: it hangs in a frame, its door open
+  for (let a = 59; a <= 66; a++) for (let c = -3; c <= 3; c++) { if (Math.hypot(a - BELL2.a, c) < 1.6) { for (let y = TAR; y < DECK; y++) put(a, y, c, y === TAR ? B.TarWet : B.Air); continue; } board(a, c, DECK, false); put(a, DECK - 1, c, (a + c) % 3 ? B.Timber : B.Floorboards); } // (its own timber: on plain boards the dock steps would climb the bell, sites.ts dockSteps)
+  for (const [a, c] of [[59, -3], [59, 3], [66, -3], [66, 3]]) { leg(a, c, DECK - 1); for (let y = DECK; y < DECK + 8; y++) put(a, y, c, B.OakLog); }
+  for (let a = 59; a <= 66; a++) for (const c of [-3, 3]) put(a, DECK + 8, c, B.Timber);
+  for (let c = -3; c <= 3; c++) put(BELL2.a, DECK + 8, c, B.Timber);
+  for (let da = -2; da <= 2; da++) for (let dc = -2; dc <= 2; dc++) for (let dy = 0; dy < 5; dy++) {
+    const r = Math.hypot(da, dc); if (r > (dy === 4 ? 1.5 : 2.3) || (dy < 4 && dy > 0 && r < 1.5)) continue;
+    const door = da === -2 && dc === 0 && (dy === 1 || dy === 2);
+    put(BELL2.a + da, DECK + dy - 1, dc, door ? B.Air : dy === 0 ? B.Planks : dy === 2 && (da === 0 || dc === 0) ? B.Glass : B.PipeIron);
+  }
+  for (let y = DECK + 4; y < DECK + 8; y++) put(BELL2.a, y, 0, B.PipeIron);
+  prop({ t: 'lantern', ...pitchAt(59.9, -2), y: DECK }); prop({ t: 'crate', ...pitchAt(65, 2.4), y: DECK, ry: 0.7 });
 
   // ---- The boilers' yard: four iron kettles on brick, the fires under them, barrels to be filled and barrels to go
   for (let k = 0; k < 4; k++) {

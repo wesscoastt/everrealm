@@ -73,6 +73,9 @@ export enum T {
   Lavender, Clover, Borage, Honeycomb, AmberPane,
   // Tor Ama (world/torAma.ts): coral, alive and cut for building, and the inside of a shell
   CoralRed, CoralGold, CoralRock, MotherOfPearl,
+  // Serra's dungeons: a wall the monks painted with fish (world/drownedAbbey.ts), and one built of bones (world/boneGallery.ts);
+  // and a king's gold with a root grown round it (world/kingsRoot.ts)
+  Fresco, BoneWall, KingRoot,
   Count,
 }
 
@@ -155,6 +158,9 @@ export enum B {
   Lavender, Clover, Borage, Honeycomb, AmberPane,
   // Tor Ama (world/torAma.ts): coral, alive and cut for building, and the inside of a shell
   CoralRed, CoralGold, CoralRock, MotherOfPearl,
+  // Serra's dungeons: a wall the monks painted with fish (world/drownedAbbey.ts), and one built of bones (world/boneGallery.ts);
+  // and a king's gold with a root grown round it (world/kingsRoot.ts)
+  Fresco, BoneWall, KingRoot,
   Count,
 }
 
@@ -294,6 +300,9 @@ BLOCKS[B.SeaGlass] = D('sea glass', T.SeaGlass, T.SeaGlass, T.SeaGlass, { jitter
 BLOCKS[B.CoralRed] = D('red coral', T.CoralRed, T.CoralRed, T.CoralRed, { jitter: 0.05 });
 BLOCKS[B.CoralGold] = D('gold coral', T.CoralGold, T.CoralGold, T.CoralGold, { jitter: 0.05 });
 BLOCKS[B.CoralRock] = D('coral rock', T.CoralRock, T.CoralRock, T.CoralRock, { jitter: 0.03 });
+BLOCKS[B.Fresco] = D('painted wall', T.Fresco, T.Fresco, T.Lime, { jitter: 0.03 });
+BLOCKS[B.BoneWall] = D('bone wall', T.WhaleBone, T.BoneWall, T.WhaleBone, { jitter: 0.04 });
+BLOCKS[B.KingRoot] = D('king’s root', T.KingRoot, T.KingRoot, T.KingRoot, { jitter: 0.04 });
 BLOCKS[B.MotherOfPearl] = D('mother of pearl', T.MotherOfPearl, T.MotherOfPearl, T.MotherOfPearl, { jitter: 0.02 });
 BLOCKS[B.Lavender] = D('lavender', T.Lavender, T.Dirt, T.Dirt, { jitter: 0.04 });
 BLOCKS[B.Clover] = D('clover', T.Clover, T.Dirt, T.Dirt, { jitter: 0.04 });

@@ -16,6 +16,10 @@ export const DUNGEON_KEYS: DungeonKey[] = [
   { dungeon: 'gd-kingsbarrow', frag: 'frag_gravecoin', key: 'key_kingsbarrow' },
   { dungeon: 'gd-winding', frag: 'frag_blacklink', key: 'key_winding' },
   { dungeon: 'gd-corvo', frag: 'frag_ledgerseal', key: 'key_corvo' },
+  { dungeon: 'gd-abbey', frag: 'frag_rosarybead', key: 'key_abbey' },
+  { dungeon: 'gd-pitch', frag: 'frag_candleend', key: 'key_pitch' },
+  { dungeon: 'gd-bones', frag: 'frag_bonechip', key: 'key_bones' },
+  { dungeon: 'gd-root', frag: 'frag_bunktag', key: 'key_root' },
 ];
 export const KEY_OF: Record<string, DungeonKey> = Object.fromEntries(DUNGEON_KEYS.map((k) => [k.dungeon, k]));
 

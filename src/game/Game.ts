@@ -271,7 +271,7 @@ const REGION_BED: Partial<Record<RegionId, Bed>> = {
 const PLACE_PIECE: Partial<Record<ThemeId, ThemeId[]>> = { ansbury: ['charter', 'crown'], harbour: ['shanty', 'crossing'], night: ['rainfall'] };
 /** Each dungeon's and delve's own music, by its id (data/dungeons.ts for the group dungeons, world/sites.ts for the rest). */
 const UNDER_THEME: Record<string, ThemeId> = {
-  'gd-corvo': 'escapement', 'gd-underhill': 'kingsbarrow', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
+  'gd-abbey': 'tidebell', 'gd-pitch': 'mortlake', 'gd-bones': 'kettle', 'gd-root': 'badger', 'gd-corvo': 'escapement', 'gd-underhill': 'kingsbarrow', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
   'pd-mortlake': 'mortlake', 'pd-blackcut': 'blackcut', 'delve-badger': 'badger', 'delve-culvert': 'culvert', 'delve-smugglers': 'smugglers',
   'delve-tinner': 'tinner', 'delve-seep': 'seep', 'delve-hollow': 'badger', 'delve-liftgallery': 'tinner', 'delve-foldbarrow': 'kingsbarrow', 'delve-pumphouse': 'seep', 'delve-reavers': 'tinner', 'delve-runners': 'badger', 'delve-grotto': 'seep', 'delve-tallycut': 'kingsbarrow', 'delve-glimmer': 'glimmer', 'delve-gullery': 'gullery', 'delve-hob': 'hob', 'delve-shiphowe': 'tinner', 'delve-holmsey': 'holmsey', 'ink-priory': 'priory',
 };
@@ -1066,6 +1066,15 @@ export class Game implements GameApi {
   private streak: { e: Enemy | null; n: number } = { e: null, n: 0 };
   private furyUntil = 0;
   private lastHurt = -99;
+  /** Blows landed toward the Night Office set's tenth. */
+  private rung = 0;
+  /** When the Wide Water set last gave a quarter back. */
+  private wideAt = -99;
+  /** The Reeve's trophy: blows in a row on one foe. The Wide Water's: when you last moved, and its next second's healing. */
+  private tarred: { e: Enemy | null; n: number } = { e: null, n: 0 };
+  private movedAt = 0;
+  private rootTick = 0;
+  private get rooted(): boolean { return this.trophy === 'widewater' && this.elapsed - this.movedAt > 2; }
   /** When the Scaled set last put its weight behind a blow. */
   private scaledAt = -99;
   private glassAt = -99;
@@ -5280,6 +5289,33 @@ export class Game implements GameApi {
       this.particles.sparks(tmpV2.copy(e.pos).setY(e.pos.y + 1), 14, '#d8b050');
       this.floatAt(e.pos, e.model.plateHeight + 1.1, 'Shut!', 'crit');
       this.sfx('hitHeavy', 0.8);
+    } else if (tr === 'reeve') {
+      // The motion's carried: the fifth blow in a row on one foe sticks it, and everything by it, in tar
+      this.tarred = this.tarred.e === e ? { e, n: this.tarred.n + 1 } : { e, n: 1 };
+      if (this.tarred.n >= 5) {
+        this.tarred = { e: null, n: 0 };
+        this.chaining = true;
+        for (const o of [...this.enemies]) if (o.alive && o.pos.distanceTo(e.pos) < 3) { this.dealDamage(o, raw * 0.5, false, true); o.slowLeft = Math.max(o.slowLeft, 4); }
+        this.chaining = false;
+        this.particles.burst(tmpV2.copy(e.pos).setY(e.pos.y + 0.5), '#2a2420', 26);
+        this.floatAt(e.pos, e.model.plateHeight + 1.1, 'Carried!', 'crit');
+        this.sfx('hitHeavy', 0.7);
+      }
+    } else if (tr === 'pale' && crit && ready(10)) {
+      // Breathe in: pale fire, out in front of you
+      this.trophyAt[tr] = this.elapsed;
+      const yaw = this.player.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
+      this.chaining = true;
+      for (const o of [...this.enemies]) {
+        if (!o.alive) continue;
+        const dx = o.pos.x - P.x, dz = o.pos.z - P.z, d = Math.hypot(dx, dz);
+        if (d > 7 || (d > 0.6 && (dx * fx + dz * fz) / d < 0.6)) continue;
+        this.dealDamage(o, raw * 0.75, false, true);
+      }
+      this.chaining = false;
+      for (let k = 1; k <= 7; k++) this.particles.burst(tmpV2.set(P.x + fx * k, P.y + 1.1, P.z + fz * k), k % 2 ? '#ffd8a0' : '#fff4e0', 6 + k);
+      this.floatAt(P, 2.7, 'Breathe in', 'crit');
+      this.sfx('hitHeavy', 0.7);
     } else if (tr === 'oldking' && ready(8)) {
       this.trophyAt[tr] = this.elapsed;
       const yaw = this.player.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -10026,6 +10062,10 @@ export class Game implements GameApi {
     if (e.warded) { if (!quiet) this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Closed', 'dodge'); this.dungeons.onPlayerHit(e, 0); return 0; }
     // Scaled (the raid's own set): five seconds unstruck, and a blow lands half as hard again
     if (!quiet && this.gearSet === 'underhill' && this.elapsed - Math.max(this.lastHurt, this.scaledAt) > 5) { raw *= 1.5; this.scaledAt = this.elapsed; }
+    // The Night Office (the Drowned Abbey's set): every tenth blow rings
+    if (!quiet && this.gearSet === 'abbey' && ++this.rung >= 10) { this.rung = 0; raw *= 1.5; if (!this.dead) this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.04)); this.floatAt(e.pos, e.model.plateHeight + 0.9, 'Rung!', 'crit'); }
+    // The Motion (the Pitch's Bottom's set): struck in the last three seconds, a tenth harder
+    if (!quiet && this.gearSet === 'landing' && this.elapsed - this.lastHurt < 3) raw *= 1.1;
     raw *= this.dungeons.blows; // (and what you took from the stones in a raid)
     const flank = (this.gearSet === 'oldman' && this.dungeons.onSomeoneElse(e) ? 1.1 : 1) * (e.exposedLeft > 0 ? 1 + EXPOSED : 1);
     // A guard's shield, if you're in front of it: most of the blow is turned (go round it, or stun it)
@@ -10036,7 +10076,7 @@ export class Game implements GameApi {
     // The Mainspring, wound ten turns: this blow lands twice as hard
     const sprung = !quiet && this.trophy === 'mainspring' && this.spring >= 10;
     if (sprung) { raw *= 2; this.spring = 0; }
-    const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? 1.6 : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
+    const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
     if (!quiet && elMult !== 1 && this.elapsed - this.elementSaid > 1.5) { this.elementSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.9, elMult > 1 ? 'Weak!' : 'Resisted', elMult > 1 ? 'crit' : 'dodge'); }
     if (guarded && !quiet && this.elapsed - this.guardSaid > 1.2) { this.guardSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Guarded', 'dodge'); this.sfx('hitHeavy', 0.4); }
     const landed = this.activities.beforeHit(e, dmg);
@@ -10381,6 +10421,7 @@ export class Game implements GameApi {
     if (fx.has('last_stand') && this.hp < this.maxHp / 3) taken = Math.max(1, Math.round(taken * 0.75));
     if (fx.has('stone_skin') && this.elapsed - this.lastHurt > 8) taken = Math.max(1, Math.round(taken * 0.5));
     if (this.mastery('bracing')) taken = Math.max(1, Math.round(taken * (1 - this.mastery('bracing'))));
+    if (this.rooted) taken = Math.max(1, Math.round(taken * 0.8)); // (Master of the Wide Water: standing still)
     this.lastHurt = this.elapsed;
     taken = Math.round(taken * (1 + this.harmed('vuln')));
     // A foe's blow is of its element (data/elements.ts): wards against it on your armour turn some of it
@@ -10397,6 +10438,20 @@ export class Game implements GameApi {
       this.kit.addShield(this.maxHp * 0.2, 8);
       this.particles.burst(tmpV2.copy(this.player.position).setY(this.player.position.y + 1), '#7ac8a0', 24);
       this.floatAt(this.player.position, 2.6, 'Shed shell', 'heal');
+    }
+    // Agnes: a blow rings, and everything close by is stunned (data/trophies.ts)
+    if (this.trophy === 'agnes' && this.hp > 0 && this.elapsed - (this.trophyAt.agnes ?? -999) >= 20) {
+      this.trophyAt.agnes = this.elapsed;
+      for (const o of this.enemies) if (o.alive && !o.warded && o.pos.distanceTo(this.player.position) < 5) o.stun = Math.max(o.stun, 1.5);
+      this.particles.burst(tmpV2.copy(this.player.position).setY(this.player.position.y + 1.4), '#ffd890', 24);
+      this.floatAt(this.player.position, 2.7, 'Answered', 'heal');
+      this.sfx('perfect', 0.9);
+    }
+    // The Wide Water (the Sallow King's Root's set): below a third, a quarter of your health back, once a minute
+    if (this.gearSet === 'wide' && this.hp > 0 && this.hp < this.maxHp / 3 && this.elapsed - this.wideAt >= 60) {
+      this.wideAt = this.elapsed;
+      this.healSelf(this.maxHp * 0.25);
+      this.particles.heal(this.player.position);
     }
     // Whitehair: a blow that would fell you leaves you standing, once every three minutes
     if (this.hp <= 0 && this.trophy === 'whitehair' && this.elapsed - (this.trophyAt.whitehair ?? -999) >= 180) {
@@ -11316,6 +11371,9 @@ export class Game implements GameApi {
     if (this.horse && (this.hfxT -= dt) <= 0) { this.hfxT = 1; const mid = this.flag('mount') as string; this.hfx = !this.stolen && mid && this.isSteed(mid) ? horseFx(this.horseState(mid), this.traits(mid)) : { speed: 1, drain: 1 }; }
     const hf = this.horse ? this.hfx : { speed: 1, drain: 1 };
     const sure = (1 + (rank - 1) * RIDE_PACE) * hf.speed, wind = (1 - (rank - 1) * RIDE_WIND) * hf.drain;
+    // Master of the Wide Water: stand still two seconds and you take root, and mend a little every second you stay
+    if (mv.lengthSq() > 0.01 || this.player.rolling > 0 || this.horse || this.dead) this.movedAt = this.elapsed;
+    else if (this.rooted && (this.rootTick -= dt) <= 0) { this.rootTick = 1; if (this.hp < this.maxHp) this.healSelf(this.maxHp * 0.01); }
     let speed = this.horse ? 9.6 * haul * sure : this.winded || this.guarding ? 3.6 : 5.4;
     if (sprint && mv.lengthSq() > 0.01 && this.energy > 1 && !this.winded) { speed = this.horse ? 13 * haul * sure : 8.0; this.energy = Math.max(0, this.energy - dt * (this.gearSet === 'tollriders' ? 7 : 14) * (this.horse ? 0.6 * wind : 1)); }
     else this.energy = Math.min(100, this.energy + dt * (this.elapsed - this.lastCombat > 3 ? 22 : 12) * (1 + this.armour.wind + this.buffSum('regen') + this.mastery('wind')) * (this.winded ? 0.5 : 1));
@@ -11767,13 +11825,17 @@ export class Game implements GameApi {
    * A group dungeon's fragment (data/keys.ts): now and then off a creature in its country, more often an
    * elite, and off its own creatures inside more often still.
    */
-  private fragRegions: Map<string, string> | null = null;
+  /** (a region with more than one dungeon in it gives a fragment of any of them) */
+  private fragRegions: Map<string, string[]> | null = null;
   private fragmentDrop(e: Enemy, reg: string): void {
     const run = this.dungeons.run;
     if (run && e.questTag === 'dungeon') { const k = KEY_OF[run.def.id]; if (k && Math.random() < FRAG_CHANCE.inside) this.give(k.frag, 1); return; }
     if (e.questTag) return;
-    if (!this.fragRegions) this.fragRegions = new Map(DUNGEON_KEYS.filter((k) => DUNGEON_BY_ID[k.dungeon]).map((k) => { const d = DUNGEON_BY_ID[k.dungeon].door; return [regionAt(d[0], d[2]).a, k.frag]; }));
-    const frag = this.fragRegions.get(reg);
+    if (!this.fragRegions) {
+      this.fragRegions = new Map();
+      for (const k of DUNGEON_KEYS) { const d = DUNGEON_BY_ID[k.dungeon]?.door; if (!d) continue; const r = regionAt(d[0], d[2]).a, l = this.fragRegions.get(r); if (l) l.push(k.frag); else this.fragRegions.set(r, [k.frag]); }
+    }
+    const own = this.fragRegions.get(reg), frag = own?.[Math.floor(Math.random() * own.length)];
     if (frag && Math.random() < (e.def.elite ? FRAG_CHANCE.elite : FRAG_CHANCE.common)) this.give(frag, 1);
   }
 

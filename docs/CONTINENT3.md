@@ -357,7 +357,9 @@ owner, 2026-12-19: "Story acts first"):
    Drowned Abbey's door goes), ~~Murra~~ (BUILT 2026-12-23: src/world/murra.ts, src/world/glassworks.ts, src/data/content/murra.ts), ~~the Bell Rocks~~
    (BUILT 2026-12-23: src/world/bellRocks.ts, src/world/seaLights.ts, src/data/content/bellRocks.ts), ~~Salt Holm~~ (BUILT 2026-12-23: src/world/saltHolm.ts, src/world/saltworks.ts, src/data/content/saltHolm.ts), ~~Corrie~~ (BUILT 2026-12-23: src/world/corrieLand.ts, src/world/corrie.ts, src/world/corrieProps.ts, src/data/content/corrie.ts; a second packet, the Turnstone, sails to the northern isles from the mole's north arm), ~~the Brother's Isle~~ (BUILT 2026-12-23: src/world/brotherLand.ts, src/world/brotherIsle.ts, src/data/content/brotherIsle.ts), ~~Tor Ama~~ (BUILT 2026-12-23: src/world/torAmaLand.ts, src/world/torAma.ts, src/data/content/torAma.ts), and the island packet
    (~~the Sandpiper~~, BUILT: a route in src/data/ferries.ts; add each new isle as a stop and run `npm run -s ferries`).
-5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
+5. ~~**Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root~~: BUILT 2026-12-23. Halls src/world/drownedAbbey.ts, pitchBottom.ts,
+   boneGallery.ts, kingsRoot.ts (vaulting: src/world/vaults.ts); fights and rooms src/data/serraDungeons.ts; creatures src/data/serraFoes.ts; the four quests
+   src/data/content/serraDeeps.ts. **Delves**: one a region at least.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
    white whale; Serra's own creatures; finds, minigames and side quests between places.
 7. **Standing and trade**: the guilds of Ambry, the banks' voyages, smuggling, Pitch diving, the cathedral's dome, the Sallow trials.

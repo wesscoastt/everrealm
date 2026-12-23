@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 84, date: '23 December', title: 'Four deep places',
+    items: [
+      ['Four new group dungeons in Serra.', 'All four are for a party of four at level 100, on normal and veteran, and hired hands fill any gaps. Find them in the Group Finder (P), or walk in at the door.'],
+      ['The Drowned Abbey.', 'Under the Lazaret. Father Tjerk rings one bell at dawn, and for nineteen mornings something’s been answering him.'],
+      ['The Pitch’s Bottom.', 'Down the second bell at Pitch Landing. The first Landing sank ninety years ago, and the divers say its lamps are on.'],
+      ['The Bone Gallery.', 'Under the Burnt Reach, by Cullet. The oldest dragon in Serra is being sold by the pound, and there’s something past her skull that cries.'],
+      ['The Sallow King’s Root.', 'Under the Long Table at Perch. The Sallows don’t have a king. He’s been calling the roll.'],
+      ['New sets, weapons and trophies.', 'Each dungeon has light, medium and heavy armour, a family of weapons, a trophy helm and shoulders on veteran, and a key for its corrupted run.'],
+    ],
+  },
+  {
     v: 83, date: '23 December', title: 'Tor Ama',
     items: [
       ['Tor Ama.', 'The last of Serra’s seven isles, at the end of the Sandpiper’s run. It’s a ring of reef round a volcano that sank, with coral all over the lagoon. There’s a white line painted down the middle of the town. One half’s pink, and the other half’s blue.'],

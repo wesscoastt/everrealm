@@ -4,6 +4,7 @@ import type { Appearance, HeldItem, OffhandModel } from '../entities/humanoid';
 import { FOE_KIND_REGION, FOE_KINDS, type FoeKindType } from './foeKinds';
 import { ARENA_FOES, type ArenaFoeType } from './arena';
 import { UNDERHILL_FOES, type UnderhillFoeType } from './underhill';
+import { SERRA_FOES, type SerraFoeType } from './serraFoes';
 import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
@@ -360,6 +361,7 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   | ArenaFoeType
   // Under the Hill, the raid (data/underhill.ts)
   | UnderhillFoeType
+  | SerraFoeType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
   // Serra's: the Old Mother's young, out of the Hill since she woke (Act VII, data/content/actSeven.ts), and the smallest of them
@@ -717,6 +719,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   ...FOE_KINDS,
   ...ARENA_FOES,
   ...UNDERHILL_FOES,
+  ...SERRA_FOES,
 };
 
 /** Which creatures turn up where in the streamed regions. */

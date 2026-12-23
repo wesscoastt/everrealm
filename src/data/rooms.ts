@@ -8,6 +8,7 @@
 import { ESC } from './kell';
 import { KB_HALLS } from '../world/morrow';
 import { CORVO_HALLS, UNDERHILL } from '../world/ambry';
+import { SERRA_ROOMS } from './serraDungeons';
 
 export type RoomKind = 'levers' | 'plates' | 'keeper' | 'waves' | 'carry' | 'gauntlet' | 'lock';
 
@@ -32,8 +33,11 @@ export interface RoomDef {
   // (early: a portcullis that's down from the start, like hurdles and ice: a delve's way on to its champion)
   /** levers: where each is, what its label says, the order they go in (by index), and a wrong pull's punishment. */
   levers?: { at: [number, number]; label: string; h?: number }[];
-  /** What the levers are: lamp hooks (lit), glass pillars (struck; h is each one's height), or black slabs (laid back over a niche). */
-  leverStyle?: 'lamp' | 'glass' | 'slab';
+  /** What the levers are: lamp hooks (lit), glass pillars (struck; h is each one's height), black slabs (laid back over a niche), or bell ropes (h: how far up the bell is). */
+  leverStyle?: 'lamp' | 'glass' | 'slab' | 'rope';
+  /** levers, in a room's own words: what the banner asks, and what the log says at a wrong one. */
+  how?: string;
+  wrongSays?: string;
   order?: number[];
   wrong?: string[];
   /** plates: where each is; each stays down this long after you step off; all down at once opens the gate. */
@@ -83,6 +87,7 @@ export interface RoomDef {
 export interface DungeonRooms { origin: [number, number]; floor: number; rooms: RoomDef[] }
 
 export const ROOMS: Record<string, DungeonRooms> = {
+  ...SERRA_ROOMS,
   // Under the Hill, the raid (world/underhill.ts, origin UNDERHILL): henchmen take wheels and plates here, all but one
   'gd-underhill': {
     origin: [UNDERHILL.x, UNDERHILL.z], floor: UNDERHILL.f,

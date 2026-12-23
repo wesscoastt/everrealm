@@ -450,6 +450,134 @@ const LINES: Line[] = [
     },
   },
 
+  // The Drowned Abbey (group dungeon under the Lazaret): the monks' own, dried out; Vroom's crew's; and bronze off a bell
+  {
+    id: 'nightoffice', weight: 'light', set: 'abbey', dungeon: 'gd-abbey', rarity: 'epic', value: 190, colour: '#4a5a62', trim: '#e8e4d4',
+    look: { chest: { top: 7, tunic: '#4a5a62', trim: '#e8e4d4', shirt: '#e8e4d4' }, legs: { trousers: '#3a464c', legs: 0 }, hands: { gloves: '#5a666a' }, feet: { boots: '#2e3234', shoes: 1 } },
+    pieces: {
+      chest: ['Night office habit', 'Grey wool, found folded on a shelf above the waterline with a sprig of rosemary in it. Somebody meant to come back for it.'],
+      legs: ['Night office hose', 'Knitted thick, for standing about on flagstones at four in the morning.'],
+      hands: ['Ringer’s mitts', 'Leather in the palm, wool on the back, and the shape of a rope worn into both.'],
+      feet: ['Quire slippers', 'Felt. The abbot could hear a boot from the far end of the nave, and would tell you so.'],
+    },
+  },
+  {
+    id: 'salvorhide', weight: 'medium', set: 'abbey', dungeon: 'gd-abbey', rarity: 'epic', value: 190, colour: '#4a5a54', trim: '#c89a3a',
+    look: { chest: { top: 6, tunic: '#4a5a54', trim: '#c89a3a', chestArmour: { style: 'brigandine', color: '#3a4844', trim: '#c89a3a' }, shoulders: { style: 'leather', color: '#3a4844' } }, legs: { trousers: '#33312c', legs: 1, hose: '#2a2826' }, hands: { gloves: '#5a4028', bracers: { style: 'leather', color: '#3a4844', trim: '#c89a3a' } }, feet: { boots: '#1c1a18', shoes: 1 } },
+    pieces: {
+      chest: ['Vroom’s canvas', 'Oiled canvas with a brass collar for a helmet to screw down onto. The helmet’s been bitten.'],
+      legs: ['Salvor’s slops', 'Canvas again, double at the knee, with a loop for a hammer and a pocket for your lunch.'],
+      hands: ['Salvor’s gloves', 'Cut from sealskin, and greased. You could pick up a coin in them, and somebody has.'],
+      feet: ['Lead-soled boots', 'Eleven pounds each. Vroom’s crew take most of the lead out for walking about in. Most of it.'],
+    },
+  },
+  {
+    id: 'bellbronze', weight: 'heavy', set: 'abbey', dungeon: 'gd-abbey', rarity: 'epic', value: 210, colour: '#a8843c', trim: '#4fae8c',
+    look: { chest: { top: 4, tunic: '#33403c', trim: '#4fae8c', chestArmour: { style: 'plate', color: '#a8843c', trim: '#4fae8c' }, shoulders: { style: 'layered', color: '#8a6a30', trim: '#4fae8c' } }, legs: { trousers: '#2e3a36', legs: 0, legArmour: { style: 'plate', color: '#a8843c' } }, hands: { gloves: '#2e3a36', bracers: { style: 'plate', color: '#8a6a30' } }, feet: { boots: '#22221e', shoes: 1, sabatons: { color: '#a8843c' } } },
+    pieces: {
+      chest: ['Bellmetal breastplate', 'Hammered out of a piece that came off Agnes’s lip. It has GNE on it. Hit it anywhere and it tells you what note you are.'],
+      legs: ['Bellmetal greaves', 'Green in the creases however you polish them. They hum a little on stone stairs.'],
+      hands: ['Bellmetal gauntlets', 'You won’t be sneaking up on anyone. You won’t be asked to clap twice, either.'],
+      feet: ['Bellmetal sabatons', 'Each one’s a slightly different note. It takes about a day to stop marching in tune.'],
+    },
+  },
+
+  // The Pitch’s Bottom (group dungeon under Pitch Landing): the first Landing's Sunday clothes, its divers', and its lamp iron
+  {
+    id: 'sundaybest', weight: 'light', set: 'landing', dungeon: 'gd-pitch', rarity: 'epic', value: 190, colour: '#26211e', trim: '#c89a3a',
+    look: { chest: { top: 7, tunic: '#26211e', trim: '#c89a3a', shirt: '#d8ccb0' }, legs: { trousers: '#1e1a18', legs: 0 }, hands: { gloves: '#3a3028' }, feet: { boots: '#14110f', shoes: 1 } },
+    pieces: {
+      chest: ['Meeting coat', 'Black broadcloth, brushed. It’s been ninety years in the tar and it hasn’t got a moth-hole in it.'],
+      legs: ['Meeting trousers', 'There’s a crease down the front you could cut bread with.'],
+      hands: ['Hymnal gloves', 'Thin black kid. The right one’s worn at the palm, from being put up to be counted.'],
+      feet: ['Sunday shoes', 'Somebody blacked them that morning. They’re still a bit tacky.'],
+    },
+  },
+  {
+    id: 'belldiver', weight: 'medium', set: 'landing', dungeon: 'gd-pitch', rarity: 'epic', value: 190, colour: '#5a4a36', trim: '#ffb45a',
+    look: { chest: { top: 6, tunic: '#5a4a36', trim: '#ffb45a', chestArmour: { style: 'brigandine', color: '#3a3026', trim: '#ffb45a' }, shoulders: { style: 'leather', color: '#3a3026' } }, legs: { trousers: '#2e2822', legs: 1, hose: '#1e1a18' }, hands: { gloves: '#2a221c', bracers: { style: 'leather', color: '#3a3026', trim: '#ffb45a' } }, feet: { boots: '#1a1614', shoes: 1 } },
+    pieces: {
+      chest: ['Bell-diver’s jack', 'Leather, goose-greased on the outside so the tar lets go of it. It mostly does.'],
+      legs: ['Bell-diver’s breeches', 'They stand up by themselves. It saves time in the morning.'],
+      hands: ['Bell-diver’s gauntlets', 'There’s a tally cut on the cuff for each time down, and a bigger one for each time up.'],
+      feet: ['Bell-diver’s boots', 'Laced at the back, so that you can be cut out of them.'],
+    },
+  },
+  {
+    id: 'lampiron', weight: 'heavy', set: 'landing', dungeon: 'gd-pitch', rarity: 'epic', value: 210, colour: '#2e2a28', trim: '#ffa040',
+    look: { chest: { top: 4, tunic: '#1e1a18', trim: '#ffa040', chestArmour: { style: 'cuirass', color: '#2e2a28', trim: '#ffa040' }, shoulders: { style: 'layered', color: '#24201e', trim: '#ffa040' } }, legs: { trousers: '#1c1816', legs: 0, legArmour: { style: 'tassets', color: '#2e2a28', trim: '#ffa040' } }, hands: { gloves: '#1c1816', bracers: { style: 'plate', color: '#24201e' } }, feet: { boots: '#141210', shoes: 1, sabatons: { color: '#2e2a28' } } },
+    pieces: {
+      chest: ['Outfall plate', 'Beaten out of the bank’s pipe. You can still read UTH OUT across the ribs.'],
+      legs: ['Outfall tassets', 'Six plates and forty rivets, and every rivet’s been hit by somebody who was enjoying it.'],
+      hands: ['Outfall gauntlets', 'Warm. They don’t seem to need a reason.'],
+      feet: ['Outfall sabatons', 'They leave a black print wherever you go. It comes off stone with sand and an afternoon.'],
+    },
+  },
+
+  // The Bone Gallery (group dungeon on the Burnt Reach): dust-cloth, lizard hide, and dragon bone
+  {
+    id: 'dustcloth', weight: 'light', set: 'gallery', dungeon: 'gd-bones', rarity: 'epic', value: 190, colour: '#d8ccb0', trim: '#a8583a',
+    look: { chest: { top: 7, tunic: '#d8ccb0', trim: '#a8583a', shirt: '#f0e8d4' }, legs: { trousers: '#a89878', legs: 0 }, hands: { gloves: '#c8b48a' }, feet: { boots: '#6a5a44', shoes: 1 } },
+    pieces: {
+      chest: ['Bone-sifter’s smock', 'It was blue. Everything that goes into the cutting room comes out this colour, the men as well.'],
+      legs: ['Bone-sifter’s trousers', 'The pockets are sewn shut. Mr Thole weighed the men going out.'],
+      hands: ['Bone-sifter’s gloves', 'Lambskin. You feel for the grain with your fingertips, and then you don’t cut there.'],
+      feet: ['Bone-sifter’s slippers', 'Soft soles, so as not to tread on the stock.'],
+    },
+  },
+  {
+    id: 'reachhide', weight: 'medium', set: 'gallery', dungeon: 'gd-bones', rarity: 'epic', value: 190, colour: '#6a3a2a', trim: '#ffb050',
+    look: { chest: { top: 6, tunic: '#6a3a2a', trim: '#ffb050', chestArmour: { style: 'scale', color: '#8a4a2e', trim: '#ffb050' }, shoulders: { style: 'spiked', color: '#6a3a2a', trim: '#ffb050' } }, legs: { trousers: '#3a2620', legs: 1, hose: '#2a1e1a' }, hands: { gloves: '#4a2a20', bracers: { style: 'leather', color: '#8a4a2e', trim: '#ffb050' } }, feet: { boots: '#2a1c18', shoes: 1 } },
+    pieces: {
+      chest: ['Lava-lizard jerkin', 'You can walk past a furnace in it. You’ll want to, now you know that you can.'],
+      legs: ['Lava-lizard leggings', 'They creak when they’re cold. They’re never very cold.'],
+      hands: ['Lava-lizard gloves', 'For lifting things out of fires. There’s a knack, and these are most of it.'],
+      feet: ['Lava-lizard boots', 'The soles don’t burn. The rest of you is a separate matter.'],
+    },
+  },
+  {
+    id: 'oldbone', weight: 'heavy', set: 'gallery', dungeon: 'gd-bones', rarity: 'epic', value: 210, colour: '#e4dcc8', trim: '#3a302e',
+    look: { chest: { top: 4, tunic: '#3a302e', trim: '#e4dcc8', chestArmour: { style: 'plate', color: '#e4dcc8', trim: '#3a302e' }, shoulders: { style: 'spiked', color: '#d8ccb0', trim: '#3a302e' } }, legs: { trousers: '#2e2624', legs: 0, legArmour: { style: 'plate', color: '#e4dcc8' } }, hands: { gloves: '#2e2624', bracers: { style: 'plate', color: '#d8ccb0' } }, feet: { boots: '#1e1816', shoes: 1, sabatons: { color: '#e4dcc8' } } },
+    pieces: {
+      chest: ['Dragonbone breastplate', 'Pieces the saw had already been through. She wasn’t going to miss them any more than she already did.'],
+      legs: ['Dragonbone greaves', 'Lighter than steel. She used to fly.'],
+      hands: ['Dragonbone gauntlets', 'Each finger’s cut from one scale of a finger. It took the carver a winter to see the joke.'],
+      feet: ['Dragonbone sabatons', 'They ring on stone, high up, like a good cup.'],
+    },
+  },
+
+  // The Sallow King's Root (group dungeon under Perch): root cloth, bark, and the nacre of the ship's own hull
+  {
+    id: 'rootcloth', weight: 'light', set: 'wide', dungeon: 'gd-root', rarity: 'epic', value: 190, colour: '#6a7a4a', trim: '#ffe08a',
+    look: { chest: { top: 7, tunic: '#6a7a4a', trim: '#ffe08a', shirt: '#e8e4c8' }, legs: { trousers: '#4a5434', legs: 0 }, hands: { gloves: '#7a6a4a' }, feet: { boots: '#4a3e2a', shoes: 1 } },
+    pieces: {
+      chest: ['Rootcloth robe', 'Willow root, soaked and beaten and woven. It’ll take, if you leave it on damp ground.'],
+      legs: ['Rootcloth hose', 'Green at the knees. That’s the hose, and that’s supposed to happen.'],
+      hands: ['Rootcloth mitts', 'One of the moths’ blankets, unpicked. The wool’s a thousand years old and it still itches.'],
+      feet: ['Rootcloth slippers', 'Woven in one piece, the way they do them in Perch, on somebody’s foot.'],
+    },
+  },
+  {
+    id: 'barkhide', weight: 'medium', set: 'wide', dungeon: 'gd-root', rarity: 'epic', value: 190, colour: '#5a5240', trim: '#9ab06a',
+    look: { chest: { top: 6, tunic: '#4a5434', trim: '#9ab06a', chestArmour: { style: 'cuirass', color: '#5a5240', trim: '#9ab06a' }, shoulders: { style: 'layered', color: '#5a5240', trim: '#9ab06a' } }, legs: { trousers: '#3a3a2a', legs: 1, hose: '#2e2e22' }, hands: { gloves: '#4a4230', bracers: { style: 'leather', color: '#5a5240', trim: '#9ab06a' } }, feet: { boots: '#2e281c', shoes: 1 } },
+    pieces: {
+      chest: ['Bark coat', 'Peeled off in one go, in the spring, by somebody who asked the tree first.'],
+      legs: ['Bark leggings', 'Stiff till you’ve sat down in them once. Choose where you do it.'],
+      hands: ['Bark bracers', 'There’s a wren carved inside the left one, very small, about as high as a child would reach.'],
+      feet: ['Bark boots', 'Quiet on leaves, quiet on boards, quiet on everything but gravel.'],
+    },
+  },
+  {
+    id: 'hullplate', weight: 'heavy', set: 'wide', dungeon: 'gd-root', rarity: 'epic', value: 210, colour: '#d8e4dc', trim: '#d8a83a',
+    look: { chest: { top: 4, tunic: '#4a5a50', trim: '#d8a83a', chestArmour: { style: 'plate', color: '#d8e4dc', trim: '#d8a83a' }, shoulders: { style: 'round', color: '#c8d8d0', trim: '#d8a83a' } }, legs: { trousers: '#3a463e', legs: 0, legArmour: { style: 'tassets', color: '#d8e4dc', trim: '#d8a83a' } }, hands: { gloves: '#3a463e', bracers: { style: 'plate', color: '#c8d8d0' } }, feet: { boots: '#2a322c', shoes: 1, sabatons: { color: '#d8e4dc' } } },
+    pieces: {
+      chest: ['Hull breastplate', 'A piece of the Wide Water’s own side. The scratches are on the inside.'],
+      legs: ['Hull tassets', 'The colours move about when you do. Keep still and they stop, a moment later than they should.'],
+      hands: ['Hull gauntlets', 'The cook’s mark is on the left wrist, and a sum, in hundreds, crossed out.'],
+      feet: ['Hull sabatons', 'They were part of a door. It opens now.'],
+    },
+  },
+
   // Under the Hill (the raid beneath Ambry): the Old Mother's shed scales, cut and riveted by the Sartos of Cellar Row
   {
     id: 'emberweave', weight: 'light', set: 'underhill', dungeon: 'gd-underhill', rarity: 'legendary', value: 260, colour: '#2a2226', trim: '#ff8a3a',

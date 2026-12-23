@@ -8,6 +8,7 @@ import { BRIDGES, CORVO_DOOR, CORVO_HALLS, UNDERHILL } from '../world/ambry';
 import { DRIFT, driftAt, SEAM } from '../world/greenSeam';
 import { BED_PILLARS, BOON_SPOTS, COLLARS, WINCHES } from '../world/underhill';
 import type { BoonId } from './underhill';
+import { SERRA_DUNGEONS } from './serraDungeons';
 
 // Group dungeons, in the manner of ESO's: built into the world behind a door, for four (one to
 // hold the creatures, one to heal, two to do the damage). The Group Finder (key P) makes a group
@@ -410,6 +411,7 @@ export const DUNGEONS: DungeonDef[] = [
       },
     },
   },
+  ...SERRA_DUNGEONS,
   {
     land: 'morrow', id: 'gd-winding', name: 'The Winding House', where: 'Under Liftwick, on the rim of the Sunder, Morrow', level: 66,
     blurb: 'Black-iron chains run up from the Assembly\'s winding house under Liftwick to the hanging slabs the skyfarms stand on, and hold them down. Somebody has been cutting the black out of them a link at a time and selling it in Callis, and the slabs are rising faster every month.',

@@ -13,6 +13,8 @@ export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'r
   | 'bear' | 'spider' | 'bat' | 'golem' | 'drake' | 'adder'
   /** A true dragon: the drake's kind grown huge, its wings broad enough to carry it (entities/voxcreatures.ts). */
   | 'dragon'
+  /** A hermit crab the size of a cart, with a church bell for its shell (the Drowned Abbey; entities/voxcreatures.ts). */
+  | 'bellcrab'
   /** A training dummy: a sacking man on a post, for hitting (data/dummies.ts). */
   | 'dummy'
   /** People, not creatures: an Enemy with this body is built from a humanoid (entities/foes.ts). */
@@ -186,7 +188,7 @@ const REIN_MAT = new THREE.MeshLambertMaterial({ color: '#4a2a16' });
 const reinA = new THREE.Vector3(), reinB = new THREE.Vector3(), reinC = new THREE.Vector3();
 
 /** Body plans whose size the model's scale sets (the rest are one size, or size themselves). */
-const SCALED: ReadonlySet<CreatureKind> = new Set(['jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon']);
+const SCALED: ReadonlySet<CreatureKind> = new Set(['jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab']);
 
 export class CreatureModel {
   readonly root = new THREE.Group();
@@ -1181,9 +1183,9 @@ export class CreatureModel {
     const legAmp = this.anim === 'run' ? 0.8 : this.anim === 'walk' ? 0.45 : 0;
     this.legs.forEach((leg, i) => {
       // (a spider's legs go in two sets of four, each side's first and third with the other side's second and fourth)
-      const off = this.kind === 'spider' ? ((i + (i >> 1)) % 2) * Math.PI : this.kind === 'rustback' ? (i % 2) * Math.PI : i === 0 || i === 3 ? 0 : Math.PI;
+      const off = this.kind === 'spider' ? ((i + (i >> 1)) % 2) * Math.PI : this.kind === 'rustback' || this.kind === 'bellcrab' ? (i % 2) * Math.PI : i === 0 || i === 3 ? 0 : Math.PI;
       leg.rotation.x = Math.sin(this.phase + off) * legAmp * (this.kind === 'golem' ? 0.6 : 1);
-      if (this.kind === 'rustback' || this.kind === 'spider') leg.rotation.y = Math.sin(this.phase + off) * legAmp * 0.6;
+      if (this.kind === 'rustback' || this.kind === 'spider' || this.kind === 'bellcrab') leg.rotation.y = Math.sin(this.phase + off) * legAmp * 0.6;
     });
     if (this.anim === 'walk' || this.anim === 'run') this.body.position.y = Math.abs(Math.cos(this.phase)) * (this.kind === 'rabbit' ? 0.18 : this.kind === 'horse' && this.anim === 'run' ? 0.1 : 0.04);
     // A gallop rocks the horse fore and aft, front legs paired against the hind

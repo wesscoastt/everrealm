@@ -985,6 +985,26 @@ const painters: Record<number, (p: Px) => void> = {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const row = y >> 3, off = row % 2 ? 4 : 0, xx = (x + off) % TILE, col = xx >> 3, fx = xx & 7, fy = y & 7, c = pal[(col * 3 + row * 5 + ((col * row) % 3)) % 8]; if (fx === 0 || fy === 0) { set(p, x, y, lead); continue; } const k = 1 - ((fx - 1) + (fy - 1)) / 12; set(p, x, y, mix(c, hex('#ffffff'), Math.max(0, k - 0.55) * 0.9), EMIT_A); }
   },
   // Sailors with forty days to fill and a lump of red ochre: a ship under sail, somebody's days in fives, a bird, a hand
+  // The Drowned Abbey's walls: blue as deep water over lime, a big gold fish and two small ones, a red band under them; flaking
+  [T.Fresco]: (p) => {
+    base(p, '#3f6a8c', '#4a7a9c', '#5788a8', 1490, 0.07);
+    const fish = (cx: number, cy: number, L: number, c: string, d: string, dir: number) => { for (let x = -L; x <= L; x++) { const w = Math.sqrt(1 - (x / L) ** 2) * L * 0.46; for (let y = -Math.round(w); y <= Math.round(w); y++) set(p, cx + x, cy + y, hex(Math.abs(y) >= Math.round(w) ? d : (x + y * y) % 3 === 0 ? d : c)); } for (let i = 0; i < L * 0.6; i++) for (let y = -i; y <= i; y++) set(p, cx - dir * (L + Math.floor(i * 0.8)), cy + Math.round(y * 0.8), hex(y % 2 ? d : c)); set(p, cx + dir * Math.round(L * 0.6), cy - 1, hex('#1e2830')); };
+    fish(17, 9, 9, '#d8a848', '#9a6a2a', 1); fish(8, 20, 4, '#e8dcc4', '#b05a3a', -1); fish(23, 20, 4, '#e8dcc4', '#b05a3a', -1);
+    for (let x = 0; x < TILE; x++) { for (const y of [26, 27]) set(p, x, y, hex('#a84a34')); set(p, x, 25, hex('#e8dcc4')); set(p, x, 28, hex('#e8dcc4')); if (x % 4 < 2) set(p, x, 30, hex('#d8a848')); }
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) if (hash2(x >> 2, y >> 2, 1491) + hash2(x >> 1, y >> 1, 1492) * 0.5 > 1.28) set(p, x, y, hex(hash2(x, y, 1493) > 0.5 ? '#d8d0bc' : '#c8beaa'));
+  },
+  // A wall built of bones: long ones laid end-on in rows, a course of skulls between
+  [T.BoneWall]: (p) => {
+    base(p, '#4a4034', '#564a3c', '#625444', 1495, 0.06);
+    const knob = (cx: number, cy: number, r: number, s: number) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d <= r + 0.2) set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, hex(d > r - 0.7 ? '#8e7e5c' : x + y < 0 ? '#eee4c8' : '#d8caa4')); } if (s) { set(p, cx % TILE, cy % TILE, hex('#7a6a4a')); set(p, (cx + 1) % TILE, cy % TILE, hex('#a8966c')); } };
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) knob(Math.round(i * 5.34 + (r ? 2.6 : 0) + 2), 3 + r * 5, 2, 1);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) knob(Math.round(i * 5.34 + (r ? 0 : 2.6) + 2), 25 + r * 5, 2, 1);
+    for (let i = 0; i < 3; i++) { const x = Math.round(i * 10.67 + 5), y = 15; knob(x, y, 4, 0); for (const e of [-2, 1]) for (let q = 0; q < 2; q++) for (let w = 0; w < 2; w++) set(p, x + e + w, y + q, hex('#2e261c')); set(p, x, y + 3, hex('#4a3e2c')); for (let q = -2; q <= 2; q++) set(p, x + q, y + 5, hex(q % 2 ? '#8e7e5c' : '#eee4c8')); }
+  },
+  // The Sallow King's: brown root in ropes, and between them, where a crown and its chains were, gold
+  [T.KingRoot]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const w = Math.sin((x + Math.sin(y * 0.2) * 4 + Math.sin(y * 0.39 + 2) * 1.5) * 0.98), g = hash2(x >> 1, y >> 2, 1497) > 0.45 && w < -0.72; set(p, x, y, g ? hex(hash2(x, y, 1498) > 0.6 ? '#ffe08a' : '#d8a83a') : mix(hex('#3a2a1c'), hex('#8a6a42'), Math.max(0, Math.min(1, w * 0.5 + 0.5 + (hash2(x, y, 1499) - 0.5) * 0.24))), g ? EMIT_A : 255); }
+  },
   [T.Scrawl]: (p) => {
     base(p, '#d2c8b4', '#dfd6c4', '#eae2d2', 1456, 0.05);
     const ink = hex('#a24a30'), old = hex('#c08a70'), line = (x0: number, y0: number, x1: number, y1: number, c = ink) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5); for (let i = 0; i <= n; i++) set(p, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c); };

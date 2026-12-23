@@ -130,7 +130,7 @@ export class Rooms {
       const live: Live = { def, state: 0, gate, gateY: 1, barriers: [], lit: [], lamps: [], plates: [], keeper: null, chest: null, opened: false, wave: 0, waveMobs: [], waveT: 0, thing: null, carrying: false, harried: [], harryT: 0, lastHp: 0, chain: null, upUntil: 0, tick: 0, wheels: [], worked: 0, quarters: 0, skipped: false, barge: null, spawns: 0 };
       if (def.carry) live.thing = (def.carry.look === 'bowl' ? this.bowl.bind(this) : def.carry.look === 'case' ? this.chartCase.bind(this) : this.firePot.bind(this))(this.at(def.carry.from[0], def.carry.from[1], 0, this.fl(def) + (def.carry.fromF ?? 0)));
       if (def.gauntlet) live.chain = this.chainAt(def.gauntlet.chain, this.fl(def));
-      for (const l of def.levers ?? []) { const m = def.leverStyle === 'glass' ? this.pillar(l.at, l.h ?? 2, this.fl(def)) : def.leverStyle === 'slab' ? this.slab(l.at, this.fl(def)) : this.hook(l.at, this.fl(def)); live.lamps.push(m); }
+      for (const l of def.levers ?? []) { const m = def.leverStyle === 'glass' ? this.pillar(l.at, l.h ?? 2, this.fl(def)) : def.leverStyle === 'slab' ? this.slab(l.at, this.fl(def)) : def.leverStyle === 'rope' ? this.rope(l.at, l.h ?? 8, this.fl(def)) : this.hook(l.at, this.fl(def)); live.lamps.push(m); }
       for (const p of def.plates ?? []) live.plates.push({ mesh: this.plate(p, this.fl(def)), downUntil: 0 });
       for (const w of def.lock?.wheels ?? []) live.wheels.push({ ...this.lockWheel(w, this.fl(def), def.lock!.wheels), until: 0 });
       this.rooms.push(live);
@@ -184,6 +184,19 @@ export class Rooms {
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), ironDk));
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.3), ironDk).translateY(-0.3));
     const glow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.2), flame); glow.position.y = -0.3; glow.visible = false;
+    g.add(glow);
+    this.host.scene.add(g);
+    return glow;
+  }
+
+  /** A bell rope, hanging out of the dark, with a woollen grip at the height of a hand; the grip's band glows once it's been rung. */
+  private rope(at: [number, number], h: number, f: number): THREE.Mesh {
+    const g = new THREE.Group(); g.position.copy(this.at(at[0], at[1], 0, f));
+    const hemp = new THREE.MeshLambertMaterial({ color: '#b89c6a' }), wool = new THREE.MeshLambertMaterial({ color: '#a83a3a' }), pale = new THREE.MeshLambertMaterial({ color: '#e8dcc4' });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.07, h - 1.7, 0.07), hemp).translateY(1.7 + (h - 1.7) / 2));
+    for (let i = 0; i < 5; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.16), i % 2 ? pale : wool).translateY(1.02 + i * 0.15));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), hemp).translateY(0.78));
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), flame); glow.position.y = 1.86; glow.visible = false;
     g.add(glow);
     this.host.scene.add(g);
     return glow;
@@ -331,7 +344,7 @@ export class Rooms {
     if (s === 1) {
       r.state = 1;
       this.shut(r);
-      this.host.banner(r.def.title, r.def.kind === 'levers' ? (r.def.leverStyle === 'glass' ? 'Strike the pillars in the right order' : r.def.leverStyle === 'slab' ? 'Lay the black back in the right order' : 'Light the lamps in the right order') : r.def.kind === 'plates' ? 'Hold the plates down together' : r.def.kind === 'waves' ? 'Hold the room' : r.def.kind === 'carry' ? `Carry ${r.def.carry!.thing} through` : r.def.kind === 'gauntlet' ? 'Haul the chain, then run' : r.def.kind === 'lock' ? 'Turn the wheels together, and hold them' : 'Take the key off the one who carries it');
+      this.host.banner(r.def.title, r.def.kind === 'levers' ? r.def.how ?? (r.def.leverStyle === 'glass' ? 'Strike the pillars in the right order' : r.def.leverStyle === 'slab' ? 'Lay the black back in the right order' : 'Light the lamps in the right order') : r.def.kind === 'plates' ? 'Hold the plates down together' : r.def.kind === 'waves' ? 'Hold the room' : r.def.kind === 'carry' ? `Carry ${r.def.carry!.thing} through` : r.def.kind === 'gauntlet' ? 'Haul the chain, then run' : r.def.kind === 'lock' ? 'Turn the wheels together, and hold them' : 'Take the key off the one who carries it');
       this.host.system(r.def.start);
       if (r.def.lock && (this.host.lockShare?.() ?? 1) < 1) this.host.system(r.def.lock.known);
       this.host.sound('bell', 0.6);
@@ -626,16 +639,17 @@ export class Rooms {
       r.lit.push(k);
       r.lamps[k].visible = true;
       if (r.lamps[k].userData.other) (r.lamps[k].userData.other as THREE.Object3D).visible = false;
-      this.host.sound(r.def.leverStyle === 'glass' ? 'bell' : r.def.leverStyle === 'slab' ? 'open' : 'click', r.def.leverStyle === 'glass' ? 0.35 + 0.15 * r.lit.length : 1);
+      const rung = r.def.leverStyle === 'glass' || r.def.leverStyle === 'rope';
+      this.host.sound(rung ? 'bell' : r.def.leverStyle === 'slab' ? 'open' : 'click', rung ? 0.35 + 0.15 * r.lit.length : 1);
       if (r.lit.length === order.length) this.setState(i, 2, true);
       return;
     }
     // Wrong: every lamp goes out, and something comes out of the dark
     r.lit = [];
     for (const m of r.lamps) { m.visible = false; if (m.userData.other) (m.userData.other as THREE.Object3D).visible = true; }
-    this.host.system(r.def.leverStyle === 'glass' ? 'The pillar gives a flat note and the others go dark. The floor cracks, and something comes up through it.'
+    this.host.system(r.def.wrongSays ?? (r.def.leverStyle === 'glass' ? 'The pillar gives a flat note and the others go dark. The floor cracks, and something comes up through it.'
       : r.def.leverStyle === 'slab' ? 'The slab won\'t sit. The others slide off their niches, and two of the guard climb out of the dark to see who\'s robbing them.'
-      : 'The lamp gutters, and the others go out with it. Something in the gallery heard that.');
+      : 'The lamp gutters, and the others go out with it. Something in the gallery heard that.'));
     this.host.sound('bell', 0.4);
     const p = this.host.player();
     const wrong = this.host.hard ? Array.from({ length: CORRUPTED.wrong }, () => r.def.wrong ?? []).flat() : r.def.wrong ?? [];

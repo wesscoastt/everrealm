@@ -110,6 +110,7 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
     case 'drake': drake(h, new Kit(key, 1 / 16), pal, scale); return true;
     case 'dragon': drake(h, new Kit(key, 1 / 16), pal, scale, true); return true;
     case 'adder': adder(h, new Kit(key, 1 / 18), pal, scale); return true;
+    case 'bellcrab': bellcrab(h, new Kit(key, 1 / 16), pal, scale); return true;
     case 'dummy': dummy(h, new Kit(key, 1 / 16)); return true;
   }
   return false;
@@ -869,6 +870,71 @@ function spider(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal, scale: number):
       const knee: V3 = [sd * 0.5, 0.36, reach[r] * 0.45], foot: V3 = [sd * 0.92, -0.56, reach[r]];
       v.capsule([0, 0, 0], knee, 0.06, 0.05, banded);
       v.capsule(knee, foot, 0.05, 0.025, banded);
+    });
+    h.legs.push(leg);
+  }
+}
+
+/**
+ * A hermit crab with a church bell on its back: the bell leaning, gone green in runs, cast bands round it and letters round
+ * the lip, and out of its mouth the crab, two stalked eyes, one claw a great deal bigger than the other, and six legs.
+ * a = the crab, b = the bronze, c = the green.
+ */
+function bellcrab(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal, scale: number): void {
+  h.body.scale.setScalar(scale);
+  h.plateHeight = 2.5 * scale;
+  const A = pal.a ?? '#9a4a36', Br = pal.b ?? '#a8843c', G = pal.c ?? '#4fae8c', pale = '#e0c8a8';
+  const shell: Paint = (_x, y, _z, n) => shade(A, n < 0.12 ? 1.3 : 0.84 + n * 0.18 + (y > 0.5 ? 0.08 : 0));
+  // Bronze where it's been rubbed, green in runs down from the crown, bright round the bands; the lip's letters picked out
+  const bronze: Paint = (x, y, z, n) => {
+    const a = Math.atan2(x, z), run = Math.sin(a * 7 + Math.sin(y * 5) * 1.4) + Math.sin(a * 13 + 2) * 0.6;
+    if (Math.abs(y - 0.28) < 0.05 || Math.abs(y - 1.04) < 0.04) return shade(Br, 1.18 + n * 0.1);
+    if (y > 0.36 && y < 0.5 && (Math.floor(a * 9 + 40) % 3) > 0) return shade(Br, 1.3);
+    return run > 0.35 || n < 0.1 ? shade(G, 0.72 + n * 0.3) : shade(Br, 0.72 + n * 0.2);
+  };
+  const bell = joint(h.body, [0, 0.62, -0.5]);
+  bell.rotation.x = -0.42;
+  k.part(bell, [0, 0, 0], (v) => {
+    v.ellipsoid([0, 0.12, 0], [0.86, 0.12, 0.86], bronze);                                      // the lip
+    v.capsule([0, 0.22, 0], [0, 0.56, 0], 0.78, 0.62, bronze);
+    v.capsule([0, 0.56, 0], [0, 1.2, 0], 0.62, 0.5, bronze);
+    v.ellipsoid([0, 1.42, 0], [0.5, 0.3, 0.5], bronze);                                         // the shoulder
+    v.carve((x, y, z) => y < 0.62 && Math.hypot(x, z) < 0.6 - y * 0.14);                         // its mouth
+    v.carve((_x, y) => y < 0.02);
+    v.box([-0.3, 1.66, -0.07], [0.3, 1.9, 0.07], bronze); v.box([-0.07, 1.66, -0.3], [0.07, 1.84, 0.3], bronze); // the crown it hung by
+    v.carve((x, y, z) => y > 1.7 && y < 1.8 && Math.abs(x) < 0.2 && Math.abs(x) > 0.09 && Math.abs(z) < 0.08);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 0.3 + (i % 4) * 0.28, r = 0.7 - y * 0.12; v.ellipsoid([Math.sin(a) * r, y, Math.cos(a) * r], [0.07, 0.06, 0.07], flat('#d8d0bc')); } // barnacles
+  });
+  k.part(h.body, [0, 0, 0], (v) => {
+    v.ellipsoid([0, 0.5, 0.12], [0.5, 0.26, 0.56], shell);
+    v.ellipsoid([0, 0.4, 0.2], [0.42, 0.18, 0.46], flat(pale));
+  });
+  const head = joint(h.body, [0, 0.56, 0.56]);
+  k.part(head, [0, 0, 0], (v) => {
+    v.ellipsoid([0, 0, 0], [0.3, 0.18, 0.22], shell);
+    for (const sd of [1, -1]) {
+      v.capsule([sd * 0.12, 0.1, 0.1], [sd * 0.17, 0.4, 0.22], 0.04, 0.035, shell);             // the eyestalks
+      v.capsule([sd * 0.06, -0.02, 0.18], [sd * 0.3, 0.34, 0.76], 0.018, 0.01, flat('#d86a4a'));  // the feelers
+      v.capsule([sd * 0.06, -0.1, 0.16], [sd * 0.08, -0.22, 0.24], 0.04, 0.03, flat(pale));      // the mouthparts
+    }
+  });
+  eyes(head, 0.17, 0.44, 0.24, '#141018', 0.11, 0.3);
+  h.head = head;
+  // The claws: one to eat with, and one to shut the door with
+  for (const [sd, s] of [[1, 1.5], [-1, 0.8]] as const) {
+    const arm = joint(head, [sd * 0.34, -0.06, 0.02]);
+    k.part(arm, [0, 0, 0], (v) => {
+      v.capsule([0, 0, 0], [sd * 0.2, 0.02, 0.3], 0.09 * s, 0.11 * s, shell);
+      v.ellipsoid([sd * 0.16, 0.04, 0.3 + 0.24 * s], [0.17 * s, 0.14 * s, 0.24 * s], shell);
+      v.cone([sd * 0.16 + 0.08 * s, 0.06, 0.3 + 0.4 * s], [sd * 0.16 + 0.03 * s, 0.05, 0.3 + 0.78 * s], 0.09 * s, flat(pale));
+      v.cone([sd * 0.16 - 0.09 * s, 0.06, 0.3 + 0.4 * s], [sd * 0.16 - 0.04 * s, 0.05, 0.3 + 0.72 * s], 0.07 * s, flat(pale));
+    });
+  }
+  for (let i = 0; i < 6; i++) {
+    const sd = i < 3 ? 1 : -1, r = i % 3, leg = joint(h.body, [sd * 0.4, 0.5, 0.36 - r * 0.26]);
+    k.part(leg, [0, 0, 0], (v) => {
+      const knee: V3 = [sd * 0.46, 0.26, 0.14 - r * 0.2], foot: V3 = [sd * 0.8, -0.5, 0.24 - r * 0.36];
+      v.capsule([0, 0, 0], knee, 0.09, 0.075, shell); v.capsule(knee, foot, 0.075, 0.025, (x, y, z, n) => (y < -0.3 ? shade(pale, 0.8 + n * 0.2) : shell(x, y, z, n)));
     });
     h.legs.push(leg);
   }

@@ -7,13 +7,13 @@ import type { ItemDef } from './items';
 // They are worn beside a regional set, not instead of one (a regional set wants two of the other
 // pieces), so a build is a set of the land and a trophy on top.
 // Earned, never bought with marks:
-// - The four group dungeons' last bosses: the helm drops from the last boss on veteran (always the
+// - The group dungeons' last bosses: the helm drops from the last boss on veteran (always the
 //   first time, half the time after); the shoulders are the Lamp Company's, for Lamp keys.
 // - The Endless Tower: Annot Crowle sells both pieces for tower tokens, once you have climbed far enough.
 // - The Arena of Verrum: Corvin Daro sells the Champion's pieces for palms, the card's pay (data/arena.ts).
 // The moves themselves are in game/Game.ts (trophy, and the hooks in dealDamage and hitPlayer).
 
-export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'warden' | 'longstair' | 'whitehair' | 'champion';
+export type TrophyId = 'verdigris' | 'glim' | 'mainspring' | 'oldking' | 'warden' | 'longstair' | 'whitehair' | 'champion' | 'agnes' | 'reeve' | 'pale' | 'widewater';
 
 export interface TrophySet {
   id: TrophyId;
@@ -92,6 +92,50 @@ export const TROPHY_SETS: Record<TrophyId, TrophySet> = {
       { helm: { style: 'vaultdoor', color: '#1e1e24', trim: '#d8b050' } }],
     shoulders: ['The Warden’s strongboxes', 'Two black iron boxes riveted to a harness, gold at every corner, a keyhole on the outside of each. The Lamp Company had them made from the Corvo’s own pattern. They are empty. Probably.',
       { shoulders: { style: 'strongbox', color: '#1e1e24', trim: '#d8b050' } }],
+  },
+  agnes: {
+    id: 'agnes', name: 'Agnes', from: 'Agnes, the Drowned Abbey’s bell, and who was wearing her', weight: 'heavy', rarity: 'epic',
+    where: 'The Drowned Abbey on veteran: the helm from Agnes; the shoulders from the Lamp Company',
+    one: { text: 'Maximum health +60.', vigor: 60 },
+    two: 'Answered: once every 20 seconds, a blow that gets through to you rings, and every foe within five strides of you is stunned for a second and a half.',
+    dungeon: 'gd-abbey', colour: '#a8843c', trim: '#4fae8c',
+    helm: ['Agnes’s daughter', 'A little bell, cast from what broke off the big one, with a slot to see out of. The first time somebody hits you in it you’ll understand why the monks were a patient order.',
+      { helm: { style: 'bellhelm', color: '#a8843c', trim: '#4fae8c' } }],
+    shoulders: ['Hermit’s claws', 'Two claw-tips off the crab, boiled and riveted. They still close if you startle them. That’s a trick of the tendon, the Lamp Company says, and to keep your ears out of the way.',
+      { shoulders: { style: 'crabclaw', color: '#b85a3a', trim: '#e8d0a8' } }],
+  },
+  reeve: {
+    id: 'reeve', name: 'The Reeve', from: 'Hendrik Stroop, Reeve of the first Landing', weight: 'medium', rarity: 'epic',
+    where: 'The Pitch’s Bottom on veteran: the hat from Reeve Stroop; the shoulders from the Lamp Company',
+    one: { text: 'Maximum energy comes back 8% faster.', wind: 0.08 },
+    two: 'The motion’s carried: every fifth blow you land in a row on one foe sticks it in tar. It and everything within three strides of it take half that blow again, and are slowed for 4 seconds.',
+    dungeon: 'gd-pitch', colour: '#1a1614', trim: '#ffb45a',
+    helm: ['The Reeve’s hat', 'Black felt, tall in the crown and wide in the brim, with a gold cord. It drips. It’s dripped on every floor it’s ever been put down on, and there’s never any less of it.',
+      { helm: { style: 'reevehat', color: '#1a1614', trim: '#c89a3a', glow: '#ffb45a' } }],
+    shoulders: ['Front Street lamps', 'A street lamp for each shoulder, on a short iron arm. They were alight when they came up out of the tar, and nobody’s found out how you’d stop them.',
+      { shoulders: { style: 'streetlamp', color: '#24201e', trim: '#c89a3a', glow: '#ffb45a' } }],
+  },
+  pale: {
+    id: 'pale', name: 'The Pale Daughter', from: 'the white dragon in the Bone Gallery', weight: 'light', rarity: 'epic',
+    where: 'The Bone Gallery on veteran: the helm from the Pale Daughter; the shoulders from the Lamp Company',
+    one: { text: 'Critical hits +3%.', crit: 0.03 },
+    two: 'Breathe in: once every 10 seconds, a critical hit lets out a breath of pale fire. Everything in front of you, out to seven strides, takes three quarters of the blow.',
+    dungeon: 'gd-bones', colour: '#ece4d4', trim: '#ffc890',
+    helm: ['Shed face', 'Dragons slough their faces last. She’d left hers lying by the wall, whole, with the eyelids shut. It’s thin as paper and you can’t tear it.',
+      { helm: { style: 'dragonface', color: '#ece4d4', trim: '#c8b89a', glow: '#ffc890' } }],
+    shoulders: ['Rib and wing', 'Three little ribs up from each shoulder, and a scrap of shed wing between them. It fills when there’s a wind, and once or twice when there wasn’t.',
+      { shoulders: { style: 'ribwing', color: '#ece4d4', trim: '#d8a88a' } }],
+  },
+  widewater: {
+    id: 'widewater', name: 'Master of the Wide Water', from: 'the Sallow King', weight: 'heavy', rarity: 'epic',
+    where: 'The Sallow King’s Root on veteran: the crown from the Sallow King; the shoulders from the Lamp Company',
+    one: { text: 'Maximum health +60.', vigor: 60 },
+    two: 'Nobody leaves: stand still for two seconds and you take root. Until you move, blows do a fifth less to you, and you get back 1% of your health a second.',
+    dungeon: 'gd-root', colour: '#6e5a3a', trim: '#d8a83a',
+    helm: ['The first willow', 'It’s roots, grown in a ring, with gold in the grain and five live leaves on. He never asked for a crown. He only never took it off.',
+      { helm: { style: 'rootcrown', color: '#6e5a3a', trim: '#d8a83a', glow: '#ffe08a' } }],
+    shoulders: ['Standing orders', 'Root and hull-shell, knotted together, with a skirt of willow whips hanging off each. They get heavier the longer you stand about.',
+      { shoulders: { style: 'rootknot', color: '#6e5a3a', trim: '#d8a83a' } }],
   },
   longstair: {
     id: 'longstair', name: 'The Long Stair', from: 'the Endless Tower', weight: 'medium', rarity: 'epic', floor: 20,

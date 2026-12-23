@@ -24,6 +24,10 @@ import { buildSallowOak, OAK, OAK_FLAT } from './sallowOak';
 import { buildCellarRow, DROP } from './cellarRow';
 import { buildGreenSeam } from './greenSeam';
 import { buildUnderhill } from './underhill';
+import { ABBEY_HALLS, buildAbbeyDoor, buildAbbeyHalls } from './drownedAbbey';
+import { BONE_DOOR, BONE_HALLS, buildBoneDoor, buildBoneHalls } from './boneGallery';
+import { buildRootDoor, buildRootHalls, ROOT_DOOR, ROOT_HALLS } from './kingsRoot';
+import { buildPitchHalls, PITCH_HALLS } from './pitchBottom';
 import { buildPerch, FOOT, PERCH } from './perch';
 import { buildAmbryMouth, MOUTH } from './ambryMouth';
 import { buildCullet, CULLET } from './cullet';
@@ -1492,6 +1496,13 @@ function* planBody(): Generator<string, Plan> {
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
       // Under the Hill (data/dungeons.ts gd-underhill): the raid's halls, below the green seam (world/underhill.ts)
       { id: 'gd-underhill', name: 'Under the Hill', x: UNDERHILL.x + 90, z: UNDERHILL.z + 20, r0: 0, r1: 0, under: true, build: (st) => buildUnderhill(O, st) },
+      // Serra's other group dungeons (data/serraDungeons.ts)
+      { id: 'gd-abbey', name: 'The Drowned Abbey', x: ABBEY_HALLS.x + 55, z: ABBEY_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildAbbeyHalls(O, st) },
+      { id: 'gd-pitch', name: 'The Pitch’s Bottom', x: PITCH_HALLS.x + 55, z: PITCH_HALLS.z + 10, r0: 0, r1: 0, under: true, build: (st) => buildPitchHalls(O, st) },
+      { id: 'gd-bones', name: 'The Bone Gallery', x: BONE_HALLS.x + 65, z: BONE_HALLS.z + 20, r0: 0, r1: 0, under: true, build: (st) => buildBoneHalls(O, st) },
+      { id: 'bone-door', name: 'The Bone Gallery’s mouth', x: Math.floor(BONE_DOOR.x), z: Math.floor(BONE_DOOR.z) - 2, r0: 11, r1: 20, h: BONE_DOOR.y, build: (st, b) => { rect(st, BONE_DOOR.x - 10, BONE_DOOR.z - 12, BONE_DOOR.x + 10, BONE_DOOR.z + 6); buildBoneDoor(O, st, b); } },
+      { id: 'gd-root', name: 'The Sallow King’s Root', x: ROOT_HALLS.x + 60, z: ROOT_HALLS.z - 10, r0: 0, r1: 0, under: true, build: (st) => buildRootHalls(O, st) },
+      { id: 'root-door', name: 'The way under the Long Table', x: Math.floor(ROOT_DOOR.x), z: Math.floor(ROOT_DOOR.z), r0: 7, r1: 13, h: ROOT_DOOR.y, build: (st, b) => { rect(st, ROOT_DOOR.x - 6, ROOT_DOOR.z - 5, ROOT_DOOR.x + 6, ROOT_DOOR.z + 8); buildRootDoor(O, st, b); } },
     ];
   }
 
@@ -1549,6 +1560,7 @@ function* planBody(): Generator<string, Plan> {
     rect(s, 3508, 7556, 3606, 7694); rect(s, 3550, 7694, 3570, 7720); rect(s, 3506, 7716, 3584, 7746); rect(s, 3598, 7600, 3676, 7626);
     s.animals = [{ kind: 'sheep', x: 3528, z: 7680, r: 6 }, { kind: 'chicken', x: 3582, z: 7615, r: 3 }, { kind: 'chicken', x: 3550, z: 7652, r: 3 }];
     buildLazaret((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+    buildAbbeyDoor(O, (p) => s.props.push(p));
   }
 
   /** Murra (world/murra.ts): the glassmakers' island, its canals and its locks. */
@@ -1616,7 +1628,7 @@ function* planBody(): Generator<string, Plan> {
   /** Pitch Landing (world/pitchLanding.ts): the Plank out over the tar and what hangs off it, and the boilers' yard ashore. */
   function buildPitchLandingSite(s: Site) {
     s.r = 150;
-    rect(s, LANDING.x - 26, LANDING.z - 26, LANDING.x + 62, LANDING.z + 20);
+    rect(s, LANDING.x - 26, LANDING.z - 26, LANDING.x + 72, LANDING.z + 20);
     buildPitchLanding((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 

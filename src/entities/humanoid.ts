@@ -209,9 +209,9 @@ export interface Appearance {
 }
 
 /** The trophy sets' own shoulders and helms (data/trophies.ts): each made from what it was cut from. */
-export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 'pelt' | 'strongbox';
-export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor';
-const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox']);
+export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 'pelt' | 'strongbox' | 'crabclaw' | 'streetlamp' | 'ribwing' | 'rootknot';
+export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
+const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
 export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
@@ -326,7 +326,7 @@ export function outlineGeometry(pts: [number, number][], thick: number, key: str
   return geo;
 }
 type Part = (p: THREE.Object3D, g: THREE.BufferGeometry, c: string | THREE.Material, x: number, y: number, z: number) => THREE.Mesh;
-const TROPHY_HELMS = new Set<string>(['carapace', 'shardcrown', 'clockwork', 'kingly', 'stepped', 'wolfpelt', 'vaultdoor']);
+const TROPHY_HELMS = new Set<string>(['carapace', 'shardcrown', 'clockwork', 'kingly', 'stepped', 'wolfpelt', 'vaultdoor', 'bellhelm', 'reevehat', 'dragonface', 'rootcrown']);
 /** A colour that gives its own light (a costume's runes and eyes), shared like lam()'s. */
 function glowMat(color: string, k = 1.3): THREE.MeshLambertMaterial {
   const key = color + '*' + k;
@@ -1780,6 +1780,49 @@ export class Humanoid {
           if (glow) part(arm, rbox(0.006, 0.02, 0.01, 0.002), glow, side * 0.214, 0.065, 0);
           break;
         }
+        case 'crabclaw': {
+          // Agnes's hermit: a round of shell, and a claw standing up off it with its two tips not quite shut
+          part(arm, rbox(0.33, 0.14, 0.36, 0.07), c, side * 0.03, 0.06, 0);
+          part(arm, rbox(0.34, 0.022, 0.37, 0.008), t, side * 0.03, 0.0, 0);
+          const palm = part(arm, rbox(0.15, 0.2, 0.17, 0.06), lit, side * 0.09, 0.2, 0); palm.rotation.z = -side * 0.35;
+          for (const [dz, h, tilt] of [[0.055, 0.19, -0.3], [-0.055, 0.14, 0.4]] as const) { const tip = part(arm, new THREE.ConeGeometry(0.045, h, 5), t, side * 0.15, 0.34, dz); tip.rotation.set(tilt, 0, -side * 0.3); }
+          for (const dz of [-0.14, 0, 0.14]) part(arm, rbox(0.03, 0.03, 0.03, 0.01), t, side * 0.2, 0.05, dz);
+          const lame = part(arm, rbox(0.3, 0.08, 0.32, 0.04), deep, side * 0.08, -0.06, 0); lame.rotation.z = side * 0.28;
+          break;
+        }
+        case 'streetlamp': {
+          // Front Street's: an iron cap, a short bracket, and a four-paned lamp hanging off the end of it, alight
+          part(arm, rbox(0.31, 0.11, 0.34, 0.04), c, side * 0.03, 0.05, 0);
+          part(arm, rbox(0.32, 0.02, 0.35, 0.006), t, side * 0.03, 0.0, 0);
+          part(arm, rbox(0.035, 0.24, 0.035, 0.008), c, side * 0.05, 0.2, -0.05);
+          part(arm, rbox(0.17, 0.03, 0.03, 0.008), c, side * 0.12, 0.31, -0.05);
+          part(arm, rbox(0.12, 0.03, 0.12, 0.008), t, side * 0.19, 0.29, -0.05);
+          part(arm, rbox(0.09, 0.11, 0.09, 0.01), glow ?? lit, side * 0.19, 0.22, -0.05);
+          for (const dx of [-0.045, 0.045]) for (const dz of [-0.045, 0.045]) part(arm, rbox(0.014, 0.12, 0.014, 0.003), c, side * 0.19 + dx, 0.22, -0.05 + dz);
+          part(arm, rbox(0.11, 0.02, 0.11, 0.006), c, side * 0.19, 0.155, -0.05);
+          for (const [x, z, h] of [[0.12, 0.12, 0.1], [0.05, -0.14, 0.07]]) part(arm, rbox(0.04, h, 0.04, 0.015), deep, side * x, -0.02 - h / 2, z); // the tar running off it
+          break;
+        }
+        case 'ribwing': {
+          // The Pale Daughter's: three ribs curving up and in, biggest at the back, and a scrap of shed wing between
+          part(arm, rbox(0.31, 0.11, 0.34, 0.05), c, side * 0.03, 0.04, 0);
+          part(arm, rbox(0.32, 0.02, 0.35, 0.008), t, side * 0.03, -0.01, 0);
+          for (let k = 0; k < 3; k++) {
+            const z = 0.11 - k * 0.11, h = 0.17 + k * 0.05;
+            const a1 = part(arm, rbox(0.035, h, 0.035, 0.012), lit, side * 0.14, 0.1 + h / 2, z); a1.rotation.z = -side * 0.25;
+            const a2 = part(arm, new THREE.ConeGeometry(0.022, h * 0.75, 5), lit, side * 0.15, 0.1 + h * 1.25, z); a2.rotation.z = side * 0.4;
+          }
+          const web = part(arm, rbox(0.012, 0.2, 0.24, 0.004), t, side * 0.14, 0.18, 0); web.rotation.z = -side * 0.25;
+          break;
+        }
+        case 'rootknot': {
+          // The Sallow King's: hull-shell under a knot of root, with willow whips hanging from the edge
+          part(arm, rbox(0.33, 0.12, 0.36, 0.05), '#d8e4dc', side * 0.03, 0.03, 0);
+          for (const [x, y, z, w, d, ry] of [[0.04, 0.11, 0.06, 0.3, 0.08, 0.5], [0.05, 0.13, -0.07, 0.3, 0.08, -0.45], [0.02, 0.17, 0, 0.1, 0.3, 0.2]] as const) { const root = part(arm, rbox(w, 0.075, d, 0.03), c, side * x, y, z); root.rotation.y = side * ry; }
+          part(arm, rbox(0.05, 0.05, 0.05, 0.02), t, side * 0.05, 0.215, 0.01);
+          for (let k = 0; k < 6; k++) { const z = -0.15 + k * 0.06, h = 0.16 + (k % 3) * 0.05; part(arm, rbox(0.022, h, 0.022, 0.008), k % 2 ? '#7a8a4a' : '#5e7038', side * 0.19, -h / 2 + 0.01, z); }
+          break;
+        }
         case 'pelt':
           part(arm, rbox(0.32, 0.16, 0.36, 0.08), c, side * 0.03, 0.06, 0);
           for (const [x, z, h] of [[0.12, 0.1, 0.16], [0.15, -0.06, 0.2], [0.1, -0.15, 0.14]]) part(arm, rbox(0.07, h, 0.07, 0.03), lit, side * x, 0.02 - h / 2, z);
@@ -1933,6 +1976,51 @@ export class Humanoid {
         if (glow) for (const sd of [1, -1]) part(H, rbox(0.06, 0.016, 0.006, 0.004), glow, sd * 0.07, 0.43, 0.27);
         break;
       }
+      case 'bellhelm':
+        // A small bell over the whole head: straight sides, a flared lip, a crown with its loop, and a slot to see out of
+        part(H, rbox(0.56, 0.5, 0.52, 0.12), c, 0, 0.33, 0.012);
+        part(H, rbox(0.46, 0.12, 0.44, 0.08), lit, 0, 0.62, 0.0);
+        part(H, rbox(0.62, 0.07, 0.58, 0.03), c, 0, 0.09, 0.012);
+        for (const y of [0.15, 0.47]) part(H, rbox(0.575, 0.022, 0.535, 0.008), t, 0, y, 0.012);
+        for (const sd of [1, -1]) part(H, rbox(0.03, 0.09, 0.05, 0.01), deep, sd * 0.05, 0.71, 0);
+        part(H, rbox(0.13, 0.03, 0.05, 0.01), deep, 0, 0.76, 0);
+        part(H, rbox(0.34, 0.035, 0.012, 0.004), dark, 0, 0.34, 0.275);
+        for (const [x, y] of [[-0.18, 0.22], [0.2, 0.41], [0.12, 0.19]]) part(H, rbox(0.06, 0.04, 0.012, 0.008), t, x, y, 0.274); // the green on it
+        break;
+      case 'reevehat':
+        part(H, rbox(0.5, 0.1, 0.48, 0.05), c, 0, 0.44, 0);
+        part(H, rbox(0.78, 0.035, 0.76, 0.016), c, 0, 0.43, 0);
+        part(H, rbox(0.38, 0.32, 0.36, 0.05), c, 0, 0.62, -0.01).rotation.x = -0.05;
+        part(H, rbox(0.4, 0.05, 0.38, 0.015), t, 0, 0.49, -0.005);
+        for (const [x, z, h] of [[0.33, 0.2, 0.12], [-0.3, 0.3, 0.08], [-0.36, -0.1, 0.16], [0.1, -0.36, 0.13], [0.36, -0.22, 0.07]]) part(H, rbox(0.035, h, 0.035, 0.014), deep, x, 0.42 - h / 2, z); // drips
+        if (glow) part(H, rbox(0.05, 0.05, 0.012, 0.01), glow, 0, 0.495, 0.19);
+        break;
+      case 'dragonface':
+        // Her shed face worn over your own brow: a long pale muzzle, shut lids, and two small horns laid back
+        part(H, rbox(0.52, 0.26, 0.5, 0.11), c, 0, 0.52, -0.02);
+        part(H, rbox(0.28, 0.12, 0.22, 0.05), c, 0, 0.48, 0.3);
+        part(H, rbox(0.2, 0.08, 0.12, 0.035), lit, 0, 0.46, 0.44);
+        for (const sd of [1, -1]) {
+          part(H, rbox(0.025, 0.02, 0.02, 0.006), dark, sd * 0.05, 0.485, 0.503);
+          part(H, rbox(0.12, 0.035, 0.03, 0.012), t, sd * 0.13, 0.55, 0.235).rotation.z = sd * 0.2; // the lids
+          const horn = part(H, new THREE.ConeGeometry(0.04, 0.26, 6), lit, sd * 0.17, 0.68, -0.2); horn.rotation.x = -1.1;
+          part(H, rbox(0.06, 0.26, 0.3, 0.03), c, sd * 0.265, 0.33, -0.04);
+          for (let k = 0; k < 3; k++) part(H, new THREE.ConeGeometry(0.014, 0.05, 4), '#fff8ea', sd * 0.09, 0.405, 0.27 + k * 0.07).rotation.x = Math.PI;
+        }
+        for (let k = 0; k < 4; k++) part(H, new THREE.ConeGeometry(0.025, 0.09, 4), t, 0, 0.68 - k * 0.015, 0.12 - k * 0.11);
+        if (glow) part(H, rbox(0.07, 0.03, 0.02, 0.008), glow, 0, 0.43, 0.5); // what's still in the throat of it
+        break;
+      case 'rootcrown':
+        part(H, rbox(0.5, 0.24, 0.48, 0.11), deep, 0, 0.49, -0.01);
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2, x = Math.sin(a) * 0.27, z = Math.cos(a) * 0.26, h = 0.1 + (i % 3) * 0.05;
+          const root = part(H, rbox(0.15, 0.06, 0.06, 0.02), i % 3 ? c : t, x, 0.46 + (i % 2) * 0.05, z); root.rotation.y = a; root.rotation.z = (i % 2 ? 1 : -1) * 0.25;
+          if (i % 2 === 0) { const up = part(H, new THREE.ConeGeometry(0.026, h, 5), i % 4 ? c : lit, x * 1.02, 0.52 + h / 2, z * 1.02); up.rotation.z = -x * 0.8; up.rotation.x = z * 0.8; }
+        }
+        for (const [a, y] of [[0.4, 0.66], [1.6, 0.62], [2.9, 0.65], [4.1, 0.61], [5.4, 0.67]]) { const leaf = part(H, rbox(0.035, 0.1, 0.012, 0.008), '#8aa850', Math.sin(a) * 0.29, y, Math.cos(a) * 0.28); leaf.rotation.y = a; leaf.rotation.z = 0.5; }
+        for (const sd of [1, -1]) part(H, rbox(0.05, 0.3, 0.12, 0.02), c, sd * 0.27, 0.28, 0.06); // down past the ears
+        if (glow) part(H, rbox(0.05, 0.06, 0.02, 0.012), glow, 0, 0.5, 0.285);
+        break;
       case 'stepped':
         part(H, rbox(0.5, 0.26, 0.48, 0.12), c, 0, 0.48, 0);
         part(H, rbox(0.52, 0.04, 0.5, 0.012), t, 0, 0.37, 0);

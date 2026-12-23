@@ -170,6 +170,30 @@ export const SOURCES: Source[] = [
     lines: ['The edge is a sliver of the Old Mother’s scale, set in black iron. It has never needed sharpening, and it has never quite gone cold.', 'Forged on Cellar Row over a crack in the floor, because no fire in the city was hot enough and that one was.'],
   },
   {
+    id: 'abbey', name: 'Bellmetal', dungeon: 'gd-abbey', rarity: 'epic', value: 190, lean: 'leech', colours: { metal: '#a8843c', hilt: '#4fae8c', grip: '#3a4a4a', accent: '#e8e4d4' }, style: { guard: 'bar', pommel: 'ring', blade: 'fuller', axe: 'bearded', mace: 'knob', hammer: 'maul', staff: 'crook', spear: 'harpoon' },
+    nouns: { mace: 'handbell', hammer: 'clapper', staff: 'abbot’s crook', dagger: 'candle-knife', spear: 'eel-spear' },
+    families: ['hammer', 'mace', 'staff', 'spear', 'dagger', 'longsword', 'axe', 'sword', 'flail'],
+    lines: ['Brought up from the Drowned Abbey under the Lazaret, and dried, and dried again.', 'Bell bronze takes a poor edge and never loses it. It rings when it lands, very faintly, for longer than it should.'],
+  },
+  {
+    id: 'landing', name: 'Tarred', dungeon: 'gd-pitch', rarity: 'epic', value: 190, lean: 'damage', colours: { metal: '#3a3432', hilt: '#c89a3a', grip: '#1a1614', accent: '#ffb45a', glow: '#ffa040' }, style: { guard: 'disc', pommel: 'cap', blade: 'tapered', axe: 'hatchet', mace: 'studded', hammer: 'lucerne', staff: 'forked', spear: 'gig' },
+    nouns: { hammer: 'gavel', staff: 'lamplighter’s pole', spear: 'boat pole', cleaver: 'tallow knife', flail: 'mooring chain' },
+    families: ['hammer', 'axe', 'cleaver', 'staff', 'spear', 'greatsword', 'crossbow', 'flail', 'dagger'],
+    lines: ['Ninety years at the bottom of the Pitch, and there isn’t a spot of rust on it.', 'It’s black all the way through now. It sticks to whatever it hits for a moment longer than it needs to.'],
+  },
+  {
+    id: 'gallery', name: 'Dragonbone', dungeon: 'gd-bones', rarity: 'epic', value: 190, lean: 'crit', colours: { metal: '#e8e0cc', hilt: '#3a302e', grip: '#6a3a2a', accent: '#ff9a50' }, style: { guard: 'crescent', pommel: 'fishtail', blade: 'wavy', axe: 'crescent', mace: 'star', hammer: 'pick', staff: 'ringed', spear: 'glaive' },
+    nouns: { dagger: 'tooth', sabre: 'claw', greataxe: 'jawbone', staff: 'wing-bone', bow: 'rib bow' },
+    families: ['dagger', 'sabre', 'greataxe', 'bow', 'staff', 'spear', 'rapier', 'scythe', 'sword'],
+    lines: ['Cut from the first dragon in Serra, along the grain, by somebody who’s sorry now.', 'Bone this old won’t take an edge. You have to find the one it already has.'],
+  },
+  {
+    id: 'wide', name: 'Rootbound', dungeon: 'gd-root', rarity: 'epic', value: 190, lean: 'reach', colours: { metal: '#c8d8d0', hilt: '#6a7a4a', grip: '#5a4a30', accent: '#d8a83a' }, style: { guard: 'swept', pommel: 'gem', blade: 'leaf', axe: 'broad', mace: 'knob', hammer: 'maul', staff: 'gnarled', spear: 'leaf' },
+    nouns: { mace: 'belaying pin', staff: 'root staff', halberd: 'boarding pike', hammer: 'capstan bar' },
+    families: ['halberd', 'staff', 'sword', 'greatsword', 'mace', 'hammer', 'bow', 'spear', 'sabre'],
+    lines: ['Hull-shell for the blade, and willow root grown round the grip. Nobody put it there.', 'It came out of the Wide Water. Hold it near a willow and it leans.'],
+  },
+  {
     id: 'corvo', name: 'Corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, lean: 'damage', colours: { metal: '#b8bcc4', hilt: '#d8b050', grip: '#1a1a20', accent: '#d8b050' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'winged' },
     nouns: { hammer: 'vault hammer', dagger: 'clerk’s knife', staff: 'tally-rod', sabre: 'guard’s sabre' },
     families: ['hammer', 'sabre', 'mace', 'dagger', 'staff', 'spear', 'longsword', 'rapier', 'crossbow'],

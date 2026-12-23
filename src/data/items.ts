@@ -138,6 +138,10 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
   escapement: { name: 'The Escapement', where: 'The Escapement, the group dungeon under the Kiln on Kell', bonus: 'Your calling\'s skills recharge a tenth faster.' },
   barrow: { name: 'Barrowborn', where: 'Kingsbarrow, the group dungeon under the old king\'s barrow in the Held', bonus: 'Below half your health, your blows heal you for a tenth of the damage they do.' },
   corvo: { name: 'Corvo black', where: 'The Corvo Job, the heist under the Corvo counting house in Ambry', bonus: 'Every foe you bring down gives you back 10 energy and 3% of your health.' },
+  abbey: { name: 'The Night Office', where: 'The Drowned Abbey, the group dungeon under the Old House on the Lazaret', bonus: 'Every tenth blow you land rings: it lands half as hard again and gives you back 4% of your health.' },
+  landing: { name: 'The Motion', where: 'The Pitch’s Bottom, the group dungeon under Pitch Landing', bonus: 'For three seconds after you’re struck, your blows land a tenth harder.' },
+  gallery: { name: 'Old Bones', where: 'The Bone Gallery, the group dungeon on the Burnt Reach', bonus: 'Your critical hits land 15% harder.' },
+  wide: { name: 'The Wide Water', where: 'The Sallow King’s Root, the group dungeon under Perch', bonus: 'When a blow takes you below a third of your health, you get a quarter of it back. Once a minute.' },
   underhill: { name: 'Scaled', where: 'Under the Hill, the raid beneath Ambry, and Ines Sarto on Cellar Row', bonus: 'Go five seconds without being struck and your next blow lands half as hard again. Then it takes five seconds more.' },
   oldman: { name: 'The Old Man', where: 'The Old Man\'s Workings, the group dungeon under Sallow Pit', bonus: 'Your blows hit a tenth harder on a foe that is fighting someone else.' },
 };
