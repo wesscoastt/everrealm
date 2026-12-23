@@ -801,9 +801,11 @@ export function columnBlocks(x: number, z: number, h: number, maxDiff: number, r
   if (underwater) {
     if (region === 'redstone') return { top: B.RedSand, sub: B.RedSand };
     if (region === 'starfall') return { top: B.Gravel, sub: B.Stone };
-    if (region === 'wrath') return { top: hash2(x, z, 5) < 0.5 ? B.Clay : B.Sand, sub: B.Clay };
-    if (region === 'brambledeep') return { top: hash2(x, z, 5) < 0.4 ? B.Clay : B.Dirt, sub: B.Dirt };
-    return { top: hash2(x, z, 4) < 0.3 ? B.Gravel : B.Sand, sub: B.Sand };
+    // (in drifts and patches, their edges a little ragged: not a block here and a block there)
+    const drift = fbm2(x / 11, z / 11, 2, 5) + (hash2(x, z, 4) - 0.5) * 0.07;
+    if (region === 'wrath') return { top: drift < 0.5 ? B.Clay : B.Sand, sub: B.Clay };
+    if (region === 'brambledeep') return { top: drift < 0.47 ? B.Clay : B.Dirt, sub: B.Dirt };
+    return { top: drift < 0.41 ? B.Gravel : B.Sand, sub: B.Sand };
   }
   if (road) return { top: hash2(x, z, 8) < 0.1 ? B.Gravel : B.Path, sub: B.Dirt };
   const beach = h <= SEA + 2;

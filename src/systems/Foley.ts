@@ -12,7 +12,7 @@ export type FoleySfx =
   // The body
   | 'gasp' | 'pant' | 'heart' | 'dive' | 'rung' | 'saddle' | 'jingle' | 'stepLeaves' | 'stepHeavy' | 'stepClaw'
   // The world
-  | 'castLine' | 'reelLine' | 'pick' | 'rooster' | 'dogFar' | 'uiTab';
+  | 'whaleSong' | 'dolphinClicks' | 'breathOut' | 'castLine' | 'reelLine' | 'pick' | 'rooster' | 'dogFar' | 'uiTab';
 
 /** What the sounds are made of: systems/Audio.ts, handed in. Every part goes wherever the sound is being played from. */
 export interface Parts {
@@ -133,6 +133,10 @@ export function foley(name: string, v: number, p: Parts): boolean {
     case 'roll': p.burst(760, 0.7, 0.13, 0.26 * v, 'lowpass', 0, 260); p.burst(560, 0.8, 0.16, 0.24 * v, 'lowpass', 0.15, 170); p.burst(2300, 0.7, 0.32, 0.05 * v, 'bandpass', 0.02, 1100); return true;
     case 'swim': p.burst(860, 0.6, 0.34, 0.24 * v, 'lowpass', 0, 330); p.burst(2300, 0.8, 0.2, 0.045 * v, 'bandpass', 0.05, 1200); for (let i = 0; i < 3; i++) { const f = 480 + R() * 620; p.tone(f, 'sine', 0.05, 0.03 * v, 0.14 + R() * 0.2, f * 1.8); } return true;
     case 'dive': p.burst(900, 0.6, 0.4, 0.4 * v, 'lowpass', 0, 170); for (let i = 0; i < 9; i++) { const f = 280 + R() * 520; p.tone(f, 'sine', 0.06, 0.05 * v, 0.08 + i * 0.06 + R() * 0.04, f * 2); } return true;
+    // Under the water: your breath going up past your ears, and the great ones talking a long way off
+    case 'breathOut': for (let i = 0; i < 9; i++) { const f = 190 + R() * 330; p.tone(f, 'sine', 0.05 + R() * 0.05, 0.075 * v * (1 - i * 0.06), i * 0.055 + R() * 0.03, f * (1.7 + R() * 0.6)); } p.burst(420, 0.8, 0.4, 0.05 * v, 'lowpass', 0, 240); return true;
+    case 'whaleSong': { let at = 0; for (let i = 0, n = 2 + Math.floor(R() * 3); i < n; i++) { const f = 95 + R() * 190, to = f * (R() < 0.5 ? 0.55 : 1.8), len = 1.4 + R() * 1.6; p.tone(f, 'sine', len, 0.2 * v, at, to); p.tone(f * 2.01, 'sine', len * 0.9, 0.06 * v, at + 0.05, to * 2.01); p.tone(f * 3.02, 'triangle', len * 0.6, 0.02 * v, at + 0.1, to * 3.02); at += len * 0.85 + R() * 0.8; } return true; }
+    case 'dolphinClicks': { const n = 10 + Math.floor(R() * 14); for (let i = 0; i < n; i++) p.burst(5200 + R() * 2600, 4, 0.006, 0.11 * v, 'bandpass', i * (0.055 - i * 0.0014)); const f = 4200 + R() * 2200; p.tone(f, 'sine', 0.34, 0.05 * v, n * 0.03 + 0.2, f * 1.7); p.tone(f * 1.6, 'sine', 0.22, 0.035 * v, n * 0.03 + 0.56, f * 0.95); return true; }
     case 'gasp': p.burst(1500, 0.8, 0.34, 0.16 * v, 'bandpass', 0, 2700); p.burst(800, 0.9, 0.3, 0.09 * v, 'bandpass', 0.42, 480); return true;
     case 'pant': for (let i = 0; i < 3; i++) { p.burst(1700, 0.9, 0.2, 0.075 * v, 'bandpass', i * 0.62, 2300); p.burst(900, 0.9, 0.22, 0.06 * v, 'bandpass', i * 0.62 + 0.3, 520); } return true;
     case 'heart': p.tone(58, 'sine', 0.13, 0.5 * v, 0, 40); p.tone(52, 'sine', 0.14, 0.36 * v, 0.2, 36); return true;

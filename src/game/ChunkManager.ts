@@ -4,6 +4,7 @@ import type { ChunkResult } from '../world/chunkgen';
 import type { MeshArrays } from '../world/meshCore';
 import { PAD } from '../world/meshCore';
 import { buildVegMesh } from '../world/Vegetation';
+import { kelpAt } from '../world/seaModels';
 import { CHUNK, chunkInWorld, chunkKey, keyChunk, MINY, SPAN, SY, VoxelWorld } from '../world/VoxelWorld';
 
 /**
@@ -205,7 +206,7 @@ export class ChunkManager {
     }
 
     // Grass only matters close up
-    for (const e of this.entries.values()) if (e.veg) e.veg.visible = Math.hypot(e.cx - pcx, e.cz - pcz) < 3.3;
+    for (const e of this.entries.values()) if (e.veg) { const away = Math.hypot(e.cx - pcx, e.cz - pcz); e.veg.visible = away < 3.3; kelpAt(e.veg.children, away); }
 
     // Drop chunks well outside the view: a ring one chunk past what's generated (R + 1.5), so stepping back and
     // forth over a chunk's edge doesn't load it again, and round as the view is (the old square kept its corners,
@@ -347,7 +348,7 @@ export class ChunkManager {
 
   private unload(key: number, e: Entry): void {
     for (const m of [e.solid, e.water]) if (m) { this.group.remove(m); m.geometry.dispose(); }
-    if (e.veg) { this.group.remove(e.veg); e.veg.geometry.dispose(); e.veg.dispose(); }
+    if (e.veg) { this.group.remove(e.veg); for (const k of e.veg.children) (k as THREE.InstancedMesh).dispose(); e.veg.geometry.dispose(); e.veg.dispose(); }
     if (e.steps) { this.group.remove(e.steps); e.steps.dispose(); }
     this.entries.delete(key);
     this.voxels.chunks.delete(key);

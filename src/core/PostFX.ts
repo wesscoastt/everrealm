@@ -57,13 +57,20 @@ const GRADE = {
     uSat: { value: 1.1 },
     uContrast: { value: 1.08 },
     uVignette: { value: 0.32 },
+    uTime: { value: 0 },
+    uUnder: { value: 0 },
+    uDrip: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec3 uWarm; uniform vec3 uCool; uniform float uSat; uniform float uContrast; uniform float uVignette;
+    uniform sampler2D tDiffuse; uniform vec3 uWarm; uniform vec3 uCool; uniform float uSat; uniform float uContrast; uniform float uVignette; uniform float uTime; uniform float uUnder; uniform float uDrip;
     varying vec2 vUv;
     void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 uv = vUv;
+      // Under the water the picture breathes a little toward its edges; just out of it, water runs down off your eyes
+      if (uUnder > 0.5) uv += vec2(sin(vUv.y * 13.0 + uTime * 1.5), cos(vUv.x * 10.0 + uTime * 1.2)) * 0.0022 * smoothstep(0.1, 0.6, length(vUv - 0.5));
+      if (uDrip > 0.001) { float s = sin(vUv.x * 34.0 + sin(vUv.y * 5.0 + uTime * 5.0) * 1.7) * sin(vUv.x * 13.0 + 1.0); uv += vec2(s * 0.010, abs(s) * 0.022) * uDrip * (0.4 + 0.6 * sin(vUv.y * 9.0 + uTime * 9.0)); }
+      vec3 c = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       // warm in the light, cool in the shade
       c *= mix(uCool, uWarm, smoothstep(0.1, 0.75, l));
@@ -100,6 +107,8 @@ export class PostFX {
     this.shafts = new ShaderPass(SHAFTS);
     this.composer.addPass(this.shafts);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.2, 0.42, 1.8);
+    // (one bad pixel, blurred, blacks out the whole picture: nothing but real colours goes into the glow)
+    { const m = this.bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('float v = luminance( texel.xyz );', 'texel.rgb = vec3( texel.r >= 0.0 && texel.r < 1000.0 ? texel.r : 0.0, texel.g >= 0.0 && texel.g < 1000.0 ? texel.g : 0.0, texel.b >= 0.0 && texel.b < 1000.0 ? texel.b : 0.0 );\n\t\t\tfloat v = luminance( texel.xyz );'); }
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE);
@@ -130,7 +139,7 @@ export class PostFX {
     this.shafts.enabled = u.uStrength.value > 0.02 && Math.abs(p.x) < 1.6 && Math.abs(p.y) < 1.6 && p.z < 1;
     u.uColor.value.copy(sunColor).lerp(new THREE.Color(1, 0.9, 0.7), 0.4);
     // Bloom a little stronger at night, when lamps and fires are the light; less under grey skies
-    this.bloom.strength = under ? 0.1 : 0.17 + night * 0.1 - cloud * 0.05;
+    this.bloom.strength = under ? 0.16 + night * 0.12 : 0.17 + night * 0.1 - cloud * 0.05;
     const g = this.grade.uniforms;
     // Golden hour warmer, night bluer, the deep a cold green
     const gold = day * low;
@@ -138,19 +147,25 @@ export class PostFX {
     g.uCool.value.setRGB(0.94 - night * 0.06, 0.98 - night * 0.02, 1.05 + night * 0.08);
     // Rain: the light goes to a muted brown haze (the reference shot 6-rain-haze), the colour drained out of it
     if (rain > 0.01 && !under) { const k = Math.min(1, rain * 1.3); g.uWarm.value.lerp(new THREE.Color(1.03, 0.97, 0.86), k); g.uCool.value.lerp(new THREE.Color(0.97, 0.94, 0.88), k); }
-    if (under) { g.uWarm.value.setRGB(0.9, 1.02, 1.04); g.uCool.value.setRGB(0.82, 0.98, 1.06); }
+    if (this.wasUnder && !under) this.drip = 1;
+    this.wasUnder = under; g.uUnder.value = under ? 1 : 0;
+    if (under) { g.uWarm.value.setRGB(1.0, 1.01, 1.0); g.uCool.value.setRGB(0.95, 1.0, 1.04); }
     // Under the ground, the room's own grade over it (world/zones.ts: a crystal pit cold, a forge warm)
     else if (cave && ZONE_GRADE.on > 0.01) {
       const k = ZONE_GRADE.on, w = ZONE_GRADE.warm, c = ZONE_GRADE.cool;
       g.uWarm.value.multiply(this.tmpC.setRGB(1 + (w.r - 1) * k, 1 + (w.g - 1) * k, 1 + (w.b - 1) * k));
       g.uCool.value.multiply(this.tmpC.setRGB(1 + (c.r - 1) * k, 1 + (c.g - 1) * k, 1 + (c.b - 1) * k));
     }
-    g.uSat.value = under ? 0.9 : 1.08 + day * 0.04 - cloud * 0.1 - Math.min(1, rain * 1.3) * 0.22;
-    g.uContrast.value = under ? 0.96 : 1.06 + day * 0.03;
+    g.uSat.value = under ? 1.12 : 1.08 + day * 0.04 - cloud * 0.1 - Math.min(1, rain * 1.3) * 0.22;
+    g.uContrast.value = under ? 1.06 : 1.06 + day * 0.03;
     g.uVignette.value = cave ? 0.42 : 0.3;
   }
 
+  private wasUnder = false;
+  private drip = 0;
   render(dt: number): void {
+    this.drip = Math.max(0, this.drip - dt * 0.9);
+    const g = this.grade.uniforms; g.uTime.value = (g.uTime.value + dt) % 1000; g.uDrip.value = this.drip * this.drip;
     const t = this.composer.readBuffer;
     this.copy.arm(t.width, t.height, this.camera);
     this.composer.render(dt);

@@ -5,6 +5,8 @@ import { LIGHT } from '../world/light';
 import { drawFace } from '../ui/skin';
 import * as THREE from 'three';
 import { SeaLife } from './SeaLife';
+import { SeaBed, climateAt, depthAt } from './SeaBed';
+import { Deep } from '../world/deep';
 import { Birds } from './Birds';
 import { PETS } from '../data/pets';
 import { Companion } from '../entities/Companion';
@@ -915,6 +917,10 @@ export class Game implements GameApi {
   /** The birds over the land round you, the same for everyone (game/Birds.ts). */
   /** Fish shoals, dolphins, whales and jellyfish about you at sea (game/SeaLife.ts). */
   private seaLife!: SeaLife;
+  /** What grows on the bed round you, and the water's own light, specks and bubbles (world/deep.ts). */
+  private seaBed!: SeaBed;
+  private deep!: Deep;
+  private readonly breathAt = new WeakMap<object, number>();
   /** Quest clues drawn where they lie (game/Clues.ts). */
   private clues!: Clues;
   private birds!: Birds;
@@ -1308,7 +1314,11 @@ export class Game implements GameApi {
       banner: (t, s) => this.hud.banner(t, s, true), system: (t) => this.hud.system(t), sound: (n) => this.sfx(n),
     });
     this.birds = new Birds(this.scene);
-    this.seaLife = new SeaLife(this.scene, this.world.voxels);
+    this.deep = new Deep(); this.scene.add(this.deep.group);
+    this.seaBed = new SeaBed(this.scene, this.world.voxels);
+    this.seaLife = new SeaLife(this.scene, this.world.voxels, this.seaBed);
+    this.seaLife.bubble = (x, y, z, n) => this.deep.let(x, y, z, n, 0.15, 0.8);
+    this.seaLife.voice = (name, x, y, z) => this.audio.playFrom(name, x, y, z, 0.8, 4);
     this.clues = new Clues({
       scene: this.scene, api: this, player: () => this.player.position,
       ground: (wt, nearY) => this.thingGround(wt, nearY),
@@ -7440,20 +7450,22 @@ export class Game implements GameApi {
   private questHidden(): string[] { return (this.flag('qHidden') as string[] | undefined) ?? []; }
   /**
    * Your hands in first person (game/FirstPerson.ts): what you hold, how you're moving and what you're doing, given to
-   * the view each frame and drawn over it. Not while riding, swimming, sitting, talking, down, or a cockerel.
+   * the view each frame and drawn over it. In the water they take a stroke, and the weapon comes up for a fight. Not
+   * while riding, sitting, talking, down, or a cockerel.
    */
   private drawHands(dt: number): void {
-    const show = this.rig.firstPerson && this.mode === 'play' && !this.horse && !this.player.swimming && !this.seated && !this.dialogue && !this.dead
+    const show = this.rig.firstPerson && this.mode === 'play' && !this.horse && !this.seated && !this.dialogue && !this.dead
       && !this.cocky?.active && !this.cine && !this.eyeLook && !this.justice.busy && !this.boat.aboard;
     const dYaw = this.rig.yaw - this.fpLook.yaw, dPitch = this.rig.pitch - this.fpLook.pitch;
     this.fpLook.yaw = this.rig.yaw; this.fpLook.pitch = this.rig.pitch;
     if (!show) { this.fp.visible = false; return; }
-    const M = this.player.model, a = this.attack, sky = this.world.sky;
+    const M = this.player.model, a = this.attack, sky = this.world.sky, ready = this.elapsed - this.lastCombat < 6 || !!this.autoFoe;
+    const swim = this.player.swimming, empty = swim && !ready && !a && !this.spell && !this.skillAnim;
     this.fp.update(dt, {
       // (sheathed with H, the hand keeps the weapon and carries it down out of the view, ESO's way; owner 2026-11-27: "neeed to be able to sheathe in 1st pov")
-      look: this.wornLook(), held: this.fpSheathed() ?? M.heldKind, offhand: M.offhandKind, torch: M.torchLit, caster: this.staffCaster, spellColor: this.kit.spellColor, ready: this.elapsed - this.lastCombat < 6 || !!this.autoFoe, anim: M.state, animT: M.stateTime, sheathed: this.fpSheathed() !== null,
+      look: this.wornLook(), held: empty ? 'none' : swim ? this.fpHeld() : this.fpSheathed() ?? M.heldKind, offhand: empty ? null : M.offhandKind, torch: M.torchLit && !swim, swim, caster: this.staffCaster, spellColor: this.kit.spellColor, ready, anim: M.state, animT: M.stateTime, sheathed: !swim && this.fpSheathed() !== null,
       swing: a ? { u: Math.min(1, a.t / a.dur), combo: a.combo, cleave: a.kind === 'cleave' } : null,
-      blocking: this.guarding, speed: Math.hypot(this.player.velocity.x, this.player.velocity.z),
+      blocking: this.guarding, speed: swim ? this.player.velocity.length() : Math.hypot(this.player.velocity.x, this.player.velocity.z),
       sprint: this.input.held('ShiftLeft') || this.input.held('ShiftRight'),
       dYaw: Math.abs(dYaw) > 1 ? 0 : dYaw, dPitch: Math.abs(dPitch) > 1 ? 0 : dPitch,
       hemi: sky.hemi, sun: sky.sun, shade: sky.underground ? 0.45 : this.rig.indoor ? 0.7 : 1,
@@ -7463,6 +7475,12 @@ export class Game implements GameApi {
     }, this.camera.aspect);
     const kick = this.fp.takeKick(); if (kick) this.rig.addShake(kick);
     this.fp.render(this.renderer);
+  }
+
+  /** The weapon you'd fight with, whatever the figure has in hand just now (it swims with its hands free). */
+  private fpHeld(): string {
+    const wid = this.save.equip.weapon;
+    return !wid ? 'none' : ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none';
   }
 
   /** Sheathed with a weapon to sheathe: the weapon's held id (first person carries it down out of the view), else null. */
@@ -10781,7 +10799,9 @@ export class Game implements GameApi {
     // Viking City's neon: a coloured tube by day, burning after dark
     { const k = 0.35 + this.world.sky.night * 1.5; for (const m of NEON_SIGNS) m.emissiveIntensity = k; }
     this.birds.update(dt, P, this.underCover ? 1 : this.world.sky.night);
-    this.seaLife.update(dt, P, this.world.sky.night);
+    this.seaBed.update(dt, P);
+    this.seaLife.update(dt, P, this.world.sky.night, this.world.sky.underwater);
+    this.breaths();
     this.clues.update(dt, WORLD_THINGS);
     if (this.flag('apprentice') !== this.appliedApprentice) this.applyCalling();
     if (this.flag('talentsRedrawn')) {
@@ -10880,7 +10900,15 @@ export class Game implements GameApi {
     }
     this.updateEye(dt);
     this.justice.update(dt);
-    this.world.sky.underwater = this.world.voxels.isWater(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    // (the water's drawn a little lower than its block's top: an eye in the gap between is out of it)
+    { const c = this.camera.position, V = this.world.voxels; this.world.sky.underwater = V.isWater(c.x, c.y, c.z) && V.isWater(c.x, c.y + 0.15, c.z); }
+    if (this.world.sky.underwater) {
+      const c = this.camera.position, V = this.world.voxels, sky = this.world.sky, d = depthAt(V, c.x, c.z);
+      let top = Math.floor(c.y); while (top < c.y + 40 && V.isWater(c.x, top + 1, c.z)) top++;
+      sky.waterTop = top + 0.86;
+      const now = d ? climateAt(c.x, c.z) : 'fresh';
+      if (now !== sky.waters) sky.waters = now;
+    }
     this.player.model.root.visible = (this.rig.actualDistance > 1.1 || this.justice.busy) && !this.cocky?.active;
     if (this.cocky?.active) this.cocky.aim();
     // In first person you face where you look
@@ -10903,6 +10931,7 @@ export class Game implements GameApi {
     }
     this.placeObjectivePin();
     const fine = this.save.settings.finePicture !== false;
+    if (this.world) this.deep.update(dt, this.camera, this.world.sky.waterTint, this.world.sky.night, fine, this.renderer.domElement.height);
     if (this.world) {
       // The fine picture's share of the world's own drawing: relief on the blocks, and shadows that reach further ahead
       LIGHT.uFine.value = fine ? 1 : 0;
@@ -11482,7 +11511,7 @@ export class Game implements GameApi {
     // Head under, and up again: the plunge, and the breath after a long one
     if (P.underwater !== this.wasUnder) {
       this.wasUnder = P.underwater;
-      if (P.underwater) { this.underAt = this.elapsed; this.sfx('dive', 0.7); } else if (this.elapsed - this.underAt > 3) this.sfx('gasp', 0.8); else this.sfx('swim', 0.6);
+      if (P.underwater) { this.underAt = this.elapsed; this.sfx('dive', 0.7); this.deep.let(P.position.x, P.position.y + 1.2, P.position.z, 46, 1.1, 1.3); } else if (this.elapsed - this.underAt > 3) this.sfx('gasp', 0.8); else this.sfx('swim', 0.6);
     }
     // Your heart, when there's not much of you left
     if (this.hp > 0 && this.hp < this.maxHp * 0.25 && !this.dead) { if ((this.heartT -= dt) <= 0) { this.heartT = 0.75 + (this.hp / this.maxHp) * 1.6; this.sfx('heart', 0.5); } } else this.heartT = 0;
@@ -11730,6 +11759,25 @@ export class Game implements GameApi {
   }
 
   private fireNear = 0;
+  /** Everyone under the water lets a breath go now and then: you, your companion and your friends. */
+  private breaths(): void {
+    const V = this.world.voxels, one = (who: object, x: number, y: number, z: number, mine: boolean) => {
+      if (!V.isWater(x, y, z)) { this.breathAt.delete(who); return; }
+      const due = this.breathAt.get(who);
+      if (due === undefined) { this.breathAt.set(who, this.elapsed + 2 + Math.random() * 2); return; }
+      if (this.elapsed < due) return;
+      this.breathAt.set(who, this.elapsed + 3.2 + Math.random() * 2);
+      this.deep.let(x, y, z, 7 + Math.floor(Math.random() * 6), 0.16, 1.1);
+      if (mine) this.sfx('breathOut', 0.45); else this.soundAt('breathOut', { x, y, z }, 0.35);
+    };
+    const P = this.player.position, yaw = this.player.yaw, fp = this.rig.firstPerson;
+    // (in first person they go up past the edge of what you see, not through the middle of it)
+    one(this.player, P.x + Math.sin(yaw) * (fp ? 0.55 : 0.3), P.y + (fp ? 1.35 : 1.55), P.z + Math.cos(yaw) * (fp ? 0.55 : 0.3), true);
+    for (const r of this.online.remotes.values()) { const at = r.model.root.position; if (at.distanceToSquared(P) < 900) one(r, at.x, at.y + 1.55, at.z, false); }
+    const mate = this.companions?.body?.model.root.position; if (mate && mate.distanceToSquared(P) < 900) one(this.companions, mate.x, mate.y + 1.55, mate.z, false);
+    // Swimming hard leaves a trail
+    if (this.player.underwater && this.player.speed > 4 && Math.random() < 0.18) this.deep.let(P.x, P.y + 0.5, P.z, 1, 0.5, 0.6);
+  }
   /** What the feet are on (yours, or anyone's): grass, stone, boards, gravel, sand, snow, or shallow water. */
   private stepSound(P: THREE.Vector3 = this.player.position): Sfx {
     const V = this.world.voxels;

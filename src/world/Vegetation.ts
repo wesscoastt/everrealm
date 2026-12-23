@@ -4,6 +4,8 @@ import { EX, Layout, LOWER_WEND } from './generate';
 import { distToPolyline, fbm2, hash2, smoothstep } from './noise';
 import { SX, SZ, Grid, WATER_LEVEL } from './grid';
 import { LIGHT } from './light';
+import { kelpMesh } from './seaModels';
+import { climateAt } from './waters';
 
 // Sprite atlas: 15 cells of 32x32 in a 480x32 canvas.
 const enum S { Grass, TallGrass, Poppy, Cornflower, Buttercup, Daisy, Wheat, Reed, Kelp, SeaGrass, Berry, Mushroom, Herb, BerryBlue, BerryCloud, Corn, Grape }
@@ -303,13 +305,14 @@ export function buildVegMesh(data: Float32Array, time: { value: number }): THREE
   if (!n) return null;
   sharedGeo ??= crossGeometry();
   const mesh = new THREE.InstancedMesh(sharedGeo, vegMaterial(time), n);
-  const cells = new Float32Array(n);
+  const cells = new Float32Array(n), kelp: number[] = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < n; i++) {
     const o = i * 9, cell = data[o + 3], sc = data[o + 4];
     const tall = cell === 1 || cell === 6 || cell === 7;
     // Kelp's scale is its height in blocks
-    if (cell === S.Kelp) s.set(1.1, sc, 1.1);
+    // (and it's drawn as itself, world/seaModels.ts: the card stands for its place only. None in the coral seas, nor in rivers)
+    if (cell === S.Kelp) { s.set(0, 0, 0); const w = climateAt(data[o], data[o + 2]); if (w !== 'warm' && w !== 'fresh') kelp.push(data[o], data[o + 1], data[o + 2], sc, data[o + 5]); }
     else s.set(sc, sc * (tall ? 1.25 : 0.85), sc);
     m.compose(p.set(data[o], data[o + 1], data[o + 2]), q.setFromAxisAngle(up, data[o + 5]), s);
     mesh.setMatrixAt(i, m);
@@ -320,6 +323,7 @@ export function buildVegMesh(data: Float32Array, time: { value: number }): THREE
   mesh.geometry.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 1));
   mesh.computeBoundingSphere();
   mesh.receiveShadow = true;
+  const forest = kelpMesh(kelp, time); if (forest.length) mesh.add(...forest);
   return mesh;
 }
 

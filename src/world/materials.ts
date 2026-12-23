@@ -142,7 +142,7 @@ diffuseColor.rgb *= 1.0 - wetK * 0.34;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {
   float down = ${WATER_TOP.toFixed(2)} - vWorldY;
-  if (uFine > 0.5 && down > 0.05 && uClear > 0.02) {
+  if (uFine + uUnderSea.w > 0.5 && down > 0.05 && uClear > 0.02) {
     float k = exp(-down * 0.16) * smoothstep(0.05, 0.8, down) * uClear * (1.0 - smoothstep(40.0, 90.0, vViewPosition.z));
     if (k > 0.01) reflectedLight.directDiffuse *= 1.0 + (net(vClipXZ * 0.62 + vWorldY * 0.3, uTime) * 2.1 - 0.28) * k;
   }

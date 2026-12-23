@@ -30,6 +30,11 @@ type Key = [number, ...Pose];
 // and the blade rising up and a little out; the left hand low on the left, open and easy, palm down)
 const READY: Pose = [0.59, -0.23, -0.78, 0.22, 0.8, -0.56];
 const K = (t: number, p: Pose): Key => [t, ...p];
+/** The breaststroke, one hand's half of it (the other is its mirror): together out ahead, round and back, and in under the chest. */
+const STROKE: Key[] = [
+  [0, 0.2, -0.46, -0.52, -0.2, 0.25, -0.75], [0.3, 0.1, -0.16, -0.98, -0.1, 0.12, -0.35], [0.46, 0.13, -0.15, -1.02, -0.1, 0.0, -0.2],
+  [0.72, 0.62, -0.2, -0.8, -0.15, -0.55, -0.9], [0.88, 0.66, -0.42, -0.5, -0.3, -0.35, -1.0], [1, 0.2, -0.46, -0.52, -0.2, 0.25, -0.75],
+];
 /** Swings, in seconds at a pace of 1 (sampled by the fraction of the blow done, so a faster pace swings faster). */
 const SWINGS: Record<string, Key[]> = {
   // right to left, then left to right, then down the middle: Strike's chain (combo 0, 1, 2). Each passes point-forward
@@ -248,6 +253,8 @@ export interface FirstPersonState {
   /** Ground speed (blocks a second), and whether you're sprinting. */
   speed: number;
   sprint: boolean;
+  /** In the water: empty hands take a stroke, or tread. */
+  swim?: boolean;
   /** The camera's turn since last frame (radians), for the hands to lag behind it. */
   dYaw: number;
   dPitch: number;
@@ -649,6 +656,13 @@ export class FirstPerson {
       if (mv.kickAt !== undefined && this.lastMoveT < mv.kickAt && mt >= mv.kickAt) { this.jolt = Math.min(1.4, this.jolt + 0.6); this.kick += mv.kick ?? 0.05; }
     }
     this.lastMoveT = mt;
+    // Swimming with nothing in hand: a stroke while you're under way, and a slow sculling to keep your place
+    const stroke = !!s.swim && bare && !s.swing && !s.casting && !s.blocking && !(mv && mt < mv.dur);
+    if (stroke) {
+      const go = Math.min(1, s.speed / 2.2); this.strokeT += dt * (0.32 + go * (s.sprint ? 0.55 : 0.36));
+      const p = this.sample(STROKE, this.strokeT % 1), w = this.t * 2.1, c: Pose = [0.44 + Math.sin(w) * 0.1, -0.36 + Math.cos(w * 2) * 0.025, -0.72 + Math.cos(w) * 0.05, -0.25, -0.2 + Math.sin(w) * 0.25, -1.25 + Math.cos(w) * 0.25];
+      R = p.map((v, k) => c[k] + (v - c[k]) * go) as Pose; L = [-R[0], R[1], R[2], R[3], -R[4], -R[5]]; kR = kL = 16;
+    }
     // A cast in progress: the off hand comes up in front and the light gathers in it as the bar fills, trembling a
     // little at the end; an empty right hand comes up beside it. The cast's own move plays when it goes off.
     const gathering = !!s.casting && !s.swing && !(mv && mt < mv.dur);
@@ -734,7 +748,7 @@ export class FirstPerson {
     if (A === 'hit') { R[1] -= 0.05; R[0] += 0.04; }
 
     // Breathing, the walk, the run (the blade lowered at a sprint), the lag behind the mouse, a blow's jolt
-    const moving = Math.min(1, s.speed / 4.5);
+    const moving = s.swim ? 0 : Math.min(1, s.speed / 4.5);
     this.bobA += (moving - this.bobA) * (1 - Math.exp(-6 * dt));
     this.bob += dt * (s.sprint ? 13 : 8.5) * Math.max(0.2, this.bobA);
     const by = Math.sin(this.bob * 2) * 0.016 * this.bobA, bx = Math.cos(this.bob) * 0.014 * this.bobA, br = Math.sin(this.t * 1.6) * 0.005;
@@ -810,6 +824,7 @@ export class FirstPerson {
     this.focusLight.color.set(color); this.focusLight.position.copy(this.tipAt); this.focusLight.intensity = 1.5 * Math.min(1.4, K1) * pulse;
   }
   private flicks = 0;
+  private strokeT = 0;
 
   /** The torch's fire on the move, as the figure's own (Humanoid.burn), and the warm light it throws back on your hands. */
   private burn(): void {

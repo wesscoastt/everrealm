@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DEEP, DEEP_GLSL } from './deep';
 import { realmHour, setHourShift, worldHour } from './clock';
 import type { WeatherState } from './weather';
 import { COVER_N, coverTexture, precipitation } from './precip';
@@ -52,6 +53,9 @@ const GREY = new THREE.Color('#8e97a2');
 const tmpC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0), lx = new THREE.Vector3(), ly = new THREE.Vector3(), lc = new THREE.Vector3(), lead2 = new THREE.Vector3();
 
+/** Each water's colour, and how thick it is to look through: clear over a reef, brown in a river. */
+const WATERS = { warm: { tint: '#2aa9c0', thick: 0.62 }, temperate: { tint: '#2a8d94', thick: 0.95 }, cold: { tint: '#2c7898', thick: 0.85 }, fresh: { tint: '#5c9468', thick: 1.7 } } as const;
+
 export class Sky {
   readonly group = new THREE.Group();
   readonly sun: THREE.DirectionalLight;
@@ -82,6 +86,11 @@ export class Sky {
   aurora = 0;
   /** The camera is under water: a close blue-green fog closes in. */
   underwater = false;
+  /** Which waters the eye is in, and how high their surface is over it (world/deep.ts). */
+  waters: 'warm' | 'cold' | 'temperate' | 'fresh' = 'temperate';
+  waterTop = 15.86;
+  /** The water's own colour here, sliding from one sea's to the next. */
+  readonly waterTint = new THREE.Color('#2b8a96');
   /** The weather now (eased toward the target), and where it's heading. */
   readonly weather: WeatherState = { cloud: 0.1, precip: 0, snow: false, mist: 0, name: 'Clear' };
   private weatherTo: WeatherState = { ...this.weather };
@@ -145,9 +154,10 @@ export class Sky {
         uUnder: { value: 0 },
         uCloudy: { value: 0 },
         uFog: { value: new THREE.Color() },
+        uDeep: { value: DEEP },
       },
       vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-      fragmentShader: `uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uNight; uniform float uUnder; uniform vec3 uFog; uniform float uAurora; uniform float uClock; varying vec3 vDir;
+      fragmentShader: `${DEEP_GLSL} uniform vec4 uDeep; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uNight; uniform float uUnder; uniform vec3 uFog; uniform float uAurora; uniform float uClock; varying vec3 vDir;
       uniform float uCloudy;
       float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -212,7 +222,7 @@ export class Sky {
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uFog, uUnder);
+        if (uUnder > 0.5) gl_FragColor.rgb = deepGlow(uFog, normalize(vDir), cameraPosition.y, uDeep.x, uSunDir);
       }`,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(2200, 32, 16), this.domeMat);
@@ -417,7 +427,13 @@ export class Sky {
     const zen = lerpColor(a.zenith, b.zenith, t, this.domeMat.uniforms.uZenith.value);
     lerpColor(a.horizon, b.horizon, t, this.domeMat.uniforms.uHorizon.value);
     lerpColor(a.fog, b.fog, t, this.fog.color);
-    if (this.underwater) { this.fog.color.set('#1f6a80').multiplyScalar(1 - this.night * 0.65); this.fog.near = 0.5; this.fog.far = 30; }
+    {
+      const w = WATERS[this.waters], ease = Math.min(1, dt * 0.6);
+      this.waterTint.lerp(tmpC.set(w.tint), ease); DEEP.y += (w.thick - DEEP.y) * ease;
+      DEEP.x = this.waterTop; DEEP.w = this.underwater ? 1 : 0;
+      DEEP.z = (1 - this.night * 0.82) * (1 - this.weather.cloud * 0.35);
+    }
+    if (this.underwater) { this.fog.color.copy(this.waterTint).multiplyScalar(DEEP.z); if (LIGHT.uFine.value < 0.5) this.fog.color.convertLinearToSRGB(); this.fog.near = 0.5; this.fog.far = 60; }
     else { this.fog.near = 120; this.fog.far = 1100; }
     lerpColor(a.sun, b.sun, t, this.sun.color);
     this.sun.intensity = a.sunI + (b.sunI - a.sunI) * t;
@@ -499,8 +515,8 @@ export class Sky {
     }
     this.domeMat.uniforms.uUnder.value = this.underwater ? 1 : 0;
     this.domeMat.uniforms.uCloudy.value = Math.min(1, this.weather.cloud * 1.3);
-    // (mixed in after the output conversion, as the fog is, so it wants the screen-space colour)
-    this.domeMat.uniforms.uFog.value.copy(this.fog.color).convertLinearToSRGB();
+    // (mixed in after the output conversion, as the fog is: the fine picture converts at the end, the plain one here)
+    this.domeMat.uniforms.uFog.value.copy(this.fog.color); if (LIGHT.uFine.value < 0.5 && !this.underwater) this.domeMat.uniforms.uFog.value.convertLinearToSRGB();
     this.clouds.visible = !this.underwater && !this.underground;
     this.stars.visible = !this.underwater;
     this.shared.uGlow.value = 0.22 + this.night * 1.25;

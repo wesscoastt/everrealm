@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HAZE, HAZE_TINT } from './light';
+import { DEEP, DEEP_GLSL } from './deep';
 
 // Mist that lies low (the graphics overhaul, owner 2026-11-06: "rain in a brown haze, ridges fading into fog layer
 // by layer"): every material's fog gets a band of mist over it, thickest at the bottom, thinning to nothing at its
@@ -44,6 +45,7 @@ export function installMist(): void {
   uniform vec4 uMist;
   uniform vec4 uHaze;
   uniform vec3 uHazeTint;
+  uniform vec4 uUnderSea;
   varying float vFogDepth;
   varying float vFogY;
   varying vec3 vFogDir;
@@ -53,9 +55,15 @@ export function installMist(): void {
     uniform float fogNear;
     uniform float fogFar;
   #endif
+  ${DEEP_GLSL}
 #endif`;
   C.fog_fragment = `
 #ifdef USE_FOG
+if ( uUnderSea.w > 0.5 ) {
+  // Under the water: its own light, and what it leaves of a thing's colours (world/deep.ts)
+  float seen = length( vFogDir );
+  gl_FragColor.rgb = gl_FragColor.rgb * deepPass( seen, uUnderSea.x - vFogY, uUnderSea.y ) + deepGlow( fogColor, vFogDir / max( seen, 0.001 ), cameraPosition.y, uUnderSea.x, uHaze.xyz ) * ( 1.0 - deepPass( seen, 0.0, uUnderSea.y ) );
+} else {
   #ifdef FOG_EXP2
     float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
   #else
@@ -70,12 +78,13 @@ export function installMist(): void {
   // toward a low sun the air carries its warmth, so hills stand in it one behind another
   float hazeK = uHaze.w > 0.001 ? pow( max( dot( normalize( vFogDir ), uHaze.xyz ), 0.0 ), 6.0 ) * uHaze.w : 0.0;
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( vec3( 1.0 ), uHazeTint, hazeK ), fogFactor );
+}
 #endif`;
-  const mist = { value: MIST }, haze = { value: HAZE }, tint = { value: HAZE_TINT };
-  Object.assign(THREE.UniformsLib.fog as Record<string, { value: unknown }>, { uMist: mist, uHaze: haze, uHazeTint: tint });
+  const mist = { value: MIST }, haze = { value: HAZE }, tint = { value: HAZE_TINT }, deep = { value: DEEP };
+  Object.assign(THREE.UniformsLib.fog as Record<string, { value: unknown }>, { uMist: mist, uHaze: haze, uHazeTint: tint, uUnderSea: deep });
   for (const k of Object.keys(THREE.ShaderLib)) {
     const u = (THREE.ShaderLib as Record<string, { uniforms: Record<string, { value: unknown }> }>)[k].uniforms;
-    if (u && u.fogColor) Object.assign(u, { uMist: mist, uHaze: haze, uHazeTint: tint });
+    if (u && u.fogColor) Object.assign(u, { uMist: mist, uHaze: haze, uHazeTint: tint, uUnderSea: deep });
   }
 }
 installMist();

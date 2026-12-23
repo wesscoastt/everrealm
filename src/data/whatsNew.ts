@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 70, date: '23 December', title: 'Under the water',
+    items: [
+      ['Light through the water.', 'Go under and the sun comes down in shafts, ripples run over the sand, and things fade into blue the further off they are. Every water has its own colour: clear and green-blue in the coral seas, deep blue in the north, green in the rivers. The shafts show with Light shafts on, in the Picture tab of Settings; the rest shows either way.'],
+      ['Reefs and kelp forests.', 'The Keys and the other warm seas have coral, anemones, giant clams, starfish and urchins. Colder water has real kelp, up to the surface in places, with mussels, soft coral and red weed below. Rivers have pondweed, pebbles and old sunk logs. You might find an anchor, or a jar somebody lost.'],
+      ['More in the water with you.', 'New shoals and lone fish for warm, cold, temperate and fresh water, and clownfish that hide in their anemone when you come close. Seals come over to look at you. Turtles, rays, crabs and jellyfish go about their business. The blue sharks and other foes of the deep are still foes; the rest won’t hurt you.'],
+      ['The sea at night.', 'Jellyfish glow, and sparks drift where the water is stirred.'],
+      ['Your own hands.', 'In first person you now see your hands take each stroke, and your weapon comes up if you fight in the water. Before, both disappeared as soon as you swam.'],
+      ['New sounds below.', 'Your breath going up in bubbles, dolphins clicking, and now and then a whale a long way off.'],
+    ],
+  },
+  {
     v: 69, date: '23 December', title: 'Act VIII, The Green, is finished',
     items: [
       ['The Corvo Make an Offer.', 'Chapter 67. The Far Folk need somewhere to live, and an old man in Ambry has a valley to spare. Read what you’re asked to sign.'],
