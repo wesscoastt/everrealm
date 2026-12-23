@@ -118,7 +118,8 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         vec3 deepC = uDeep * lit * mix(vec3(1.0), vec3(0.7, 0.9, 1.3), night);
         vec3 foamC = uFoam * mix(lit, 1.0, 0.12);
         vec3 toEye = cameraPosition - vWorld;
-        float dist = length(toEye);
+        // (never nothing: with the eye right at the surface these come out at zero or under it at a triangle's edge)
+        float dist = max(length(toEye), 0.01), away = max(vViewZ, 0.05);
         vec3 V = toEye / dist;
 
         if (vWater.z > 0.5) {
@@ -156,12 +157,12 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         float thick = vWater.x, near = 1.0, alpha = mix(0.62, 0.9, depthK);
         if (uHasScene > 0.5) {
           float z0 = eyeDepth(uv);
-          vec2 bend = slope * clamp((z0 - vViewZ) * 0.25, 0.0, 1.0) * vec2(uScreen.y / uScreen.x, 1.0) * 1.1 / (1.0 + vViewZ * 0.06);
+          vec2 bend = slope * clamp((z0 - away) * 0.25, 0.0, 1.0) * vec2(uScreen.y / uScreen.x, 1.0) * 1.1 / (1.0 + away * 0.06);
           vec2 ruv = clamp(uv + bend, vec2(0.001), vec2(0.999));
           float z1 = eyeDepth(ruv);
-          if (z1 < vViewZ) { ruv = uv; z1 = z0; } // (never pull what stands in front of the water into it)
-          thick = max(0.0, z1 - vViewZ) * dist / vViewZ;
-          near = max(0.0, z0 - vViewZ) * dist / vViewZ * abs(V.y); // (straight down to what's under this point)
+          if (z1 < away) { ruv = uv; z1 = z0; } // (never pull what stands in front of the water into it)
+          thick = min(max(0.0, z1 - away) * dist / away, 4000.0);
+          near = min(max(0.0, z0 - away) * dist / away * abs(V.y), 4000.0); // (straight down to what's under this point)
           vec3 behind = texture2D(uScene, ruv).rgb;
           vec3 pass = exp(-thick * vec3(0.42, 0.13, 0.11) * (under > 0.5 ? 0.0 : 1.0));
           through = behind * pass + body * (1.0 - pass) * (under > 0.5 ? 0.0 : 1.0);
