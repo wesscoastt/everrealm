@@ -4,7 +4,10 @@ import { dungeonArmour } from './armour';
 import { DUNGEON_WEAPONS } from './weapons';
 import './shields'; // (its shields join the dungeon's weapons before the lists below are made)
 import { MORROW_OX, WH_DOOR, WH_HALLS } from '../world/morrow';
-import { BRIDGES, CORVO_DOOR, CORVO_HALLS } from '../world/ambry';
+import { BRIDGES, CORVO_DOOR, CORVO_HALLS, UNDERHILL } from '../world/ambry';
+import { DRIFT, driftAt, SEAM } from '../world/greenSeam';
+import { BED_PILLARS, BOON_SPOTS, COLLARS, WINCHES } from '../world/underhill';
+import type { BoonId } from './underhill';
 
 // Group dungeons, in the manner of ESO's: built into the world behind a door, for four (one to
 // hold the creatures, one to heal, two to do the damage). The Group Finder (key P) makes a group
@@ -23,6 +26,10 @@ export const ROLE_DESC: Record<Role, string> = {
 };
 /** A full group: one to hold, one to heal, two to hit. */
 export const PARTY: Role[] = ['tank', 'healer', 'damage', 'damage'];
+/** A raid's: two to hold, two to heal, six to hit (as server/finder.mjs RAID_PARTY). */
+export const RAID_PARTY: Role[] = ['tank', 'tank', 'healer', 'healer', 'damage', 'damage', 'damage', 'damage', 'damage', 'damage'];
+/** How many go into a dungeon together, and as what. */
+export const partyOf = (d: { raid?: unknown } | undefined): Role[] => (d?.raid ? RAID_PARTY : PARTY);
 /** What each calling plays unless you choose otherwise. */
 export const CALLING_ROLE: Record<CallingId, Role> = { warden: 'tank', reaver: 'damage', ashcaller: 'damage', pathfinder: 'damage', mender: 'healer', gravecaller: 'damage', prowler: 'damage', wizard: 'damage' };
 
@@ -47,6 +54,29 @@ export interface BossPlan {
   /** What it can drop: a piece for you, at this chance (always at least one from the last boss). */
   drops: string[];
   chance: number;
+  /** A raid boss's trials: as its health passes each share it shuts itself away, till the group has done this together. */
+  trials?: Trial[];
+  /** What there is to get behind when it lets a 'breath' go: pillars, in the world (x, z, radius). */
+  cover?: [number, number, number][];
+}
+
+/**
+ * A trial in a raid boss's fight: it can't be hurt, its creatures keep coming, and every one of these wheels must be held at
+ * once (someone standing at it) for so many seconds. The henchmen who hit take a wheel each and leave one for you.
+ */
+export interface Trial {
+  at: number;
+  title: string;
+  /** The wheels, in the world (x, z). */
+  wheels: [number, number][];
+  /** Seconds they must all turn together (the time adds up), and how long a wheel runs on after you let go. */
+  work: number;
+  hold: number;
+  /** Who comes while it lasts, in turn, one every so many seconds. */
+  harry: string[];
+  every: number;
+  line: [string, string];
+  done: [string, string];
 }
 
 /**
@@ -57,10 +87,15 @@ export interface BossPlan {
  * - nova: everything round it: get out.
  * - stack: a circle on someone not holding it, that follows them until just before it lands; its
  *   damage is shared between everyone inside (alone, it's half again as much): get together.
+ * - ring: everything out from it but the middle (w: how far the middle reaches): get in under it.
+ * - breath: the whole room, unless there's rock between you and it (BossPlan.cover): get behind something.
  * {name} in the line is who it's aimed at.
  */
 export interface BossMove {
-  kind: 'cone' | 'charge' | 'nova' | 'stack';
+  kind: 'cone' | 'charge' | 'nova' | 'stack' | 'ring' | 'breath';
+  /** Used only while its health is between these shares (above until, at or below from). */
+  from?: number;
+  until?: number;
   every: number;
   windup: number;
   damage: number;
@@ -101,6 +136,19 @@ export interface DungeonDef {
   finish?: string;
   /** Packs and bosses shut behind a room's gate (data/rooms.ts): out of the run, unable to see you through it, till the room is done. */
   behind?: { room: string; packs: number[]; bosses: number[] };
+  /**
+   * A raid (data/underhill.ts): for ten, never picked by the random button or the pledges, and paid by the week: each boss
+   * gives a piece and its scales the first time it falls in a week.
+   */
+  raid?: { scale: string };
+  /** A thing to take, one of three, once each of these bosses is down: where each stands (world x, z). */
+  boons?: { after: number; at: [number, number, BoonId][] }[];
+  /** A short way out from the end of the halls (the site's act.away). */
+  wayUp?: string;
+  /** The door out in the world opens only for those with this flag (the finder takes anyone in). */
+  doorFlag?: string;
+  /** What's said at the very end, by how the story stands: the flag, and a line for each of its answers. */
+  ending?: { flag: string; by: Record<string, string>; other: string };
 }
 
 /**
@@ -138,7 +186,139 @@ const WH_GEAR = [...dungeonArmour('gd-winding'), ...(DUNGEON_WEAPONS['gd-winding
 const CV_DROPS = [...dungeonArmour('gd-corvo'), ...(DUNGEON_WEAPONS['gd-corvo'] ?? [])];
 const CX = CORVO_HALLS.x, CZ = CORVO_HALLS.z;
 
+/** Under the Hill's own frame to the world's: its origin is the last valve (world/underhill.ts). */
+const uh = (x: number, z: number): [number, number] => [UNDERHILL.x + x + 0.5, UNDERHILL.z + z + 0.5];
+const UH_DROPS = [...dungeonArmour('gd-underhill'), ...(DUNGEON_WEAPONS['gd-underhill'] ?? [])];
+const UH_DOOR = driftAt(DRIFT.len - 2), UH_OUT = driftAt(DRIFT.len - 5);
+
 export const DUNGEONS: DungeonDef[] = [
+  {
+    // UNDER THE HILL, the first raid (docs/CONTINENT3.md chapter 7; data/underhill.ts, world/underhill.ts)
+    land: 'serra', id: 'gd-underhill', name: 'Under the Hill', where: 'Behind the iron door in the hollow under Ambry', level: 100,
+    raid: { scale: 'mother_scale' },
+    doorFlag: 'a24Mother',
+    blurb: 'Below the last valve, below the pipes, is the place where the Old Mother of Serra slept for longer than there has been a city on top of her. The Corvo dug most of the way to it. Three things stand between the iron door and her bed, and then there is her. For ten: two to hold, two to heal and six to hit, with henchmen in any place nobody else takes. Each boss gives a piece of the raid’s own gear, and scales to spend, the first time it falls each week.',
+    door: [UH_DOOR.x, SEAM.y, UH_DOOR.z], out: [UH_OUT.x, SEAM.y, UH_OUT.z, Math.PI / 4],
+    wayUp: 'Climb the old air shaft to the hollow (leave the raid)',
+    boons: [0, 1, 2].map((after) => ({ after, at: BOON_SPOTS[after].map(([x, z], i): [number, number, BoonId] => [...uh(x, z), (['stone', 'bark', 'sap'] as BoonId[])[i]]) })),
+    bosses: [
+      {
+        title: 'Engineer of the Deep Engine',
+        pull: ['Benno Renzi', 'Get away from that wheel! There are four hundred houses on this line. Every one of them has somebody in it who’s warm tonight, and I’m the reason.'],
+        adds: [
+          { at: 0.75, types: ['uh_stoker', 'uh_stoker'], line: ['Benno Renzi', 'Stokers! Leave the fires. Here!'] },
+          { at: 0.5, types: ['uh_fitter', 'uh_stoker', 'uh_fitter'], line: ['Benno Renzi', 'They sent a letter telling me to stop. The same day they sent a letter telling me not to.'] },
+          { at: 0.25, types: ['uh_stoker', 'uh_stoker', 'uh_fitter'], line: ['Benno Renzi', 'Everybody! Everybody who can stand!'] },
+        ],
+        moves: [
+          { kind: 'cone', every: 11, windup: 1.4, damage: 190, r: 7, w: 110, color: '#ffb060', line: 'Renzi brings the long hammer round in front of him.' },
+          { kind: 'charge', every: 16, windup: 1.4, damage: 205, r: 18, w: 3.2, color: '#ff8a40', line: 'Renzi comes across the engine floor at {name}.' },
+          { kind: 'stack', every: 21, windup: 3.4, damage: 640, r: 3.6, color: '#e8f4ff', line: 'Renzi opens a valve over {name}. Stand with them and share the steam.' },
+          { kind: 'nova', every: 25, windup: 2.4, damage: 215, r: 9, color: '#e8f4ff', line: 'Renzi knocks the relief cock open beside him. Get back from the steam.' },
+        ],
+        hazard: { every: 8, count: 4, r: 3, windup: 1.8, damage: 165, color: '#e8f4ff', line: 'The floor plates lift. There’s steam under them.' },
+        phase: ['Benno Renzi', 'Nobody’s paid me since the strike. Did you know that? I came down anyway. Somebody had to.'],
+        fall: ['Benno Renzi', 'All right. I’m done. I’m done. You can be the one who goes up and tells them why it’s cold.'],
+        drops: UH_DROPS, chance: 0,
+      },
+      {
+        title: 'Eldest of the Brood',
+        pull: ['', 'A grey drake as big as a hay wagon gets up off her nest. One wing opens. The other stops halfway, where it broke once and healed short. She has never been outside.'],
+        adds: [
+          { at: 0.8, types: ['uh_hatchling', 'uh_hatchling', 'uh_hatchling'], line: ['', 'Hatchlings come out from between the eggs and stand in front of her.'] },
+          { at: 0.5, types: ['uh_brood', 'uh_brood'], line: ['', 'She calls, and two of the others drop out of the roof.'] },
+          { at: 0.25, types: ['uh_brood', 'uh_hatchling', 'uh_hatchling', 'uh_brood'], line: ['', 'She calls again. Everything in the walls that can fight comes.'] },
+        ],
+        moves: [
+          { kind: 'cone', every: 10, windup: 1.5, damage: 205, r: 11, w: 90, color: '#ff9a4a', line: 'Halfwing breathes in. Get out from in front of her.' },
+          { kind: 'ring', every: 19, windup: 2.6, damage: 225, r: 15, w: 5, color: '#ffb060', line: 'Halfwing swings round, and her tail is going to clear the floor. Get in close to her.' },
+          { kind: 'charge', every: 17, windup: 1.5, damage: 215, r: 22, w: 4.4, color: '#ff8a40', line: 'Halfwing puts her head down and looks at {name}.' },
+          { kind: 'stack', every: 24, windup: 3.4, damage: 680, r: 3.8, color: '#ffd080', line: 'Halfwing means to drop on {name}. Stand with them.' },
+        ],
+        hazard: { every: 8, count: 4, r: 3.2, windup: 1.8, damage: 170, color: '#ff9a4a', line: 'Halfwing spits fire across the den.' },
+        phase: ['', 'Halfwing backs up until her tail is against the nest. She isn’t going any further back than that.'],
+        fall: ['', 'Halfwing lies down across the front of her eggs and puts her good wing over them. She’s breathing. She’s finished with you, if you’re finished with her.'],
+        drops: UH_DROPS, chance: 0,
+      },
+      {
+        title: 'What Grew Round the Glass',
+        pull: ['', 'The roots along the far wall pull themselves out of the rock and stand up. In the middle of them, where a chest would be, is a plate of lit glass off the Far Folk’s ship, with Corvo rivets down both sides.'],
+        adds: [
+          { at: 0.7, types: ['uh_glassling', 'uh_glassling', 'uh_glassling'], line: ['', 'Splinters of the glass drop off it, and don’t fall as far as the floor.'] },
+          { at: 0.25, types: ['uh_rootling', 'uh_rootling'], line: ['', 'Two of the roots it has left behind get up by themselves.'] },
+        ],
+        trials: [{
+          at: 0.5, title: 'The Rivets', wheels: WINCHES.map(([x, z]) => uh(x, z)), work: 8, hold: 2.5, harry: ['uh_glassling', 'uh_rootling', 'uh_glassling'], every: 6,
+          line: ['', 'It folds up round the glass, tight as a fist, and nothing you do marks it. Four chains still run from the rivets to the Corvo’s winches at the corners of the hall. Turn them all together.'],
+          done: ['', 'The chains come tight and the rivets go, one after another, like shots. It has to let go of the glass to keep its feet.'],
+        }],
+        moves: [
+          { kind: 'nova', every: 18, windup: 2.4, damage: 225, r: 10, color: '#a8ffd0', line: 'The glass in it goes white. Get away from it.' },
+          { kind: 'cone', every: 11, windup: 1.5, damage: 210, r: 9, w: 120, color: '#8ac070', line: 'The Graft swings an arm of root across the hall.' },
+          { kind: 'stack', every: 20, windup: 3.4, damage: 700, r: 3.8, color: '#a8ffd0', line: 'The light finds {name}. Stand with them and share it.' },
+          { kind: 'ring', every: 27, windup: 2.6, damage: 230, r: 16, w: 5, color: '#7af08c', from: 0.5, line: 'Roots are coming up all round the hall. Get in close to it.' },
+        ],
+        hazard: { every: 8, count: 4, r: 3.2, windup: 1.8, damage: 175, color: '#7af08c', line: 'The floor bulges where the roots are looking for you.' },
+        phase: ['', 'The light in the glass starts to flicker, quick and uneven. The roots pull in closer round it.'],
+        fall: ['', 'It comes apart into wood and stones. The plate of glass rings on the floor and lies there, warm, with a rivet still in it.'],
+        drops: UH_DROPS, chance: 0,
+      },
+      {
+        title: 'The Old Mother of Serra',
+        pull: ['', 'What you took for the far wall opens an eye. She felt the iron door go, up in the Drop, and she came down the other way to see who it was. She gets up slowly, the way anyone would who has been woken twice, and there turns out to be a great deal of her.'],
+        adds: [
+          { at: 0.88, types: ['uh_brood', 'uh_brood'], line: ['', 'Two of her young come down off the wall of the Bed.'] },
+          { at: 0.55, types: ['uh_rootling', 'uh_glassling', 'uh_rootling'], line: ['', 'The green in the floor is stirring, and what’s stirring gets up.'] },
+          { at: 0.2, types: ['uh_brood', 'uh_brood', 'uh_hatchling', 'uh_hatchling'], line: ['', 'She calls once, low, and every one of the brood that can still fly answers.'] },
+        ],
+        trials: [
+          {
+            at: 0.7, title: 'The First Closing', wheels: COLLARS.map(([x, z]) => uh(x, z)), work: 8, hold: 2.5, harry: ['uh_brood', 'uh_rootling', 'uh_hatchling'], every: 6,
+            line: ['', 'She lies down along the green and draws it up into her. Her scales close like shutters. There are four old collars in the floor, one to a side. Hold them all shut together.'],
+            done: ['', 'The collars bite. The light goes out of the floor under her, and she lifts her head to see who did that.'],
+          },
+          {
+            at: 0.35, title: 'The Second Closing', wheels: COLLARS.map(([x, z]) => uh(x, z)), work: 12, hold: 2.5, harry: ['uh_brood', 'uh_glassling', 'uh_brood', 'uh_rootling'], every: 5,
+            line: ['', 'She goes down onto the green again, harder this time, and the collars spin back open on their own. Hold them. All four.'],
+            done: ['', 'The last of the light goes out of the floor. She gets up without it. It takes her two tries.'],
+          },
+        ],
+        cover: BED_PILLARS.map(([x, z, r]): [number, number, number] => [...uh(x, z), r]),
+        moves: [
+          { kind: 'cone', every: 12, windup: 1.8, damage: 230, r: 17, w: 70, color: '#ff8a3a', line: 'The Old Mother draws breath. Get out from in front of her.' },
+          { kind: 'ring', every: 23, windup: 3.0, damage: 240, r: 24, w: 7, color: '#ffb060', line: 'Her tail comes round the whole of the Bed. Get in under her.' },
+          { kind: 'nova', every: 21, windup: 2.8, damage: 235, r: 12, color: '#ff6a2a', line: 'Her wings go up. Get out from under her before they come down.' },
+          { kind: 'stack', every: 19, windup: 3.6, damage: 780, r: 4, color: '#ffd080', line: 'She has picked out {name}. Stand with them.' },
+          { kind: 'breath', every: 34, windup: 5.5, damage: 420, r: 46, color: '#ff4a1a', from: 0.7, line: 'Her throat lights from the inside. Get behind one of the pillars. Now.' },
+        ],
+        hazard: { every: 7, count: 5, r: 3.4, windup: 1.9, damage: 185, color: '#ff8a3a', line: 'Fire falls across the Bed.' },
+        phase: ['', 'She has stopped roaring. She fights you without a sound now, and every so often she looks past you at the place where she used to sleep.'],
+        fall: ['', 'The Old Mother puts her head down on the floor of the Bed. The whole Hill settles after her, a long way up, like somebody sitting down in a chair.'],
+        drops: UH_DROPS, chance: 0,
+      },
+    ],
+    ending: {
+      flag: 'hillWay',
+      by: {
+        corvo: 'It takes a long time to be sure. Then the warmth starts to go out of the walls, a little at a time. A hundred years of it, the bank reckoned. It sounded like more when they said it upstairs.',
+        sallow: 'The green comes up round her through the cracks in the floor, slowly, the way water finds its level. By the time it reaches her eyes they’re shut. She breathes out, and it goes on and on.',
+        bassa: 'Somewhere to the south, a long way off, the seam has started to draw. She feels it before you do. She gets up, and turns round in her bed three times like a dog, and goes off down the dark after it without looking at any of you again.',
+        heart: 'The ship’s heart sits in the middle of the Bed, no bigger than a cottage, and hums. She smells it. She puts her chin down beside it and shuts her eyes, and after a while you can’t tell which of them the humming is coming from.',
+      },
+      other: 'She doesn’t get up again. But when you put your hand on her side, there’s a breath in there, and a long time later another one. She has only gone back to sleep. She’ll need putting back again before long; she always has.',
+    },
+    notes: [
+      { x: UNDERHILL.x + 7, z: UNDERHILL.z, r: 6, who: 'edith', said: 'Someone’s shut that wheel by hand. Look at the paint on it. All the way over, and in this heat. I’d have liked to meet them.', seen: 'The last valve. The wheel is hard over, and two hands’ width of its red paint has come off on whoever turned it.' },
+      { x: UNDERHILL.x + 32, z: UNDERHILL.z, r: 6, said: 'That’s a pump. The city’s been told there aren’t any pumps.', seen: 'Two boilers, both lit, and a man in a leather apron with his back to you.' },
+      { x: UNDERHILL.x + 72, z: UNDERHILL.z + 13, r: 6, who: 'osgood', said: 'No pick did this. Something lay here and turned over.', seen: 'The walls are printed with scales, each one as wide as a door. Nobody dug this.' },
+      { x: UNDERHILL.x + 72, z: UNDERHILL.z + 49, r: 6, who: 'tom', said: 'Eggs. Those are eggs. Nobody step on an egg.', seen: 'The gravel is warm underfoot. There are eggs in it as high as your waist.' },
+      { x: UNDERHILL.x + 142, z: UNDERHILL.z + 58, r: 7, said: 'That’s glass off the ship. They bolted it to the seam. Who bolts a thing like that to anything?', seen: 'At the far end, a hole as wide as a cart has been cut into the green, and something has been fixed over it with iron.' },
+      { x: UNDERHILL.x + 153, z: UNDERHILL.z + 30, r: 6, who: 'edith', said: 'Everyone drink something. Everyone look at the person next to you. All right.', seen: 'The passage opens on a dark so big that your footsteps don’t come back from it.' },
+    ],
+    chest: { xp: 90000, marks: 1800, items: ['silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'silver_bar', 'silver_bar'] },
+    firstClear: ['costume_deepshift'],
+    firstVet: ['cape_underhill'],
+  },
   {
     // The Corvo Job (docs/HEIST.md): the loud way, in through the strongroom door in the banking hall. The quiet way
     // (the key's stair, the lanterns, the gowns), the vault lock, the getaway and the end come in later build steps.
@@ -672,26 +852,100 @@ export const HENCHMEN: Henchman[] = [
       up: 'Not dead! Not dead.',
     },
   },
+  // Four are enough for a dungeon. These come as well when it's a raid (all of them out of Serra, and most out of Ambry)
+  {
+    id: 'renata', name: 'Renata Colli', title: 'Bell-founder', role: 'tank',
+    look: { frame: 'f', skin: '#b87a54', hair: '#2a1a14', hairStyle: 4, lashes: true, eyes: '#3a2a1a', tunic: '#6a3a24', trim: '#c8963a', trousers: '#3a2e28', boots: '#221a16', shoulderPads: '#b8863a', top: 4, gloves: '#5a3a24', build: 1.18, height: 1.03, age: 0.4 },
+    held: 'hammer',
+    barks: {
+      pull: ['Hey! Big and ugly! Over here.', 'I’ll take the ones Osgood hasn’t.', 'You’ll want to hit the loud one. That’s me.'],
+      low: ['I’ve been burned worse pouring a tenor.', 'That one rang.'],
+      kill: ['Cracked.', 'Bad casting, that.'],
+      down: 'Give me a minute. Give me two.',
+      up: 'Still in tune.',
+    },
+  },
+  {
+    id: 'tarry', name: 'Tarry Osk', title: 'Ship’s surgeon', role: 'healer',
+    look: { skin: '#e8bc98', hair: '#8a5a30', hairStyle: 1, facial: 2, eyes: '#4a6a7a', tunic: '#2e4256', trim: '#c8c0a8', trousers: '#2a2e38', boots: '#1e1a18', top: 5, shirt: '#e8e0cc', apron: true, build: 1, age: 0.5 },
+    held: 'none',
+    barks: {
+      pull: ['Anybody already bleeding? No? Good start.', 'If it comes off, bring it to me.', 'I’ve worked in worse. It was moving, too.'],
+      low: ['Surgeon’s hurt. This is what you’d call a bad sign.', 'I’d rather not do my own.'],
+      kill: ['One fewer patient.'],
+      down: 'Pressure on it. No, both hands.',
+      up: 'I’ve seen how I do that from the other side now. Interesting.',
+      mend: ['This’ll sting.', 'Don’t look at it.', 'That’s most of it back in.', 'You had two of those, didn’t you?'],
+    },
+  },
+  {
+    id: 'sarto', name: 'Vito Sarto', title: 'Cooper', role: 'damage',
+    look: { skin: '#c89070', hair: '#4a4240', hairStyle: 0, facial: 4, eyes: '#4a3a2a', tunic: '#5a4630', trim: '#8a8a90', trousers: '#3a342c', boots: '#241e18', apron: true, build: 1.14, height: 0.96, age: 0.55 },
+    held: 'hatchet',
+    barks: {
+      pull: ['Forty years of barrels. Come on, then.', 'I’ll go round the back of it.', 'My daughter thinks I’m at the baths.'],
+      low: ['I’m sixty-one!', 'That’s my knee. That was my good knee.'],
+      kill: ['Staves.', 'Firewood.'],
+      down: 'Don’t tell Ines.',
+      up: 'I was resting.',
+    },
+  },
+  {
+    id: 'quill', name: 'Dorrit Quill', title: 'Harpooner', role: 'damage',
+    look: { frame: 'f', skin: '#d8b090', hair: '#b8a078', hairStyle: 5, lashes: true, eyes: '#5a7a8a', tunic: '#3a4a50', trim: '#7a8a8a', trousers: '#2e3438', boots: '#201c1a', hat: 'kerchief', hatColor: '#2e4a5a', build: 1.02, height: 1.05, age: 0.3 },
+    held: 'spear',
+    barks: {
+      pull: ['Let it come up. Let it come up. Now.', 'I’ve had a bigger one than that on a line.', 'Mind behind me when I draw back.'],
+      low: ['It’s got hold of me!', 'I’ll live. Hit it.'],
+      kill: ['Fast.', 'There she goes.'],
+      down: 'Man over the side.',
+      up: 'Up. Who’s got my spear?',
+    },
+  },
+  {
+    id: 'ansel', name: 'Ansel Mayle', title: 'Roofer', role: 'damage',
+    look: { skin: '#8a5a3c', hair: '#1a1410', hairStyle: 2, eyes: '#2a1a10', tunic: '#7a3a2a', trim: '#c8a878', trousers: '#3a302a', boots: '#241c18', hat: 'cap', hatColor: '#5a2a20', build: 0.94, height: 1.02, age: 0.25 },
+    held: 'hammer',
+    barks: {
+      pull: ['I don’t like being under things. For the record.', 'Is that ceiling holding? Fine. Fine!', 'Going left.'],
+      low: ['Fell off a chapel once. This is close.', 'Edith? Tarry? Either of you?'],
+      kill: ['Next slate.', 'Done. Can we go up now?'],
+      down: 'I said. I said about the ceiling.',
+      up: 'I’m all right. Nobody look at the ceiling.',
+    },
+  },
+  {
+    id: 'janet', name: 'Janet Marsh', title: 'Eel-catcher', role: 'damage',
+    look: { frame: 'f', skin: '#eac4a4', hair: '#6a3a22', hairStyle: 2, lashes: true, eyes: '#5a6a3a', tunic: '#4a5a44', trim: '#8a8060', trousers: '#34382e', boots: '#221e18', hat: 'straw', hatColor: '#b8a060', build: 1.08, height: 0.95, age: 0.6 },
+    held: 'spear',
+    barks: {
+      pull: ['You go for the soft bit. There’s always a soft bit.', 'I came for the money. I’ll be honest with you.', 'In and out, like an eel.'],
+      low: ['That’s torn my good coat.', 'I’m not being paid enough. I’ve worked it out.'],
+      kill: ['In the basket.', 'That’s one.'],
+      down: 'Well, that’s embarrassing.',
+      up: 'Don’t stop on my account.',
+    },
+  },
 ];
 
 /** The henchmen who fill the places a group is short of. */
-export function henchmenFor(missing: Role[]): Henchman[] {
+export function henchmenFor(missing: Role[], had: string[] = []): Henchman[] {
   const out: Henchman[] = [];
   for (const r of missing) {
-    const h = HENCHMEN.find((x) => x.role === r && !out.includes(x));
+    const h = HENCHMEN.find((x) => x.role === r && !out.includes(x) && !had.includes(x.id));
     if (h) out.push(h);
   }
   return out;
 }
 
 /** The places a group is short of, given the roles it has. */
-export function missingRoles(have: Role[]): Role[] {
+export function missingRoles(have: Role[], party: Role[] = PARTY): Role[] {
   const left = [...have];
   const out: Role[] = [];
-  for (const r of PARTY) {
+  for (const r of party) {
     const i = left.indexOf(r);
     if (i >= 0) left.splice(i, 1); else out.push(r);
   }
   // A group with more of one role than it needs is still four: drop henchmen for the extra players
-  return out.slice(0, Math.max(0, PARTY.length - have.length));
+  return out.slice(0, Math.max(0, party.length - have.length));
 }

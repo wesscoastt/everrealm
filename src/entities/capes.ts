@@ -49,6 +49,12 @@ export function capeTexture(cloth: string, trim: string, design: string): THREE.
     case 'founder': { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; line([[cx + Math.cos(a) * 15, cy + 2 + Math.sin(a) * 15], [cx + Math.cos(a) * (i % 2 ? 20 : 24), cy + 2 + Math.sin(a) * (i % 2 ? 20 : 24)]], 2); } x.fillRect(cx - 6, cy - 6, 12, 16); x.fillRect(cx - 8, cy - 9, 16, 3); x.fillRect(cx - 8, cy + 10, 16, 3); line([[cx - 4, cy - 9], [cx, cy - 14], [cx + 4, cy - 9]], 2); x.fillStyle = 'rgba(255,224,150,0.9)'; x.fillRect(cx - 3, cy - 3, 6, 10); break; }
     case 'pair': x.fillStyle = '#efece4'; circle(cx - 10, cy, 9); x.fillStyle = '#1a1a20'; circle(cx + 10, cy, 9); x.lineWidth = 2; x.strokeStyle = trim; circle(cx - 10, cy, 9, false); circle(cx + 10, cy, 9, false); break;
     case 'unlit': { x.fillRect(cx - 9, cy - 16, 18, 4); x.fillRect(cx - 11, cy - 12, 3, 22); x.fillRect(cx + 8, cy - 12, 3, 22); x.fillRect(cx - 11, cy + 10, 22, 4); x.fillRect(cx - 2, cy - 22, 4, 6); x.fillRect(cx - 5, cy + 14, 10, 4); break; }
+    case 'underhill': { // an eye half open under three ribs of rock
+      x.lineWidth = 3; x.beginPath(); x.moveTo(cx - 22, cy + 6); x.quadraticCurveTo(cx, cy - 12, cx + 22, cy + 6); x.quadraticCurveTo(cx, cy + 22, cx - 22, cy + 6); x.stroke();
+      x.beginPath(); x.ellipse(cx, cy + 5, 3, 9, 0, 0, Math.PI * 2); x.fill();
+      for (let i = 0; i < 3; i++) line([[cx - 18 + i * 3, cy - 12 - i * 6], [cx, cy - 18 - i * 6], [cx + 18 - i * 3, cy - 12 - i * 6]], 2.5);
+      break;
+    }
     case 'stair': for (let i = 0; i < 5; i++) x.fillRect(cx - 18 + i * 7, cy + 14 - i * 7, 8, 6 + i * 7); break;
     case 'tower': { x.fillRect(cx - 7, cy - 12, 14, 32); for (let i = 0; i < 4; i++) x.fillRect(cx - 9 + i * 5, cy - 16, 3, 4); x.fillRect(cx - 9, cy + 2, 18, 2); x.fillStyle = 'rgba(255,224,150,0.95)'; x.fillRect(cx - 2, cy - 9, 4, 5); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * 0.28; x.fillRect(cx + Math.cos(a) * 22 - 1, cy - 16 + Math.sin(a) * 10 - 1, 2, 2); } break; }
     case 'mushroom': x.beginPath(); x.arc(cx, cy, 20, Math.PI, 0); x.closePath(); x.fill(); x.fillRect(cx - 5, cy, 10, 18); x.fillStyle = 'rgba(255,255,255,0.7)'; circle(cx - 8, cy - 8, 3); circle(cx + 7, cy - 11, 3); break;

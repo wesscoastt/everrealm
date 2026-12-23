@@ -3,6 +3,7 @@ import type { CreatureKind, Palette } from '../entities/creatures';
 import type { Appearance, HeldItem, OffhandModel } from '../entities/humanoid';
 import { FOE_KIND_REGION, FOE_KINDS, type FoeKindType } from './foeKinds';
 import { ARENA_FOES, type ArenaFoeType } from './arena';
+import { UNDERHILL_FOES, type UnderhillFoeType } from './underhill';
 import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
@@ -357,6 +358,8 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   | FoeKindType
   // The Arena of Verrum's beasts, fighters and champions (data/arena.ts)
   | ArenaFoeType
+  // Under the Hill, the raid (data/underhill.ts)
+  | UnderhillFoeType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
   // Serra's: the Old Mother's young, out of the Hill since she woke (Act VII, data/content/actSeven.ts), and the smallest of them
@@ -375,6 +378,10 @@ export interface EnemyDef {
   look?: Partial<Appearance>;
   held?: HeldItem;
   scale?: number;
+  /** A very big creature's own half-width, added to how near you must be to strike it. */
+  girth?: number;
+  /** How far its every-fourth-blow circle reaches, where its ordinary range would make that too much. */
+  signature?: number;
   name: string;
   level: number;
   hp: number;
@@ -709,6 +716,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   cavebear: { type: 'cavebear', model: 'bear', palette: { a: '#4a3a30', b: '#2e241e', c: '#7a6a58' }, scale: 1.35, level: 94, hp: 3400, damage: 92, xp: 1500, marks: [18, 32], name: 'Cave bear', speed: 5, aggro: 11, leash: 30, attack: 'slam', windup: 0.85, range: 3.4, cooldown: 2.4, loot: [{ item: 'bear_pelt', chance: 1 }, { item: 'bear_pelt', chance: 0.4 }], respawn: 160 },
   ...FOE_KINDS,
   ...ARENA_FOES,
+  ...UNDERHILL_FOES,
 };
 
 /** Which creatures turn up where in the streamed regions. */

@@ -23,9 +23,10 @@ import { buildSallowDoor, DOOR, DOOR_FLAT, MOOT } from './sallowDoor';
 import { buildSallowOak, OAK, OAK_FLAT } from './sallowOak';
 import { buildCellarRow, DROP } from './cellarRow';
 import { buildGreenSeam } from './greenSeam';
+import { buildUnderhill } from './underhill';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
-import { AX, AZ, CORVO_HALLS, CRYPT, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
+import { AX, AZ, CORVO_HALLS, CRYPT, UNDERHILL, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
 import { islandRect as verrumIsland, VERRUM_QUARTERS, type Island as VIsland, type Quarter as VQuarter, type Taberna as VTaberna, type DomusHas as VDomusHas } from './verrum';
@@ -1451,6 +1452,8 @@ function* planBody(): Generator<string, Plan> {
       // Pitch Landing, the port on stilts over the tar (Act VIII, Cane and Pitch; world/pitchLanding.ts)
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
+      // Under the Hill (data/dungeons.ts gd-underhill): the raid's halls, below the green seam (world/underhill.ts)
+      { id: 'gd-underhill', name: 'Under the Hill', x: UNDERHILL.x + 90, z: UNDERHILL.z + 20, r0: 0, r1: 0, under: true, build: (st) => buildUnderhill(O, st) },
     ];
   }
 

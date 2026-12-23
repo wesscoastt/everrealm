@@ -8,7 +8,7 @@ import { Ally } from '../entities/Ally';
 import { Enemy, EnemyContext } from '../entities/Enemy';
 import { ENEMIES, EnemyType } from '../data/gameplay';
 import { CORRUPT_SHARD, CORRUPTED, KEY_OF } from '../data/keys';
-import { BossMove, BossPlan, CALLING_ROLE, COR, splitRunId, VET, VETERAN, DUNGEON_BY_ID, DungeonDef, DUNGEONS, HENCHMEN, type Henchman, henchmenFor, missingRoles, Role, ROLE_NAMES } from '../data/dungeons';
+import { BossMove, BossPlan, CALLING_ROLE, COR, partyOf, type Trial, splitRunId, VET, VETERAN, DUNGEON_BY_ID, DungeonDef, DUNGEONS, HENCHMEN, type Henchman, henchmenFor, missingRoles, Role, ROLE_NAMES } from '../data/dungeons';
 import type { CallingId } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { trophyHelmOf } from '../data/trophies';
@@ -18,7 +18,8 @@ import type { Particles } from '../systems/Particles';
 import type { GroupRow } from './Social';
 import { LAMP_KEY, PLEDGE_KEYS, pledgeToday, RANDOM_BONUS, type PledgeState } from '../data/pledges';
 import { utcDay } from '../data/calendar';
-import { Rooms } from './Rooms';
+import { Rooms, wheelModel } from './Rooms';
+import { BOONS, type BoonId, raidFlag, readRaidWeek, SCALES } from '../data/underhill';
 
 // Group dungeons in play (data/dungeons.ts says what they are). A run is entered from the Group
 // Finder: alone with henchmen at once, or with players the realm server matched (server/finder.mjs),
@@ -106,14 +107,25 @@ export interface DungeonHost {
 }
 
 type Key = string; // 'me', 'a<bubble id>' for a henchman, 'r<player id>' for another player
-interface LiveBoss { plan: BossPlan; enemy: Enemy; crew: Enemy[]; calls: number; nextHazard: number; engaged: boolean; done: boolean; next: number[]; busy: number; turned: boolean; /** Adds called so far (never reset: their numbers stay unique). */ added: number }
+interface LiveBoss { plan: BossPlan; enemy: Enemy; crew: Enemy[]; calls: number; nextHazard: number; engaged: boolean; done: boolean; next: number[]; busy: number; turned: boolean; /** The next of its trials, and the one under way (a raid's: data/dungeons.ts Trial). */ trial: number; on: LiveTrial | null; /** Adds called so far (never reset: their numbers stay unique). */ added: number }
+/** A trial under way: its wheels, how long they've all turned, who stands at which, and the one left for a player. */
+interface LiveTrial {
+  def: Trial;
+  wheels: { g: THREE.Group; wheel: THREE.Object3D; ring: THREE.MeshBasicMaterial; until: number; at: THREE.Vector3 }[];
+  worked: number; quarters: number; harryT: number; harried: Enemy[]; dome: THREE.Mesh; together: boolean;
+}
+/** A thing to take after a raid's fight, while it's there. */
+interface LiveBoon { id: BoonId; at: THREE.Vector3; g: THREE.Group; set: number }
 /**
  * Something marked on the floor that lands when its wind-up ends: a circle (thrown, or a boss's nova
  * round it), a cone, a lane, or a shared circle that follows its mark. yaw: the cone's or lane's way.
  */
+type Shape = 'disc' | 'cone' | 'lane' | 'stack' | 'ring' | 'breath';
 interface Hazard {
+  /** What there is to get behind (a breath's). */
+  cover?: [number, number, number][];
   at: THREE.Vector3; r: number; t: number; windup: number; dmg: number; from: Enemy; mesh: THREE.Group;
-  shape?: 'disc' | 'cone' | 'lane' | 'stack'; yaw?: number; w?: number;
+  shape?: Shape; yaw?: number; w?: number;
   /** A shared circle's mark (follows them until just before it lands); a cone's braced victim. */
   mark?: string;
   /** A charge: the boss rushes down the lane when it lands. */
@@ -175,6 +187,13 @@ interface Run {
   leaving: { list: Enemy[]; t: number } | null;
   /** Shut behind a room's gate till it's done (DungeonDef.behind). */
   behind: Enemy[] | null;
+  /** A raid's: what you've taken after its fights, what's there to take, and who stands at which wheel or plate. */
+  boons: BoonId[];
+  offers: LiveBoon[];
+  posts: Map<string, Ally>;
+  mendT: number;
+  /** The last word on a raid, said a little after its last boss goes down. */
+  last: { t: number; text: string } | null;
 }
 /** A heist's quiet way under way: the lanternmen on their beats, the guard asleep, and how it stands (0 unseen so far, 2 the alarm's up, 3 through unseen). */
 interface Quiet {
@@ -188,6 +207,8 @@ const LANTERN_RING = new THREE.RingGeometry(LANTERN - 0.22, LANTERN, 48).rotateX
 const LANTERN_DISC = new THREE.CircleGeometry(LANTERN, 48).rotateX(-Math.PI / 2);
 /** The room relay's numbers past the rooms' own, for a heist: its setups, its alarm or slip, its talk. */
 const EV_SETUP = 300, EV_QUIET = 301, EV_TALK = 302;
+/** And for a raid: a trial done (this, and eight to a boss, and which). */
+const EV_TRIAL = 310;
 // The realm's numbers for creatures: the halls' own from 0 (r.mobs), a room's adds from ADD (room * 60 + its count), a boss's
 // called adds from BOSS_ADD (boss * 60 + its count), so a blow on an add lands in every member's game (server/finder.mjs takes up to 2000)
 const ADD = 500, BOSS_ADD = 1500, ADD_TOP = 2000;
@@ -200,7 +221,7 @@ export interface FinderView {
   group: { leader: boolean; size: number } | null;
   queue: { dungeon: string; secs: number; count: number } | null;
   run: { name: string; done: boolean; henchmen: string[]; others: string[] } | null;
-  dungeons: { id: string; name: string; where: string; blurb: string; clears: number; vetClears: number; corClears: number; keys: number }[];
+  dungeons: { id: string; name: string; where: string; blurb: string; clears: number; vetClears: number; corClears: number; keys: number; /** How many it's for; and for a raid, which of its bosses have paid you this week. */ party: number; week?: { normal: number; vet: number; of: number } }[];
   level: number;
   /** Going in on veteran (where it's open). */
   vet: boolean;
@@ -225,6 +246,8 @@ const HAZARD_RING = new THREE.RingGeometry(0.92, 1, 40).rotateX(-Math.PI / 2);
 const SHARE = 10000;
 const HAZARD_DISC = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 /** A lane a block long from its start, along +z (scaled to width and length). */
+const DOME = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+const BOON_STAND = new THREE.CylinderGeometry(0.34, 0.46, 0.9, 7).translate(0, 0.45, 0);
 const LANE_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
 const _v = new THREE.Vector3();
 const FILL_MS = 90;
@@ -271,8 +294,14 @@ export class Dungeons {
       randomReady: this.host.flag('rndDay') !== utcDay(),
       pledge: this.pledge(),
       run: r ? { name: r.def.name + (r.cor ? ' (corrupted)' : r.vet ? ' (veteran)' : ''), done: r.done, henchmen: r.allies.map((a) => `${a.name} (${ROLE_NAMES[a.role]})`), others: r.others.map((o) => `${o.name} (${ROLE_NAMES[o.role]})`) } : null,
-      dungeons: DUNGEONS.map((d) => ({ id: d.id, name: d.name, where: d.where, blurb: d.blurb, clears: Number(this.host.flag('gdClears:' + d.id) ?? 0), vetClears: Number(this.host.flag('gdVetClears:' + d.id) ?? 0), corClears: Number(this.host.flag('gdCorClears:' + d.id) ?? 0), keys: this.host.count(KEY_OF[d.id]?.key ?? '') })),
+      dungeons: DUNGEONS.map((d) => ({ party: partyOf(d).length, week: d.raid ? this.raidWeek(d) : undefined, id: d.id, name: d.name, where: d.where, blurb: d.blurb, clears: Number(this.host.flag('gdClears:' + d.id) ?? 0), vetClears: Number(this.host.flag('gdVetClears:' + d.id) ?? 0), corClears: Number(this.host.flag('gdCorClears:' + d.id) ?? 0), keys: this.host.count(KEY_OF[d.id]?.key ?? '') })),
     };
+  }
+
+  /** How many of a raid's bosses have paid you this week. */
+  raidWeek(d: DungeonDef): { normal: number; vet: number; of: number } {
+    const w = readRaidWeek(this.host.flag(raidFlag(d.id))), n = (bits: number) => d.bosses.filter((_, i) => bits >> i & 1).length;
+    return { normal: n(w.normal), vet: n(w.vet), of: d.bosses.length };
   }
 
   /** Why you can't go in just now, if you can't. */
@@ -287,7 +316,7 @@ export class Dungeons {
   /** A dungeon picked at random (not the one you did last, where there's a choice): with henchmen, or looking for a group. */
   random(how: 'hench' | 'find'): string | null {
     const last = this.host.flag('rndLast') as string | undefined;
-    const pool = DUNGEONS.length > 1 ? DUNGEONS.filter((d) => d.id !== last) : DUNGEONS;
+    const all = DUNGEONS.filter((d) => !d.raid), pool = all.length > 1 ? all.filter((d) => d.id !== last) : all;
     const d = pool[Math.floor(Math.random() * pool.length)];
     if (!d) return 'There are no dungeons here to go to.';
     this.randomPick = d.id;
@@ -336,12 +365,15 @@ export class Dungeons {
       if (!k) return 'That dungeon has no corrupted run.';
       if (!Number(this.host.flag('gdVetClears:' + id) ?? 0)) return 'Clear it on veteran first: its corrupted run opens after.';
       if (!this.host.take(k.key)) return 'You need its key for a corrupted run: four of its fragments and a corrupted shard, made at any anvil.';
-      this.begin(DUNGEON_BY_ID[id], 0, [], henchmenFor(missingRoles([this.role])).map((h) => h.id), true, true);
+      this.begin(DUNGEON_BY_ID[id], 0, [], this.fill(id), true, true);
       return null;
     }
-    this.begin(DUNGEON_BY_ID[id], 0, [], henchmenFor(missingRoles([this.role])).map((h) => h.id), this.vetFor(id));
+    this.begin(DUNGEON_BY_ID[id], 0, [], this.fill(id), this.vetFor(id));
     return null;
   }
+
+  /** The henchmen who go in with you alone. */
+  private fill(id: string): string[] { return henchmenFor(missingRoles([this.role], partyOf(DUNGEON_BY_ID[id]))).map((h) => h.id); }
 
   /** Queue for a group (online); henchmen fill whatever's short after a minute and a half. */
   findGroup(id: string): string | null {
@@ -355,7 +387,8 @@ export class Dungeons {
       if (!k) return 'That dungeon has no corrupted run.';
       if (!g) return 'A corrupted run takes a group you bring yourself (its leader\'s key opens it), or henchmen.';
       if (!g.leader) return 'You\'re in a group: its leader takes the group in, with their key.';
-      if (g.size > 4) return 'A group dungeon is for four. Your group is ' + g.size + '.';
+      const n = partyOf(DUNGEON_BY_ID[id]).length;
+      if (g.size > n) return (n > 4 ? 'This raid is for ten' : 'A group dungeon is for four') + '. Your group is ' + g.size + '.';
       if (!Number(this.host.flag('gdVetClears:' + id) ?? 0)) return 'Clear it on veteran first: its corrupted run opens after.';
       if (this.host.count(k.key) < 1) return 'You need its key for a corrupted run: four of its fragments and a corrupted shard, made at any anvil.';
       this.host.net.groupGo(id + COR);
@@ -364,7 +397,8 @@ export class Dungeons {
     }
     if (g && !g.leader) return 'You\'re in a group: its leader takes the group in.';
     if (g) {
-      if (g.size > 4) return 'A group dungeon is for four. Your group is ' + g.size + '.';
+      const n = partyOf(DUNGEON_BY_ID[id]).length;
+      if (g.size > n) return (n > 4 ? 'This raid is for ten' : 'A group dungeon is for four') + '. Your group is ' + g.size + '.';
       this.host.net.groupGo(id + (this.vetFor(id) ? VET : ''));
       this.host.system(`Asking your group whether they're ready for ${DUNGEON_BY_ID[id].name}.`);
       return null;
@@ -405,7 +439,7 @@ export class Dungeons {
     const d = DUNGEON_BY_ID[sp.id];
     if (!d) return;
     const who = names.length ? names.join(', ') : 'you';
-    const fill = henchmen ? `, with ${henchmen === 1 ? 'a henchman' : henchmen + ' henchmen'} to make four` : '';
+    const fill = henchmen ? `, with ${henchmen === 1 ? 'a henchman' : henchmen + ' henchmen'} to make ${partyOf(d).length > 4 ? 'ten' : 'four'}` : '';
     this.host.sfx('bell');
     this.host.ask(`Your group for ${d.name}${sp.cor ? ' (corrupted)' : sp.vet ? ' (veteran)' : ''} is ready: ${who}${fill}. Go in as ${ROLE_NAMES[this.role].toLowerCase()}?`, () => {
       const why = this.blocked();
@@ -424,6 +458,11 @@ export class Dungeons {
     if (!d || this.run) return;
     // Corrupted: the leader's key is used going in, and the others come in on it
     if (sp.cor && this.host.group()?.leader) this.host.take(KEY_OF[sp.id]?.key ?? '');
+    // (a raid is for ten, whatever the realm thinks a group is: henchmen take the places it left empty, the same ones in every member's game)
+    if (d.raid) {
+      const have = [this.role, ...others.map((o) => o.role), ...henchmen.map((h) => HENCH[h]?.role).filter((x): x is Role => !!x)];
+      henchmen = [...henchmen, ...henchmenFor(missingRoles(have, partyOf(d)), henchmen).map((h) => h.id)];
+    }
     this.begin(d, run, others, henchmen, sp.vet, sp.cor);
     const now = this.run as Run | null;
     if (state && now) { now.pending = state; this.host.system('You go in after your group. The fight is as they left it.'); }
@@ -434,14 +473,14 @@ export class Dungeons {
     const r = this.run;
     if (!r) return;
     if (!r.spawned) { r.pending = st; return; }
-    for (const i of st.dead) { const e = this.mobAt(i); if (!e && i >= ADD) r.addDead.add(i); if (e?.alive) e.takeDamage(e.hp + 1, e.pos, this.clock); }
+    for (const i of st.dead) { const e = this.mobAt(i); if (!e && i >= ADD) r.addDead.add(i); if (e?.alive) { e.warded = false; e.takeDamage(e.hp + 1, e.pos, this.clock); } }
     for (const [i, share] of st.hits) {
       const e = this.mobAt(i);
       if (!e?.alive) continue;
       const left = Math.max(1, Math.round(e.def.hp * (1 - share / SHARE)));
       if (e.hp > left) e.takeDamage(e.hp - left, e.pos, this.clock);
     }
-    for (const [i, s] of st.rooms) { if (i >= EV_SETUP) this.heistEvent(i, s); else r.rooms?.remote(i, s); }
+    for (const [i, s] of st.rooms) { if (i >= EV_TRIAL) this.trialEvent(i); else if (i >= EV_SETUP) this.heistEvent(i, s); else r.rooms?.remote(i, s); }
   }
 
   /** A member is back (or in late), under the id the realm now knows them by. */
@@ -461,12 +500,12 @@ export class Dungeons {
   /** Another member's blow or kill. */
   onEvent(from: number, k: 'hit' | 'kill' | 'room', i: number, dmg: number): void {
     const r = this.run;
-    if (k === 'room') { if (i >= EV_SETUP) this.heistEvent(i, dmg); else r?.rooms?.remote(i, dmg); return; }
+    if (k === 'room') { if (i >= EV_TRIAL) this.trialEvent(i); else if (i >= EV_SETUP) this.heistEvent(i, dmg); else r?.rooms?.remote(i, dmg); return; }
     const e = this.mobAt(i);
     if (r && !e && k === 'kill' && i >= ADD) r.addDead.add(i);
     if (!r || !e || !e.alive) return;
     const at = this.host.remote(from) ?? e.pos;
-    if (k === 'kill') { e.takeDamage(e.hp + 1, at, this.clock); this.host.killed(e); return; }
+    if (k === 'kill') { e.warded = false; e.takeDamage(e.hp + 1, at, this.clock); this.host.killed(e); return; }
     const local = Math.round((dmg / SHARE) * e.def.hp);
     e.takeDamage(Math.min(e.hp, local), at, this.clock);
     this.addThreat(e, 'r' + from, local);
@@ -507,13 +546,14 @@ export class Dungeons {
       spawned: false, seen: new Set(), hazards: [], done: false, chest: false, trail: [], calm: 0, raiseIn: -1, wipeIn: -1,
       hits: new Map(), sendT: 0, rowsT: 0, random: this.randomPick === def.id, rooms: null,
       arrive: act.arrive, packs: [], setup: -1, setupDone: false, asking: false, quiet: null, talked: false, leaving: null, behind: null,
+      boons: [], offers: [], posts: new Map(), mendT: 0, last: null,
     };
     this.randomPick = null;
     const r = this.run;
     const go = () => {
       r.asking = false;
       if (r.id && r.setup > 0) this.host.net.event(r.id, 'room', EV_SETUP, r.setup);
-      this.host.travel(r.arrive, Math.PI / 2, def.name, `${vet ? 'Veteran' : 'Group dungeon'} · ${def.where}${r.setup > 0 && r.setup & 1 ? ' · the quiet way' : ''}`);
+      this.host.travel(r.arrive, Math.PI / 2, def.name, `${vet ? 'Veteran' : def.raid ? 'Raid for ten' : 'Group dungeon'} · ${def.where}${r.setup > 0 && r.setup & 1 ? ' · the quiet way' : ''}`);
       this.host.refresh();
     };
     // A heist reads the planning board: yours alone, or your group's leader's (docs/HEIST.md); the key offers the quiet way
@@ -545,7 +585,7 @@ export class Dungeons {
     (a.bosses ?? []).forEach((b, i) => {
       const e = make(b.at[0], b.at[1], b.at[2], b.type);
       r.mobs.push(e);
-      r.bosses.push({ plan: r.def.bosses[i], enemy: e, crew: [], calls: 0, nextHazard: 0, engaged: false, done: false, next: [], busy: 0, turned: false, added: 0 });
+      r.bosses.push({ plan: r.def.bosses[i], enemy: e, crew: [], calls: 0, nextHazard: 0, engaged: false, done: false, next: [], busy: 0, turned: false, trial: 0, on: null, added: 0 });
     });
     (a.bosses ?? []).forEach((b, i) => {
       const crew = (b.crew ?? []).map(([x, y, z, t]) => make(x, y, z, t));
@@ -556,7 +596,7 @@ export class Dungeons {
     });
     const [ax, ay, az] = r.arrive;
     r.allies.forEach((al, i) => {
-      al.place(ax + 1.2 + (i % 2) * 1.1, ay, az + (i - 1) * 1.3);
+      al.place(...this.lineUp(i, ax, ay, az));
       this.host.scene.add(al.model.root);
     });
     for (const al of r.allies) if (Math.random() < 0.5) { this.bark(al, al.def.barks.pull); break; }
@@ -571,6 +611,11 @@ export class Dungeons {
     this.heistSetup();
     if (r.pending) { const st = r.pending; r.pending = null; this.applyRunState(st); }
     this.host.refresh();
+  }
+
+  /** Where the i-th henchman stands as you come in: in twos for a dungeon, in rows of three for a raid. */
+  private lineUp(i: number, x: number, y: number, z: number): [number, number, number] {
+    return this.run!.allies.length > 4 ? [x + 1.2 + Math.floor(i / 3) * 1.3, y, z + ((i % 3) - 1) * 1.3] : [x + 1.2 + (i % 2) * 1.1, y, z + (i - 1) * 1.3];
   }
 
   /** The run's rooms: what they need of the dungeon (its creatures, the log, the relay). */
@@ -596,7 +641,8 @@ export class Dungeons {
         return e;
       },
       share: (i, s) => { if (r.id) h.net.event(r.id, 'room', i, s); },
-      others: () => r.others.map((o) => h.remote(o.id)).filter((p): p is THREE.Vector3 => !!p),
+      // (in a raid the henchmen take wheels and plates too)
+      others: () => [...r.others.map((o) => h.remote(o.id)).filter((p): p is THREE.Vector3 => !!p), ...(r.def.raid ? r.allies.filter((a) => a.up).map((a) => a.pos) : [])],
       bossDone: (i) => !!r.bosses[i]?.done,
       lockShare: () => (r.setup > 0 && r.setup & 2 ? 0.6 : 1),
       skips: (w) => w === 'boat' && r.setup > 0 && !!(r.setup & 16),
@@ -606,6 +652,8 @@ export class Dungeons {
   /** A creature's numbers for this run: veteran's are tougher, and pay a little better. */
   private vetDef(type: string) {
     const d = { ...ENEMIES[type as EnemyType] };
+    // (a raid is as hard for ten players as for one with nine henchmen, who hit about a third as hard: more health for each player)
+    if (this.run?.def.raid) d.hp = Math.round(d.hp * (1 + 0.2 * this.run.others.length));
     if (!this.run?.vet) return d;
     const v = { ...d, hp: Math.round(d.hp * VETERAN.hp), damage: Math.round(d.damage * VETERAN.damage), xp: Math.round(d.xp * 1.3), marks: [Math.round(d.marks[0] * 1.5), Math.round(d.marks[1] * 1.5)] as [number, number] };
     if (!this.run.cor) return v;
@@ -622,6 +670,8 @@ export class Dungeons {
     for (const al of r.allies) this.host.scene.remove(al.model.root);
     for (const h of r.hazards) this.host.scene.remove(h.mesh);
     r.rooms?.dispose();
+    for (const b of r.bosses) this.endTrial(b);
+    for (const o of r.offers) this.host.scene.remove(o.g);
     if (r.id) this.host.net.leaveRun(r.id);
     this.run = null;
     this.host.refresh();
@@ -629,6 +679,152 @@ export class Dungeons {
 
   /** Is this creature one of the run's? */
   owns(e: Enemy): boolean { return !!this.run && (this.run.packOf.has(e) || this.run.adds.includes(e) || !!this.run.quiet?.patrols.some((p) => p.e === e)); }
+
+  // ---------------------------------------------------------------- What a raid gives you to carry (data/underhill.ts BOONS)
+  private boon(k: 'hit' | 'guard' | 'mend'): number { return (this.run?.boons ?? []).reduce((n, id) => n + (BOONS[id][k] ?? 0), 0); }
+  /** What your blows are worth in the run (1: as they are). */
+  get blows(): number { return 1 + this.boon('hit'); }
+  private hurtMe(dmg: number, from: Enemy): void { this.host.hurtPlayer(dmg * (1 - this.boon('guard')), from); }
+
+  /** After a fight: three stands come up, and you take what's on one of them. */
+  private offer(after: number): void {
+    const r = this.run!, set = r.def.boons?.find((b) => b.after === after);
+    if (!set) return;
+    for (const [x, z, id] of set.at) {
+      const B0 = BOONS[id], g = new THREE.Group(), y = this.host.voxels.groundBelow(x, r.act.arrive![1] + 6, z);
+      g.position.set(x, y, z);
+      const lit = new THREE.MeshStandardMaterial({ color: B0.color, emissive: B0.color, emissiveIntensity: 0.9, roughness: 0.5 });
+      g.add(new THREE.Mesh(BOON_STAND, new THREE.MeshStandardMaterial({ color: '#6a625a', roughness: 0.95 })));
+      const thing = id === 'stone' ? new THREE.Mesh(new THREE.DodecahedronGeometry(0.2), lit)
+        : id === 'bark' ? new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.05), lit) : new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.1, 0.14, 10), lit);
+      thing.position.y = 1.12; if (id === 'bark') thing.rotation.z = 0.5;
+      const halo = new THREE.Mesh(HAZARD_RING, new THREE.MeshBasicMaterial({ color: B0.color, transparent: true, opacity: 0.6, depthWrite: false }));
+      halo.position.y = 0.06; halo.scale.setScalar(0.8);
+      g.add(thing, halo);
+      this.host.scene.add(g);
+      this.host.particles.burst(new THREE.Vector3(x, y + 1.1, z), B0.color, 16);
+      r.offers.push({ id, at: new THREE.Vector3(x, y, z), g, set: after });
+    }
+    this.host.system('Three stones have come up out of the floor nearby, with something on each. Take one: it’s yours until you leave.');
+  }
+  private take(o: LiveBoon): void {
+    const r = this.run!, B0 = BOONS[o.id];
+    r.boons.push(o.id);
+    for (const x of r.offers.filter((q) => q.set === o.set)) this.host.scene.remove(x.g);
+    r.offers = r.offers.filter((q) => q.set !== o.set);
+    this.host.particles.burst(o.at.clone().setY(o.at.y + 1.1), B0.color, 30);
+    this.host.sfx('discover', 0.6);
+    this.host.system(B0.taken + (r.allies.length ? ' The henchmen each take the same.' : ''));
+  }
+
+  // ---------------------------------------------------------------- A raid boss's trials (data/dungeons.ts Trial)
+  private startTrial(b: LiveBoss): void {
+    const def = b.plan.trials![b.trial], e = b.enemy, r = this.run!;
+    e.warded = true;
+    const wheels = def.wheels.map(([x, z]) => {
+      const { g, wheel } = wheelModel(), y = this.host.voxels.groundBelow(x, e.home.y + 3, z), at = new THREE.Vector3(x, y, z);
+      g.position.copy(at); g.rotation.y = Math.atan2(e.pos.x - x, e.pos.z - z);
+      const ring = new THREE.MeshBasicMaterial({ color: '#ff5a3a', transparent: true, opacity: 0.8, depthWrite: false });
+      const halo = new THREE.Mesh(HAZARD_RING, ring); halo.position.y = 0.06; halo.scale.setScalar(2); g.add(halo);
+      this.host.scene.add(g);
+      return { g, wheel, ring, until: 0, at };
+    });
+    const dome = new THREE.Mesh(DOME, new THREE.MeshBasicMaterial({ color: b.plan.moves?.[0]?.color ?? '#ffffff', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+    dome.scale.setScalar(3.4 + (e.def.girth ?? 0) * 1.6);
+    dome.position.copy(e.pos);
+    this.host.scene.add(dome);
+    b.on = { def, wheels, worked: 0, quarters: 0, harryT: def.every * 0.5, harried: [], dome, together: false };
+    for (const h of r.hazards) this.host.scene.remove(h.mesh);
+    r.hazards = [];
+    this.host.say(def.line[0], def.line[1]);
+    this.host.banner(def.title, `Hold all ${['', 'one', 'two', 'three', 'four', 'five', 'six'][wheels.length] ?? wheels.length} wheels at once`);
+    this.host.sfx('bell', 0.8);
+  }
+
+  private tickTrial(b: LiveBoss, dt: number): void {
+    const T = b.on!, e = b.enemy, r = this.run!;
+    e.hold = Math.max(e.hold, 0.3); e.holdYaw = e.yaw;
+    T.dome.position.copy(e.pos);
+    (T.dome.material as THREE.MeshBasicMaterial).opacity = 0.16 + Math.sin(this.clock * 3) * 0.05;
+    const near = this.members().filter((m) => m.up);
+    for (const w of T.wheels) {
+      if (near.some((m) => Math.hypot(m.pos.x - w.at.x, m.pos.z - w.at.z) < 2.1 && Math.abs(m.pos.y - w.at.y) < 2)) { if (w.until < this.clock) this.host.sound('click' as Sfx, w.at); w.until = this.clock + T.def.hold; }
+      const on = w.until > this.clock;
+      if (on) w.wheel.rotation.z -= dt * 2.4;
+      w.ring.color.set(on ? '#7af08c' : '#ff5a3a');
+    }
+    if (T.wheels.every((w) => w.until > this.clock)) {
+      if (!T.together) { T.together = true; this.host.system('Every wheel is held. Keep them turning.'); }
+      T.worked += dt;
+      const q = Math.floor((T.worked / T.def.work) * 4);
+      if (q > T.quarters && q < 4) { T.quarters = q; this.host.sfx('bell', 0.3 + 0.12 * q); }
+      if (T.worked >= T.def.work) { this.trialDone(b, true); return; }
+    } else if (T.together) { T.together = false; this.host.system('One of the wheels has slipped. It holds where it had got to.'); }
+    T.harryT += dt;
+    if (T.harryT >= T.def.every && T.harried.filter((x) => x.alive).length < 4) {
+      T.harryT = 0;
+      const [wx, wz] = T.def.wheels[T.harried.length % T.def.wheels.length], k = 0.55;
+      T.harried.push(this.callIn(b, T.def.harry[T.harried.length % T.def.harry.length], e.pos.x + (wx - e.pos.x) * k, e.pos.z + (wz - e.pos.z) * k));
+    }
+    void r;
+  }
+
+  private trialDone(b: LiveBoss, local: boolean): void {
+    const r = this.run!, T = b.on;
+    if (!T) return;
+    const k = b.trial;
+    this.endTrial(b);
+    b.trial = k + 1;
+    this.host.say(T.def.done[0], T.def.done[1]);
+    this.host.particles.burst(b.enemy.pos.clone().setY(b.enemy.pos.y + 1.5), '#ffe0a0', 50);
+    this.host.sfx('open', 0.8);
+    // Shaken: it's a moment before it does anything
+    b.enemy.stun = Math.max(b.enemy.stun, 4);
+    for (let i = 0; i < b.next.length; i++) b.next[i] = Math.max(b.next[i], this.clock + 5 + i * 1.5);
+    if (local && r.id) this.host.net.event(r.id, 'room', EV_TRIAL + r.bosses.indexOf(b) * 8 + k, 2);
+  }
+
+  /** Its wheels and its shell gone, however it ended. */
+  private endTrial(b: LiveBoss): void {
+    b.enemy.warded = false;
+    if (!b.on) return;
+    for (const w of b.on.wheels) this.host.scene.remove(w.g);
+    this.host.scene.remove(b.on.dome);
+    b.on = null;
+    this.run?.posts.clear();
+  }
+
+  /** Another member's game (or the realm's memory of the run) has this trial done. */
+  private trialEvent(i: number): void {
+    const n = i - EV_TRIAL, b = this.run?.bosses[Math.floor(n / 8)], k = n % 8;
+    if (!b || b.trial > k) return;
+    if (b.on) { b.trial = k; this.trialDone(b, false); } else b.trial = k + 1;
+  }
+
+  /**
+   * Where the henchmen are wanted in a raid: a trial's wheels, a lock's, a room's plates. Those who hit take one each and
+   * leave one for the players; a place a player goes to is given up to them, and its henchman takes the one that leaves empty.
+   */
+  private postFor(a: Ally): { at: THREE.Vector3; via?: THREE.Vector3 } | null {
+    const r = this.run!;
+    if (!r.def.raid) return null;
+    const T = r.bosses.find((b) => b.on)?.on;
+    const spots = T ? T.wheels.map((w, i) => ({ k: 't' + i, at: w.at, via: undefined as THREE.Vector3 | undefined })) : r.rooms?.posts() ?? [];
+    if (!spots.length) { if (r.posts.size) r.posts.clear(); return null; }
+    const players = [...(this.host.dead() ? [] : [this.host.player()]), ...r.others.map((o) => this.host.remote(o.id)).filter((p): p is THREE.Vector3 => !!p)];
+    const taken = (s: { at: THREE.Vector3 }) => players.some((p) => Math.hypot(p.x - s.at.x, p.z - s.at.z) < 2.6 && Math.abs(p.y - s.at.y) < 3);
+    for (const [k, al] of r.posts) { const s = spots.find((x) => x.k === k); if (!s || al.down || taken(s)) r.posts.delete(k); }
+    const open = spots.filter((s) => !r.posts.has(s.k) && !taken(s));
+    // (a place is kept for a player only while none of them is at one)
+    const kept = players.length && !spots.some(taken) ? [...open].sort((x, y) => Math.min(...players.map((p) => p.distanceTo(x.at))) - Math.min(...players.map((p) => p.distanceTo(y.at))))[0] : null;
+    for (const s of open) {
+      if (s === kept) continue;
+      const free = r.allies.filter((x) => x.role === 'damage' && x.up && ![...r.posts.values()].includes(x)).sort((x, y) => x.pos.distanceTo(s.at) - y.pos.distanceTo(s.at))[0];
+      if (free) r.posts.set(s.k, free);
+    }
+    for (const [k, al] of r.posts) if (al === a) return spots.find((s) => s.k === k) ?? null;
+    return null;
+  }
 
   // ---------------------------------------------------------------- Threat
   private addThreat(e: Enemy, k: Key, n: number): void {
@@ -647,7 +843,7 @@ export class Dungeons {
     // A healer's blows mend: six tenths of each, to whoever near is most hurt (you too)
     if (r.role === 'healer') this.mendFromBlow(dmg * 0.6);
     const i = this.syncId(e);
-    if (r.id && i >= 0) r.hits.set(i, (r.hits.get(i) ?? 0) + dmg);
+    if (r.id && i >= 0 && !e.warded) r.hits.set(i, (r.hits.get(i) ?? 0) + dmg);
   }
 
   /** The realm's number for a creature of the run: a hall's own, or a numbered add (-1: only in this game). */
@@ -752,7 +948,7 @@ export class Dungeons {
       const dmg = full * 0.7;
       for (const m of this.members()) {
         if (m.k === v.k || !m.up || Math.hypot(m.pos.x - at.x, m.pos.z - at.z) > rad || Math.abs(m.pos.y - at.y) > 2.5) continue;
-        if (m.k === 'me') { if (!this.host.invulnerable()) this.host.hurtPlayer(dmg, from); }
+        if (m.k === 'me') { if (!this.host.invulnerable()) this.hurtMe(dmg, from); }
         else if (m.ally) this.hurtAlly(m.ally, dmg);
       }
     };
@@ -764,7 +960,8 @@ export class Dungeons {
         if (tank) { this.addThreat(e, tank.k, 1); return this.ctxFor(e, base); }
       }
     }
-    if (v.k === 'me') return { ...base, splash };
+    const less = 1 - this.boon('guard');
+    if (v.k === 'me') return { ...base, splash, ...(less < 1 ? { hitPlayer: ((d: number, ...rest: unknown[]) => (base.hitPlayer as (n: number, ...x: unknown[]) => void)(d * less, ...rest)) as EnemyContext['hitPlayer'] } : {}) };
     const ally = v.ally;
     return {
       player: v.pos, playerAlive: v.up, playerInvulnerable: false, playerSwimming: false, level: base.level,
@@ -776,7 +973,7 @@ export class Dungeons {
   private hurtAlly(a: Ally, dmg: number): void {
     if (a.down) return;
     const before = a.hp;
-    const knocked = a.hurt(dmg * (0.9 + Math.random() * 0.2));
+    const knocked = a.hurt(dmg * (0.9 + Math.random() * 0.2) * (1 - this.boon('guard')));
     this.host.float(a.pos, 2.2, `-${before - a.hp}`, 'tick');
     if (knocked) { this.host.say(a.name, a.def.barks.down, a.bubble); this.dropThreat('a' + a.bubble); }
     else if (a.hp < a.max * 0.3 && a.quiet > 8) this.bark(a, a.def.barks.low);
@@ -850,6 +1047,15 @@ export class Dungeons {
     this.tickHazards(dt);
     r.rooms?.update(dt);
     if (r.def.finish && !r.done && r.bosses.length && r.bosses.every((b) => b.done) && r.rooms?.isDone(r.def.finish)) this.complete();
+
+    // A mouthful of sap: a little health back, a second at a time, while there's a fight on
+    if (engaged.length && (r.mendT += dt) >= 1) {
+      r.mendT = 0;
+      const n = this.boon('mend'), v = this.host.hp();
+      if (n > 0) { if (!this.host.dead() && v.hp < v.max) this.host.healPlayer(Math.min(v.max - v.hp, Math.round(v.max * n))); for (const a of r.allies) if (a.up) a.heal(a.max * n); }
+    }
+    if (r.last && this.clock >= r.last.t) { this.host.say('', r.last.text); r.last = null; }
+    for (const o of r.offers) o.g.children[1].rotation.y += dt;
 
     // Henchmen
     if (engaged.length) r.calm = 0; else r.calm += dt;
@@ -1030,24 +1236,17 @@ export class Dungeons {
       if (!b.engaged) continue;
       if (!fighting && e.state === 'return') { this.resetBoss(b); continue; }
       const share = e.hp / e.def.hp;
+      const next = b.plan.trials?.[b.trial];
+      if (!b.on && next && share <= next.at) this.startTrial(b);
+      if (b.on) { this.tickTrial(b, dt); continue; }
       const call = b.plan.adds?.[b.calls];
       if (call && share < call.at) {
         b.calls++;
         this.host.say(call.line[0], call.line[1]);
         call.types.forEach((t, k) => {
           const ang = (k / call.types.length) * Math.PI * 2 + b.calls;
-          const x = e.pos.x + Math.cos(ang) * 4.5, z = e.pos.z + Math.sin(ang) * 4.5;
-          const add = new Enemy(this.vetDef(t), Math.floor(x), Math.floor(z), this.host.voxels);
-          add.home.set(Math.floor(e.home.x) + 0.5, e.home.y, Math.floor(e.home.z) + 0.5);
-          add.pos.set(Math.floor(x) + 0.5, e.pos.y, Math.floor(z) + 0.5);
-          add.questTag = 'dungeon';
-          add.state = 'chase';
-          this.host.addEnemy(add);
-          r.adds.push(add);
-          CALLED.add(add);
-          const n = BOSS_ADD + r.bosses.indexOf(b) * 60 + b.added++;
-          if (b.added <= 60 && n < ADD_TOP) this.keyAdd(add, n);
-          this.host.particles.burst(add.pos.clone().setY(add.pos.y + 0.5), '#c8b090', 12);
+          const far = 4.5 + (e.def.girth ?? 0);
+          this.callIn(b, t, e.pos.x + Math.cos(ang) * far, e.pos.z + Math.sin(ang) * far);
         });
       }
       // Turning: below 35% it fights faster, says so, and its moves come sooner
@@ -1061,6 +1260,7 @@ export class Dungeons {
       // Its big moves, one at a time
       (b.plan.moves ?? []).forEach((m, i) => {
         if (this.clock < b.next[i]) return;
+        if (share > (m.from ?? 1) || share <= (m.until ?? 0)) return;
         if (this.clock < b.busy || e.stun > 0) { b.next[i] = Math.max(b.busy, this.clock) + 0.6; return; }
         b.next[i] = this.clock + m.every * (e.enraged ? 0.72 : 1) * (r.vet ? VETERAN.moveEvery : 1) * (r.cor ? CORRUPTED.moveEvery : 1);
         if (this.bossMove(b, m)) b.busy = this.clock + m.windup + 1.2;
@@ -1076,6 +1276,23 @@ export class Dungeons {
         for (const m of pick) this.addHazard(m.pos.clone(), hz.r, hz.windup, Math.round(hz.damage * damageScale(this.host.level(), r.def.level)), e, hz.color);
       }
     }
+  }
+
+  /** Something a boss calls in, at a place on its floor. */
+  private callIn(b: LiveBoss, type: string, x: number, z: number): Enemy {
+    const r = this.run!, e = b.enemy;
+    const add = new Enemy(this.vetDef(type), Math.floor(x), Math.floor(z), this.host.voxels);
+    add.home.set(Math.floor(e.home.x) + 0.5, e.home.y, Math.floor(e.home.z) + 0.5);
+    add.pos.set(Math.floor(x) + 0.5, e.pos.y, Math.floor(z) + 0.5);
+    add.questTag = 'dungeon';
+    add.state = 'chase';
+    this.host.addEnemy(add);
+    r.adds.push(add);
+    CALLED.add(add);
+    const n = BOSS_ADD + r.bosses.indexOf(b) * 60 + b.added++;
+    if (b.added <= 60 && n < ADD_TOP) this.keyAdd(add, n);
+    this.host.particles.burst(add.pos.clone().setY(add.pos.y + 0.5), '#c8b090', 12);
+    return add;
   }
 
   /** A boss's big move: mark it on the floor and hold the boss to it. Whether it went. */
@@ -1104,14 +1321,15 @@ export class Dungeons {
       }
       if (len < 3) return false;
     }
-    const shape = m.kind === 'cone' ? 'cone' : m.kind === 'charge' ? 'lane' : m.kind === 'stack' ? 'stack' : 'disc';
-    this.addShape(shape, m.kind === 'stack' ? pick.pos.clone() : at, m.kind === 'charge' ? len : m.r, m.windup, dmg, e, m.color, yaw, m.w, m.kind === 'stack' ? pick.k : m.kind === 'cone' ? v.k : undefined, m.kind === 'charge');
+    const shape = m.kind === 'cone' ? 'cone' : m.kind === 'charge' ? 'lane' : m.kind === 'stack' ? 'stack' : m.kind === 'ring' || m.kind === 'breath' ? m.kind : 'disc';
+    if (m.kind === 'breath') this.host.banner('Get behind something', e.name);
+    this.addShape(shape, m.kind === 'stack' ? pick.pos.clone() : at, m.kind === 'charge' ? len : m.r, m.windup, dmg, e, m.color, yaw, m.w, m.kind === 'stack' ? pick.k : m.kind === 'cone' ? v.k : undefined, m.kind === 'charge', b.plan.cover);
     this.host.sound('growl', e.pos);
     return true;
   }
 
   /** Mark a shaped hazard on the floor. */
-  private addShape(shape: 'disc' | 'cone' | 'lane' | 'stack', at: THREE.Vector3, r: number, windup: number, dmg: number, from: Enemy, color: string, yaw = 0, w = 90, mark?: string, dash = false): void {
+  private addShape(shape: Shape, at: THREE.Vector3, r: number, windup: number, dmg: number, from: Enemy, color: string, yaw = 0, w = 90, mark?: string, dash = false, cover?: [number, number, number][]): void {
     const g = new THREE.Group();
     const mat = (o: number, f: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: f, side: THREE.DoubleSide });
     if (shape === 'cone') {
@@ -1130,6 +1348,25 @@ export class Dungeons {
       g.add(base, fill);
       g.scale.set(w, 1, r);
       g.rotation.y = yaw;
+    } else if (shape === 'ring') {
+      // Everything but the middle: the outer edge, the ground that isn't safe, and the middle's own edge in green
+      const edge = new THREE.Mesh(HAZARD_RING, mat(0.85, -2));
+      const band = new THREE.Mesh(new THREE.RingGeometry(w / r, 1, 48).rotateX(-Math.PI / 2), mat(0.12, -3));
+      const safe = new THREE.Mesh(HAZARD_RING, new THREE.MeshBasicMaterial({ color: '#7af08c', transparent: true, opacity: 0.9, depthWrite: false }));
+      safe.scale.setScalar(w / r);
+      g.add(edge, band, safe);
+      g.scale.setScalar(r);
+    } else if (shape === 'breath') {
+      // The whole floor, and a strip of green behind each thing there is to get behind
+      const edge = new THREE.Mesh(HAZARD_RING, mat(0.85, -2)), fill = new THREE.Mesh(HAZARD_DISC, mat(0.12, -3));
+      g.add(edge, fill);
+      for (const [cx, cz, cr] of cover ?? []) {
+        const a = Math.atan2(cx - at.x, cz - at.z), lane = new THREE.Mesh(LANE_GEO, new THREE.MeshBasicMaterial({ color: '#7af08c', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+        lane.position.set((cx + Math.sin(a) * cr - at.x) / r, 0.06, (cz + Math.cos(a) * cr - at.z) / r);
+        lane.rotation.y = a; lane.scale.set((cr * 2) / r, 1, 6 / r);
+        g.add(lane);
+      }
+      g.scale.setScalar(r);
     } else {
       const ring = new THREE.Mesh(HAZARD_RING, mat(0.85, -2));
       const fill = new THREE.Mesh(HAZARD_DISC, mat(shape === 'stack' ? 0.22 : 0.32, -3));
@@ -1141,7 +1378,7 @@ export class Dungeons {
     g.position.set(at.x, at.y + 0.07, at.z);
     g.renderOrder = 3;
     this.host.scene.add(g);
-    this.run!.hazards.push({ at: at.clone(), r, t: 0, windup, dmg, from, mesh: g, shape, yaw, w, mark, dash });
+    this.run!.hazards.push({ at: at.clone(), r, t: 0, windup, dmg, from, mesh: g, shape, yaw, w, mark, dash, cover });
   }
 
   /** Is p inside hazard h? */
@@ -1160,6 +1397,12 @@ export class Dungeons {
       const t = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
       return t > -0.6 && t < h.r + 0.6 && side < (h.w ?? 2) / 2 + 0.3 + pad;
     }
+    if (h.shape === 'ring') return d < h.r + pad && d > (h.w ?? 4) - pad;
+    if (h.shape === 'breath') return d < h.r && !(h.cover ?? []).some(([cx, cz, cr]) => {
+      // Behind it: further off than it is, and the line from the fire to you passes through it
+      const ox = cx - h.at.x, oz = cz - h.at.z, far = Math.hypot(ox, oz) || 1, along = (dx * ox + dz * oz) / far;
+      return along > far && Math.abs(dx * oz - dz * ox) / far < cr * (along / far) - pad * 0.4;
+    });
     return d < h.r + pad;
   }
 
@@ -1168,6 +1411,8 @@ export class Dungeons {
     b.engaged = false;
     b.calls = 0;
     b.turned = false;
+    this.endTrial(b);
+    b.trial = 0;
     b.enemy.hold = 0;
     // (a boss's own calls only: a room's creatures stay till the room is done with them, or it would wait on them for ever)
     for (const a of this.bossAdds()) this.host.removeEnemy(a);
@@ -1179,6 +1424,7 @@ export class Dungeons {
   private bossDown(b: LiveBoss): void {
     const r = this.run!;
     b.done = true;
+    this.endTrial(b);
     this.host.say(b.plan.fall[0], b.plan.fall[1]);
     // What it called in goes back into the walls
     for (const a of this.bossAdds()) { if (a.alive) this.host.particles.burst(a.pos.clone().setY(a.pos.y + 0.4), '#c8b090', 8); this.host.removeEnemy(a); }
@@ -1187,7 +1433,19 @@ export class Dungeons {
     r.hazards = [];
     const last = r.bosses.every((x) => x.done);
     const items: string[] = [];
-    if (Math.random() < b.plan.chance + (r.vet ? VETERAN.dropChance : 0) || last) items.push(b.plan.drops[Math.floor(Math.random() * b.plan.drops.length)]);
+    // A raid pays by the week: a piece you haven't got, and its scales, the first time each boss goes down in one
+    const R = r.def.raid, bi = r.bosses.indexOf(b);
+    if (R) {
+      const w = readRaidWeek(this.host.flag(raidFlag(r.def.id))), k = r.vet ? 'vet' : 'normal';
+      if (w[k] >> bi & 1) this.host.system(`${b.enemy.name} has paid you this week${r.vet ? ' on veteran' : ''}. There’ll be more on Monday.`);
+      else {
+        const fresh = b.plan.drops.filter((id) => !this.host.count(id)), pool = fresh.length ? fresh : b.plan.drops;
+        items.push(pool[Math.floor(Math.random() * pool.length)], ...Array<string>((last ? SCALES.last : SCALES.boss) * (r.vet ? SCALES.vet : 1)).fill(R.scale));
+        this.host.setFlag(raidFlag(r.def.id), { ...w, [k]: w[k] | 1 << bi });
+      }
+      if (last && r.def.ending) { const E = r.def.ending; r.last = { t: this.clock + 8, text: E.by[String(this.host.flag(E.flag) ?? '')] ?? E.other }; }
+      if (!last) this.offer(bi);
+    } else if (Math.random() < b.plan.chance + (r.vet ? VETERAN.dropChance : 0) || last) items.push(b.plan.drops[Math.floor(Math.random() * b.plan.drops.length)]);
     // Its trophy (data/trophies.ts): the last boss's helm, on veteran; always the first time, half the time after
     const helm = last && r.vet ? trophyHelmOf(r.def.id) : null;
     if (helm && (!Number(this.host.flag('gdVetClears:' + r.def.id) ?? 0) || Math.random() < 0.5)) items.push(helm);
@@ -1236,7 +1494,7 @@ export class Dungeons {
       this.host.setFlag('pledge', { ...pl, done: true, vet: r.vet });
       this.host.system(`Today's pledge is done${r.vet ? ' on veteran' : ''}. Go back to the Lamp Company (Thomasina Penhale at Ansbury's south gate, or Xisca Mir by the Callis post) for your keys.`);
     }
-    this.host.system(`${r.def.name} cleared${n > 1 ? ` (${n} times now)` : ' for the first time'}. ${r.def.heist && r.act.away ? (r.setup > 0 && r.setup & 16 ? 'The chest is by the water gate, and the barge is waiting under the arch.' : 'The chest is by the water gate, and the arch steps go up to the bridge.') : 'The chest by the far wall is yours, and the ladder is back where you came in.'}`);
+    this.host.system(`${r.def.name} cleared${n > 1 ? ` (${n} times now)` : ' for the first time'}. ${r.def.heist && r.act.away ? (r.setup > 0 && r.setup & 16 ? 'The chest is by the water gate, and the barge is waiting under the arch.' : 'The chest is by the water gate, and the arch steps go up to the bridge.') : r.def.wayUp ? 'The chest by the far wall is yours, and there’s an air shaft beside it that comes out near the door.' : 'The chest by the far wall is yours, and the ladder is back where you came in.'}`);
     this.host.persist();
     this.host.refresh();
   }
@@ -1278,7 +1536,7 @@ export class Dungeons {
       if (h.shape === 'stack') this.host.system(caught.length > 1 ? `Shared between ${caught.length}.` : 'Nobody shared it.');
       for (const m of caught) {
         const d = Math.round(h.shape === 'cone' && m.k === h.mark ? each * 0.5 : each);
-        if (m.k === 'me') { if (!this.host.invulnerable()) this.host.hurtPlayer(d, h.from); }
+        if (m.k === 'me') { if (!this.host.invulnerable()) this.hurtMe(d, h.from); }
         else if (m.ally) this.hurtAlly(m.ally, d);
       }
       return false;
@@ -1310,6 +1568,15 @@ export class Dungeons {
     for (const h of this.run!.hazards) if (h.shape !== 'stack' && this.inside(h, p, 0.6)) return h;
     return null;
   }
+  /** Where to go to be safe from a ring (in close) or a breath (behind the nearest rock), for the i-th of them. */
+  safeFrom(h: { at: THREE.Vector3; shape?: string; cover?: [number, number, number][] }, p: THREE.Vector3, i: number): THREE.Vector3 {
+    if (h.shape !== 'breath' || !h.cover?.length) return h.at;
+    const [cx, cz, cr] = [...h.cover].sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0];
+    const ox = cx - h.at.x, oz = cz - h.at.z, d = Math.hypot(ox, oz) || 1, out = cr + 1.5 + Math.floor(i / 3) * 0.9, side = ((i % 3) - 1) * 0.9;
+    return new THREE.Vector3(cx + (ox / d) * out - (oz / d) * side, p.y, cz + (oz / d) * out + (ox / d) * side);
+  }
+  /** The hazards on the floor, for the dungeon bot. */
+  get marked(): readonly Hazard[] { return this.run?.hazards ?? []; }
   /** A shared circle to get into, if one is coming down. */
   private stackNear(p: THREE.Vector3): Hazard | null {
     for (const h of this.run!.hazards) if (h.shape === 'stack' && h.windup - h.t < 2.4 && Math.hypot(p.x - h.at.x, p.z - h.at.z) < 18) return h;
@@ -1324,6 +1591,15 @@ export class Dungeons {
     a.cd -= dt; a.mend -= dt; a.skill -= dt;
     // Out of a circle before anything else
     const hz = this.inHazard(a.pos);
+    // (in close from a ring, behind the rock from a breath, and there they stay till it's over)
+    if (hz && (hz.shape === 'ring' || hz.shape === 'breath')) {
+      const s = this.safeFrom(hz, a.pos, i);
+      if (a.stepToward(s.x, s.z, 7.2, dt)) return 7.2;
+      // (a rock in the way: round it, by the side they're on)
+      const dx = s.x - a.pos.x, dz = s.z - a.pos.z, sd = i % 2 ? 1 : -1;
+      return a.stepToward(a.pos.x - dz * sd, a.pos.z + dx * sd, 7.2, dt) ? 7.2 : 0;
+    }
+    if (!hz && r.hazards.some((h) => h.shape === 'ring' || h.shape === 'breath')) return 0;
     if (hz) {
       // Out the nearest way: sideways from a lane, round the side of a cone, straight out of a circle
       const away = new THREE.Vector3(a.pos.x - hz.at.x, 0, a.pos.z - hz.at.z);
@@ -1337,6 +1613,21 @@ export class Dungeons {
       away.normalize().multiplyScalar(4);
       return a.stepToward(a.pos.x + away.x, a.pos.z + away.z, 6.5, dt) ? 6.5 : 0;
     }
+    const post = this.postFor(a);
+    if (post) {
+      const go = post.via && Math.abs(a.pos.x - post.at.x) > 1.6 && Math.abs(a.pos.z - post.via.z) < 9 ? post.via : post.at;
+      const d = Math.hypot(a.pos.x - go.x, a.pos.z - go.z);
+      if (d > 0.7) {
+        const moved = a.stepToward(go.x, go.z, 6.4, dt);
+        a.stuck = moved ? 0 : a.stuck + dt;
+        if (a.stuck > 2) { a.place(post.at.x, post.at.y, post.at.z); a.stuck = 0; }
+        return moved ? 6.4 : 0;
+      }
+      // At it: they hit whatever comes near enough
+      const f = this.nearest(a.pos, engaged.filter((e) => !e.warded));
+      if (f && f.pos.distanceTo(a.pos) < 2.8 && a.cd <= 0) { a.face(f.pos.x, f.pos.z); a.cd = a.every; a.act = 'attack'; a.actTime = 0; this.allyHit(a, f, a.hit); }
+      return 0;
+    }
     const st = this.stackNear(a.pos);
     if (st && Math.hypot(a.pos.x - st.at.x, a.pos.z - st.at.z) > st.r * 0.6) return a.stepToward(st.at.x, st.at.z, 6.5, dt) ? 6.5 : 0;
     if (!engaged.length) {
@@ -1344,14 +1635,22 @@ export class Dungeons {
       return this.follow(a, i, dt);
     }
     if (a.role === 'healer') return this.healer(a, i, dt, engaged);
+    // (nothing marks a boss that has shut itself away: whatever came with it, till it opens)
+    const open = engaged.filter((e) => !e.warded);
+    if (!open.length) return this.follow(a, i, dt);
+    engaged = open;
     // Tank: the boss, or whatever is on someone else; damage: what you're hitting, or what the tank holds
     const tank = r.allies.find((x) => x.role === 'tank' && !x.down);
     const onOther = (e: Enemy) => this.victim(e).k !== 'a' + a.bubble;
+    // In a raid there are two to hold: one has the boss, the other takes whatever else comes (and the boss, if the first goes down)
+    const playerHolds = (r.role === 'tank' && !this.host.dead()) || r.others.some((o) => o.role === 'tank');
+    const second = !!r.def.raid && a.role === 'tank' && (playerHolds || (!!tank && tank !== a));
+    const held = (e: Enemy) => { const v = this.victim(e); return v.ally ? v.ally !== a && v.ally.role === 'tank' : v.k === 'me' ? r.role === 'tank' : r.others.some((o) => 'r' + o.id === v.k && o.role === 'tank'); };
     let t: Enemy | undefined;
     if (a.role === 'tank') {
-      t = engaged.find((e) => e.isBoss) ?? engaged.filter(onOther).sort((x, y) => x.pos.distanceTo(P) - y.pos.distanceTo(P))[0] ?? this.nearest(a.pos, engaged);
+      t = (second ? engaged.filter((e) => !e.isBoss).sort((x, y) => Number(onOther(y)) - Number(onOther(x)) || x.pos.distanceTo(a.pos) - y.pos.distanceTo(a.pos))[0] : undefined) ?? engaged.find((e) => e.isBoss) ?? engaged.filter(onOther).sort((x, y) => x.pos.distanceTo(P) - y.pos.distanceTo(P))[0] ?? this.nearest(a.pos, engaged);
       if (a.skill <= 0) {
-        const near = engaged.filter((e) => e.pos.distanceTo(a.pos) < 9 && onOther(e));
+        const near = engaged.filter((e) => e.pos.distanceTo(a.pos) < 9 && onOther(e) && !(r.def.raid && held(e)));
         if (near.length) {
           a.skill = 7;
           for (const e of near) { const tm = r.threat.get(e); const top = tm ? Math.max(0, ...tm.values()) : 0; this.addThreat(e, 'a' + a.bubble, top * 1.5 + 30 - (tm?.get('a' + a.bubble) ?? 0)); }
@@ -1366,8 +1665,8 @@ export class Dungeons {
     }
     if (!t) return this.follow(a, i, dt);
     // Into reach (damage dealers to the side, not on top of the tank), then hit
-    const reach = (t.def.elite ? 2.9 : 2.3) + (t.isBoss ? 0.8 : 0);
-    const side = a.role === 'tank' ? 0 : (i % 2 ? 1 : -1) * 1.3;
+    const reach = (t.def.elite ? 2.9 : 2.3) + (t.isBoss ? 0.8 : 0) + (t.def.girth ?? 0);
+    const side = a.role === 'tank' ? 0 : (i % 2 ? 1 : -1) * (1.3 + (r.allies.length > 4 ? Math.floor(i / 2) * 0.7 : 0));
     const to = new THREE.Vector3(a.pos.x - t.pos.x, 0, a.pos.z - t.pos.z);
     const d = to.length();
     // Step in to well inside reach, then hold until the foe is well out of it again
@@ -1446,7 +1745,8 @@ export class Dungeons {
   private healThreat(a: Ally, engaged: Enemy[], n: number): void { for (const e of engaged) if (this.run!.threat.get(e)?.size) this.addThreat(e, 'a' + a.bubble, n); }
 
   private allyHit(a: Ally, e: Enemy, raw: number): void {
-    const dmg = Math.max(1, Math.round(raw));
+    if (e.warded) return;
+    const dmg = Math.max(1, Math.round(raw * this.blows));
     e.takeDamage(dmg, a.pos, this.clock);
     this.host.float(e.pos, e.model.plateHeight + 0.2, String(dmg), 'tick');
     this.host.particles.sparks(e.pos.clone().setY(e.pos.y + 0.7), 4, '#ffb060');
@@ -1463,7 +1763,7 @@ export class Dungeons {
   /** Follow the player's footsteps, each a few steps further back. */
   private follow(a: Ally, i: number, dt: number): number {
     const r = this.run!, P = this.host.player();
-    const back = 3 + i * 2;
+    const back = r.allies.length > 4 ? 2 + Math.floor(i * 1.4) : 3 + i * 2;
     const goal = r.trail.length > back ? r.trail[r.trail.length - 1 - back] : P;
     const d = Math.hypot(a.pos.x - goal.x, a.pos.z - goal.z);
     if (a.pos.distanceTo(P) > 30) { this.catchUp(a, P); return 0; }
@@ -1528,7 +1828,8 @@ export class Dungeons {
     for (const e of [...r.mobs]) if (e.alive && e.state !== 'idle') e.state = 'return';
     r.threat.clear();
     const [x, y, z] = r.arrive;
-    r.allies.forEach((a, i) => { a.getUp(0.6); a.place(x + 1.2 + (i % 2) * 1.1, y, z + (i - 1) * 1.3); });
+    r.allies.forEach((a, i) => { a.getUp(0.6); a.place(...this.lineUp(i, x, y, z)); });
+    r.posts.clear();
     r.trail = [];
     return r.arrive;
   }
@@ -1538,8 +1839,9 @@ export class Dungeons {
   candidates(P: THREE.Vector3, openFinder: (id: string) => void): { label: string; pos: THREE.Vector3; use: () => void }[] {
     const out: { label: string; pos: THREE.Vector3; use: () => void }[] = [];
     for (const d of DUNGEONS) {
+      if (d.doorFlag && !this.host.flag(d.doorFlag)) continue;
       if (Math.hypot(P.x - d.door[0], P.z - d.door[2]) < 2.6 && Math.abs(P.y - d.door[1]) < 2.5) {
-        out.push({ label: `${d.name} (group dungeon): open the Group Finder`, pos: new THREE.Vector3(d.door[0], d.door[1] + 1.2, d.door[2]), use: () => openFinder(d.id) });
+        out.push({ label: `${d.name} (${d.raid ? 'raid' : 'group dungeon'}): open the Group Finder`, pos: new THREE.Vector3(d.door[0], d.door[1] + 1.2, d.door[2]), use: () => openFinder(d.id) });
       }
     }
     const r = this.run;
@@ -1549,6 +1851,9 @@ export class Dungeons {
       const c = r.act.chest!;
       if (r.done && !r.chest && Math.hypot(P.x - c[0], P.z - c[2]) < 2.6 && Math.abs(P.y - c[1]) < 2.5) out.push({ label: 'Open the chest', pos: new THREE.Vector3(c[0], c[1] + 0.5, c[2]), use: () => this.openChest() });
       if (r.rooms) out.push(...r.rooms.candidates(P));
+      for (const o of r.offers) if (Math.hypot(P.x - o.at.x, P.z - o.at.z) < 1.5 && Math.abs(P.y - o.at.y) < 2) out.push({ label: BOONS[o.id].label, pos: o.at.clone().setY(o.at.y + 1.3), use: () => this.take(o) });
+      const up = r.def.wayUp, sh = r.act.away;
+      if (up && sh && r.done && Math.hypot(P.x - sh[0], P.z - sh[2]) < 3 && Math.abs(P.y - sh[1]) < 3) out.push({ label: up, pos: new THREE.Vector3(sh[0], sh[1] + 1.2, sh[2]), use: () => this.leave() });
       // A heist's way out at the end: up onto the bridge, or the barge if it's waiting
       const aw = r.act.away, H = r.def.heist;
       if (aw && H && r.done && Math.hypot(P.x - aw[0], P.z - aw[2]) < 3 && Math.abs(P.y - aw[1]) < 3) {

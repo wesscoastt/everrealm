@@ -222,6 +222,14 @@ Object.assign(COSTUMES, {
   },
 });
 
+// Under the Hill (the raid): the Corvo's deep shift, for clearing it the first time
+Object.assign(COSTUMES, {
+  deepshift: {
+    id: 'deepshift', name: 'The Deep Shift',
+    look: { top: 5, tunic: '#3a3a40', trim: '#b8902a', shirt: '#c8c0b0', trousers: '#2a2624', hose: '#1a1816', legs: 0, boots: '#1a1614', shoes: 1, cape: null, capeDesign: null, hat: 'kerchief', hatColor: '#7a6a50', gloves: '#4a3626', belt: '#b8902a', apron: true },
+  },
+});
+
 export const WAKE_COSTUMES =['lanternman', 'scarecrow', 'skeleton', 'witch', 'ghost', 'crow'];
 
 /** The look as it's seen: the costume over it, if one is on, with the armour put away under it. */

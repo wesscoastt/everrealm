@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 71, date: '23 December', title: 'Under the Hill, the first raid',
+    items: [
+      ['A raid for ten.', 'Behind the iron door at the bottom of the Drop, under Ambry: two to hold, two to heal and six to hit. Finish chapter 74 of the story and the door is yours to open, or ask at the Group Finder (P). Henchmen take any place nobody else does, so you can see all of it on your own.'],
+      ['Four fights.', 'An engineer who won’t leave his engine, the oldest of the brood, something that grew round a plate of the ship’s glass, and the Old Mother of Serra. She takes a while.'],
+      ['Something to carry.', 'After each of the first three you may take a stone, a strip of bark or a mouthful of sap. It’s yours until you leave.'],
+      ['Shed scale.', 'Every boss gives you scales and a piece of the raid’s own gear the first time it falls each week, on normal and again on veteran. Ines Sarto, on Cellar Row, will cut you what you didn’t find.'],
+      ['Bigger groups.', 'A group you make by inviting people holds ten, not five, from the realm’s next restart.'],
+      ['Six more henchmen.', 'One of them is Ines’s father. He would rather you didn’t mention it.'],
+    ],
+  },
+  {
     v: 70, date: '23 December', title: 'Under the water',
     items: [
       ['Light through the water.', 'Go under and the sun comes down in shafts, ripples run over the sand, and things fade into blue the further off they are. Every water has its own colour: clear and green-blue in the coral seas, deep blue in the north, green in the rivers. The shafts show with Light shafts on, in the Picture tab of Settings; the rest shows either way.'],

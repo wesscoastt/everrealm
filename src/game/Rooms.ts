@@ -101,6 +101,19 @@ const withy = new THREE.MeshLambertMaterial({ color: '#8a6e48' });
 const withyDk = new THREE.MeshLambertMaterial({ color: '#6e5638' });
 const coal = new THREE.MeshBasicMaterial({ color: '#ff6a20' });
 
+/** A brass wheel on an iron post, to stand at and turn (a lock's, or a raid boss's trial). */
+export function wheelModel(g = new THREE.Group()): { g: THREE.Group; wheel: THREE.Object3D } {
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), ironDk).translateY(0.06));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.16), iron).translateY(0.6));
+  const wheel = new THREE.Group(); wheel.position.set(0, 1.15, 0.14);
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), brass));
+  for (let i = 0; i < 4; i++) wheel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.04), brass).rotateZ((i / 4) * Math.PI));
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 8), copper).rotateX(Math.PI / 2));
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), wood).rotateX(Math.PI / 2).translateX(0.5).translateY(0.1));
+  g.add(wheel);
+  return { g, wheel };
+}
+
 export class Rooms {
   private rooms: Live[] = [];
   private ox = 0; private oz = 0; private floor = 0;
@@ -224,14 +237,7 @@ export class Rooms {
     // (facing the middle of the wheels, where the door is)
     const cx = all.reduce((a, w) => a + w[0], 0) / all.length, cz = all.reduce((a, w) => a + w[1], 0) / all.length;
     g.rotation.y = Math.atan2(cx - at[0], cz - at[1]);
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), ironDk).translateY(0.06));
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.16), iron).translateY(0.6));
-    const wheel = new THREE.Group(); wheel.position.set(0, 1.15, 0.14);
-    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), brass));
-    for (let i = 0; i < 4; i++) wheel.add(new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.04), brass).rotateZ((i / 4) * Math.PI));
-    wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 8), copper).rotateX(Math.PI / 2));
-    wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), wood).rotateX(Math.PI / 2).translateX(0.5).translateY(0.1));
-    g.add(wheel);
+    const wheel = wheelModel(g).wheel;
     this.host.scene.add(g);
     return { g, wheel };
   }
@@ -426,9 +432,10 @@ export class Rooms {
       if (r.state !== 1) return;
       // Plates: down while you stand on one, and for a while after
       if (r.def.kind === 'plates') {
+        const on = [P, ...(this.host.others?.() ?? [])]; // (anyone's weight will do)
         for (const pl of r.plates) {
           const c = pl.mesh.parent!.position;
-          if (Math.hypot(P.x - c.x, P.z - c.z) < 0.9 && Math.abs(P.y - c.y) < 1.2) {
+          if (on.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 0.9 && Math.abs(q.y - c.y) < 1.2)) {
             if (pl.downUntil < this.clock) this.host.sound('click');
             pl.downUntil = this.clock + (r.def.hold ?? 5) * (this.host.hard ? CORRUPTED.hold : 1);
           }
@@ -537,6 +544,15 @@ export class Rooms {
 
   /** Is the room with this id done? */
   isDone(id: string): boolean { return this.rooms.some((r) => r.def.id === id && r.state === 2); }
+
+  /** The wheels and plates of a room under way, for a raid's henchmen to stand at (via: the middle of the room, for a plate up a passage). */
+  posts(): { k: string; at: THREE.Vector3; via: THREE.Vector3 | undefined }[] {
+    const r = this.rooms.find((x) => x.state === 1 && (x.def.kind === 'lock' || x.def.kind === 'plates'));
+    if (!r) return [];
+    if (r.def.kind === 'lock') return r.wheels.map((w, i) => ({ k: 'w' + i, at: w.g.position, via: undefined }));
+    const [x0, z0, x1, z1] = r.def.box, mid = this.at((x0 + x1) / 2, (z0 + z1) / 2, 0, this.fl(r.def));
+    return r.plates.map((p, i) => ({ k: 'p' + i, at: p.mesh.parent!.position, via: mid }));
+  }
 
   /** A lock under way: the wheel to go to next (the one that stops soonest), for the dungeon bot. */
   lockAim(): THREE.Vector3 | null {

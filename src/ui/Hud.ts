@@ -1113,6 +1113,7 @@ export class Hud {
     const box = this.q('#group');
     if (!rows) { if (this.groupHtml) { box.innerHTML = ''; this.groupHtml = ''; } box.classList.remove('show'); return; }
     box.classList.add('show');
+    box.classList.toggle('many', rows.length > 5); // (a raid's ten: the same frames, thinner)
     const html = '<h6>Group <button class="gleave" title="Leave the group">Leave</button></h6>' + rows.map((m) => `<div class="gm${m.me ? ' me' : ''}${m.hench ? ' hench' : ''}${m.near ? '' : ' far'}" data-n="${esc(m.name)}" title="${m.hench ? 'A henchman, with you for this dungeon' : m.near ? 'Click for options' : 'Too far away to share in the group bonus'}"><div class="gn">${m.leader ? '<span class="crown">♛</span>' : ''}${esc(m.name)}<small>${m.level}${m.calling ? ' · ' + esc(m.calling[0].toUpperCase() + m.calling.slice(1)) : ''}</small></div><div class="bar hp"><i class="fill" style="width:${Math.max(0, Math.min(100, (m.hp / Math.max(1, m.max)) * 100))}%"></i></div></div>`).join('');
     // (only when something in it changed: rebuilt every frame, the frame flickered; owner 2026-11-13)
     if (html === this.groupHtml) return;
@@ -3481,7 +3482,7 @@ export class Hud {
     } else if (v.queue) {
       const d = v.dungeons.find((x) => x.id === v.queue!.dungeon);
       const left = Math.max(0, 90 - v.queue.secs);
-      status = `<div class="gf-status"><b>Looking for players: ${esc(d?.name ?? '')}</b><span>${v.queue.count} of 4 queued · ${mm(v.queue.secs)}${left ? ` · henchmen fill the empty places in ${mm(left)}` : ' · filling with henchmen'}</span><div class="gf-btns"><button class="btn" data-gf="now" title="Go in with whoever is queued; henchmen take the other places">Go now</button><button class="btn ghost" data-gf="cancel">Stop looking</button></div></div>`;
+      status = `<div class="gf-status"><b>Looking for players: ${esc(d?.name ?? '')}</b><span>${v.queue.count} of ${d?.party ?? 4} queued · ${mm(v.queue.secs)}${left ? ` · henchmen fill the empty places in ${mm(left)}` : ' · filling with henchmen'}</span><div class="gf-btns"><button class="btn" data-gf="now" title="Go in with whoever is queued; henchmen take the other places">Go now</button><button class="btn ghost" data-gf="cancel">Stop looking</button></div></div>`;
     }
     const roles = `<div class="gf-roles"><span class="lbl">Go in as</span>${ROLES.map((r) => `<button class="gf-role${v.role === r ? ' sel' : ''}" data-role="${r}" title="${esc(ROLE_DESC[r])}"><b>${ROLE_NAMES[r]}</b></button>`).join('')}<small>${esc(ROLE_DESC[v.role])}${v.role === 'healer' ? ' Six tenths of the damage you deal goes to them, and your calling\'s heal (key 4) mends everyone near you as well.' : v.role === 'tank' ? ' What you hit stays on you: your blows count three times for keeping its attention.' : ''}</small></div>`;
     const anyVet = v.dungeons.some((d) => d.clears > 0), anyCor = v.dungeons.some((d) => d.vetClears > 0 && d.keys > 0);
@@ -3500,8 +3501,9 @@ export class Hud {
       const findLabel = v.group ? (v.group.leader ? `Take your group in (${v.group.size})` : 'Your group\'s leader takes you in') : 'Find players';
       // (corrupted: a group you bring yourself, never the open queue)
       const findOff = busy || !v.online || (!!v.group && !v.group.leader) || (v.cor && !v.group);
-      return `<div class="gf-card${d.id === this.finderAt ? ' sel' : ''}"><h5>${esc(d.name)}<small>${esc(d.where)} · for four · at your level</small></h5>
+      return `<div class="gf-card${d.id === this.finderAt ? ' sel' : ''}"><h5>${esc(d.name)}<small>${esc(d.where)} · ${d.party > 4 ? 'a raid for ten' : 'for four'} · at your level</small></h5>
         <p>${esc(d.blurb)}</p>
+        ${d.week ? `<div class="gf-meta">This week: ${d.week.normal} of ${d.week.of} bosses have paid you on normal, ${d.week.vet} of ${d.week.of} on veteran. Each gives a piece of the raid's own gear and its scales the first time it falls in a week.</div>` : ''}
         <div class="gf-meta">${d.clears ? `Cleared ${d.clears === 1 ? 'once' : d.clears + ' times'}${d.vetClears ? `, ${d.vetClears === 1 ? 'once' : d.vetClears + ' times'} on veteran` : ''}. The day's first clear pays half again.${v.cor ? (d.vetClears ? (d.keys ? ` You'll go in corrupted (keys: ${d.keys}).` : ' You need its key for a corrupted run.') : ' Clear it on veteran to open its corrupted run.') : v.vet ? ' You\'ll go in on veteran.' : ''}${d.corClears ? ` Corrupted clears: ${d.corClears}.` : ''}` : `Not cleared yet.${v.vet ? ' Veteran opens once you have: this one goes in on normal.' : ''}`}</div>
         <div class="gf-go"><button class="btn" data-gf="find" data-id="${d.id}"${findOff ? ' disabled' : ''} title="${v.online ? 'Real players first; henchmen take any place still empty after a minute and a half' : 'Finding other players needs the online realm.'}">${findLabel}</button><button class="btn ghost" data-gf="hench" data-id="${d.id}"${busy ? ' disabled' : ''}>Go alone with henchmen</button></div>${v.online && !v.group ? '<div class="gf-meta">Real players first. Any place still empty after 1:30 goes to a henchman, so you might go in two and two.</div>' : ''}</div>`;
     })()));
@@ -3545,7 +3547,7 @@ export class Hud {
         // the dungeons as a list, the one you pick beside it (WoW's dungeon finder): nothing to scroll past
         const pick = this.finderPick && (this.finderPick === 'random' || cardOf.has(this.finderPick)) ? this.finderPick : this.finderAt && cardOf.has(this.finderAt) ? this.finderAt : 'random';
         const item = (id: string, name: string, sub: string) => `<button class="gf-item${id === pick ? ' sel' : ''}" data-gfp="${id}"><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-        const list = item('random', 'Random dungeon', v.randomReady ? 'the day\'s bonus waiting' : 'any of them') + v.dungeons.map((d) => item(d.id, d.name, d.clears ? `cleared ${d.clears}${d.vetClears ? `, veteran ${d.vetClears}` : ''}` : 'not cleared yet')).join('');
+        const list = item('random', 'Random dungeon', v.randomReady ? 'the day\'s bonus waiting' : 'any of them') + v.dungeons.map((d) => item(d.id, d.name, (d.party > 4 ? 'raid for ten · ' : '') + (d.clears ? `cleared ${d.clears}${d.vetClears ? `, veteran ${d.vetClears}` : ''}` : 'not cleared yet'))).join('');
         return `<div class="gf-split"><div class="gf-list">${list}</div><div class="gf-one">${pick === 'random' ? randomCard : cardOf.get(pick)}</div></div>`;
       })() + `<p class="gf-note">Henchmen fill any place a player doesn't: ${hench}. They follow you, step out of what they see coming, and fight to their role.${v.online ? '' : ' You\'re offline, so it\'s henchmen only.'}</p>`;
     const html = status + `<div class="gf-tabs bag-tabs">${tabs.map(([k, n]) => `<button class="bag-tab${k === this.finderTab ? ' sel' : ''}" data-gft="${k}">${esc(n)}</button>`).join('')}</div><div class="gf-page">${page}</div>`;

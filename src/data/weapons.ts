@@ -164,6 +164,12 @@ export const SOURCES: Source[] = [
     lines: ['Forged in the Winding House under Liftwick, from iron that held the skyfarm slabs down.', 'Black-iron work with a link of the chain worked into the grip. It sits in the hand like an anchor.'],
   },
   {
+    id: 'underhill', name: 'Hillfire', dungeon: 'gd-underhill', rarity: 'legendary', value: 260, lean: 'damage', colours: { metal: '#3a343c', hilt: '#7a2a14', grip: '#1a1618', accent: '#ff8a3a', glow: '#ff8a3a' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'winged' },
+    nouns: { hammer: 'maul', staff: 'staff', dagger: 'tooth', spear: 'pike' },
+    families: ['greatsword', 'hammer', 'spear', 'staff', 'dagger', 'sword', 'bow', 'greataxe', 'mace', 'sabre', 'rapier'],
+    lines: ['The edge is a sliver of the Old Mother’s scale, set in black iron. It has never needed sharpening, and it has never quite gone cold.', 'Forged on Cellar Row over a crack in the floor, because no fire in the city was hot enough and that one was.'],
+  },
+  {
     id: 'corvo', name: 'Corvo', dungeon: 'gd-corvo', rarity: 'epic', value: 190, lean: 'damage', colours: { metal: '#b8bcc4', hilt: '#d8b050', grip: '#1a1a20', accent: '#d8b050' }, style: { guard: 'crescent', pommel: 'wheel', blade: 'fuller', axe: 'bearded', mace: 'flanged', hammer: 'maul', staff: 'orb', spear: 'winged' },
     nouns: { hammer: 'vault hammer', dagger: 'clerk’s knife', staff: 'tally-rod', sabre: 'guard’s sabre' },
     families: ['hammer', 'sabre', 'mace', 'dagger', 'staff', 'spear', 'longsword', 'rapier', 'crossbow'],

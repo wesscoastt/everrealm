@@ -138,6 +138,7 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
   escapement: { name: 'The Escapement', where: 'The Escapement, the group dungeon under the Kiln on Kell', bonus: 'Your calling\'s skills recharge a tenth faster.' },
   barrow: { name: 'Barrowborn', where: 'Kingsbarrow, the group dungeon under the old king\'s barrow in the Held', bonus: 'Below half your health, your blows heal you for a tenth of the damage they do.' },
   corvo: { name: 'Corvo black', where: 'The Corvo Job, the heist under the Corvo counting house in Ambry', bonus: 'Every foe you bring down gives you back 10 energy and 3% of your health.' },
+  underhill: { name: 'Scaled', where: 'Under the Hill, the raid beneath Ambry, and Ines Sarto on Cellar Row', bonus: 'Go five seconds without being struck and your next blow lands half as hard again. Then it takes five seconds more.' },
   oldman: { name: 'The Old Man', where: 'The Old Man\'s Workings, the group dungeon under Sallow Pit', bonus: 'Your blows hit a tenth harder on a foe that is fighting someone else.' },
 };
 /** Everything worn: the weapon and the five armour slots (older saves only have the first two). */

@@ -195,6 +195,8 @@ function reachable(id: string, a: NonNullable<(typeof P.sites)[number]['act']>) 
   const [sx, sy, sz] = a.chest.map(Math.floor);
   const seen = new Set<string>([K(sx, sy, sz)]);
   const queue: [number, number, number][] = [[sx, sy, sz]];
+  // (as far out as its furthest goal and a way round to it: a raid's halls run further than a dungeon's)
+  const far = Math.max(120, ...goals.map(([, p]) => Math.max(Math.abs(p[0] - sx), Math.abs(p[2] - sz)) + 40));
   let sky = false;
   while (queue.length && seen.size < 400000) {
     const [x, y, z] = queue.pop()!;
@@ -203,7 +205,7 @@ function reachable(id: string, a: NonNullable<(typeof P.sites)[number]['act']>) 
     for (const dy of [1, -1]) { const ny = y + dy; if ((lad(x, y, z) || lad(x, ny, z) || lad(x, y - 1, z)) && !seen.has(K(x, ny, z)) && !solid(x, ny, z) && !solid(x, ny + 1, z)) { seen.add(K(x, ny, z)); queue.push([x, ny, z]); } }
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const dy of [0, 1, -1, -2, -3]) {
       const nx = x + dx, ny = y + dy, nz = z + dz;
-      if (Math.abs(nx - sx) > 120 || Math.abs(nz - sz) > 120 || seen.has(K(nx, ny, nz))) continue;
+      if (Math.abs(nx - sx) > far || Math.abs(nz - sz) > far || seen.has(K(nx, ny, nz))) continue;
       if (dy > 0 && solid(x, y + 2, z)) continue; // no headroom to step up
       if (dy < 0 && [0, -1, -2].slice(0, -dy).some((k) => solid(nx, y + k, nz) || solid(nx, y + k + 1, nz))) continue; // a wall in the way of the drop
       if (!walk(nx, ny, nz)) continue;

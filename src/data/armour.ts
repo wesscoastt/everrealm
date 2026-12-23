@@ -450,6 +450,38 @@ const LINES: Line[] = [
     },
   },
 
+  // Under the Hill (the raid beneath Ambry): the Old Mother's shed scales, cut and riveted by the Sartos of Cellar Row
+  {
+    id: 'emberweave', weight: 'light', set: 'underhill', dungeon: 'gd-underhill', rarity: 'legendary', value: 260, colour: '#2a2226', trim: '#ff8a3a',
+    look: { chest: { top: 7, tunic: '#2a2226', trim: '#c85a24', shirt: '#4a2a22', shoulders: { style: 'layered', color: '#1c1a20', trim: '#c85a24' } }, legs: { trousers: '#241e20', legs: 0 }, hands: { gloves: '#1c1a20', bracers: { style: 'leather', color: '#7a2a14', trim: '#ff8a3a' } }, feet: { boots: '#1a1618', shoes: 1 } },
+    pieces: {
+      chest: ['Ember-lined gown', 'Black wool over a lining cut from the skin between her toes, which is the only soft part of her. It’s warm. It was warm before you put it on.'],
+      legs: ['Ember-lined skirts', 'The hem is weighted with scales the size of a fingernail. They came off a hatchling’s first shed.'],
+      hands: ['Ember-lined gloves', 'Snow melts on them. Ink dries on them. Ines Sarto says not to handle butter.'],
+      feet: ['Ember-lined shoes', 'Soled with one thin scale each. You could stand on a stove in them, and somebody at the shop has.'],
+    },
+  },
+  {
+    id: 'broodhide', weight: 'medium', set: 'underhill', dungeon: 'gd-underhill', rarity: 'legendary', value: 260, colour: '#3a3234', trim: '#c8743a',
+    look: { chest: { top: 6, tunic: '#3a3234', trim: '#c8743a', chestArmour: { style: 'scale', color: '#2a2628', trim: '#c8743a' }, shoulders: { style: 'leather', color: '#2a2628' } }, legs: { trousers: '#2e2829', legs: 1, hose: '#241e20' }, hands: { gloves: '#2a2224', bracers: { style: 'leather', color: '#2a2628', trim: '#c8743a' } }, feet: { boots: '#1e1a1a', shoes: 1 } },
+    pieces: {
+      chest: ['Brood-hide jerkin', 'Shed scale from her young, laid the way it grew, so that it bends when you do. Nobody had to hurt a drake for it. They leave it lying about.'],
+      legs: ['Brood-hide leggings', 'Scale to the knee and soft hide behind it. You can crouch in these for an hour. The Sartos tested it on a cousin.'],
+      hands: ['Brood-hide gloves', 'The palm is the rough side out. You won’t drop anything in these.'],
+      feet: ['Brood-hide boots', 'A drake’s own foot is quiet on rock. It turns out that’s the skin, and not the drake.'],
+    },
+  },
+  {
+    id: 'motherscale', weight: 'heavy', set: 'underhill', dungeon: 'gd-underhill', rarity: 'legendary', value: 290, colour: '#1c1a20', trim: '#ff8a3a',
+    look: { chest: { top: 4, tunic: '#1a1618', trim: '#c85a24', chestArmour: { style: 'scale', color: '#1c1a20', trim: '#ff8a3a' }, shoulders: { style: 'layered', color: '#1c1a20', trim: '#ff8a3a' } }, legs: { trousers: '#1a1618', legs: 0, legArmour: { style: 'plate', color: '#26222a' } }, hands: { gloves: '#1a1618', bracers: { style: 'plate', color: '#26222a' } }, feet: { boots: '#141214', shoes: 1, sabatons: { color: '#1c1a20' } } },
+    pieces: {
+      chest: ['Mother-scale cuirass', 'Two of the Old Mother’s scales, one for the front of you and one for the back. Vito Sarto broke four saws on the armholes.'],
+      legs: ['Mother-scale greaves', 'Split from a single scale with a wedge and a week’s patience. The edges glow a little in the dark. So did she.'],
+      hands: ['Mother-scale gauntlets', 'Every finger is a scale from the tip of her tail, where they’re smallest. They ring when you make a fist.'],
+      feet: ['Mother-scale sabatons', 'They leave a print. It isn’t the print of a boot.'],
+    },
+  },
+
   // ---- New lines: the regions' own, and one from the anvil
   {
     id: 'charter', weight: 'heavy', region: 'crownroad', rarity: 'rare', value: 72, colour: '#b8bcc4', trim: '#2a4a8a',

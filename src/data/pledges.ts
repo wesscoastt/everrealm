@@ -1,6 +1,9 @@
 import { ARENA_PRICE } from './arena';
 import { utcDay } from './calendar';
+import { dungeonArmour } from './armour';
 import { DUNGEONS, type DungeonDef } from './dungeons';
+import { SCALE, SCALE_PRICE } from './underhill';
+import { DUNGEON_WEAPONS } from './weapons';
 import { ITEMS } from './items';
 import type { GameApi } from '../game/api';
 import { SHOPS } from './shops';
@@ -23,13 +26,14 @@ export const RANDOM_BONUS = { keys: 1, marks: 150, kills: 60 };
 
 /** Today's pledge on this land: the dungeons take it in turns, a new one at midnight (UTC). */
 export function pledgeToday(day = utcDay()): DungeonDef | null {
-  return DUNGEONS.length ? DUNGEONS[day % DUNGEONS.length] : null;
+  const list = DUNGEONS.filter((d) => !d.raid); // (a raid is nobody's daily errand)
+  return list.length ? list[day % list.length] : null;
 }
 
 export interface PledgeState { day: number; id: string; done: boolean; vet: boolean; paid: boolean }
 
 // The Company's stock: every piece every dungeon's bosses drop, bought with keys
-const pieces = [...new Set(DUNGEONS.flatMap((d) => d.bosses.flatMap((b) => b.drops)))].filter((id) => ITEMS[id]?.armor || ITEMS[id]?.weapon);
+const pieces = [...new Set(DUNGEONS.filter((d) => !d.raid).flatMap((d) => d.bosses.flatMap((b) => b.drops)))].filter((id) => ITEMS[id]?.armor || ITEMS[id]?.weapon);
 for (const owner of ['ruth_penhale', 'xisca_mir']) {
   SHOPS[owner] = {
     id: owner, name: 'The Lamp Company', owner, currency: LAMP_KEY,
@@ -58,6 +62,19 @@ SHOPS.arena_daro = {
   stock: [{ item: 'trophy_champion_helm', price: ARENA_PRICE.helm }, { item: 'trophy_champion_shoulders', price: ARENA_PRICE.shoulders }],
   buyRate: () => 0,
   footer: () => 'Priced in palms. The card pays one a bout the first time you win it in a week, three for the champion.',
+};
+
+// Ines Sarto's stock on Cellar Row, Ambry (content/underhill.ts), priced in the scales the raid's bosses shed: every piece of
+// the raid's own gear, and one of the brood to ride
+SHOPS.uh_ines = {
+  id: 'uh_ines', name: 'Sarto & Daughter, Scale-cutters', owner: 'uh_ines', currency: SCALE,
+  stock: [
+    { item: 'halter_brood', price: SCALE_PRICE.mount },
+    ...dungeonArmour('gd-underhill').map((item) => ({ item, price: SCALE_PRICE.armour })),
+    ...(DUNGEON_WEAPONS['gd-underhill'] ?? []).map((item) => ({ item, price: SCALE_PRICE.weapon })),
+  ],
+  buyRate: () => 0,
+  footer: () => 'Priced in shed scales. Each boss under the Hill leaves some the first time it goes down in a week, and as many again on veteran.',
 };
 
 // A partner pays the family price at the town trades they've bought into (data/stakes.ts TOWN_STAKES)

@@ -7,7 +7,7 @@
 
 import { ESC } from './kell';
 import { KB_HALLS } from '../world/morrow';
-import { CORVO_HALLS } from '../world/ambry';
+import { CORVO_HALLS, UNDERHILL } from '../world/ambry';
 
 export type RoomKind = 'levers' | 'plates' | 'keeper' | 'waves' | 'carry' | 'gauntlet' | 'lock';
 
@@ -83,6 +83,66 @@ export interface RoomDef {
 export interface DungeonRooms { origin: [number, number]; floor: number; rooms: RoomDef[] }
 
 export const ROOMS: Record<string, DungeonRooms> = {
+  // Under the Hill, the raid (world/underhill.ts, origin UNDERHILL): henchmen take wheels and plates here, all but one
+  'gd-underhill': {
+    origin: [UNDERHILL.x, UNDERHILL.z], floor: UNDERHILL.f,
+    rooms: [
+      {
+        id: 'engine', kind: 'lock', title: 'The deep engine', after: 0,
+        start: 'Nobody has told the engine that Renzi’s gone. It’s still drawing, and the grille on the far side is chained to the drive shaft. There’s a wheel for each of the four valves. Shut them all together, before the rest of his shift get here.',
+        done: 'The engine runs on for a few turns out of habit, and stops. It’s the first time this hall has been quiet in thirty years. The grille goes up.',
+        box: [28, -9, 58, 9],
+        gate: { cells: [[62, -1], [62, 0], [62, 1]], h: 6, ry: Math.PI / 2, style: 'brass', early: true },
+        lock: {
+          wheels: [[35, -6], [51, -6], [36, 7], [51, 7]],
+          hold: 4, work: 24, every: 8,
+          harry: [[30, -1, 'uh_stoker'], [30, 1, 'uh_fitter'], [30, 0, 'uh_stoker']],
+          says: ['The first valve seats. The floor stops shaking under your left foot.', 'The second. The near boiler ticks as it cools.', 'The third. One more, and it’s only a room.'],
+          known: '',
+        },
+        chest: [55, 4],
+      },
+      {
+        id: 'clutch', kind: 'waves', title: 'The clutch',
+        start: 'There are eggs in the gravel, and something small and quick has just run behind one. Then a lot of small quick things. There’s an iron hurdle across the way down, left by whoever got this far last time. It won’t shift with these on your back.',
+        done: 'The last of them backs away into the walls. They aren’t dead, most of them. They’ve only decided you aren’t worth it. You get the hurdle down between you.',
+        box: [62, 18, 82, 36],
+        gate: { cells: [[70, 39], [71, 39], [72, 39], [73, 39], [74, 39]], h: 6, ry: 0, early: true },
+        waves: [
+          [[66, 33, 'uh_hatchling'], [78, 33, 'uh_hatchling'], [64, 28, 'uh_hatchling'], [80, 25, 'uh_hatchling']],
+          [[68, 34, 'uh_brood'], [76, 34, 'uh_brood'], [64, 22, 'uh_hatchling'], [80, 31, 'uh_hatchling']],
+          [[72, 34, 'uh_brood'], [66, 30, 'uh_brood'], [78, 28, 'uh_brood']],
+        ],
+        waveSays: ['Two of the big ones come up the passage to see what the noise is.', 'Three more. They’ve stopped being curious.'],
+        chest: [64, 32],
+      },
+      {
+        id: 'drifts', kind: 'plates', title: 'The three drifts',
+        start: 'The Corvo split the drift here and set a counterweight at the end of each arm, so that no gang could open the last gate without the other two knowing. Three iron plates: one here, one up the north arm, one down the south. Someone has to be standing on each.',
+        done: 'The third plate goes down, and you hear chain running in the rock on both sides. The gate lifts.',
+        box: [114, 51, 130, 65],
+        gate: { cells: [[132, 56], [132, 57], [132, 58], [132, 59], [132, 60]], h: 6, ry: Math.PI / 2, early: true },
+        plates: [[122, 38], [122, 58], [122, 82]],
+        hold: 14,
+        chest: [127, 62],
+      },
+      {
+        id: 'plate', kind: 'carry', title: 'The ship’s glass', after: 2,
+        start: 'You get your arms round the plate of glass and lift it off the floor. It’s light, and it hums against your ribs. The green in the wall behind you starts to dim, and everything that was living on it turns round to see why.',
+        done: 'You set the glass down in the mouth of the passage, a long way from the seam. The roots across the way north lose their hold on each other and fall down in a heap.',
+        box: [140, 45, 170, 71],
+        gate: { cells: [[152, 42], [153, 42], [154, 42], [155, 42], [156, 42]], h: 6, ry: 0, early: true },
+        carry: {
+          thing: 'the ship’s glass', look: 'case', from: [167, 58], to: [154, 46],
+          drop: 'You’re struck, and the glass goes out of your arms. It doesn’t break. It sounds annoyed. Take it up again.',
+          again: 'You have the glass again. Keep going.',
+          harry: [[166, 54, 'uh_glassling'], [165, 63, 'uh_rootling'], [160, 50, 'uh_glassling']],
+          every: 7,
+        },
+        chest: [143, 63],
+      },
+    ],
+  },
   // Kingsbarrow (world/sites.ts buildKingsHalls: origin KB_HALLS)
   // The Corvo Job (world/sites.ts buildCorvoHalls: origin CORVO_HALLS; docs/HEIST.md, build step 5)
   'gd-corvo': {

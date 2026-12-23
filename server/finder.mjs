@@ -1,7 +1,7 @@
 // The Group Finder, on the world server: a queue for each group dungeon (src/data/dungeons.ts).
 //
 // A player queues for a dungeon as a tank, a healer or a damage dealer. When the queue holds a full
-// group (one tank, one healer, two damage) those four are asked; once someone has waited a minute
+// group (one tank, one healer, two damage; twice that and two more damage for a raid) they are asked; once someone has waited a minute
 // and a half, whoever is queued for that dungeon is asked, and henchmen (in each player's own game)
 // fill the empty places. Anyone queued can say go now rather than wait (qNow): the same happens at
 // once. A group's leader can also take the group in as it stands. Everyone asked
@@ -10,9 +10,13 @@
 // places henchmen fill, and from then on the server passes their blows and kills to each other
 // (the creatures live in each player's own game, as everywhere else).
 
-const NEED = { tank: 1, healer: 1, damage: 2 };
 const PARTY = ['tank', 'healer', 'damage', 'damage'];
-const ROLES = new Set(Object.keys(NEED));
+/** The raids, for ten: two tanks, two healers, six damage (as src/data/dungeons.ts RAID_PARTY). */
+const RAIDS = new Set(['gd-underhill']);
+const RAID_PARTY = ['tank', 'tank', 'healer', 'healer', 'damage', 'damage', 'damage', 'damage', 'damage', 'damage'];
+/** Who goes into a dungeon ("gd-corvo", "gd-underhill-vet"), as what. */
+const partyOf = (dungeon) => (RAIDS.has(String(dungeon).replace(/-(vet|cor)$/, '')) ? RAID_PARTY : PARTY);
+const ROLES = new Set(PARTY);
 const FILL_MS = 90_000;
 const READY_MS = 30_000;
 const DUNGEON = /^gd-[a-z]{2,20}(-vet|-cor)?$/; // "-vet": the dungeon's veteran mode, queued apart; "-cor": corrupted, a group's leader's key (groups only)
@@ -27,10 +31,10 @@ const BACK_MS = 15 * 60_000;
 const WHOLE = 10_000;
 
 /** The places a group is short of, given the roles it has (as data/dungeons.ts missingRoles). */
-function missingRoles(have) {
+function missingRoles(have, party = PARTY) {
   const left = [...have], out = [];
-  for (const r of PARTY) { const i = left.indexOf(r); if (i >= 0) left.splice(i, 1); else out.push(r); }
-  return out.slice(0, Math.max(0, PARTY.length - have.length));
+  for (const r of party) { const i = left.indexOf(r); if (i >= 0) left.splice(i, 1); else out.push(r); }
+  return out.slice(0, Math.max(0, party.length - have.length));
 }
 
 export function finderInit(ctx) {
@@ -63,7 +67,7 @@ export function finderInit(ctx) {
     const names = entries.map((q) => players.get(q.id)?.name).filter(Boolean);
     for (const q of entries) {
       const p = players.get(q.id);
-      if (p) send(p.ws, { t: 'qReady', run: r.id, dungeon, names, henchmen: Math.max(0, PARTY.length - entries.length), secs: READY_MS / 1000 });
+      if (p) send(p.ws, { t: 'qReady', run: r.id, dungeon, names, henchmen: Math.max(0, partyOf(dungeon).length - entries.length), secs: READY_MS / 1000 });
     }
   }
 
@@ -85,7 +89,7 @@ export function finderInit(ctx) {
     r.started = true;
     const ids = [...r.members].filter((id) => players.has(id));
     r.members = new Set(ids);
-    const missing = missingRoles(ids.map((id) => r.yes.get(id)));
+    const missing = missingRoles(ids.map((id) => r.yes.get(id)), partyOf(r.dungeon));
     // What the run remembers, for whoever comes back to it or comes in late: each creature's health taken
     // (shares), who's dead, each room's state, and who dropped out and may come back
     r.missing = missing;
@@ -105,9 +109,10 @@ export function finderInit(ctx) {
     const now = Date.now();
     for (const dungeon of new Set(queue.map((q) => q.dungeon))) {
       const qd = queue.filter((q) => q.dungeon === dungeon);
-      const need = { ...NEED }, pick = [];
+      const party = partyOf(dungeon), need = {}, pick = [];
+      for (const r of party) need[r] = (need[r] ?? 0) + 1;
       for (const q of qd) if (need[q.role] > 0) { need[q.role]--; pick.push(q); }
-      if (pick.length < PARTY.length && !qd.some((q) => q.now || now - q.at >= FILL_MS)) continue;
+      if (pick.length < party.length && !qd.some((q) => q.now || now - q.at >= FILL_MS)) continue;
       queue = queue.filter((q) => !pick.includes(q));
       status(dungeon);
       readyCheck(dungeon, pick);
@@ -165,8 +170,8 @@ export function finderInit(ctx) {
         if (typeof msg.dungeon !== 'string' || !(DUNGEON.test(msg.dungeon) || TOWER.test(msg.dungeon))) return true;
         const g = social.groupIds(me);
         if (!g || g.leader !== me.id) { sys(me, 'Only a group\'s leader can take the group in.'); return true; }
-        const most = TOWER.test(msg.dungeon) ? TOWER_PARTY : PARTY.length;
-        if (g.members.length > most) { sys(me, TOWER.test(msg.dungeon) ? `${msg.dungeon.startsWith('ar-') ? 'A bout' : 'The tower'} takes ${most} at most.` : `A group dungeon is for ${PARTY.length}.`); return true; }
+        const most = TOWER.test(msg.dungeon) ? TOWER_PARTY : partyOf(msg.dungeon).length;
+        if (g.members.length > most) { sys(me, TOWER.test(msg.dungeon) ? `${msg.dungeon.startsWith('ar-') ? 'A bout' : 'The tower'} takes ${most} at most.` : `${most > PARTY.length ? 'This raid' : 'A group dungeon'} is for ${most}.`); return true; }
         if (g.members.some((id) => runOf(id))) { sys(me, 'Someone in your group is in a run already.'); return true; }
         for (const id of g.members) unqueue(id);
         readyCheck(msg.dungeon, g.members.map((id) => ({ id, dungeon: msg.dungeon, role: null, at: Date.now() })));
@@ -207,10 +212,10 @@ export function finderInit(ctx) {
         const g = social.groupIds(me);
         r = g ? [...runs.values()].find((x) => x.started && x.state && g.members.some((id) => x.members.has(id))) : null;
         if (!r) { sys(me, 'Your group isn\'t in a dungeon.'); return true; }
-        const most = TOWER.test(r.dungeon) ? TOWER_PARTY : PARTY.length;
+        const most = TOWER.test(r.dungeon) ? TOWER_PARTY : partyOf(r.dungeon).length;
         if (r.members.size >= most) { sys(me, 'Their run is full.'); return true; }
         const roles = [...r.members].map((id) => r.yes.get(id));
-        const role = ROLES.has(msg.role) ? msg.role : missingRoles(roles)[0] ?? 'damage';
+        const role = ROLES.has(msg.role) ? msg.role : missingRoles(roles, partyOf(r.dungeon))[0] ?? 'damage';
         // a henchman steps out for them, if one was standing in their place
         const k = (r.missing ?? []).indexOf(role);
         if (k >= 0) r.missing = r.missing.filter((_, i) => i !== k);

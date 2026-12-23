@@ -8,7 +8,7 @@ import type { RegionId } from '../world/terrain';
 
 export type CapeDesign = 'border' | 'quartered' | 'chevron' | 'chequy' | 'tally' | 'star' | 'lantern' | 'flame' | 'snowflake' | 'picks'
   | 'wheel' | 'key' | 'oak' | 'waves' | 'anvil' | 'peak' | 'gull' | 'reed' | 'stones' | 'mushroom' | 'laurel' | 'cog'
-  | 'oars' | 'rose' | 'pair' | 'founder' | 'stair' | 'tower' | 'unlit';
+  | 'oars' | 'rose' | 'pair' | 'founder' | 'stair' | 'tower' | 'unlit' | 'underhill';
 
 export const CAPE_DESIGNS: Record<CapeDesign, { name: string; desc: string; from: string }> = {
   border: { name: 'Bordered cloak', desc: 'A plain border worked round the edge, a hand in from the hem.', from: 'The Charter Market, Ansbury' },
@@ -39,6 +39,7 @@ export const CAPE_DESIGNS: Record<CapeDesign, { name: string; desc: string; from
   stair: { name: 'Stair cloak', desc: 'A stair going up and out of the cloth, a step for every ten floors. Annot Crowle gives it to climbers who make twenty-five.', from: 'The Endless Tower: floor 25, the first time' },
   tower: { name: 'Endless cloak', desc: 'A round tower with a light at the top and no top to the light. Annot Crowle\'s mother gave out three. Crowle has given out none, until you.', from: 'The Endless Tower: floor 100, the first time' },
   unlit: { name: 'Unlit cloak', desc: 'A Lamp Company lamp, black, with no flame in it. The Company doesn\'t give these. You take one out of a corrupted run.', from: 'The first corrupted run you clear, any dungeon' },
+  underhill: { name: 'Hill cloak', desc: 'An eye with a slit in it, half open, and three ribs of rock above. Cellar Row has started painting it on doors. They won’t say whether it’s to keep her out or let her know they’re in.', from: 'Under the Hill, the raid beneath Ambry, cleared on veteran' },
   pair: { name: 'Two Stones cloak', desc: 'A white stone and a black, side by side: the sign of Callis, which needs both.', from: 'Revered on the Bright Coast' },
 };
 

@@ -63,6 +63,11 @@ export const PIAZZA_NOVA = { x: AX + 40, z: AZ - 172, rx: 46, rz: 28 };
 export const CORVO_DOOR = { x: AX + 77, z: AZ - 236, y: 45 };
 export const CORVO_HALLS = { x: AX - 40, z: AZ - 110, f: 12 };
 /**
+ * Under the Hill (the raid gd-underhill: data/underhill.ts, world/underhill.ts): its origin, the last valve, and its floor (a
+ * stand height, below the world's old foot). It runs east from here, and its last hall lies straight under the crypt.
+ */
+export const UNDERHILL = { x: AX - 150, z: AZ + 82, f: -20 };
+/**
  * Saint Ilse's crypt, under the drum (world/sites.ts buildAmbryTop): round, fourteen across the middle, its floor `y`
  * (the stand height: the cathedral floor, 61, less twelve). The stair comes down from the west aisle by `stair` (the
  * top step, in the nave); the Corvo pipe comes in through the east wall and goes down the shaft in the middle.

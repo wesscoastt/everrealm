@@ -4,6 +4,7 @@
 //   npm run -s dungeonbot -- gd-winding   just this one
 //   npm run -s dungeonbot -- gd-corvo --flags=cj:key,cj:rota   with those flags set (a heist's setups); the bot walks
 //                                         straight at the patrols, so the quiet way's alarm goes up
+//   (a raid too: it holds the last wheel of a trial, gets behind the rock from a breath, and takes a stone after each fight)
 //   ... --all                             the whole log, with what's said
 //   ... --sneak                           on a heist's quiet way, slip past the counting floor at once (the unseen way)
 //   ... --pair                            two players: the bot leads, a second player (a tank) trails it a second
@@ -24,7 +25,7 @@ import * as THREE from 'three';
 import { Enemy, EnemyContext } from '../src/entities/Enemy';
 import { B, BLOCKS } from '../src/world/blocks';
 import { Dungeons, DungeonHost } from '../src/game/Dungeons';
-import { DUNGEONS, henchmenFor, missingRoles } from '../src/data/dungeons';
+import { DUNGEONS, henchmenFor, missingRoles, partyOf } from '../src/data/dungeons';
 import { Overrides, plan } from '../src/world/sites';
 import { heightAt } from '../src/world/terrain';
 import { ladderCell } from '../src/world/ladders';
@@ -140,7 +141,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   const B = pair ? follower() : null;
   const why = pair ? null : dungeons.goWithHenchmen(id);
   if (pair) {
-    const hench = henchmenFor(missingRoles(['damage', 'tank'])).map((h) => h.id);
+    const hench = henchmenFor(missingRoles(['damage', 'tank'], partyOf(DUNGEONS.find((d) => d.id === id)))).map((h) => h.id);
     dungeons.onStart(7, id, [{ id: 2, name: 'Wren', role: 'tank' }], hench);
     B!.d.onStart(7, id, [{ id: 1, name: 'Ash', role: 'damage' }], hench);
   }
@@ -193,9 +194,14 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   let smashed = 0;
 
   let path: THREE.Vector3[] = [];
+  let offerCheck = 0, offerWay = false;
+  /** Something that's noticed the bot from behind a shut gate, or through the rock: let be for a few seconds. */
+  const shutOff = new Map<Enemy, number>();
   let repathIn = 0, stuck = 0, aimCheck = 0, aimBlocked = false;
   const bossAt: number[] = [];
   const dt = 1 / 30;
+  /** Walking a way round to somewhere safe: the way is kept from tick to tick. */
+  let keepPath = false;
   let swing = 0, phase: 'clear' | 'chest' | 'out' | 'done' = 'clear';
   const base: EnemyContext = { player: P, playerAlive: true, playerInvulnerable: false, playerSwimming: false, level: L, hitPlayer: (d, from) => host.hurtPlayer(d, from), sound: () => {} };
   const power = (7 + L * 1.45 + 8) * (1 + (L - 1) * 0.02);
@@ -211,6 +217,18 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
     const run = dungeons.run as unknown as { hazards: { at: THREE.Vector3; r: number; t: number; windup: number; shape?: string; mark?: unknown }[] } | null;
     const hz = run?.hazards ?? [];
     if (!hz.length) return null;
+    // (a raid's: in close from a ring, behind the rock from a breath, and stay there till it's over)
+    const big = hz.find((h) => h.shape === 'ring' || h.shape === 'breath');
+    if (big) {
+      const safe = !(dungeons as unknown as { inside(h: unknown, p: THREE.Vector3, pad?: number): boolean }).inside(big, P, 0.6);
+      if (safe) return P.clone();
+      const goal = dungeons.safeFrom(big as never, P, 1);
+      if (repathIn <= 0 || !path.length) { repathIn = 0.5; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - goal.x, z + 0.5 - goal.z) < 1.2) ?? []; }
+      const n = path[0] && Math.hypot(path[0].x - P.x, path[0].z - P.z) < 0.4 ? path[1] : path[0];
+      if (path[0] && n !== path[0]) path.shift();
+      keepPath = true;
+      return n ?? goal;
+    }
     const dg = dungeons as unknown as { inside(h: unknown, p: THREE.Vector3, pad?: number): boolean };
     const stand = (x: number, z: number) => !solid(x, P.y, z) && !solid(x, P.y + 1, z) && solid(x, P.y - 1, z);
     const share = hz.find((h) => h.shape === 'stack' && h.windup - h.t < 2.4 && Math.hypot(P.x - h.at.x, P.z - h.at.z) < 18);
@@ -229,7 +247,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
   for (let step = 0; step < 30 * 60 * 30 && phase !== 'done'; step++) {
     clock += dt;
     B?.pre();
-    if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${enemies.filter((e) => e.alive && dungeons.owns(e)).length} rooms ${((dungeons.run as any)?.rooms?.rooms ?? []).map((r: any) => r.def.id + ":" + r.state).join(" ")} done ${!!dungeons.run?.done}`);
+    if (process.env.BOTLIVE && (Math.floor(clock / 30) !== Math.floor((clock - dt) / 30))) live(`${stamp()} at ${P.x.toFixed(0)},${P.y.toFixed(0)},${P.z.toFixed(0)} phase ${phase} hp ${hp} path ${path.length} left ${((l) => l.length + (l.length < 6 ? ' (' + l.map((e) => `${(e as any).def.name} ${e.state} ${Math.round(e.hp)}${e.warded ? ' warded' : ''} at ${e.pos.toArray().map(Math.round)}`).join('; ') + ')' : ''))(enemies.filter((e) => e.alive && dungeons.owns(e)))} rooms ${((dungeons.run as any)?.rooms?.rooms ?? []).map((r: any) => r.def.id + ":" + r.state).join(" ")} done ${!!dungeons.run?.done}`);
     iframes = Math.max(0, iframes - dt);
     repathIn -= dt;
     if (dead) {
@@ -240,24 +258,36 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         target = null; path = [];
       }
     } else {
-      const engaged = enemies.filter((e) => e.alive && dungeons.owns(e) && ['chase', 'windup', 'attack', 'recover'].includes(e.state) && e.pos.distanceTo(P) < 18);
+      const engaged = enemies.filter((e) => e.alive && dungeons.owns(e) && ['chase', 'windup', 'attack', 'recover'].includes(e.state) && e.pos.distanceTo(P) < 18 && !(shutOff.get(e)! > clock));
       if (engaged.length && phase === 'clear') {
         if (!target || !target.alive || !engaged.includes(target)) { target = engaged.sort((a, b) => a.pos.distanceTo(P) - b.pos.distanceTo(P))[0]; repathIn = 0; }
         const d = Math.hypot(target.pos.x - P.x, target.pos.z - P.z);
         // A player reads the floor: out of a circle, cone or lane coming down, into a shared one (DODGE=0 turns it off)
+        keepPath = false;
         const dodge = process.env.DODGE === '0' ? null : dodgeTo();
-        if (dodge) {
+        // A raid boss's trial: the wheel nobody has
+        const T = (dungeons.run as unknown as { bosses: { on: { wheels: { at: THREE.Vector3 }[] } | null }[]; posts: Map<string, unknown> } | null);
+        const trial = T?.bosses.find((b) => b.on)?.on;
+        const mine = trial?.wheels.filter((_, i) => !T!.posts.has('t' + i)).sort((a, b) => a.at.distanceTo(P) - b.at.distanceTo(P))[0];
+        if (trial) { if (!lockAt) { lockAt = clock; } if (target.warded) target = engaged.find((e) => !e.warded) ?? target; }
+        const girth = target.def.girth ?? 0;
+        if (!dodge && mine) {
+          if (Math.hypot(P.x - mine.at.x, P.z - mine.at.z) > 1.2) {
+            if (repathIn <= 0) { repathIn = 0.5; path = route(P, (x, _y, z) => Math.hypot(x + 0.5 - mine.at.x, z + 0.5 - mine.at.z) < 1.2) ?? []; }
+            stepAlong(6);
+          }
+        } else if (dodge) {
           const dd = Math.hypot(dodge.x - P.x, dodge.z - P.z);
           if (dd > 0.05) { P.x += ((dodge.x - P.x) / dd) * Math.min(dd, 6 * dt); P.z += ((dodge.z - P.z) / dd) * Math.min(dd, 6 * dt); }
-          path = []; repathIn = 0;
-        } else if (d > 2.4) {
-          if (repathIn <= 0) { repathIn = 0.5; const T = target; path = route(P, (x, y, z) => Math.hypot(x + 0.5 - T.pos.x, z + 0.5 - T.pos.z) < 2 && Math.abs(y - T.pos.y) < 2) ?? []; }
+          if (!keepPath) { path = []; repathIn = 0; }
+        } else if (d > 2.4 + girth) {
+          if (repathIn <= 0) { repathIn = 0.5; const T = target; path = route(P, (x, y, z) => Math.hypot(x + 0.5 - T.pos.x, z + 0.5 - T.pos.z) < 2 + girth && Math.abs(y - T.pos.y) < 2) ?? []; if (!path.length && d > 4 + girth) shutOff.set(T, clock + 6); }
           stepAlong(6);
         }
         swing -= dt;
-        if (d < 2.9 && Math.abs(target.pos.y - P.y) < 2.5 && swing <= 0) {
+        if (d < 2.9 + girth && Math.abs(target.pos.y - P.y) < 2.5 && swing <= 0) {
           swing = 0.85;
-          const dmg = Math.max(1, Math.round(power * (0.9 + Math.random() * 0.2) * (Math.random() < 0.15 ? 1.6 : 1)));
+          const dmg = target.warded ? 0 : Math.max(1, Math.round(power * dungeons.blows * (0.9 + Math.random() * 0.2) * (Math.random() < 0.15 ? 1.6 : 1)));
           target.takeDamage(dmg, P, clock);
           dungeons.onPlayerHit(target, dmg);
           lastHitAt = clock;
@@ -269,10 +299,17 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         const left = enemies.filter((e) => e.alive && dungeons.owns(e));
         // The rooms first: a lock's wheel that stops soonest, a carried thing (or where it goes), the run's finish
         const rooms = (dungeons.run as unknown as { rooms: { lockAim(): THREE.Vector3 | null; aim(f?: string): THREE.Vector3 | null; carrying(): boolean } | null } | null)?.rooms;
+        // What a raid leaves you after a fight: one of the three, whichever's nearest
+        const offer = (dungeons.run as unknown as { offers: { at: THREE.Vector3 }[] } | null)?.offers[0];
+        if (offer && Math.hypot(P.x - offer.at.x, P.z - offer.at.z) < 1.4) {
+          const o = dungeons.candidates(P, () => {}).find((x) => /^Take a /.test(x.label));
+          if (o) { o.use(); log.push(`${stamp()} ${o.label.toLowerCase()}`); path = []; }
+        }
         const lockAim = rooms?.lockAim() ?? null;
         let aim = rooms?.aim(DUNGEONS.find((d) => d.id === id)?.finish) ?? null;
+        if (offer && !aim) { const way = clock >= offerCheck ? !!route(P, (x, _y, z) => Math.hypot(x + 0.5 - offer.at.x, z + 0.5 - offer.at.z) < 1.2) : offerWay; if (clock >= offerCheck) { offerCheck = clock + 1; offerWay = way; } if (way) aim = offer.at.clone(); }
         // (how near is near enough: on it for a plate or a wheel, in arm's reach for a niche, a lamp or a chain in the wall)
-        const reach = lockAim || (rooms as unknown as { aimOnPlate: boolean } | null)?.aimOnPlate ? 1.2 : 1.9;
+        const reach = lockAim || offer || (rooms as unknown as { aimOnPlate: boolean } | null)?.aimOnPlate ? 1.2 : 1.9;
         // (a room's thing it can't get to yet, behind a gate the fighting opens: fight on meanwhile)
         if (aim && !lockAim && clock >= aimCheck) { const t = aim; aimCheck = clock + 1; aimBlocked = Math.hypot(P.x - t.x, P.z - t.z) > 1.5 && !route(P, (x, _y, z) => Math.hypot(x + 0.5 - t.x, z + 0.5 - t.z) < reach); }
         if (aim && !lockAim && aimBlocked) aim = null;
@@ -282,7 +319,7 @@ function runOne(id: string, L: number, site: NonNullable<ReturnType<typeof plan>
         }
         // At the lamp (pillar, slab) or the gauntlet's chain it's after: light it, haul it
         if (aim && !lockAim && Math.hypot(P.x - aim.x, P.z - aim.z) < 2) {
-          const lamp = dungeons.candidates(P, () => {}).find((x) => !/^(Open the chest|Take up|Read )/.test(x.label) && Math.hypot(x.pos.x - aim.x, x.pos.z - aim.z) < 0.6);
+          const lamp = dungeons.candidates(P, () => {}).find((x) => !/^(Open the chest|Take |Read )/.test(x.label) && Math.hypot(x.pos.x - aim.x, x.pos.z - aim.z) < 0.6);
           if (lamp) { lamp.use(); log.push(`${stamp()} ${lamp.label.toLowerCase()}`); path = []; repathIn = 0; }
         }
         if (aim) {

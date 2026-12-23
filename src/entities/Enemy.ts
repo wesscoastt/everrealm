@@ -319,7 +319,9 @@ export class Enemy {
   }
 
   /** Reach of the signature circle. */
-  get signatureRadius(): number { return Math.max(5, this.def.range + 3); }
+  get signatureRadius(): number { return this.def.signature ?? Math.max(5, this.def.range + 3); }
+  /** Shut away for now (a raid boss's trial): nothing hurts it. */
+  warded = false;
 
   private get windupTime(): number { return this.special ? this.special.secs : this.signature ? SIGNATURE.windup : this.def.windup * (this.enraged ? 0.8 : 1); }
 
@@ -333,6 +335,7 @@ export class Enemy {
 
   takeDamage(amount: number, from: THREE.Vector3, now: number): boolean {
     if (!this.alive) return false;
+    if (this.warded) { this.lastHitAt = now; this.model.flashHit(); return false; }
     // A training dummy takes it all and never falls (it's whole again once it's left alone: update)
     if (this.def.anchored) { this.hp = Math.max(1, this.hp - amount); this.lastHitAt = now; this.calm = 0; this.model.flashHit(); this.punch = Math.max(this.punch, 0.16); this.model.setAnim('hit'); return true; }
     this.hp -= amount;
@@ -445,7 +448,7 @@ export class Enemy {
       this.telegraph.visible = false;
       if (this.state === 'windup' || this.state === 'attack') { this.state = 'chase'; this.dropSpecial(); this.cooldown = Math.max(this.cooldown, 0.4); }
       this.yaw = this.holdYaw;
-      this.model.setAnim('windup');
+      this.model.setAnim(this.warded ? 'idle' : 'windup');
       this.model.update(dt, 0);
       this.syncModel();
       return;
@@ -733,7 +736,7 @@ export class Enemy {
       this.telegraph.visible = false;
       if (this.state === 'windup' || this.state === 'attack') { this.state = 'chase'; this.dropSpecial(); this.cooldown = Math.max(this.cooldown, 0.4); }
       this.yaw = this.holdYaw;
-      this.model.setAnim('windup');
+      this.model.setAnim(this.warded ? 'idle' : 'windup');
       this.model.update(dt, 0);
       this.syncModel();
       return;

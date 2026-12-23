@@ -10,7 +10,10 @@
 // accepted, each is told what to give up and what to take. (The browser still keeps the
 // inventory, as with everything else here; this keeps both sides agreeing on the same deal.)
 
-const GROUP_MAX = 5;
+/** A group you make yourself, by inviting: enough for a raid. */
+const GROUP_MAX = 10;
+/** One the realm makes for you (a world boss's hunters, the board): it stops here, so it stays a group and not a crowd. */
+const MATCH_MAX = 5;
 const INVITE_MS = 60_000;
 const TRADE_RANGE = 12;
 
@@ -154,7 +157,7 @@ export function socialInit(ctx) {
           mine.boss = boss;
           for (const id of [...(wbSeekers.get(boss) ?? [])]) {
             const o = players.get(id);
-            if (!o || mine.members.length >= GROUP_MAX) continue;
+            if (!o || mine.members.length >= MATCH_MAX) continue;
             wbDrop(o);
             if (o.group) leaveGroup(o, 'has left the group');
             mine.members.push(o.id); o.group = mine.id;
@@ -166,7 +169,7 @@ export function socialInit(ctx) {
           return true;
         }
         if (mine && mine.boss === boss) { sys(me, `Your group is already going after ${name}.`); return true; }
-        const open = [...groups.values()].find((g) => g.boss === boss && g.members.length < GROUP_MAX && !g.members.includes(me.id));
+        const open = [...groups.values()].find((g) => g.boss === boss && g.members.length < MATCH_MAX && !g.members.includes(me.id));
         if (open) {
           if (me.group) leaveGroup(me, 'has left the group');
           open.members.push(me.id); me.group = open.id;
@@ -210,13 +213,13 @@ export function socialInit(ctx) {
         const g = groupOf(poster);
         if (g) {
           if (g.members.includes(me.id)) { sys(me, 'You\'re in that group already.'); return true; }
-          if (g.members.length >= GROUP_MAX) { notices.delete(id); sys(me, 'That group has filled up.'); boardTo(me); return true; }
+          if (g.members.length >= MATCH_MAX) { notices.delete(id); sys(me, 'That group has filled up.'); boardTo(me); return true; }
           if (me.group) leaveGroup(me, 'has left the group');
           g.members.push(me.id); me.group = g.id;
           for (const m of g.members) { const o = players.get(m); if (o && o !== me) sys(o, `${me.name} has joined the group from the board.`); }
           sys(me, `You join ${poster.name}'s group: ${n.label}.`);
           sendGroup(g);
-          if (g.members.length >= GROUP_MAX) notices.delete(id);
+          if (g.members.length >= MATCH_MAX) notices.delete(id);
         } else formGroup([poster.id, me.id], `Grouped from the board: ${n.label}.`);
         boardTo(me);
         return true;

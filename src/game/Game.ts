@@ -270,7 +270,7 @@ const REGION_BED: Partial<Record<RegionId, Bed>> = {
 const PLACE_PIECE: Partial<Record<ThemeId, ThemeId[]>> = { ansbury: ['charter', 'crown'], harbour: ['shanty', 'crossing'], night: ['rainfall'] };
 /** Each dungeon's and delve's own music, by its id (data/dungeons.ts for the group dungeons, world/sites.ts for the rest). */
 const UNDER_THEME: Record<string, ThemeId> = {
-  'gd-corvo': 'escapement', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
+  'gd-corvo': 'escapement', 'gd-underhill': 'kingsbarrow', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
   'pd-mortlake': 'mortlake', 'pd-blackcut': 'blackcut', 'delve-badger': 'badger', 'delve-culvert': 'culvert', 'delve-smugglers': 'smugglers',
   'delve-tinner': 'tinner', 'delve-seep': 'seep', 'delve-hollow': 'badger', 'delve-liftgallery': 'tinner', 'delve-foldbarrow': 'kingsbarrow', 'delve-pumphouse': 'seep', 'delve-reavers': 'tinner', 'delve-runners': 'badger', 'delve-grotto': 'seep', 'delve-tallycut': 'kingsbarrow', 'delve-glimmer': 'glimmer', 'delve-gullery': 'gullery', 'delve-hob': 'hob', 'delve-shiphowe': 'tinner', 'delve-holmsey': 'holmsey', 'ink-priory': 'priory',
 };
@@ -1065,6 +1065,8 @@ export class Game implements GameApi {
   private streak: { e: Enemy | null; n: number } = { e: null, n: 0 };
   private furyUntil = 0;
   private lastHurt = -99;
+  /** When the Scaled set last put its weight behind a blow. */
+  private scaledAt = -99;
   private glassAt = -99;
   private chaining = false;
   private autosave = 0;
@@ -10008,6 +10010,11 @@ export class Game implements GameApi {
     const fx = this.fx;
     // The Clinker tusk: blows in a row on one foe build, 5% a blow up to a quarter
     if (fx.has('momentum') && !quiet) { this.streak = this.streak.e === e ? { e, n: Math.min(5, this.streak.n + 1) } : { e, n: 0 }; raw *= 1 + this.streak.n * 0.05; }
+    // Shut away (a raid boss's trial, game/Dungeons.ts): nothing marks it, and it says so
+    if (e.warded) { if (!quiet) this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Closed', 'dodge'); this.dungeons.onPlayerHit(e, 0); return 0; }
+    // Scaled (the raid's own set): five seconds unstruck, and a blow lands half as hard again
+    if (!quiet && this.gearSet === 'underhill' && this.elapsed - Math.max(this.lastHurt, this.scaledAt) > 5) { raw *= 1.5; this.scaledAt = this.elapsed; }
+    raw *= this.dungeons.blows; // (and what you took from the stones in a raid)
     const flank = (this.gearSet === 'oldman' && this.dungeons.onSomeoneElse(e) ? 1.1 : 1) * (e.exposedLeft > 0 ? 1 + EXPOSED : 1);
     // A guard's shield, if you're in front of it: most of the blow is turned (go round it, or stun it)
     const guarded = e.guarding(this.player.position);
@@ -10119,7 +10126,7 @@ export class Game implements GameApi {
       const flat = Math.hypot(to.x, to.z);
       if (!swim && Math.abs(to.y) > 2.2) continue;
       const dist = swim ? Math.hypot(flat, e.pos.y + (e.swims ? 0.4 : 0.8) - (P.y + 0.9)) : flat;
-      const reach = (a.kind === 'cleave' ? 3.4 : 2.7 + (e.def.elite ? 0.6 : 0)) + (blade?.reach ?? 0);
+      const reach = (a.kind === 'cleave' ? 3.4 : 2.7 + (e.def.elite ? 0.6 : 0)) + (blade?.reach ?? 0) + (e.def.girth ?? 0);
       if (dist > reach) continue;
       if (a.kind === 'strike') {
         const ang = Math.acos(THREE.MathUtils.clamp((to.x * face.x + to.z * face.z) / Math.max(0.01, flat), -1, 1));

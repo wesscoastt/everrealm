@@ -85,6 +85,9 @@ set's corrupted finish, corrupted-only weapons, a title.
 
 ### The first raid
 
+BUILT 2026-12-23 as **Under the Hill**, in Serra, for ten, with henchmen (docs/CONTINENT3.md): rooms, trials, a boon after each fight, four bosses,
+rewards by the week. The Kiln's Heart below is the older plan, kept as an idea for a second one.
+
 **The Kiln's Heart**, under Kell's volcano, beyond the Escapement (level 60, four players; henchmen can't
 fill it). Three challenge rooms and the boss:
 
