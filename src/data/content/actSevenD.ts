@@ -1,7 +1,7 @@
 import type { DialogueTree, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
-import { at, killed, type Marks } from './kit';
+import { compSays, at, killed, type Marks } from './kit';
 import type { RegionContent, SetPiece } from './types';
 import { AX, AZ, CRYPT } from '../../world/ambry';
 
@@ -17,7 +17,7 @@ import { AX, AZ, CRYPT } from '../../world/ambry';
 //        in What the Wood Remembers. Livia mentions in passing that the Corvo paid to have the rings reset, the summer
 //        they put the pipe in, and down in the crypt the pipe knocks faster once she's chained.)
 //
-// Next: LX, The Sallow Wood (storySallowWood), not yet built.
+// Next: LX, The Sallow Wood (storySallowWood, content/actSevenE.ts).
 
 const WARDENS = 'storyWardens';
 const ACT = 'Landfall';
@@ -25,12 +25,6 @@ const ACT = 'Landfall';
 const wd = (g: GameApi) => at(g, WARDENS);
 const fast = (k: number) => (g: GameApi) => !!g.flag('a10C' + k);
 const allFast = (g: GameApi) => [1, 2, 3, 4].every((k) => fast(k)(g));
-
-/** Whoever walks with you, a line each when it matters (the scene skips it with nobody beside you). */
-function comp(g: GameApi, lines: Partial<Record<'wenna' | 'ottilie' | 'tam' | 'wat', string>>): string {
-  const c = g.compActive() as keyof typeof lines | null;
-  return (c && lines[c]) || '';
-}
 
 // ================================================================ Where things are
 
@@ -107,7 +101,7 @@ const warden = (lines: { hello: string; after: string }): DialogueTree => ({
 
 const QUESTS: Record<string, QuestDef> = {
   [WARDENS]: {
-    id: WARDENS, name: 'The Wardens', story: { chapter: 59, title: 'The Wardens', act: ACT },
+    id: WARDENS, name: 'The Wardens', story: { chapter: 59, title: 'The Wardens', act: ACT }, next: ['storySallowWood', 'gate'],
     notes: (g, s) => {
       if (s === 'square') return 'Livia Kroes, a warden of Saint Ilse, asked me up to the Top at dusk: the terrace behind the cathedral, where the nave meets the drum. The wardens have work, and need arms.';
       if (s === 'chains') return `The Old Mother is lying across Saint Ilse's dome. The wardens' book says to chain her to the Hill, and she will sleep. Four rings at the drum's corners; a warden at each. (${[1, 2, 3, 4].filter((k) => fast(k)(g)).length} of four made fast.)`;
@@ -171,7 +165,7 @@ export const ACT_SEVEN_D: RegionContent = {
       // Coming up onto the square: her, on the dome
       id: 'a10Square', land: 'serra', at: [SQUARE.x, SQUARE.z], r: 16, when: (g) => wd(g) === 'square',
       beats: [
-        { who: 'comp', say: (g) => comp(g, { wenna: 'Oh. Oh, she\'s just lying there. On the church.', ottilie: 'Look at her sides. She\'s breathing. You can see it from here.', tam: 'Nobody\'s running. Why is nobody running?', wat: 'Easy. Easy. Don\'t look her in the eye.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'Oh. Oh, she\'s just lying there. On the church.', ottilie: 'Look at her sides. She\'s breathing. You can see it from here.', tam: 'Nobody\'s running. Why is nobody running?', daejon: 'Easy. Easy. Don\'t look her in the eye.' }) },
         { who: 'a10_livia', face: [AX, DZ], anim: 'idle', say: 'Like a cat on a warm stone. She\'s done it every few nights since the spring.', wait: 3 },
         { who: 'a10_livia', face: 'you', anim: 'talk', say: 'Come here. I\'ll tell you what the wardens mean to do.' },
       ],
@@ -183,11 +177,11 @@ export const ACT_SEVEN_D: RegionContent = {
         { who: 'a10_livia_ring', face: [AX, DZ], anim: 'talk', say: 'Take hold! All of you, now!', effect: (g) => g.quake(0.5) },
         { who: 'a10_hugo', face: [AX, DZ], anim: 'idle', say: 'She\'s moving. Livia, she\'s moving!', effect: (g) => g.quake(1) },
         { who: 'a10_pieter', face: [AX, DZ], anim: 'idle', say: 'Hold. Hold. Saint Ilse, hold.', wait: 3, effect: (g) => g.quake(1) },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'The whole hill\'s shaking. Hold on to something!', ottilie: 'The chains are singing. Can you hear them?', tam: 'If those rings go, we go with them.', wat: 'Don\'t let go. Whatever happens, don\'t let go.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'The whole hill\'s shaking. Hold on to something!', ottilie: 'The chains are singing. Can you hear them?', tam: 'If those rings go, we go with them.', daejon: 'Don\'t let go. Whatever happens, don\'t let go.' }) },
         { who: 'a10_maren', face: [AX, DZ], anim: 'idle', say: 'She\'s putting her head down. Look. She\'s putting her head down.', wait: 4 },
         { who: 'a10_livia_ring', face: [AX, DZ], anim: 'idle', say: 'Three hundred years asleep. One year awake. And now asleep again.', wait: 3 },
         { who: 'a10_livia_ring', face: 'you', anim: 'talk', say: 'It worked. It actually worked. Go and get some sleep. We\'ll keep the Top tonight.' },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'Listen. Under your feet. That knocking. It\'s quicker.', ottilie: 'Why does it feel worse now than it did a minute ago?', tam: 'Nobody ever got rich chaining something down and walking away. Somebody\'s getting rich.', wat: 'I\'ve seen a dog chained up like that. It didn\'t sleep. It waited.' }), effect: (g) => g.setStage(WARDENS, 'done') },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'Listen. Under your feet. That knocking. It\'s quicker.', ottilie: 'Why does it feel worse now than it did a minute ago?', tam: 'Nobody ever got rich chaining something down and walking away. Somebody\'s getting rich.', daejon: 'I\'ve seen a dog chained up like that. It didn\'t sleep. It waited.' }), effect: (g) => g.setStage(WARDENS, 'done') },
       ],
     },
   ],

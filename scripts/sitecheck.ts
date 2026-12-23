@@ -3,19 +3,23 @@
 //   npm run sites -- --all   also list every point that stands on something built
 //   npm run sites -- --raised  also list the people who stand on a raised floor of their own
 //
+// (It runs at the lowest priority, so it gives way to whatever else the machine is doing.)
+//
 // Runs the site planner in Node and checks that every fixed point the game relies on (where people
 // stand and walk, things to examine, Charter Post stops, quest creatures, dungeon creatures and
 // chests) has open ground under it:
 // not buried in a wall, not sealed in by a fence's barrier, and not stranded on a roof or rampart.
 // The authored Hollindale valley is built by structures.ts on its own grid and isn't covered here.
 
+import os from 'node:os';
 import { REED_DECK } from '../src/world/morrow';
 import { inMcLand } from '../src/world/mcland';
 import { MC_THINGS } from '../src/data/mcSigns';
 /** The owner's ladders (Verandah): climbed up and down as in the game (entities/Player.ts). */
 const LADDERS = new Set<string>(MC_THINGS.filter((t) => t[0] === 'mcladder').map((t) => `${Math.floor(t[1] as number)},${t[2]},${Math.floor(t[3] as number)}`));
 import { BLOCKS, B } from '../src/world/blocks';
-import { Overrides, plan, PropDesc, PropType } from '../src/world/sites';
+import { plan, PropDesc, PropType } from '../src/world/sites';
+import { CHUNK, idxY, keyChunk } from '../src/world/VoxelWorld';
 import { GW, heightAt, SEA } from '../src/world/terrain';
 import { EVENTS, SHARDFALLS, TASKS, WORLD_BOSSES } from '../src/data/activities';
 import { waymarks } from '../src/game/Waymarks';
@@ -30,12 +34,41 @@ import { hazards } from '../src/data/hazards';
 import { ESCORTS } from '../src/data/escorts';
 import { PUZZLES } from '../src/data/puzzles';
 
-// Record every override as the planner writes it (the last write to a cell wins, as in the game).
-const cells = new Map<string, number>();
-const key = (x: number, y: number, z: number) => `${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
-const set0 = Overrides.prototype.set;
-Overrides.prototype.set = function (x: number, y: number, z: number, id: number) { cells.set(key(x, y, z), id); return set0.call(this, x, y, z, id); };
+// Every block the planner wrote (the last write to a cell wins, as in the game), read back from the finished plan.
+// Kept in 16-cubed sections of plain numbers: millions of cells, and a text key for each took gigabytes and most of the run.
+const OFF = 32768, YOFF = 512, NONE = 0xffff;
+const key = (x: number, y: number, z: number) => ((Math.floor(x) + OFF) * 65536 + Math.floor(z) + OFF) * 2048 + Math.floor(y) + YOFF;
+const unkey = (k: number): [number, number, number] => { const y = k % 2048, c = (k - y) / 2048, z = c % 65536; return [(c - z) / 65536 - OFF, y - YOFF, z - OFF]; };
+class Cells {
+  private sections = new Map<number, Uint16Array>();
+  private lastId = -1;
+  private last: Uint16Array | undefined;
+  private section(id: number): Uint16Array | undefined { if (id !== this.lastId) { this.lastId = id; this.last = this.sections.get(id); } return this.last; }
+  private split(k: number): [number, number] {
+    const y = k % 2048, c = (k - y) / 2048, z = c % 65536, x = (c - z) / 65536;
+    return [((x >> 4) * 4096 + (z >> 4)) * 128 + (y >> 4), ((x & 15) << 8) | ((z & 15) << 4) | (y & 15)];
+  }
+  get(k: number): number | undefined { const [id, i] = this.split(k), v = this.section(id)?.[i]; return v === undefined || v === NONE ? undefined : v; }
+  set(k: number, v: number): void {
+    const [id, i] = this.split(k);
+    let a = this.section(id);
+    if (!a) { a = new Uint16Array(4096).fill(NONE); this.sections.set(id, a); this.last = a; }
+    a[i] = v;
+  }
+  *[Symbol.iterator](): Generator<[number, number]> {
+    for (const [id, a] of this.sections) {
+      const sy = id % 128, c = (id - sy) / 128, sz = c % 4096, sx = (c - sz) / 4096;
+      for (let i = 0; i < 4096; i++) if (a[i] !== NONE) yield [key(sx * 16 + (i >> 8) - OFF, sy * 16 + (i & 15) - YOFF, sz * 16 + ((i >> 4) & 15) - OFF), a[i]];
+    }
+  }
+}
+os.setPriority(os.constants.priority.PRIORITY_LOW);
 const P = plan();
+const cells = new Cells();
+for (const [k, a] of P.overrides.map) {
+  const [cx, cz] = keyChunk(k);
+  for (let i = 0; i < a.length; i += 2) cells.set(key(cx * CHUNK + (a[i] % CHUNK), idxY(a[i]), cz * CHUNK + (Math.floor(a[i] / CHUNK) % CHUNK)), a[i + 1]);
+}
 
 // Leaves don't count: the game stands people and creatures on the ground under a canopy.
 const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves]);
@@ -294,7 +327,7 @@ for (const s of P.sites) for (const p of s.props as PropDesc[]) {
 // Blocks you can see resting on an invisible barrier (paving or a step laid over a post's barrier)
 for (const [k, id] of cells) {
   if (id === B.Barrier || id === B.Air || id === B.Water) continue;
-  const [x, y, z] = k.split(',').map(Number);
+  const [x, y, z] = unkey(k);
   if (cells.get(key(x, y - 1, z)) !== B.Barrier) continue;
   // Part of a wall (a lintel over a shut door, a course over a gate) holds itself up
   const wall = (dx: number, dz: number) => { const o = cells.get(key(x + dx, y, z + dz)); return o !== undefined ? o !== B.Air && o !== B.Barrier && !!BLOCKS[o]?.solid : y < heightAt(x + dx, z + dz); };
@@ -306,15 +339,15 @@ for (const [k, id] of cells) {
 // jetties, three blocks up is an arch or a gallery, and higher is a roof or an upper floor.)
 {
   const BUILT = new Set<number>([B.StoneBrick, B.Plaster, B.Timber, B.Planks, B.DarkPlanks, B.Window, B.Thatch, B.MossyCobble, B.Cobble, B.MossyStone, B.TerraBrown, B.TerraCream]);
-  const lowest = new Map<string, { x: number; y: number; z: number; id: number }>();
+  const lowest = new Map<number, number>();
   for (const [k, id] of cells) {
     if (!BUILT.has(id)) continue;
-    const [x, y, z] = k.split(',').map(Number);
-    const col = `${x},${z}`, cur = lowest.get(col);
-    if (!cur || y < cur.y) lowest.set(col, { x, y, z, id });
+    const [x, y, z] = unkey(k), col = key(x, 0, z);
+    if (y < (lowest.get(col) ?? Infinity)) lowest.set(col, y);
   }
   const gaps: string[] = [];
-  for (const { x, y, z } of lowest.values()) {
+  for (const [col, y] of lowest) {
+    const [x, , z] = unkey(col);
     if ((x < GW + 40 && z < GW + 40) || heightAt(x, z) <= SEA + 1) continue;
     let g = y - 1;
     while (g >= 0 && !solid(x, g, z)) { if (cells.get(key(x, g, z)) === B.Water) { g = -99; break; } g--; }

@@ -42,6 +42,7 @@ export const APTITUDE: Record<CompanionId, Partial<Record<Trade, 0 | 2>>> = {
   fdave: { fishing: 2, smithing: 0, cooking: 0 }, // a born fisherman; don't let him near a fire
   daejon: { mining: 2, smithing: 2, tailoring: 0 }, // twelve years in the Rock's quarry
   disa: { fishing: 2, tailoring: 2, farming: 0 }, // a boat-handler born, who sewed mailbags in the cells; never grew a thing in her life
+  wend: { hunting: 2, woodcutting: 2, mining: 0 }, // a ranger, who knows which trees can spare it; she won't go under the ground
 };
 export const aptitudeOf = (id: CompanionId, t: Trade): 0 | 1 | 2 => APTITUDE[id]?.[t] ?? 1;
 export const APTITUDE_WORD = ['Poor at it', 'Able', 'Gifted'] as const;

@@ -1,7 +1,7 @@
 import type { DialogueTree, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
-import { at, type Marks } from './kit';
+import { compSays, at, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { AX, AZ, CRYPT } from '../../world/ambry';
 
@@ -26,12 +26,6 @@ const ACT = 'Landfall';
 const wg = (g: GameApi) => at(g, WARM);
 const read = (n: 1 | 2 | 3) => (g: GameApi) => !!g.flag('a9R' + n);
 const allRead = (g: GameApi) => read(1)(g) && read(2)(g) && read(3)(g);
-
-/** Whoever walks with you, a line each when it matters (the scene skips it with nobody beside you). */
-function comp(g: GameApi, lines: Partial<Record<'wenna' | 'ottilie' | 'tam' | 'wat', string>>): string {
-  const c = g.compActive() as keyof typeof lines | null;
-  return (c && lines[c]) || '';
-}
 
 // ================================================================ Where things are
 
@@ -173,7 +167,7 @@ export const ACT_SEVEN_C: RegionContent = {
       id: 'a9Crypt', land: 'serra', at: [CRYPT.x - 8, CRYPT.z], r: 9, when: (g) => wg(g) === 'read' && !read(3)(g),
       beats: [
         { who: 'a9_livia', face: 'you', anim: 'talk', say: 'Shut the door behind you. No. There isn\'t one. Never mind.' },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'It\'s like breathing soup. How does anyone stand it?', ottilie: 'The floor\'s wet. It\'s sweating. Stone doesn\'t sweat.', tam: 'I\'ve been in bakehouses cooler than this.', wat: 'Feel that? Through your boots. Something knocked.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'It\'s like breathing soup. How does anyone stand it?', ottilie: 'The floor\'s wet. It\'s sweating. Stone doesn\'t sweat.', tam: 'I\'ve been in bakehouses cooler than this.', daejon: 'Feel that? Through your boots. Something knocked.' }) },
         { who: 'a9_livia', face: [SHAFT.x + 4, SHAFT.z], anim: 'idle', say: 'Wait for it. There. Every few breaths. It\'s been getting quicker all year.', wait: 3 },
         { who: 'a9_livia', face: 'you', anim: 'talk', say: 'Take your reading at the bars. Don\'t touch them.' },
       ],

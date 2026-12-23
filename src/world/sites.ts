@@ -19,12 +19,13 @@ import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } fr
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
 import { buildLongQuiet, lqRects } from './longQuiet';
+import { buildSallowDoor, DOOR, DOOR_FLAT, MOOT } from './sallowDoor';
 import { AX, AZ, CORVO_HALLS, CRYPT, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
 import { islandRect as verrumIsland, VERRUM_QUARTERS, type Island as VIsland, type Quarter as VQuarter, type Taberna as VTaberna, type DomusHas as VDomusHas } from './verrum';
 import { AQUEDUCT, aqueductWater, ARENA, ARENA_CELLS_T, ARENA_FLOOR_T, ARENA_PODIUM_T, arenaT, BASILICA as VERRUM_BASILICA, BATHS, COLONNADE_D, SPRING_HOUSE, WATER_CASTLE, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
-import { BUILD_SY, CHUNK, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
+import { BUILD_SY, CHUNK, CHUNK_VOL, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
 import { TAVERN_SIGNS } from '../data/content/taverns';
@@ -432,37 +433,97 @@ function clearRoads(O: Overrides, sites: Site[]): void {
 }
 
 /**
+ * The plan's blocks read back a chunk at a time, the last write to each cell winning, as the game applies them. (One map
+ * of every block in the world took most of a gigabyte, and the plan is made in the player's browser as the game loads.)
+ */
+class ChunkCells {
+  private static readonly NONE = 0xffff;
+  /** The chunks read lately, oldest first. */
+  private read = new Map<number, Uint16Array>();
+  private lastKey = NaN;
+  private last: Uint16Array | null = null;
+  private stamp = new Uint32Array(CHUNK_VOL);
+  private n = 0;
+  constructor(private O: Overrides) {}
+
+  private chunk(k: number): Uint16Array | null {
+    if (k === this.lastKey) return this.last;
+    let c = this.read.get(k) ?? null;
+    if (c) this.read.delete(k);
+    else {
+      const a = this.O.map.get(k);
+      if (a) {
+        if (this.read.size >= 24) { const [old, buf] = this.read.entries().next().value!; this.read.delete(old); c = buf; } else c = new Uint16Array(CHUNK_VOL);
+        c.fill(ChunkCells.NONE);
+        for (let i = 0; i < a.length; i += 2) c[a[i]] = a[i + 1];
+      }
+    }
+    if (c) this.read.set(k, c);
+    this.lastKey = k; this.last = c;
+    return c;
+  }
+
+  /** What the plan put in a cell, if it put anything there. */
+  at(x: number, y: number, z: number): number | undefined {
+    if (y < MINY || y >= SY || !inWorld(x, z)) return undefined;
+    const id = this.chunk(chunkKey(x >> 5, z >> 5))?.[localIdx(x & 31, y, z & 31)];
+    return id === undefined || id === ChunkCells.NONE ? undefined : id;
+  }
+
+  set(x: number, y: number, z: number, id: number): void {
+    if (y < MINY || y >= SY || !inWorld(x, z)) return;
+    const k = chunkKey(x >> 5, z >> 5), c = this.chunk(k);
+    this.O.set(x, y, z, id);
+    if (c) c[localIdx(x & 31, y, z & 31)] = id; else this.lastKey = NaN;
+  }
+
+  /** A chunk's columns with one of these blocks in them above the bedrock: the lowest in each, in the order they were first built. */
+  lowest(k: number, of: Set<number>): [number, number, number][] {
+    const a = this.O.map.get(k), c = this.chunk(k), low = new Map<number, number>(), n = ++this.n, [cx, cz] = keyChunk(k);
+    if (!a || !c) return [];
+    for (let i = 0; i < a.length; i += 2) {
+      const li = a[i];
+      if (this.stamp[li] === n) continue;
+      this.stamp[li] = n;
+      const y = idxY(li);
+      if (y < 0 || !of.has(c[li])) continue;
+      const col = li % (CHUNK * CHUNK);
+      if (y < (low.get(col) ?? Infinity)) low.set(col, y);
+    }
+    return [...low].map(([col, y]) => [cx * CHUNK + (col % CHUNK), cz * CHUNK + Math.floor(col / CHUNK), y]);
+  }
+
+  /** Whether the plan ever wrote one of these blocks in a chunk. */
+  has(k: number, of: number[]): boolean {
+    const a = this.O.map.get(k) ?? [];
+    for (let i = 1; i < a.length; i += 2) if (of.includes(a[i])) return true;
+    return false;
+  }
+
+  /** A chunk's columns with anything in them, and the highest write in each, in the order they were first built. */
+  tops(k: number): [number, number, number][] {
+    const a = this.O.map.get(k), top = new Map<number, number>(), [cx, cz] = keyChunk(k);
+    if (a) for (let i = 0; i < a.length; i += 2) { const col = a[i] % (CHUNK * CHUNK), y = idxY(a[i]); if (y > (top.get(col) ?? -1)) top.set(col, y); }
+    return [...top].map(([col, y]) => [cx * CHUNK + (col % CHUNK), cz * CHUNK + Math.floor(col / CHUNK), y]);
+  }
+}
+
+/**
  * Footings: wherever something built stands a block or two over dry ground (a platform laid level on a
  * slope, a shrine's court at its downhill edge, a wall where a road was cut down beside it), the gap
  * under it is filled, so nothing hangs in the air. Left alone: anything over a road (gate arches),
  * over water (bridges, jetties), or in a doorway (walls either side of it, open through it).
  */
 function footings(O: Overrides): void {
+  const cells = new ChunkCells(O);
   const BUILT = new Set<number>([B.StoneBrick, B.Plaster, B.Timber, B.Planks, B.DarkPlanks, B.Window, B.Thatch, B.MossyCobble, B.Cobble, B.MossyStone, B.TerraBrown, B.TerraCream]);
-  // The last write to each cell, as the game applies them
-  const last = new Map<number, number>();
-  const lowest = new Map<number, number>(); // column -> lowest built y
-  const col = (x: number, z: number) => (x - WMIN) + (z - WMIN) * KEY_W;
-  for (const [k, a] of O.map) {
-    const [cx, cz] = keyChunk(k);
-    for (let i = 0; i < a.length; i += 2) {
-      const li = a[i], x = cx * CHUNK + (li % CHUNK), z = cz * CHUNK + (Math.floor(li / CHUNK) % CHUNK), y = idxY(li);
-      last.set(col(x, z) + y * KEY_W * KEY_W, a[i + 1]);
-    }
-  }
-  for (const [cell, id] of last) {
-    if (!BUILT.has(id)) continue;
-    const c = cell % (KEY_W * KEY_W), y = Math.floor(cell / (KEY_W * KEY_W));
-    if (y < (lowest.get(c) ?? Infinity)) lowest.set(c, y);
-  }
-  const at = (x: number, y: number, z: number) => last.get(col(x, z) + y * KEY_W * KEY_W);
+  const at = (x: number, y: number, z: number) => cells.at(x, y, z);
   const solidAt = (x: number, y: number, z: number) => {
     const o = at(x, y, z);
     if (o !== undefined) return o !== B.Air && o !== B.Water && !!BLOCKS[o]?.solid;
     return y < heightAt(x, z);
   };
-  for (const [c, y] of lowest) {
-    const x = (c % KEY_W) + WMIN, z = Math.floor(c / KEY_W) + WMIN;
+  for (const k of [...O.map.keys()]) for (const [x, z, y] of cells.lowest(k, BUILT)) {
     if (x < GW + 40 && z < GW + 40) continue;
     const h = heightAt(x, z);
     if (h <= SEA + 1 || roadDist(x, z) < 2.4) continue;
@@ -479,32 +540,22 @@ function footings(O: Overrides): void {
     if ((wx && open(0, -1) && open(0, 1)) || (wz && open(-1, 0) && open(1, 0))) continue;
     const id = at(x, y, z)!;
     const fill = id === B.Planks || id === B.DarkPlanks || id === B.Timber || id === B.Thatch || id === B.Plaster || id === B.Window ? B.Cobble : id;
-    for (let k = g + 1; k < y; k++) { O.set(x, k, z, fill); last.set(col(x, z) + k * KEY_W * KEY_W, fill); }
+    for (let k = g + 1; k < y; k++) cells.set(x, k, z, fill);
   }
 }
 
 const WALLISH = /window|door|glass|shutter|pane/;
 
 /** The world as the plan leaves it, cell by cell: the last write to each, over the land and the sea. */
-export function planCells(O: Overrides): { at: (x: number, y: number, z: number) => number; set: (x: number, y: number, z: number, id: number) => void; tops: Map<number, number>; col: (x: number, z: number) => number } {
-  const last = new Map<number, number>(), tops = new Map<number, number>();
-  const col = (x: number, z: number) => (x - WMIN) + (z - WMIN) * KEY_W;
-  for (const [k, a] of O.map) {
-    const [cx, cz] = keyChunk(k);
-    for (let i = 0; i < a.length; i += 2) {
-      const li = a[i], x = cx * CHUNK + (li % CHUNK), z = cz * CHUNK + (Math.floor(li / CHUNK) % CHUNK), y = idxY(li);
-      last.set(col(x, z) + y * KEY_W * KEY_W, a[i + 1]);
-      if (y > (tops.get(col(x, z)) ?? -1)) tops.set(col(x, z), y);
-    }
-  }
+export function planCells(O: Overrides): { at: (x: number, y: number, z: number) => number; set: (x: number, y: number, z: number, id: number) => void; tops: (...of: number[]) => Generator<[number, number, number]> } {
+  const cells = new ChunkCells(O);
   const at = (x: number, y: number, z: number): number => {
-    const o = last.get(col(x, z) + y * KEY_W * KEY_W);
+    const o = cells.at(x, y, z);
     if (o !== undefined) return o;
     const h = heightAt(x, z);
     return y < h ? B.Stone : y < SEA ? B.Water : B.Air;
   };
-  const set = (x: number, y: number, z: number, id: number) => { O.set(x, y, z, id); last.set(col(x, z) + y * KEY_W * KEY_W, id); };
-  return { at, set, tops, col };
+  return { at, set: (x, y, z, id) => cells.set(x, y, z, id), tops: function* (...of) { for (const k of [...O.map.keys()]) if (cells.has(k, of)) yield* cells.tops(k); } };
 }
 
 /** Where a deck by the water (a jetty, a pier, a quay's boards) meets dry ground two to five blocks above it: the deck cell, its height, the way to the land, the land's height. */
@@ -516,8 +567,7 @@ export function dockRises(O: Overrides, cells = planCells(O)): { x: number; z: n
     return null;
   };
   const out: { x: number; z: number; s: number; dx: number; dz: number; n: number }[] = [];
-  for (const [c, top] of tops) {
-    const x = (c % KEY_W) + WMIN, z = Math.floor(c / KEY_W) + WMIN;
+  for (const [x, z, top] of tops(B.Planks, B.DarkPlanks)) {
     const s = surface(x, z, top + 1);
     if (s === null || (at(x, s - 1, z) !== B.Planks && at(x, s - 1, z) !== B.DarkPlanks)) continue;
     // (boards under the water are a wreck's, not a deck anyone walks)
@@ -1385,8 +1435,18 @@ function* planBody(): Generator<string, Plan> {
       // The Long Quiet, the Far Folk's ship, down on the east down above Stair (Act VII): no far-off box for it, so
       // nobody sees it from the fold before the night it comes down
       { id: 'long-quiet', name: 'The Long Quiet', x: LONG_QUIET.x, z: LONG_QUIET.z, r0: 0, r1: 0, build: (st) => buildLongQuietSite(st) },
+      // The Door Trees, where the west road goes into the Sallow Wood (Act VII, The Sallow Wood; world/sallowDoor.ts)
+      { id: 'sallow-door', name: 'The Door Trees', x: Math.round(DOOR_FLAT.x), z: Math.round(DOOR_FLAT.z), r0: DOOR_FLAT.r0, r1: DOOR_FLAT.r1, h: DOOR.y, build: (st) => buildSallowDoorSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
+  }
+
+  /** The Door Trees (world/sallowDoor.ts grows them; this keeps the wood's own trees off them and the ring). */
+  function buildSallowDoorSite(s: Site) {
+    s.r = 110;
+    rect(s, Math.floor(DOOR.x - 16), Math.floor(DOOR.z - 16), Math.ceil(DOOR.x + 16), Math.ceil(DOOR.z + 16));
+    rect(s, Math.floor(MOOT.x - 14), Math.floor(MOOT.z - 14), Math.ceil(MOOT.x + 14), Math.ceil(MOOT.z + 14));
+    buildSallowDoor((x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** The Long Quiet (world/longQuiet.ts lays her; this gives her the ground she stands on). */

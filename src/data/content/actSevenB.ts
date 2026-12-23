@@ -2,7 +2,7 @@ import type { DialogueTree, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { AnimState } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
-import { at, killed, type Marks } from './kit';
+import { compSays, at, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { STAIR } from '../../world/serra';
 import { lqAt, lqHall, LQ_FLOOR } from '../../world/longQuiet';
@@ -38,12 +38,6 @@ const cr = (g: GameApi) => at(g, CREDIT);
 const elf = (g: GameApi) => g.race?.() === 'elf';
 const carried = (g: GameApi) => g.flag('stairCarried') as 'piet' | 'moll' | undefined;
 const pietLives = (g: GameApi) => carried(g) === 'piet';
-
-/** Whoever walks with you, a line each when it matters (the scene skips it with nobody beside you). */
-function comp(g: GameApi, lines: Partial<Record<'wenna' | 'ottilie' | 'tam' | 'wat', string>>): string {
-  const c = g.compActive() as keyof typeof lines | null;
-  return (c && lines[c]) || '';
-}
 
 // ================================================================ Where things are
 
@@ -462,7 +456,7 @@ export const ACT_SEVEN_B: RegionContent = {
         { who: 'a8_wend', face: [TV.x, TV.z], anim: 'idle', say: 'She came down soft. Look at the grass under her. Hardly flattened.', effect: (g) => g.storyTheme('wonder', 50) },
         { who: 'a8_sennet', face: [STERN.x + 10, STERN.z], anim: 'idle', say: 'Steam still coming off her. She came a long way very fast, and then very slowly.' },
         { who: 'a8_wend', face: [TV.x, TV.z], anim: 'point', say: 'Crows. Three of them, on that hall. They\'ve broken it open.' },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'That isn\'t wood, and it isn\'t stone. What is it?', ottilie: 'It\'s grown. Look at the ribs. Nobody carved those. They grew.', tam: 'I don\'t know what it is, but somebody will want to buy it.', wat: 'Mind the crows first. Wonder after.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'That isn\'t wood, and it isn\'t stone. What is it?', ottilie: 'It\'s grown. Look at the ribs. Nobody carved those. They grew.', tam: 'I don\'t know what it is, but somebody will want to buy it.', daejon: 'Mind the crows first. Wonder after.' }) },
         { who: 'a8_wend', face: 'you', anim: 'talk', say: 'Get them off her. I\'ll take any that come down at me.', effect: (g) => g.setStage(LANDING, 'brood') },
       ],
     },
@@ -471,7 +465,7 @@ export const ACT_SEVEN_B: RegionContent = {
       id: 'a8Voice', land: 'serra', at: [TV.x, TV.z], r: 40, when: (g) => ld(g) === 'hall',
       beats: [
         { who: 'a8_tavet', anim: 'sleep', say: 'Here! In here! Please, somebody!' },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'In the broken hall. Go, I\'m behind you.', ottilie: 'That\'s a person. That\'s a person in there.', tam: 'Well. They talk like us, at least.', wat: 'In there. Mind the edges, they\'ll be sharp.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'In the broken hall. Go, I\'m behind you.', ottilie: 'That\'s a person. That\'s a person in there.', tam: 'Well. They talk like us, at least.', daejon: 'In there. Mind the edges, they\'ll be sharp.' }) },
       ],
     },
     {
@@ -487,7 +481,7 @@ export const ACT_SEVEN_B: RegionContent = {
         { who: 'a8_ammet', face: 'a8_wend', anim: 'idle', say: 'Your hand. Please.', wait: 3 },
         { who: 'a8_wend', face: 'a8_ammet', anim: 'idle', say: 'Your hand\'s cold.' },
         { who: 'a8_ammet', face: 'a8_wend', anim: 'idle', say: 'It\'s been cold for a long time.', wait: 3 },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'They know each other. They don\'t know they do, but they do.', ottilie: 'Did you see the old one\'s face?', tam: 'I\'d give a lot to know what that was.', wat: 'Some things you don\'t ask about. That was one.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'They know each other. They don\'t know they do, but they do.', ottilie: 'Did you see the old one\'s face?', tam: 'I\'d give a lot to know what that was.', daejon: 'Some things you don\'t ask about. That was one.' }) },
         { who: 'a8_ammet', face: 'you', anim: 'talk', say: (g) => (elf(g) ? 'You lifted the rib off Tavet. And you\'re one of ours. You don\'t know which sounding, do you?' : 'Tavet says you lifted the rib off her. We\'ll owe you that a long time.') },
         { who: 'a8_ammet', face: 'a8_sennet', anim: 'talk', say: 'And you. The old man at the back. What are you called?' },
         { who: 'a8_sennet', face: 'a8_ammet', anim: 'idle', say: 'Sennet.', wait: 3 },
@@ -503,7 +497,7 @@ export const ACT_SEVEN_B: RegionContent = {
         { who: 'a8_ammet_roll', face: [ROLL_AT.x, ROLL_AT.z], anim: 'idle', say: 'Everyone on this wall died on the crossing. We grow them into her, so she carries them.' },
         { who: 'a8_tavet_roll', face: 'you', anim: 'talk', say: 'The soundings are on the left. Boats we sent down ahead of us, to look. Most didn\'t come back.' },
         { who: 'a8_sennet_roll', face: [ROLL_AT.x, ROLL_AT.z], anim: 'idle', wait: 3 },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'There must be thousands.', ottilie: 'They light up. The names. Look, they light up as you walk past.', tam: 'Every family\'s got one of these. Ours is a drawer.', wat: 'I knew a church with a wall like this. Fewer names.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'There must be thousands.', ottilie: 'They light up. The names. Look, they light up as you walk past.', tam: 'Every family\'s got one of these. Ours is a drawer.', daejon: 'I knew a church with a wall like this. Fewer names.' }) },
         { who: 'a8_ammet_roll', face: 'you', anim: 'talk', say: 'Read it. The fourth sounding. Fourth line up from the floor, on the left.', effect: (g) => g.setStage(ROLL, 'read') },
       ],
     },

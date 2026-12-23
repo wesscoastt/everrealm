@@ -33,6 +33,7 @@ export const LOYAL_PERK: Record<CompanionId, { text: string; hit?: number; hp?: 
   fdave: { text: 'Mends a quarter more: Becky\'s gift, steadier now his hands are.', mend: 0.25 },
   daejon: { text: 'Takes a sixth less from every blow: a year on the Rock teaches you how to be hit.', guard: 0.17 },
   disa: { text: 'Hits a tenth harder: eighteen months in the cells, and nobody took her bread twice.', hit: 0.1 },
+  wend: { text: 'Hits a tenth harder: she\'s stopped keeping an arrow back for you.', hit: 0.1 },
 };
 
 /** Everything the bond adds in a fight, as shares: harder blows, more health, more mending, less taken. */
@@ -92,5 +93,10 @@ export const BOND_LINES: Record<CompanionId, Partial<Record<Bond['id'], string>>
     friend: 'I think we might be friends. My last friend left me in a boat, so the bar’s low, but you’re well over it.',
     trusted: 'Ask me about the six years with Bjarke some night. I’ll tell you. All of it, even the funny parts.',
     loyal: 'I held a tiller for a man who sold me. I’d hold one for you knowing you never would. That’s different. That’s mine.',
+  },
+  wend: {
+    friend: 'If anyone asked me whether we were friends, I\'d say yes. So we must be.',
+    trusted: 'I walk in front of you now. I used to walk behind. You may not have noticed.',
+    loyal: 'I was told to watch you until I knew what you were. I\'ve known for a while. I\'d like to stay anyway.',
   },
 };

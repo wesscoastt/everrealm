@@ -138,6 +138,16 @@ export const GIFT_TASTES: Record<CompanionId, Taste> = {
     },
     enough: 'Stop, stop. You’ll have me thinking you want something. Everyone who gave me things wanted something.',
   },
+  wend: {
+    love: ['wood', 'tea', 'hide'], like: ['food', 'flower', 'tool'], dislike: ['gem', 'trophy'],
+    says: {
+      love: ['Where did you find this? No, don\'t tell me. Tell me later. This is good.', 'I know just what this is for.'],
+      like: ['I can use that. Thank you.', 'You carried that all this way?'],
+      plain: ['Thank you.'],
+      dislike: ['What does it do? Nothing? Then I\'d only have to carry it.'],
+    },
+    enough: 'One a day. After that I\'d start to wonder what you\'d done.',
+  },
 };
 
 export const GIFT_RAPPORT: Record<GiftReaction, number> = { love: 6, like: 3, plain: 1, dislike: -3 };

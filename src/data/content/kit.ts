@@ -1,3 +1,4 @@
+import type { CompanionId } from '../companions';
 import type { DialogueTree, DNode, DOption, GameApi } from '../../game/api';
 import { addDeed, derive, meets, readBook, type Band, type DeedInput, type Moral, type Need } from '../morality';
 
@@ -53,3 +54,8 @@ export const qualifies = (g: GameApi, n: Need) => meets(moral(g), n);
 export const bandIs = (g: GameApi): Band => moral(g).band;
 /** Whether a deed has been done. */
 export const did = (g: GameApi, id: string) => moral(g).done.has(id);
+
+/** Whoever walks with you says their line in a story scene; nobody's line, and the scene passes the beat over. */
+export function compSays(g: GameApi, lines: Partial<Record<CompanionId, string>>): string {
+  return lines[g.compActive() as CompanionId] ?? '';
+}

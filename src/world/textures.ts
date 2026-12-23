@@ -757,6 +757,27 @@ const painters: Record<number, (p: Px) => void> = {
   },
   // The Corvo's pipe (Act VII, Warm Ground): cast iron in lengths a block long, a flange at each joint bolted round
   // with rivets, the black gone brown where the water weeps at the joints and runs down
+  // A great willow's bark: silver-grey over green, furrowed deep, with moss in the furrows on the shady side
+  [T.WillowBark]: (p) => {
+    bark(p, '#3e4438', '#5e6656', '#8a917c', 1351);
+    for (let k = 0; k < 26; k++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); if (vnoise(x, y, 6, 1352) > 0.55) set(p, x, y, mix(get(p, x, y), hex('#5a7a3a'), 0.6)); }
+    speckle(p, '#a8ae98', 14);
+  },
+  // The Sallows' writing in living wood: two lines of narrow strokes cut through to the pale sapwood, each stroke with a
+  // hook at its foot, and the bark grown back over their edges in rolls, so the words sit a little sunk
+  [T.CarvedBark]: (p) => {
+    bark(p, '#3e4438', '#5e6656', '#8a917c', 1353);
+    for (const row of [6, 19]) {
+      let x = 2 + Math.floor(p.rnd() * 2);
+      while (x < TILE - 3) {
+        const h = 6 + Math.floor(p.rnd() * 3), hook = p.rnd() < 0.5 ? 1 : -1;
+        for (let y = row; y < row + h; y++) { set(p, x, y, hex(y === row ? '#d8cfa8' : '#c4b890')); set(p, x + 1, y, mul(hex('#3a3426'), 0.9)); }
+        set(p, x + hook, row + h - 1, hex('#c4b890'));
+        for (const y of [row - 1, row + h]) for (const dx of [-1, 0, 1, 2]) set(p, x + dx, y, mix(get(p, x + dx, y), hex('#9aa088'), 0.55));
+        x += 3 + Math.floor(p.rnd() * 2) + (p.rnd() < 0.18 ? 3 : 0);
+      }
+    }
+  },
   [T.PipeIron]: (p) => {
     base(p, '#34363a', '#3e4044', '#484a4e', 1341, 0.05);
     for (let x = 0; x < TILE; x++) {

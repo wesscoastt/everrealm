@@ -245,8 +245,9 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
 59. **The Wardens** (`storyWardens`, built: content/actSevenD.ts). The Old Mother lies on Saint Ilse's dome; the
     wardens chain her to the four rings round the drum while the brood come down. It works (the wrong turn). The Corvo
     paid to have the rings reset; the pipe in the crypt knocks faster after.
-60. **The Sallow Wood** (`storySallowWood`). You need someone to speak for you; Wend can if you've never lied to her.
-    Wend joins.
+60. **The Sallow Wood** (`storySallowWood`, built: content/actSevenE.ts, world/sallowDoor.ts). You need someone to speak
+    for you; Wend can if you've never lied to her (`wendLied`, `sallowWord` = `spoken`, `owned`, `watched`). The springs in
+    the wood went hot when she was chained. The Hill Works' West Line. Wend joins as a companion.
 61. **What the Wood Remembers** (`storyWoodRemembers`). The carved oak: the dragon lying down on the green, and the
     first ship. The Sallows were Far Folk once, and neither people knew. The wardens' chains are the Corvo's pipes.
 62. **Hilda in Ambry** (`storyHildaAmbry`). She has bought the Hill's debt, and asks you to help her because she's the

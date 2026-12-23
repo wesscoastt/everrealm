@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 65, date: '23 December', title: 'Landfall goes on: The Sallow Wood',
+    items: [
+      ['The Sallow Wood.', 'After The Wardens, Wend is waiting outside Ambry’s west gate. Every spring in the Sallow Wood went hot the night you chained the Old Mother, and the oldest writing on the continent, cut in an oak there, is about the Hill. Nobody goes into the wood unless a Sallow speaks for them. Before Wend does, she’ll ask you three things.'],
+      ['Wend walks with you.', 'A new companion: a Sallow ranger who joins at the end of The Sallow Wood. She fights or mends, and she always knows when you’re lying. What you tell her is remembered.'],
+      ['The Door Trees.', 'Where the west road goes into the wood, two willows have grown their arms together over it. The Sallows hold their ring beside them.'],
+      ['Daejon has more to say.', 'A set of lines through Act VII that nobody could ever hear now belong to Daejon, if he’s with you.'],
+      ['A lighter start.', 'Laying out the world as the game loads now takes much less memory. If the loading screen used to stall on your computer, try it again.'],
+    ],
+  },
+  {
     v: 64, date: '19 December', title: 'Landfall goes on: The Wardens',
     items: [
       ['The Wardens.', 'After Warm Ground, Livia Kroes asks you up to the Top at dusk. The Old Mother has come down and is lying on Saint Ilse’s dome, and the cathedral’s wardens mean to chain her to the Hill. Four rings in the rock round the drum, a warden at each, and the brood coming down at them while you make the chains fast.'],

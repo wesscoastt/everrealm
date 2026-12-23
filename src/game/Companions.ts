@@ -58,6 +58,8 @@ const STEEDS: Record<CompanionId, { coat: string; mane: string; cloth: string; b
   daejon: { coat: '#a8865a', mane: '#3a2a1e', cloth: '#3a4a3a' },
   // (Disa's is a white mare off the Strand's beach rides, in a pink saddlecloth she picked herself)
   disa: { coat: '#ece6de', mane: '#2a1e18', cloth: '#ff5fa8' },
+  // (Wend's is a grey out of the wood that nobody has ever tied up)
+  wend: { coat: '#8e9088', mane: '#4a5044', cloth: '#5a6a3e' },
 };
 
 export class Companions {

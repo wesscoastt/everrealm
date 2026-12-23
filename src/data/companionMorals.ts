@@ -65,4 +65,9 @@ export const COMPANION_MORALS: Record<CompanionId, CompanionMorals> = {
     disapprove: ['That’s what Bjarke would have done. I’m telling you so you know.', 'I didn’t like that. I’m saying so, which is new for me.', 'Careful. You sell somebody out once, it gets easier.'],
     goodbye: 'I did eighteen months for a man who sold people. I’m not going to do the rest of my life beside another one. Look after yourself.',
   },
+  wend: {
+    light: 0.4, traits: { honesty: 2, deception: -2, compassion: 0.8, cruelty: -1 }, leaves: false,
+    approve: ['That\'s how it was, and that\'s what you said. Good.', 'I\'d tell that one at the ring.', 'You could have kept quiet there. You didn\'t.'],
+    disapprove: ['That wasn\'t so. You know it and I know it, and now they don\'t.', 'I\'ll be asked about that one day. I\'ll say what I saw.', 'You did that easily. I didn\'t like how easily.'],
+  },
 };

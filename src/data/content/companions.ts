@@ -48,6 +48,7 @@ const OPINION: Record<CompanionId, [string, string, string]> = {
   dave: ['You\'re decent. Becky would have liked you.', 'Can\'t say yet. Ask me after a winter.', 'You\'ve a hard streak. I\'ve seen it on the quay. I don\'t like it.'],
   fdave: ['You\'re a good one. A proper good one. Like a fish that jumps into the boat on its own.', 'You\'re all right. Mostly. Some days you\'re a bit of a puzzle, and I\'m bad at puzzles, sober or otherwise.', 'There\'s a cold bit in you. I\'ve felt it. Like stepping in the sea in March.'],
   disa: ['You stand by people. You don\'t sell them when it gets hard. I didn\'t know that came in a person; I thought it was just me.', 'I can\'t read you yet. Most people I can read from across a bay. That\'s either very good or very bad.', 'You\'d have got on with Bjarke. That\'s not a compliment.'],
+  wend: ['You say what happened, in the order it happened. I could take you anywhere in the wood.', 'Sometimes you say less than you know. So do I. I notice when you do it, that\'s all.', 'I\'ve heard you tell people things that weren\'t so. I count them. I wish I didn\'t.'],
   daejon: ['You pay what you owe, and you don\'t lie for money. On the Rock that makes you a saint. Out here it makes you rare.', 'You\'re straight with me. I watch how you are with other people, and I\'m still watching.', 'I know that look. I wore it for twelve years. Be careful where it takes you.'],
 };
 function opinionOf(g: GameApi, id: CompanionId): string {
@@ -652,7 +653,42 @@ const disa: DialogueTree = {
   },
 };
 
-const TREES: Record<CompanionId, DialogueTree> = { wenna, ottilie, tam, ned, dave, fdave, daejon, disa };
+// ================================================================ Wend
+const wend: DialogueTree = {
+  start: () => 'menu',
+  nodes: {
+    hello: { text: 'I\'m ready. I was ready before you asked.' },
+    bye: { text: 'I\'ll be at the Door. If I\'m not there, wait. I\'ll have seen you.' },
+    menu: {
+      text: (g) => (R(g, 'wend') < 0 ? 'Say it.' : 'Yes?'),
+      options: [
+        { text: 'How are things in the wood?', next: 'how' },
+        { text: 'Can you really always tell a lie?', next: 'lie' },
+        { text: 'You never said why you were watching the packet.', cond: (g) => R(g, 'wend') >= STORY_AT[1], next: 'pk1' },
+        { text: 'What did the ship\'s elder see in your face?', cond: (g) => g.stage('storyWoodRemembers') !== 'done' && R(g, 'wend') >= STORY_AT[1], next: 'am' },
+        ...common('wend'),
+        { text: 'Nothing. Let\'s go.' },
+      ],
+    },
+    how: { text: 'Fen says the springs by the Door are warm. He\'s put a stone in the bank to mark how high they come. He looks at it every morning, and he doesn\'t tell anyone he looks.', next: 'menu' },
+    lie: { text: 'No. Nobody can. You talk faster, mostly, and tell me more than I asked. After forty years of listening for it you get so you can\'t stop hearing it. It spoils most songs.', next: 'menu' },
+    pk1: { text: 'Rook sent me. Word had come down that somebody was on the way from the north, and the Corvo were waiting for them. He wanted to know who. I was to follow whoever it was, and come home and say.', next: 'pk2' },
+    pk2: { text: 'So I sat on the down for nine days watching boats. Then you got off one, and then the town was on fire.', next: 'pk3', effect: (g) => { if (part(g, 'wend') < 2) g.setFlag('comp:wend:part', 2); } },
+    pk3: {
+      text: 'Nobody told me to come down that hill. I want you to know which part was the errand.',
+      options: [
+        { text: 'I\'m glad you told me.', next: 'pk4' },
+        { text: 'You could have told me at the fold.', next: 'pk5' },
+      ],
+    },
+    pk4: { text: 'So am I. I\'d been carrying it about.', next: 'menu' },
+    pk5: { text: 'You asked, and I told you to ask me something else. That was as near as I could get to it. I\'d known you one night.', next: 'menu' },
+    am: { text: 'I don\'t know. I\'ve thought about it a good deal. She looked at me the way you\'d look at a house you used to live in.', next: 'menu' },
+    ...outfitNodes('wend'),
+  },
+};
+
+const TREES: Record<CompanionId, DialogueTree> = { wenna, ottilie, tam, ned, dave, fdave, daejon, disa, wend };
 
 /**
  * Their days when they're not with you (the owner's companion brief, 8: companions shouldn't stand frozen when sent
@@ -695,7 +731,9 @@ export const COMPANION_CONTENT: RegionContent = {
         // (Daejon only once he's off the Rock and his name is clear, or bought: data/content/daejon.ts)
         && (id !== 'daejon' || !!g.flag('comp:daejon:joined'))
         // (Disa only once she's off the Wreck Bar: data/content/disa.ts)
-        && (id !== 'disa' || !!g.flag('comp:disa:joined')),
+        && (id !== 'disa' || !!g.flag('comp:disa:joined'))
+        // (Wend only once she's thrown in with you at the Door: data/content/actSevenE.ts)
+        && (id !== 'wend' || !!g.flag('comp:wend:joined')),
     };
   }),
   dialogue: Object.fromEntries((Object.keys(TREES) as CompanionId[]).map((id) => ['comp_' + id, TREES[id]])),

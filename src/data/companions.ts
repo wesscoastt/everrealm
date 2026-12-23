@@ -1,4 +1,5 @@
 import type { Appearance } from '../entities/humanoid';
+import { WEND_FACE, WEND_HOME } from '../world/sallowDoor';
 
 // Companions, the way ESO's are, written the way BioWare writes them: people you meet in the world who
 // will walk it with you. One at a time. Each has a place they're found, a way of fighting, things they
@@ -7,7 +8,7 @@ import type { Appearance } from '../entities/humanoid';
 // they're willing, more than friendship. Their conversations are in data/content/companions.ts; the
 // walking, fighting and talking in game/Companions.ts.
 
-export type CompanionId = 'wenna' | 'ottilie' | 'tam' | 'ned' | 'dave' | 'fdave' | 'daejon' | 'disa';
+export type CompanionId = 'wenna' | 'ottilie' | 'tam' | 'ned' | 'dave' | 'fdave' | 'daejon' | 'disa' | 'wend';
 export type CompanionRole = 'tank' | 'healer' | 'damage';
 
 export interface Outfit { id: string; name: string; /** Rapport needed to have it (0: from the start). */ rapport: number; look: Partial<Appearance> }
@@ -424,6 +425,57 @@ COMPANIONS.disa = {
   },
 };
 
+// ---------------------------------------------------------------- Wend
+// A Sallow ranger, out of the wood west of Ambry (Act VII: data/content/actSeven.ts, actSevenE.ts). She watched the Callis
+// packet come in to Stair because Rook, who sits at the head of the Sallows' ring, had sent her to watch whoever came off
+// it. Getting anyone out of the fire was her own idea. Sallows are hard to lie to and don't lie, so she says exactly what
+// she knows and stops there. She joins at the end of The Sallow Wood.
+COMPANIONS.wend = {
+  id: 'wend', name: 'Wend', title: 'A Sallow ranger',
+  home: { at: WEND_HOME, face: WEND_FACE, place: 'the Door Trees', land: 'serra' },
+  roles: ['damage', 'healer'],
+  look: { race: 'elf', frame: 'f', skin: '#d6bcc4', hair: '#2a3446', hairStyle: 17, eyes: '#c8e4a0', tunic: '#3e4a2e', trim: '#8a7a4a', trousers: '#2e3424', boots: '#3a2e22', cape: '#4a5438', lashes: true, build: 0.95, age: 0.35 },
+  outfits: [
+    { id: 'ranger', name: 'Ranger\'s greens', rapport: 0, look: {} },
+    { id: 'road', name: 'Road clothes', rapport: 10, look: { tunic: '#6a5a44', trim: '#4a3e2e', trousers: '#4a4236', cape: null } },
+    { id: 'bark', name: 'Willow grey', rapport: 25, look: { tunic: '#6e7664', trim: '#c4b890', trousers: '#4a5044', cape: '#5a6250' } },
+    { id: 'ring', name: 'What she wears to the ring', rapport: 45, look: { tunic: '#d8d4bc', trim: '#6a8a4a', shirt: '#eae6d4', trousers: '#8a8a72', cape: '#7a9a5a' } },
+  ],
+  likes: {
+    revive: [6, 'You went back. I saw.'],
+    quest: [2, 'You said you\'d do it and you did it. Most of it\'s that.'],
+    vista: [3, 'You can see who\'s coming from up here. I\'d sleep here.'],
+    wonder: [3, 'How long has that been there? Longer than any of us, then.'],
+    bounty: [3, 'You owed it and you paid it. Good.'],
+    boss: [2, 'It was in the way. Now it isn\'t.'],
+    crime: [-6, 'I\'d be asked about that, at home. I\'d have to tell them.'],
+    theft: [-8, 'That was somebody\'s. Put it back while I\'m looking the other way. I won\'t look long.'],
+  },
+  banter: {
+    greenwake: ['The trees here are young. Nobody\'s asked them anything yet.', 'All these walls. What are the fields going to do, leave?'],
+    crownroad: ['Every mile has a stone with a number on it. Do people here forget how far they\'ve walked?'],
+    brambledeep: ['This is more like it. Mind that root.', 'There\'s something behind us. It\'s all right. It\'s only curious.'],
+    saltwind: ['It\'s loud. Does it ever stop?', 'My grandmother walked to the sea once, to see it. She said it was wet and came home.'],
+    redstone: ['Who cut all this? Did they mean to stop?', 'No shade for a mile. I don\'t like being the tallest thing about.'],
+    starfall: ['It\'s so quiet I can hear your boots think.', 'Snow tells on everybody. Look. Fox, hare, us.'],
+    morrow: ['They\'ve planted those trees in a row. Did the trees agree to that?', 'Everyone here wants to know what I do. I watch things. They laugh, and I\'m still watching.'],
+    ansbury: ['A gate, and a woman writing down who comes through it. We do that too. We don\'t use a book.'],
+    gullmouth: ['Four men on that quay are lying to each other, and all four of them know it.'],
+    harrowgate: ['I can taste this place.'],
+    night: ['Put the lamp out for a minute. You\'ll see more.', 'Two owls. No, three. The third one\'s waiting for the other two to stop.'],
+    rain: ['It\'ll stop by the time you\'ve found your hood.', 'Good. That\'ll be our tracks gone.'],
+    fight: ['Left. Your other left.', 'I have it.', 'Stay out of my line.', 'Down.'],
+    won: ['That\'s all of them. I counted.', 'Some of those arrows are still good. Wait a moment.'],
+    hurt: ['You\'re bleeding on the left side. Thought you\'d want to know.', 'Sit against something. This will sting.'],
+    down: ['No. Up. I haven\'t finished with you.'],
+    swim: ['I can swim. I don\'t see why I should have to.'],
+    ride: ['He\'d rather go left at that fork. You might let him, once.'],
+    idle: ['Somebody walked through here this morning, carrying something heavy. They set it down twice.', 'People say things to fill a quiet. I never know what to do with them.', 'You hum. Did you know you hum?', 'I\'m listening. I\'ll tell you if it turns out to be anything.'],
+    called: ['I was up a tree. What is it?', 'You sent for me. Here I am.'],
+    house: ['It\'s dry. There\'s a wall on every side of it. How do you know what the weather\'s doing?', 'There\'s a mouse behind the stove. I\'ve not told anyone but you.'],
+  },
+};
+
 // What they only say once they trust you (rapport 40 and over, game/Companions.ts banter): owner 2026-11-06, OWED 4o (4),
 // companions talking to you in the field by rapport as well as by place.
 const CLOSE: Record<CompanionId, string[]> = {
@@ -435,6 +487,7 @@ const CLOSE: Record<CompanionId, string[]> = {
   fdave: ['Eleven weeks dry turned into a year, and I never noticed it go. That’s your doing, partly. Mostly Becky’s.', 'I’d buy you a pint, if I did pints. I’ll buy you a fish. A big one.'],
   daejon: ['You’re the first person since the Rock I’ve turned my back on without thinking about it.', 'Kezia asked if you were a good sort. I said you were the best one I’d met who wasn’t her. Don’t tell her the second part.'],
   disa: ['I keep waiting for you to ask me to steer something I shouldn’t. You never do. It’s driving me mad.', 'Mads asked who I was walking out with. I said nobody, a friend. He said that was the first true thing I’d ever told him.'],
+  wend: ['I’ve stopped sleeping with one eye open. Only when it’s your watch.', 'They ask me about you, at the ring. I tell them. It doesn’t take as long as it used to.', 'I followed you for two days, after Stair, before I spoke to you. You talk to your boots when you think you’re alone.'],
 };
 for (const id of Object.keys(CLOSE) as CompanionId[]) COMPANIONS[id].banter.close = CLOSE[id];
 

@@ -1,7 +1,7 @@
 import type { DialogueTree, DNode, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
-import { at, hook, killed, type Marks } from './kit';
+import { compSays, at, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { CALLIS_PACKET, CALLIS_QUAY_X } from '../../world/morrow';
 import { LONG_QUIET, STAIR, STAIR_FOLD, STAIR_LANDING } from '../../world/serra';
@@ -49,12 +49,6 @@ const elf = (g: GameApi) => g.race?.() === 'elf';
 const dark = (g: GameApi) => { const h = g.compHour(); return h >= 20.5 || h < 4.5; };
 /** Whoever you carried out, at the fold. */
 const survivor = (g: GameApi) => (carried(g) === 'piet' ? 'a7_survivor' : 'a7_survivor_m');
-
-/** Whoever walks with you, a line each when it matters (the scene skips it with nobody beside you). */
-function comp(g: GameApi, lines: Partial<Record<'wenna' | 'ottilie' | 'tam' | 'wat', string>>): string {
-  const c = g.compActive() as keyof typeof lines | null;
-  return (c && lines[c]) || '';
-}
 
 // ---------------------------------------------------------------- Looks
 
@@ -468,7 +462,7 @@ export const ACT_SEVEN: RegionContent = {
         { who: 'a7_gerrit', face: [SX, 4700], anim: 'idle', say: 'They\'ve all gone down on the water. Every one.', wait: 4 },
         { who: 'a7_sennet', face: [SX, 4950], anim: 'point', say: 'Not that way. Behind us. Over the chalk.', wait: 5 },
         { who: 'a7_gerrit', face: [SX, 4950], anim: 'talk', say: 'Off the street! Under something! Get under something!', wait: 6 },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'Down! Get down, there\'s no fighting that!', ottilie: 'She\'s so low. She\'s so low, she can\'t be that low.', tam: 'Oh, no. No, no, no. Not today.', wat: 'Mother of all. Get your head down.' }), wait: 5 },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'Down! Get down, there\'s no fighting that!', ottilie: 'She\'s so low. She\'s so low, she can\'t be that low.', tam: 'Oh, no. No, no, no. Not today.', daejon: 'Mother of all. Get your head down.' }), wait: 5 },
         { who: 'a7_gerrit', anim: 'idle', wait: 2, effect: (g) => g.playScene('a7_fall', { name: 'Gerrit Daal', title: 'Reeve of Stair', look: GERRIT }) },
       ],
     },
@@ -481,7 +475,7 @@ export const ACT_SEVEN: RegionContent = {
         { who: 'a7_wend_top', face: 'you', anim: 'talk', say: 'To the Hill at Ambry. She slept under it three hundred years. Now she lies on top of it, most nights.' },
         { who: 'a7_piet_top', face: 'you', anim: 'talk', say: 'That\'s the Corvo\'s year in that sack. Every boat in Stair is in it. Every boat in Stair is on fire.' },
         { who: 'a7_moll_top', face: 'a7_kit_top', anim: 'talk', say: 'Kit, stop crying. You\'ll set me off, and then where will we be.' },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'I counted the brood. Eleven. I\'ve never wanted to be wrong about a number more.', ottilie: 'The tower came down outwards. Not in. The wind did that. Only the wind.', tam: 'Whoever owes for this town, I hope they\'ve got it in writing.', wat: 'I\'ve seen a town burn before. You don\'t get used to it. You get quicker.' }) },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'I counted the brood. Eleven. I\'ve never wanted to be wrong about a number more.', ottilie: 'The tower came down outwards. Not in. The wind did that. Only the wind.', tam: 'Whoever owes for this town, I hope they\'ve got it in writing.', daejon: 'I\'ve seen a town burn before. You don\'t get used to it. You get quicker.' }) },
         { who: 'a7_wend_top', face: 'you', anim: 'talk', say: 'The ones who got out are going up to the fold on the down, by the Ambry road. Go with them. I\'ll find you there.', effect: (g) => g.setStage(STAIR_Q, 'done') },
       ],
     },
@@ -493,7 +487,7 @@ export const ACT_SEVEN: RegionContent = {
         { who: 'a7_kit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'Is that her? Is she coming back?', wait: 4 },
         { who: 'a7_wend_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'No. That isn\'t her. She doesn\'t shine.', wait: 6 },
         { who: 'a7_gerrit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'It\'s slowing. Nothing falling slows like that.', wait: 7 },
-        { who: 'comp', say: (g) => comp(g, { wenna: 'It\'s being steered. Look at it. Somebody\'s bringing that in.', ottilie: 'It turned. It turned! Falling things don\'t turn!', tam: 'I\'d give long odds on that not being a comet.', wat: 'That\'s coming down soft. Like a man setting down a sleeping child.' }), wait: 5 },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'It\'s being steered. Look at it. Somebody\'s bringing that in.', ottilie: 'It turned. It turned! Falling things don\'t turn!', tam: 'I\'d give long odds on that not being a comet.', daejon: 'That\'s coming down soft. Like a man setting down a sleeping child.' }), wait: 5 },
         { who: 'a7_gerrit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'point', say: 'Down. On the east down, past the dew pond.', wait: 5 },
         { who: 'a7_wend_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'The crows are going up to it. All of them.', wait: 4 },
         // (Sennet doesn't say a word)
