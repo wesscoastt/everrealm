@@ -142,6 +142,15 @@ const windowGlow = new THREE.MeshLambertMaterial({ color: '#ffd080', emissive: n
  * An old hull keel up, its rail at y 0 for eaves: her planking, the tar on her bottom, her painted wale, her keel along the
  * ridge, and her name still on both sides of her, the right way up for whoever lives there now.
  */
+/** The yellow flag for fever, on a pole (the Lazaret, world/lazaret.ts). */
+export function yellowJack(M: PropMaterials, h: number): THREE.Group {
+  const g = new THREE.Group(), pole = new THREE.Mesh(box(0.14, h, 0.14), M.darkWood); pole.position.y = h / 2; g.add(pole);
+  const cloth = new THREE.PlaneGeometry(2.4, 1.6, 10, 1), p = cloth.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1.2) / 2.4; p.setZ(i, Math.sin(u * 7) * 0.16 * u); p.setY(i, p.getY(i) - u * u * 0.22); }
+  cloth.computeVertexNormals(); const f = new THREE.Mesh(cloth, new THREE.MeshLambertMaterial({ color: '#e8c02a', side: THREE.DoubleSide })); f.position.set(1.27, h - 0.95, 0); g.add(f);
+  return g;
+}
+
 export function keelRoof(M: PropMaterials, len: number, beam: number, rise: number, o: { hull?: string; wale?: string; name?: string }): THREE.Group {
   const s = roofSpec(len, beam, rise), g = new THREE.Group(), over = new THREE.Group(), p = new THREE.Vector3();
   over.rotation.x = Math.PI; over.position.y = rise - s.draft; g.add(over);

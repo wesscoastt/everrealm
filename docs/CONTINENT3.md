@@ -353,7 +353,9 @@ owner, 2026-12-19: "Story acts first"):
    (src/world/kleft.ts, src/data/content/kleft.ts), in a canyon west of the Shelvers' road. ~~Ambry Mouth~~: BUILT 2026-12-23
    (src/world/ambryMouth.ts, src/data/content/ambryMouth.ts), at the end of the river road. ~~The Burnt Reach's glassblowers~~: Cullet, BUILT 2026-12-23 (src/world/cullet.ts,
    src/data/content/cullet.ts), at the end of the Black Road. (Regions with roads and no town.)
-4. **The seven isles**: the Lazaret, Murra, the Bell Rocks, Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet.
+4. **The seven isles**: ~~the Lazaret~~ (BUILT 2026-12-23: src/world/lazaret.ts, src/data/content/lazaret.ts; its Old House is where the
+   Drowned Abbey's door goes), Murra, the Bell Rocks, Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet
+   (~~the Sandpiper~~, BUILT: a route in src/data/ferries.ts; add each new isle as a stop and run `npm run -s ferries`).
 5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
    white whale; Serra's own creatures; finds, minigames and side quests between places.

@@ -27,6 +27,7 @@ import { buildUnderhill } from './underhill';
 import { buildPerch, FOOT, PERCH } from './perch';
 import { buildAmbryMouth, MOUTH } from './ambryMouth';
 import { buildCullet, CULLET } from './cullet';
+import { buildLazaret, LAZARET } from './lazaret';
 import { buildKleft, KLEFT } from './kleft';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
@@ -147,6 +148,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'neon' | 'palm' | 'dragonHead' | 'sunLounger'
   /** Ambry Mouth's (world/ships.ts): an old hull keel up for a roof (len along x, span her beam, rise; y the eaves; hull, color her wale, text her name),
    *  a harbour's chain (len along x, sagging r), and a little ship hung up in a chapel by somebody who came home (ship, color, len its length). */
+  /** The yellow flag that says there's fever here, on a pole (h). */
+  | 'yellowJack'
   | 'keelRoof' | 'harbourChain' | 'votive';
 
 export interface PropDesc {
@@ -1460,6 +1463,7 @@ function* planBody(): Generator<string, Plan> {
       // Perch, the Sallows' town in the trees over the wood's river, at the end of the west road (world/perch.ts)
       { id: 'perch', name: 'Perch', x: FOOT.x, z: FOOT.z, r0: 5, r1: 14, h: FOOT.y, build: (st) => buildPerchSite(st) },
       { id: 'ambry-mouth', name: 'Ambry Mouth', x: MOUTH.x, z: MOUTH.z, r0: 0, r1: 0, build: (st) => buildAmbryMouthSite(st) },
+      { id: 'lazaret', name: 'The Lazaret', x: LAZARET.x, z: LAZARET.z, r0: 62, r1: 84, h: LAZARET.y, build: (st) => buildLazaretSite(st), flats: [{ x: 3664, z: 7612, r0: 30, r1: 52, h: 15 }] },
       { id: 'cullet', name: 'Cullet', x: CULLET.x, z: CULLET.z, r0: 34, r1: 56, h: CULLET.y, build: (st) => buildCulletSite(st) },
       { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
@@ -1515,6 +1519,14 @@ function* planBody(): Generator<string, Plan> {
     rect(s, 3024, 7386, 3190, 7520);
     s.animals = [{ kind: 'chicken', x: 3088, z: 7391, r: 4 }, { kind: 'chicken', x: 3074, z: 7390, r: 3 }, { kind: 'sheep', x: 3060, z: 7506, r: 5 }];
     buildAmbryMouth((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** The Lazaret (world/lazaret.ts): the quarantine island off Ambry Mouth. */
+  function buildLazaretSite(s: Site) {
+    s.r = 190;
+    rect(s, 3508, 7556, 3606, 7694); rect(s, 3550, 7694, 3570, 7720); rect(s, 3506, 7716, 3584, 7746); rect(s, 3598, 7600, 3676, 7626);
+    s.animals = [{ kind: 'sheep', x: 3528, z: 7680, r: 6 }, { kind: 'chicken', x: 3582, z: 7615, r: 3 }, { kind: 'chicken', x: 3550, z: 7652, r: 3 }];
+    buildLazaret((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Cullet (world/cullet.ts): the glassblowers' town on the Burnt Reach, its cones and its houses of bottles. */

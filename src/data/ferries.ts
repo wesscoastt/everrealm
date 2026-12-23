@@ -12,7 +12,7 @@ import { FERRY_PLANS } from './ferryRoutes';
 // The jetties are built with the world (world/sites.ts buildPiers); the ships sail in world/Ferry.ts.
 
 export interface FerryStop {
-  /** The Charter Post stop the jetty serves. */
+  /** The Charter Post stop the jetty serves (Serra has no Post: there it's only a name for the stop, and it needs `from` and `dir`). */
   post: string;
   /** What the mate calls it. */
   name: string;
@@ -35,7 +35,7 @@ export interface FerryRoute {
   ship: string;
   kind: ShipKind;
   livery: { wale: string; trim: string; flag: string; sail?: string };
-  land: 'counties' | 'morrow';
+  land: 'counties' | 'morrow' | 'serra';
   stops: FerryStop[];
   /** Seconds alongside at each stop; and her speed under way, blocks a second. */
   dock: number;
@@ -70,6 +70,15 @@ export const FERRY_ROUTES: FerryRoute[] = [
       { post: 'saltpenny', name: 'Saltpenny Key', gate: 'saltFerry', refused: 'Saltpenny\'s for those the Assembly sends. Ask at the Assembly.' },
       { post: 'callis', name: 'Callis', from: [8696, 1200], dir: [1, 0] },
       { post: 'coldharbour', name: 'Cold Harbour', gate: 'coldFerry', refused: 'Nobody goes to Cold Harbour without the Assembly\'s say. Not on my ship.' },
+    ],
+  },
+  {
+    // Serra's island packet, out of Ambry Mouth (docs/CONTINENT3.md, the seven isles): off the end of the mole
+    id: 'sandpiper', ship: 'the Sandpiper', kind: 'cog', land: 'serra', dock: 45, speed: 17,
+    livery: { wale: '#2f5a7a', trim: '#e8dcc0', flag: '#d8b04a', sail: '#e4d2ae' },
+    stops: [
+      { post: 'ambrymouth', name: 'Ambry Mouth', from: [3185, 7437], dir: [1, 0], deck: 18 },
+      { post: 'lazaret', name: 'the Lazaret', from: [3566, 7729], dir: [0, 1] },
     ],
   },
   {

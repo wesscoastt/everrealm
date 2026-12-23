@@ -61,6 +61,8 @@ export enum T {
   // Cullet (world/cullet.ts): walls built of bottles that went wrong, ends out, green or amber; a beach of broken glass the sea has
   // rubbed smooth; and basalt that cooled in columns, six-sided on top
   BottleGreen, BottleAmber, SeaGlass, BasaltTop, BasaltSide, ThickGlass,
+  // The Lazaret's Airing Hall (world/lazaret.ts): limewash with four hundred years of sailors' drawings on it, in red ochre
+  Scrawl,
   Count,
 }
 
@@ -131,6 +133,8 @@ export enum B {
   // Cullet (world/cullet.ts): walls built of bottles that went wrong, ends out, green or amber; a beach of broken glass the sea has
   // rubbed smooth; and basalt that cooled in columns, six-sided on top
   BottleGreen, BottleAmber, SeaGlass, ColumnBasalt, ThickGlass,
+  // The Lazaret's Airing Hall (world/lazaret.ts): limewash with four hundred years of sailors' drawings on it, in red ochre
+  Scrawl,
   Count,
 }
 
@@ -267,6 +271,7 @@ BLOCKS[B.PickedStone] = D('picked stone', T.PickedStone, T.PickedStone, T.Picked
 BLOCKS[B.BottleGreen] = D('bottle wall', T.BottleGreen, T.BottleGreen, T.BottleGreen, { jitter: 0.03, emissive: 0.55 });
 BLOCKS[B.BottleAmber] = D('amber bottle wall', T.BottleAmber, T.BottleAmber, T.BottleAmber, { jitter: 0.03, emissive: 0.55 });
 BLOCKS[B.SeaGlass] = D('sea glass', T.SeaGlass, T.SeaGlass, T.SeaGlass, { jitter: 0.04 });
+BLOCKS[B.Scrawl] = D('drawn-on wall', T.Scrawl, T.Scrawl, T.Lime, { jitter: 0.04 });
 BLOCKS[B.ThickGlass] = D('thick glass', T.ThickGlass, T.ThickGlass, T.ThickGlass, { jitter: 0, emissive: 0.3 });
 BLOCKS[B.ColumnBasalt] = D('column basalt', T.BasaltTop, T.BasaltSide, T.BasaltTop, { jitter: 0.09 });
 BLOCKS[B.SootStone] = D('sooted rock', T.SootStone, T.SootStone, T.SootStone, { jitter: 0.06 });

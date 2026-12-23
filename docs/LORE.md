@@ -1224,6 +1224,14 @@ Seven willows over a clear river at the end of the west road, and two hundred an
 - *What the Horn Heard*: Linnet heard two men calling from a fallen trial shaft for four nights, didn't trust her ears, and wrote "wind". Joost lived. Piet died two days before anyone came.
 - *Whose Tree*: Hob is nine and his tree is dying. Tansy has quietly replaced nine trees in forty years.
 
+## The Lazaret [in game]
+
+The quarantine island off Ambry Mouth (`src/world/lazaret.ts`, `src/data/content/lazaret.ts`), reached by the island packet, **the Sandpiper**. A ship with fever aboard lies here forty days, counted by one stroke of the chapel bell at dawn. The Council of Ambry pays for it for as long as there's somebody in the cells. **Dr Lieve Hartog** (the blue side) and **Dr Sybren Brandsma** (the yellow side) share a house with a white line down the middle. **Father Tjerk** rings the bell. **Goos Hamming** smokes the letters. **Gillis Pels** came in with a rash twenty-two years ago.
+
+- *The Forty-First Day*: the **Patience**, from the Cane Coast, with fifty-eight descendants of families the Ambry banks shipped south for debt two hundred years ago. They still have the door keys. **Josefa Blackett** has the list. The Council didn't want them to land. `lzFortyEnd` = `sign` (they land; the Lazaret loses its money and Hartog finds homes for the cells), `bell` (they land; the Rule says it's the bell that counts, and Father Tjerk pays for it) or `stay` (they move into the cells).
+- *Dear Mother*: Goos has written to **Geertje Voss** as her dead son Pieter for twelve years. She's known since the third letter. `lzDearEnd` = `mask`, `tell` or `stone`.
+- **The Old House**: an abbey on the east shore with its nave under the sea. The Drowned Abbey dungeon goes under it.
+
 ## Cullet, the glassblowers' town [in game]
 
 On the Burnt Reach (`src/world/cullet.ts`, `src/data/content/cullet.ts`). About three hundred people. The first of them ran away from **Murra**, where leaving is against guild law, two hundred and six years ago. Cullet is broken glass: a shovelful in with the new sand and it melts quicker. The furnaces stand over a crack in the rock with fire in it: the cones are called **the Old Lady** and **the Twins**. New glass cools in **the Lehr**. **Osk** speaks for them.

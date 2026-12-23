@@ -41,8 +41,8 @@ const APPROACH = 34;
 interface Pier { from: V; to: V; dock: V; along: V }
 /** A stop's jetty and where she lies at it. */
 function pierFor(r: FerryRoute, s: FerryStop): Pier {
-  const S = SHIPS[r.kind], post = POSTS.find((p) => p.id === s.post)!;
-  const hint = ISLAND_COURSES[s.post]?.berth ?? seaward(post.x, post.z);
+  const S = SHIPS[r.kind], post = POSTS.find((p) => p.id === s.post) ?? { x: s.from![0], z: s.from![1] }; // (Serra's stops aren't on the Post)
+  const hint = ISLAND_COURSES[s.post]?.berth ?? (s.dir ? [post.x + s.dir[0], post.z + s.dir[1]] : seaward(post.x, post.z));
   const base = s.dir ? norm(s.dir) : norm([hint[0] - post.x, hint[1] - post.z]);
   for (const t of [0, 0.14, -0.14, 0.28, -0.28, 0.42, -0.42, 0.56, -0.56, 0.7, -0.7, 0.85, -0.85]) {
     const d = rot(base, s.dir ? 0 : t);

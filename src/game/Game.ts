@@ -3057,7 +3057,7 @@ export class Game implements GameApi {
       const nx = x.nextFrom(stop, now);
       return nx.alongside ? `Alongside now, and sails for ${R.stops[nx.to].name} in ${Game.wait(nx.wait)}.` : `Next sails from here for ${R.stops[nx.to].name} in ${Game.wait(nx.wait)}.`;
     });
-    this.hud.system(`${R.ship[0].toUpperCase() + R.ship.slice(1)}, ${R.stops.map((q) => q.name).join(' · ')}, there and back. ${[...new Set(lines)].join(' ')} No fare: the Charter pays her out of the harbour dues.`);
+    this.hud.system(`${R.ship[0].toUpperCase() + R.ship.slice(1)}, ${R.stops.map((q) => q.name).join(' · ')}, there and back. ${[...new Set(lines)].join(' ')} No fare: ${R.land === 'serra' ? 'Ambry' : 'the Charter'} pays her out of the harbour dues.`);
   }
 
   /**

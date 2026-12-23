@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 76, date: '23 December', title: 'The Lazaret, and the island packet',
+    items: [
+      ['The island packet.', 'The Sandpiper sails from the end of the mole at Ambry Mouth, and you can walk aboard. She’s free. More islands are on the way.'],
+      ['The Lazaret.', 'The quarantine island. If there’s fever aboard your ship, you stop here for forty days. There are two doctors, with a line painted down the middle of their house, and sixteen cells, and a hall full of bored sailors’ drawings.'],
+      ['The Forty-First Day.', 'A ship has been waiting at the Lazaret for sixty-three days. Nobody aboard is ill, but every time the forty days are nearly up, somebody coughs.'],
+      ['Dear Mother.', 'Goos Hamming smokes the letters. An old lady has come to see her son, and Goos is hiding from her.'],
+      ['The Old House.', 'There’s an abbey at the island’s east end, and the sea’s got into it.'],
+    ],
+  },
+  {
     v: 75, date: '23 December', title: 'Cullet, the glassblowers’ town',
     items: [
       ['Cullet.', 'Three hundred glassblowers on a black beach at the bottom of Serra. The furnaces are lit by a crack in the rock, and nobody’s ever managed to put one out. The houses are built of bottles that went wrong, and they light up at night.'],

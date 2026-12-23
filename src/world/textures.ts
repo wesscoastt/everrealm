@@ -896,6 +896,15 @@ const painters: Record<number, (p: Px) => void> = {
     const c = ['#8ac0a0', '#a8d0b8', '#6aa088', '#c89a5a', '#e4ece4', '#d0dcd4', '#a87a4a', '#5a8ac0'];
     for (let i = 0; i < 74; i++) { const cx = Math.floor(p.rnd() * TILE), cy = Math.floor(p.rnd() * TILE), rx = 1.2 + p.rnd() * 1.8, ry = 1 + p.rnd() * 1.2, k = hex(c[Math.floor(p.rnd() * (i % 9 === 0 ? 8 : 7))]); for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x / rx, y / ry); if (d <= 1) set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, y > 0 && d > 0.6 ? mix(k, hex('#26302c'), 0.4) : x + y < -1 ? mix(k, hex('#ffffff'), 0.35) : k); } }
   },
+  // Sailors with forty days to fill and a lump of red ochre: a ship under sail, somebody's days in fives, a bird, a hand
+  [T.Scrawl]: (p) => {
+    base(p, '#d2c8b4', '#dfd6c4', '#eae2d2', 1456, 0.05);
+    const ink = hex('#a24a30'), old = hex('#c08a70'), line = (x0: number, y0: number, x1: number, y1: number, c = ink) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5); for (let i = 0; i <= n; i++) set(p, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c); };
+    line(3, 12, 15, 12); line(3, 12, 5, 15); line(5, 15, 13, 15); line(13, 15, 15, 12); line(8, 3, 8, 12); line(8, 3, 13, 9); line(13, 9, 8, 10); line(7, 5, 4, 10); line(4, 10, 7, 10);
+    for (let g = 0; g < 2; g++) { for (let i = 0; i < 4; i++) line(19 + i * 2 + 0, 4 + g * 8, 19 + i * 2, 9 + g * 8, g ? old : ink); line(18, 9 + g * 8, 26, 4 + g * 8, g ? old : ink); }
+    line(4, 22, 7, 25, old); line(7, 25, 11, 21, old); line(11, 21, 13, 22, old); line(7, 25, 7, 28, old);
+    for (let y = -3; y <= 3; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y * 0.8) < 2.4) set(p, 23 + x, 26 + y, old); for (let i = 0; i < 4; i++) line(21 + i * 1.4, 23, 20 + i * 2, 19, old);
+  },
   // Glass as thick as your arm is long, and not a mark on it: pale, greener toward the bottom, with one long soft gleam
   [T.ThickGlass]: (p) => {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const k = y / (TILE - 1), c = mix(hex('#d6ecec'), hex('#a4d0cc'), k), g = Math.abs(x + y * 0.6 - 18); set(p, x, y, g < 3 ? mix(c, hex('#ffffff'), 0.4 - g * 0.1) : c, g < 2 ? EMIT_A : 255); }
