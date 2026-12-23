@@ -359,7 +359,7 @@ owner, 2026-12-19: "Story acts first"):
    (~~the Sandpiper~~, BUILT: a route in src/data/ferries.ts; add each new isle as a stop and run `npm run -s ferries`).
 5. ~~**Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root~~: BUILT 2026-12-23. Halls src/world/drownedAbbey.ts, pitchBottom.ts,
    boneGallery.ts, kingsRoot.ts (vaulting: src/world/vaults.ts); fights and rooms src/data/serraDungeons.ts; creatures src/data/serraFoes.ts; the four quests
-   src/data/content/serraDeeps.ts. **Delves**: one a region at least.
+   src/data/content/serraDeeps.ts. ~~**Delves**~~: twelve, BUILT 2026-12-23: halls src/world/serraDelves.ts, champions and rooms src/data/serraDelves.ts.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
    white whale; Serra's own creatures; finds, minigames and side quests between places.
 7. **Standing and trade**: the guilds of Ambry, the banks' voyages, smuggling, Pitch diving, the cathedral's dome, the Sallow trials.

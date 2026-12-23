@@ -986,6 +986,15 @@ const painters: Record<number, (p: Px) => void> = {
   },
   // Sailors with forty days to fill and a lump of red ochre: a ship under sail, somebody's days in fives, a bird, a hand
   // The Drowned Abbey's walls: blue as deep water over lime, a big gold fish and two small ones, a red band under them; flaking
+  // A cave wall somebody drew on twenty thousand years ago: a red horse running, a black bear after it, and a hand blown round in ochre
+  [T.OchreBeasts]: (p) => {
+    base(p, '#c4b490', '#d0c19e', '#dccfae', 1500, 0.06);
+    const red = hex('#a2452a'), soot = hex('#3a302a'), pale = hex('#c87a50'), blob = (cx: number, cy: number, rx: number, ry: number, c: [number, number, number]) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 && hash2(x, y, 1501) > 0.1) set(p, (x + TILE) % TILE, y, c); };
+    const leg = (x0: number, y0: number, x1: number, y1: number, c: [number, number, number]) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) set(p, Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), c); };
+    blob(10, 9, 6, 2.6, red); blob(17, 6, 2.6, 1.5, red); leg(14, 8, 16, 6, red); leg(14, 7, 16, 5, red); leg(5, 11, 2, 15, red); leg(7, 11, 5, 16, red); leg(13, 11, 16, 15, red); leg(15, 10, 19, 13, red); leg(4, 8, 1, 6, red); for (let i = 0; i < 3; i++) set(p, 13 + i, 5 - (i & 1), soot);
+    blob(12, 23, 6.4, 3.4, soot); blob(19, 22, 2.8, 2.2, soot); set(p, 19, 19, soot); set(p, 21, 22, pale); for (const x of [7, 10, 14, 17]) { leg(x, 25, x, 28, soot); set(p, x + 1, 28, soot); }
+    for (let y = 9; y < 23; y++) for (let x = 22; x < 32; x++) if (Math.hypot(x - 27, (y - 16) * 0.8) < 5.4 && hash2(x, y, 1502) > 0.3) set(p, x, y, pale); const bare = hex('#d8caa8'); blob(27, 18, 2, 2.4, bare); for (const [x, y] of [[25, 13], [26, 11], [27, 11], [28, 12]] as const) leg(x, 16, x, y, bare); leg(29, 18, 31, 16, bare);
+  },
   [T.Fresco]: (p) => {
     base(p, '#3f6a8c', '#4a7a9c', '#5788a8', 1490, 0.07);
     const fish = (cx: number, cy: number, L: number, c: string, d: string, dir: number) => { for (let x = -L; x <= L; x++) { const w = Math.sqrt(1 - (x / L) ** 2) * L * 0.46; for (let y = -Math.round(w); y <= Math.round(w); y++) set(p, cx + x, cy + y, hex(Math.abs(y) >= Math.round(w) ? d : (x + y * y) % 3 === 0 ? d : c)); } for (let i = 0; i < L * 0.6; i++) for (let y = -i; y <= i; y++) set(p, cx - dir * (L + Math.floor(i * 0.8)), cy + Math.round(y * 0.8), hex(y % 2 ? d : c)); set(p, cx + dir * Math.round(L * 0.6), cy - 1, hex('#1e2830')); };

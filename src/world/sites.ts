@@ -26,6 +26,7 @@ import { buildGreenSeam } from './greenSeam';
 import { buildUnderhill } from './underhill';
 import { ABBEY_HALLS, buildAbbeyDoor, buildAbbeyHalls } from './drownedAbbey';
 import { BONE_DOOR, BONE_HALLS, buildBoneDoor, buildBoneHalls } from './boneGallery';
+import { buildSerraDelve, SERRA_DELVES } from './serraDelves';
 import { buildRootDoor, buildRootHalls, ROOT_DOOR, ROOT_HALLS } from './kingsRoot';
 import { buildPitchHalls, PITCH_HALLS } from './pitchBottom';
 import { buildPerch, FOOT, PERCH } from './perch';
@@ -1496,6 +1497,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
       // Under the Hill (data/dungeons.ts gd-underhill): the raid's halls, below the green seam (world/underhill.ts)
       { id: 'gd-underhill', name: 'Under the Hill', x: UNDERHILL.x + 90, z: UNDERHILL.z + 20, r0: 0, r1: 0, under: true, build: (st) => buildUnderhill(O, st) },
+      // Serra's delves (world/serraDelves.ts)
+      ...SERRA_DELVES.map((d): Named => ({ ...d, build: (st, b) => buildSerraDelve(O, st, b) })),
       // Serra's other group dungeons (data/serraDungeons.ts)
       { id: 'gd-abbey', name: 'The Drowned Abbey', x: ABBEY_HALLS.x + 55, z: ABBEY_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildAbbeyHalls(O, st) },
       { id: 'gd-pitch', name: 'The Pitch’s Bottom', x: PITCH_HALLS.x + 55, z: PITCH_HALLS.z + 10, r0: 0, r1: 0, under: true, build: (st) => buildPitchHalls(O, st) },

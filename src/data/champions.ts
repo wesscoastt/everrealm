@@ -1,4 +1,5 @@
 import type { BossPhase, EnemyDef } from './gameplay';
+import { SERRA_CHAMPIONS } from './serraDelves';
 
 // Each delve's champion (docs/DELVES.md): a name of its own and one move that is its own, made of what
 // creatures can already do (Enemy.ts): a way of attacking, a role (a guard's shield from in front), and
@@ -8,6 +9,7 @@ import type { BossPhase, EnemyDef } from './gameplay';
 export interface Champion { name?: string; attack?: EnemyDef['attack']; role?: EnemyDef['role']; phases?: BossPhase[]; move: string }
 
 export const DELVE_CHAMPIONS: Record<string, Champion> = {
+  ...SERRA_CHAMPIONS,
   'delve-hollow': {
     name: 'Honeyjaw', attack: 'charge',
     phases: [{ at: 0.6, say: 'Honeyjaw rears up against the roots, and the lamp-moths that live in the comb come pouring out round her.', summon: 'lampmoth', n: 2 }, { at: 0.25, storm: true, say: 'Honeyjaw shakes the whole hollow. Comb and earth and moths come down everywhere.' }],

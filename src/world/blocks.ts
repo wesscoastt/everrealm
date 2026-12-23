@@ -76,6 +76,8 @@ export enum T {
   // Serra's dungeons: a wall the monks painted with fish (world/drownedAbbey.ts), and one built of bones (world/boneGallery.ts);
   // and a king's gold with a root grown round it (world/kingsRoot.ts)
   Fresco, BoneWall, KingRoot,
+  // The Painted Cave (world/serraDelves.ts): limestone with somebody's hunt on it, in ochre and soot
+  OchreBeasts,
   Count,
 }
 
@@ -161,6 +163,8 @@ export enum B {
   // Serra's dungeons: a wall the monks painted with fish (world/drownedAbbey.ts), and one built of bones (world/boneGallery.ts);
   // and a king's gold with a root grown round it (world/kingsRoot.ts)
   Fresco, BoneWall, KingRoot,
+  // The Painted Cave (world/serraDelves.ts): limestone with somebody's hunt on it, in ochre and soot
+  OchreBeasts,
   Count,
 }
 
@@ -300,6 +304,7 @@ BLOCKS[B.SeaGlass] = D('sea glass', T.SeaGlass, T.SeaGlass, T.SeaGlass, { jitter
 BLOCKS[B.CoralRed] = D('red coral', T.CoralRed, T.CoralRed, T.CoralRed, { jitter: 0.05 });
 BLOCKS[B.CoralGold] = D('gold coral', T.CoralGold, T.CoralGold, T.CoralGold, { jitter: 0.05 });
 BLOCKS[B.CoralRock] = D('coral rock', T.CoralRock, T.CoralRock, T.CoralRock, { jitter: 0.03 });
+BLOCKS[B.OchreBeasts] = D('painted rock', T.Limestone, T.OchreBeasts, T.Limestone, { jitter: 0.03 });
 BLOCKS[B.Fresco] = D('painted wall', T.Fresco, T.Fresco, T.Lime, { jitter: 0.03 });
 BLOCKS[B.BoneWall] = D('bone wall', T.WhaleBone, T.BoneWall, T.WhaleBone, { jitter: 0.04 });
 BLOCKS[B.KingRoot] = D('king’s root', T.KingRoot, T.KingRoot, T.KingRoot, { jitter: 0.04 });

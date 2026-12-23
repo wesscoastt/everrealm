@@ -6,6 +6,18 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 85, date: '23 December', title: 'Twelve holes in the ground',
+    items: [
+      ['Twelve new delves in Serra.', 'Small dungeons for one, or for you and some friends. They’re in every region, no two are laid out alike, and each has a room to get through, a champion past it and a chest that fills up again every half hour. They’re marked on the map.'],
+      ['The Shingle Coast.', 'Nine Fathom Pit goes down a ledge cut round the wall of a flint mine. The Herring Cellars are under a smokehouse that burned, and Black Meg Tarbet does her selling there.'],
+      ['The Sallow Wood.', 'The Wet Hollow, where the bear lets you by for honey. Sawyers’ Drift, where a timber company tried to fell the wood from underneath.'],
+      ['The Hill Country.', 'The Long Cellar: sixty yards of wine, some of it sold eleven times. The Street of Tombs, on the Verrum road, where the Paymaster is still paying the Eleventh.'],
+      ['The Shelves.', 'The Well of Steps, a hill dug out to reach the water under it. The Painted Cave, where somebody drew the bear before you met her.'],
+      ['The Cane Coast.', 'The Boiling House, whose fire’s been out for thirty years and whose coppers are hot. The Tea Hole, a river falling into the ground, with somebody living behind it.'],
+      ['The Pitch and the Burnt Reach.', 'Number Two Boring, where the evening shift was rung down and never rung up. The Glass Throat, where you’d do well to keep your voice down.'],
+    ],
+  },
+  {
     v: 84, date: '23 December', title: 'Four deep places',
     items: [
       ['Four new group dungeons in Serra.', 'All four are for a party of four at level 100, on normal and veteran, and hired hands fill any gaps. Find them in the Group Finder (P), or walk in at the door.'],

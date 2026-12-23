@@ -9,6 +9,7 @@ import { ESC } from './kell';
 import { KB_HALLS } from '../world/morrow';
 import { CORVO_HALLS, UNDERHILL } from '../world/ambry';
 import { SERRA_ROOMS } from './serraDungeons';
+import { SERRA_DELVE_ROOMS } from './serraDelves';
 
 export type RoomKind = 'levers' | 'plates' | 'keeper' | 'waves' | 'carry' | 'gauntlet' | 'lock';
 
@@ -412,6 +413,7 @@ const CAVE_BOX: [number, number, number, number] = [-19, -5, -9, 5];
 const VAULT_BOX: [number, number, number, number] = [-16, -5, -10, 5];
 
 export const DELVE_ROOMS: Record<string, RoomDef> = {
+  ...SERRA_DELVE_ROOMS,
   'delve-hollow': {
     id: 'larder', kind: 'waves', title: 'The honey larder',
     start: 'The west hollow is Honeyjaw\'s larder: wild comb packed into the roots, and the smell of it brings everything in the Amberwold. Roots grow down across the way east as you watch.',
