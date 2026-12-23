@@ -208,6 +208,76 @@ export class SetPieces {
         const g = new THREE.Group(); g.add(c.root);
         return { o: g, mother: c };
       }
+      case 'warmglass': {
+        // Plates of the ship's hull, no two broken alike, strapped on in rings with the Corvo's iron: seven rings down the shaft, four along the run
+        const g = new THREE.Group(), glass = new THREE.MeshStandardMaterial({ color: '#d4ece6', emissive: '#58c8a8', emissiveIntensity: 0.75, roughness: 0.25, transparent: true, opacity: 0.88 }), iron = P.flat('#2e2e34');
+        const ring = (at: THREE.Object3D, r: number, seed: number) => {
+          for (let i = 0; i < 9; i++) {
+            const h = Math.abs(Math.sin(seed * 12.9 + i * 78.2)), a = (i + h * 0.4) / 9 * Math.PI * 2, m = new THREE.Mesh(P.box(0.75 + h * 0.35, 0.7 + h * 0.5, 0.1), glass);
+            m.position.set(Math.cos(a) * r, (h - 0.5) * 0.3, Math.sin(a) * r); m.rotation.set((h - 0.5) * 0.3, Math.PI / 2 - a, (h - 0.5) * 0.5); at.add(m);
+          }
+          for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, m = new THREE.Mesh(P.box(0.82, 0.09, 0.05), iron); m.position.set(Math.cos(a) * (r + 0.1), 0, Math.sin(a) * (r + 0.1)); m.rotation.y = Math.PI / 2 - a; at.add(m); }
+        };
+        for (let k = 0; k < 7; k++) { const o = new THREE.Group(); o.position.y = 1.4 - k * 1.7; ring(o, 1.75, k + 1); g.add(o); }
+        for (let k = 0; k < 4; k++) { const o = new THREE.Group(); o.position.set(4.6 + k * 2.1, 3.5, 0); o.rotation.z = Math.PI / 2; ring(o, 1.72, k + 20); g.add(o); }
+        return { o: g };
+      }
+      case 'leafbench': {
+        // A black oak bench, two hundred years a bench, with green shoots out of its legs and along its seat
+        const g = new THREE.Group(), oak = P.flat('#3a2a1e'), twig = P.flat('#6a7a3a'), leaf = P.flat('#7ab848'), young = P.flat('#b4dc70');
+        const seat = new THREE.Mesh(P.box(1.9, 0.09, 0.42), oak); seat.position.y = 0.48; g.add(seat);
+        for (const x of [-0.78, 0.78]) { const l = new THREE.Mesh(P.box(0.12, 0.46, 0.38), oak); l.position.set(x, 0.23, 0); g.add(l); }
+        for (let i = 0; i < 11; i++) {
+          const h = Math.abs(Math.sin(p.x * 3.1 + p.z * 1.7 + i * 41.3)), x = -0.9 + i * 0.18, len = 0.18 + h * 0.5, z = (h - 0.5) * 0.34;
+          const t = new THREE.Mesh(P.box(0.025, len, 0.025), twig); t.position.set(x, 0.52 + len / 2, z); t.rotation.z = (h - 0.5) * 0.7; g.add(t);
+          for (let j = 0; j < 3; j++) { const v = new THREE.Mesh(P.box(0.13, 0.02, 0.09), (i + j) % 3 ? leaf : young); v.position.set(x + Math.cos(j * 2.2 + i) * 0.08, 0.52 + len * (0.45 + j * 0.27), z + Math.sin(j * 2.2 + i) * 0.08); v.rotation.set(h * 0.6, j * 2.2 + i, 0.35); g.add(v); }
+        }
+        return { o: g };
+      }
+      case 'soup': {
+        const g = new THREE.Group(), oak = P.flat('#7a5a3c'), dark = P.flat('#5a4028'), clay = P.flat('#c8a888'), cream = P.flat('#e8dcc4');
+        const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, ry = 0) => { const b = new THREE.Mesh(P.box(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); };
+        for (const z of [-0.28, 0, 0.28]) box(3.6, 0.07, 0.26, z ? oak : dark, 0, 0.82, z); // three planks on two trestles
+        for (const x of [-1.35, 1.35]) for (const s of [-1, 1]) { const l = new THREE.Mesh(P.box(0.09, 0.86, 0.09), dark); l.position.set(x, 0.4, s * 0.26); l.rotation.x = s * -0.22; g.add(l); }
+        for (const s of [-1, 1]) { box(3.2, 0.07, 0.3, oak, 0, 0.46, s * 0.95); for (const x of [-1.3, 1.3]) box(0.08, 0.44, 0.26, dark, x, 0.22, s * 0.95); }
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.36, 14), new THREE.MeshStandardMaterial({ color: '#b06a3a', metalness: 0.7, roughness: 0.4 })); pot.position.set(0, 1.03, 0); g.add(pot);
+        const soup = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), P.flat('#c89a4a')); soup.position.set(0, 1.2, 0); g.add(soup);
+        box(0.03, 0.5, 0.03, oak, 0.12, 1.36, 0.06, 0.4); // the ladle
+        [[-1.3, 0.2], [-0.8, -0.22], [0.75, 0.24], [1.35, -0.16], [-0.6, 0.26], [1.0, -0.26]].forEach(([x, z], i) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.09, 10), i % 2 ? clay : cream); b.position.set(x, 0.9, z); g.add(b); });
+        box(0.34, 0.16, 0.18, P.flat('#b8803e'), -1.05, 0.93, 0.02, 0.3); // a loaf
+        return { o: g };
+      }
+      case 'collar': {
+        // A split iron ring bolted round a stub of pipe against the wall, a short bar to turn it by, a dial the size of a saucer
+        const g = new THREE.Group(), iron = P.flat('#34343a'), rust = P.flat('#6a4430'), brass = P.flat('#b8903e');
+        const cyl = (r: number, h: number, m: THREE.Material, y: number) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), m); c.position.y = y; g.add(c); return c; };
+        cyl(0.34, 2.6, iron, 1.3); cyl(0.48, 0.34, rust, 1.05); cyl(0.42, 0.1, iron, 0.8); cyl(0.42, 0.1, iron, 1.3);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, b = new THREE.Mesh(P.box(0.1, 0.1, 0.1), brass); b.position.set(Math.cos(a) * 0.5, 1.05, Math.sin(a) * 0.5); b.rotation.y = -a; g.add(b); }
+        const bar = new THREE.Mesh(P.box(1.5, 0.08, 0.08), iron); bar.position.set(0, 1.05, 0.52); bar.rotation.z = 0.35; g.add(bar);
+        const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16), P.flat('#e8e0cc')); dial.position.set(0, 1.65, 0.36); dial.rotation.x = Math.PI / 2; g.add(dial);
+        return { o: g };
+      }
+      case 'plumb': {
+        // A brass weight on a waxed line, hung on a bolt; it hangs straight
+        const g = new THREE.Group(), bolt = new THREE.Mesh(P.box(0.1, 0.1, 0.24), P.flat('#4a4a50')); bolt.position.y = 1.7; g.add(bolt);
+        const line = new THREE.Mesh(P.box(0.015, 0.75, 0.015), P.flat('#d8c8a0')); line.position.y = 1.32; g.add(line);
+        const brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.7, roughness: 0.35 });
+        const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), brass); bob.position.y = 0.92; g.add(bob);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 10), brass); tip.position.y = 0.8; tip.rotation.x = Math.PI; g.add(tip);
+        return { o: g };
+      }
+      case 'desk': {
+        // A walnut table a yard and a half long, two sheets on it held down by a lump of pale glass, an inkpot and its pen, three candles
+        const g = new THREE.Group(), wood = P.flat('#5a3a26'), dark = P.flat('#3e281a'), paper = P.flat('#efe6d0'), brass = P.flat('#b8903e'), wax = P.flat('#f0e8d4');
+        const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, ry = 0) => { const b = new THREE.Mesh(P.box(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); };
+        box(1.6, 0.07, 0.85, wood, 0, 0.86, 0); box(1.46, 0.1, 0.7, dark, 0, 0.78, 0);
+        for (const x of [-0.7, 0.7]) for (const z of [-0.32, 0.32]) box(0.09, 0.75, 0.09, dark, x, 0.375, z);
+        box(0.3, 0.012, 0.42, paper, -0.22, 0.902, 0.08, 0.12); box(0.3, 0.012, 0.42, paper, 0.12, 0.906, 0.06, -0.08);
+        box(0.14, 0.07, 0.1, new THREE.MeshStandardMaterial({ color: '#cfe8e4', emissive: '#6ab8b0', emissiveIntensity: 0.5, roughness: 0.3 }), -0.2, 0.945, -0.1, 0.5);
+        box(0.09, 0.09, 0.09, dark, 0.46, 0.94, 0.2); box(0.02, 0.02, 0.3, paper, 0.4, 0.925, 0.0, 0.5);
+        for (const [x, h] of [[0.5, 0.2], [0.62, 0.26], [0.56, 0.15]]) { box(0.09, 0.02, 0.09, brass, x, 0.905, -0.22); box(0.045, h, 0.045, wax, x, 0.91 + h / 2, -0.22); }
+        return { o: g };
+      }
       case 'windlass': {
         // Two trestles, a drum between them wound with rope, a crank with a handle at each end; the rope runs up over the Lift's beam and down
         const g = new THREE.Group(), oak = P.flat('#5a4634'), dark = P.flat('#3a2e24'), hemp = P.flat('#8a7650'), iron = P.flat('#3a3a40');

@@ -66,7 +66,15 @@ export interface SetPiece {
     | 'pup'
     /** The divers' windlass on the Lift at Pitch Landing, its rope away down the hole; and the length of the Corvo's pipe that
      *  comes up on it, black with tar but for the end somebody's wiped (`small`: not wiped yet) (Act VIII, actEight.ts). */
-    | 'windlass' | 'castpipe';
+    | 'windlass' | 'castpipe'
+    /** A small table with papers, a pen and a branch of candles on it (Act VIII, actEightC.ts). */
+    /** The soup table in Cellar Row: a trestle, a copper pot, bowls and a bench each side; an iron collar on the Corvo's
+     *  pipe with its short bar; and Joan's plumb line hung on a bolt (Act VIII, actEightF.ts and actEightG.ts). */
+    | 'soup' | 'collar' | 'plumb'
+    | 'desk'
+    /** The Far Folk's warm glass clamped round the Corvo pipe in the crypt, both the drop and the run in from the east wall; and
+     *  an old oak bench with leaves coming out of it (Act VIII, actEightD.ts). */
+    | 'warmglass' | 'leafbench';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

@@ -173,7 +173,7 @@ const nerina: DialogueTree = {
 
 const QUESTS: Record<string, QuestDef> = {
   [SK]: {
-    id: SK, name: 'The Strike', story: { chapter: 66, title: 'The Strike', act: ACT },
+    id: SK, name: 'The Strike', story: { chapter: 66, title: 'The Strike', act: ACT }, next: ['storyCorvoOffer', 'fountain'],
     notes: (g, s) => {
       if (s === 'row') return 'The cane pays for the pipe. Word at Pitch Landing is that the cutters at the Long Row have stopped work and sat down in the street.';
       if (s === 'store') return g.flag('a17Read') ? 'Hilda has told Vlam to open the store. He still has the key round his neck.' : 'The cutters want one day off in seven. They\'ve had none in fourteen months, because the cane never stops growing. Aldert Vlam, the crop agent, has locked the food store, and he has a letter from Hilda that he hasn\'t dared to open.';

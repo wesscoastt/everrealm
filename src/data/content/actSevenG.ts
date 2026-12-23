@@ -39,9 +39,9 @@ const GRIET_AT = { x: PALACE.x - 5, z: PALACE.z + 1.5 };
 /** The board that came down with the irons, leaning on the nave's wall by Livia. */
 const BOARD = { x: SQUARE.x + 0.2, z: SQUARE.z - 4 };
 
-const HILDA = { skin: '#c89272', hair: '#4a2a18', hairStyle: 1, eyes: '#3a4a3a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', cape: '#2a2a32', lashes: true, build: 0.95, height: 1.03, age: 0.5 } as Appearance;
+export const HILDA = { skin: '#c89272', hair: '#4a2a18', hairStyle: 1, eyes: '#3a4a3a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', cape: '#2a2a32', lashes: true, build: 0.95, height: 1.03, age: 0.5 } as Appearance;
 const GRIET = { skin: '#c8906a', hair: '#8a8078', hairStyle: 5, eyes: '#3a3428', tunic: '#5a4030', trim: '#2a201a', trousers: '#3a322a', boots: '#1e1814', frame: 'f', build: 1.22, age: 0.6 } as Appearance;
-const FITTER = { skin: '#d8a882', hair: '#3a2a1e', hairStyle: 3, facial: 1, eyes: '#4a4a4a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', hat: 'cap', hatColor: '#2a2a32', build: 1.18, age: 0.4 } as Appearance;
+export const FITTER = { skin: '#d8a882', hair: '#3a2a1e', hairStyle: 3, facial: 1, eyes: '#4a4a4a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', hat: 'cap', hatColor: '#2a2a32', build: 1.18, age: 0.4 } as Appearance;
 
 const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle') =>
   ({ land: 'serra' as const, id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z] as [number, number], face: [face.x, face.z] as [number, number], anim, ...(p.y === undefined ? {} : { y: p.y }) }], barks: [] as string[], when });
@@ -200,8 +200,8 @@ export const ACT_SEVEN_G: RegionContent = {
     npc('a13_hugo', 'Hugo Brandt', 'Warden of Saint Ilse', HUGO, { ...STAND[0], x: STAND[0].x - 2 }, face, here),
     npc('a13_maren', 'Maren Doss', 'Warden of Saint Ilse', MAREN, { ...STAND[1], x: STAND[1].x + 2 }, face, here),
     npc('a13_pieter', 'Pieter Lam', 'Warden of Saint Ilse', PIETER, { ...STAND[2], x: STAND[2].x + 2 }, face, here),
-    npc('a13_hilda', 'Hilda Harrowgate', 'Partner, Harrowgate & Daughters', HILDA, PALACE, GRIET_AT, (g) => here(g) && st(g) !== 'livia' && st(g) !== 'board'),
-    npc('a13_fitter', 'Joost', 'Fitter, Harrowgate & Daughters', FITTER, { x: PALACE.x + 2, z: PALACE.z - 3 }, GRIET_AT, (g) => here(g) && st(g) !== 'livia' && st(g) !== 'board'),
+    npc('a13_hilda', 'Hilda Harrowgate', 'Partner, Harrowgate & Daughters', HILDA, PALACE, GRIET_AT, (g) => here(g) && st(g) !== 'livia' && st(g) !== 'board' && !at(g, 'storyWarmGlass')),
+    npc('a13_fitter', 'Joost', 'Fitter, Harrowgate & Daughters', FITTER, { x: PALACE.x + 2, z: PALACE.z - 3 }, GRIET_AT, (g) => here(g) && st(g) !== 'livia' && st(g) !== 'board' && !at(g, 'storyWarmGlass')),
     npc('a13_griet', 'Griet Maes', 'Speaks for the forgemasters', GRIET, GRIET_AT, PALACE, (g) => st(g) === 'guilds' || ((atPins(g) || st(g) === 'done') && deal(g) !== 'refused')),
   ],
   dialogue: {

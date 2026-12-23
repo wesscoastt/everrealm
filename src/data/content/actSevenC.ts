@@ -42,7 +42,7 @@ const LIVIA = { x: CRYPT.x - 9.5, z: CRYPT.z + 3.5 };
 // ================================================================ The people
 
 /** Joan as she was at the Kirk (data/npcs.ts 'joan'), a coat on for the road and a glass case at her belt. */
-const JOAN_LOOK = { skin: '#c89272', hair: '#6a3a22', hairStyle: 0, eyes: '#3a4a3a', tunic: '#6a4a2a', trim: '#e0b860', trousers: '#3a3028', boots: '#2a1e14', hat: 'cap', hatColor: '#c8a040', shoulderPads: '#5a3a24', cape: '#4a3a2a', lashes: true, build: 1.05, age: 0.47 } as Appearance;
+export const JOAN_LOOK = { skin: '#c89272', hair: '#6a3a22', hairStyle: 0, eyes: '#3a4a3a', tunic: '#6a4a2a', trim: '#e0b860', trousers: '#3a3028', boots: '#2a1e14', hat: 'cap', hatColor: '#c8a040', shoulderPads: '#5a3a24', cape: '#4a3a2a', lashes: true, build: 1.05, age: 0.47 } as Appearance;
 const LIVIA_LOOK = { skin: '#d8b49a', hair: '#9a9a96', hairStyle: 6, eyes: '#5a6a5a', tunic: '#2e4a3a', trim: '#e8e2d4', shirt: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', frame: 'f', lashes: true, build: 0.95, age: 0.7 } as Appearance;
 
 const npc = (id: string, name: string, title: string, look: Appearance, p: { x: number; z: number }, face: { x: number; z: number }, when: (g: GameApi) => boolean, y?: number) =>
@@ -156,7 +156,7 @@ const reading = (n: 1 | 2 | 3, body: string) => ({ body, effect: (g: GameApi) =>
 export const ACT_SEVEN_C: RegionContent = {
   id: 'actSevenC',
   npcs: [
-    npc('a9_joan', 'Joan Harrowgate', 'Engineer, Harrowgate & Daughters', JOAN_LOOK, JOAN, OUTLET, (g) => !!wg(g)),
+    npc('a9_joan', 'Joan Harrowgate', 'Engineer, Harrowgate & Daughters', JOAN_LOOK, JOAN, OUTLET, (g) => !!wg(g) && !at(g, 'storyWarmGlass')),
     npc('a9_livia', 'Livia Kroes', 'Warden of Saint Ilse', LIVIA_LOOK, LIVIA, SHAFT, (g) => !!wg(g), CRYPT.y),
   ],
   dialogue: { a9_joan: joan, a9_livia: livia },

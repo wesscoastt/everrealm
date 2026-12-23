@@ -340,10 +340,10 @@ to be flown between.
 ## What is left (checked against the code, 2026-12-23)
 
 Built: the land and its roads, Stair, Ambry, Ostra, Verrum and its arena, the Long Quiet, the Door Trees and the carved oak, the Long
-Row, Pitch Landing, the Corvo heist, the elves as a race, Acts VII and the start of VIII. Not built, in the order they're wanted (the
+Row, Pitch Landing, Cellar Row and the hollow under the Hill, the Corvo heist, the elves as a race, Acts VII and VIII. Not built, in the order they're wanted (the
 owner, 2026-12-19: "Story acts first"):
 
-1. **The main story**: Act VIII from chapter 67; Act IX.
+1. **The main story**: Act IX. (Act VIII was finished on 2026-12-23.)
 2. **The raid**, Under the Hill: ten players (a group is five today: GROUP_MAX, server/social.mjs), its rooms, the Old Mother, its rewards
    and weekly lockout.
 3. **The Sallow Wood's tree-towns**, the Shelves' cave towns, Ambry Mouth, and the Burnt Reach's glassblowers. (Regions with roads and no town.)

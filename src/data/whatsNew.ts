@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 69, date: '23 December', title: 'Act VIII, The Green, is finished',
+    items: [
+      ['The Corvo Make an Offer.', 'Chapter 67. The Far Folk need somewhere to live, and an old man in Ambry has a valley to spare. Read what you’re asked to sign.'],
+      ['Cellar Row.', 'Ambry’s oldest streets, on the south slope below the cathedral, by Founders’ Lane off Bridge Street. The middle of them isn’t there any more. Keep to the wall side.'],
+      ['The Drop.', 'You can climb down into the hole by the watch’s stair and walk along the place where the dragon lay. At the far end of it, under the cathedral, everything that was ever wood is in leaf.'],
+      ['The Harrowgate sisters.', 'Chapters 68 to 74. What you say to Hilda, to Delia and down a speaking tube is remembered by the people you say it to.'],
+      ['Eighth Camp.', 'Chapter 74, the last night of the act. You won’t sleep through it.'],
+    ],
+  },
+  {
     v: 68, date: '23 December', title: 'First person fighting, water and sound',
     items: [
       ['Staffs cast the spells.', 'In first person, every spell now gathers at the head of your staff and leaves from there, with both hands on the wood. Bolts fly from the staff to the foe and burst when they land. The same goes for the third-person view, and for your friends.'],

@@ -21,6 +21,8 @@ import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
 import { buildLongQuiet, lqRects } from './longQuiet';
 import { buildSallowDoor, DOOR, DOOR_FLAT, MOOT } from './sallowDoor';
 import { buildSallowOak, OAK, OAK_FLAT } from './sallowOak';
+import { buildCellarRow, DROP } from './cellarRow';
+import { buildGreenSeam } from './greenSeam';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
 import { AX, AZ, CORVO_HALLS, CRYPT, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
@@ -1444,6 +1446,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'sallow-oak', name: 'The Carved Oak', x: OAK_FLAT.x, z: OAK_FLAT.z, r0: OAK_FLAT.r0, r1: OAK_FLAT.r1, h: OAK.y, build: (st) => buildSallowOakSite(st) },
       // The Long Row, a cane cutters' settlement on the Cane Coast road (Act VII, The Brood; world/longRow.ts)
       { id: 'long-row', name: 'The Long Row', x: ROW_FLAT.x, z: ROW_FLAT.z, r0: ROW_FLAT.r0, r1: ROW_FLAT.r1, build: (st) => buildLongRowSite(st) },
+      // Cellar Row, Ambry's oldest quarter, round the hole the dragon left (Act VIII, The Empty Hill; world/cellarRow.ts)
+      { id: 'cellar-row', name: 'Cellar Row', x: DROP.x, z: DROP.z, r0: 0, r1: 0, build: (st) => buildCellarRowSite(st) },
       // Pitch Landing, the port on stilts over the tar (Act VIII, Cane and Pitch; world/pitchLanding.ts)
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
@@ -1471,6 +1475,14 @@ function* planBody(): Generator<string, Plan> {
     s.r = 130;
     rect(s, ROW_FLAT.x - 42, ROW_FLAT.z - 46, ROW_FLAT.x + 42, ROW_FLAT.z + 46);
     buildLongRow(Math.round(heightAt(ROW.x, ROW_FLAT.z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Cellar Row (world/cellarRow.ts): the lane round the Drop, its houses, and Founders' Lane in from Bridge Street. */
+  function buildCellarRowSite(s: Site) {
+    s.r = 95;
+    rect(s, DROP.x - 82, DROP.z - 34, DROP.x + 34, DROP.z + 34);
+    buildCellarRow((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+    buildGreenSeam((x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc)); // (the way she lay, from the bottom of the Drop to under the cathedral)
   }
 
   /** Pitch Landing (world/pitchLanding.ts): the Plank out over the tar and what hangs off it, and the boilers' yard ashore. */

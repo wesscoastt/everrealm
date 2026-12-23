@@ -281,19 +281,23 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
     Bassa's. `bassaDeal` (`told`, `took`). She gives you a drawing of the valves.
 66. **The Strike** (`storyStrike`, built: content/actEightB.ts). The Long Row sits down for one day in seven. Hilda opens the store, gives the
     day and takes it out of the rate. `strikeEnd` (`day`, `bassa`, `alone`). Less sugar than the Hill Works needs, so:
-67. **The Corvo Make an Offer** (`storyCorvoOffer`; the wrong turn). The Far Folk want ground to live on. You bring Ammet and old Cornelis Corvo
+67. **The Corvo Make an Offer** (`storyCorvoOffer`; the wrong turn; built: actEightC.ts). The Far Folk want ground to live on. You bring Ammet and old Cornelis Corvo
     to one table. He'll give them a valley for one broken hall of the ship's warm glass, which holds heat and doesn't let go of it.
-68. **What the Glass Does** (`storyWarmGlass`). Tavet follows the hall into the crypt. Set round the pipes' feet, the glass pulls heat ten times
+68. **What the Glass Does** (`storyWarmGlass`, built: actEightD.ts). Tavet follows the hall into the crypt. Set round the pipes' feet, the glass pulls heat ten times
     as fast, and the pipes go down to the green seam itself. Hilda signed for "insulation".
-69. **The Empty Hill** (`storyEmptyHill`). The ground under the old town is hollow where the dragon lay. A street of it goes in, at night, and
+69. **The Empty Hill** (`storyEmptyHill`, built: actEightE.ts, world/cellarRow.ts). The ground under the old town is hollow where the dragon lay. A street of it goes in, at night, and
     you get people out. The springs boil. Who you reach first matters to 73.
-70. **Sisters** (`storySisters`). Delia comes south on the packet. The three Harrowgates at one table for the first time in nine years, over
+70. **Sisters** (`storySisters`, built: actEightF.ts). Delia comes south on the packet. The three Harrowgates at one table for the first time in nine years, over
     soup, and the drawing of the valves. The last valve has to be read by someone who can hear it, and shut by hand.
-71. **The Green Seam** (`storyGreenSeam`). Down through the crypt with Joan and Ottilie: the pipes, the glass, the seam.
-72. **The Speaking Tube** (`storySpeakingTube`). Joan goes on to the last valve with the plumb bob, reading the numbers up the tube to Ottilie.
+71. **The Green Seam** (`storyGreenSeam`, built: actEightG.ts, world/greenSeam.ts). Down through the crypt with Joan and Ottilie: the pipes, the glass, the seam.
+72. **The Speaking Tube** (`storySpeakingTube`, built: actEightG.ts). Joan goes on to the last valve with the plumb bob, reading the numbers up the tube to Ottilie.
     She shuts it. She doesn't come back up (loss 5).
-73. **What Joan Left** (`storyJoanLeft`). Ottilie takes the plumb bob. Hilda writes a name in the column. Delia chooses which sister she can sit with.
-74. **Eighth Camp** (`storyCamp8`). The green is shut off and the Old Mother comes back to the only warm place left, and lies down on the ruin.
+73. **What Joan Left** (`storyJoanLeft`, built: actEightH.ts). Ottilie takes the plumb bob. Hilda writes a name in the column. Delia chooses which sister she can sit with.
+74. **Eighth Camp** (`storyCamp8`, built: actEightH.ts). The green is shut off and the Old Mother comes back to the only warm place left, and lies down on the ruin.
+
+Flags Act IX reads: `offerWord` (sign, lend, wait), `corvoFee`, `emptyWarn` (bells, quiet), `emptyLast` (school, chapel, widow), `doorWord` (told, kept),
+`lastWord` (true, home), `deliaWith` (hilda, joan), `joanName` (said, firm), `sennetGoes` (ship, ground, his), `bassaDeal`, `strikeEnd`. `a24Mother` puts
+the dragon in the Drop; set `hillEnd` in Act IX to take her out of it.
 
 **Act VIII. The Green** (the first draft: 14, new; CONTINENT3.md 4 and 5, with Hilda come south)
 81 to 94. Cane and Pitch, the plantation strike, Hilda in Ambry buying the Hill's debt, **The Corvo

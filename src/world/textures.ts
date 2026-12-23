@@ -796,6 +796,25 @@ const painters: Record<number, (p: Px) => void> = {
     }
     for (const [cx, cy] of [[9, 21], [23, 8]]) { for (let a = 0; a < 12; a++) set(p, Math.round(cx + Math.cos(a / 12 * Math.PI * 2) * 2.4), Math.round(cy + Math.sin(a / 12 * Math.PI * 2) * 2.4), hex('#3a3a44')); set(p, cx - 1, cy - 1, hex('#8a94a0')); }
   },
+  // The print of a dragon's side in rock: rows of shallow scoops, each lapping the one below, the glaze still on the high edges
+  [T.ScalePrint]: (p) => {
+    base(p, '#3a3230', '#463c38', '#544842', 1381, 0.05);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const row = Math.floor(y / 8), cx = (((x + (row % 2) * 8) % 16) + 16) % 16 - 7.5, cy = (y % 8) + 1, d = Math.hypot(cx / 8, cy / 8.6);
+      if (d > 0.92 && d < 1.06) set(p, x, y, hex('#8a7a68')); else if (d <= 0.92) set(p, x, y, mix(get(p, x, y), hex('#1c1716'), 0.55 * (1 - cy / 9)));
+      else set(p, x, y, hex('#241e1c'));
+    }
+    speckle(p, '#a89478', 7);
+  },
+  // Green crystal in its rock: long shards leaning together, dark at the joints and bright down the middle of each
+  [T.GreenSeam]: (p) => {
+    base(p, '#1e5a3a', '#2e8a54', '#3fa868', 1383, 0.05);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const u = (((x + Math.floor(y * 0.5)) % TILE) + TILE) % TILE, k = u % 8, edge = k === 0, mid = k === 3 || k === 4;
+      if (edge) set(p, x, y, hex('#123a28')); else if (mid) set(p, x, y, mix(get(p, x, y), hex('#a8f8c0'), 0.55)); else if (k === 7) set(p, x, y, mix(get(p, x, y), hex('#123a28'), 0.4));
+    }
+    speckle(p, '#e8fff0', 9);
+  },
   // Sugar cane: four stalks to a block, green going yellow with a dark ring at every joint, long blades falling off them,
   // and the gaps between open so the row behind shows through
   [T.SugarCane]: (p) => {

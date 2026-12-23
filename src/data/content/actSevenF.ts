@@ -242,7 +242,7 @@ export const ACT_SEVEN_F: RegionContent = {
     npc('a12_ash', 'Ash', 'A Sallow hunter', ASH, o(4.5, 17), ASKED, (g) => outside(g) || inside(g)),
     npc('a12_wend', 'Wend', 'A Sallow ranger', WEND, o(-3.2, 13.6), ASKED, (g) => !!st(g) && st(g) !== 'done' && !inside(g) && wendHere(g)),
     npc('a12_wend_in', 'Wend', 'A Sallow ranger', WEND, o(4, 1.4), SHAPE_AT, (g) => inside(g) && wendHere(g)),
-    npc('a12_ammet_in', 'Ammet', 'Elder of the Long Quiet', AMMET, TOUCH, { x: TOUCH.x, z: TOUCH.z - 4 }, (g) => inside(g) || st(g) === 'done'),
+    npc('a12_ammet_in', 'Ammet', 'Elder of the Long Quiet', AMMET, TOUCH, { x: TOUCH.x, z: TOUCH.z - 4 }, (g) => inside(g) || (st(g) === 'done' && !at(g, 'storyCorvoOffer'))),
     npc('a12_rook_in', 'Rook', 'Head of the ring', ROOK, o(-3.4, 2.4), SHAPE_AT, inside),
     npc('a12_rook_after', 'Rook', 'Head of the ring', ROOK, o(-3.5, 15.5), o(0, 24), (g) => st(g) === 'done'),
   ],

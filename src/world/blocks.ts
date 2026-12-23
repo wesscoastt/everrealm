@@ -49,6 +49,10 @@ export enum T {
   SugarCane,
   // The Pitch: tar with a crust on it that will hold you, and the same where it is still wet and slowly turning over
   Tar, TarWet,
+  // Rock that lay soft and hot against the Old Mother for three hundred years and set with the print of her scales in it
+  ScalePrint,
+  // Star crystal that lay in her heat till it turned: green right through, and it makes things grow
+  GreenSeam,
   Count,
 }
 
@@ -107,6 +111,10 @@ export enum B {
   SugarCane,
   // The Pitch: tar with a crust on it that will hold you, and the same where it is still wet and slowly turning over
   Tar, TarWet,
+  // Rock that lay soft and hot against the Old Mother for three hundred years and set with the print of her scales in it
+  ScalePrint,
+  // Star crystal that lay in her heat till it turned: green right through, and it makes things grow
+  GreenSeam,
   Count,
 }
 
@@ -234,6 +242,8 @@ BLOCKS[B.RollShell] = D('roll shell', T.RollShell, T.RollShell, T.RollShell, { j
 BLOCKS[B.PipeIron] = D('pipe iron', T.PipeIron, T.PipeIron, T.PipeIron, { jitter: 0.03 });
 BLOCKS[B.Tar] = D('tar', T.Tar, T.Tar, T.Tar, { jitter: 0.03 });
 BLOCKS[B.TarWet] = D('wet tar', T.TarWet, T.TarWet, T.TarWet, { jitter: 0 });
+BLOCKS[B.ScalePrint] = D('printed rock', T.ScalePrint, T.ScalePrint, T.ScalePrint, { jitter: 0.03 });
+BLOCKS[B.GreenSeam] = D('green crystal', T.GreenSeam, T.GreenSeam, T.GreenSeam, { jitter: 0.02, emissive: 0.75 });
 BLOCKS[B.SugarCane] = D('sugar cane', T.SugarCane, T.SugarCane, T.SugarCane, { seeThrough: true, jitter: 0.1 });
 BLOCKS[B.WillowBark] = D('willow bark', T.LogTop, T.WillowBark, T.LogTop, { jitter: 0.04 });
 BLOCKS[B.CarvedBark] = D('carved bark', T.LogTop, T.CarvedBark, T.LogTop);
