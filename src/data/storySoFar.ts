@@ -173,6 +173,13 @@ export const ACTS: ActDef[] = [
       ['storyCamp7', 64, 'Seventh Camp', (g) => `The Sallows lent you their ring for the night. Ammet had asked Sennet home to the ship, where they had kept his mother’s cup. ${f(g, 'sennetGoes') === 'ship' ? 'You told him to go back to them.' : f(g, 'sennetGoes') === 'ground' ? 'You told him to go home to Scarth Watch. He asked for the cup.' : 'You asked him what he wanted. Nobody else had.'} In the night the ground knocked, a long way down, until the birds started.`],
     ],
   },
+  {
+    title: 'Act VIII · The Green',
+    chapters: [
+      ['storyCanePitch', 65, 'Cane and Pitch', (g) => `The pipe still ran under Ambry. At Pitch Landing, a port on stilts over a lake of tar, a woman selling buttons turned out to be Nerina Bassa, of the bank across the square from the Corvo, who wanted the pipe broken. The divers brought up a length of it, forty years old, marked SOUTH OUTFALL: the heat it takes from the Hill has been let out under the Cane Coast, and it’s why the cane grows. The Bassa own half the cane. ${f(g, 'bassaDeal') === 'told' ? 'You had her stand up in the tavern and say so.' : 'You told nobody but her.'} She gave you a drawing of every valve.`],
+      ['storyStrike', 66, 'The Strike', (g) => `The cutters at the Long Row sat down in the street and asked for one day off in seven. Hilda gave them the day and took it out of their pay. They voted, and asked you first. ${f(g, 'strikeEnd') === 'day' ? 'They took it, and picked Sundays.' : f(g, 'strikeEnd') === 'bassa' ? 'They stayed sat down, on Nerina Bassa’s money.' : 'They stayed sat down, on eleven sacks of meal, and owed nobody.'} Either way there is less sugar going up the road to pay for the pipe.`],
+    ],
+  },
 ];
 
 /** The world's rules and facts in plain words: [shown once this chapter's quest is done, the line]. */
@@ -208,11 +215,13 @@ const KNOWN: [string, string][] = [
   ['storyWardens', 'The wardens chained the Old Mother to the Hill on the four rings round Saint Ilse’s drum, and she went to sleep. The Corvo paid to have those rings reset the summer they put the pipe in.'],
   ['storySallowWood', 'The Sallows keep a writing about the Hill, cut in an oak that is older than Ambry. They can all read it but for the first thing on it, which is a shape nobody knows.'],
   ['storySallowWood', 'The Hill Works mean to run a second line of pipe eleven miles west, to the middle of the Sallow Wood, where the green lies hotter than it does under the Hill and is rising.'],
+  ['storyCanePitch', 'A pipe doesn’t make heat. It moves it. What the Corvo’s old pipe took from under Ambry it let out under the Cane Coast, for forty years, and the cane there grows back overnight.'],
   ['storyLetterCredit', 'The Hill Works lay pipe under the Hill at Ambry, to sell hot water up out of the ground to the forges. Every bank in Ambry called in its loans in the same week to pay for it.'],
 ];
 
 /** The short version: what the story is about so far, in two or three sentences. */
 function shortVersion(g: GameApi): string {
+  if (done(g, 'storyCanePitch')) return 'The pipes under Ambry take heat out of the ground the dragon slept on and let it out under the Cane Coast, where the cane has grown for forty years on it. Hilda owns the pipes now, and keeps them running because two hospitals and forty forges have no other heat. The Old Mother is awake in the south, and the ground knocks at night.';
   if (done(g, 'storySallowWood')) return 'The Corvo’s pipe drew the heat out from under the sleeping dragon until she woke, and the wardens chained her to the Hill. That same night every spring in the Sallow Wood went hot. The Sallows have let you into the wood to look at the oldest writing there is about the Hill.';
   if (done(g, 'storyWardens')) return 'The Corvo’s pipe drew the heat out from under the sleeping dragon until she woke, and the wardens of Saint Ilse have chained her to the Hill, and she sleeps. It worked. Nobody yet knows why it worked, or why the pipe under the cathedral knocks faster since.';
   if (done(g, 'storyWarmGround')) return 'The banks of Ambry called in every loan they had to pay for pipe under the Hill, and the pipe drew the heat out from under the sleeping dragon until she woke. Something else has come down to Serra too: the Far Folk, whose ship crossed the dark toward a green light under this land.';

@@ -63,7 +63,10 @@ export interface SetPiece {
      *  (Act VII, actSevenF.ts). */
     | 'steam' | 'shiplight'
     /** One of the Old Mother's hatchlings, asleep, the size of a calf (Act VII, actSevenH.ts). */
-    | 'pup';
+    | 'pup'
+    /** The divers' windlass on the Lift at Pitch Landing, its rope away down the hole; and the length of the Corvo's pipe that
+     *  comes up on it, black with tar but for the end somebody's wiped (`small`: not wiped yet) (Act VIII, actEight.ts). */
+    | 'windlass' | 'castpipe';
   x: number;
   z: number;
   /** Floor height; otherwise the ground under (x, z). */

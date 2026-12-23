@@ -3,6 +3,7 @@ import { mcApply, mcChunk } from './mcland';
 import { B, isLeaves } from './blocks';
 import { growTree, TreeKind } from './generate';
 import { fbm2, hash2 } from './noise';
+import { inPitch, pitchWet } from './serra';
 import { chunkRects, inRects, plan, safeZones } from './sites';
 import { columnBlocks, columnNoise, deepBlock, GW, heightAt, regionAt, RegionId, RegionSample, REGION_INFO, roadDist, SEA, tintAt } from './terrain';
 import { BASEMENT, CHUNK, CHUNK_VOL, chunkKey, idxY, localIdx, SY, WMIN, WSIZE } from './VoxelWorld';
@@ -56,7 +57,7 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
   [B.Loam]: [70, 58, 36], [B.Basalt]: [56, 56, 64], [B.IronOre]: [150, 120, 110], [B.CopperOre]: [170, 120, 80], [B.TinOre]: [170, 170, 176],
   [B.PineLog]: [80, 50, 40], [B.BirchLog]: [220, 216, 204], [B.Glowcap]: [80, 180, 200], [B.DeepStone]: [70, 72, 80],
   [B.Mycelium]: [104, 92, 116], [B.MushStem]: [220, 212, 192], [B.CapBrown]: [120, 76, 46], [B.CapInk]: [150, 148, 156], [B.CapRed]: [170, 44, 34], [B.Gills]: [210, 180, 156], [B.CapGlow]: [110, 200, 186],
-  [B.WillowBark]: [104, 110, 92], [B.CarvedBark]: [112, 112, 90], [B.SugarCane]: [118, 148, 62], [B.Brass]: [190, 150, 70], [B.Copper]: [70, 140, 118], [B.Ash]: [58, 58, 62], [B.Emberstone]: [150, 70, 34], [B.Whitestone]: [226, 224, 216], [B.Marble]: [234, 232, 226], [B.Fluted]: [230, 228, 222], [B.Ashlar]: [222, 216, 200], [B.Lime]: [240, 240, 236], [B.LotStone]: [214, 206, 186], [B.Spoil]: [222, 218, 208], [B.ThinBrick]: [168, 88, 62], [B.Travertine]: [214, 204, 178], [B.Mosaic]: [196, 192, 184], [B.Floorboards]: [140, 116, 88], [B.ShipShell]: [232, 228, 218], [B.ShipRib]: [204, 198, 184], [B.LitShell]: [196, 232, 226], [B.RollShell]: [200, 234, 228], [B.PipeIron]: [64, 62, 60], [B.Blackstone]: [36, 30, 44],
+  [B.WillowBark]: [104, 110, 92], [B.CarvedBark]: [112, 112, 90], [B.SugarCane]: [118, 148, 62], [B.Tar]: [38, 34, 34], [B.TarWet]: [22, 20, 24], [B.Brass]: [190, 150, 70], [B.Copper]: [70, 140, 118], [B.Ash]: [58, 58, 62], [B.Emberstone]: [150, 70, 34], [B.Whitestone]: [226, 224, 216], [B.Marble]: [234, 232, 226], [B.Fluted]: [230, 228, 222], [B.Ashlar]: [222, 216, 200], [B.Lime]: [240, 240, 236], [B.LotStone]: [214, 206, 186], [B.Spoil]: [222, 218, 208], [B.ThinBrick]: [168, 88, 62], [B.Travertine]: [214, 204, 178], [B.Mosaic]: [196, 192, 184], [B.Floorboards]: [140, 116, 88], [B.ShipShell]: [232, 228, 218], [B.ShipRib]: [204, 198, 184], [B.LitShell]: [196, 232, 226], [B.RollShell]: [200, 234, 228], [B.PipeIron]: [64, 62, 60], [B.Blackstone]: [36, 30, 44],
   [B.RedBrick]: [160, 70, 52], [B.Sandstone]: [200, 164, 110], [B.Flagstone]: [140, 134, 122], [B.BrickPave]: [150, 66, 48], [B.CarvedStone]: [200, 164, 110],
   [B.OchrePlaster]: [200, 154, 76], [B.RosePlaster]: [208, 154, 138], [B.Wool]: [232, 226, 214], [B.Glass]: [190, 210, 214], [B.Bars]: [60, 62, 66], [B.Bookshelf]: [120, 80, 50], [B.Glowstone]: [240, 190, 90], [B.Bamboo]: [206, 178, 82], [B.BluePlaster]: [156, 172, 186], [B.FlowerGrass]: [118, 166, 70], [B.Granite]: [148, 138, 134], [B.Peat]: [42, 32, 22],
 };
@@ -124,7 +125,9 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
       data[localIdx(lx, y, lz)] = id;
     }
     // (the shallows freeze in the high country, and all round the Sickle)
-    for (let y = h; y < SEA; y++) data[localIdx(lx, y, lz)] = y === SEA - 1 && ((reg === 'starfall' && h >= SEA - 3) || (reg === 'sickle' && h >= SEA - 5)) ? B.Ice : B.Water;
+    // (the Pitch is tar all the way down, crusted over, and wet here and there where it's turning)
+    if (h < SEA && inPitch(x, z)) { const wet = pitchWet(x, z); for (let y = h; y < SEA; y++) data[localIdx(lx, y, lz)] = y === SEA - 1 && !wet ? B.Tar : B.TarWet; }
+    else for (let y = h; y < SEA; y++) data[localIdx(lx, y, lz)] = y === SEA - 1 && ((reg === 'starfall' && h >= SEA - 3) || (reg === 'sickle' && h >= SEA - 5)) ? B.Ice : B.Water;
     const g = tintAt(x, z, false, rs), l = tintAt(x, z, true, rs);
     tint.set([g[0], g[1], g[2], l[0], l[1], l[2]], (lz * CHUNK + lx) * 6);
   }
@@ -437,7 +440,7 @@ export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Floa
     heights[i + j * n] = h;
     const reg = regionAt(x, z).a;
     let c: [number, number, number];
-    if (h <= SEA) c = [60, 120, 170];
+    if (h <= SEA) c = inPitch(x, z) ? [34, 30, 32] : [60, 120, 170];
     else {
       const { top } = columnBlocks(x, z, h, 0, reg, false);
       c = MAP_COLORS[top] ?? [110, 140, 80];

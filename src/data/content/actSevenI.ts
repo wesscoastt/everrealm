@@ -14,7 +14,7 @@ import { SENNET } from './actSeven';
 //         He asks what you'd do. `sennetGoes` = 'ship', 'ground' or 'his' (you leave it to him), for Act IX, where he's
 //         the one who tells Ammet what living on the ground is like. In the night the ground knocks, a long way down.
 //
-// Next: Act VIII, The Green.
+// Next: Act VIII, The Green (actEight.ts).
 
 const CAMP = 'storyCamp7';
 const ACT = 'Landfall';
@@ -145,7 +145,7 @@ const TREES: Partial<Record<CompanionId, DialogueTree>> = { wenna, ottilie, tam,
 
 const QUESTS: Record<string, QuestDef> = {
   [CAMP]: {
-    id: CAMP, name: 'Seventh Camp', story: { chapter: 64, title: 'Seventh Camp', act: ACT },
+    id: CAMP, name: 'Seventh Camp', story: { chapter: 64, title: 'Seventh Camp', act: ACT }, next: ['storyCanePitch', 'row'],
     notes: (g, s) => (s === 'ring' ? 'Rook has lent us the Sallows\' ring for the night, by the Door Trees. Sennet has walked down from the ship.'
       : s === 'camp' ? 'A fire in the Sallows\' ring, and everyone who\'s come this far.'
         : `The Old Mother is awake in the south, and the pipe is still running under Ambry, and the ground knocks at night. ${g.flag('sennetGoes') === 'ship' ? 'Sennet is going back to the ship.' : g.flag('sennetGoes') === 'ground' ? 'Sennet is going home to Scarth Watch, with his mother\'s cup.' : 'Sennet hasn\'t said which way he\'s going.'}`),

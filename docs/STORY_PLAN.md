@@ -275,7 +275,27 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
     Far Folk once, and the Far Folk didn't know), the Corvo's furnaces, the first of the brood,
     **Seventh Camp** (Sennet at the fire, deciding whether he's going back to the ship)
 
-**Act VIII. The Green** (14, new; CONTINENT3.md 4 and 5, with Hilda come south)
+**Act VIII. The Green, as built** (from 2026-12-23; chapter numbers follow Act VII's. Each chapter's consequence is the next one's cause.)
+65. **Cane and Pitch** (`storyCanePitch`, built: content/actEight.ts, world/pitchLanding.ts). Pitch Landing. Nerina Bassa, selling buttons
+    badly. The divers bring up forty-year-old Corvo pipe marked SOUTH OUTFALL: the heat has been let out under the cane, half of it the
+    Bassa's. `bassaDeal` (`told`, `took`). She gives you a drawing of the valves.
+66. **The Strike** (`storyStrike`, built: content/actEightB.ts). The Long Row sits down for one day in seven. Hilda opens the store, gives the
+    day and takes it out of the rate. `strikeEnd` (`day`, `bassa`, `alone`). Less sugar than the Hill Works needs, so:
+67. **The Corvo Make an Offer** (`storyCorvoOffer`; the wrong turn). The Far Folk want ground to live on. You bring Ammet and old Cornelis Corvo
+    to one table. He'll give them a valley for one broken hall of the ship's warm glass, which holds heat and doesn't let go of it.
+68. **What the Glass Does** (`storyWarmGlass`). Tavet follows the hall into the crypt. Set round the pipes' feet, the glass pulls heat ten times
+    as fast, and the pipes go down to the green seam itself. Hilda signed for "insulation".
+69. **The Empty Hill** (`storyEmptyHill`). The ground under the old town is hollow where the dragon lay. A street of it goes in, at night, and
+    you get people out. The springs boil. Who you reach first matters to 73.
+70. **Sisters** (`storySisters`). Delia comes south on the packet. The three Harrowgates at one table for the first time in nine years, over
+    soup, and the drawing of the valves. The last valve has to be read by someone who can hear it, and shut by hand.
+71. **The Green Seam** (`storyGreenSeam`). Down through the crypt with Joan and Ottilie: the pipes, the glass, the seam.
+72. **The Speaking Tube** (`storySpeakingTube`). Joan goes on to the last valve with the plumb bob, reading the numbers up the tube to Ottilie.
+    She shuts it. She doesn't come back up (loss 5).
+73. **What Joan Left** (`storyJoanLeft`). Ottilie takes the plumb bob. Hilda writes a name in the column. Delia chooses which sister she can sit with.
+74. **Eighth Camp** (`storyCamp8`). The green is shut off and the Old Mother comes back to the only warm place left, and lies down on the ruin.
+
+**Act VIII. The Green** (the first draft: 14, new; CONTINENT3.md 4 and 5, with Hilda come south)
 81 to 94. Cane and Pitch, the plantation strike, Hilda in Ambry buying the Hill's debt, **The Corvo
     Make an Offer** (wrong turn: you bring Ammet and the Corvo to one table, so the Far Folk can buy
     ground to live on; the Corvo buy a hall of the ship's warm glass instead, and use it to drive the

@@ -336,3 +336,22 @@ to be flown between.
   and its banking), and a passenger seat on the big ones carries a friend.
 - **Later, maybe**: flight in the old lands once Serra's story is done, as a reward (ESO never did; WoW did
   after a long wait). Decide then, not now.
+
+## What is left (checked against the code, 2026-12-23)
+
+Built: the land and its roads, Stair, Ambry, Ostra, Verrum and its arena, the Long Quiet, the Door Trees and the carved oak, the Long
+Row, Pitch Landing, the Corvo heist, the elves as a race, Acts VII and the start of VIII. Not built, in the order they're wanted (the
+owner, 2026-12-19: "Story acts first"):
+
+1. **The main story**: Act VIII from chapter 67; Act IX.
+2. **The raid**, Under the Hill: ten players (a group is five today: GROUP_MAX, server/social.mjs), its rooms, the Old Mother, its rewards
+   and weekly lockout.
+3. **The Sallow Wood's tree-towns**, the Shelves' cave towns, Ambry Mouth, and the Burnt Reach's glassblowers. (Regions with roads and no town.)
+4. **The seven isles**: the Lazaret, Murra, the Bell Rocks, Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet.
+5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
+6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
+   white whale; Serra's own creatures; finds, minigames and side quests between places.
+7. **Standing and trade**: the guilds of Ambry, the banks' voyages, smuggling, Pitch diving, the cathedral's dome, the Sallow trials.
+8. **Riding Skyward**: flying mounts.
+9. **Music** for Verrum and the isles.
+10. **The Debatable Land**, last: it needs the realm server's three-sided war.

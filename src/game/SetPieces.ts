@@ -208,6 +208,31 @@ export class SetPieces {
         const g = new THREE.Group(); g.add(c.root);
         return { o: g, mother: c };
       }
+      case 'windlass': {
+        // Two trestles, a drum between them wound with rope, a crank with a handle at each end; the rope runs up over the Lift's beam and down
+        const g = new THREE.Group(), oak = P.flat('#5a4634'), dark = P.flat('#3a2e24'), hemp = P.flat('#8a7650'), iron = P.flat('#3a3a40');
+        for (const s of [-1, 1]) {
+          for (const l of [-1, 1]) { const m = new THREE.Mesh(P.box(0.14, 1.25, 0.14), oak); m.position.set(l * 0.24, 0.6, s * 0.75); m.rotation.z = l * 0.36; g.add(m); }
+          const foot = new THREE.Mesh(P.box(1.1, 0.12, 0.2), dark); foot.position.set(0, 0.06, s * 0.75); g.add(foot);
+          const crank = new THREE.Mesh(P.box(0.07, 0.5, 0.07), iron); crank.position.set(0, 1.1 + s * 0.22, s * 0.98); g.add(crank);
+          const grip = new THREE.Mesh(P.cyl(0.045, 0.045, 0.36, 8), oak); grip.rotation.x = Math.PI / 2; grip.position.set(0, 1.1 + s * 0.45, s * 1.14); g.add(grip);
+        }
+        const drum = new THREE.Mesh(P.cyl(0.17, 0.17, 1.9, 10), oak); drum.rotation.x = Math.PI / 2; drum.position.y = 1.1; g.add(drum);
+        for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(P.cyl(0.23, 0.23, 0.07, 10), hemp); c.rotation.x = Math.PI / 2; c.position.set(0, 1.1, -0.36 + i * 0.09); g.add(c); }
+        return { o: g };
+      }
+      case 'castpipe': {
+        // Three metres of cast pipe wide enough to put your head in, a bolted flange at each end, tar all over it and running
+        const g = new THREE.Group(), tar = P.flat('#15110f'), blue = P.flat('#4a5a6c'), hole = P.flat('#050506'), pale = P.flat('#8a96a2');
+        const tube = new THREE.Mesh(P.cyl(0.38, 0.38, 3, 14), tar); tube.rotation.x = Math.PI / 2; tube.position.y = 0.5; g.add(tube);
+        for (const s of [-1, 1]) {
+          const wiped = s > 0 && !p.small, f = new THREE.Mesh(P.cyl(0.52, 0.52, 0.14, 16), wiped ? blue : tar); f.rotation.x = Math.PI / 2; f.position.set(0, 0.52, s * 1.5); g.add(f);
+          const h = new THREE.Mesh(P.cyl(0.29, 0.29, 0.02, 14), hole); h.rotation.x = Math.PI / 2; h.position.set(0, 0.52, s * 1.58); g.add(h);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, b = new THREE.Mesh(P.box(0.08, 0.08, 0.07), wiped ? pale : tar); b.position.set(Math.cos(a) * 0.42, 0.52 + Math.sin(a) * 0.42, s * 1.6); g.add(b); }
+        }
+        for (const [x, z, w] of [[0.3, -0.9, 1], [-0.35, 0.2, 1.3], [0.2, 0.8, 0.8]]) { const d = new THREE.Mesh(P.cyl(0.42 * w, 0.5 * w, 0.03, 12), tar); d.position.set(x, 0.02, z); g.add(d); }
+        return { o: g };
+      }
       case 'pup': {
         // One of the Old Mother's hatchlings (Act VII, actSevenH.ts), her colours not come in yet, asleep on its belly
         const c = new CreatureModel('drake', { a: '#4a3a3a', b: '#c07a4a', c: '#ffb060' }, 0.62), g = new THREE.Group();

@@ -111,6 +111,10 @@ export const SERRA_LAKES: { x: number; z: number; r: number; name: string }[] = 
 ];
 /** Where the Pitch lies: a lake of black tar in the jungle. */
 export const PITCH = SERRA_LAKES[0];
+/** Inside the Pitch's shore (its edge wanders: serraFinish), where what fills the ground up to the sea's level is tar. */
+export const inPitch = (x: number, z: number) => Math.hypot(x - PITCH.x, z - PITCH.z) < PITCH.r * 1.2 + 6;
+/** Where the tar is wet and turning over: slow pools of it, more of them toward the middle. */
+export const pitchWet = (x: number, z: number) => fbm2(x / 17, z / 17, 2, 985) > 0.6 - 0.1 * Math.max(0, 1 - Math.hypot(x - PITCH.x, z - PITCH.z) / PITCH.r);
 
 /**
  * The roads: Stair south over the downs to Ambry's north gate; Ambry's east gate down the Lisse to Ambry Mouth;
@@ -119,7 +123,7 @@ export const PITCH = SERRA_LAKES[0];
 export const SERRA_ROADS: [number, number][][] = [
   [[STAIR.x, STAIR.z + 60], [720, 5200], [760, 5600], [820, 6000], [860, 6400], [880, 6800], [AMBRY.x, AMBRY.z - 470], [AMBRY.x, AMBRY.z - 446]],
   [[AMBRY.x + 458, AMBRY.z - 40], [AMBRY.x + 520, AMBRY.z - 30], [1900, 7420], [2400, 7380], [2800, 7380], [AMBRY_MOUTH.x - 60, AMBRY_MOUTH.z - 60]],
-  [[AMBRY.x, AMBRY.z + 476], [AMBRY.x + 20, AMBRY.z + 560], [1000, 8500], [1200, 8800], [1500, 9100], [1800, 9300]],
+  [[AMBRY.x, AMBRY.z + 476], [AMBRY.x + 20, AMBRY.z + 560], [1000, 8500], [1200, 8800], [1500, 9100], [1800, 9300], [1864, 9330]],
   [[AMBRY.x - 464, AMBRY.z - 20], [AMBRY.x - 560, AMBRY.z - 30], [-100, 7300], [-500, 7100], [-800, 6900]],
   // The Shelvers' road: off the Ambry Mouth road north over the Shelves' flats, round the ridges behind Ostra, to
   // the foot of the flight up to the Shepherds' Gate (world/ostra.ts SHEPHERDS_GATE)

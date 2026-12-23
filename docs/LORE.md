@@ -992,6 +992,13 @@ Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/V
 - **LXII, Hilda in Ambry** (`storyHildaAmbry`, `actSevenG.ts`). **Hilda Harrowgate** has bought the Hill's debt from the Corvo at three in ten, and put locks on the chains' pins: the heat runs forty forges, nine bakehouses, both hospitals and the baths. `hildaAmbry` = `stood`, `bargain` (the pipe at half, ten till four) or `refused` (you break the locks); `hildaWord` = `vouched` or `told`. The pins come out, and the Old Mother goes south.
 - **LXIII, The Brood** (`storyBrood`, `actSevenH.ts`). The **Long Row**, a cutters' settlement on the Cane Coast road. The brood burn the cane to lie in the ash, and won't leave while three hatchlings sleep round the coppers in the boiling house, where Jem Roy feeds them molasses. `broodEnd` = `led` (you burn the far field and they follow the warm south) or `killed`. The ground is hot here too, the cane is back up by morning, and the forty-one cutters have stopped cutting. The four plantations came to Hilda with the Hill's debt, under "sundry".
 - **LXIV, Seventh Camp** (`storyCamp7`, `actSevenI.ts`). The Sallows' ring, for a night. Ammet has asked Sennet home. `sennetGoes` = `ship`, `ground` or `his`. The ground knocks, a long way down, till the birds start.
+
+## The main story, Act VIII: The Green [in game: chapters LXV and LXVI]
+
+`src/data/content/actEight.ts` (LXV) and `actEightB.ts` (LXVI). Starts when Seventh Camp is done. The rest is planned in docs/STORY_PLAN.md, "Act VIII. The Green, as built".
+
+- **LXV, Cane and Pitch** (`storyCanePitch`). **Pitch Landing** (`src/world/pitchLanding.ts`): the port at the end of the Cane Coast road, on stilts over the Pitch, a lake of tar with a crust that holds (blocks `Tar`, `TarWet`). The Pitch gives back what it swallows. The **Plank**, the **Sunk Bell** and the **Lift**. Up comes a length of the Corvo's first pipe, forty years in the tar, cast SOUTH OUTFALL. A pipe doesn't make heat, it moves it, and this is where it's gone. `bassaDeal` = `told` or `took`.
+- **LXVI, The Strike** (`storyStrike`). The Long Row sits down for one day in seven. Hilda grants it out of their pay. `strikeEnd` = `day`, `bassa` or `alone`.
 - Staged: the Old Mother's low pass over Stair (game/DragonPass.ts `begin(true)`), the light (game/SkyLight.ts). Stair stays whole for everyone else; its fires, fallen roofs and brood are set pieces and spawns seen only by a player in the chapter.
 
 | Name | Role | Wants | Won't admit |
@@ -1010,6 +1017,9 @@ Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/V
 | **Jem Roy** | Celie's nephew, nine. Named the hatchlings Treacle, Burnt and Aldert | — | — |
 | **Old Baptiste** | Has tended the Long Row's coppers thirty-one years | — | The floor's warm with the fires out |
 | **Aldert Vlam** | Crop agent. His owners turned out to be somebody else since Tuesday | The crop | Once put a fire down as lightning |
+| **Nerina Bassa** | Of the Bassa bank, across the square from the Corvo. Sells buttons, badly | The Corvo's pipe shut | Her family's good years came out of the end of it |
+| **Long Marta**, **Obi Okafor**, **Tomas Pinto** | Pitch Landing: keeps the Sunk Bell; dives in the tar; works the windlass | — | Marta's brother died cutting Bassa cane in the good season; Tomas carted the iron forty years ago and never asked |
+| **Maria**, **the other Maria**, **Lambrecht** | Cutters at the Long Row, no relation, and never agree; wants to ask for money | One day in seven | — |
 | **Dirk Maas** | Surveyor for the Hill Works, turned back at the Door for eight days | The West Line | A wife in Ambry who thinks he's nearly finished |
 | **Hugo Brandt**, **Maren Doss**, **Pieter Lam** | Wardens of Saint Ilse: a big man who can't hold a chain and a sword; the youngest warden in forty years, who joined for the singing; seventy-one years on the Top | The rings on the Top | Keeping a promise none of them thought was more than words |
 | **Livia Kroes** | Warden of Saint Ilse, keeps the founders in the crypt | The pipe out of Saint Ilse's floor | She'd rather sit in the heat than upstairs with the chapter that let it in |

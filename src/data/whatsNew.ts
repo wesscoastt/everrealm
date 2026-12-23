@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 67, date: '23 December', title: 'Act VIII, The Green, begins',
+    items: [
+      ['Pitch Landing.', 'The Cane Coast road goes all the way now, and at the end of it is a port on stilts over a lake of tar. Mind the third board. There’s a tavern, and a windlass at the end of the Plank that brings up what the tar gives back.'],
+      ['The Pitch.', 'It’s real tar now, crusted over, and you can walk on it. It’s wet in places and turns over slowly.'],
+      ['Cane and Pitch.', 'Chapter 65. A woman at the Landing is selling buttons, and she’s very bad at it. Celie Roy at the Long Row can tell you more.'],
+      ['The Strike.', 'Chapter 66. Forty-one people have sat down in the street at the Long Row, and they’d like to know what you would do.'],
+    ],
+  },
+  {
     v: 66, date: '23 December', title: 'Act VII, Landfall, is finished',
     items: [
       ['What the Wood Remembers.', 'Chapter 61. The Sallows’ oldest writing goes round and round a living oak, off the west road in the Sallow Wood. Bring somebody who can read the top of it.'],

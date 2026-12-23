@@ -778,6 +778,24 @@ const painters: Record<number, (p: Px) => void> = {
       }
     }
   },
+  // Tar gone hard on top: brown-black, wrinkled like the skin on cold gravy, dust and seeds caught in the folds
+  [T.Tar]: (p) => {
+    base(p, '#1a1614', '#242020', '#302a28', 1361, 0.05);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const f = y + Math.sin((x / TILE) * Math.PI * 2) * 3 + Math.sin((x / TILE) * Math.PI * 4 + y * 0.2) * 1.4, k = ((f % 8) + 8) % 8;
+      if (k < 1) set(p, x, y, hex('#423a36')); else if (k < 2) set(p, x, y, hex('#100d0c'));
+    }
+    speckle(p, '#5a4e42', 9);
+  },
+  // Wet tar: black glass, with the sky lying on it in long slow curls and a bubble coming up
+  [T.TarWet]: (p) => {
+    base(p, '#08070a', '#0e0c10', '#141218', 1371, 0.03);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const v = Math.sin((x / TILE) * Math.PI * 2 + Math.sin((y / TILE) * Math.PI * 2) * 2.2) + Math.sin((y / TILE) * Math.PI * 4 + (x / TILE) * Math.PI * 2);
+      if (v > 1.25) set(p, x, y, mix(get(p, x, y), hex('#5a6470'), (v - 1.25) * 0.9));
+    }
+    for (const [cx, cy] of [[9, 21], [23, 8]]) { for (let a = 0; a < 12; a++) set(p, Math.round(cx + Math.cos(a / 12 * Math.PI * 2) * 2.4), Math.round(cy + Math.sin(a / 12 * Math.PI * 2) * 2.4), hex('#3a3a44')); set(p, cx - 1, cy - 1, hex('#8a94a0')); }
+  },
   // Sugar cane: four stalks to a block, green going yellow with a dark ring at every joint, long blades falling off them,
   // and the gaps between open so the row behind shows through
   [T.SugarCane]: (p) => {

@@ -47,6 +47,8 @@ export enum T {
   WillowBark, CarvedBark,
   // Sugar cane, standing in its rows (the Long Row, world/longRow.ts)
   SugarCane,
+  // The Pitch: tar with a crust on it that will hold you, and the same where it is still wet and slowly turning over
+  Tar, TarWet,
   Count,
 }
 
@@ -103,6 +105,8 @@ export enum B {
   WillowBark, CarvedBark,
   // Sugar cane, standing in its rows (the Long Row, world/longRow.ts)
   SugarCane,
+  // The Pitch: tar with a crust on it that will hold you, and the same where it is still wet and slowly turning over
+  Tar, TarWet,
   Count,
 }
 
@@ -228,6 +232,8 @@ BLOCKS[B.ShipRib] = D('ship rib', T.ShipRib, T.ShipRib, T.ShipRib, { jitter: 0.0
 BLOCKS[B.LitShell] = D('lit shell', T.LitShell, T.LitShell, T.LitShell, { jitter: 0 });
 BLOCKS[B.RollShell] = D('roll shell', T.RollShell, T.RollShell, T.RollShell, { jitter: 0 });
 BLOCKS[B.PipeIron] = D('pipe iron', T.PipeIron, T.PipeIron, T.PipeIron, { jitter: 0.03 });
+BLOCKS[B.Tar] = D('tar', T.Tar, T.Tar, T.Tar, { jitter: 0.03 });
+BLOCKS[B.TarWet] = D('wet tar', T.TarWet, T.TarWet, T.TarWet, { jitter: 0 });
 BLOCKS[B.SugarCane] = D('sugar cane', T.SugarCane, T.SugarCane, T.SugarCane, { seeThrough: true, jitter: 0.1 });
 BLOCKS[B.WillowBark] = D('willow bark', T.LogTop, T.WillowBark, T.LogTop, { jitter: 0.04 });
 BLOCKS[B.CarvedBark] = D('carved bark', T.LogTop, T.CarvedBark, T.LogTop);

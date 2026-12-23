@@ -3,6 +3,7 @@ import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
 import { at, compSays, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
+import { STRIKE_CELIE, STRIKE_VLAM, strikeCelieStart, strikeVlamStart } from './actEightB';
 import { BOIL, BOIL_DOOR, COPPERS, FAR_FIELD, rowAt } from '../../world/longRow';
 
 // LANDFALL, the main story's seventh act, on the Cane Coast (docs/STORY_PLAN.md, "Act VII. Landfall, as built"):
@@ -43,8 +44,14 @@ const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, f
 // ================================================================ Celie Roy
 
 const celie: DialogueTree = {
-  start: (g) => (st(g) === 'row' ? 'c1' : st(g) === 'roofs' ? 'c5' : st(g) === 'house' ? 'd1' : st(g) === 'choose' ? 'e1' : st(g) === 'field' || st(g) === 'cull' ? 'f1' : end(g) === 'led' ? 'z1' : 'z2'),
+  start: (g) => strikeCelieStart(g) ?? (at(g, 'storyCanePitch') === 'row' ? 'k1' : at(g, 'storyCanePitch') ? 'k4' : st(g) === 'row' ? 'c1' : st(g) === 'roofs' ? 'c5' : st(g) === 'house' ? 'd1' : st(g) === 'choose' ? 'e1' : st(g) === 'field' || st(g) === 'cull' ? 'f1' : end(g) === 'led' ? 'z1' : 'z2'),
   nodes: {
+    ...STRIKE_CELIE,
+    // (Act VIII, Cane and Pitch: actEight.ts)
+    k1: { text: 'You felt it as well, then. The knocking. It put a crack down my cookhouse wall. Baptiste says it\'s under the coppers and going south.', next: 'k2' },
+    k2: { text: 'There\'s a woman down at Pitch Landing buying my cutters drinks. She wants to know which end of the pipe is which. She says she sells buttons.', next: 'k3' },
+    k3: { text: 'Nobody on that coast has a whole shirt. Go and see who she is. Keep on down the road till it turns into planks.', effect: (g) => { if (at(g, 'storyCanePitch') === 'row') g.setStage('storyCanePitch', 'bell'); } },
+    k4: { text: 'It\'s still going south. We\'ve moved the old ones out of the end huts.' },
     c1: { text: 'If you\'re from the agent, he can come himself. If you\'re selling something, look up.', next: 'c2' },
     c2: {
       text: 'Three on the roofs. There\'s been as many as nine. They came in behind the big one, two nights back. She went over. They didn\'t.',
@@ -119,8 +126,9 @@ const baptiste: DialogueTree = {
   },
 };
 const vlam: DialogueTree = {
-  start: (g) => (st(g) === 'done' ? (end(g) === 'led' ? 'z1' : 'z2') : 'v1'),
+  start: (g) => strikeVlamStart(g) ?? (st(g) === 'done' ? (end(g) === 'led' ? 'z1' : 'z2') : 'v1'),
   nodes: {
+    ...STRIKE_VLAM,
     v1: { text: 'Aldert Vlam, crop agent. I\'ve written to the owners for instructions, and the owners turn out to be somebody else since Tuesday.', next: 'v2' },
     v2: {
       text: 'There are three animals in there worth less than nothing, sitting on eleven hundred marks of boiling plant. I\'d like them dead by supper.',
