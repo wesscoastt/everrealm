@@ -45,6 +45,8 @@ export enum T {
   // The Sallow Wood (Act VII): the great willows' silver-green bark, and the same bark with the Sallows' words cut in it and
   // grown over at the edges (content/actSevenE.ts, world/sallowDoor.ts)
   WillowBark, CarvedBark,
+  // Sugar cane, standing in its rows (the Long Row, world/longRow.ts)
+  SugarCane,
   Count,
 }
 
@@ -99,6 +101,8 @@ export enum B {
   // The Sallow Wood (Act VII): the great willows' silver-green bark, and the same bark with the Sallows' words cut in it and
   // grown over at the edges (content/actSevenE.ts, world/sallowDoor.ts)
   WillowBark, CarvedBark,
+  // Sugar cane, standing in its rows (the Long Row, world/longRow.ts)
+  SugarCane,
   Count,
 }
 
@@ -224,6 +228,7 @@ BLOCKS[B.ShipRib] = D('ship rib', T.ShipRib, T.ShipRib, T.ShipRib, { jitter: 0.0
 BLOCKS[B.LitShell] = D('lit shell', T.LitShell, T.LitShell, T.LitShell, { jitter: 0 });
 BLOCKS[B.RollShell] = D('roll shell', T.RollShell, T.RollShell, T.RollShell, { jitter: 0 });
 BLOCKS[B.PipeIron] = D('pipe iron', T.PipeIron, T.PipeIron, T.PipeIron, { jitter: 0.03 });
+BLOCKS[B.SugarCane] = D('sugar cane', T.SugarCane, T.SugarCane, T.SugarCane, { seeThrough: true, jitter: 0.1 });
 BLOCKS[B.WillowBark] = D('willow bark', T.LogTop, T.WillowBark, T.LogTop, { jitter: 0.04 });
 BLOCKS[B.CarvedBark] = D('carved bark', T.LogTop, T.CarvedBark, T.LogTop);
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });

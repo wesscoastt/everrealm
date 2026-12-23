@@ -3,7 +3,7 @@ import type { NpcDef } from '../npcs';
 import type { RegionContent } from './types';
 import { COMPANIONS, FLIRTS_NEEDED, ROMANCE_AT, STORY_AT, type CompanionId } from '../companions';
 import { COMPANION_MORALS } from '../companionMorals';
-import { moral } from './kit';
+import { at, moral } from './kit';
 import type { Trait } from '../morality';
 
 // The companions' conversations (data/companions.ts says who they are): meeting them, the menu you get
@@ -733,7 +733,8 @@ export const COMPANION_CONTENT: RegionContent = {
         // (Disa only once she's off the Wreck Bar: data/content/disa.ts)
         && (id !== 'disa' || !!g.flag('comp:disa:joined'))
         // (Wend only once she's thrown in with you at the Door: data/content/actSevenE.ts)
-        && (id !== 'wend' || !!g.flag('comp:wend:joined')),
+        // (and not while she's at the carved oak with the rest of them: actSevenF.ts)
+        && (id !== 'wend' || (!!g.flag('comp:wend:joined') && (!at(g, 'storyWoodRemembers') || at(g, 'storyWoodRemembers') === 'done'))),
     };
   }),
   dialogue: Object.fromEntries((Object.keys(TREES) as CompanionId[]).map((id) => ['comp_' + id, TREES[id]])),

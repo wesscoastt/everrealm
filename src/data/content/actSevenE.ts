@@ -22,7 +22,7 @@ import { WEND } from './actSeven';
 // Cast: Wend; Rook, who sits at the head of the ring; Tamsel, who keeps the oak; Ash, who'd sooner you'd stayed at home;
 // Fen, who keeps the Door; Dirk Maas, surveyor for the Hill Works.
 //
-// Next: LXI, What the Wood Remembers (storyWoodRemembers), not yet built.
+// Next: LXI, What the Wood Remembers (storyWoodRemembers, content/actSevenF.ts).
 
 const WOOD = 'storySallowWood';
 const ACT = 'Landfall';
@@ -49,10 +49,10 @@ const STAKES = [-96, -78, -58, -38, -22].map((a) => doorAt(a, -5.5));
 // ================================================================ The people
 
 const sallow = (o: Partial<Appearance>): Appearance => ({ race: 'elf', trim: '#8a7a4a', trousers: '#2e3424', boots: '#3a2e22', ...o }) as Appearance;
-const ROOK = sallow({ skin: '#cdb4b0', hair: '#d8d8d0', hairStyle: 1, eyes: '#a8c890', tunic: '#5a6250', trim: '#c4b890', cape: '#3e4438', build: 0.95, age: 0.85 });
-const TAMSEL = sallow({ frame: 'f', skin: '#c8a8a0', hair: '#8a8478', hairStyle: 6, eyes: '#b8d8a0', tunic: '#7a6a4e', trim: '#c4b890', cape: '#4a5438', lashes: true, build: 1.0, age: 0.7 });
-const ASH = sallow({ frame: 'f', skin: '#d8c4c8', hair: '#5a2e1e', hairStyle: 4, eyes: '#d0e0a0', tunic: '#46382a', trim: '#6a5a3a', lashes: true, build: 1.05, age: 0.45 });
-const FEN = sallow({ skin: '#d6bcc4', hair: '#3a4a3a', hairStyle: 3, eyes: '#c8e4a0', tunic: '#4e5a36', build: 0.9, age: 0.15 });
+export const ROOK = sallow({ skin: '#cdb4b0', hair: '#d8d8d0', hairStyle: 1, eyes: '#a8c890', tunic: '#5a6250', trim: '#c4b890', cape: '#3e4438', build: 0.95, age: 0.85 });
+export const TAMSEL = sallow({ frame: 'f', skin: '#c8a8a0', hair: '#8a8478', hairStyle: 6, eyes: '#b8d8a0', tunic: '#7a6a4e', trim: '#c4b890', cape: '#4a5438', lashes: true, build: 1.0, age: 0.7 });
+export const ASH = sallow({ frame: 'f', skin: '#d8c4c8', hair: '#5a2e1e', hairStyle: 4, eyes: '#d0e0a0', tunic: '#46382a', trim: '#6a5a3a', lashes: true, build: 1.05, age: 0.45 });
+export const FEN = sallow({ skin: '#d6bcc4', hair: '#3a4a3a', hairStyle: 3, eyes: '#c8e4a0', tunic: '#4e5a36', build: 0.9, age: 0.15 });
 const DIRK = { skin: '#d8a484', hair: '#b8864a', hairStyle: 3, facial: 2, eyes: '#4a5a6a', tunic: '#5a5048', trim: '#a83a2a', trousers: '#3a3632', boots: '#2a2018', hat: 'cap', hatColor: '#a83a2a', build: 1.15, age: 0.5 } as Appearance;
 
 const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, y?: number, anim: 'idle' | 'talk' = 'idle') =>
@@ -252,7 +252,7 @@ function joinWend(g: GameApi): void {
 
 const QUESTS: Record<string, QuestDef> = {
   [WOOD]: {
-    id: WOOD, name: 'The Sallow Wood', story: { chapter: 60, title: 'The Sallow Wood', act: ACT },
+    id: WOOD, name: 'The Sallow Wood', story: { chapter: 60, title: 'The Sallow Wood', act: ACT }, next: ['storyWoodRemembers', 'oak'],
     notes: (g, s) => {
       if (s === 'gate') return 'Wend, the Sallow ranger who got us up the stair at Stair, is in Ambry. She is waiting outside the west gate.';
       if (s === 'road') return `The night we chained the Old Mother, every spring in the Sallow Wood went hot. The Sallows have a writing about the Hill, cut in an oak, older than Ambry. Nobody goes into the wood unless a Sallow speaks for them at the Door. ${lied(g) ? 'I lied to Wend, and she knew it. She won\'t speak for me.' : 'Wend says she will speak for me.'}`;

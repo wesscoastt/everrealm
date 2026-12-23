@@ -20,6 +20,8 @@ import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, h
 import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
 import { buildLongQuiet, lqRects } from './longQuiet';
 import { buildSallowDoor, DOOR, DOOR_FLAT, MOOT } from './sallowDoor';
+import { buildSallowOak, OAK, OAK_FLAT } from './sallowOak';
+import { buildLongRow, ROW, ROW_FLAT } from './longRow';
 import { AX, AZ, CORVO_HALLS, CRYPT, BRIDGES as AMBRY_BRIDGES, GATES as AMBRY_GATES, inAmbry, NEW_WALL as AMBRY_WALL, OLD_WALL, PIAZZA_NOVA, SECOND_BREACH, SECOND_WALL, STREETS as AMBRY_STREETS, TOP_SQUARE } from './ambry';
 import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBasin, LAMP_HOUSE, LOT_HALL, MENOS_TIP, moleAt, OSTRA, OSTRA_HOMES, OSTRA_X0, OSTRA_Z0, OSTRA_Z1, type OstraHome, SHEPHERDS_GATE, stepAt, stepEast, STEPS } from './ostra';
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
@@ -1437,6 +1439,10 @@ function* planBody(): Generator<string, Plan> {
       { id: 'long-quiet', name: 'The Long Quiet', x: LONG_QUIET.x, z: LONG_QUIET.z, r0: 0, r1: 0, build: (st) => buildLongQuietSite(st) },
       // The Door Trees, where the west road goes into the Sallow Wood (Act VII, The Sallow Wood; world/sallowDoor.ts)
       { id: 'sallow-door', name: 'The Door Trees', x: Math.round(DOOR_FLAT.x), z: Math.round(DOOR_FLAT.z), r0: DOOR_FLAT.r0, r1: DOOR_FLAT.r1, h: DOOR.y, build: (st) => buildSallowDoorSite(st) },
+      // The carved oak, north of the west road (Act VII, What the Wood Remembers; world/sallowOak.ts)
+      { id: 'sallow-oak', name: 'The Carved Oak', x: OAK_FLAT.x, z: OAK_FLAT.z, r0: OAK_FLAT.r0, r1: OAK_FLAT.r1, h: OAK.y, build: (st) => buildSallowOakSite(st) },
+      // The Long Row, a cane cutters' settlement on the Cane Coast road (Act VII, The Brood; world/longRow.ts)
+      { id: 'long-row', name: 'The Long Row', x: ROW_FLAT.x, z: ROW_FLAT.z, r0: ROW_FLAT.r0, r1: ROW_FLAT.r1, build: (st) => buildLongRowSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
     ];
   }
@@ -1447,6 +1453,21 @@ function* planBody(): Generator<string, Plan> {
     rect(s, Math.floor(DOOR.x - 16), Math.floor(DOOR.z - 16), Math.ceil(DOOR.x + 16), Math.ceil(DOOR.z + 16));
     rect(s, Math.floor(MOOT.x - 14), Math.floor(MOOT.z - 14), Math.ceil(MOOT.x + 14), Math.ceil(MOOT.z + 14));
     buildSallowDoor((x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** The carved oak (world/sallowOak.ts grows it; this keeps the wood's own trees off it, its clearing and the way in). */
+  function buildSallowOakSite(s: Site) {
+    s.r = 120;
+    rect(s, OAK.x - 24, OAK.z - 20, OAK.x + 24, OAK.z + 30);
+    rect(s, OAK.x - 4, OAK.z + 30, OAK.x + 4, OAK.z + 38);
+    buildSallowOak((x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** The Long Row (world/longRow.ts builds it; this gives it its level ground and keeps the jungle's trees off the cane). */
+  function buildLongRowSite(s: Site) {
+    s.r = 130;
+    rect(s, ROW_FLAT.x - 42, ROW_FLAT.z - 46, ROW_FLAT.x + 42, ROW_FLAT.z + 46);
+    buildLongRow(Math.round(heightAt(ROW.x, ROW_FLAT.z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** The Long Quiet (world/longQuiet.ts lays her; this gives her the ground she stands on). */

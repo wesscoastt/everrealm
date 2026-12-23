@@ -57,7 +57,7 @@ const YARD = { x: SX + 15.5, z: 4929.5 };
 
 // ================================================================ The people
 
-const AMMET = { race: 'elf', marks: '#c8b8f0', skin: '#e4dcd8', hair: '#ecebf2', hairStyle: 16, eyes: '#b8c8f0', tunic: '#c8c4d4', trim: '#7a7a9a', shirt: '#e8e6ee', trousers: '#5a5a72', boots: '#3a3a4a', cape: '#8a8ea8', frame: 'f', lashes: true, build: 0.9, age: 0.9 } as Appearance;
+export const AMMET = { race: 'elf', marks: '#c8b8f0', skin: '#e4dcd8', hair: '#ecebf2', hairStyle: 16, eyes: '#b8c8f0', tunic: '#c8c4d4', trim: '#7a7a9a', shirt: '#e8e6ee', trousers: '#5a5a72', boots: '#3a3a4a', cape: '#8a8ea8', frame: 'f', lashes: true, build: 0.9, age: 0.9 } as Appearance;
 const TAVET = { race: 'elf', marks: '#9ee0ee', skin: '#d8c4bc', hair: '#6a2e22', hairStyle: 17, eyes: '#a8e8e0', tunic: '#3e5262', trim: '#bfe8ee', shirt: '#d8e4e8', trousers: '#2e3a46', boots: '#262c34', frame: 'f', lashes: true, build: 0.98, age: 0.38 } as Appearance;
 const CALLET = { race: 'elf', marks: '#a8f0c8', skin: '#e0d0c4', hair: '#d8d0b8', hairStyle: 16, eyes: '#a8f0c8', tunic: '#5a6a5a', trim: '#c8e8d0', trousers: '#3a4038', boots: '#2a2e2a', build: 0.95, age: 0.3 } as Appearance;
 const OSKA = { race: 'elf', marks: '#f0c8e0', skin: '#c8a89c', hair: '#1e2230', hairStyle: 17, eyes: '#e0c8f0', tunic: '#6a5a72', trim: '#e8d8f0', trousers: '#3a3446', boots: '#2a2630', frame: 'f', lashes: true, build: 0.92, age: 0.5 } as Appearance;

@@ -30,34 +30,36 @@ const allFast = (g: GameApi) => [1, 2, 3, 4].every((k) => fast(k)(g));
 
 /** The cathedral floor and the drum (world/sites.ts buildAmbryTop): its middle, its walls' top, the dome's. */
 const C = CRYPT.y + 12, DZ = CRYPT.z, DRUM_TOP = C + 30, CROWN = DRUM_TOP + 28;
+/** The drum's middle, and the terrace floor round it. */
+export const TOP = { x: AX, z: DZ, y: C };
 /** On the terrace where the nave's west wall meets the drum: the one place on the Top you can see the whole dome from
  *  (the façade hides it from the square). Round the nave from the square, along its west side. */
-const SQUARE = { x: AX - 21.5, z: AZ + 56.5 };
+export const SQUARE = { x: AX - 21.5, z: AZ + 56.5 };
 /** A point on the octagon's diagonal `d` out from the drum's middle, toward corner (sx, sz). */
 const diag = (sx: number, sz: number, d: number, y: number) => ({ x: AX + (sx * d) / Math.SQRT2, z: DZ + (sz * d) / Math.SQRT2, y });
 /** The four rings, at the drum's diagonal corners, out on the terrace: north-west, north-east, south-east, south-west. */
 const CORNERS: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const RING = CORNERS.map(([sx, sz]) => diag(sx, sz, 26.9, C));
 /** Where you stand to make a chain fast: a step out from its ring. */
-const STAND = CORNERS.map(([sx, sz]) => diag(sx, sz, 29.5, C));
+export const STAND = CORNERS.map(([sx, sz]) => diag(sx, sz, 29.5, C));
 /** The Old Mother lying on the dome's crown, on the lantern ring, her head to the north over the nave. */
-const MOTHER = { x: AX + 0.5, z: DZ + 0.5, y: CROWN + 2 };
+export const MOTHER = { x: AX + 0.5, z: DZ + 0.5, y: CROWN + 2 };
 /** How high her back stands over the ring she lies on (SetPieces 'mother' settles her belly on it). */
 const BACK = 10;
 
 // ================================================================ The people
 
-const LIVIA_LOOK = { skin: '#d8b49a', hair: '#9a9a96', hairStyle: 6, eyes: '#5a6a5a', tunic: '#2e4a3a', trim: '#e8e2d4', shirt: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', frame: 'f', lashes: true, build: 0.95, age: 0.7 } as Appearance;
-const HUGO = { skin: '#c89070', hair: '#3a2a1e', hairStyle: 3, facial: 2, eyes: '#3a3020', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', build: 1.22, age: 0.45 } as Appearance;
-const MAREN = { skin: '#e0c0a8', hair: '#c8a060', hairStyle: 5, eyes: '#4a5a6a', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', frame: 'f', lashes: true, build: 0.92, age: 0.25 } as Appearance;
-const PIETER = { skin: '#d8a882', hair: '#e8e6e0', hairStyle: 1, facial: 1, eyes: '#4a4a4a', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', build: 0.88, age: 0.9 } as Appearance;
+export const LIVIA_LOOK = { skin: '#d8b49a', hair: '#9a9a96', hairStyle: 6, eyes: '#5a6a5a', tunic: '#2e4a3a', trim: '#e8e2d4', shirt: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', frame: 'f', lashes: true, build: 0.95, age: 0.7 } as Appearance;
+export const HUGO = { skin: '#c89070', hair: '#3a2a1e', hairStyle: 3, facial: 2, eyes: '#3a3020', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', build: 1.22, age: 0.45 } as Appearance;
+export const MAREN = { skin: '#e0c0a8', hair: '#c8a060', hairStyle: 5, eyes: '#4a5a6a', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', frame: 'f', lashes: true, build: 0.92, age: 0.25 } as Appearance;
+export const PIETER = { skin: '#d8a882', hair: '#e8e6e0', hairStyle: 1, facial: 1, eyes: '#4a4a4a', tunic: '#2e4a3a', trim: '#e8e2d4', trousers: '#2a2e2a', boots: '#2a2420', cape: '#1e3a2e', build: 0.88, age: 0.9 } as Appearance;
 
 type Pt = { x: number; z: number; y?: number };
 const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle') =>
   ({ land: 'serra' as const, id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z] as [number, number], face: [face.x, face.z] as [number, number], anim, ...(p.y === undefined ? {} : { y: p.y }) }], barks: [] as string[], when });
 
-/** At their rings from the chains on; the square's for the asking. */
-const atRings = (g: GameApi) => wd(g) === 'chains' || wd(g) === 'tight' || wd(g) === 'done';
+/** At their rings from the chains on, till you come back about the pins (actSevenG.ts); the square's for the asking. */
+const atRings = (g: GameApi) => (wd(g) === 'chains' || wd(g) === 'tight' || wd(g) === 'done') && !at(g, 'storyHildaAmbry');
 
 // ================================================================ Talk
 
@@ -136,7 +138,7 @@ const length = (id: string, A: { x: number; z: number; y: number }, B: { x: numb
  *  pair across her shoulders and the south pair across her hips (she lies head to the north, her middle a little south
  *  of the drum's). */
 const chain = (k: number): SetPiece[] => {
-  const [sx, sz] = CORNERS[k - 1], when = (g: GameApi) => fast(k)(g) || wd(g) === 'tight' || wd(g) === 'done';
+  const [sx, sz] = CORNERS[k - 1], when = (g: GameApi) => (fast(k)(g) || wd(g) === 'tight' || wd(g) === 'done') && !g.flag('a13P' + k);
   const over = DZ + (sz < 0 ? -3 : 9);
   const pts = [RING[k - 1], diag(sx, sz, 24.6, DRUM_TOP + 0.6), diag(sx, sz, 22.6, DRUM_TOP + 14), diag(sx, sz, 16.6, DRUM_TOP + 24.5),
     { x: AX + 0.5 + sx * 6.2, z: over, y: MOTHER.y + BACK - 2 }, { x: AX + 0.5 + sx * 0.6, z: over, y: MOTHER.y + BACK + 0.4 }];
@@ -198,7 +200,7 @@ export const ACT_SEVEN_D: RegionContent = {
     { land: 'serra', tag: 'a10Brood', type: 'brood', at: [[STAND[0].x - 4, STAND[0].z - 6], [STAND[1].x + 5, STAND[1].z - 4], [STAND[2].x + 4, STAND[2].z + 4]], y: C, when: (g) => wd(g) === 'chains' },
   ],
   pieces: [
-    { id: 'a10Mother', kind: 'mother', x: MOTHER.x, z: MOTHER.z, y: MOTHER.y, ry: Math.PI, when: (g) => !!wd(g) },
+    { id: 'a10Mother', kind: 'mother', x: MOTHER.x, z: MOTHER.z, y: MOTHER.y, ry: Math.PI, when: (g) => !!wd(g) && !g.flag('a13Gone') },
     ...[1, 2, 3, 4].flatMap(chain),
   ],
 };

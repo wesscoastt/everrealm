@@ -248,12 +248,16 @@ the list below with NARRATIVE_REVIEW.md's 54 to 63 and keeps the elves.)
 60. **The Sallow Wood** (`storySallowWood`, built: content/actSevenE.ts, world/sallowDoor.ts). You need someone to speak
     for you; Wend can if you've never lied to her (`wendLied`, `sallowWord` = `spoken`, `owned`, `watched`). The springs in
     the wood went hot when she was chained. The Hill Works' West Line. Wend joins as a companion.
-61. **What the Wood Remembers** (`storyWoodRemembers`). The carved oak: the dragon lying down on the green, and the
+61. **What the Wood Remembers** (`storyWoodRemembers`, built: content/actSevenF.ts, world/sallowOak.ts). The carved oak: the dragon lying down on the green, and the
     first ship. The Sallows were Far Folk once, and neither people knew. The wardens' chains are the Corvo's pipes.
-62. **Hilda in Ambry** (`storyHildaAmbry`). She has bought the Hill's debt, and asks you to help her because she's the
-    only one who'll pay to keep the city standing. She means it.
-63. **The Brood** (`storyBrood`). The young dragons over the Cane Coast.
-64. **Seventh Camp** (`storyCamp7`). The Sallow wood. Sennet at the fire, deciding whether he's going back to the ship.
+    Flag `woodAmmet` (`plain`, `left`, `smoothed`).
+62. **Hilda in Ambry** (`storyHildaAmbry`, built: content/actSevenG.ts). She has bought the Hill's debt, and asks you to help her because she's the
+    only one who'll pay to keep the city standing. She means it. Flags `hildaAmbry` (`stood`, `bargain`, `refused`),
+    `hildaWord` (`vouched`, `told`). The pins come out either way, and the Old Mother goes south.
+63. **The Brood** (`storyBrood`, built: content/actSevenH.ts, world/longRow.ts). The young dragons on the Cane Coast, at the
+    Long Row: three hatchlings asleep in the boiling house. Flag `broodEnd` (`led`, `killed`). The cutters stop cutting.
+64. **Seventh Camp** (`storyCamp7`, built: content/actSevenI.ts). The Sallows' ring. Sennet deciding whether he's going back
+    to the ship: `sennetGoes` (`ship`, `ground`, `his`). The ground knocks in the night.
 
 **Act VII. Landfall** (the first draft: 14, new; CONTINENT3.md's opening and chapters 1 to 3, deepened)
 67. Stair: the Old Mother passes over; the town burns (loss); Wend gets you out

@@ -778,6 +778,23 @@ const painters: Record<number, (p: Px) => void> = {
       }
     }
   },
+  // Sugar cane: four stalks to a block, green going yellow with a dark ring at every joint, long blades falling off them,
+  // and the gaps between open so the row behind shows through
+  [T.SugarCane]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) set(p, x, y, [0, 0, 0], 0);
+    for (let k = 0; k < 4; k++) {
+      const x0 = 3 + k * 8, ring = (k * 5) % 11, c = hex(['#8aa83c', '#9cae48', '#7c9c36', '#a4b050'][k]);
+      for (let y = 0; y < TILE; y++) for (let dx = 0; dx < 3; dx++) set(p, x0 + dx, y, (y + ring) % 11 === 0 ? hex('#5a5a2a') : mul(c, dx === 0 ? 1.14 : dx === 1 ? 1 : 0.78));
+    }
+    for (let k = 0; k < 13; k++) {
+      let x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); const sd = p.rnd() < 0.5 ? 1 : -1, len = 8 + Math.floor(p.rnd() * 8), c = hex(['#5c8c34', '#6ca040', '#4c7a2c'][k % 3]);
+      for (let i = 0; i < len; i++) { // up a little, over, and down
+        const px = (x + TILE) % TILE, py = (y + TILE) % TILE;
+        set(p, px, py, mul(c, 1.12 - i / len * 0.3)); set(p, px, (py + 1) % TILE, mul(c, 0.82));
+        x += sd; y += i < 3 ? -1 : i < 6 ? 0 : 1;
+      }
+    }
+  },
   [T.PipeIron]: (p) => {
     base(p, '#34363a', '#3e4044', '#484a4e', 1341, 0.05);
     for (let x = 0; x < TILE; x++) {

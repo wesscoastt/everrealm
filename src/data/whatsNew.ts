@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 66, date: '23 December', title: 'Act VII, Landfall, is finished',
+    items: [
+      ['What the Wood Remembers.', 'Chapter 61. The Sallows’ oldest writing goes round and round a living oak, off the west road in the Sallow Wood. Bring somebody who can read the top of it.'],
+      ['Hilda in Ambry.', 'Chapter 62. The chains have to come off the Old Mother, and somebody you know has put locks on them.'],
+      ['The Brood.', 'Chapter 63, and a new place: the Long Row, a cane cutters’ settlement on the road south from Ambry. The young dragons have come down on its roofs and they won’t say why.'],
+      ['Seventh Camp.', 'Chapter 64, and the last night of the act. Sit up with whoever has come this far with you.'],
+      ['Sugar cane.', 'It grows in rows as high as a house round the Long Row. You can walk between them.'],
+    ],
+  },
+  {
     v: 65, date: '23 December', title: 'Landfall goes on: The Sallow Wood',
     items: [
       ['The Sallow Wood.', 'After The Wardens, Wend is waiting outside Ambry’s west gate. Every spring in the Sallow Wood went hot the night you chained the Old Mother, and the oldest writing on the continent, cut in an oak there, is about the Hill. Nobody goes into the wood unless a Sallow speaks for them. Before Wend does, she’ll ask you three things.'],

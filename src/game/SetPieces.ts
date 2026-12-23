@@ -13,7 +13,7 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 const NEAR = 170;
 
 /** A piece standing in the world, and what moves on it. */
-interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
+interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; pup?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
 
 let smokeTex: THREE.CanvasTexture | null = null;
 /** A soft grey puff, dense at the middle and gone at the edge, shared by every fire's smoke. */
@@ -117,15 +117,25 @@ export class SetPieces {
         if (m.head) m.head.rotation.set(0.55 + Math.sin(this.clock * 0.21) * 0.04, Math.sin(this.clock * 0.13) * 0.12, 0);
         m.root.scale.set(1, 1 + Math.sin(this.clock * 0.55) * 0.018, 1);
       }
+      // a hatchling asleep: down on its belly with its head on the floor, breathing quick, and a leg going now and then
+      if (l.pup) {
+        const m = l.pup, t = this.clock * 1.7 + l.o.position.x;
+        m.update(dt, 0);
+        m.body.position.y = -0.38; m.body.rotation.set(0.1, 0, 0.1);
+        m.legs.forEach((leg, i) => leg.rotation.set((i < 2 ? -1.4 : 1.4) + (i === 3 ? Math.max(0, Math.sin(this.clock * 9) * Math.sin(this.clock * 0.6 + l.o.position.z) - 0.5) * 0.4 : 0), 0, 0));
+        if (m.head) m.head.rotation.set(1.0, 0.3, 0.15); // nodded down on its chest
+        m.root.scale.set(1, 1 + Math.sin(t) * 0.03, 1);
+      }
       // a town fire: the flames pulling at the light, and the smoke rolling up and thinning out
       if (l.flick) l.flick.intensity = l.flickAt! * (0.8 + Math.sin(this.clock * 11 + l.o.position.x) * 0.12 + Math.sin(this.clock * 23.7) * 0.08);
       if (l.smoke) for (const s of l.smoke) {
-        const u = s.userData as { k: number; top: number; w: number };
+        const u = s.userData as { k: number; top: number; w: number; x?: number; z?: number; faint?: number };
         u.k = (u.k + dt / 7) % 1;
         s.position.y = 0.8 + u.k * u.top;
-        s.position.x = Math.sin(u.k * 3 + u.w) * 0.6 + u.k * 2.2; // leaning off with the wind off the sea
+        s.position.x = (u.x ?? 0) + Math.sin(u.k * 3 + u.w) * 0.6 + u.k * (u.faint ? 0.8 : 2.2); // leaning off with the wind off the sea
+        if (u.z !== undefined) s.position.z = u.z;
         s.scale.setScalar(1.2 + u.k * u.w * 2.2);
-        (s.material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u.k * Math.PI);
+        (s.material as THREE.SpriteMaterial).opacity = (u.faint ?? 0.55) * Math.sin(u.k * Math.PI);
       }
     }
     this.t -= dt;
@@ -197,6 +207,33 @@ export class SetPieces {
         c.root.position.y = -box.min.y;
         const g = new THREE.Group(); g.add(c.root);
         return { o: g, mother: c };
+      }
+      case 'pup': {
+        // One of the Old Mother's hatchlings (Act VII, actSevenH.ts), her colours not come in yet, asleep on its belly
+        const c = new CreatureModel('drake', { a: '#4a3a3a', b: '#c07a4a', c: '#ffb060' }, 0.62), g = new THREE.Group();
+        g.add(c.root);
+        return { o: g, pup: c };
+      }
+      case 'steam': {
+        // Steam standing off a hot pool, `len` across: slow pale puffs, thinning as they go up (the town fires' smoke, wet)
+        const g = new THREE.Group(), w = p.len ?? 6, smoke: THREE.Sprite[] = [];
+        for (let i = 0; i < 9; i++) {
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: '#eef4f0', transparent: true, depthWrite: false, opacity: 0 }));
+          s.userData = { k: i / 9, top: 5 + (i % 3), w: 0.7 + (i % 3) * 0.3, x: Math.cos(i * 2.4) * w * 0.32, z: Math.sin(i * 2.4) * w * 0.32, faint: 0.5 };
+          smoke.push(s); g.add(s);
+        }
+        return { o: g, smoke };
+      }
+      case 'shiplight': {
+        // The shape cut at the back of the carved oak, lit: the ship from above, a line at a time (world/sallowOak.ts SHAPE)
+        const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#c4fff0' }), bar = (x: number, y: number, len: number, a: number) => {
+          const b = new THREE.Mesh(P.box(len, 0.16, 0.08), m); b.position.set(x, y, 0.1); b.rotation.z = a; g.add(b);
+        };
+        bar(0, 5.5, 10.6, 0);
+        for (const x of [-3, 0, 3]) { bar(x - 0.5, 6.7, 2.4, -1.1); bar(x - 0.5, 4.3, 2.4, 1.1); }
+        for (const y of [0.35, 0.95, 1.55]) bar(0, y, 10.4, 0);
+        const light = new THREE.PointLight('#a8ffe8', 9, 14, 1.4); light.position.set(0, 4, 2.5); g.add(light);
+        return { o: g };
       }
       case 'chain': {
         // A wardens' chain (Act VII, actSevenD.ts): an iron ring let into the rock, and from it a chain of links as long as
