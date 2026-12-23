@@ -43,7 +43,8 @@ import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
 import { callIndex, GAMMER_REACH, gammerPose, groundLocal, homecoming, nextCall, SPOTS as GAMMER_SPOTS, spotNow, toLocal, toWorld, whitlowPass } from '../world/gammer';
 import { WHITLOW_LANDING } from '../world/morrow';
-import { characterDetail } from '../entities/lod';
+import { STREET_JOIN, characterDetail } from '../entities/lod';
+import { placeOnlyShown } from '../core/placing';
 import { Activities } from './Activities';
 import { legacyChunkKey, v2ChunkKey, v3ChunkKey } from '../world/VoxelWorld';
 import { createRenderer } from '../core/Renderer';
@@ -1641,6 +1642,7 @@ export class Game implements GameApi {
     });
     this.scene.add(this.player.model.root);
     this.player.model.root.visible = false;
+    placeOnlyShown(this.scene);
     for (const def of NPCS) {
       const n = new Npc(def, this.world.voxels);
       this.npcs.push(n);
@@ -7633,7 +7635,17 @@ export class Game implements GameApi {
     return out;
   }
 
+  /** Each person's quest mark, looked up again twice a second: it asks every quest in the game. */
+  private marksSeen = new Map<string, { at: number; mark: string | undefined }>();
   private npcMark(n: Npc): string | undefined {
+    const seen = this.marksSeen.get(n.id), now = performance.now();
+    if (seen && now - seen.at < 500) return seen.mark;
+    const mark = this.markFor(n);
+    // (not all in the same frame)
+    this.marksSeen.set(n.id, { at: now - Math.random() * 200, mark });
+    return mark;
+  }
+  private markFor(n: Npc): string | undefined {
     const fb = this.stage('fordBell');
     if (n.id === 'maud' && !fb) return '!';
     if (n.id === 'maud' && fb === 'report') return '?';
@@ -10723,7 +10735,7 @@ export class Game implements GameApi {
       if (!n.placed) { n.place(this.world.sky.hour); n.placed = true; }
       n.model.root.visible = true;
       n.update(dt, this.world.sky.hour, P);
-      characterDetail(n.model.root, n.pos.distanceTo(this.camera.position));
+      characterDetail(n.model.root, n.pos.distanceTo(this.camera.position), STREET_JOIN);
       if (n.striking && n.pos.distanceTo(P) < 18) {
         const t = n.model.stateTime % 0.7;
         if (t < dt * 1.01) {
@@ -12007,10 +12019,10 @@ export class Game implements GameApi {
     for (const q of this.questMarkers()) out.push({ x: q.p.x, z: q.p.z, kind: q.giver ? 'giver' : 'quest', label: q.label, sub: q.sub, focus: q.focus });
     for (const n of this.npcs) {
       // Only people who are there (see NpcDef.when), in places the player has found.
-      if (!n.def.title || (n.def.when && !n.def.when(this))) continue;
-      const [hx, hz] = n.def.schedule[0].at;
+      const [hx, hz] = n.def.schedule[0].at, x = n.placed ? n.pos.x : hx, z = n.placed ? n.pos.z : hz;
+      // (the little map asks every frame, and only shows what's near)
+      if (!n.def.title || (!full && Math.hypot(x - this.player.position.x, z - this.player.position.z) > 160) || (n.def.when && !n.def.when(this))) continue;
       if (!places().some((p) => p.kind === 'place' && this.save.discovered.includes(p.id) && Math.hypot(p.x - hx, p.z - hz) < p.r + 30)) continue;
-      const x = n.placed ? n.pos.x : hx, z = n.placed ? n.pos.z : hz;
       out.push({ x, z, kind: 'npc', label: full ? n.def.name.split(' ')[0] : undefined });
     }
     for (const pd of this.roadfolk.pedlarsNear(this.player.position, 95)) out.push({ x: pd.pos.x, z: pd.pos.z, kind: 'npc', label: full ? pd.name.split(' ')[0] : undefined });

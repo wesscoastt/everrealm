@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 79, date: '23 December', title: 'Smoother towns and cities',
+    items: [
+      ['A smoother picture.', 'The game does far less work each moment on people who are out of sight. You’ll notice it most in cities like Gullmouth, and it helps everywhere else too.'],
+      ['Crowds cost less to draw.', 'People further down the street are drawn in a simpler way. There are as many of them as before, and anyone near you looks the same.'],
+      ['Shadows reach further.', 'People and animals keep their shadows to about twice the distance they did.'],
+    ],
+  },
+  {
     v: 78, date: '23 December', title: 'The Bell Rocks',
     items: [
       ['The Bell Rocks.', 'Four black rocks and a lighthouse, the Sandpiper’s next stop after Murra. One family has kept it for twelve generations, and each of them built a band of the tower. You can climb it, and at night you’ll see its beams going round.'],

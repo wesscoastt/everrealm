@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Appearance, Humanoid } from '../entities/humanoid';
-import { characterDetail } from '../entities/lod';
+import { STREET_JOIN, characterDetail } from '../entities/lod';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { B, isSolid } from '../world/blocks';
 import type { Door } from '../world/Doors';
@@ -584,7 +584,7 @@ export class Crowd {
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
       w.model.root.rotation.y += dy * Math.min(1, dt * 6);
-      characterDetail(w.model.root, dc);
+      characterDetail(w.model.root, dc, STREET_JOIN);
 
       // Overheard in passing (and where they're off to, if they're off somewhere)
       w.chat -= dt;

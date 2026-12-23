@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Appearance, HeldItem, Humanoid } from '../entities/humanoid';
-import { characterDetail } from '../entities/lod';
+import { STREET_JOIN, characterDetail } from '../entities/lod';
 import type { Enemy } from '../entities/Enemy';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { B, isSolid } from '../world/blocks';
@@ -435,7 +435,7 @@ export class Roadfolk {
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
       f.model.root.rotation.y += dy * Math.min(1, dt * 6);
-      characterDetail(f.model.root, f.pos.distanceTo(camera));
+      characterDetail(f.model.root, f.pos.distanceTo(camera), STREET_JOIN);
       // A word in passing
       f.chat -= dt;
       if (!paused && f.chat <= 0 && this.chatT <= 0 && f.pos.distanceTo(player) < 4.5) {
