@@ -1224,6 +1224,15 @@ Seven willows over a clear river at the end of the west road, and two hundred an
 - *What the Horn Heard*: Linnet heard two men calling from a fallen trial shaft for four nights, didn't trust her ears, and wrote "wind". Joost lived. Piet died two days before anyone came.
 - *Whose Tree*: Hob is nine and his tree is dying. Tansy has quietly replaced nine trees in forty years.
 
+## Cullet, the glassblowers' town [in game]
+
+On the Burnt Reach (`src/world/cullet.ts`, `src/data/content/cullet.ts`). About three hundred people. The first of them ran away from **Murra**, where leaving is against guild law, two hundred and six years ago. Cullet is broken glass: a shovelful in with the new sand and it melts quicker. The furnaces stand over a crack in the rock with fire in it: the cones are called **the Old Lady** and **the Twins**. New glass cools in **the Lehr**. **Osk** speaks for them.
+
+- *The Eye*: the lens for the **Bell Rocks** lighthouse, whose old glass has been cracked for thirty years. `cuEyeEnd` = `tell` (broken and poured again), `land` (goes up on its side, the dark part over the rock) or `break`. The Bell Rocks must honour it.
+- *Nobody by That Name*: **Tullio Vanzi** of the Murra guild, **Ilaria Fosse** its clerk, and **Zanetta Moro**, last of the family that made the Moro star. `cuRunEnd` = `grave`, `star` or `teach`. On Murra a good glassblower gets a nice room with a furnace, a good dinner and a locked door. Murra must honour it.
+- *A Thousand Bottles*: Ambry sold the Reach to the first glassblowers for a thousand bottles, never sent. `cuThouEnd` = `pay`, `back` or `bank`. Nobody says for certain who owns the Reach, because Act IX's `reachDeed` may have settled it.
+- The **Warm Sand**, west of the Steps, is where the Old Mother would lie if the story sent her south.
+
 ## Ambry Mouth, the port [in game]
 
 Where the Lisse meets the sea (`src/world/ambryMouth.ts`, `src/data/content/ambryMouth.ts`). There's no good timber near, so ships too old to sail are turned keel up and lived under, and a house goes by the name on its roof. **The Weigh**, the customs house, is built on a bridge over the river, so everything that crosses goes over its scales. **The Last Dry** is an inn in a whole ship, the right way up. **The Returned** is the chapel: if you come home from sea you hang up a little ship. A chain goes across the Pool at dusk. The Lazaret can be seen from the mole, with a ship lying off it that nobody will let land.

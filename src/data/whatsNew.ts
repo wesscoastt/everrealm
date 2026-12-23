@@ -6,6 +6,18 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 75, date: '23 December', title: 'Cullet, the glassblowers’ town',
+    items: [
+      ['Cullet.', 'Three hundred glassblowers on a black beach at the bottom of Serra. The furnaces are lit by a crack in the rock, and nobody’s ever managed to put one out. The houses are built of bottles that went wrong, and they light up at night.'],
+      ['The Black Road.', 'A new road south to the Burnt Reach. It leaves the Cane Coast road, and it ends at Cullet.'],
+      ['The Eye.', 'Annik Reuss has been cooling a lighthouse lens for a year. Somebody’s letting the cold in at night, and leaving crumbs.'],
+      ['Nobody by That Name.', 'A man from the Murra guild has been failing to find a runaway for nineteen years. This winter they’ve sent somebody to see what he’s doing wrong.'],
+      ['A Thousand Bottles.', 'One of the bottles in the Bloks’ wall has something in it. Dirkje’s hoping it’s wine.'],
+      ['Gerda’s, and Seconds.', 'Clams, clams, and clam pie. And glass from Netta, cheaper than Ambry’s, as long as you don’t mind a lean.'],
+      ['The Burnt Reach.', 'Its sand lies in drifts now, and the coast by Cullet has cliffs of black columns, a beach made of sea glass, and a bay where the sand’s warm.'],
+    ],
+  },
+  {
     v: 74, date: '23 December', title: 'Ambry Mouth, and Kleft the cave town',
     items: [
       ['Ambry Mouth.', 'Ambry’s port, at the end of the river road. When a ship’s too old to sail, they haul her up, turn her over and move in, and a house goes by the name on its roof. There’s a chain across the harbour, and a customs house built on a bridge, so nobody can go round it.'],

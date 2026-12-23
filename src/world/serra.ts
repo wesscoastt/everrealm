@@ -131,6 +131,8 @@ export const SERRA_ROADS: [number, number][][] = [
   // The Kleft track: west off the Shelvers' road, down into the first canyon and out again, and up the second to the cave town
   // (world/kleft.ts)
   [[2570, 6450], [2470, 6447], [2440, 6447], [2335, 6445], [2296, 6442], [2258, 6444], [2244, 6476], [2244, 6530], [2245, 6572]],
+  // The Black Road: south off the Cane Coast road over the Tea's headwater and the lava, to Cullet on the far coast (world/cullet.ts)
+  [[1500, 9100], [1470, 9400], [1390, 9800], [1260, 10200], [1130, 10500], [1062, 10740], [1032, 10872]],
   // The Verrum road: off the Cane Coast road below Ambry's south gate, east over the Hill Country to Verrum's Ambry
   // Gate (world/verrum.ts)
   [[AMBRY.x + 20, AMBRY.z + 560], [1200, 8070], [1500, 7990], [1766, 8000]],
@@ -317,7 +319,10 @@ export function serraColumn(x: number, z: number, h: number, maxDiff: number, re
     case 'burnt':
       if (beach) return { top: B.Ash, sub: B.Basalt };
       if (maxDiff >= 3) return { top: stony > 0.5 ? B.Basalt : B.TerraOrange, sub: B.Basalt };
-      if (stony > 0.82) return { top: B.Emberstone, sub: B.Basalt };
-      return { top: stony > 0.55 ? B.Basalt : stony > 0.4 ? B.Ash : B.RedSand, sub: B.Basalt };
+      if (stony > 0.9) return { top: B.Emberstone, sub: B.Basalt };
+      { // drifts of red sand between fields of black lava, their edges a little ragged
+        const drift = fbm2(x / 26, z / 38, 2, 984) + (hash2(x, z, 985) - 0.5) * 0.05;
+        return { top: drift > 0.56 ? B.RedSand : drift < 0.4 || stony > 0.72 ? B.Basalt : B.Ash, sub: B.Basalt };
+      }
   }
 }

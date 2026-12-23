@@ -26,6 +26,7 @@ import { buildGreenSeam } from './greenSeam';
 import { buildUnderhill } from './underhill';
 import { buildPerch, FOOT, PERCH } from './perch';
 import { buildAmbryMouth, MOUTH } from './ambryMouth';
+import { buildCullet, CULLET } from './cullet';
 import { buildKleft, KLEFT } from './kleft';
 import { buildPitchLanding, LANDING, LANDING_FLAT } from './pitchLanding';
 import { buildLongRow, ROW, ROW_FLAT } from './longRow';
@@ -1459,6 +1460,7 @@ function* planBody(): Generator<string, Plan> {
       // Perch, the Sallows' town in the trees over the wood's river, at the end of the west road (world/perch.ts)
       { id: 'perch', name: 'Perch', x: FOOT.x, z: FOOT.z, r0: 5, r1: 14, h: FOOT.y, build: (st) => buildPerchSite(st) },
       { id: 'ambry-mouth', name: 'Ambry Mouth', x: MOUTH.x, z: MOUTH.z, r0: 0, r1: 0, build: (st) => buildAmbryMouthSite(st) },
+      { id: 'cullet', name: 'Cullet', x: CULLET.x, z: CULLET.z, r0: 34, r1: 56, h: CULLET.y, build: (st) => buildCulletSite(st) },
       { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
       { id: 'pitch-landing', name: 'Pitch Landing', x: LANDING_FLAT.x, z: LANDING_FLAT.z, r0: LANDING_FLAT.r0, r1: LANDING_FLAT.r1, h: LANDING_FLAT.h, build: (st) => buildPitchLandingSite(st) },
       { id: 'gd-corvo', name: 'The Corvo counting house: the strongrooms', x: CORVO_HALLS.x + 60, z: CORVO_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildCorvoHalls(st) },
@@ -1513,6 +1515,13 @@ function* planBody(): Generator<string, Plan> {
     rect(s, 3024, 7386, 3190, 7520);
     s.animals = [{ kind: 'chicken', x: 3088, z: 7391, r: 4 }, { kind: 'chicken', x: 3074, z: 7390, r: 3 }, { kind: 'sheep', x: 3060, z: 7506, r: 5 }];
     buildAmbryMouth((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Cullet (world/cullet.ts): the glassblowers' town on the Burnt Reach, its cones and its houses of bottles. */
+  function buildCulletSite(s: Site) {
+    s.r = 180;
+    rect(s, 968, 10860, 1092, 10998);
+    buildCullet((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Kleft (world/kleft.ts): the cave town in the canyon's two walls, and the pasture on the Loaf. */

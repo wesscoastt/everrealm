@@ -351,7 +351,8 @@ owner, 2026-12-19: "Story acts first"):
 3. ~~The Sallow Wood's tree-town~~: BUILT 2026-12-23. Perch (src/world/perch.ts, its people and three stories src/data/content/perch.ts), at the end
    of the west road. ~~The Shelves' cave town~~: BUILT 2026-12-23. Kleft
    (src/world/kleft.ts, src/data/content/kleft.ts), in a canyon west of the Shelvers' road. ~~Ambry Mouth~~: BUILT 2026-12-23
-   (src/world/ambryMouth.ts, src/data/content/ambryMouth.ts), at the end of the river road. Still to build: the Burnt Reach's glassblowers. (Regions with roads and no town.)
+   (src/world/ambryMouth.ts, src/data/content/ambryMouth.ts), at the end of the river road. ~~The Burnt Reach's glassblowers~~: Cullet, BUILT 2026-12-23 (src/world/cullet.ts,
+   src/data/content/cullet.ts), at the end of the Black Road. (Regions with roads and no town.)
 4. **The seven isles**: the Lazaret, Murra, the Bell Rocks, Salt Holm, Corrie, the Brother's Isle, Tor Ama, and the island packet.
 5. **Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root. **Delves**: one a region at least.
 6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the

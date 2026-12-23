@@ -882,6 +882,35 @@ const painters: Record<number, (p: Px) => void> = {
       for (let k = 0; k < len; k++) { const x = (x0 + Math.floor(k * 0.5) * lean + TILE) % TILE, y = (y0 + k) % TILE; set(p, x, y, hex('#a4987c')); set(p, (x + 1) % TILE, y, hex('#e8dec4')); }
     }
   },
+  // Bottles laid in mortar with their ends out: thick rounds of glass, no two quite the same size, brighter where the light comes through
+  ...Object.fromEntries(([[T.BottleGreen, ['#3f7a52', '#5a9a5e', '#2f6a5e', '#7ab07a', '#4a8a8a'], 1451], [T.BottleAmber, ['#a8622a', '#c8863a', '#8a4a26', '#d8a45a', '#6a8a4a'], 1452]] as const).map(([id, glass, seed]) => [id, (p: Px) => {
+    base(p, '#3a342e', '#4a433a', '#5a5246', seed, 0.06);
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 4; i++) {
+      const cx = i * 8 + 4 + (row % 2 ? 4 : 0), cy = row * 8 + 4, r = 3.1 + p.rnd() * 0.7, c = hex(glass[Math.floor(p.rnd() * glass.length)]);
+      for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.hypot(x + 0.3, y + 0.3); if (d > r) continue; const k = d > r - 1 ? mix(c, hex('#141410'), 0.45) : d < 1.2 ? mix(c, hex('#1a2018'), 0.25) : x + y < -2 ? mix(c, hex('#ffffff'), 0.42) : mix(c, hex('#ffffff'), 0.1); set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, k, d > r - 1 ? 255 : EMIT_A); }
+    }
+  }])),
+  // What the sea does with broken glass if you give it a hundred years: frosted pebbles, green, brown, white, and a blue one if you're lucky
+  [T.SeaGlass]: (p) => {
+    base(p, '#4a5a54', '#5c6c64', '#707f74', 1453, 0.08);
+    const c = ['#8ac0a0', '#a8d0b8', '#6aa088', '#c89a5a', '#e4ece4', '#d0dcd4', '#a87a4a', '#5a8ac0'];
+    for (let i = 0; i < 74; i++) { const cx = Math.floor(p.rnd() * TILE), cy = Math.floor(p.rnd() * TILE), rx = 1.2 + p.rnd() * 1.8, ry = 1 + p.rnd() * 1.2, k = hex(c[Math.floor(p.rnd() * (i % 9 === 0 ? 8 : 7))]); for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x / rx, y / ry); if (d <= 1) set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, y > 0 && d > 0.6 ? mix(k, hex('#26302c'), 0.4) : x + y < -1 ? mix(k, hex('#ffffff'), 0.35) : k); } }
+  },
+  // Glass as thick as your arm is long, and not a mark on it: pale, greener toward the bottom, with one long soft gleam
+  [T.ThickGlass]: (p) => {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const k = y / (TILE - 1), c = mix(hex('#d6ecec'), hex('#a4d0cc'), k), g = Math.abs(x + y * 0.6 - 18); set(p, x, y, g < 3 ? mix(c, hex('#ffffff'), 0.4 - g * 0.1) : c, g < 2 ? EMIT_A : 255); }
+  },
+  // The end of a basalt column: six sides, a crack all round, a shallow dish in the middle where rain sits
+  [T.BasaltTop]: (p) => {
+    base(p, '#3c3c42', '#4a4a50', '#5a5a5e', 1454, 0.09);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const cell = (qx: number, qy: number) => Math.max(Math.abs(qy), Math.abs(qx) * 0.866 + Math.abs(qy) * 0.5); const a = cell(x - 15.5, y - 15.5), e = 14.2; if (a > e) set(p, x, y, hex(a > e + 1.4 ? '#2a2a30' : '#1c1c22')); else if (a > e - 1.6) set(p, x, y, hex('#6c6c70')); else if (a < 6) set(p, x, y, mix(get(p, x, y), hex('#2e2e36'), 0.3)); }
+  },
+  // Its side: long straight faces catching the light one after another, and a crack across every so often where it cooled in stages
+  [T.BasaltSide]: (p) => {
+    base(p, '#3a3a40', '#46464c', '#525258', 1455, 0.07);
+    for (let x = 0; x < TILE; x++) { const f = x % 16, k = f === 0 ? '#1c1c22' : f < 5 ? '#5e5e64' : f < 11 ? '#4a4a50' : '#34343a'; for (let y = 0; y < TILE; y++) set(p, x, y, mix(get(p, x, y), hex(k), f === 0 ? 0.95 : 0.55)); }
+    for (const y0 of [10, 26]) for (let x = 0; x < 16; x++) { set(p, x, y0 + (x > 8 ? 1 : 0), hex('#222228')); set(p, (x + 16) % TILE, (y0 + 7) % TILE, hex('#222228')); }
+  },
   // The rock over a fire that's been lit every night for four hundred years: brown, and shiny where it's thickest
   [T.SootStone]: (p) => {
     base(p, '#5a4e40', '#6e6050', '#857660', 1441, 0.06);

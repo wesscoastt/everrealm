@@ -58,6 +58,9 @@ export enum T {
   // The Shelves (world/kleft.ts): raw limestone, weathered in the bed; a harder yellow bed of it, full of shells; the same rock
   // cut by hand, every stroke of the pick still in it; and a wall of holes for doves
   Limestone, BandedLime, PickedStone, DoveHoles, SootStone,
+  // Cullet (world/cullet.ts): walls built of bottles that went wrong, ends out, green or amber; a beach of broken glass the sea has
+  // rubbed smooth; and basalt that cooled in columns, six-sided on top
+  BottleGreen, BottleAmber, SeaGlass, BasaltTop, BasaltSide, ThickGlass,
   Count,
 }
 
@@ -125,6 +128,9 @@ export enum B {
   // The Shelves (world/kleft.ts): raw limestone, weathered in the bed; a harder yellow bed of it, full of shells; the same rock
   // cut by hand, every stroke of the pick still in it; and a wall of holes for doves
   Limestone, BandedLime, PickedStone, DoveHoles, SootStone,
+  // Cullet (world/cullet.ts): walls built of bottles that went wrong, ends out, green or amber; a beach of broken glass the sea has
+  // rubbed smooth; and basalt that cooled in columns, six-sided on top
+  BottleGreen, BottleAmber, SeaGlass, ColumnBasalt, ThickGlass,
   Count,
 }
 
@@ -258,6 +264,11 @@ BLOCKS[B.WillowLeaves] = D('willow leaves', T.WillowLeaves, T.WillowLeaves, T.Wi
 BLOCKS[B.Limestone] = D('limestone', T.Limestone, T.Limestone, T.Limestone, { jitter: 0.04 });
 BLOCKS[B.BandedLime] = D('shell limestone', T.Limestone, T.BandedLime, T.Limestone, { jitter: 0.04 });
 BLOCKS[B.PickedStone] = D('picked stone', T.PickedStone, T.PickedStone, T.PickedStone, { jitter: 0.03 });
+BLOCKS[B.BottleGreen] = D('bottle wall', T.BottleGreen, T.BottleGreen, T.BottleGreen, { jitter: 0.03, emissive: 0.55 });
+BLOCKS[B.BottleAmber] = D('amber bottle wall', T.BottleAmber, T.BottleAmber, T.BottleAmber, { jitter: 0.03, emissive: 0.55 });
+BLOCKS[B.SeaGlass] = D('sea glass', T.SeaGlass, T.SeaGlass, T.SeaGlass, { jitter: 0.04 });
+BLOCKS[B.ThickGlass] = D('thick glass', T.ThickGlass, T.ThickGlass, T.ThickGlass, { jitter: 0, emissive: 0.3 });
+BLOCKS[B.ColumnBasalt] = D('column basalt', T.BasaltTop, T.BasaltSide, T.BasaltTop, { jitter: 0.09 });
 BLOCKS[B.SootStone] = D('sooted rock', T.SootStone, T.SootStone, T.SootStone, { jitter: 0.06 });
 BLOCKS[B.DoveHoles] = D('dove holes', T.PickedStone, T.DoveHoles, T.PickedStone);
 BLOCKS[B.Wicker] = D('wicker', T.Wicker, T.Wicker, T.Wicker, { jitter: 0.05 });
