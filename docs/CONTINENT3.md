@@ -343,7 +343,7 @@ Built: the land and its roads, Stair, Ambry, Ostra, Verrum and its arena, the Lo
 Row, Pitch Landing, Cellar Row and the hollow under the Hill, the Corvo heist, the elves as a race, Acts VII and VIII. Not built, in the order they're wanted (the
 owner, 2026-12-19: "Story acts first"):
 
-1. **The main story**: Act IX. (Act VIII was finished on 2026-12-23.)
+1. ~~**The main story**: Act IX.~~ Built 2026-12-23: chapters 75 to 84, docs/STORY_PLAN.md "Act IX. The Hill, as built". Acts VII to IX are the whole of Serra's main story.
 2. ~~The raid, Under the Hill~~: BUILT 2026-12-23. The halls are src/world/underhill.ts, its creatures, stones and week src/data/underhill.ts,
    the four fights src/data/dungeons.ts (gd-underhill), its rooms src/data/rooms.ts, Ines Sarto and the scale shop src/data/content/underhill.ts.
    The dungeon bot clears it with henchmen in about 14 minutes on normal and 21 to 31 on veteran, and as a pair online in 18. Act IX gives it its endings

@@ -40,7 +40,7 @@ const GRIET_AT = { x: PALACE.x - 5, z: PALACE.z + 1.5 };
 const BOARD = { x: SQUARE.x + 0.2, z: SQUARE.z - 4 };
 
 export const HILDA = { skin: '#c89272', hair: '#4a2a18', hairStyle: 1, eyes: '#3a4a3a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', cape: '#2a2a32', lashes: true, build: 0.95, height: 1.03, age: 0.5 } as Appearance;
-const GRIET = { skin: '#c8906a', hair: '#8a8078', hairStyle: 5, eyes: '#3a3428', tunic: '#5a4030', trim: '#2a201a', trousers: '#3a322a', boots: '#1e1814', frame: 'f', build: 1.22, age: 0.6 } as Appearance;
+export const GRIET = { skin: '#c8906a', hair: '#8a8078', hairStyle: 5, eyes: '#3a3428', tunic: '#5a4030', trim: '#2a201a', trousers: '#3a322a', boots: '#1e1814', frame: 'f', build: 1.22, age: 0.6 } as Appearance;
 export const FITTER = { skin: '#d8a882', hair: '#3a2a1e', hairStyle: 3, facial: 1, eyes: '#4a4a4a', tunic: '#4a4a52', trim: '#e0b860', trousers: '#2a2a30', boots: '#1a1614', hat: 'cap', hatColor: '#2a2a32', build: 1.18, age: 0.4 } as Appearance;
 
 const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle') =>

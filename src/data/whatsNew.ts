@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 72, date: '23 December', title: 'Act IX, The Hill: the end of the southern story',
+    items: [
+      ['Four Ways.', 'Chapters 75 to 84. The Old Mother is asleep in the middle of Ambry, and there are nine days of warmth left under her. Four people know what to do about it. All of them have left something out, and it’s your job to find out what.'],
+      ['The City Votes.', 'You choose who you’ll speak for, and the whole city puts its hands up. There are four different endings for the Hill, and what gets built, planted, opened or carried down to Cellar Row is different in each.'],
+      ['Two roads down.', 'You can finish it in the raid, Under the Hill, with a group or with henchmen. Or you can finish it without a raid at all. Somebody only has to think of something nobody’s tried.'],
+      ['It remembers.', 'What you said to Wend in the autumn, to the Corvo at their table and to Joan down the tube all comes up again, in front of nine thousand people.'],
+      ['The Ambry Accord.', 'When it’s over, read it on the soup table on Cellar Row. It says what you did.'],
+    ],
+  },
+  {
     v: 71, date: '23 December', title: 'Under the Hill, the first raid',
     items: [
       ['A raid for ten.', 'Behind the iron door at the bottom of the Drop, under Ambry: two to hold, two to heal and six to hit. Finish chapter 74 of the story and the door is yours to open, or ask at the Group Finder (P). Henchmen take any place nobody else does, so you can see all of it on your own.'],

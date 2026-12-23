@@ -33,7 +33,7 @@ type Pt = { x: number; z: number };
 const HOUSE = rowAt(BOIL.a, 0);
 const NEST = COPPERS.slice(1, 4).map((p) => ({ x: p.x, z: p.z - 2.4 }));
 
-const CELIE = { skin: '#6a4430', hair: '#1a1412', hairStyle: 6, eyes: '#2a1e16', tunic: '#c8b088', trim: '#8a3a2a', trousers: '#4a4236', boots: '#3a2e22', top: 6, frame: 'f', lashes: true, build: 1.12, age: 0.5 } as Appearance;
+export const CELIE = { skin: '#6a4430', hair: '#1a1412', hairStyle: 6, eyes: '#2a1e16', tunic: '#c8b088', trim: '#8a3a2a', trousers: '#4a4236', boots: '#3a2e22', top: 6, frame: 'f', lashes: true, build: 1.12, age: 0.5 } as Appearance;
 const JEM = { skin: '#7a5038', hair: '#1a1412', hairStyle: 1, eyes: '#2a1e16', tunic: '#b8a07a', trim: '#6a5a40', trousers: '#5a4c3a', boots: '#4a3a2a', build: 0.72, height: 0.72, age: 0 } as Appearance;
 const BAPT = { skin: '#5a3a2a', hair: '#d8d4cc', hairStyle: 1, facial: 1, eyes: '#2a1e16', tunic: '#a89878', trim: '#5a4a34', trousers: '#4a4236', boots: '#3a2e22', build: 0.95, age: 0.9 } as Appearance;
 const VLAM = { skin: '#e8c4a8', hair: '#b08a50', hairStyle: 2, facial: 1, eyes: '#5a6a7a', tunic: '#e0d8c4', trim: '#4a4a52', trousers: '#c8b898', boots: '#4a3426', hat: 'wide', hatColor: '#d8c89a', build: 1.05, age: 0.4 } as Appearance;

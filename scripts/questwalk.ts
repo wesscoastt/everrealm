@@ -370,8 +370,9 @@ function walk(def: QuestDef, limit = 15000): QuestReport {
   const stages = new Set<string>();
   const endings = new Map<string, string[]>();
   const sticky = new Set<string>();
-  const seen = new Set<string>([hash(s0)]);
-  const queue: { s: State; path: string[] }[] = [{ s: s0, path: [] }];
+  const starts = (def.walk?.from?.each ?? [{}]).map((more) => ({ s: { ...clone(s0), flags: { ...s0.flags, ...more } }, path: Object.entries(more).map(([k, v]) => `(${k} is ${String(v)})`) }));
+  const seen = new Set<string>(starts.map((q) => hash(q.s)));
+  const queue: { s: State; path: string[] }[] = starts;
   while (queue.length && seen.size < limit) {
     const { s, path } = queue.shift()!;
     const st = s.quests[def.id];

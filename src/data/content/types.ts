@@ -68,9 +68,11 @@ export interface SetPiece {
      *  comes up on it, black with tar but for the end somebody's wiped (`small`: not wiped yet) (Act VIII, actEight.ts). */
     | 'windlass' | 'castpipe'
     /** A small table with papers, a pen and a branch of candles on it (Act VIII, actEightC.ts). */
+    /** Act IX (actNine*.ts): bricks left to warm against the Old Mother and the barrow they go in; the heart of the Long Quiet,
+     *  in its cradle; a winch on the lip of the Drop, chained; and a cutting off the Moot Oak, in leaf. */
     /** The soup table in Cellar Row: a trestle, a copper pot, bowls and a bench each side; an iron collar on the Corvo's
      *  pipe with its short bar; and Joan's plumb line hung on a bolt (Act VIII, actEightF.ts and actEightG.ts). */
-    | 'soup' | 'collar' | 'plumb'
+    | 'soup' | 'collar' | 'plumb' | 'hotbrick' | 'barrow' | 'shipheart' | 'lipwinch' | 'cutting'
     | 'desk'
     /** The Far Folk's warm glass clamped round the Corvo pipe in the crypt, both the drop and the run in from the east wall; and
      *  an old oak bench with leaves coming out of it (Act VIII, actEightD.ts). */

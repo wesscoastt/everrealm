@@ -262,7 +262,7 @@ const QUESTS: Record<string, QuestDef> = {
     walk: { cast: ['a23_ottilie', 'a23_hilda', 'a23_delia'], from: { quests: { ...DONE, [JL]: 'bob' }, flags: FROM } },
   },
   [CAMP]: {
-    id: CAMP, name: 'Eighth Camp', story: { chapter: 74, title: 'Eighth Camp', act: ACT },
+    id: CAMP, name: 'Eighth Camp', story: { chapter: 74, title: 'Eighth Camp', act: ACT }, next: ['storyFourWays', 'ottilie'],
     notes: (_g, s) => (s === 'road' ? 'It\'s the first cold night in Ambry for forty years. There\'s a fire by the soup table, off Founders\' Lane.'
       : s === 'camp' ? 'A fire by the soup table, and everyone who\'s come this far.'
         : 'The green is shut off. The Old Mother came back in the night to the last warm place in the south, and lay down on what\'s left of Cellar Row. She didn\'t touch a house. The whole city is awake, and nobody knows what to do.'),

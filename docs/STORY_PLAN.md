@@ -307,7 +307,23 @@ the dragon in the Drop; set `hillEnd` in Act IX to take her out of it.
     tube, Joan's last reading (loss), Ottilie takes the plumb bob, Delia chooses a sister, the Old Mother
     lies on the ruin, **Eighth Camp**
 
-**Act IX. The Hill** (12, new; CONTINENT3.md 6 to 8)
+**Act IX. The Hill, as built** (2026-12-23; chapters LXXV to LXXXIV; content/actNine.ts, actNineB.ts to actNineE.ts. All of it on Cellar Row, in the seam
+or aboard the ship: "if we're going to vote on somebody, they can be there".)
+75. **Four Ways** (`storyFourWays`, actNine.ts). She doesn't make heat, she uses it: nine days. Truda Haverkamp, a rope seller, is the Council this winter. Ask
+    Cornelis Corvo, Rook, Nerina Bassa and Ammet what their way costs and what they've left out. `wayLean` (a way, or `open`).
+76. **Wend Speaks** (`storyWendSpeaks`). Filip's list, and whether you ever lied to her (`wendLied`). `wendSpoke` (`clean`, `honest`, `asked`).
+77. **What Hilda Wanted** (`storyHildaWanted`, actNineB.ts). Nether Hallow, the letter in the drawer, the hospitals on Cellar Row, bricks. `hildaJoan` (`check`, `warm`, `ask`).
+78. **The City Votes** (`storyCityVotes`). `hillWay` (`corvo`, `sallow`, `bassa`, `heart`); `voteBy` (0 to 3) from how straight you were with Griet, Livia and Celie.
+79. **The Way Down** (`storyWayDown`, actNineC.ts). Different in each way: windlasses, cuttings, sluices, or the heart lifted out of the Long Quiet. `reachDeed` (`given`, `kept`, `asked`; the Bassa's way only).
+80. **Under the Hill** (`storyUnderHill`). The speaking tube whistles, and it's Benno Renzi, whose shift put a coat on Joan. `renziWord` (`coat`, `stop`).
+81. **Hilda's Last Cut** (`storyLastCut`, actNineD.ts). A yard out of the pipe, and a line through the debt. `hildaCut` (`bled`, `both`, `alone`).
+82. **The Old Mother** (`storyOldMother`). By the raid or by a chit: `hillRoad` (`deep`, `lip`). `hillEnd` = `hillWay`. In the Corvo's way by the lip four men die, and Cornelis (`cornelisEnd` `chair`).
+83. **The Ambry Accord** (`storyAccord`, actNineE.ts). `accordKey` (`council`, `turns`, `drop`), `loanNote` (`hilda`, `fire`, `filip`), `sennetSigns` (`ship`, `north`, `both`).
+84. **Ninth Camp** (`storyCamp9`). All nine companions have a seat. The letter from the Debatable Land.
+
+The walker takes 79 and 82 to 84 once for each way (`walk.from.each`). Act X reads `hillEnd`, `hillRoad`, `hildaCut`, `cornelisEnd`, `accordKey`.
+
+**Act IX. The Hill** (the first draft: 12, new; CONTINENT3.md 6 to 8)
 95 to 106. **Four Ways** (the Corvo, the Sallows, the Bassa, and the Far Folk), Wend speaks for you (or
     can't), the city's vote, Under the Hill (the raid), Hilda's last cut, the Old Mother, the Ambry
     Accord, and an ending shaped by everything you chose

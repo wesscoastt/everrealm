@@ -265,7 +265,7 @@ export const DUNGEONS: DungeonDef[] = [
       },
       {
         title: 'The Old Mother of Serra',
-        pull: ['', 'What you took for the far wall opens an eye. She felt the iron door go, up in the Drop, and she came down the other way to see who it was. She gets up slowly, the way anyone would who has been woken twice, and there turns out to be a great deal of her.'],
+        pull: ['', 'What you took for the far wall opens an eye. She felt the iron door go, up by the green, and she came down the other way to see who it was. She gets up slowly, the way anyone would who has been woken twice, and there turns out to be a great deal of her.'],
         adds: [
           { at: 0.88, types: ['uh_brood', 'uh_brood'], line: ['', 'Two of her young come down off the wall of the Bed.'] },
           { at: 0.55, types: ['uh_rootling', 'uh_glassling', 'uh_rootling'], line: ['', 'The green in the floor is stirring, and what’s stirring gets up.'] },

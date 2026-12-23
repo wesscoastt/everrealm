@@ -13,7 +13,7 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 const NEAR = 170;
 
 /** A piece standing in the world, and what moves on it. */
-interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; pup?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number }
+interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; pup?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number; /** Moves by itself: given the clock. */ beat?: (t: number) => void }
 
 let smokeTex: THREE.CanvasTexture | null = null;
 /** A soft grey puff, dense at the middle and gone at the edge, shared by every fire's smoke. */
@@ -126,6 +126,7 @@ export class SetPieces {
         if (m.head) m.head.rotation.set(1.0, 0.3, 0.15); // nodded down on its chest
         m.root.scale.set(1, 1 + Math.sin(t) * 0.03, 1);
       }
+      l.beat?.(this.clock); // (the ship's heart, coming and going)
       // a town fire: the flames pulling at the light, and the smoke rolling up and thinning out
       if (l.flick) l.flick.intensity = l.flickAt! * (0.8 + Math.sin(this.clock * 11 + l.o.position.x) * 0.12 + Math.sin(this.clock * 23.7) * 0.08);
       if (l.smoke) for (const s of l.smoke) {
@@ -245,6 +246,54 @@ export class SetPieces {
         box(0.03, 0.5, 0.03, oak, 0.12, 1.36, 0.06, 0.4); // the ladle
         [[-1.3, 0.2], [-0.8, -0.22], [0.75, 0.24], [1.35, -0.16], [-0.6, 0.26], [1.0, -0.26]].forEach(([x, z], i) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.09, 10), i % 2 ? clay : cream); b.position.set(x, 0.9, z); g.add(b); });
         box(0.34, 0.16, 0.18, P.flat('#b8803e'), -1.05, 0.93, 0.02, 0.3); // a loaf
+        return { o: g };
+      }
+      case 'hotbrick': {
+        // Three bricks left to warm against something, the top one red at the corners, with the air shaking over it
+        const g = new THREE.Group(), clay = P.flat('#9a5238'), pale = P.flat('#b0684a'), hot = new THREE.MeshBasicMaterial({ color: '#ff9a5a' });
+        [[-0.17, 0.07, 0.1], [0.17, 0.07, -0.06], [0.02, 0.21, 0.5]].forEach(([x, y, ry], i) => { const b = new THREE.Mesh(P.box(0.3, 0.13, 0.17), i % 2 ? pale : clay); b.position.set(x, y, 0); b.rotation.y = ry; g.add(b); });
+        const rim = new THREE.Mesh(P.box(0.305, 0.03, 0.175), hot); rim.position.set(0.02, 0.17, 0); rim.rotation.y = 0.5; g.add(rim);
+        return { o: g };
+      }
+      case 'barrow': {
+        // A builder's barrow, set down on its legs: a sloped tray with flannel in it, one wheel, two handles worn pale
+        const g = new THREE.Group(), oak = P.flat('#6e5236'), worn = P.flat('#a8865a'), iron = P.flat('#3a3a40'), wool = P.flat('#c8b89a');
+        const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0) => { const b = new THREE.Mesh(P.box(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, 0, rz); g.add(b); };
+        box(0.62, 0.05, 0.95, oak, 0, 0.42, 0); for (const s of [-1, 1]) box(0.05, 0.3, 0.98, oak, s * 0.34, 0.55, 0, 0, s * -0.22);
+        box(0.66, 0.34, 0.05, oak, 0, 0.58, 0.5, 0.3); box(0.5, 0.12, 0.7, wool, 0, 0.5, -0.04);
+        for (const s of [-1, 1]) { box(0.05, 0.05, 1.0, worn, s * 0.27, 0.46, -0.82, 0.12); box(0.05, 0.42, 0.05, oak, s * 0.27, 0.2, -0.36); }
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 16), iron); wheel.rotation.z = Math.PI / 2; wheel.position.set(0, 0.2, 0.62); g.add(wheel);
+        for (const s of [-1, 1]) box(0.04, 0.05, 0.5, iron, s * 0.12, 0.3, 0.52, 0.5);
+        return { o: g };
+      }
+      case 'shipheart': {
+        // The heart of the Long Quiet, as big as a cottage: a shell of pale plates with a light going slowly up and down inside, held in a cradle of ribs
+        const g = new THREE.Group(), pale = new THREE.MeshStandardMaterial({ color: '#d8ece8', emissive: '#5ac8b0', emissiveIntensity: 0.6, roughness: 0.3, transparent: true, opacity: 0.86 }), core = new THREE.MeshBasicMaterial({ color: '#d8fff0' }), rib = P.flat('#8aa09c');
+        const mid = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 1), core); mid.position.y = 2.1; g.add(mid);
+        for (let i = 0; i < 26; i++) {
+          const k = (i + 0.5) / 26, ph = Math.acos(1 - 2 * k), th = i * 2.39996, r = 1.9, h = Math.abs(Math.sin(i * 12.98) * 0.5);
+          const m = new THREE.Mesh(P.box(0.95 + h * 0.4, 0.95 + h * 0.3, 0.12), pale); m.position.set(Math.sin(ph) * Math.cos(th) * r, 2.1 + Math.cos(ph) * r * 0.92, Math.sin(ph) * Math.sin(th) * r); m.lookAt(0, 2.1, 0); m.rotateZ(h * 2); g.add(m);
+        }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(P.box(0.16, 0.72, 0.16), rib), r = 1.5 + Math.sin(j / 3 * 1.5) * 0.85; b.position.set(Math.cos(a) * r, 0.3 + j * 0.52, Math.sin(a) * r); b.rotation.set(Math.sin(a) * (0.7 - j * 0.24), 0, -Math.cos(a) * (0.7 - j * 0.24)); g.add(b); } }
+        return { o: g, beat: (t) => { const s = 0.5 + 0.5 * Math.sin(t * 0.9); pale.emissiveIntensity = 0.4 + s * 0.55; mid.scale.setScalar(0.94 + s * 0.1); } };
+      }
+      case 'lipwinch': {
+        // An iron-bound drum on an oak frame, a bar through each end, and the first links of a river-gate chain going off the front of it
+        const g = new THREE.Group(), oak = P.flat('#5a4430'), iron = P.flat('#34343a'), worn = P.flat('#8a6e4a');
+        const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, rx = 0) => { const b = new THREE.Mesh(P.box(w, h, d), m); b.position.set(x, y, z); b.rotation.x = rx; g.add(b); };
+        for (const s of [-1, 1]) { box(0.14, 0.14, 1.5, oak, s * 0.75, 0.07, 0); for (const f of [-1, 1]) box(0.13, 1.15, 0.13, oak, s * 0.75, 0.58, f * 0.26, f * -0.4); for (const r of [0, Math.PI / 2]) box(0.07, 1.25, 0.07, worn, s * 0.95, 1.05, 0, r + 0.5); }
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.7, 12), oak); drum.rotation.z = Math.PI / 2; drum.position.y = 1.05; g.add(drum);
+        for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 5, 12), iron); t.rotation.y = Math.PI / 2; t.position.set(i * 0.16, 1.05, 0); g.add(t); }
+        for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 5, 8), iron); l.position.set(0, 1.0 - i * 0.12, 0.35 + i * 0.17); l.rotation.set(0.6, i % 2 ? Math.PI / 2 : 0, 0); g.add(l); }
+        return { o: g };
+      }
+      case 'cutting': {
+        // A cutting off the Moot Oak, thumb-deep and standing up by itself: three twigs, and more leaves on them than there should be
+        const g = new THREE.Group(), bark = P.flat('#6a5238'), leaf = P.flat('#5a9a48'), young = P.flat('#8ac860');
+        for (let i = 0; i < 3; i++) {
+          const a = i * 2.1 + 0.4, tw = new THREE.Mesh(P.box(0.05, 0.75 + i * 0.14, 0.05), bark); tw.position.set(Math.cos(a) * 0.1, 0.36, Math.sin(a) * 0.1); tw.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); g.add(tw);
+          for (let j = 0; j < 4; j++) { const l = new THREE.Mesh(P.box(0.2, 0.03, 0.12), j > 1 ? young : leaf); l.position.set(Math.cos(a) * (0.12 + j * 0.06) + Math.cos(a + j * 2) * 0.1, 0.34 + j * 0.14, Math.sin(a) * (0.12 + j * 0.06) + Math.sin(a + j * 2) * 0.1); l.rotation.set(0.3, a + j * 2, 0.25); g.add(l); }
+        }
         return { o: g };
       }
       case 'collar': {

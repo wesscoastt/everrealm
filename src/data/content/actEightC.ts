@@ -35,8 +35,8 @@ const LF = 46;
 const TABLE = P(28.5, -137, LF);
 const FOUNTAIN = P(38, -166);
 
-const CORNELIS = { skin: '#e0bca0', hair: '#f0ece4', hairStyle: 1, facial: 3, eyes: '#4a5a6a', tunic: '#2a2024', trim: '#8a6a3a', trousers: '#241c20', boots: '#161214', cape: '#3a2a30', hat: 'cap', hatColor: '#2a2024', build: 0.86, height: 0.95, age: 1 } as Appearance;
-const FILIP = { skin: '#d8b090', hair: '#7a4a2a', hairStyle: 2, eyes: '#4a3a2a', tunic: '#3a3038', trim: '#8a6a3a', trousers: '#2a2428', boots: '#1a1614', build: 0.85, age: 0.1 } as Appearance;
+export const CORNELIS = { skin: '#e0bca0', hair: '#f0ece4', hairStyle: 1, facial: 3, eyes: '#4a5a6a', tunic: '#2a2024', trim: '#8a6a3a', trousers: '#241c20', boots: '#161214', cape: '#3a2a30', hat: 'cap', hatColor: '#2a2024', build: 0.86, height: 0.95, age: 1 } as Appearance;
+export const FILIP = { skin: '#d8b090', hair: '#7a4a2a', hairStyle: 2, eyes: '#4a3a2a', tunic: '#3a3038', trim: '#8a6a3a', trousers: '#2a2428', boots: '#1a1614', build: 0.85, age: 0.1 } as Appearance;
 
 const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle') =>
   ({ land: 'serra' as const, id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z] as [number, number], face: [face.x, face.z] as [number, number], anim, ...(p.y === undefined ? {} : { y: p.y }) }], barks: [] as string[], when });

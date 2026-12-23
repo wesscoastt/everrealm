@@ -1009,6 +1009,18 @@ Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/V
 - **LXXIV, Eighth Camp** (`storyCamp8`). The first cold night in forty years. `joanName` = `said` or `firm`. The Old Mother comes back and lies down in the Drop, on the last warm place in the south. She was never angry; she's cold.
 - Staged: the Old Mother's low pass over Stair (game/DragonPass.ts `begin(true)`), the light (game/SkyLight.ts). Stair stays whole for everyone else; its fires, fallen roofs and brood are set pieces and spawns seen only by a player in the chapter.
 
+## The main story, Act IX: The Hill [in game: chapters LXXV to LXXXIV]
+
+`src/data/content/actNine.ts` and `actNineB.ts` to `actNineE.ts`; chapter by chapter in docs/STORY_PLAN.md, "Act IX. The Hill, as built".
+
+- The Old Mother **uses** heat; she doesn't make it. The rock under Cellar Row had nine days left. The Hill would rewarm by itself in eighty years.
+- **Truda Haverkamp** sells rope at the Water Gate and was the Council that winter: Ambry draws it by lot, a season each. (Marit Bos the spice seller is someone else.)
+- **Nether Hallow**: the elder Harrowgate's coal pit. It flooded one November when Hilda was fourteen: twenty-nine men, and a letter in his drawer since June. That's what the black book is.
+- **Benno Renzi** keeps the Corvo's deep engine, below Joan's valve, for four hundred houses. His shift found Joan and put a coat on her. The bar is off the iron door because they took it down.
+- The **heart of the Long Quiet**, big as a cottage, stood in the stern of the keel hall. Its people number 3,011; Sennet would make 3,012.
+- The **Burnt Reach**: black sand on the far south coast. About three hundred glassblowers; **Osk** speaks for them. The Bassa bought it in March.
+- The city's choice stands in the player's own save (`hillWay`, `hillEnd`); nothing shared by everyone may assume one of them.
+
 | Name | Role | Wants | Won't admit |
 | --- | --- | --- | --- |
 | **Sennet** | Star-counter, Scarth Watch; one of the star folk | To be there when the light comes down | He goes out first to every fall in case it's somebody looking for him |
