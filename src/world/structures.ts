@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { flameAt } from './flames';
 import { B, isSolid } from './blocks';
 import { EX, Layout, ROADS } from './generate';
 import { distToPolyline, hash2 } from './noise';
@@ -165,7 +166,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
     for (const f of fit.furn) if (f.item === 'chair' || f.item === 'stool' || f.item === 'bench') seats.push({ x: f.x, y: f.y, z: f.z, ry: f.ry, half: f.item === 'bench' ? 0.6 : 0, both: f.item !== 'chair', h: f.item === 'chair' ? 0.62 : 0.48 });
     for (const [lx, ly, lz] of fit.lights) lights.push(new THREE.Vector3(lx, ly, lz));
     // A fire in the hearth lights the room
-    for (const f of fit.furn) if (f.item === 'hearth') lights.push(new THREE.Vector3(f.x, f.y + 0.6, f.z));
+    for (const f of fit.furn) if (f.item === 'hearth') { lights.push(new THREE.Vector3(f.x, f.y + 0.6, f.z)); flameAt(f.x, f.y, f.z); }
     // Open door and porch lantern
     const doorRot = o.door === 'n' ? Math.PI : o.door === 's' ? 0 : o.door === 'e' ? Math.PI / 2 : -Math.PI / 2;
     const dOff = 0.52;
@@ -444,7 +445,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   place(innSign, inn.doorX + 2.4, BASE + 2.9, 188, Math.PI / 2);
   poi.innDoor = new THREE.Vector3(inn.doorX + 0.5, BASE, inn.doorZ - 1.2);
   // Cook fire outside the inn
-  place(P.firepit(M), 181.5, BASE, 193.5);
+  place(P.firepit(M), 181.5, BASE, 193.5); flameAt(181.5, BASE, 193.5);
   for (const [x, z] of [[181, 193], [182, 193], [181, 194], [182, 194]]) barrier(x, BASE, z);
   const flame = new THREE.Group();
   flame.add(new THREE.Mesh(P.campFlame(), M.fire));

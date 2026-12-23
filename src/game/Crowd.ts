@@ -137,6 +137,8 @@ interface Survey { cells: number[]; row: number; at: number }
 
 export class Crowd {
   private walkers: Walker[] = [];
+  /** Everyone about in the street, for the sound of their feet. */
+  each(f: (who: object, at: THREE.Vector3) => void): void { for (const w of this.walkers) if (w.model.root.visible) f(w, w.pos); }
   private surveys = new Map<CrowdZone, Survey>();
   private ways = new Map<CrowdZone, { list: Doorway[]; at: number }>();
   private wayOf = new WeakMap<Door, Doorway>();

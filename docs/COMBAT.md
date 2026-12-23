@@ -114,8 +114,12 @@ fills the chat.
 **First person.** A crosshair in the middle of the view. Over a foe it closes red, over your target gold, with the
 foe's name under it, your target's health and its cast bar, so a cast can be read and broken without looking away.
 A click strikes what's under the crosshair (ESO's light attack); a click with nothing under it swings at your
-target, or the air. While a spell gathers, the off hand comes up in front and the light builds in it, trembling
-at the end; then the spell's own move plays. Your cast bar sits under the crosshair. Standing in a filling
+target, or the air. With a staff, a spell gathers at the staff's head and leaves from there, both hands staying on
+the wood (`STAFF_MOVE` in `game/FirstPerson.ts`, `muzzle` for where a bolt or an arrow starts); with no staff, the
+off hand comes up and the light builds in it. Each kind of weapon has three blows of its own (`CHAINS`).
+**Sound.** Each weapon has its own swing and blow (`systems/Foley.ts`), each school its own gathering, cast and
+landing (`systems/Audio.ts` `gathering`, `skillCast`, `skillHit`), and foes are heard from where they stand.
+Your cast bar sits under the crosshair. Standing in a filling
 telegraph, the edges of the view pulse red, since the ground is out of sight below.
 
 **Co-op and fairness.** Everything works in a group as before (shared creatures, relayed blows, group heals and

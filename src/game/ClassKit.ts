@@ -1,3 +1,4 @@
+import { softLight } from './FirstPerson';
 import * as THREE from 'three';
 import { CreatureModel } from '../entities/creatures';
 import { CALLINGS, CallingDef, CallingId, chosenUtilities, elitesOf, SECOND_SKILLS, SkillDef, SPARK, TUNE, WEAPON_SKILLS, type WeaponKit } from '../data/classes';
@@ -38,10 +39,15 @@ export interface KitHost {
   hit(e: Enemy, dmg: number, opts?: { crit?: boolean; quiet?: boolean; label?: string }): number;
   heal(n: number): void;
   maxHp(): number;
+  /** Where a spell or an arrow leaves from: the staff's head, the bow, the hand. False: from the body. */
+  muzzle?(out: THREE.Vector3): boolean;
   anim(state: 'attack' | 'cleave' | 'heal' | 'shoot' | 'cast' | 'stomp' | 'dash' | 'throw' | 'whistle' | 'crouch'): void;
   /** A bow in hand (the Pathfinder's arrows are loosed from it). */
   bow?(): boolean;
   sfx(name: 'swing' | 'hitHeavy' | 'heal' | 'bell' | 'splash' | 'growl'): void;
+  /** The school of what's being loosed now (data/skillSchools.ts), and the sound of it landing somewhere. */
+  school?(): string;
+  struck?(school: string, at: THREE.Vector3, big: boolean): void;
   /** Move the player to a point over a short time (a leap or a step). */
   moveTo(x: number, z: number, secs: number, y?: number): void;
   /** A clear, level-enough way to the target for a leap or a step (says why not, if not). */
@@ -88,7 +94,20 @@ export const THRALL: Henchman = {
 };
 
 const RING_GEO = new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2);
-const BOLT_GEO = new THREE.SphereGeometry(0.22, 8, 6);
+const HEART_GEO = new THREE.BoxGeometry(0.15, 0.15, 0.15), SHELL_GEO = new THREE.OctahedronGeometry(0.21, 0);
+/** A bolt of magic: a white-hot heart, a shell of its colour turning round it, and a soft glow (its colour kept for the sparks it sheds and strikes). */
+function boltMesh(color: string): THREE.Group {
+  const g = new THREE.Group();
+  const heart = new THREE.Mesh(HEART_GEO, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.75) }));
+  heart.rotation.set(0.6, 0.6, 0);
+  const shell = new THREE.Mesh(SHELL_GEO, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  shell.scale.z = 1.7;
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softLight(), color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.setScalar(1.15);
+  g.add(heart, shell, glow);
+  g.userData.color = color;
+  return g;
+}
 const ARROW_GEO = new THREE.BoxGeometry(0.06, 0.06, 0.7);
 
 export class ClassKit {
@@ -196,13 +215,27 @@ export class ClassKit {
 
   // ---------------------------------------------------------------- What the game asks
   /** Change damage the player is about to deal to e. */
+  /**
+   * Send something on its way from where it's held: the staff's head, the string of a bow, the hand (KitHost.muzzle). It
+   * waits a moment first, for the staff to come forward or the string to be let go, and leaves from there then.
+   */
+  private launch(m: THREE.Object3D): void {
+    m.userData.school = this.host.school?.();
+    m.userData.hold = 0.1; m.userData.size = m.scale.x; m.visible = false;
+    this.muzzle(m.position);
+    this.host.scene.add(m);
+  }
+  private muzzle(out: THREE.Vector3): THREE.Vector3 {
+    const P = this.host.player();
+    if (!this.host.muzzle?.(out)) out.set(P.x, P.y + 1.4, P.z);
+    return out;
+  }
+
   /** One arrow from a bow (a Strike with a bow in hand): it flies to the target and hits there. */
   loose(e: Enemy, dmg: number, crit: boolean): void {
     const P = this.host.player();
     const m = new THREE.Mesh(ARROW_GEO, new THREE.MeshBasicMaterial({ color: '#e8dcc0' }));
-    m.position.copy(P).setY(P.y + 1.45);
-    m.visible = false;
-    this.host.scene.add(m);
+    this.launch(m);
     this.flying.push({ mesh: m, to: e, speed: 38, dmg, crit, burst: -0.12, label: 'arrow' });
   }
 
@@ -212,10 +245,9 @@ export class ClassKit {
   /** A caster's light attack (key 1 with a staff in hand): a small bolt of the calling's colour, flown to the target. */
   spellShot(e: Enemy, dmg: number, crit: boolean, label?: string): void {
     const P = this.host.player();
-    const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: this.spellColor }));
-    m.position.copy(P).setY(P.y + 1.5);
+    const m = boltMesh(this.spellColor);
     m.scale.setScalar(crit ? 0.85 : 0.6);
-    this.host.scene.add(m);
+    this.launch(m);
     this.flying.push({ mesh: m, to: e, speed: 30, dmg, crit, label });
   }
 
@@ -484,9 +516,8 @@ export class ClassKit {
         const e = H.faceTarget(T.wither.range);
         if (!e) return false;
         H.anim('attack');
-        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: '#9ac060' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        H.scene.add(m);
+        const m = boltMesh('#9ac060');
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 24, dmg: pw * T.wither.dmg, wither: true });
         return true;
       }
@@ -550,9 +581,8 @@ export class ClassKit {
         const e = H.faceTarget(T.lanternlight.range);
         if (!e) return false;
         H.anim('attack');
-        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: '#fff0b8' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        H.scene.add(m);
+        const m = boltMesh('#fff0b8');
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 28, dmg: pw * T.lanternlight.dmg, bounce: T.lanternlight.bounce });
         // Its glow: the most hurt of you and yours, a little, and Grace
         const f = this.mostHurt(T.lanternlight.r, false);
@@ -602,10 +632,9 @@ export class ClassKit {
         if (burst) this.kindling = 0;
         const k = this.boltMult;
         this.boltMult = 1;
-        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: burst ? '#ffd060' : k > 1 ? '#fff0a0' : '#ff8a3a' }));
-        m.position.copy(P).setY(P.y + 1.4);
+        const m = boltMesh(burst ? '#ffd060' : k > 1 ? '#fff0a0' : '#ff8a3a');
         if (burst || k > 1) m.scale.setScalar(1.6);
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 26, dmg: pw * T.bolt.dmg * k, burst: burst ? pw * T.bolt.burst : undefined });
         return true;
       }
@@ -631,8 +660,7 @@ export class ClassKit {
         if (!e) return false;
         H.anim('attack');
         const m = new THREE.Mesh(lance ? new THREE.ConeGeometry(0.12, 1.1, 6).rotateX(Math.PI / 2) : new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: lance ? '#bfefff' : '#8ad8f0' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: lance ? 34 : 24, dmg: pw * (lance ? T.icelance.dmg : T.frostbolt.dmg), chill: !lance, lance });
         return true;
       }
@@ -667,9 +695,7 @@ export class ClassKit {
         H.anim('attack'); H.sfx('swing');
         for (let k = 0; k < T.volley.arrows; k++) {
           const m = new THREE.Mesh(ARROW_GEO, new THREE.MeshBasicMaterial({ color: '#e8dcc0' }));
-          m.position.copy(P).setY(P.y + 1.4 - k * 0.12);
-          m.visible = false;
-          H.scene.add(m);
+          this.launch(m);
           this.flying.push({ mesh: m, to: e, speed: 34, dmg: pw * T.volley.dmg, burst: -k * 0.12 });
         }
         for (const o of H.enemies()) if (o.alive && (o === e || o.pos.distanceTo(e.pos) < T.volley.markR)) this.marks.set(o, this.clock + T.volley.mark);
@@ -698,8 +724,7 @@ export class ClassKit {
         if (!e) return false;
         H.anim('attack'); H.sfx('swing');
         const m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 10).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8aa0c0' }));
-        m.position.copy(P).setY(P.y + 1.3);
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 24, dmg: pw * T.shieldthrow.dmg, stun: T.shieldthrow.stun, bounce: T.shieldthrow.bounce });
         return true;
       }
@@ -866,9 +891,7 @@ export class ClassKit {
         H.sfx('swing');
         const marked = (this.marks.get(e) ?? 0) > this.clock;
         const m = new THREE.Mesh(ARROW_GEO, new THREE.MeshBasicMaterial({ color: '#f0e8d0' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        m.visible = false;
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 40, dmg: pw * T.heartshot.dmg * (marked ? T.heartshot.marked : 1) });
         return true;
       }
@@ -919,9 +942,8 @@ export class ClassKit {
         const e = H.faceTarget(T.judgement.range);
         if (!e) return false;
         H.anim('attack'); H.sfx('bell');
-        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: '#fff0b8' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        H.scene.add(m);
+        const m = boltMesh('#fff0b8');
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 30, dmg: pw * T.judgement.dmg, stun: T.judgement.stun });
         return true;
       }
@@ -1174,10 +1196,9 @@ export class ClassKit {
         const e = H.faceTarget(T.heavybolt.range);
         if (!e) return false;
         H.anim('cast');
-        const m = new THREE.Mesh(BOLT_GEO, new THREE.MeshBasicMaterial({ color: this.spellColor }));
-        m.position.copy(P).setY(P.y + 1.5);
+        const m = boltMesh(this.spellColor);
         m.scale.setScalar(1.7);
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 26, dmg: pw * T.heavybolt.dmg });
         H.sfx('hitHeavy');
         return true;
@@ -1241,9 +1262,7 @@ export class ClassKit {
         if (!e) return false;
         H.sfx('swing');
         const m = new THREE.Mesh(ARROW_GEO, new THREE.MeshBasicMaterial({ color: '#e8dcc0' }));
-        m.position.copy(P).setY(P.y + 1.4);
-        m.visible = false;
-        H.scene.add(m);
+        this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: 34, dmg: pw * T.hobble.dmg });
         e.slowLeft = Math.max(e.slowLeft, T.hobble.slow);
         if (T.hobble.bleed > 0) this.addDot(e, pw * T.hobble.bleed, 4);
@@ -1667,7 +1686,19 @@ export class ClassKit {
     // Bolts and arrows (an arrow's burst field holds its launch delay)
     for (const f of this.flying) {
       if (f.burst !== undefined && f.burst < 0) { f.burst += dt; if (f.burst >= 0) { f.burst = undefined; f.mesh.visible = true; } continue; }
+      if (f.mesh.userData.hold > 0) {
+        if ((f.mesh.userData.hold -= dt) > 0) continue;
+        this.muzzle(f.mesh.position);
+        f.mesh.userData.age = 0;
+        if (f.mesh.userData.color) H.particles.sparks(f.mesh.position, 5, f.mesh.userData.color);
+      }
       f.mesh.visible = true;
+      // (small as it leaves the staff, its full size a few blocks out; a bolt of light sheds sparks as it goes)
+      if (f.mesh.userData.age !== undefined && f.mesh.userData.size) {
+        const age = (f.mesh.userData.age += dt), was = Math.floor((age - dt) * 22);
+        f.mesh.scale.setScalar(f.mesh.userData.size * Math.min(1, 0.3 + age * 4.5));
+        if (f.mesh.userData.color) { f.mesh.children[1].rotation.z = age * 9; if (Math.floor(age * 22) !== was && age > 0.05) H.particles.sparks(f.mesh.position, 1, f.mesh.userData.color); }
+      }
       const to = f.to.pos.clone().setY(f.to.pos.y + 1);
       const d = to.clone().sub(f.mesh.position);
       const step = f.speed * dt;
@@ -1676,6 +1707,8 @@ export class ClassKit {
           // An Ice Lance on a frozen foe (stunned, by frost or anything else) hits far harder
           const frozen = f.lance && f.to.stun > 0;
           H.hit(f.to, f.dmg * (frozen ? T.icelance.frozen : 1), frozen || f.crit || f.label ? { crit: frozen || f.crit, label: f.label } : undefined);
+          if (f.mesh.userData.color) H.particles.burst(to, f.mesh.userData.color, f.crit || (f.mesh.userData.size ?? 1) > 1.5 ? 22 : 11);
+          if (f.mesh.userData.school) H.struck?.(f.mesh.userData.school, to, f.crit || (f.mesh.userData.size ?? 1) > 1.5);
           if (f.lance) H.particles.burst(to, '#dff6ff', frozen ? 24 : 10);
           if (f.chill) this.addChill(f.to);
           if (f.wither) this.addWither(f.to, 1);

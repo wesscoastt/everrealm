@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { T } from './blocks';
+import { LIGHT } from './light';
+import { COVER_N } from './precip';
+import { WATER_LEVEL } from './grid';
+
+/** Where the water's surface lies on every sea, lake and river at the sea's level. */
+const WATER_TOP = WATER_LEVEL - 0.14;
 
 export interface SharedUniforms {
   uTime: { value: number };
@@ -38,6 +44,7 @@ export function createVoxelMaterial(atlas: THREE.DataArrayTexture, shared: Share
     shader.uniforms.uGlow = shared.uGlow;
     shader.uniforms.uIndoor = shared.uIndoor;
     shader.uniforms.uClip = shared.uClip;
+    for (const k of ['uKeyDir', 'uKeyColor', 'uZenith', 'uHorizon', 'uClear', 'uWet', 'uCover', 'uCoverAt', 'uFine'] as const) shader.uniforms[k] = LIGHT[k];
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec2 aMeta;
@@ -47,7 +54,8 @@ varying vec2 vClipXZ;
 varying float vLayer;
 varying float vSway;
 varying vec2 vTileUv;
-varying float vWorldY;`)
+varying float vWorldY;
+varying float vFaceUp;`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
 if (aMeta.y > 0.5) {
   float ph = position.x * 0.31 + position.z * 0.23 + position.y * 0.17;
@@ -59,7 +67,8 @@ vLayer = aMeta.x;
 vSway = aMeta.y;
 vTileUv = aUv;
 vClipXZ = (modelMatrix * vec4(position, 1.0)).xz;
-vWorldY = (modelMatrix * vec4(position, 1.0)).y;`);
+vWorldY = (modelMatrix * vec4(position, 1.0)).y;
+vFaceUp = normal.y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
@@ -73,6 +82,25 @@ varying float vLayer;
 varying float vSway;
 varying vec2 vTileUv;
 varying float vWorldY;
+varying float vFaceUp;
+uniform vec3 uKeyDir, uKeyColor, uZenith, uHorizon;
+uniform float uClear, uWet, uFine;
+uniform sampler2D uCover;
+uniform vec2 uCoverAt;
+float gh(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1.0, 0.0)), f.x), mix(gh(i + vec2(0.0, 1.0)), gh(i + vec2(1.0, 1.0)), f.x), f.y); }
+// Light through moving water: the bright net where two sets of ripples draw it together
+float net(vec2 p, float t) {
+  float a = gn(p + vec2(t * 0.55, t * 0.31)), b = gn(p * 1.27 - vec2(t * 0.42, -t * 0.5) + 7.7);
+  float l = 1.0 - abs(a - b) * 5.0; return l > 0.0 ? l * l * l : 0.0;
+}
+// How much rain has soaked in here: open ground only (world/precip.ts keeps what's overhead near the camera)
+float soaked() {
+  vec2 q = (floor(vClipXZ) - uCoverAt + 0.5) / ${COVER_N.toFixed(1)};
+  float open = q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 ? step(texture2D(uCover, q).r - 0.6, vWorldY) : 1.0;
+  return uWet * open * step(${WATER_TOP.toFixed(2)}, vWorldY);
+}
+float texLum(vec2 uv) { return dot(texture(uAtlas, vec3(uv, floor(vLayer + 0.5))).rgb, vec3(0.3, 0.55, 0.15)); }
 const float FLOW_LAYER = ${T.LitShell}.0;
 const float ROLL_LAYER = ${T.RollShell}.0;`)
       .replace('void main() {', `void main() {
@@ -88,10 +116,52 @@ float emitMask = texel.a < 0.9 && vSway < 0.5 && glassMask < 0.5 ? 1.0 : 0.0;
 float nightK = clamp((uGlow - 0.22) / 1.25, 0.0, 1.0);
 float lum = dot(texel.rgb, vec3(0.3, 0.5, 0.2));
 vec3 dayGlass = vec3(0.42, 0.55, 0.64) * (0.75 + lum * 0.35);
-diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);`)
+diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);
+// Rain darkens what it soaks into, the ground most
+float wetK = uWet > 0.004 ? soaked() * (vFaceUp > 0.5 ? 1.0 : 0.45) * (1.0 - glassMask) * (1.0 - emitMask) : 0.0;
+diffuseColor.rgb *= 1.0 - wetK * 0.34;`)
+      // Relief: the painting's own lights and darks raised into the block, so mortar sits back and boards have an edge,
+      // and a low sun rakes across them. Near the eye only, where it can be seen.
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  float rl = uFine * (1.0 - smoothstep(16.0, 38.0, vViewPosition.z)) * (1.0 - glassMask) * (vSway > 0.5 ? 0.0 : 1.0);
+  if (rl > 0.0) {
+    const float px = 1.0 / 32.0;
+    vec2 c = clamp(vTileUv, px * 1.01, 1.0 - px * 1.01);
+    vec2 g = vec2(texLum(c + vec2(px, 0.0)) - texLum(c - vec2(px, 0.0)), texLum(c + vec2(0.0, px)) - texLum(c - vec2(0.0, px)));
+    vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition);
+    vec2 du1 = dFdx(vTileUv), du2 = dFdy(vTileUv);
+    vec3 q1 = cross(dp2, normal), q0 = cross(normal, dp1);
+    vec3 tu = q1 * du1.x + q0 * du2.x, tv = q1 * du1.y + q0 * du2.y;
+    float m = max(dot(tu, tu), dot(tv, tv));
+    if (m > 0.0) normal = normalize(normal - (tu * g.x + tv * g.y) / sqrt(m) * faceDirection * rl * 1.5);
+  }
+}`)
+      // The sea bed: the sun's light drawn into a moving net by the ripples above it, fading with the depth. (It plays on
+      // the direct light only, so nothing in shadow or under a roof catches it.)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{
+  float down = ${WATER_TOP.toFixed(2)} - vWorldY;
+  if (uFine > 0.5 && down > 0.05 && uClear > 0.02) {
+    float k = exp(-down * 0.16) * smoothstep(0.05, 0.8, down) * uClear * (1.0 - smoothstep(40.0, 90.0, vViewPosition.z));
+    if (k > 0.01) reflectedLight.directDiffuse *= 1.0 + (net(vClipXZ * 0.62 + vWorldY * 0.3, uTime) * 2.1 - 0.28) * k;
+  }
+}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += texel.rgb * emitMask * uGlow;
 totalEmissiveRadiance += texel.rgb * glassMask * nightK * 1.3;
+vec3 eyeW = normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz); // (from the eye to here, in the world)
+// Leaves with the sun behind them: lit through, green-gold
+if (vSway > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uKeyColor * vec3(1.05, 1.0, 0.5) * pow(max(dot(eyeW, uKeyDir), 0.0), 5.0) * uClear * 0.55;
+// Wet ground gives back the sky, most at a low glance, and pools hold a clear piece of it
+if (wetK > 0.01 && vFaceUp > 0.5 && vSway < 0.5) {
+  float pool = smoothstep(0.56, 0.68, gn(vClipXZ * 0.23) * 0.7 + gn(vClipXZ * 0.9 + 3.0) * 0.3) * smoothstep(0.35, 0.9, wetK);
+  float gl = pow(1.0 - clamp(-eyeW.y, 0.0, 1.0), 4.0);
+  vec3 up = reflect(eyeW, vec3(0.0, 1.0, 0.0));
+  vec3 skyc = mix(uHorizon, uZenith, pow(clamp(up.y, 0.0, 1.0), 0.55));
+  diffuseColor.rgb *= 1.0 - pool * 0.4;
+  totalEmissiveRadiance += skyc * (gl * 0.35 + pool * (0.10 + gl * 0.65)) * wetK;
+}
 // The Long Quiet's lit shell: light moving through the wall like water down glass, two slow swells crossing, faint by
 // day and bright at night (its vein pixels carry their own alpha: world/textures.ts FLOW_A)
 if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
@@ -101,123 +171,6 @@ if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.
   totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
 }`);
   };
-  mat.customProgramCacheKey = () => 'everrealm-voxel';
+  mat.customProgramCacheKey = () => 'everrealm-voxel-2';
   return mat;
-}
-
-/** Stylised water: depth tint, animated ripples, sky fresnel, shoreline foam, falling-sheet streaks. It darkens
- *  with the day (the sky's night value rides on uGlow), to a moonlit navy at night. */
-export function createWaterMaterial(shared: SharedUniforms): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: true,
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      {
-        uShallow: { value: new THREE.Color('#4fc0c8') },
-        uDeep: { value: new THREE.Color('#1d5a86') },
-        uFoam: { value: new THREE.Color('#f4fbff') },
-      },
-    ]),
-    vertexShader: /* glsl */ `
-      attribute vec2 aUv;
-      attribute vec3 aWater;
-      uniform float uTime;
-      varying vec2 vUv;
-      varying vec3 vWater;
-      varying vec3 vWorld;
-      varying vec3 vNormal2;
-      #include <fog_pars_vertex>
-      void main() {
-        vUv = aUv;
-        vWater = aWater;
-        vec3 p = position;
-        if (aWater.z < 0.5) {
-          p.y += sin(uTime * 1.3 + position.x * 0.7 + position.z * 0.5) * 0.035 + cos(uTime * 0.9 + position.z * 0.8) * 0.025;
-        }
-        vec4 world = modelMatrix * vec4(p, 1.0);
-        vWorld = world.xyz;
-        vNormal2 = normal;
-        vec4 mvPosition = viewMatrix * world;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform vec3 uShallow;
-      uniform vec3 uDeep;
-      uniform vec3 uFoam;
-      uniform vec3 uSkyColor;
-      uniform vec3 uSunColor;
-      uniform vec3 uSunDir;
-      uniform float uGlow;
-      uniform vec3 uClip;
-      varying vec2 vUv;
-      varying vec3 vWater;
-      varying vec3 vWorld;
-      varying vec3 vNormal2;
-      #include <fog_pars_fragment>
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float vn(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-      }
-      void main() {
-        if (distance(vWorld.xz, uClip.xy) > uClip.z) discard;
-        float depth = clamp((vWater.x - 1.0) / 5.0, 0.0, 1.0);
-        vec3 V = normalize(cameraPosition - vWorld);
-        // Night: the body of the water goes to a moonlit navy, and foam and glints dim with it
-        float night = clamp((uGlow - 0.22) / 1.25, 0.0, 1.0);
-        vec3 shallow = mix(uShallow, vec3(0.06, 0.15, 0.22), night);
-        vec3 deepC = mix(uDeep, vec3(0.02, 0.05, 0.11), night);
-        vec3 foamC = uFoam * mix(1.0, 0.32, night);
-        if (vWater.z > 0.5) {
-          // Falling sheet
-          float streak = vn(vec2(vUv.x * 6.0, vUv.y * 0.8 + uTime * 3.2));
-          float streak2 = vn(vec2(vUv.x * 13.0 + 3.0, vUv.y * 1.6 + uTime * 4.6));
-          vec3 c = mix(shallow * 1.1, foamC, smoothstep(0.45, 0.85, streak * 0.6 + streak2 * 0.5));
-          gl_FragColor = vec4(c, 0.82);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          #include <fog_fragment>
-          return;
-        }
-        vec2 p = vWorld.xz;
-        float n1 = vn(p * 0.9 + vec2(uTime * 0.35, uTime * 0.2));
-        float n2 = vn(p * 2.1 - vec2(uTime * 0.25, uTime * 0.45));
-        vec3 N = normalize(vec3((n1 - 0.5) * 0.35 + (n2 - 0.5) * 0.2, 1.0, (n2 - 0.5) * 0.35));
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-        vec3 base = mix(shallow, deepC, depth);
-        vec3 col = mix(base, uSkyColor * 1.05, fres * 0.65);
-        vec3 R = reflect(-uSunDir, N);
-        float spec = pow(max(dot(R, V), 0.0), 90.0);
-        col += uSunColor * spec * 0.9;
-        // Sparkle bands
-        float band = smoothstep(0.72, 0.9, vn(p * 3.0 + uTime * 0.6) * n1);
-        col += band * 0.08 * (1.0 - night * 0.75);
-        // Shore foam with a breathing edge
-        float foamEdge = vWater.y * (0.75 + 0.25 * sin(uTime * 2.0 + p.x * 1.7 + p.y * 1.3));
-        float foam = smoothstep(0.25, 0.75, foamEdge + (n2 - 0.5) * 0.4);
-        col = mix(col, foamC, foam * 0.75);
-        float alpha = mix(0.62, 0.9, depth) + fres * 0.08 + foam * 0.2;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.97));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }
-    `,
-  });
-}
-
-export function bindWaterUniforms(mat: THREE.ShaderMaterial, shared: SharedUniforms): void {
-  mat.uniforms.uTime = shared.uTime;
-  mat.uniforms.uSkyColor = shared.uSkyColor;
-  mat.uniforms.uSunColor = shared.uSunColor;
-  mat.uniforms.uSunDir = shared.uSunDir;
-  mat.uniforms.uGlow = shared.uGlow;
-  mat.uniforms.uClip = shared.uClip;
 }

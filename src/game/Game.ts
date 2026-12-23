@@ -1,6 +1,7 @@
 import { bondTier, cleanPetName, COLLAR_AT, CARE_BOND, COSMETIC_BY_ID, cosOf, DAY_BOND_MAX, freshPet, need, PET_COSMETICS, petDay, spirits, spiritsWord, type CosSlot, type PetCosmetic, type PetState } from '../data/petCare';
 import { TOWER as TOWER_AT } from '../data/tower';
 import { PostFX } from '../core/PostFX';
+import { LIGHT } from '../world/light';
 import { drawFace } from '../ui/skin';
 import * as THREE from 'three';
 import { SeaLife } from './SeaLife';
@@ -174,6 +175,8 @@ import { MIRADOR_WAS, VILLA_BY_ID, VILLA_RESALE, villaDoor, villaGate, villaLock
 import { VERANDAH_HOMES } from '../data/verandahHomes';
 import { COTTAGE_SHAPE, costOf, HomeShape, housePlace, HouseSpec, Lot, LOT_BY_ID, LOT_D, LOT_PRICE, LOT_W, LOTS, lotFront, plotShape, readPlot, WENDSIDE_LOTS } from '../data/housing';
 import { updateDoors } from '../world/Doors';
+import { nearestFlame } from '../world/flames';
+import { weaponSounds } from '../systems/Foley';
 import { Social } from './Social';
 import { Exchange } from './Exchange';
 import { Mail } from './Mail';
@@ -194,7 +197,7 @@ import { h3 } from '../world/siteProps';
 import { COSTUMES } from '../data/costumes';
 import { MONUMENTS } from '../data/monuments';
 import { jewelDrop } from '../data/jewellery';
-import { SKILL_SCHOOL } from '../data/skillSchools';
+import { CALLING_SCHOOL, SKILL_SCHOOL } from '../data/skillSchools';
 import { BOATMEN, BOAT_HIRE, BOAT_HIRE_MS } from '../data/content/boats';
 import type { FairGameId } from '../data/wakeFair';
 import { REEKS } from '../data/inkholm';
@@ -561,7 +564,7 @@ export class Game implements GameApi {
   private hitstop = 0;
   private fpLook = { yaw: 0, pitch: 0 };
   /** The skill just used, for its first-person move: what it is, when, and (once it asks the body for one) its move. */
-  private fpSkill: { name: string; desc: string; at: number; move: string | null } | null = null;
+  private fpSkill: { id?: string; name: string; desc: string; at: number; move: string | null } | null = null;
   /** The camera's distance before you took a ship's helm, to go back to. */
   private rigBeforeHelm = 0;
   private shipPanel: HTMLDivElement | null = null;
@@ -885,6 +888,9 @@ export class Game implements GameApi {
   private strokes = 0;
   private listenT = 0;
   private scape: Partial<Soundscape> = {};
+  private wasUnder = false;
+  private underAt = 0;
+  private heartT = 0;
   private readonly towns = crowdZones();
   /** When each creature last cried out at a blow (so a flurry isn't a chorus). */
   private voiced = new WeakMap<Enemy, number>();
@@ -1487,13 +1493,29 @@ export class Game implements GameApi {
       voxels: () => this.world.voxels,
       bow: () => this.bowInHand,
       anim: (st) => {
-        if (this.fpSkill && !this.fpSkill.move && this.elapsed - this.fpSkill.at < 0.05) this.fpSkill.move = moveFor(st, this.fpSkill.name, this.fpSkill.desc, this.bowInHand);
+        // (a caster's staff is never swung for a spell: only for the sweep that clears the room)
+        const spell = this.staffCaster && !!this.fpSkill && this.fpSkill.id !== 'sweep';
+        if (this.fpSkill && !this.fpSkill.move && this.elapsed - this.fpSkill.at < 0.05) this.fpSkill.move = moveFor(st, this.fpSkill.name, this.fpSkill.desc, this.bowInHand, spell);
+        if (spell && (st === 'attack' || st === 'cleave' || st === 'throw')) st = 'cast';
         if (st === 'heal') { this.healAnim = 0.6; return; }
         // (held for its own length, so walking doesn't take the pose back the next frame)
         this.skillAnim = { st, left: SKILL_ANIM[st] ?? 0.45 };
         this.player.model.setState(st); this.player.model.stateTime = 0; this.healAnim = 0;
       },
-      sfx: (n) => this.sfx(n),
+      muzzle: (out) => {
+        if (this.rig.firstPerson && this.fp.muzzle(this.camera, out)) return true;
+        const M = this.player.model;
+        if (!M.root.visible || (!this.staffCaster && !this.bowInHand)) return false;
+        M.root.updateWorldMatrix(true, true); M.heldTip(out);
+        return true;
+      },
+      sfx: (n) => {
+        // (as the skill goes off its school speaks for it: a bell or a growl on top only muddied it. A blade's swing stays)
+        if (this.firing && n !== 'heal' && n !== 'splash') { if (n === 'swing' && /blade|staff|beast|shadow|poison/.test(this.firing)) this.sfx(this.weaponSfx.swing, 0.8); else if (n === 'hitHeavy' && /blade|shield|earth|staff/.test(this.firing)) this.sfx('hitHeavy', 0.6); return; }
+        this.sfx(n === 'swing' ? (this.bowInHand ? 'bowLoose' : this.staffCaster ? 'cast' : this.weaponSfx.swing) : n);
+      },
+      school: () => this.firing ?? (this.bowInHand ? 'bow' : this.staffCaster ? CALLING_SCHOOL[this.kit.calling.id] ?? 'arcane' : 'arcane'),
+      struck: (school, at, big) => this.audio.skillHit(school, at.x, at.y, at.z, big ? 1 : 0.75),
       moveTo: (x, z, secs, y) => {
         const p = this.player.position;
         this.dash = { fx: p.x, fy: p.y, fz: p.z, tx: x, tz: z, ty: y ?? p.y, t: 0, dur: Math.max(0.05, secs) };
@@ -1672,7 +1694,7 @@ export class Game implements GameApi {
       }
       for (const st of this.world.sites) for (const an of st.animals ?? []) this.pets.push({ kind: an.kind, x: an.x, z: an.z, r: an.r, pal: an.pal ?? {}, a: null });
     }
-    Animal.voice = (kind, at) => this.audio.playAt(({ dog: 'bark', cat: 'meow', duck: 'quack', sheep: 'baa', cow: 'moo', pig: 'oink' } as Record<string, Sfx>)[kind] ?? 'click', at.distanceTo(this.player.position), 0.8);
+    Animal.voice = (kind, at) => this.audio.playFrom(({ dog: 'bark', cat: 'meow', duck: 'quack', sheep: 'baa', cow: 'moo', pig: 'oink' } as Record<string, Sfx>)[kind] ?? 'click', at.x, at.y, at.z, 0.8);
     this.hazards = new Hazards({
       scene: this.scene,
       voxels: this.world.voxels,
@@ -1685,7 +1707,7 @@ export class Game implements GameApi {
         this.floatAt(e.pos, e.model.plateHeight + 0.2, String(dmg), 'tick');
         if (e.justDied) this.onEnemyKilled(e);
       },
-      sound: (name, at) => this.audio.playAt(name, at.distanceTo(this.player.position), 0.8),
+      sound: (name, at) => this.soundAt(name, at, 0.8),
       firstNear: (kind, text) => { if (this.flag('hz:' + kind)) return; this.setFlag('hz:' + kind, true); this.hud.system(text); },
     });
     this.companions = new Companions({
@@ -1866,7 +1888,7 @@ export class Game implements GameApi {
         if (bubble !== undefined) this.addBubble(bubble, text, false);
       },
       float: (at, h, text, cls) => this.floatAt(at, h, text, cls),
-      sound: (name, at) => this.audio.playAt(name, at.distanceTo(this.player.position), 0.8),
+      sound: (name, at) => this.soundAt(name, at, 0.8),
       sfx: (n, v) => this.sfx(n, v),
       ask: (t, y, n, s) => this.hud.ask(t, y, n, s),
       flag: (k) => this.flag(k),
@@ -5294,6 +5316,54 @@ export class Game implements GameApi {
   }
 
   private sfx(name: Sfx, vol = 1): void { this.audio.play(name, vol); }
+  /** A sound at a place in the world: from its side, and duller the further off it is. */
+  private soundAt(name: Sfx, at: { x: number; y: number; z: number }, vol = 1, big = 1): void { this.audio.playFrom(name, at.x, at.y, at.z, vol, big); }
+  /** The swing and the blow of the weapon in your hand. */
+  private get weaponSfx(): ReturnType<typeof weaponSounds> { return weaponSounds(this.blade ? this.blade.model?.family ?? 'sword' : undefined); }
+  /** A skill going off this moment: its school's own sound is about to play, so the kit's stand-ins (a bell, a growl) keep quiet. */
+  private firing: string | null = null;
+  /** Everyone else's feet: how far each has come since their last step. */
+  private readonly strides = new WeakMap<object, { x: number; z: number; run: number; st?: string; t?: number }>();
+  private tread(who: object, at: THREE.Vector3, stride: number, reach: number, vol: number, name?: Sfx): void {
+    const P = this.player.position, dx = at.x - P.x, dz = at.z - P.z;
+    if (dx * dx + dz * dz > reach * reach || Math.abs(at.y - P.y) > 6) return;
+    let s = this.strides.get(who);
+    if (!s) { this.strides.set(who, (s = { x: at.x, z: at.z, run: Math.random() * stride })); return; }
+    const d = Math.hypot(at.x - s.x, at.z - s.z);
+    s.x = at.x; s.z = at.z;
+    if (d > 2) return; // (put somewhere else, not walked there)
+    if ((s.run += d) < stride) return;
+    s.run = 0;
+    this.soundAt(name ?? this.stepSound(at), at, vol * (0.8 + Math.random() * 0.4));
+  }
+  /** What the other people and creatures about you sound like as they move, and what your friends' weapons do. */
+  private othersHeard(): void {
+    for (const n of this.npcs) if (n.placed && n.model.root.visible && n.model.state === 'walk') this.tread(n, n.pos, 1.05, 15, 0.3);
+    this.crowd.each((w, at) => this.tread(w, at, 1.0, 14, 0.26));
+    for (const r of this.online.remotes.values()) {
+      const M = r.model, at = M.root.position;
+      this.tread(r, at, 1.55, 20, 0.42);
+      const s = this.strides.get(r); if (!s) continue;
+      // (a second blow in the same stance starts its time over)
+      const again = s.st === M.state && M.stateTime >= (s.t ?? 0);
+      s.st = M.state; s.t = M.stateTime;
+      if (again) continue;
+      const fam = typeof M.heldKind === 'string' ? ITEMS[M.heldKind]?.weapon?.model?.family : undefined;
+      if (M.state === 'attack' || M.state === 'cleave') this.soundAt(weaponSounds(fam ?? 'sword').swing, at, 0.7);
+      else if (M.state === 'shoot') this.soundAt(fam === 'crossbow' ? 'xbowLoose' : 'bowLoose', at, 0.7);
+      else if (M.state === 'cast') this.soundAt('cast', at, 0.7);
+      else if (M.state === 'roll') this.soundAt('roll', at, 0.6);
+    }
+    for (const e of this.enemies) {
+      if (!e.alive || !e.model.root.visible || e.swims || e.def.anchored) continue;
+      const m = e.def.model ?? e.def.type;
+      if (m === 'jelly' || m === 'medusa') continue;
+      const tall = e.model.plateHeight;
+      if (tall > 3) this.tread(e, e.pos, 2.1, 34, Math.min(1, 0.35 + tall * 0.08), 'stepHeavy');
+      else if (e.def.held || m === 'bandit') this.tread(e, e.pos, 1.4, 18, 0.42);
+      else this.tread(e, e.pos, 1.3, 14, 0.4, 'stepClaw');
+    }
+  }
 
   // =================================================================== Settings and save
   private applySettings(): void {
@@ -7381,7 +7451,7 @@ export class Game implements GameApi {
     const M = this.player.model, a = this.attack, sky = this.world.sky;
     this.fp.update(dt, {
       // (sheathed with H, the hand keeps the weapon and carries it down out of the view, ESO's way; owner 2026-11-27: "neeed to be able to sheathe in 1st pov")
-      look: this.wornLook(), held: this.fpSheathed() ?? M.heldKind, offhand: M.offhandKind, torch: M.torchLit, anim: M.state, animT: M.stateTime, sheathed: this.fpSheathed() !== null,
+      look: this.wornLook(), held: this.fpSheathed() ?? M.heldKind, offhand: M.offhandKind, torch: M.torchLit, caster: this.staffCaster, spellColor: this.kit.spellColor, ready: this.elapsed - this.lastCombat < 6 || !!this.autoFoe, anim: M.state, animT: M.stateTime, sheathed: this.fpSheathed() !== null,
       swing: a ? { u: Math.min(1, a.t / a.dur), combo: a.combo, cleave: a.kind === 'cleave' } : null,
       blocking: this.guarding, speed: Math.hypot(this.player.velocity.x, this.player.velocity.z),
       sprint: this.input.held('ShiftLeft') || this.input.held('ShiftRight'),
@@ -8181,7 +8251,7 @@ export class Game implements GameApi {
       const pose = gammerPose(), P = this.player.position;
       if (GammerIsle.over(pose, P.x, P.y, P.z, this.player.onGround)) { act.spot = { ...a.spot! }; act.onGammer = toLocal(pose, a.spot!.x, a.spot!.y, a.spot!.z); }
       this.player.faceTowards(a.spot!.x, a.spot!.z);
-      this.sfx('cast');
+      this.sfx('castLine');
       this.beginCast(act);
       this.hargrove.cast();
     }
@@ -8298,6 +8368,7 @@ export class Game implements GameApi {
       // The fish surges now and then; holding reels in (and tightens the line), letting go gives it line
       // (tuned so every fish can be landed with the right rod: a Megalodon parts an ordinary line, a sea rod holds her most times)
       if ((f.surge -= dt) <= 0) f.surge = 0.9 + Math.random() * Math.max(0.6, 2.2 - f.pull);
+      if (hold && Math.floor(a.t * 5) !== Math.floor((a.t - dt) * 5)) this.sfx('reelLine', 0.7);
       const surge = f.surge < 0.35 ? f.pull * 0.5 * (1 + f.short * 0.8) : 0;
       f.tension = Math.max(0, Math.min(1.05, f.tension + (hold ? 0.35 + f.pull * 0.2 : -(0.4 + f.pull * 0.35)) * dt + surge * dt));
       const inBand = f.tension >= f.lo && f.tension <= f.hi;
@@ -8310,7 +8381,8 @@ export class Game implements GameApi {
       else if (f.progress >= 1) { this.hud.setReel(null); this.landFish(f.fish, f.lb); a.fight = undefined; a.phase = 'reel'; a.t = 0; }
     } else if (a.phase === 'reel') {
       this.hud.setCast('Recasting', a.t / 1);
-      if (a.t > 1) { a.phase = 'cast'; a.t = 0; this.sfx('cast'); }
+      if (a.t > 1) { a.phase = 'cast'; a.t = 0; this.sfx('castLine'); }
+      else if (Math.floor(a.t * 5) !== Math.floor((a.t - dt) * 5)) this.sfx('reelLine', 0.6);
     }
     const show = a.phase !== 'cast' || a.t > 0.45;
     this.bobber.visible = show;
@@ -8814,7 +8886,7 @@ export class Game implements GameApi {
     this.setFlag('mount', id);
     this.particles.dust(P.position, 14);
     this.sfx('whistle', 0.6);
-    setTimeout(() => this.sfx('neigh', 0.7), 450);
+    setTimeout(() => { this.sfx('neigh', 0.7); this.sfx('saddle', 0.8); }, 450);
   }
 
   /** Up into the saddle of a horse pulled out from under its rider (game/HorseTheft.ts): yours until you get down. */
@@ -9441,8 +9513,10 @@ export class Game implements GameApi {
     const cost = this.skillCost(i);
     if (!this.canPay(cost)) { this.why(`Not enough ${cost!.pool} for that.`); return false; }
     this.cancelActions();
-    this.fpSkill = sk ? { name: sk.name, desc: sk.desc, at: this.elapsed, move: null } : null;
+    this.fpSkill = sk ? { id: sk.id, name: sk.name, desc: sk.desc, at: this.elapsed, move: null } : null;
+    this.firing = sk ? SKILL_SCHOOL[sk.id] ?? null : null;
     const ok = i === 1 ? this.kit.useSecond() : i === 2 ? this.kit.useWeapon() : this.kit.use(i - 3);
+    this.firing = null;
     if (!ok) {
       this.fpSkill = null;
       // (said, not swallowed: a key that does nothing should tell you why)
@@ -9491,6 +9565,7 @@ export class Game implements GameApi {
 
   /** Each frame: a cast gathers (or stops if you move), and a key waiting on the global cooldown goes when it can. */
   private updateCasting(dt: number): void {
+    this.audio.gathering(this.spell ? Math.max(0.02, this.spell.t / this.spell.dur) : 0, this.spell ? SKILL_SCHOOL[this.spell.id] : undefined);
     this.gcd = Math.max(0, this.gcd - dt);
     this.icd = Math.max(0, this.icd - dt);
     this.bashCd = Math.max(0, this.bashCd - dt);
@@ -9754,7 +9829,7 @@ export class Game implements GameApi {
     const bonus = this.kit.strikeBonus();
     const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
     this.kit.spellShot(e, this.swingPower() * SPELL_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit, L?.name);
-    this.sfx('cast', 0.55);
+    this.audio.skillCast(CALLING_SCHOOL[this.kit.calling.id] ?? 'arcane', 0.5);
   }
 
   /** Whether the weapon in hand is a bow (Strike looses an arrow instead of swinging). */
@@ -9786,7 +9861,7 @@ export class Game implements GameApi {
     this.player.model.setState('attack');
     this.player.model.stateTime = 0;
     this.cds.strike = dur * 0.9;
-    this.sfx('swing');
+    this.sfx(this.weaponSfx.swing, combo === 2 ? 1.15 : 0.9);
   }
 
   /** Where a Strike's lunge would carry you to reach this foe, if it's a few blocks off over open, level-enough ground. */
@@ -9816,7 +9891,7 @@ export class Game implements GameApi {
     const bonus = this.kit.strikeBonus();
     const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
     this.kit.loose(e, this.swingPower() * ARROW_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit);
-    this.sfx('swing', 1.6);
+    this.sfx(this.blade?.model?.family === 'crossbow' ? 'xbowLoose' : 'bowLoose', 1);
   }
 
   private cleave(): void {
@@ -9827,7 +9902,7 @@ export class Game implements GameApi {
     this.player.model.setState('cleave');
     this.player.model.stateTime = 0;
     this.cds.cleave = this.gearSet === 'harrow' ? 4 : 6;
-    this.sfx('swing', 1.3);
+    this.sfx(this.weaponSfx.swing, 1.25);
   }
 
   /** An ordinary swing's damage at this level with this weapon, before the roll and crits. */
@@ -9953,7 +10028,7 @@ export class Game implements GameApi {
     if (e.justDied) this.hud.combatLog(`${e.name} falls.`, 'good');
     if (!quiet) this.particles.sparks(tmpV2.copy(e.pos).setY(e.pos.y + 0.8), crit ? 14 : 7, crit ? '#ffe080' : '#ffb060');
     if (crit) { e.punch = Math.max(e.punch, e.def.elite ? 0.12 : 0.24); this.hitstop = Math.max(this.hitstop, 0.08); this.rig.addShake(0.16); this.sfx('crit', 0.7); }
-    if (!quiet && e.alive && this.elapsed - (this.voiced.get(e) ?? -9) > 0.9) { this.voiced.set(e, this.elapsed); this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'hurt'), e.pos.distanceTo(this.player.position), 0.7); }
+    if (!quiet && e.alive && this.elapsed - (this.voiced.get(e) ?? -9) > 0.9) { this.voiced.set(e, this.elapsed); this.soundAt(voiceOf(e.def.model ?? e.def.type, 'hurt'), e.pos, 0.7); }
     // (a training dummy teaches you your build, not your trade: no experience off it)
     if (!e.def.anchored && e.questTag !== 'sv') this.addXp('melee', Math.max(1, Math.round(dmg * HIT_XP)));
     if (!quiet) {
@@ -10068,7 +10143,9 @@ export class Game implements GameApi {
       if (healed > 0) { this.hp += healed; this.floatAt(this.player.position, 2.2, `+${healed}`, 'heal'); }
     }
     if (any) {
-      this.sfx(a.kind === 'cleave' || a.combo === 2 ? 'hitHeavy' : 'hit');
+      const big = a.kind === 'cleave' || a.combo === 2;
+      this.sfx(this.weaponSfx.hit, big ? 1.05 : 0.9);
+      if (big) this.sfx('hitHeavy', 0.45); // (the weight behind it)
       this.hitstop = a.combo === 2 || a.kind === 'cleave' ? 0.07 : 0.04;
       this.rig.addShake(a.combo === 2 || a.kind === 'cleave' ? 0.18 : 0.08);
       this.lastCombat = this.elapsed;
@@ -10113,7 +10190,7 @@ export class Game implements GameApi {
     if (!byOther && this.trophy === 'champion' && !this.dead) this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * (e.def.elite ? 0.2 : 0.05)));
     // Corvo black (the Corvo Job's set): a foe down gives back a little
     if (!byOther && this.gearSet === 'corvo' && !this.dead) { this.energy = Math.min(100, this.energy + 10); this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.03)); }
-    this.audio.playAt(voiceOf(e.def.model ?? e.def.type, 'die'), e.pos.distanceTo(this.player.position), 0.9);
+    this.soundAt(voiceOf(e.def.model ?? e.def.type, 'die'), e.pos, 0.9);
     if (e.spawnKey && !e.questTag && Number.isFinite(e.def.respawn) && e.def.respawn < 99999) {
       this.ledger.set(e.spawnKey, realmNow() + e.def.respawn * 1000);
       if (!byOther) this.online.mobDead(e.spawnKey, e.def.respawn);
@@ -10246,13 +10323,14 @@ export class Game implements GameApi {
           from.stun = GUARD.stagger;
           this.floatAt(this.player.position, 2.4, 'Perfect block!', 'dodge');
           this.hud.combatLog(`A perfect block: ${from.name}'s blow comes to nothing and it reels.`, 'good');
-          this.sfx('hitHeavy', 0.7);
+          this.sfx('perfect', 0.9);
           this.rig.addShake(0.12);
           return;
         }
         dmg *= 1 - this.guardCut;
         blocked = true;
         this.floatAt(this.player.position, 2.6, 'Blocked', 'dodge');
+        this.sfx(this.energy <= 0 ? 'guardBreak' : 'block', 0.85);
         if (this.energy <= 0) { this.guarding = false; this.floatAt(this.player.position, 2.9, 'Guard broken', 'player'); }
       }
     }
@@ -10553,13 +10631,17 @@ export class Game implements GameApi {
         return;
       }
       for (const n of this.npcs) if (this.world.voxels.isLoaded(n.pos.x, n.pos.z)) n.update(dt, this.world.sky.hour, this.camera.position);
-      // On the menus: only people present for this character, and nobody wandering into the portrait.
+      // On the menus: only people present for this character, and nobody wandering into the portrait. (And only those near
+      // enough to be seen: everyone and every creature in the world was being drawn, twenty-four thousand pieces a frame,
+      // which on a slower machine made "Finding your feet" minutes long.)
+      const eye = this.camera.position, seen = (p: THREE.Vector3) => (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 90 * 90;
       if (this.mode === 'title' || this.mode === 'creator') {
         for (const n of this.npcs) {
           const p = n.model.root.position;
-          n.model.root.visible = (!n.def.when || n.def.when(this)) && (!this.previewModel || Math.hypot(p.x - STAGE.x, p.z - STAGE.z) > 8);
+          n.model.root.visible = seen(p) && (!n.def.when || n.def.when(this)) && (!this.previewModel || Math.hypot(p.x - STAGE.x, p.z - STAGE.z) > 8);
         }
-      }
+      } else for (const n of this.npcs) n.model.root.visible = seen(n.model.root.position) && (!n.def.when || n.def.when(this));
+      for (const e of this.enemies) if (!seen(e.pos)) e.model.root.visible = false;
       for (const a of this.animals) a.update(dt, this.camera.position);
       this.particles.update(dt);
       this.audio.musicContext({ theme: this.mode === 'intro' ? 'greenwake' : 'title', combat: false });
@@ -10591,7 +10673,7 @@ export class Game implements GameApi {
       playerSwimming: this.player.swimming,
       level: this.level('melee'),
       hitPlayer: (d: number, from: Enemy) => this.hitPlayer(d, from),
-      sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.audio.playAt(name, at.distanceTo(P), 0.8),
+      sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.soundAt(name, at, 0.8),
       allies: (at: THREE.Vector3, r: number) => this.enemies.filter((o) => o.alive && !o.def.anchored && o.pos.distanceTo(at) < r),
       landed: (at: THREE.Vector3, r: number, from: Enemy) => this.blastMark(at, r, from),
     };
@@ -10620,7 +10702,7 @@ export class Game implements GameApi {
       if (n.striking && n.pos.distanceTo(P) < 18) {
         const t = n.model.stateTime % 0.7;
         if (t < dt * 1.01) {
-          this.audio.playAt('anvil', n.pos.distanceTo(P), 0.5);
+          this.soundAt('anvil', n.pos, 0.6, 1.4);
           this.particles.sparks(tmpV.set(185.4, 20.1, 179.6), 6);
         }
       }
@@ -10776,7 +10858,8 @@ export class Game implements GameApi {
     }
     // Doors open for anyone walking up to them: you, other players, the villagers
     const movers = [P, ...[...this.online.remotes.values()].map((r) => r.model.root.position), ...this.npcs.filter((n) => n.placed !== false).map((n) => n.pos), ...this.crowd.movers()];
-    updateDoors(this.world.doors(), dt, movers, P, (open) => this.sfx(open ? 'doorOpen' : 'doorShut', 0.6));
+    updateDoors(this.world.doors(), dt, movers, P, (open, at) => this.soundAt(open ? 'doorOpen' : 'doorShut', at, 0.6));
+    this.othersHeard();
     this.voyage.update(dt);
     this.sailing.update(dt, P);
     if (this.horse && !this.dead) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
@@ -10819,7 +10902,15 @@ export class Game implements GameApi {
       this.doll.draw(this.renderer, dt, dc);
     }
     this.placeObjectivePin();
-    if (this.save.settings.finePicture !== false && this.world) {
+    const fine = this.save.settings.finePicture !== false;
+    if (this.world) {
+      // The fine picture's share of the world's own drawing: relief on the blocks, and shadows that reach further ahead
+      LIGHT.uFine.value = fine ? 1 : 0;
+      this.world.sky.reachShadows(fine);
+      const e = this.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1;
+      this.world.sky.look.set(-e[8] / l, -e[10] / l);
+    }
+    if (fine && this.world) {
       const sky = this.world.sky;
       this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.snow ? 0 : sky.weather.precip);
       this.picture.render(dt);
@@ -10938,7 +11029,7 @@ export class Game implements GameApi {
     if (I.pressedOnce('KeyT')) this.hud.toggle('talents');
     if (I.pressedOnce('KeyJ')) this.hud.toggle('journal');
     if (I.pressedOnce('KeyM')) this.hud.toggle('map');
-    if (I.pressedOnce('KeyH') && this.save.equip.weapon) { this.sheathed = !this.sheathed; this.sfx(this.sheathed ? 'click' : 'swing', 0.4); }
+    if (I.pressedOnce('KeyH') && this.save.equip.weapon) { this.sheathed = !this.sheathed; this.sfx(this.sheathed ? 'sheathe' : 'unsheathe', 0.8); }
     if (I.pressedOnce('KeyO')) this.hud.toggle('guild');
     if (I.pressedOnce('KeyP')) this.hud.toggle('finder');
     if (I.pressedOnce('KeyU')) { if (!this.hud.closeCompanions()) this.openCompanions(); }
@@ -11165,11 +11256,12 @@ export class Game implements GameApi {
     // The guard: held up while V is down (not mounted, swimming, rolling or swinging); it drops when the stamina's gone
     {
       const want = this.input.down.has('KeyV') && !this.horse && !this.player.swimming && this.player.rolling <= 0 && !this.dead && this.mode === 'play' && !this.dialogue && this.energy > 1;
+      if (want && !this.guarding) this.sfx('guardUp', 0.8);
       if (want && !this.guarding) { this.guardAt = this.elapsed; this.attack = null; this.queuedStrike = false; }
       this.guarding = want;
       this.player.model.guard = want;
     }
-    if (this.energy <= 0.5 && !this.winded) { this.winded = true; this.hud.system('You\'re winded. Walk it off.'); }
+    if (this.energy <= 0.5 && !this.winded) { this.winded = true; this.sfx('pant', 0.7); this.hud.system('You\'re winded. Walk it off.'); }
     else if (this.winded && this.energy >= 50) this.winded = false;
     // (horsemanship: a little more pace each rank, and the gallop tires you less)
     const rank = this.horse ? rideRank(Number(this.flag('rideDist') ?? 0)) : 1;
@@ -11383,8 +11475,17 @@ export class Game implements GameApi {
     // Footsteps
     if (P.onGround && P.speed > 1) {
       this.stepTimer -= dt * (P.speed / 5);
-      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; this.sfx(this.horse ? 'hoof' : this.stepSound(), this.horse ? 0.6 : 0.5); }
+      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; const s = this.horse ? 'hoof' : this.stepSound(); this.sfx(s, this.horse ? 0.6 : this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
+    } else if (P.onLadder && Math.abs(P.velocity.y) > 0.5) {
+      if ((this.stepTimer -= dt) <= 0) { this.stepTimer = 0.34; this.sfx('rung', 0.6); }
     }
+    // Head under, and up again: the plunge, and the breath after a long one
+    if (P.underwater !== this.wasUnder) {
+      this.wasUnder = P.underwater;
+      if (P.underwater) { this.underAt = this.elapsed; this.sfx('dive', 0.7); } else if (this.elapsed - this.underAt > 3) this.sfx('gasp', 0.8); else this.sfx('swim', 0.6);
+    }
+    // Your heart, when there's not much of you left
+    if (this.hp > 0 && this.hp < this.maxHp * 0.25 && !this.dead) { if ((this.heartT -= dt) <= 0) { this.heartT = 0.75 + (this.hp / this.maxHp) * 1.6; this.sfx('heart', 0.5); } } else this.heartT = 0;
 
     // Animation state
     const M = P.model;
@@ -11424,7 +11525,7 @@ export class Game implements GameApi {
     else if (P.speed > 0.4) M.setState(P.speed > 6.5 ? 'run' : 'walk');
     else M.setState('idle');
     // Sheathed (H): the weapon across the back until you strike or use a skill, which draws it (ESO's)
-    if (this.attack || this.skillAnim) this.sheathed = false;
+    if ((this.attack || this.skillAnim) && this.sheathed) { this.sheathed = false; this.sfx('unsheathe', 0.7); }
     const weaponOut = !!wid && held === (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none');
     if (this.sheathed && weaponOut) { M.setSlung(held); held = 'none'; } else M.setSlung('none');
     M.setHeld(P.swimming && (M.state === 'swim' || M.state === 'tread') ? 'none' : held);
@@ -11527,7 +11628,8 @@ export class Game implements GameApi {
     }
     const waterNear = Math.min(distToPolyline(P.x, P.z, LOWER_WEND).d - 3, Math.hypot(P.x - 94, P.z - 96) * 0.5, riverDist(P.x, P.z) - 4, (coastX(P.z) - P.x) * 0.6);
     const river = Math.max(0, 1 - waterNear / 22);
-    const fire = Math.max(0, 1 - Math.hypot(hearth.x - P.x, hearth.z - P.z) / 10);
+    const fire = Math.max(this.fireNear, 0);
+    this.audio.hear(P.x, P.y + 1.6, P.z, this.rig.yaw + Math.PI);
     const underground = this.world.voxels.topSolid(P.x, P.z) > P.y + 3;
     // Weather follows the region you're in, on a clock every player shares
     const sky = this.world.sky;
@@ -11627,9 +11729,10 @@ export class Game implements GameApi {
     if (frag && Math.random() < (e.def.elite ? FRAG_CHANCE.elite : FRAG_CHANCE.common)) this.give(frag, 1);
   }
 
-  /** What the feet are on: grass, stone, boards, gravel, sand, snow, or shallow water. */
-  private stepSound(): Sfx {
-    const P = this.player.position, V = this.world.voxels;
+  private fireNear = 0;
+  /** What the feet are on (yours, or anyone's): grass, stone, boards, gravel, sand, snow, or shallow water. */
+  private stepSound(P: THREE.Vector3 = this.player.position): Sfx {
+    const V = this.world.voxels;
     if (V.get(Math.floor(P.x), Math.floor(P.y + 0.1), Math.floor(P.z)) === B.Water) return 'stepWater';
     const ix = Math.floor(P.x), iz = Math.floor(P.z);
     let under = V.get(ix, Math.floor(P.y - 0.1), iz);
@@ -11647,20 +11750,28 @@ export class Game implements GameApi {
       case B.Gravel: case B.Path: return 'stepGravel';
       case B.Sand: case B.RedSand: case B.Clay: return 'stepSand';
       case B.Snow: case B.SnowGrass: return 'stepSnow';
-      default: return 'stepGrass';
+      case B.OakLeaves: case B.BirchLeaves: case B.PineLeaves: return 'stepLeaves';
+      // (the Amberwold's grass is under a season of leaves)
+      default: return this.scape.bed === 'autumn' ? 'stepLeaves' : 'stepGrass';
     }
   }
 
   /** What's round the listener, for the ambience, looked at once a second: sea, woods, falls, a crowd. */
   private listen(P: THREE.Vector3, night: number, sheltered: boolean): void {
     const V = this.world.voxels;
-    let sea = 0, wood = 0, n = 0;
+    let sea = 0, wood = 0, n = 0, sx = 0, sz = 0;
+    const flame = nearestFlame(P, 11);
+    this.fireNear = flame ? Math.min(1, 1.15 - flame.d / 11) : 0;
+    // (which way the river is: the nearest it comes, looking round you)
+    let riverAt = this.scape.riverAt ?? 0, close = 1e9;
+    const rd = (x: number, z: number) => Math.min(distToPolyline(x, z, LOWER_WEND).d - 3, Math.hypot(x - 94, z - 96) * 0.5, riverDist(x, z) - 4);
+    if (rd(P.x, P.z) < 26) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, d = rd(P.x + Math.sin(a) * 6, P.z + Math.cos(a) * 6); if (d < close) { close = d; riverAt = a; } }
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       for (const r of [9, 26, 48]) {
         const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
         n++;
-        if (heightAt(Math.floor(x), Math.floor(z)) < SEA - 1) sea++;
+        if (heightAt(Math.floor(x), Math.floor(z)) < SEA - 1) { sea++; sx += Math.cos(a) / r; sz += Math.sin(a) / r; }
         const top = V.topSolid(x, z);
         const id = top > 0 ? V.get(Math.floor(x), top, Math.floor(z)) : 0;
         if (id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves) wood++;
@@ -11672,6 +11783,8 @@ export class Game implements GameApi {
       falls: Math.max(0, 1 - Math.hypot(P.x - 94, P.z - 95) / 38),
       crowd: town ? (night < 0.5 ? (town.r > 100 ? 1 : 0.6) : sheltered ? 0.9 : 0.1) : 0,
       indoors: sheltered,
+      riverAt, seaAt: sx || sz ? Math.atan2(sx, sz) : undefined, fireAt: flame?.at, fallsAt: Math.atan2(94 - P.x, 95 - P.z),
+      dawn: this.world.sky.hour > 4.8 && this.world.sky.hour < 8,
       bed: this.currentRegion === 'hollin' ? 'vale' : (() => { const r = regionAt(P.x, P.z); return REGION_BED[r.t < 0.5 ? r.a : r.b] ?? 'vale'; })(),
     };
   }
@@ -12217,7 +12330,7 @@ export class Game implements GameApi {
       if (e.pos.distanceTo(P) > 50) continue;
       this.hud.system(`${e.name} is enraged: it hits faster now. Watch for the wide circle.`);
       this.floatAt(e.pos, e.model.plateHeight + 0.8, 'Enraged', 'crit');
-      this.audio.playAt('growl', e.pos.distanceTo(P), 1);
+      this.soundAt('growl', e.pos, 1);
       this.rig.addShake(0.35);
       this.particles.burst(tmpV.copy(e.pos).setY(e.pos.y + 1.2), '#ff5a2a', 30);
     }

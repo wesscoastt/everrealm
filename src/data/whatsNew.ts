@@ -6,6 +6,18 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 68, date: '23 December', title: 'First person fighting, water and sound',
+    items: [
+      ['Staffs cast the spells.', 'In first person, every spell now gathers at the head of your staff and leaves from there, with both hands on the wood. Bolts fly from the staff to the foe and burst when they land. The same goes for the third-person view, and for your friends.'],
+      ['A move for every weapon.', 'Daggers, rapiers, axes, maces, spears, great weapons and bare fists each have their own three blows in first person. Bows are drawn and loosed, and crossbows are held in two hands. Shields face the right way round, and the torch no longer has a square behind it.'],
+      ['Water, light and sky.', 'The sea, rivers and lakes ripple, mirror the shore and let you see down to the bed, and the sea runs to the horizon. Rain leaves the ground wet. The shade is easier to see into, shadows reach further, and the night has a Milky Way.'],
+      ['Sounds come from where they are.', 'A river on your left is on your left. Foes, animals, doors, forges and fires are heard from their own side and fade as you move off. Caves echo, rooms ring a little, and everything goes dull under water.'],
+      ['Many new sounds.', 'New footsteps for every kind of ground, for you and for everyone round you. Each weapon has its own swing and blow, and spells sound different as they gather and as they land. Blocks, bowstrings, sheathing, ladders, diving and a low heartbeat when you’re badly hurt are all new.'],
+      ['Quieter music.', 'The music now sits behind the world, and drops back further when someone speaks. The Sound tab in Settings still sets it.'],
+      ['Quicker into the world.', 'The title screen and the wait at \u201cFinding your feet\u201d ask far less of your computer than they did.'],
+    ],
+  },
+  {
     v: 67, date: '23 December', title: 'Act VIII, The Green, begins',
     items: [
       ['Pitch Landing.', 'The Cane Coast road goes all the way now, and at the end of it is a port on stilts over a lake of tar. Mind the third board. There’s a tavern, and a windlass at the end of the Plank that brings up what the tar gives back.'],

@@ -1,3 +1,4 @@
+import { takeScreen } from '../core/ScreenCopy';
 import * as THREE from 'three';
 import type { ChunkResult } from '../world/chunkgen';
 import type { MeshArrays } from '../world/meshCore';
@@ -337,6 +338,7 @@ export class ChunkManager {
       freeOnUpload(g);
       const w = new THREE.Mesh(g, this.waterMat);
       w.renderOrder = 2;
+      w.onBeforeRender = takeScreen; // (the first water drawn copies the screen for all of it: core/ScreenCopy.ts)
       w.position.y = MINY;
       this.group.add(w);
       e.water = w;

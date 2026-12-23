@@ -24,6 +24,9 @@ const S: Record<SkillSchool, string[]> = {
   beast: ['hound'],
 };
 
+/** What each calling's own magic sounds like: its light attack with a staff. */
+export const CALLING_SCHOOL: Record<string, SkillSchool> = { ashcaller: 'fire', wizard: 'frost', mender: 'holy', gravecaller: 'necro', warden: 'earth', reaver: 'fire', pathfinder: 'arcane', prowler: 'shadow' };
+
 export const SKILL_SCHOOL: Record<string, SkillSchool> = Object.fromEntries(
   (Object.entries(S) as [SkillSchool, string[]][]).flatMap(([school, ids]) => ids.map((id) => [id, school])),
 );

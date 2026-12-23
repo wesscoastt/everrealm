@@ -967,6 +967,9 @@ export function offhandMesh(o: OffhandModel): THREE.Group {
       add(rbox(0.07, h + 0.04, 0.04, 0.01), o.rim, 0.1, -0.06, w / 2);
       add(rbox(0.07, h + 0.04, 0.04, 0.01), o.rim, 0.1, -0.06, -w / 2);
       add(rbox(0.07, 0.04, w + 0.04, 0.01), o.rim, 0.1, -0.06 + h / 2, 0);
+      // The back of it: three boards, and the two straps the arm goes through
+      for (const k of [-1, 0, 1]) add(rbox(0.014, h * 0.92, w * 0.27, 0.006), k ? '#6e4e30' : '#7a5836', 0.066, -0.06, k * w * 0.29);
+      for (const y of [0.1, -0.16]) add(rbox(0.018, 0.05, w * 0.56, 0.006), '#3a281a', 0.054, y * (h / 0.62), 0);
       if (o.family === 'heater' || o.family === 'kite') {
         // The point at the bottom
         add(rbox(0.06, h * 0.32, w * 0.55, 0.04), o.face, 0.1, -0.06 - h / 2 - h * 0.1, 0);
@@ -3058,8 +3061,18 @@ export class Humanoid {
       }
       // Skills' own moves (game/ClassKit.ts): each eases in, holds, and lets go
       case 'cast': {
-        // Both hands thrust forward from the chest, palms out, the body leaning into it
         const k = Math.min(1, t / 0.14), back = Math.min(1, Math.max(0, (0.5 - t) / 0.2));
+        if (P.held && heldFamily(this.heldKind) === 'staff') {
+          // A staff: both hands on it, its head drawn back and then thrown at the mark; the spell leaves from there
+          const wind = Math.min(1, t / 0.07) * Math.max(0, 1 - t / 0.13), g = Math.min(1, Math.max(0, (t - 0.05) / 0.08)) * back;
+          P.armR.rotation.x = -0.75 - 0.6 * g; P.foreR.rotation.x = -0.55 * (1 - g);
+          P.armL.rotation.x = -0.85 - 0.35 * g; P.armL.rotation.z = -0.55; P.foreL.rotation.x = -0.5;
+          P.held.rotation.set(Math.PI / 2 - 0.35 * wind + 0.75 * g, 0, 0);
+          P.torso.rotation.x = -0.1 * wind + 0.2 * g; P.torso.rotation.y = 0.18 * wind - 0.16 * g; P.head.rotation.x = -0.1 * g;
+          if (speed > 0.6) legs(0.5);
+          break;
+        }
+        // Both hands thrust forward from the chest, palms out, the body leaning into it
         P.armR.rotation.x = -1.5 * k * back; P.armL.rotation.x = -1.5 * k * back;
         P.armR.rotation.z = 0.25 * k; P.armL.rotation.z = -0.25 * k;
         P.torso.rotation.x = 0.18 * k * back; P.head.rotation.x = -0.1 * k;
@@ -3462,7 +3475,8 @@ export class Humanoid {
   /** Approximate world position of the held item tip (used for sparks, fishing line origin). */
   heldTip(out: THREE.Vector3): THREE.Vector3 {
     if (!this.held) return this.handR.getWorldPosition(out);
-    const local = new THREE.Vector3(0, isRod(this.heldKind) ? 2.1 : 0.75, 0);
+    const f = heldFamily(this.heldKind);
+    const local = new THREE.Vector3(0, isRod(this.heldKind) ? 2.1 : f === 'staff' ? 1.45 : f === 'bow' || f === 'crossbow' ? 0 : 0.75, 0);
     return this.held.localToWorld(out.copy(local));
   }
 }
@@ -3482,6 +3496,11 @@ export function heldObject(kind: string): { mesh: THREE.Group | null; bow: boole
 export function heldFamily(kind: string): WeaponFamily | null {
   if (!kind || kind === 'none' || TOOLS.has(kind)) return null;
   return weaponModelOf(kind)?.family ?? null;
+}
+/** Whether what's in the left hand is a shield (and not a lamp, a book, a horn). */
+export function isShield(id: string | null): boolean {
+  const f = id ? offhandModelOf(id)?.family : null;
+  return f === 'heater' || f === 'kite' || f === 'tower' || f === 'round' || f === 'buckler';
 }
 export function offhandObject(id: string | null): THREE.Group | null {
   const model = id ? offhandModelOf(id) : null;

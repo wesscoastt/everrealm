@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HAZE, HAZE_TINT } from './light';
 
 // Mist that lies low (the graphics overhaul, owner 2026-11-06: "rain in a brown haze, ridges fading into fog layer
 // by layer"): every material's fog gets a band of mist over it, thickest at the bottom, thinning to nothing at its
@@ -12,27 +13,40 @@ import * as THREE from 'three';
 export const MIST = { x: 24, y: 12, z: 0.012, w: 0 };
 
 let installed = false;
+/** The sun's shadows fade out over the last stretch of their reach instead of stopping at a line. */
+function softenShadowEdge(): void {
+  const C = THREE.ShaderChunk as unknown as Record<string, string>, src = C.shadowmap_pars_fragment;
+  const at = src.indexOf('return mix( 1.0, shadow, shadowIntensity );');
+  if (at < 0) return;
+  C.shadowmap_pars_fragment = src.slice(0, at) + 'vec2 shEdge = abs( shadowCoord.xy * 2.0 - 1.0 );\n\t\t\tshadow = mix( shadow, 1.0, smoothstep( 0.84, 0.99, max( shEdge.x, shEdge.y ) ) );\n\t\t\t' + src.slice(at);
+}
 export function installMist(): void {
   if (installed) return;
   installed = true;
+  softenShadowEdge();
   const C = THREE.ShaderChunk as unknown as Record<string, string>;
   C.fog_pars_vertex = `
 #ifdef USE_FOG
   varying float vFogDepth;
   varying float vFogY;
+  varying vec3 vFogDir;
 #endif`;
   // (the world height from the view position: the camera's height plus the view offset turned back into the world)
   C.fog_vertex = `
 #ifdef USE_FOG
   vFogDepth = - mvPosition.z;
-  vFogY = cameraPosition.y + (transpose(mat3(viewMatrix)) * mvPosition.xyz).y;
+  vFogDir = transpose(mat3(viewMatrix)) * mvPosition.xyz;
+  vFogY = cameraPosition.y + vFogDir.y;
 #endif`;
   C.fog_pars_fragment = `
 #ifdef USE_FOG
   uniform vec3 fogColor;
   uniform vec4 uMist;
+  uniform vec4 uHaze;
+  uniform vec3 uHazeTint;
   varying float vFogDepth;
   varying float vFogY;
+  varying vec3 vFogDir;
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #else
@@ -53,13 +67,15 @@ export function installMist(): void {
     float through = 1.0 - exp( - vFogDepth * uMist.z * ( 0.35 + sunk ) );
     fogFactor = max( fogFactor, sunk * sunk * through * uMist.w );
   }
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  // toward a low sun the air carries its warmth, so hills stand in it one behind another
+  float hazeK = uHaze.w > 0.001 ? pow( max( dot( normalize( vFogDir ), uHaze.xyz ), 0.0 ), 6.0 ) * uHaze.w : 0.0;
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( vec3( 1.0 ), uHazeTint, hazeK ), fogFactor );
 #endif`;
-  const mist = { value: MIST };
-  (THREE.UniformsLib.fog as Record<string, { value: unknown }>).uMist = mist;
+  const mist = { value: MIST }, haze = { value: HAZE }, tint = { value: HAZE_TINT };
+  Object.assign(THREE.UniformsLib.fog as Record<string, { value: unknown }>, { uMist: mist, uHaze: haze, uHazeTint: tint });
   for (const k of Object.keys(THREE.ShaderLib)) {
     const u = (THREE.ShaderLib as Record<string, { uniforms: Record<string, { value: unknown }> }>)[k].uniforms;
-    if (u && u.fogColor) u.uMist = mist;
+    if (u && u.fogColor) Object.assign(u, { uMist: mist, uHaze: haze, uHazeTint: tint });
   }
 }
 installMist();

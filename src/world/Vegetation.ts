@@ -3,6 +3,7 @@ import { B } from './blocks';
 import { EX, Layout, LOWER_WEND } from './generate';
 import { distToPolyline, fbm2, hash2, smoothstep } from './noise';
 import { SX, SZ, Grid, WATER_LEVEL } from './grid';
+import { LIGHT } from './light';
 
 // Sprite atlas: 15 cells of 32x32 in a 480x32 canvas.
 const enum S { Grass, TallGrass, Poppy, Cornflower, Buttercup, Daisy, Wheat, Reed, Kelp, SeaGrass, Berry, Mushroom, Herb, BerryBlue, BerryCloud, Corn, Grape }
@@ -269,18 +270,28 @@ export function vegMaterial(time: { value: number }): THREE.MeshLambertMaterial 
     sharedMat = new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.45, side: THREE.DoubleSide });
     sharedMat!.onBeforeCompile = (s) => {
       s.uniforms.uTime = time;
+      s.uniforms.uKeyDir = LIGHT.uKeyDir; s.uniforms.uKeyColor = LIGHT.uKeyColor; s.uniforms.uClear = LIGHT.uClear;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aCell;')
+        .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aCell;\nvarying float vUpBlade;')
         .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((uv.x + aCell) / ${CELLS.toFixed(1)}, uv.y);`)
         .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
 vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
 float w = position.y * position.y;
-transformed.x += sin(uTime * 1.9 + ip.x * 0.4 + ip.z * 0.3) * 0.12 * w;
-transformed.z += cos(uTime * 1.5 + ip.x * 0.3) * 0.08 * w;`)
+vUpBlade = position.y;
+// The wind comes over the field in gusts you can watch cross it, with each tuft's own flutter on top
+float gust = sin(ip.x * 0.11 + ip.z * 0.07 - uTime * 1.1) * 0.5 + 0.5; gust = gust * gust * (0.6 + 0.4 * sin(ip.x * 0.031 - ip.z * 0.043 - uTime * 0.37));
+transformed.x += (gust * 0.24 + sin(uTime * 2.3 + ip.x * 0.9 + ip.z * 0.7) * 0.05) * w;
+transformed.z += (gust * 0.10 + cos(uTime * 1.9 + ip.x * 0.8) * 0.045) * w;`)
         // Grass reads better lit from above regardless of the quad's facing
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
       // Both faces of a blade are lit as if facing the sky (no back-face normal flip).
-      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
+        .replace('#include <common>', '#include <common>\nvarying float vUpBlade;\nuniform vec3 uKeyDir, uKeyColor;\nuniform float uClear;')
+        // Darker down among the roots, and lit through toward the tips with the sun behind
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.62, 1.06, smoothstep(0.0, 0.75, vUpBlade));')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+vec3 eyeW = normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz);
+totalEmissiveRadiance += diffuseColor.rgb * uKeyColor * pow(max(dot(eyeW, uKeyDir), 0.0), 5.0) * uClear * 0.6 * vUpBlade;`);
     };
 
   return sharedMat!;

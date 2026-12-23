@@ -5,6 +5,7 @@ import * as P from './props';
 import { MONUMENTS } from '../data/monuments';
 import { addConeVolume } from './roofVolumes';
 import { waymarkShrine } from './shrines';
+import { flameAt } from './flames';
 import { Door, makeDoor } from './Doors';
 import { ImpostorBox, Site } from './sites';
 import { festivalAt } from '../data/festivals';
@@ -292,6 +293,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         const flame = new THREE.Mesh(FLAME_GEO, M.fire);
         flame.position.set(d.x, d.y + (d.h === 1 ? 0.12 : 0), d.z); flame.scale.setScalar(0.75);
         group.add(flame); fires.push(flame);
+        flameAt(d.x, d.y, d.z);
         glows.push(new THREE.Vector3(d.x, d.y + 0.6, d.z));
         break;
       }
@@ -320,6 +322,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         }
         const g = P.furniture(M, d.item ?? '', d.tint ?? 0);
         if (g) place(g, d.x, d.y, d.z, d.ry);
+        if (d.item === 'hearth' || d.item === 'forge') flameAt(d.x, d.y, d.z);
         // A room's hanging lamp: a small glow round the lantern box and a light under it
         if (d.item === 'lamp') { glow(d.x, d.y - 0.68, d.z, 1.1); lamps.push(new THREE.Vector3(d.x, d.y - 0.9, d.z)); }
         // A fire in the hearth lights the room
@@ -328,6 +331,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       }
       case 'firepit': {
         place(P.firepit(M), d.x, d.y, d.z);
+        flameAt(d.x, d.y, d.z);
         const flame = new THREE.Mesh(FLAME_GEO, M.fire);
         flame.position.set(d.x, d.y, d.z);
         group.add(flame);

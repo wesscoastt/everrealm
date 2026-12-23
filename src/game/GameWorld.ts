@@ -7,7 +7,9 @@ import { B } from '../world/blocks';
 import { ChunkResult, MAP_COLORS } from '../world/chunkgen';
 import { EX, fellTree, FishSpot, generateTerrain, growTree, Layout, OreNode, placeTrees, TreeNode } from '../world/generate';
 import { Grid, SX as GSX, SY as GSY, SZ as GSZ } from '../world/grid';
-import { bindWaterUniforms, createSharedUniforms, createVoxelMaterial, createWaterMaterial, SharedUniforms } from '../world/materials';
+import { createSharedUniforms, createVoxelMaterial, SharedUniforms } from '../world/materials';
+import { createWaterMaterial } from '../world/water';
+import { takeScreen } from '../core/ScreenCopy';
 import { realmNow } from '../world/clock';
 import { Boardable, Ferry, ScheduledShip } from '../world/Ferry';
 import { GammerIsle } from '../world/GammerIsle';
@@ -73,6 +75,7 @@ export class GameWorld {
   private nodeId = 10000;
   private voxelMat!: THREE.MeshLambertMaterial;
   private waterMat!: THREE.ShaderMaterial;
+  private farWater: THREE.ShaderMaterial | null = null;
   private vegetation!: Vegetation;
   glowMat!: THREE.SpriteMaterial;
   private lanternGlows: THREE.Sprite[] = [];
@@ -148,7 +151,6 @@ export class GameWorld {
     const atlas = buildBlockTextureArray();
     this.voxelMat = createVoxelMaterial(atlas, this.shared);
     this.waterMat = createWaterMaterial(this.shared);
-    bindWaterUniforms(this.waterMat, this.shared);
     // Gammer: her own material, the world's but never clipped to the loaded chunks' ring, so she's seen far out at sea
     this.gammer = new GammerIsle(this.props, createVoxelMaterial(atlas, { ...this.shared, uClip: { value: new THREE.Vector3(0, 0, 1e9) } }));
     this.scene.add(this.gammer.root);
@@ -450,8 +452,19 @@ export class GameWorld {
       addMesh(pos, col, nor);
     }
     {
-      const y = SEA - 0.3, a = X0, b = X0 + WSIZE, za = Z0, zb = Z0 + WSIZE, cr = 0.24, cg = 0.47, cb = 0.66;
-      addMesh([a, y, zb, b, y, zb, b, y, za, a, y, zb, b, y, za, a, y, za], Array(6).fill([cr, cg, cb]).flat(), Array(6).fill([0, 1, 0]).flat());
+      // The sea beyond the loaded land: the same water as underfoot (world/water.ts), to the horizon. Laid in squares so
+      // the ones behind you aren't drawn, and drawn after the solid things so the far hills stand mirrored in it.
+      const y = SEA - 0.3, k = 6, q = WSIZE / k;
+      this.farWater ??= createWaterMaterial(this.shared, true);
+      for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
+        const a = X0 + i * q, b = a + q, za = Z0 + j * q, zb = za + q;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([a, y, zb, b, y, zb, b, y, za, a, y, zb, b, y, za, a, y, za], 3));
+        g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, this.farWater);
+        m.renderOrder = 1.9; m.onBeforeRender = takeScreen;
+        group.add(m);
+      }
     }
     mat.onBeforeCompile = (s) => {
       s.uniforms.uCenter = this.lodUniforms.uCenter;

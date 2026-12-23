@@ -5,6 +5,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ZONE_GRADE } from '../world/zones';
+import { ScreenCopy } from './ScreenCopy';
 
 // The picture after it's drawn (owner 2026-11-05: "feel more like it was built in an engine like Unity"; the
 // reference shots in docs/graphics-ref): the frame is drawn in high range, then
@@ -68,7 +69,10 @@ const GRADE = {
       c *= mix(uCool, uWarm, smoothstep(0.1, 0.75, l));
       // a little more colour, and depth about the middle grey
       c = mix(vec3(l), c, uSat);
-      c = (c - 0.5) * uContrast + 0.5;
+      // (a curve that keeps what's in the shade: taking a fixed amount off everything left dark timber and trees solid black)
+      c = clamp(c, 0.0, 1.0);
+      c = pow(c, vec3(mix(0.8, 1.0, smoothstep(0.0, 0.42, l))));
+      c = mix(c, c * c * (3.0 - 2.0 * c), clamp((uContrast - 1.0) * 2.4, 0.0, 0.6));
       // the frame's edges a shade darker, as a lens sees it
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - uVignette * smoothstep(0.35, 0.95, length(d));
@@ -84,8 +88,10 @@ export class PostFX {
   private readonly tmp = new THREE.Vector3();
   private readonly tmpC = new THREE.Color();
   enabled = true;
+  private copy: ScreenCopy;
 
   constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera) {
+    this.copy = new ScreenCopy(renderer);
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     // High range, and smoothed edges (the canvas's own antialiasing doesn't reach a render target)
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 2 });
@@ -144,5 +150,10 @@ export class PostFX {
     g.uVignette.value = cave ? 0.42 : 0.3;
   }
 
-  render(dt: number): void { this.composer.render(dt); }
+  render(dt: number): void {
+    const t = this.composer.readBuffer;
+    this.copy.arm(t.width, t.height, this.camera);
+    this.composer.render(dt);
+    this.copy.disarm();
+  }
 }

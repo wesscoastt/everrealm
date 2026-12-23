@@ -43,7 +43,7 @@ export function makeDoor(M: P.PropMaterials, x: number, y: number, z: number, ry
 }
 
 /** Swings each door towards open or shut; returns true when one near `me` starts to move. */
-export function updateDoors(doors: Iterable<Door>, dt: number, movers: THREE.Vector3[], me: THREE.Vector3 | null, sound?: (open: boolean) => void): void {
+export function updateDoors(doors: Iterable<Door>, dt: number, movers: THREE.Vector3[], me: THREE.Vector3 | null, sound?: (open: boolean, at: THREE.Vector3) => void): void {
   for (const d of doors) {
     let want = 0;
     if (!d.locked) for (const m of movers) {
@@ -53,7 +53,7 @@ export function updateDoors(doors: Iterable<Door>, dt: number, movers: THREE.Vec
     if (want === d.t) continue;
     const was = d.t;
     d.t = want > d.t ? Math.min(1, d.t + dt * 3.2) : Math.max(0, d.t - dt * 2.2);
-    if (sound && me && (was === 0 || was === 1) && Math.hypot(me.x - d.hinge.x, me.z - d.hinge.z) < 8) sound(want === 1);
+    if (sound && me && (was === 0 || was === 1) && Math.hypot(me.x - d.hinge.x, me.z - d.hinge.z) < 22) sound(want === 1, d.hinge);
     // Ease out: a door swings fast and settles
     const e = 1 - (1 - d.t) * (1 - d.t);
     d.pivot.rotation.y = d.shut + (d.open - d.shut) * e;
