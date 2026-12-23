@@ -1232,6 +1232,13 @@ The quarantine island off Ambry Mouth (`src/world/lazaret.ts`, `src/data/content
 - *Dear Mother*: Goos has written to **Geertje Voss** as her dead son Pieter for twelve years. She's known since the third letter. `lzDearEnd` = `mask`, `tell` or `stone`.
 - **The Old House**: an abbey on the east shore with its nave under the sea. The Drowned Abbey dungeon goes under it.
 
+## Murra [in game]
+
+The glassmakers' island (`src/world/murra.ts`, `src/data/content/murra.ts`), the packet's stop after the Lazaret. Six hundred people, a hundred and fifty-one houses with a lamp in the window at dusk, and **Lucio**, who counts them. The guild's Rule says nobody who has seen the fire may leave. The Provost, **Ottavia Lunardi**, knows the secret's been out for two hundred years: Cullet has it. Nothing has grown on Murra for ninety years because of the smoke, so they make their flowers.
+
+- *A Nice Room*: **Berto Casal**, the first master, has been locked in the Good Room for twenty-six years. His daughter **Nives** wants to build boats in Ambry Mouth. Item nine of the Rule used to send every child out at twenty for a year and a day while a master stood surety in that room. `muRoomEnd` = `crate` (Berto nails her into a chandelier's crate; Lucio lights her lamp every night), `year` (item nine is brought back) or `doors` (the Chain comes down, and Berto's door is opened).
+- *Something's Growing*: a real poppy in **Zuane**'s Glass Garden, the day before **Tonin** lights all twelve furnaces for the cathedral's nine hundred lamps. `muPoppyEnd` = `bell` (nine-year-old **Perla**'s crooked glass bell), `fires` (the furnaces go out for nine days) or `send` (Father Tjerk grows it on the Lazaret).
+
 ## Cullet, the glassblowers' town [in game]
 
 On the Burnt Reach (`src/world/cullet.ts`, `src/data/content/cullet.ts`). About three hundred people. The first of them ran away from **Murra**, where leaving is against guild law, two hundred and six years ago. Cullet is broken glass: a shovelful in with the new sand and it melts quicker. The furnaces stand over a crack in the rock with fire in it: the cones are called **the Old Lady** and **the Twins**. New glass cools in **the Lehr**. **Osk** speaks for them.

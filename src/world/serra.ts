@@ -80,6 +80,7 @@ function mainDist(x: number, z: number): number {
 /** The isles off Serra's coasts (docs/CONTINENT3.md): only the Lazaret, off Ambry Mouth, so far. */
 export const SERRA_ISLES: { id: string; name: string; x: number; z: number; r: number }[] = [
   { id: 'lazaret', name: 'The Lazaret', x: 3560, z: 7620, r: 110 },
+  { id: 'murra', name: 'Murra', x: 3640, z: 8260, r: 122 },
 ];
 function islesDist(x: number, z: number): number {
   let d = -999;

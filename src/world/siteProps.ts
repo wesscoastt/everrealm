@@ -9,6 +9,7 @@ import { flameAt } from './flames';
 import { Door, makeDoor } from './Doors';
 import { ImpostorBox, Site } from './sites';
 import { festivalAt } from '../data/festivals';
+import { glassBed, glassChandelier, glassTree, poppy } from './glassworks';
 import { harbourChain, keelRoof, yellowJack, shipDeckY, shipModel, SHIPS } from './ships';
 import { POSTS } from '../data/travel';
 import { realmNow, worldHour } from './clock';
@@ -218,6 +219,10 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         break;
       }
       case 'keelRoof': place(keelRoof(M, d.len ?? 14, d.span ?? 10, d.rise ?? 5, { hull: d.hull, wale: d.color, name: d.text }), d.x, d.y, d.z, d.ry); break;
+      case 'glassBed': place(glassBed(M, d.len ?? 4, d.tint ?? 0, h3(d.x, d.z, 91)), d.x, d.y, d.z, d.ry); break;
+      case 'glassTree': place(glassTree(M, d.h ?? 4, d.tint ?? 0, h3(d.x, d.z, 92)), d.x, d.y, d.z, d.ry); break;
+      case 'glassChandelier': place(glassChandelier(M, d.r ?? 3), d.x, d.y, d.z, d.ry); break;
+      case 'poppy': place(poppy(M), d.x, d.y, d.z, d.ry); break;
       case 'yellowJack': place(yellowJack(M, d.h ?? 6), d.x, d.y, d.z, d.ry); break;
       case 'harbourChain': place(harbourChain(M, d.len ?? 20, d.r ?? 2), d.x, d.y, d.z, d.ry); break;
       case 'votive': { const v = shipModel(M, d.ship ?? 'cog', { sails: 'set', wale: d.color }), hung = new THREE.Group(); v.scale.setScalar((d.len ?? 1.4) / SHIPS[d.ship ?? 'cog'].len); hung.add(v); const cord = new THREE.Mesh(P.box(0.02, 1.6, 0.02), M.rope); cord.position.y = 1.5; hung.add(cord); place(hung, d.x, d.y, d.z, d.ry); break; }

@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 77, date: '23 December', title: 'Murra, the glass island',
+    items: [
+      ['Murra.', 'The glassmakers’ island is the Sandpiper’s next stop after the Lazaret. It has canals, painted houses, a leaning bell tower, and twelve furnaces in a row. Nobody who lives there is allowed to leave.'],
+      ['A Nice Room.', 'The best glassblower on Murra has lived in the prettiest house for twenty-six years. The lock’s on the outside. His daughter wants to go and build boats, and she can’t bring herself to tell him.'],
+      ['Something’s Growing.', 'Nothing grows in the furnace smoke, so Murra keeps a garden of glass flowers. This week there’s one in it that nobody made.'],
+      ['The Punty and Beppa’s beads.', 'Eat eel by the canal, and buy a lamp for your house from Beppa for less than they ask in Ambry.'],
+    ],
+  },
+  {
     v: 76, date: '23 December', title: 'The Lazaret, and the island packet',
     items: [
       ['The island packet.', 'The Sandpiper sails from the end of the mole at Ambry Mouth, and you can walk aboard. She’s free. More islands are on the way.'],

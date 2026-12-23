@@ -896,6 +896,17 @@ const painters: Record<number, (p: Px) => void> = {
     const c = ['#8ac0a0', '#a8d0b8', '#6aa088', '#c89a5a', '#e4ece4', '#d0dcd4', '#a87a4a', '#5a8ac0'];
     for (let i = 0; i < 74; i++) { const cx = Math.floor(p.rnd() * TILE), cy = Math.floor(p.rnd() * TILE), rx = 1.2 + p.rnd() * 1.8, ry = 1 + p.rnd() * 1.2, k = hex(c[Math.floor(p.rnd() * (i % 9 === 0 ? 8 : 7))]); for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x / rx, y / ry); if (d <= 1) set(p, (cx + x + TILE) % TILE, (cy + y + TILE) % TILE, y > 0 && d > 0.6 ? mix(k, hex('#26302c'), 0.4) : x + y < -1 ? mix(k, hex('#ffffff'), 0.35) : k); } }
   },
+  // Slices off a glass rod with a flower all the way through it, set in white: rings of petals, no two next to each other alike
+  [T.Millefiori]: (p) => {
+    base(p, '#d8d4cc', '#e4e0d8', '#eeeae2', 1457, 0.03);
+    const pal = [['#2f4a9a', '#f0f0f8', '#e84a4a'], ['#b8302e', '#f8e8c8', '#2f6aa8'], ['#1f7a6a', '#f0f4e0', '#e8a02a'], ['#6a3a8a', '#f0dcf4', '#e8c84a']].map((c) => c.map(hex));
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const cx = i * 8 + 3.5, cy = j * 8 + 3.5, c = pal[(i * 3 + j * 2 + (i * j) % 3) % 4], np = 5 + ((i + j) % 3); for (let y = -4; y < 4; y++) for (let x = -4; x < 4; x++) { const dx = x + 0.5, dy = y + 0.5, r = Math.hypot(dx, dy), w = Math.cos(Math.atan2(dy, dx) * np); if (r > 3.9) continue; set(p, Math.floor(cx + dx + 0.01), Math.floor(cy + dy + 0.01), r > 3.1 ? c[0] : r < 1 ? c[2] : w > (r - 1.4) * 0.6 - 0.35 ? c[1] : c[0]); } }
+  },
+  // Coloured panes in lead, every colour they had left over, lit from inside after dark
+  [T.Stained]: (p) => {
+    const pal = ['#d84a4a', '#3a7ad0', '#e8b03a', '#3aa07a', '#9a5ac0', '#e88a9a', '#8ad0d8', '#f0e8c8'].map(hex), lead = hex('#2a2830');
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const row = y >> 3, off = row % 2 ? 4 : 0, xx = (x + off) % TILE, col = xx >> 3, fx = xx & 7, fy = y & 7, c = pal[(col * 3 + row * 5 + ((col * row) % 3)) % 8]; if (fx === 0 || fy === 0) { set(p, x, y, lead); continue; } const k = 1 - ((fx - 1) + (fy - 1)) / 12; set(p, x, y, mix(c, hex('#ffffff'), Math.max(0, k - 0.55) * 0.9), EMIT_A); }
+  },
   // Sailors with forty days to fill and a lump of red ochre: a ship under sail, somebody's days in fives, a bird, a hand
   [T.Scrawl]: (p) => {
     base(p, '#d2c8b4', '#dfd6c4', '#eae2d2', 1456, 0.05);

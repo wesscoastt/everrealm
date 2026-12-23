@@ -79,6 +79,7 @@ export const FERRY_ROUTES: FerryRoute[] = [
     stops: [
       { post: 'ambrymouth', name: 'Ambry Mouth', from: [3185, 7437], dir: [1, 0], deck: 18 },
       { post: 'lazaret', name: 'the Lazaret', from: [3566, 7729], dir: [0, 1] },
+      { post: 'murra', name: 'Murra', from: [3654, 8344], dir: [0, 1], deck: 18 },
     ],
   },
   {
