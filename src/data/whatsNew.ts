@@ -6,6 +6,19 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 98, date: '24 December', title: 'Christmas at the Frostfair',
+    items: [
+      ['There’s snow down.', 'It’s lying on the fields, the trees and the roofs from the Greenwake to the Grey Waste, and it’s snowing more often than it’s raining. It’s here until 6 January.'],
+      ['Every town’s dressed for it.', 'There are lights along the eaves, wreaths on the doors and icicles off the gutters all over the world. Round the Charter Posts there are striped poles, strings of lights, sledges, willow deer and snowmen.'],
+      ['The fairground at Hollin Ford.', 'Go over the bridge to the meadow. Skate for the bells on the pond, ring a carol on the handbells, or knock down snowmen at the range. Bring company and the games pay better.'],
+      ['Twelve presents.', 'There’s one a day for you under the great fir. Miss as many days as you like: you still get them in order, and the twelfth is a reindeer.'],
+      ['The Toys That Came Back.', 'Lubin Trundle’s wind-up toys keep getting out of a latched box, and they’re all going the same way. Follow them.'],
+      ['Build the snowman.', 'There’s one to make in every town with a Charter Post, a different one each day. It’s quicker with help, and it pays better too.'],
+      ['The stall’s full.', 'Four costumes, eight things for your house, mince pies, gingerbread and hot posset, all for frost pennies. And if somebody’s wound up all the soldiers, there’s a sledge of presents east of the fair that wants defending.'],
+      ['Wet ground and quicker loading.', 'Rain darkens the ground properly now and stands in puddles, which it never did before. The land also takes less time to lay out when you come into the world.'],
+    ],
+  },
+  {
     v: 97, date: '24 December', title: 'Fight Night at Verandah',
     items: [
       ['Duels in the Arena.', 'Go to the Arena on Verandah, click another player and challenge them, one against one or two against two. You’re put at either end of the sand and counted in. The first to yield loses.'],

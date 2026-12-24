@@ -105,6 +105,16 @@ export class Instruments {
     air.start(t, Math.random()); air.stop(end);
   }
 
+  /** A handbell (the Frostfair's: game/FrostGround.ts): the note, its twelfth and the clang on top, dying away in that order. */
+  handbell(t: number, m: number, vel: number, out: AudioNode): void {
+    const f = mtof(m), ctx = this.ctx;
+    for (const [k, v, d] of [[1, 0.26, 2.6], [2, 0.05, 1.6], [3, 0.13, 1.1], [4.18, 0.05, 0.4], [6.4, 0.03, 0.14]] as const) {
+      const o = ctx.createOscillator(); o.frequency.value = f * k;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0002, t + d);
+      o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05);
+    }
+  }
+
   /** Fiddle and hurdy-gurdy: a bowed saw through a body resonance, with a scrape at the start. */
   private bowed(t: number, m: number, dur: number, vel: number, out: AudioNode, type: OscillatorType, bright: number, vibHz: number, buzz = false): void {
     const f = mtof(m), ctx = this.ctx;

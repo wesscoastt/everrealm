@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { T } from './blocks';
 import { LIGHT } from './light';
+import { SNOW_GLSL, SNOW_UNIFORMS, snowTextures } from './snow';
 import { COVER_N } from './precip';
 import { WATER_LEVEL } from './grid';
 
 /** Where the water's surface lies on every sea, lake and river at the sea's level. */
 const WATER_TOP = WATER_LEVEL - 0.14;
+
+/** Where feet and wheels go: the snow's thin on these. */
+const TRODDEN = [T.Path, T.Cobble, T.StoneBrick, T.MossyCobble, T.Gravel, T.Flagstone, T.BrickPave, T.Planks, T.DarkPlanks, T.Farmland];
 
 export interface SharedUniforms {
   uTime: { value: number };
@@ -38,13 +42,14 @@ export function createSharedUniforms(): SharedUniforms {
 /** Lambert material that samples the block texture array and adds leaf sway and emissive masks. */
 export function createVoxelMaterial(atlas: THREE.DataArrayTexture, shared: SharedUniforms): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  snowTextures();
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uAtlas = { value: atlas };
     shader.uniforms.uTime = shared.uTime;
     shader.uniforms.uGlow = shared.uGlow;
     shader.uniforms.uIndoor = shared.uIndoor;
     shader.uniforms.uClip = shared.uClip;
-    for (const k of ['uKeyDir', 'uKeyColor', 'uZenith', 'uHorizon', 'uClear', 'uWet', 'uCover', 'uCoverAt', 'uFine'] as const) shader.uniforms[k] = LIGHT[k];
+    for (const k of ['uKeyDir', 'uKeyColor', 'uZenith', 'uHorizon', 'uClear', 'uWet', 'uCover', 'uCoverAt', 'uFine', ...SNOW_UNIFORMS] as const) shader.uniforms[k] = LIGHT[k];
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec2 aMeta;
@@ -68,7 +73,8 @@ vSway = aMeta.y;
 vTileUv = aUv;
 vClipXZ = (modelMatrix * vec4(position, 1.0)).xz;
 vWorldY = (modelMatrix * vec4(position, 1.0)).y;
-vFaceUp = normal.y;`);
+// (the blocks' normals are ones in a signed byte, so they come through as a 127th of a step)
+vFaceUp = normalize(normal).y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
@@ -100,6 +106,7 @@ float soaked() {
   float open = q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 ? step(texture2D(uCover, q).r - 0.6, vWorldY) : 1.0;
   return uWet * open * step(${WATER_TOP.toFixed(2)}, vWorldY);
 }
+${SNOW_GLSL}
 float texLum(vec2 uv) { return dot(texture(uAtlas, vec3(uv, floor(vLayer + 0.5))).rgb, vec3(0.3, 0.55, 0.15)); }
 const float FLOW_LAYER = ${T.LitShell}.0;
 const float FLOW2_LAYER = ${T.LitAbalone}.0;
@@ -120,12 +127,31 @@ vec3 dayGlass = vec3(0.42, 0.55, 0.64) * (0.75 + lum * 0.35);
 diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);
 // Rain darkens what it soaks into, the ground most
 float wetK = uWet > 0.004 ? soaked() * (vFaceUp > 0.5 ? 1.0 : 0.45) * (1.0 - glassMask) * (1.0 - emitMask) : 0.0;
-diffuseColor.rgb *= 1.0 - wetK * 0.34;`)
+diffuseColor.rgb *= 1.0 - wetK * 0.34;
+// Snow (world/snow.ts): over the tops of things out of doors, thin where it's trodden; caught in the leaves; and hanging
+// over the lip of a bank
+float snowK = 0.0;
+if (uSnow > 0.01 && glassMask < 0.5 && emitMask < 0.5) {
+  float lies = snowLies(vClipXZ);
+  if (lies > 0.02) {
+    float L = floor(vLayer + 0.5);
+    if (vFaceUp > 0.5) {
+      float thin = L == ${T.Ice}.0 ? 3.0 : ${TRODDEN.map((l) => `L == ${l}.0`).join(' || ')} ? 0.98 : vSway > 0.5 ? 0.12 : 0.0;
+      snowK = snowDrift(vClipXZ, lies, thin) * (vSway > 0.5 ? 0.94 : 1.0);
+    } else if (vSway > 0.5) snowK = step(1.18 - lies * 0.45, snH(floor(vec2(vClipXZ.x + vClipXZ.y, vWorldY) * 16.0)) + fract(vWorldY) * 0.55) * 0.9;
+    else if (vFaceUp > -0.5 && L == ${T.GrassSide}.0) { float s = floor((vClipXZ.x + vClipXZ.y) * 16.0); snowK = step(1.0 - lies * (0.16 + 0.17 * snH(vec2(s, 3.0)) + 0.08 * snN(vec2(s * 0.2, 1.0))), fract(vWorldY)); }
+    if (snowK > 0.01) {
+      snowK *= snowOpen(vec3(vClipXZ, vWorldY));
+      float shade = 0.62 + 0.38 * smoothstep(0.15, 0.8, max(vColor.r, max(vColor.g, vColor.b)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, snowCol(vClipXZ) * shade, snowK);
+    }
+  }
+}`)
       // Relief: the painting's own lights and darks raised into the block, so mortar sits back and boards have an edge,
       // and a low sun rakes across them. Near the eye only, where it can be seen.
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
-  float rl = uFine * (1.0 - smoothstep(16.0, 38.0, vViewPosition.z)) * (1.0 - glassMask) * (vSway > 0.5 ? 0.0 : 1.0);
+  float rl = uFine * (1.0 - snowK * 0.85) * (1.0 - smoothstep(16.0, 38.0, vViewPosition.z)) * (1.0 - glassMask) * (vSway > 0.5 ? 0.0 : 1.0);
   if (rl > 0.0) {
     const float px = 1.0 / 32.0;
     vec2 c = clamp(vTileUv, px * 1.01, 1.0 - px * 1.01);
@@ -163,6 +189,11 @@ if (wetK > 0.01 && vFaceUp > 0.5 && vSway < 0.5) {
   diffuseColor.rgb *= 1.0 - pool * 0.4;
   totalEmissiveRadiance += skyc * (gl * 0.35 + pool * (0.10 + gl * 0.65)) * wetK;
 }
+// Lying snow catches the sun a crystal at a time, as you move
+if (snowK > 0.5 && vFaceUp > 0.5 && uFine > 0.5 && uClear > 0.05 && vViewPosition.z < 26.0) {
+  float g = snH(floor(vClipXZ * 32.0) + floor(eyeW.xz * 22.0) * 7.0);
+  totalEmissiveRadiance += uKeyColor * step(0.9965, g) * uClear * 0.8 * (1.0 - vViewPosition.z / 26.0);
+}
 // The Long Quiet's lit shell: light moving through the wall like water down glass, two slow swells crossing, faint by
 // day and bright at night (its vein pixels carry their own alpha: world/textures.ts FLOW_A)
 if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
@@ -172,6 +203,6 @@ if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vL
   totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
 }`);
   };
-  mat.customProgramCacheKey = () => 'everrealm-voxel-2';
+  mat.customProgramCacheKey = () => 'everrealm-voxel-3';
   return mat;
 }

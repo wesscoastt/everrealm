@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DoorKind } from './doorKinds';
 export type { DoorKind } from './doorKinds';
 import { paintCanvasTexture } from './textures';
+import { snowRoof } from './snow';
+import { dressLamp, frostFurniture, frostOn, model } from './frostProps';
 import { guildArms } from '../data/guildhalls';
 import { furnishing } from './furnishings';
 
@@ -51,11 +53,11 @@ export function createPropMaterials(): PropMaterials {
     stone: lam({ map: tex('stone') }),
     cobble: lam({ map: tex('cobble') }),
     plaster: lam({ map: tex('plaster') }),
-    roofRed: lam({ map: tex('roofRed') }),
-    roofBlue: lam({ map: tex('roofBlue') }),
-    roofSlate: lam({ map: tex('roofSlate') }),
-    roofCopper: lam({ map: tex('roofCopper') }),
-    thatch: lam({ map: tex('thatch') }),
+    roofRed: snowRoof(lam({ map: tex('roofRed') })),
+    roofBlue: snowRoof(lam({ map: tex('roofBlue') })),
+    roofSlate: snowRoof(lam({ map: tex('roofSlate') })),
+    roofCopper: snowRoof(lam({ map: tex('roofCopper') })),
+    thatch: snowRoof(lam({ map: tex('thatch') })),
     glow: lam({ color: '#3a2a10', emissive: new THREE.Color('#ffb24a'), emissiveIntensity: 0.4 }),
     fire: fireMaterial(),
     embers: emberMaterial(),
@@ -431,6 +433,7 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 
   return m;
 }
 
+let lampN = 0;
 export function lanternPost(M: PropMaterials, height = 2.6): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(box(0.22, height, 0.22), M.darkWood, 0, height / 2, 0));
@@ -440,6 +443,7 @@ export function lanternPost(M: PropMaterials, height = 2.6): THREE.Group {
   g.add(mesh(box(0.38, 0.06, 0.38), M.iron, 0.52, height - 0.42, 0));
   g.add(mesh(box(0.34, 0.05, 0.34), M.iron, 0.52, height - 0.82, 0));
   g.add(mesh(box(0.4, 0.12, 0.4), M.cobble, 0, 0.06, 0));
+  if (frostOn()) g.add(model((k) => dressLamp(k, height, lampN++)));
   return g;
 }
 
@@ -3085,6 +3089,7 @@ export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group
   if (item === 'throne') return throne(M);
   if (item.startsWith('sp_')) return steampunk(M, item);
   if (item.startsWith('f_')) return furnishing(M, item, tint);
+  if (item.startsWith('x_')) return frostFurniture(item);
   // A trophy for the wall: "head:<kind>:<coat>:<second colour>" (data/trophyMounts.ts)
   if (item.startsWith('head:')) { const [, kind, a, b] = item.split(':'); return mountedHead(kind, a, b); }
   switch (item) {

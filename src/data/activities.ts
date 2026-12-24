@@ -32,7 +32,9 @@ export interface EventDef {
   // waves. It can be something to hold, fires to put out, or things to carry. It can open with a call for help, and how it
   // ends decides what comes next and what's left in the world.
   /** Something to hold. The creatures go for it until you hit them, and if it breaks the event is lost. hp counts blows. */
-  ward?: { label: string; hp: number; look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' };
+  ward?: { label: string; hp: number; look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' | 'parcels' };
+  /** Only while this festival's on (data/festivals.ts). */
+  fest?: import('./festivals').FestivalId;
   /** Fires that break out one after another and spread. Put each out with E before it burns down; `lose` burnt down loses it. */
   fires?: { count: number; lose: number };
   /** Things scattered about to pick up with E. */
@@ -81,6 +83,9 @@ export const WORLD_STATES: Record<string, { x: number; z: number; r: number; loo
 
 export const EVENTS: EventDef[] = [
   { id: 'ev-lantern', name: 'The Lantern Wolves', region: 'greenwake', x: 86, z: 262, goal: 'Drive the wolves off the Lantern ridge', waves: [{ type: 'wolf', count: 3 }, { type: 'wolf', count: 3 }], leader: 'wolf', time: 240, cooldown: 360, xp: 160, marks: [6, 12], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.08 }] },
+  { id: 'ev-toys', fest: 'frostfair', name: 'One Turn Too Many', region: 'greenwake', x: 270, z: 213, goal: 'Keep Trundle\'s wound-up toys off the children\'s sledge of presents', ward: { label: 'The presents', hp: 45, look: 'parcels' },
+    call: { who: 'Lubin Trundle', text: 'Who wound the soldiers? Who wound ALL the soldiers? They\'re making for the sledge!', secs: 12 },
+    waves: [{ type: 'toysoldier', count: 4 }, { type: 'toygoose', count: 5 }, { type: 'toysoldier', count: 5 }], leader: 'toycaptain', time: 260, cooldown: 420, xp: 180, marks: [6, 12], loot: [{ item: 'frost_penny', chance: 1 }, { item: 'frost_penny', chance: 1 }, { item: 'gingerbread', chance: 0.5 }] },
   { id: 'ev-wetlings', name: 'Mire Bloom in the Wetlings', region: 'greenwake', x: 204, z: 246, goal: 'Clear the jellies out of the low fields', waves: [{ type: 'jelly', count: 4 }, { type: 'jelly', count: 4 }], time: 240, cooldown: 360, xp: 120, marks: [4, 9], loot: [{ item: 'jelly_residue', chance: 1 }] },
   { id: 'ev-meadow', name: 'Boars in the Hay Meadows', region: 'crownroad', x: 545, z: 370, goal: 'Keep the boars off Nathaniel Crouch\'s haycocks before they root them flat', ward: { label: 'The haycocks', hp: 50, look: 'hay' },
     call: { who: 'Nathaniel Crouch', text: 'Boars in the hay! A whole sounder of them, rooting under the cocks! A week\'s cutting, and they\'ll have it flat in an hour!', secs: 12 },

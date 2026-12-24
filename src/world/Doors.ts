@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as P from './props';
+import { dressLeaf, frostOn, model } from './frostProps';
 
 // House doors that swing: shut across the doorway while nobody's about, open against the wall
 // as someone (the player, another player, a villager) comes close. The leaf turns on its hinge,
@@ -34,6 +35,7 @@ export function makeDoor(M: P.PropMaterials, x: number, y: number, z: number, ry
   // (one mesh per material: a studded or a panelled door is many small pieces)
   const b = new P.Batcher();
   b.addGroup(P.openDoor(M, 2, kind, paint), new THREE.Matrix4());
+  if (frostOn()) b.addGroup(model((k) => dressLeaf(k, x * 3.1 + z * 7.7)), new THREE.Matrix4());
   const leaf = b.build(false);
   leaf.position.z = -0.45;
   pivot.add(leaf);

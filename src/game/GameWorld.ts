@@ -21,6 +21,9 @@ import { LODGINGS } from '../data/lodgings';
 import { BANKS } from '../data/places_regional';
 import { plan, planInSteps, Site } from '../world/sites';
 import { Sky } from '../world/Sky';
+import { LIGHT } from '../world/light';
+import { FROST_NIGHT, FROST_TIME } from '../world/frostProps';
+import { SNOW_GLSL, SNOW_UNIFORMS, updateSnow } from '../world/snow';
 import { buildStructures, StructureResult } from '../world/structures';
 import { GW, heightAt, landDist, SEA } from '../world/terrain';
 import { buildBlockTextureArray } from '../world/textures';
@@ -469,11 +472,14 @@ export class GameWorld {
     mat.onBeforeCompile = (s) => {
       s.uniforms.uCenter = this.lodUniforms.uCenter;
       s.uniforms.uRadius = this.lodUniforms.uRadius;
+      for (const k of SNOW_UNIFORMS) s.uniforms[k] = LIGHT[k];
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vLodXZ;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLodXZ = (modelMatrix * vec4(position, 1.0)).xz;');
+        .replace('#include <common>', '#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLodXZ = (modelMatrix * vec4(position, 1.0)).xz; vLodUp = normal.y;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vLodXZ;\nuniform vec2 uCenter;\nuniform float uRadius;')
+        .replace('#include <common>', `#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp;\nuniform vec2 uCenter;\nuniform float uRadius;\n${SNOW_GLSL}`)
+        // (the same snow as lies underfoot: world/snow.ts)
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uSnow > 0.01 && vLodUp > 0.3) { float lies = snowLies(vLodXZ); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.98), smoothstep(0.1, 0.6, lies + (snN(vLodXZ * 0.05) - 0.5) * 0.5) * 0.92); }')
         .replace('void main() {', 'void main() {\n  if (distance(vLodXZ, uCenter) < uRadius) discard;');
     };
     this.lod = group;
@@ -548,8 +554,9 @@ export class GameWorld {
 
   update(dt: number, center: THREE.Vector3, elapsed: number, timeScale: number): void {
     this.shared.uTime.value = elapsed;
-    FIRE_TIME.value = elapsed;
+    FIRE_TIME.value = elapsed; FROST_TIME.value = elapsed; FROST_NIGHT.value = this.sky.night;
     this.sky.update(dt, center, timeScale);
+    updateSnow(dt, center.x, center.z, this.sky.coverAt);
     // Underground (a dungeon, a delve, a mine) there's no sky: the same dim cave light at any hour,
     // no sun, the fog gone to dark, and the lamps burning full
     // (well below the land's surface, with rock overhead: not a quarry or a pit open to the sky)

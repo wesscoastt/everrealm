@@ -3,6 +3,8 @@ import { box, cyl, flat, gableWall, mat4, type Batcher, type PropMaterials } fro
 import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { addGableVolume } from './roofVolumes';
 import { paintCanvasTexture, type RoofSkin } from './textures';
+import { snowRoof } from './snow';
+import { dressRoof, frostOn, model } from './frostProps';
 
 // The roofs of houses, and what's under them at the ends. One gable in four colours did for the first towns; a land
 // is told by its roofs, so there are more now: ends clipped back, hipped all round, a barn's double pitch; straw, reed,
@@ -52,7 +54,7 @@ type Tex = Parameters<typeof paintCanvasTexture>[0];
 function skin(kind: Tex, double = false): THREE.MeshLambertMaterial {
   const k = kind + (double ? '2' : '');
   let m = skins.get(k);
-  if (!m) skins.set(k, (m = new THREE.MeshLambertMaterial({ map: paintCanvasTexture(kind), vertexColors: true, side: double ? THREE.DoubleSide : THREE.FrontSide })));
+  if (!m) skins.set(k, (m = snowRoof(new THREE.MeshLambertMaterial({ map: paintCanvasTexture(kind), vertexColors: true, side: double ? THREE.DoubleSide : THREE.FrontSide }))));
   return m;
 }
 const TEX: Record<RoofMat, Tex> = {
@@ -263,6 +265,8 @@ export function addHouseRoof(batch: Batcher, M: PropMaterials, r: HouseRoof): vo
 
   // Close the attic, so there's no slit between the walls and the eaves to look up into the rooms through
   const drop = Math.max(0.58, thick + 0.03), gskin: GableSkin = r.skin ?? (r.plain ? 'plain' : 'timber');
+  // The Frostfair's lights along the eaves, and icicles (world/frostProps.ts)
+  if (frostOn() && !r.open) batch.addGroup(model((q) => dressRoof(q, { L: P.L, S: P.S, up, apex: P.apex, thick, hipped: P.run > 0, seed, small })), base);
   const solid = gskin === 'boards' ? M.wood : gskin === 'plain' || gskin === 'timber' ? M.plaster : skin(gskin === 'tar' ? 'tar' : gskin === 'logs' ? 'logs' : gskin === 'granite' ? 'granite' : gskin === 'brick' ? 'brick' : 'lime');
   const extrude = (s: THREE.Shape, depth: number) => { const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
   put(extrude(atticShape(P, span, drop), len - 0.04), M.darkWood, 0, -0.03, 0, Math.PI / 2);

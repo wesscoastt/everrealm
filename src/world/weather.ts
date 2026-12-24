@@ -1,5 +1,6 @@
 import type { RegionId } from './terrain';
 import { realmNow } from './clock';
+import { snowsIn } from './snow';
 
 // Weather, region by region, off the real clock so every player in a region sees the same sky.
 // Every seven minutes each region rolls its weather for the next stretch from its own climate:
@@ -52,7 +53,8 @@ function hash(n: number): number {
 
 /** The weather a region is heading for now (the sky eases toward it). */
 export function weatherAt(region: RegionId, hour: number, now = realmNow() / 1000): WeatherState {
-  const c = CLIMATE[region];
+  // (while the Frostfair's on, the cold country's rain comes down as snow, and more often: world/snow.ts)
+  const fair = snowsIn(region), c0 = CLIMATE[region], c: Climate = fair ? { ...c0, snow: true, wet: Math.max(0.4, c0.wet), mist: c0.mist * 0.5 } : c0;
   const slot = Math.floor(now / SLOT);
   const r = hash(slot * 31 + REGION_N[region] * 7), k = hash(slot * 17 + REGION_N[region] * 3);
   let cloud: number, precip = 0;

@@ -13,6 +13,7 @@ import { B, isSolid } from '../world/blocks';
 import { roadDist } from '../world/terrain';
 import { DAY_MINUTES, realmNow } from '../world/clock';
 import { campFlame, carvedTurnip, createPropMaterials, fireMaterial, gourdPile, jackOLantern, scarecrow, type PropMaterials } from '../world/props';
+import * as F from '../world/frostProps';
 import type { Particles } from '../systems/Particles';
 import type { MapMarker } from '../ui/Hud';
 
@@ -47,6 +48,8 @@ export interface SeasonHost {
   hour(): number;
   /** Points the world's lamp pool lights at night (shared with the festival stalls). */
   lamps: THREE.Vector3[];
+  /** Where the other players about you are. */
+  others(): THREE.Vector3[];
 }
 
 interface Spot { key: string; kind: SpotKind; x: number; y: number; z: number; ry: number; mesh?: THREE.Object3D; lit?: THREE.Object3D }
@@ -54,6 +57,8 @@ interface Town {
   post: string; spots: Spot[]; decor: THREE.Group | null; built: boolean; lamps: THREE.Vector3[]; wisps: THREE.Object3D[];
   /** The Wake's lantern posts and scarecrows found so far, and when to look again (the land round a town loads a piece at a time). */
   posts: THREE.Vector3[]; crows: THREE.Vector3[]; lookAt: number; looks: number;
+  /** The Frostfair's snowman, waiting to be built on the green. */
+  snow?: { at: THREE.Vector3; ry: number; mesh: THREE.Object3D | null; stage: number };
 }
 interface Fight { fest: string; adds: Enemy[]; boss: Enemy | null; t: number; over: boolean }
 
@@ -86,6 +91,10 @@ export class Seasons {
     const S = this.season;
     if (!S) return [];
     const out: { label: string; pos: THREE.Vector3; use: () => void }[] = [];
+    for (const t of this.towns.values()) if (t.snow && t.snow.stage < 4 && Math.hypot(t.snow.at.x - p.x, t.snow.at.z - p.z) < 2.6 && Math.abs(t.snow.at.y - p.y) < 2.5) {
+      const s = t.snow;
+      out.push({ label: ['Start a snowman', 'Roll him a middle', 'Give him a head', 'Finish him off'][s.stage], pos: s.at.clone().setY(s.at.y + 1), use: () => this.rollSnow(t) });
+    }
     for (const t of this.towns.values()) for (const s of t.spots) {
       if (Math.hypot(s.x - p.x, s.z - p.z) > 2.6 || Math.abs(s.y - p.y) > 2.5 || this.done(s.key)) continue;
       out.push({ label: S.round.label, pos: new THREE.Vector3(s.x, s.y + 0.6, s.z), use: () => this.visit(s) });
@@ -109,6 +118,37 @@ export class Seasons {
     this.dress(s, true);
     const left = this.spotsLeft();
     if (left === 0) this.host.system(`${S.round.name}: that's every one near you for today.`);
+  }
+
+  // ---------------------------------------------------------------- The Frostfair's snowman, one to a town, a new one each day
+  private snowDay(): { day: number; at: Record<string, number> } {
+    const s = this.host.flag('fsnow') as { day: number; at: Record<string, number> } | undefined, day = utcDay();
+    return s && s.day === day ? s : { day, at: {} };
+  }
+  private snowKind(post: string): number { return Math.floor(hash(`${post}:${utcDay()}`) * F.SNOWMEN); }
+  private rollSnow(t: Town): void {
+    const s = t.snow, f = this.host.fest();
+    if (!s || !f || s.stage >= 4) return;
+    s.stage++;
+    const d = this.snowDay(); d.at[t.post] = s.stage; this.host.setFlag('fsnow', d);
+    this.setSnowman(t);
+    this.host.particles.burst(s.at.clone().setY(s.at.y + 0.3 + s.stage * 0.4), '#f4f8fc', 16);
+    this.host.sound('pickup');
+    if (s.stage < 4) return;
+    // (more hands, more pennies: anyone standing about counts as helping)
+    const help = Math.min(3, this.host.others().filter((o) => Math.hypot(o.x - s.at.x, o.z - s.at.z) < 14).length), n = 3 + help * 2;
+    this.host.give(f.token, n);
+    this.host.setFlag('fsnowTotal', Number(this.host.flag('fsnowTotal') ?? 0) + 1);
+    this.host.toast(`${SNOWMAN_SAID[this.snowKind(t.post)]} ${help ? `${help === 1 ? 'Somebody' : 'A few people'} stopped to help, so that's ${n} ${f.tokenPlural}.` : `${n} ${f.tokenPlural}.`}`);
+    this.host.sound('coin');
+  }
+  private setSnowman(t: Town): void {
+    const s = t.snow;
+    if (!s) return;
+    if (s.mesh) s.mesh.parent?.remove(s.mesh);
+    const m = F.model((k) => { if (s.stage < 1) { F.snowHeap(k, 0.75, 3); k.box(0.05, 1.1, 0.05, '#6a4a2e', 0.5, 0.5, 0.1, 0.1, 0, -0.25); k.box(0.3, 0.34, 0.05, '#9aa0a8', 0.36, 0.12, 0.16, 0.1, 0, -0.25); } else F.snowman(k, this.snowKind(t.post), s.stage); });
+    m.position.copy(s.at); m.rotation.y = s.ry;
+    t.decor?.add(m); s.mesh = m;
   }
 
   private spotsLeft(): number { let n = 0; for (const t of this.towns.values()) for (const s of t.spots) if (!this.done(s.key)) n++; return n; }
@@ -220,6 +260,7 @@ export class Seasons {
       if (!near) { if (t?.built) this.hideTown(t); continue; }
       if (!this.host.voxels.isLoaded(post.x, post.z)) continue;
       if (!t || !t.built) this.buildTown(post.id, post.x, post.z, S);
+      else if (S.id === 'frostfair' && t.decor && (t.posts.length < 12 || t.crows.length < 6) && t.looks < 30 && this.clock > t.lookAt) { t.lookAt = this.clock + 2; t.looks++; this.frostExtras(t, post.id, post.x, post.z); }
       else if (S.id === 'lantern' && t.decor && (t.posts.length < 10 || t.crows.length < 3) && t.looks < 30 && this.clock > t.lookAt) {
         t.lookAt = this.clock + 2; t.looks++;
         this.wakeExtras(t, post.id, post.x, post.z);
@@ -252,7 +293,7 @@ export class Seasons {
   private hideTown(t: Town): void {
     if (t.decor) this.host.scene.remove(t.decor);
     for (const l of t.lamps) { const i = this.host.lamps.indexOf(l); if (i >= 0) this.host.lamps.splice(i, 1); }
-    t.lamps = []; t.wisps = []; t.posts = []; t.crows = []; t.looks = 0;
+    t.lamps = []; t.wisps = []; t.posts = []; t.crows = []; t.looks = 0; t.snow = undefined;
     for (const s of t.spots) { if (s.mesh) this.host.scene.remove(s.mesh); s.mesh = undefined; s.lit = undefined; }
     t.built = false;
   }
@@ -304,6 +345,7 @@ export class Seasons {
     if (S.decor) {
       t.decor = new THREE.Group();
       if (S.id === 'lantern') this.dressWake(t, post, px, pz);
+      else if (S.id === 'frostfair') this.dressFrost(t, post, px, pz);
       else for (const d of this.host.doorsNear(px, pz, 40).slice(0, 16)) t.decor.add(decorAt(S.decor, d));
       this.host.scene.add(t.decor);
     }
@@ -346,6 +388,73 @@ export class Seasons {
       w.visible = false;
       g.add(w); t.wisps.push(w);
     }
+  }
+
+  /**
+   * The Frostfair's town. The houses hang out their own lights, wreaths and icicles, here and everywhere else in the world
+   * (world/frostProps.ts, through the roofs, doors and lamps themselves). Round each Charter Post there's more: firs in pots
+   * by the doors, sledges, parcels and shovelled steps; striped poles down the streets with lights strung between them;
+   * snowmen, willow deer and lit firs on the greens; and one snowman left for whoever wants to build him.
+   */
+  private dressFrost(t: Town, post: string, px: number, pz: number): void {
+    const V = this.host.voxels, k = new F.Kit(), y0 = this.ground(px, pz) ?? 20;
+    const free = (x: number, y: number, z: number) => V.get(Math.floor(x), y, Math.floor(z)) === B.Air && V.get(Math.floor(x), y + 1, Math.floor(z)) === B.Air && isSolid(V.get(Math.floor(x), y - 1, Math.floor(z))) && t.spots.every((s) => Math.hypot(s.x - x, s.z - z) > 0.8);
+    this.host.doorsNear(px, pz, 52).slice(0, 40).forEach((d, i) => {
+      const nx = Math.sin(d.ry), nz = Math.cos(d.ry), r = hash(`${post}:fd:${i}`), seed = Math.floor(r * 1000);
+      const at = (side: number, out = 0.62, along = 1.15): [number, number] => [d.x + nx * out + nz * along * side, d.z + nz * out - nx * along * side];
+      const set = ([x, z]: [number, number], ry: number, f: (q: F.Kit) => void) => { k.put(x - px, d.y - y0, z - pz, ry, f); };
+      const L = at(1), R = at(-1), l = free(L[0], d.y, L[1]), rr = free(R[0], d.y, R[1]);
+      if (r < 0.34 && l && rr) { set(L, d.ry, (q) => F.pottedFir(q, seed)); set(R, d.ry, (q) => F.pottedFir(q, seed)); return; }
+      const one = l ? L : rr ? R : null;
+      if (!one) return;
+      if (r < 0.48) set(one, d.ry, (q) => { F.parcels(q, 4, 0.22, seed, 0.12); });
+      else if (r < 0.6) set(one, d.ry + 0.2, (q) => { F.snowHeap(q, 0.42, seed); q.box(0.045, 1.2, 0.045, '#6a4a2e', 0.12, 0.62, -0.12, -0.22, 0, 0.1); q.box(0.3, 0.34, 0.04, '#9aa0a8', 0.05, 0.18, 0.02, -0.22, 0, 0.1); });
+      else if (r < 0.74) set(one, d.ry, (q) => { q.put(0, 0, 0, 0, (u) => F.snowman(u, seed), 0.55); });
+      else if (r < 0.86) set(one, d.ry + (l ? 0.3 : -0.3), (q) => F.pottedFir(q, seed, 1.4));
+      else set(one, d.ry, (q) => { for (let b = 0; b < 4; b++) { const c = ['#b0202a', '#5a3a22', '#2f528f', '#2f5a3a'][(b + seed) % 4], s = 1 - b * 0.16, x = -0.32 + b * 0.21; q.box(0.13 * s, 0.34 * s, 0.14 * s, c, x, 0.17 * s, 0); q.box(0.13 * s, 0.1 * s, 0.26 * s, c, x, 0.05 * s, 0.1); } }); // a row of boots, put out for the night
+    });
+    const g = k.build(); g.position.set(px, y0, pz); t.decor!.add(g);
+    this.frostExtras(t, post, px, pz);
+  }
+
+  /** The poles and the greens, as many as the loaded land has room for so far: called again until the town has its share. */
+  private frostExtras(t: Town, post: string, px: number, pz: number): void {
+    const V = this.host.voxels, k = new F.Kit(), g0 = this.ground(px, pz), y0 = g0 ?? 20;
+    const STREET = new Set<number>([B.Path, B.Cobble, B.StoneBrick, B.MossyCobble, B.Gravel, B.Flagstone, B.BrickPave]);
+    const street = (x: number, y: number, z: number) => STREET.has(V.get(Math.floor(x), y - 1, Math.floor(z)));
+    const had = t.posts.length, all = () => [...t.posts, ...t.crows];
+    const flat = (x: number, y: number, z: number, r: number) => { for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (this.ground(x + dx, z + dz) !== y) return false; return true; };
+    const doors = this.host.doorsNear(px, pz, 60);
+    for (let n = 0; n < 220 && (t.posts.length < 12 || t.crows.length < 6); n++) {
+      const a = hash(`${post}:fl:${n}`) * Math.PI * 2, r = 7 + hash(`${post}:fl:${n}:r`) * 42;
+      const x = Math.floor(px + Math.cos(a) * r) + 0.5, z = Math.floor(pz + Math.sin(a) * r) + 0.5;
+      if (!V.isLoaded(x, z)) continue;
+      const y = this.ground(x, z);
+      if (y === null || (g0 !== null && Math.abs(y - g0) > 8) || doors.some((d) => Math.hypot(d.x - x, d.z - z) < 2.4)) continue;
+      const rd = roadDist(x, z), paved = street(x, y, z);
+      const verge = (rd > 2.6 && rd < 4.4) || (!paved && [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dz]) => this.ground(x + dx, z + dz) === y && street(x + dx, y, z + dz)));
+      if (verge && t.posts.length < 12 && all().every((q) => Math.hypot(q.x - x, q.z - z) > 6.5)) t.posts.push(new THREE.Vector3(x, y, z));
+      else if (!verge && rd > 5 && !paved && t.crows.length < 6 && all().every((q) => Math.hypot(q.x - x, q.z - z) > 7) && flat(x, y, z, 1)) {
+        const i = t.crows.length, ry = Math.atan2(px - x, pz - z), seed = Math.floor(hash(`${post}:${i}`) * 900);
+        t.crows.push(new THREE.Vector3(x, y, z));
+        if (i === 0) { t.snow = { at: new THREE.Vector3(x, y, z), ry, mesh: null, stage: this.snowDay().at[post] ?? 0 }; this.setSnowman(t); }
+        else k.put(x - px, y - y0, z - pz, ry + (seed % 5) * 0.2 - 0.4, (q) => { if (i === 1 || i === 4) F.snowman(q, seed + i); else if (i === 2) { F.willowDeer(q, seed); q.put(1.5, 0, 0.5, -0.7, (u) => F.willowDeer(u, seed, true), 0.72); } else if (i === 3) { F.firTree(q, 3.6, seed, { pal: F.PALETTES[seed % 5] }); F.parcels(q, 5, 0.3, seed, 0.9); } else F.sledge(q, seed); });
+      }
+    }
+    for (const q of t.posts.slice(had)) {
+      const open = (dx: number, dz: number) => [1, 2].every((h) => V.get(Math.floor(q.x + dx), q.y + h, Math.floor(q.z + dz)) === B.Air);
+      const dirs = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(([dx, dz]) => open(dx, dz)), [ax, az] = dirs.find(([dx, dz]) => street(q.x + dx * 2, q.y, q.z + dz * 2)) ?? dirs[0] ?? [0, 1];
+      k.put(q.x - px, q.y - y0, q.z - pz, Math.atan2(ax, az), (u) => F.stripedPost(u, Math.floor(hash(post) * 100)));
+      const l = new THREE.Vector3(q.x + ax * 0.68, q.y + 2.3, q.z + az * 0.68); t.lamps.push(l); this.host.lamps.push(l);
+      // Lights strung to the nearest pole or two already up, where nothing's in the way
+      t.posts.filter((o) => o !== q && t.posts.indexOf(o) < t.posts.indexOf(q)).map((o) => ({ o, d: o.distanceTo(q) })).filter((o) => o.d < 17).sort((m, n) => m.d - n.d).slice(0, 2).forEach(({ o, d }, i) => {
+        const p0 = new THREE.Vector3(q.x, q.y + 2.92, q.z), p1 = new THREE.Vector3(o.x, o.y + 2.92, o.z), sag = Math.min(0.5, d * 0.04);
+        for (let s = 1; s < d * 1.5; s++) { const f = s / (d * 1.5), v = p0.clone().lerp(p1, f); v.y -= sag * 4 * f * (1 - f) + 0.1; if (V.get(Math.floor(v.x), Math.floor(v.y), Math.floor(v.z)) !== B.Air) return; }
+        const off = new THREE.Vector3(-px, -y0, -pz); F.lights(k, p0.add(off), p1.add(off), sag, F.PALETTES[(Math.floor(hash(post) * 5) + i) % 5], i, 0.7);
+      });
+    }
+    const g = k.build();
+    if (g.children.length) { g.position.set(px, y0, pz); t.decor!.add(g); }
   }
 
   /**
@@ -464,16 +573,19 @@ function spotMesh(s: Spot): THREE.Group {
       (g as THREE.Group & { goose?: CreatureModel }).goose = c;
       break;
     }
-    case 'wreath': {
-      const w = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 12), mat('#2f5a3a'));
-      w.position.set(0, 1.7, -1.05); g.add(w);
-      for (let i = 0; i < 6; i++) box(g, 0.07, 0.07, 0.07, '#b0202a', Math.cos(i) * 0.28, 1.7 + Math.sin(i) * 0.28, -1.0);
-      box(g, 0.14, 0.14, 0.06, '#b0202a', 0, 1.98, -1.02);
+    case 'wreath': // (a carol lantern on a crook, set down by the step: the doors have their own wreaths)
+      g.add(F.model((k) => { k.box(0.05, 1.5, 0.05, '#3a281a', 0, 0.75, 0); k.box(0.05, 0.05, 0.34, '#3a281a', 0, 1.5, 0.14); k.box(0.24, 0.04, 0.24, '#3a281a', 0, 1.36, 0.28); k.box(0.19, 0.26, 0.19, '#ffd080', 0, 1.21, 0.28, 0, 0, 0, true); k.box(0.24, 0.04, 0.24, '#3a281a', 0, 1.06, 0.28); k.put(0, 1.3, 0.04, 0, (q) => F.wreath(q, Math.floor(hash(s.key) * 99), 0.16)); F.snowHeap(k, 0.25, 2); }));
       break;
-    }
   }
   return g;
 }
+
+/** What you've made, once he's finished (by kind: world/frostProps.ts snowman). */
+const SNOWMAN_SAID = [
+  'A top hat somebody\'s uncle won\'t miss till Sunday.', 'He\'s got a helmet, a pike and the look of a man on nights.', 'A straw hat and a hayfork. He could start work tomorrow.',
+  'Antlers and a red nose. The children have already named him.', 'You\'ve given him a ladle. He looks as if he\'d use it.', 'A crown, a cloak and both arms up. He\'s very pleased with himself.',
+  'He came out small, so you made him a friend.', 'Spectacles and the evening\'s notices. He\'s got to the bit about parking carts.', 'Holly round his head, and a card pinned on that says NOT TO BE MELTED.',
+];
 
 let PROP_MATS: PropMaterials | null = null;
 const propMats = () => (PROP_MATS ??= createPropMaterials());

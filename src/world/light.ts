@@ -21,6 +21,11 @@ export const LIGHT = {
   uCoverAt: { value: new THREE.Vector2(1e9, 1e9) },
   /** The fine picture is on: relief on the blocks, and the water reading the screen (core/ScreenCopy.ts). */
   uFine: { value: 1 },
+  /** Snow lying (world/snow.ts): how much this season, which country it falls on, what's roofed over round the camera. */
+  uSnow: { value: 0 },
+  uSnowMap: { value: null as THREE.Texture | null },
+  uSnowCover: { value: null as THREE.Texture | null },
+  uSnowAt: { value: new THREE.Vector2(1e9, 1e9) },
 };
 
 /**

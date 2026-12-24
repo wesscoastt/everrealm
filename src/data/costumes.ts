@@ -34,6 +34,23 @@ export const COSTUMES: Record<string, CostumeDef> = {
     id: 'jarl', name: 'Jarl of the Strand',
     look: { top: 7, tunic: '#ff4fb0', trim: '#ffc040', shirt: '#f8f4ee', openNeck: true, trousers: '#f8f4ee', hose: '#f8f4ee', legs: 0, boots: '#f8f4ee', shoes: 2, cape: '#f8f4ee', capeDesign: null, hat: 'none', gloves: null, belt: '#ffc040', earring: '#ffc040', apron: false },
   },
+  // The Frostfair's (data/frostGround.ts)
+  fatherxmas: {
+    id: 'fatherxmas', name: 'Father Christmas',
+    look: { top: 7, tunic: '#b0202a', trim: '#f4f8fc', shirt: '#f4f0e8', trousers: '#8a1a22', hose: '#8a1a22', legs: 0, boots: '#1c1a1c', shoes: 0, cape: null, capeDesign: null, hat: 'santa', hatColor: '#b0202a', gloves: '#1c1a1c', belt: '#1c1a1c', apron: false },
+  },
+  toysoldier: {
+    id: 'toysoldier', name: 'Toy soldier',
+    look: { top: 1, tunic: '#b0202a', sleeves: '#b0202a', trim: '#e0b040', shirt: '#f4f0e8', trousers: '#f0ece2', hose: '#f0ece2', legs: 0, boots: '#1c1a1c', shoes: 0, cape: null, capeDesign: null, hat: 'bearskin', hatColor: '#1c1a1c', gloves: '#f4f0e8', belt: '#1c1a1c', apron: false },
+  },
+  snowfolk: {
+    id: 'snowfolk', name: 'Snowman',
+    look: { top: 2, tunic: '#f4f8fc', trim: '#dde8f4', shirt: '#f4f8fc', trousers: '#f4f8fc', hose: '#f4f8fc', legs: 0, boots: '#e8f0f8', shoes: 2, cape: null, capeDesign: null, hat: 'snowhead', gloves: '#3a281a', belt: '#b0202a', apron: false },
+  },
+  jumper: {
+    id: 'jumper', name: 'The jumper',
+    look: { top: 3, tunic: '#2f5a3a', trim: '#f4f0e8', shirt: '#b0202a', trousers: '#4a3a2e', hose: '#b0202a', legs: 0, boots: '#3a2a1e', shoes: 0, cape: null, capeDesign: null, hat: 'antlers', gloves: '#b0202a', belt: '#b0202a', apron: false },
+  },
   lanternman: {
     id: 'lanternman', name: 'The Lantern Man',
     look: { top: 7, tunic: '#1e1a22', trim: '#e8701a', shirt: '#2a2430', trousers: '#22201c', hose: '#1a1816', legs: 0, boots: '#141210', shoes: 1, cape: '#141018', capeDesign: null, hat: 'wide', hatColor: '#1a1418', gloves: '#2a2018', belt: '#3a2a1e', apron: false },
@@ -230,6 +247,8 @@ Object.assign(COSTUMES, {
   },
 });
 
+/** The Frostfair's (data/frostGround.ts), for the feat. */
+export const FROST_COSTUMES = ['fatherxmas', 'toysoldier', 'snowfolk', 'jumper'];
 export const WAKE_COSTUMES =['lanternman', 'scarecrow', 'skeleton', 'witch', 'ghost', 'crow'];
 
 /** The look as it's seen: the costume over it, if one is on, with the armour put away under it. */

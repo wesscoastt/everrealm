@@ -749,19 +749,34 @@ function roadLines(): RoadLine[] {
   return ROAD_LINES;
 }
 
+/** The same pieces of road by the 32-block square they reach into, in the same order: most ground has none near. */
+const ROAD_CELL = 32, roadCell = (x: number, z: number) => Math.floor(x / ROAD_CELL) + Math.floor(z / ROAD_CELL) * 4096;
+let ROAD_BUCKETS: Map<number, { g: RoadLine['segs'][number]; prof: Float32Array }[]> | null = null;
+function roadsNear(x: number, z: number): { g: RoadLine['segs'][number]; prof: Float32Array }[] | undefined {
+  if (!ROAD_BUCKETS) {
+    const lines = roadLines(); ROAD_BUCKETS = new Map();
+    for (const { segs, prof } of lines) for (const g of segs) for (let cz = Math.floor(g.minZ / ROAD_CELL); cz <= Math.floor(g.maxZ / ROAD_CELL); cz++) for (let cx = Math.floor(g.minX / ROAD_CELL); cx <= Math.floor(g.maxX / ROAD_CELL); cx++) {
+      const k = cx + cz * 4096, l = ROAD_BUCKETS.get(k); if (l) l.push({ g, prof }); else ROAD_BUCKETS.set(k, [{ g, prof }]);
+    }
+  }
+  return ROAD_BUCKETS.get(roadCell(x, z));
+}
+
 /** The graded road's height here and how much it holds the ground (0 off the road, 1 on it). */
 export function roadGrade(x: number, z: number): { h: number; w: number } | null {
   const px = x + (valueNoise(x / 14, z / 14, 77) - 0.5) * 3; // the same wobble as roadDist
+  const near = roadsNear(px, z);
+  if (!near) return null;
   let best = Infinity, h = 0;
-  for (const line of roadLines()) for (const g of line.segs) {
+  for (const { g, prof } of near) {
     if (px < g.minX || px > g.maxX || z < g.minZ || z > g.maxZ) continue;
     const dx = g.bx - g.ax, dz = g.bz - g.az;
     const t = g.len ? Math.max(0, Math.min(1, ((px - g.ax) * dx + (z - g.az) * dz) / (g.len * g.len))) : 0;
     const d = Math.hypot(px - (g.ax + dx * t), z - (g.az + dz * t));
     if (d >= best) continue;
     best = d;
-    const s = g.s0 + g.len * t, k = Math.min(line.prof.length - 2, Math.floor(s)), f = s - k;
-    h = line.prof[k] + (line.prof[k + 1] - line.prof[k]) * f;
+    const s = g.s0 + g.len * t, k = Math.min(prof.length - 2, Math.floor(s)), f = s - k;
+    h = prof[k] + (prof[k + 1] - prof[k]) * f;
   }
   if (best >= GRADE_OUT) return null;
   return { h, w: smoothstep(GRADE_OUT, GRADE_IN, best) };

@@ -98,7 +98,9 @@ export interface Appearance {
     /** A pilgrim's hat: a wide brim, a tall crown, a buckled band, a feather and a fish-hook (Fisherman Dave's Magical Pilgrim Hat). */
     | 'pilgrim'
     /** A flat cap with a short peak (Fisherman Dave's own), and a cattleman's hat with the brim curled up at the sides. */
-    | 'flatcap' | 'cowboy';
+    | 'flatcap' | 'cowboy'
+    /** The Frostfair's (data/costumes.ts): Father Christmas's cap, a toy soldier's bearskin, a whole snowman's head. */
+    | 'santa' | 'bearskin' | 'snowhead';
   hatColor?: string;
   /** A black patch over the left eye, on a band. */
   patch?: boolean;
@@ -1441,7 +1443,7 @@ export class Humanoid {
     else {
       // An elf's: long, swept up and back to a point past the crown's height, the inside a shade darker;
       // under a helm or a close hood only the root shows
-      const hid = !!look.helm || ['hood', 'coif', 'cowl', 'sealhood', 'sabrehood', 'sheet', 'sack', 'skull', 'turnip', 'pumpkin'].includes(look.hat ?? 'none');
+      const hid = !!look.helm || ['hood', 'coif', 'cowl', 'sealhood', 'sabrehood', 'sheet', 'sack', 'skull', 'turnip', 'pumpkin', 'snowhead'].includes(look.hat ?? 'none');
       for (const side of [1, -1]) {
         part(this.head, rbox(0.055, 0.13, 0.09, 0.02), look.skin, side * 0.232, 0.26, -0.005);
         if (hid) continue;
@@ -2222,6 +2224,16 @@ export class Humanoid {
       for (const sx of [-0.1, 0, 0.1]) part(this.head, rbox(0.05, 0.04, 0.03, 0.01), glow, sx, 0.2, 0.335);
       return;
     }
+    if (hat === 'snowhead') {
+      const snow = '#f4f8fc', coal = '#1c1a1c';
+      part(this.head, rbox(0.64, 0.58, 0.62, 0.22), snow, 0, 0.3, 0);
+      for (const sx of [-0.13, 0.13]) part(this.head, rbox(0.075, 0.085, 0.05, 0.02), coal, sx, 0.38, 0.3);
+      for (const [w, z] of [[0.1, 0.36], [0.075, 0.44], [0.05, 0.51]] as const) part(this.head, rbox(w, w, 0.1, 0.02), '#e87a2a', 0, 0.28, z);
+      for (let i = -2; i <= 2; i++) part(this.head, rbox(0.04, 0.04, 0.04, 0.01), coal, i * 0.065, 0.15 + i * i * 0.014, 0.305);
+      part(this.head, rbox(0.6, 0.04, 0.6, 0.02), coal, 0, 0.6, 0); part(this.head, rbox(0.38, 0.28, 0.38, 0.03), coal, 0, 0.75, 0); part(this.head, rbox(0.4, 0.07, 0.4, 0.02), '#b0202a', 0, 0.655, 0);
+      part(this.head, rbox(0.5, 0.12, 0.48, 0.05), '#b0202a', 0, 0.0, 0);
+      return;
+    }
     if (hat === 'pumpkin') {
       // The Wake Fair's prize: a whole pumpkin over the head, ribbed, carved in a grin and lit from inside
       const glow = new THREE.MeshLambertMaterial({ color: '#ffc060', emissive: new THREE.Color('#ff8a20'), emissiveIntensity: 1.3 });
@@ -2382,7 +2394,7 @@ export class Humanoid {
       if (style !== 3 && style !== 9) p(0.3, 0.05, 0.03, -0.03, 0.47, 0.222, 1.0, 0.012);
       return;
     }
-    const covered = hat === 'cap' || hat === 'wide' || hat === 'straw' || hat === 'beret' || hat === 'kerchief' || hat === 'fool' || hat === 'feathered' || hat === 'bobble' || hat === 'horned' || hat === 'witch' || hat === 'tricorn' || hat === 'magus' || hat === 'tophat' || hat === 'pilgrim' || hat === 'flatcap' || hat === 'cowboy';
+    const covered = hat === 'cap' || hat === 'wide' || hat === 'straw' || hat === 'beret' || hat === 'kerchief' || hat === 'fool' || hat === 'feathered' || hat === 'bobble' || hat === 'horned' || hat === 'witch' || hat === 'tricorn' || hat === 'magus' || hat === 'tophat' || hat === 'pilgrim' || hat === 'flatcap' || hat === 'cowboy' || hat === 'santa' || hat === 'bearskin';
     const shaved = style === 3 || style === 9;
     if (shaved) {
       p(0.45, 0.035, 0.43, 0, 0.515, 0, 0.78, 0.015);
@@ -2669,6 +2681,21 @@ export class Humanoid {
       part(this.head, rbox(0.16, 0.035, 0.035, 0.01), star, 0, 0.64, 0.268);
       for (const [y, z] of [[0.86, 0.17], [1.0, 0.1]] as const) part(this.head, rbox(0.05, 0.05, 0.02, 0.02), t, -0.14, y, z);
       return;
+    }
+    if (hat === 'santa') {
+      const c = this.look.hatColor ?? '#b0202a', fur = '#f4f8fc';
+      part(this.head, rbox(0.56, 0.12, 0.54, 0.05), fur, 0, 0.51, -0.01);
+      part(this.head, rbox(0.5, 0.18, 0.48, 0.08), c, 0, 0.63, -0.01);
+      { const a = part(this.head, rbox(0.36, 0.2, 0.36, 0.08), c, 0.05, 0.75, -0.04); a.rotation.z = -0.25; }
+      { const a = part(this.head, rbox(0.22, 0.22, 0.24, 0.07), c, 0.18, 0.8, -0.06); a.rotation.z = -0.9; }
+      { const a = part(this.head, rbox(0.14, 0.2, 0.16, 0.05), c, 0.29, 0.7, -0.07); a.rotation.z = -2.7; }
+      part(this.head, rbox(0.15, 0.15, 0.15, 0.07), fur, 0.32, 0.57, -0.07);
+    }
+    if (hat === 'bearskin') {
+      const c = this.look.hatColor ?? '#1c1a1c';
+      part(this.head, rbox(0.52, 0.62, 0.5, 0.14), c, 0, 0.82, -0.01); part(this.head, rbox(0.54, 0.07, 0.52, 0.02), '#e0b040', 0, 0.52, -0.01); part(this.head, rbox(0.4, 0.03, 0.14, 0.01), '#1c1a1c', 0, 0.5, 0.29);
+      part(this.head, rbox(0.14, 0.18, 0.03, 0.01), '#e0b040', 0, 0.72, 0.245); part(this.head, rbox(0.08, 0.26, 0.08, 0.03), '#b0202a', 0.2, 1.1, 0.04);
+      for (const s of [1, -1]) part(this.head, rbox(0.02, 0.36, 0.03, 0.005), '#e0b040', s * 0.245, 0.3, 0.1);
     }
     if (hat === 'bobble') {
       const c = this.look.hatColor ?? '#b0202a';

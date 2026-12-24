@@ -106,12 +106,16 @@ export const FESTIVALS: FestivalDef[] = [
   },
   {
     id: 'frostfair', name: 'The Frostfair', from: [12, 12], to: [1, 6],
-    blurb: 'The Wend freezes at the ford and the whole county goes out on it. Chestnuts, fir trees hung with lights, and a frost penny for anyone who keeps the roads open through the snow.',
+    blurb: 'Christmas in the counties. There\'s snow down, lights on every house and a fairground on the meadow at Hollin Ford, with a great fir, a pond to skate on and a present a day. It\'s all paid for in frost pennies.',
     token: 'frost_penny', tokenPlural: 'frost pennies',
     colors: ['#b0202a', '#cfe8f4', '#2f5a3a', '#e8d080'], centre: 'firtree',
     writ: { name: 'Keep the Roads Open', desc: 'Bring down 12 creatures that come down with the snow.', kind: 'kill', need: 12 },
     stall: [
       { item: 'roast_chestnuts', price: 3 }, { item: 'dye_hollyred', price: 15 }, { item: 'dye_rime', price: 15 }, { item: 'halter_frost', price: 40 },
+      // (data/frostGround.ts)
+      { item: 'mince_pie', price: 4 }, { item: 'gingerbread', price: 4 }, { item: 'mulled_posset', price: 5 }, { item: 'dye_firgreen', price: 15 },
+      { item: 'furn_x_parcels', price: 8 }, { item: 'furn_x_snowman', price: 12 }, { item: 'furn_x_sledge', price: 15 }, { item: 'furn_x_globe', price: 20 }, { item: 'furn_x_soldier', price: 25 }, { item: 'furn_x_deer', price: 25 }, { item: 'furn_x_tree', price: 30 }, { item: 'furn_x_mantel', price: 40 },
+      { item: 'costume_jumper', price: 40 }, { item: 'costume_snowfolk', price: 60 }, { item: 'costume_toysoldier', price: 70 }, { item: 'costume_fatherxmas', price: 90 }, { item: 'mount_reindeer', price: 140 },
     ],
   },
 ];

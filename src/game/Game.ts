@@ -142,6 +142,7 @@ import { inRoof, roofOver } from '../world/roofVolumes';
 import { coastX, heightAt, regionAt, REGION_INFO, RegionId, riverDist, SEA } from '../world/terrain';
 import { hash2 } from '../world/noise';
 import { weatherAt } from '../world/weather';
+import { snowUnder } from '../world/snow';
 import type { ChunkResult } from '../world/chunkgen';
 import { chunkKey } from '../world/VoxelWorld';
 import { filterLanguage, fixSave, Inventory, newSave, SaveData, writeSave, INV_SIZE } from './state';
@@ -185,6 +186,8 @@ import { Exchange } from './Exchange';
 import { Mail } from './Mail';
 import { Seasons } from './Seasons';
 import { WakeFair } from './WakeFair';
+import { FrostGround } from './FrostGround';
+import type { FrostGame } from '../data/frostGround';
 import { Gatherings } from './Gatherings';
 import { BAIT_OF, COLD_REGIONS, FEN_REGIONS, FISH_BY_ID, fishWeight, MYTHICS, ROD_STATS, rollFish, SPOT_WATER, TIER_FIGHT, TIER_NAME, WARM_REGIONS, WATER_NAME, type FishDef, type FishWater } from '../data/fish';
 import { lakeDist } from '../world/terrain';
@@ -704,6 +707,9 @@ export class Game implements GameApi {
   seasons!: Seasons;
   /** The Wake Fair at Hollin Ford, and its games, while the Lantern Wake is on. */
   private fair!: WakeFair;
+  private frost!: FrostGround;
+  /** A fair's game has you: the feet stay put and E does nothing else. */
+  private get atFair(): boolean { return this.fair.playing || this.frost.playing; }
   /** The towns' fires, lit in turn on the realm clock (data/gatherings.ts). */
   gatherings!: Gatherings;
   /** Serra's Old Mother going over, now and then (game/DragonPass.ts). */
@@ -845,6 +851,8 @@ export class Game implements GameApi {
   fairPlay(game: string): void { this.fair.play(game as FairGameId); }
   fairPlaysLeft(game: string): number { return this.fair.playsLeft(game as FairGameId); }
   fairGuessed(): boolean { return this.fair.guessedToday(); }
+  frostPlay(game: string): void { this.frost.play(game as FrostGame); }
+  frostLeft(game: string): number { return this.frost.playsLeft(game as FrostGame); }
   home!: Home;
   /** The great cabin of a ship of your own, a second home with its own furniture (data/cabins.ts). */
   private cabin!: Home;
@@ -1467,9 +1475,11 @@ export class Game implements GameApi {
       removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
       hour: () => this.world.sky.hour,
       lamps: this.world.extraLamps,
+      others: () => [...this.online.remotes.values()].map((r) => r.model.root.position),
     });
     this.player.extraSolid = (x, y, z, half, height) => this.world.boardable.some((f) => f.blocks(x, y, z, half, height))
       || this.boat.blocks(x, y, z, half, height)
+      || !!this.frost?.blocks(x, y, z, half, height)
       || [...this.online.remotes.values()].some((r) => !!r.boat && hullBlocks(r.boat.position.x, r.boat.position.y, r.boat.position.z, r.boat.rotation.y, x, y, z, half, height));
     this.farming = new Farming({
       scene: this.scene, voxels: this.world.voxels,
@@ -1529,6 +1539,19 @@ export class Game implements GameApi {
       marks: () => this.save.marks, addMarks: (n) => { if (n < 0) this.save.marks = Math.max(0, this.save.marks + n); else this.addMarks(n); this.hud.refresh(); },
       system: (t) => this.hud.system(t), banner: (t, sub) => this.hud.banner(t, sub, true), sound: (n) => this.sfx(n),
       player: () => this.player.position,
+    });
+    this.frost = new FrostGround({
+      scene: this.scene, voxels: this.world.voxels, particles: this.particles, lamps: this.world.extraLamps,
+      fest: () => this.festivals.fest,
+      flag: (k) => this.flag(k), setFlag: (k, v) => { this.setFlag(k, v); this.persist(); }, stage: (q) => this.stage(q),
+      give: (it, n) => this.give(it, n),
+      system: (t) => this.hud.system(t), banner: (t, sub) => this.hud.banner(t, sub, true), sound: (n, v) => this.sfx(n, v),
+      bell: (m, v) => { const I = this.audio.instruments, ctx = this.audio.ctx; if (I && ctx) I.handbell(ctx.currentTime, m, v, I.bus); },
+      player: () => this.player.position, slick: (v) => { this.player.slick = v; },
+      others: () => [...this.online.remotes.values()].map((r) => r.model.root.position),
+      people: () => [...this.npcs.filter((n) => n.model.root.visible && n.pos.distanceTo(this.player.position) < 34).map((n) => ({ pos: n.pos, id: n.def.id, say: (line: string) => this.floatAt(n.pos, 2.3, line, 'chatter') })), ...[...this.online.remotes.values()].map((r) => ({ pos: r.model.root.position }))],
+      ray: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera); return r.ray; },
+      look: (at) => { const P = this.player.position; this.player.yaw = Math.atan2(at.x - P.x, at.z - P.z); this.rig.yaw = this.player.yaw + Math.PI; },
     });
     this.dragonPass = new DragonPass({
       scene: this.scene, voxels: this.world.voxels,
@@ -8050,7 +8073,7 @@ export class Game implements GameApi {
     if (stall && this.festivals.fest?.id === 'harvest') consider({ kind: 'act', label: 'Enter the Harvest Home produce show', pos: new THREE.Vector3(stall.x + 1, stall.y + 1, stall.z), act: () => this.enterShow() }, Math.hypot(stall.x - p.x, stall.z - p.z) + 0.1);
     // The festival's round: a spot near you (game/Seasons.ts)
     for (const c of this.seasons.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
-    for (const c of this.fair.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
+    for (const c of [...this.fair.candidates(p), ...this.frost.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
     if (!this.horse) for (const c of this.thief.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.2);
@@ -10996,6 +11019,7 @@ export class Game implements GameApi {
     this.festivals.update(dt, P);
     this.seasons.update(dt, P);
     this.fair.update(dt, this.world.sky.night);
+    this.frost.update(dt, this.world.sky.night);
     this.gatherings.update(dt);
     // Gammer's Homecoming (data/content/gammerHome.ts): everyone in Morrow is told when she comes in off Conch Key
     {
@@ -11349,7 +11373,8 @@ export class Game implements GameApi {
         else if (this.action) this.cancelActions();
       }
     }
-    if (I.click) {
+    if (I.click && (this.rig.firstPerson ? this.frost.click(innerWidth / 2, innerHeight / 2) : this.frost.click(I.click.x, I.click.y))) { /* a snowball */ }
+    else if (I.click) {
       if (this.action?.kind === 'fish' && this.pullLine()) return;
       const other = this.pickPlayer(I.click.x, I.click.y);
       if (other) {
@@ -11517,7 +11542,7 @@ export class Game implements GameApi {
     const moss = this.fx.has('regrowth');
     if (this.elapsed - this.lastCombat > (moss ? 3 : 6) && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.035 * (moss ? 1.5 : 1) * dt);
 
-    const mv = this.dialogue || this.fair.playing ? new THREE.Vector3() : this.moveVector();
+    const mv = this.dialogue || this.atFair ? new THREE.Vector3() : this.moveVector();
     const sprint = this.input.held('ShiftLeft') || this.input.held('ShiftRight');
     // A wagon rolls a little slower than a horse alone
     const haul = this.horse && this.mountLook?.wagon ? 0.85 : 1;
@@ -11548,13 +11573,13 @@ export class Game implements GameApi {
     if (this.attack) speed *= this.attack.kind === 'cleave' ? 0.6 : 0.85;
     speed *= 1 - this.harmed('slow');
     this.tickHarms(dt);
-    if (this.horse) this.sky.before(dt, this.input.held('Space'), !this.dialogue && !this.fair.playing); else this.skyT?.before(dt, false, false);
+    if (this.horse) this.sky.before(dt, this.input.held('Space'), !this.dialogue && !this.atFair); else this.skyT?.before(dt, false, false);
     if (this.player.flying) speed = this.sky.speed(sprint && this.energy > 1 && !this.winded, sure);
     if (this.dev.fast) speed *= 2.5;
     if (!this.fx.has('mudwalker')) speed *= this.hazards.slow;
     speed *= 1 + this.armour.swift;
     if (this.fx.has('drover') && this.elapsed - this.lastCombat > 3) speed *= 1.12;
-    const jump = this.input.pressedOnce('Space') && !this.dialogue && !this.fair.playing;
+    const jump = this.input.pressedOnce('Space') && !this.dialogue && !this.atFair;
     // Moving, jumping, fighting or working puts an instrument away, and ends an emote (the short ones end on their own)
     if (this.music.out && (mv.lengthSq() > 0.01 || jump || this.attack || this.action || this.craftAction || P.swimming || this.horse || this.dead)) this.music.away();
     if (this.emote) {
@@ -11563,7 +11588,7 @@ export class Game implements GameApi {
     }
     // Swimming: Space rises, C dives, and underwater you swim where the camera looks
     const wasSwimming = P.swimming;
-    P.rise = !this.dialogue && !this.fair.playing && this.input.held('Space');
+    P.rise = !this.dialogue && !this.atFair && this.input.held('Space');
     P.sink = !this.dialogue && this.input.held('KeyC');
     // Left Ctrl: sneak, or stand up again (swimming or riding stands you up)
     if (!this.dialogue && this.input.pressedOnce('ControlLeft') && !P.swimming && !this.horse) { this.sneaking = !this.sneaking; this.hud.system(this.sneaking ? 'Sneaking: slower, and seen from half as far. Left Ctrl again to stand.' : 'You stand up.'); }
@@ -11598,7 +11623,7 @@ export class Game implements GameApi {
     } else if (this.sailing.mine && this.sailing.atHelm) {
       // At a ship's helm: W and S set and take in sail, A and D the helm, F fires the broadside on the side
       // you're looking toward (Z port, C starboard), Space over the side (game/Sailing.ts)
-      const sh = this.sailing.mine, I = this.input, free = !this.dialogue && !this.fair.playing;
+      const sh = this.sailing.mine, I = this.input, free = !this.dialogue && !this.atFair;
       const sails = free ? (I.pressedOnce('KeyW') || I.pressedOnce('ArrowUp') ? 1 : 0) - (I.pressedOnce('KeyS') || I.pressedOnce('ArrowDown') ? 1 : 0) : 0;
       const turn = free ? (I.held('KeyA') || I.held('ArrowLeft') ? 1 : 0) - (I.held('KeyD') || I.held('ArrowRight') ? 1 : 0) : 0;
       let fire: -1 | 0 | 1 = 0;
@@ -11617,7 +11642,7 @@ export class Game implements GameApi {
       if (jump) this.leaveHelm(null);
     } else if (this.boat.aboard) {
       // Rowing: W and S pull and back the oars, A and D turn her, Space over the side (game/Rowboat.ts)
-      const b = this.boat, I = this.input, free = !this.dialogue && !this.fair.playing;
+      const b = this.boat, I = this.input, free = !this.dialogue && !this.atFair;
       const pull = free ? (I.held('KeyW') || I.held('ArrowUp') ? 1 : 0) - (I.held('KeyS') || I.held('ArrowDown') ? 1 : 0) : 0;
       const turn = free ? (I.held('KeyA') || I.held('ArrowLeft') ? 1 : 0) - (I.held('KeyD') || I.held('ArrowRight') ? 1 : 0) : 0;
       b.row(dt, pull, turn);
@@ -11862,7 +11887,7 @@ export class Game implements GameApi {
     this.fish.update(dt, this.player.position);
 
     // Interaction candidate
-    this.candidate = this.dialogue || this.fair.playing || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.diveT?.open || this.voyage.active || this.justice.busy ? null : this.findCandidate();
+    this.candidate = this.dialogue || this.atFair || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.diveT?.open || this.voyage.active || this.justice.busy ? null : this.findCandidate();
     if (this.candidate?.kind === 'ore') {
       this.outline.visible = true;
       this.outline.position.set(this.candidate.ore!.x + 0.5, this.candidate.ore!.y + 0.5, this.candidate.ore!.z + 0.5);
@@ -12036,6 +12061,7 @@ export class Game implements GameApi {
   private stepSound(P: THREE.Vector3 = this.player.position): Sfx {
     const V = this.world.voxels;
     if (V.get(Math.floor(P.x), Math.floor(P.y + 0.1), Math.floor(P.z)) === B.Water) return 'stepWater';
+    if (snowUnder(P.x, P.y, P.z)) return 'stepSnow';
     const ix = Math.floor(P.x), iz = Math.floor(P.z);
     let under = V.get(ix, Math.floor(P.y - 0.1), iz);
     if (under === B.Air) under = V.get(ix, Math.floor(P.y - 1.1), iz);
@@ -12112,7 +12138,7 @@ export class Game implements GameApi {
       : null;
     // Morrow's and Serra's towns (data/regionMusic.ts): their own pieces, taking turns
     const away = place ? null : PLACE_MUSIC.find((q) => near(q.x, q.z, q.r)) ?? null;
-    if ((place || away) && this.festivals.stallNear(P, 14)) return 'festival';
+    if (((place || away) && this.festivals.stallNear(P, 14)) || this.frost.near(P)) return 'festival';
     // a hard moment in the story: the lament, for as long as it asked
     if (this.storyMusic && this.storyMusic.until > this.elapsed) return this.storyMusic.theme;
     // In the air over Serra, the Island Post's own
@@ -12266,7 +12292,7 @@ export class Game implements GameApi {
     if (!full) for (const e of this.enemies) if (e.alive && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
     for (const r of this.online.remotes.values()) out.push({ x: r.model.root.position.x, z: r.model.root.position.z, kind: this.social.isAlly(r.id) ? 'ally' : 'other', label: full || this.social.isAlly(r.id) ? r.name : undefined });
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
-    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.gatherings.markers(), ...this.farming.markers());
+    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
     // Gammer, the island that swims: wherever the realm clock has her (world/gammer.ts)

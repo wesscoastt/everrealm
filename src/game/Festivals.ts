@@ -12,6 +12,8 @@ import { roadDist } from '../world/terrain';
 import type { Particles } from '../systems/Particles';
 import type { MapMarker } from '../ui/Hud';
 import { Humanoid, type Appearance } from '../entities/humanoid';
+import { setSnow } from '../world/snow';
+import { firTree, model, parcels, sledge, snowman } from '../world/frostProps';
 
 // The festival that's on (data/festivals.ts) in the running game: a stall and decorations by
 // every Charter Post, built when you come near; tokens from creatures; the festival writ; and the
@@ -58,7 +60,7 @@ export class Festivals {
   private fires: THREE.Vector3[] = [];
   private groundAt = 0;
 
-  constructor(private host: FestivalHost) {}
+  constructor(private host: FestivalHost) { setSnow(this.fest?.id === 'frostfair' ? 1 : 0, true); }
 
   /** Once a session: say what's on. A brand-new character hears about it a little later, once they've looked around. */
   greet(fresh = false): void {
@@ -142,7 +144,7 @@ export class Festivals {
     if ((this.checkAt -= dt) <= 0) {
       this.checkAt = 60;
       const now = festivalAt();
-      if (now !== this.fest) { this.clear(); this.fest = now; if (now) this.greet(); }
+      if (now !== this.fest) { this.clear(); this.fest = now; setSnow(now?.id === 'frostfair' ? 1 : 0); if (now) this.greet(); }
     }
     const f = this.fest;
     if (!f) return;
@@ -330,20 +332,14 @@ export class Festivals {
         for (let i = 0; i < 5; i++) box(0.08, 0.3, 0.08, mat('#f4ead2', 0.8), -0.3 + i * 0.15, 0.65, cz + (i % 2) * 0.2 - 0.1);
         break;
       }
-      case 'firtree': {
-        const fir = mat('#2f5a3a'), snow = mat('#f4f8fc');
-        box(0.35, 1.0, 0.35, dark, 0, 0.5, cz);
-        [[2.6, 1.6], [2.0, 2.6], [1.4, 3.5], [0.8, 4.3]].forEach(([w, h]) => { box(w, 0.9, w, fir, 0, h, cz); box(w * 0.8, 0.12, w * 0.8, snow, 0, h + 0.5, cz); });
-        box(0.4, 0.4, 0.4, mat('#e8d080', 1.2), 0, 5.0, cz);
-        for (let i = 0; i < 14; i++) {
-          const lvl = i % 4, w = [2.6, 2.0, 1.4, 0.8][lvl] / 2 + 0.03, h = [1.6, 2.6, 3.5, 4.3][lvl];
-          const a = i * 2.4;
-          box(0.22, 0.22, 0.22, mat(f.colors[i % f.colors.length], 1.4), Math.cos(a) * w, h - 0.3, cz + Math.sin(a) * w);
-        }
-        break;
-      }
+      case 'firtree': break; // (built below, a bough at a time)
     }
     bake(g);
+    // The Frostfair's great fir, its presents, and a sledge and a snowman by the stall (world/frostProps.ts)
+    if (f.centre === 'firtree') {
+      const s = Math.abs(x * 3 + z);
+      g.add(model((k) => { k.put(0, 0, cz, 0, (q) => { firTree(q, 7.4, s); parcels(q, 13, 0.5, s, 1.55); }); k.put(-2.9, 0, -0.6, 0.7, (q) => sledge(q, s)); k.put(2.9, 0, -0.4, -0.5, (q) => snowman(q, Math.floor(s) % 9)); }));
+    }
     this.host.scene.add(g);
     // The stallholder behind the counter, in the festival's colours, facing the green
     const look: Appearance = { skin: '#d8a882', hair: '#4a3020', hairStyle: 6, eyes: '#4a5a3a', tunic: f.colors[0], trim: f.colors[1], trousers: '#3a3430', boots: '#2a1e14', apron: true, hat: 'kerchief', hatColor: f.colors[1], frame: 'f', lashes: true, age: 0.4 };

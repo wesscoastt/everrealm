@@ -1,3 +1,4 @@
+import { festivalAt } from '../data/festivals';
 import { dungeonArmour } from '../data/armour';
 import { DUNGEON_WEAPONS } from '../data/weapons';
 import * as THREE from 'three';
@@ -271,6 +272,7 @@ export class Activities {
 
   /** A follow-up waits on its parent's ending; a chain's first event waits while any of its follow-ups is due. */
   private eligible(def: EventDef): boolean {
+    if (def.fest && festivalAt()?.id !== def.fest) return false;
     if (def.war) return !!this.war?.eligible(def);
     if (def.stone) { const t = lidTurn(def.region, this.now()); return t.lid.id === def.stone && t.left > 20 && this.host.flag('lid:' + def.stone) !== t.turn; }
     if (def.gate) return !!this.host.flag(def.gate);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { campFlame, fireMaterial } from '../world/props';
+import { firTree, model, parcels, sledge } from '../world/frostProps';
 
 // What a chained event (data/activities.ts) puts in the world while it runs, and what it leaves when it's lost: the
 // thing you hold (a well head, a sheep fold), the fires you put out, the things you carry, and the scars. Built small
@@ -21,8 +22,9 @@ export function box(g: THREE.Object3D, w: number, h: number, d: number, c: strin
 }
 
 /** The thing a defend event is about. */
-export function wardMesh(look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch'): THREE.Group {
+export function wardMesh(look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' | 'parcels'): THREE.Group {
   const g = new THREE.Group();
+  if (look === 'parcels') return model((k) => { sledge(k, 4); parcels(k, 16, 0.8, 9, 1.1); k.put(-1.9, 0, -0.6, 0.3, (q) => firTree(q, 2.6, 6)); });
   if (look === 'colours') { // a pole with a wall of sacks round the foot of it
     box(g, 0.16, 5.4, 0.16, '#5a4228', 0, 2.7, 0); box(g, 0.28, 0.14, 0.28, '#c8a050', 0, 5.4, 0);
     for (let i = 0; i < 27; i++) { const r = i / 9 | 0, a = ((i % 9) + r * 0.5) / 9 * Math.PI * 2; if (r === 2 && i % 3 === 0) continue; box(g, 0.92, 0.32, 0.46, ['#b8a478', '#a8946a', '#c4b48a'][(i * 5) % 3], Math.cos(a) * 1.5, 0.17 + r * 0.31, Math.sin(a) * 1.5, -a + Math.PI / 2); }

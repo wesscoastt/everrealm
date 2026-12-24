@@ -53,6 +53,9 @@ export interface GameApi {
   fairPlay(game: string): void;
   fairPlaysLeft(game: string): number;
   fairGuessed(): boolean;
+  /** The Frostfair's ground (game/FrostGround.ts): step up to a game, and goes left today that pay. */
+  frostPlay?(game: string): void;
+  frostLeft?(game: string): number;
   /** Companions (data/companions.ts, game/Companions.ts): bring one along, send them home, rapport and the rest. */
   compJoin(id: string): void;
   compDismiss(): void;

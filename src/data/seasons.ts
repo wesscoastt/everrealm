@@ -13,7 +13,7 @@ import type { ItemDef } from './items';
 //   - the decorations on the doors near every Post.
 // Everything is for fun or for looks: tokens, food, dyes and hats, never power.
 
-export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn' | 'horned';
+export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn' | 'horned' | 'santa' | 'bearskin' | 'snowhead';
 /** What a round's spot looks like: a griddle, a painted egg, a stack for a watch-fire, a sheaf, a candle at a door, a loose goose, a wreath on a door. */
 export type SpotKind = 'griddle' | 'egg' | 'firestack' | 'sheaf' | 'candle' | 'goose' | 'wreath';
 export type DecorKind = 'garland' | 'birch' | 'dolly' | 'turnip' | 'wreath';
@@ -139,7 +139,7 @@ export const SEASONS: Record<FestivalId, SeasonDef> = {
   frostfair: {
     id: 'frostfair',
     round: {
-      kind: 'wreath', where: 'doors', perTown: 6, label: 'Sing a carol at the door', name: 'Carolling', desc: 'A wreath on the door means a house that\'ll open to carollers. Sing at each one once a day.',
+      kind: 'wreath', where: 'doors', perTown: 6, label: 'Sing a carol at the door', name: 'Carolling', desc: 'A carol lantern by the step means a house that\'ll open to carollers. Sing at each one once a day.',
       food: 'roast_chestnuts',
       lines: ['You get through two verses before they open the door, and they make you finish.', 'A child joins in from inside, louder and in another key.', 'They give you a mug of something hot and stand in the door until you\'ve drunk it.'],
     },

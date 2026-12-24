@@ -1,7 +1,7 @@
 import { SKY_ROUNDS } from './skyRounds';
 import { FINDS } from './pitchDive';
 import { ribbons } from './isleDays';
-import { WAKE_COSTUMES } from './costumes';
+import { FROST_COSTUMES, WAKE_COSTUMES } from './costumes';
 import { LID_FEATS, LIDS } from './lids';
 import { SERRA_DELVE_ROOMS } from './serraDelves';
 import { SERRA_EVENTS, SERRA_TASKS } from './serraEvents';
@@ -81,6 +81,10 @@ export const FEATS: FeatDef[] = [
   { id: 'festBosses', name: 'Every Fair in the Year', group: 'The open world', desc: 'Bring down all seven festival creatures, from Jack-a-Lent at Shrovetide to Old Rime at the Frostfair.', need: 7, have: (g) => g.countFlags('sbossKills:'), marks: 150, title: 'Lord of Misrule' },
   { id: 'festStories', name: 'Seven Fairs', group: 'The open world', desc: 'Help seven of the people who come for the fairs: to Hollin Ford square, or to the Strand for the Regatta.', need: 7, have: (g) => g.countFlags('story:'), marks: 150, title: 'Of the Seven Fairs' },
   { id: 'wakeCostumes', name: 'Guiser', group: 'The open world', desc: 'Put all six Lantern Wake costumes in your wardrobe.', need: 6, have: (g) => WAKE_COSTUMES.filter((id) => g.flag('costume:' + id)).length, marks: 60, title: 'Guiser' },
+  { id: 'frostTwelve', name: 'All Twelve', group: 'The open world', desc: 'Open all twelve presents under the great fir at the Frostfair. One a day, and any twelve days will do.', need: 12, have: (g) => Math.min(12, (g.flag('fpres') as { n: number } | undefined)?.n ?? 0), marks: 100, title: 'the Twelfth Guest' },
+  { id: 'frostSnowmen', name: 'Snow on Your Gloves', group: 'The open world', desc: 'Build ten snowmen. There\'s one waiting in every town with a Charter Post while the Frostfair\'s on, and a new one each day.', need: 10, have: (g) => Number(g.flag('fsnowTotal') ?? 0), marks: 60, title: 'Snowmaker' },
+  { id: 'frostBells', name: 'Wrist, Not Elbow', group: 'The open world', desc: 'Ring a whole carol on the handbells at the Frostfair and get 95% of it right.', need: 95, have: (g) => Number(g.flag('fbest:bells') ?? 0), marks: 60, title: 'the Ringer' },
+  { id: 'frostCostumes', name: 'Dressed for the Weather', group: 'The open world', desc: 'Put all four Frostfair costumes in your wardrobe.', need: 4, have: (g) => FROST_COSTUMES.filter((id) => g.flag('costume:' + id)).length, marks: 60, title: 'Father Christmas' },
   { id: 'festHats', name: 'A Hat for Every Fair', group: 'The open world', desc: 'Put all seven festival hats in your wardrobe.', need: 7, have: (g) => g.countFlags('hat:'), marks: 80, title: 'Well Turned Out' },
   { id: 'forts', name: 'Tally-Burner', group: 'The open world', desc: 'Clear all seven bandit forts in the counties, chief and all. Every troubled region has one, well off the road.', need: 7, have: (g) => g.countFlags('fort:'), marks: 150, title: 'the Tally-Burner' },
   { id: 'outlawFive', name: 'Off the Road', group: 'The open world', desc: 'Clear five different outlaw camps. There\'s one in the back country of nearly every region: look for the smoke.', need: 5, have: (g) => g.countFlags('ol:'), marks: 60, title: 'of the Watch' },

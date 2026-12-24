@@ -1636,3 +1636,28 @@ body.fpview #castbar.spell { bottom: auto; top: calc(50% + 70px); width: 220px; 
 #bash-hint.now b { background: #8a5a14; border-color: #ffd36a; }
 @keyframes bashpulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
 body.fpview #bash-hint { bottom: auto; top: calc(50% + 88px); }
+
+/* The Frostfair's games (game/FrostGround.ts): the Wake Fair's card in Christmas colours, and the bells' four lanes */
+.fr .fg-card { background: linear-gradient(180deg, rgba(20, 40, 32, 0.95), rgba(10, 20, 18, 0.95)); border-color: #e0b040; }
+.fr .fg-h b { color: #ffd870; }
+.fr .fg-play { min-height: 0; }
+.fr .fg-btns button, .fr-carols button, .fr-throw { background: linear-gradient(180deg, #d8404a, #a01a24); color: #fff4e0; }
+.fr .fg-btns .fg-done { background: #24443a; }
+.fr-carols { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.fr-carols button, .fr-throw { font: 600 13px var(--px); padding: 7px 12px; border: 0; border-radius: 6px; cursor: pointer; }
+.fr-throw { display: none; width: 100%; margin-top: 8px; padding: 12px; }
+body.touch .fr-throw { display: block; }
+.fr-ring { cursor: default; }
+.fr-lanes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; height: 210px; }
+.fr-lane { position: relative; overflow: hidden; background: rgba(255, 255, 255, 0.06); border-radius: 8px; cursor: pointer; touch-action: none; }
+.fr-lane b { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font: 700 14px var(--px); color: #f2e6c8; }
+.fr-line { position: absolute; left: 6px; right: 6px; top: 82%; height: 3px; margin-top: 10px; background: #ffd870; border-radius: 2px; }
+.fr-lane span { position: absolute; left: 50%; width: 26px; height: 22px; margin-left: -13px; border-radius: 13px 13px 4px 4px; background: linear-gradient(180deg, #ffe9a0, #d89a28); box-shadow: 0 0 8px rgba(255, 210, 100, 0.55); }
+.fr-lane.hit { animation: fr-hit 0.22s ease-out; }
+.fr-lane.miss { animation: fr-miss 0.2s ease-out; }
+@keyframes fr-hit { from { background: rgba(255, 216, 112, 0.6); } }
+@keyframes fr-miss { from { background: rgba(200, 60, 60, 0.35); } }
+/* Out on the ice or at the range, how it's done folds away once you've had time to read it, and leaves the view clear */
+.fr-live .fg-play { display: none; }
+.fr-live .fg-how, .fr-live .fg-keys { overflow: hidden; max-height: 60px; animation: fr-fold 0.4s ease-in 6s forwards; }
+@keyframes fr-fold { to { max-height: 0; margin: 0; padding: 0; opacity: 0; } }

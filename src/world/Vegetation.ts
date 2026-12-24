@@ -4,8 +4,11 @@ import { EX, Layout, LOWER_WEND } from './generate';
 import { distToPolyline, fbm2, hash2, smoothstep } from './noise';
 import { SX, SZ, Grid, WATER_LEVEL } from './grid';
 import { LIGHT } from './light';
+import { SNOW_GLSL, SNOW_UNIFORMS } from './snow';
 import { kelpMesh } from './seaModels';
 import { climateAt } from './waters';
+import { frostOn } from './frostProps';
+import { GROUND, onPond } from '../data/frostGround';
 
 // Sprite atlas: 15 cells of 32x32 in a 480x32 canvas.
 const enum S { Grass, TallGrass, Poppy, Cornflower, Buttercup, Daisy, Wheat, Reed, Kelp, SeaGrass, Berry, Mushroom, Herb, BerryBlue, BerryCloud, Corn, Grape }
@@ -262,6 +265,14 @@ function crossGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** Snow (world/snow.ts) on the grass: the low of it's buried, and the tips carry some. */
+const SNOW_BLADE = `if (uSnow > 0.01) {
+  float lies = snowLies(vSnP.xz) * snowOpen(vSnP + vec3(0.0, 0.7, 0.0));
+  if (lies > 0.02) {
+    if (vUpBlade < 0.26 * lies) discard;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), lies * smoothstep(0.1, 0.85, vUpBlade + (snH(floor(vMapUv * 512.0)) - 0.4) * 0.4) * 0.9);
+  }
+}`;
 let sharedMat: THREE.MeshLambertMaterial | null = null;
 let sharedGeo: THREE.BufferGeometry | null = null;
 
@@ -273,13 +284,15 @@ export function vegMaterial(time: { value: number }): THREE.MeshLambertMaterial 
     sharedMat!.onBeforeCompile = (s) => {
       s.uniforms.uTime = time;
       s.uniforms.uKeyDir = LIGHT.uKeyDir; s.uniforms.uKeyColor = LIGHT.uKeyColor; s.uniforms.uClear = LIGHT.uClear;
+      for (const k of SNOW_UNIFORMS) s.uniforms[k] = LIGHT[k];
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aCell;\nvarying float vUpBlade;')
+        .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aCell;\nvarying float vUpBlade;\nvarying vec3 vSnP;')
         .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((uv.x + aCell) / ${CELLS.toFixed(1)}, uv.y);`)
         .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
 vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
 float w = position.y * position.y;
 vUpBlade = position.y;
+vSnP = ip;
 // The wind comes over the field in gusts you can watch cross it, with each tuft's own flutter on top
 float gust = sin(ip.x * 0.11 + ip.z * 0.07 - uTime * 1.1) * 0.5 + 0.5; gust = gust * gust * (0.6 + 0.4 * sin(ip.x * 0.031 - ip.z * 0.043 - uTime * 0.37));
 transformed.x += (gust * 0.24 + sin(uTime * 2.3 + ip.x * 0.9 + ip.z * 0.7) * 0.05) * w;
@@ -288,9 +301,9 @@ transformed.z += (gust * 0.10 + cos(uTime * 1.9 + ip.x * 0.8) * 0.045) * w;`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
       // Both faces of a blade are lit as if facing the sky (no back-face normal flip).
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
-        .replace('#include <common>', '#include <common>\nvarying float vUpBlade;\nuniform vec3 uKeyDir, uKeyColor;\nuniform float uClear;')
+        .replace('#include <common>', `#include <common>\nvarying float vUpBlade;\nvarying vec3 vSnP;\nuniform vec3 uKeyDir, uKeyColor;\nuniform float uClear;\n${SNOW_GLSL}`)
         // Darker down among the roots, and lit through toward the tips with the sun behind
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.62, 1.06, smoothstep(0.0, 0.75, vUpBlade));')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.62, 1.06, smoothstep(0.0, 0.75, vUpBlade));\n' + SNOW_BLADE)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 vec3 eyeW = normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz);
 totalEmissiveRadiance += diffuseColor.rgb * uKeyColor * pow(max(dot(eyeW, uKeyDir), 0.0), 5.0) * uClear * 0.6 * vUpBlade;`);
@@ -347,7 +360,7 @@ export class Vegetation {
       list.push({ m, cell, color });
     };
 
-    const white = new THREE.Color(1, 1, 1);
+    const white = new THREE.Color(1, 1, 1), fair = frostOn();
     for (let z = 1; z < SZ - 1; z++) for (let x = 1; x < SX - 1; x++) {
       const top = world.topSolid(x, z);
       if (top < 0) continue;
@@ -357,6 +370,8 @@ export class Vegetation {
       const ex = layout.exclusion[x + z * SX];
       const r = hash2(x, z, 909);
       const r2 = hash2(x, z, 910);
+      // The Frostfair's ground: nothing grows through its ice, and the rest is trodden down
+      if (fair && x > GROUND.x0 - 2 && x < GROUND.x1 + 2 && z > GROUND.z0 - 3 && z < GROUND.z1 + 2 && (onPond(x + 0.5, z + 0.5, 1.2) || hash2(x, z, 911) < 0.85)) continue;
       const jx = x + 0.2 + r * 0.6, jz = z + 0.2 + r2 * 0.6;
 
       if (id === B.Farmland) {
