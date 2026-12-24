@@ -26,6 +26,7 @@ export const UPDATES: Update[] = [
       ['Fights have tunes.', 'Each land’s fighting music has a melody of its own now, and so does the heavier music for something big. You’ll hear it straight away in every other fight.'],
       ['The whole orchestra plays better.', 'In every piece in the game, the chords now follow the tune. Short tunes come round twice, with a second instrument joining in. The players sit left and right of you instead of all in one spot, so it’s worth putting headphones on.'],
       ['New players.', 'A cello, a cor anglais, a hammered dulcimer, and one singer who doesn’t use words.'],
+      ['Easier on the ears.', 'Hob’s Barrow, Corra Priory, the Glimmer, the Wet Hollow and Mortlake’s cellars came out far too loud when the choir started singing. They’ve been turned down, and so have four of the grandest pieces.'],
     ],
   },
   {

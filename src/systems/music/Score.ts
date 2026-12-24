@@ -105,6 +105,8 @@ export interface Theme {
   rest: [number, number];
   drone?: boolean;
   level: number;
+  /** How loud the tune is against its chords, 1 if not given: under it for a choir singing alone over a quiet drone. */
+  tune?: number;
   /** The textures it moves through, a section or a part at a time (none: the held pad, as before). */
   textures?: Texture[];
 }
@@ -358,7 +360,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'mortlake', root: 50, mode: MODES.dorian, bpm: 46,
     prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6 }],
     motifs: ['0:3 2:1 3:4 2:2 0:6 r:2', '4:2 3:2 2:2 0:2 -1:4 0:6 r:2'],
-    lead: ['strings', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.25, rest: [14, 26], drone: true, level: 1.84,
+    lead: ['strings', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.25, rest: [14, 26], drone: true, level: 1.84, tune: 0.7,
   },
   // The Black Cut: C minor, a working pit. A horn down the shaft over a drone, the harp like a pick.
   blackcut: {
@@ -407,7 +409,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'glimmer', root: 49, mode: MODES.aeolian, bpm: 40,
     prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 0 }, { deg: 3 }],
     motifs: ['4:4 2:2 0:2 -1:6 r:2', '7:2 5:2 4:4 2:6 r:2'],
-    lead: ['choir', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.76,
+    lead: ['choir', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.76, tune: 0.55,
   },
   // The Gullery: B Phrygian, wings in the dark. Strings in short phrases, the harp fluttering.
   gullery: {
@@ -421,7 +423,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'hob', root: 38, mode: MODES.phrygian, bpm: 38,
     prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus4' }, { deg: 6 }],
     motifs: ['0:4 1:4 0:8 r:4', '3:4 1:4 0:8 r:4'],
-    lead: ['choir'], pad: ['choir'], vowel: 'oo', arp: null, brightness: 0.18, rest: [14, 26], drone: true, level: 2,
+    lead: ['choir'], pad: ['choir'], vowel: 'oo', arp: null, brightness: 0.18, rest: [14, 26], drone: true, level: 2, tune: 0.3,
   },
   // Holmsey: A Dorian, the drowned church. The choir singing what it used to.
   holmsey: {
@@ -435,7 +437,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'priory', root: 52, mode: MODES.aeolian, bpm: 42,
     prog: [{ deg: 0, q: 'sus4' }, { deg: 6 }, { deg: 0 }, { deg: 3 }],
     motifs: ['0:2 2:2 3:2 2:2 3:2 4:4 3:2 2:2 0:6 r:2', '4:2 3:2 2:4 0:2 -1:2 0:8 r:2'],
-    lead: ['choir', 'strings'], pad: ['choir'], vowel: 'ah', arp: null, brightness: 0.25, rest: [14, 26], drone: true, level: 1.84,
+    lead: ['choir', 'strings'], pad: ['choir'], vowel: 'ah', arp: null, brightness: 0.25, rest: [14, 26], drone: true, level: 1.84, tune: 0.42,
   },
 
   // ---------------------------------------------------------------- Ten more (2026-10-29)
@@ -620,7 +622,7 @@ const THEMES: Record<ThemeId, Theme> = {
   crown: {
     id: 'crown', root: 50, mode: MODES.ionian, bpm: 76,
     prog: [{ deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }],
-    motifs: [], lead: ['horn'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.65, rest: [20, 34], level: 1,
+    motifs: [], lead: ['horn'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.65, rest: [20, 34], level: 0.8,
     textures: ['harp', 'pulse', 'march', 'pad', 'harp'],
     parts: [
       { prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 3 }, { deg: 4 }, { deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'sus4' }], motif: '0:3 2:1 4:4 5:2 4:2 2:6 r:2 3:2 2:2 1:2 2:2 0:8', lead: 'horn', arp: true, dyn: 0.6 },
@@ -1031,7 +1033,7 @@ const THEMES: Record<ThemeId, Theme> = {
       '4:2 2:2 1:2 0:2 -1:4 0:4 r:4 2:2 3:2 4:2 1:2 0:6 r:2',
       '7:4 6:2 5:2 4:6 r:2 5:3 4:1 3:2 2:2 1:4 0:8',
     ],
-    lead: ['horn', 'oboe', 'choir'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [12, 20], level: 0.95,
+    lead: ['horn', 'oboe', 'choir'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [12, 20], level: 0.76,
     textures: ['march', 'sparse', 'pad', 'harp'],
   },
   // "Up in the Boughs": Perch, the Sallow tree-town. E lydian with a flat seventh, the Wood's own mode with people living
@@ -1199,7 +1201,7 @@ const THEMES: Record<ThemeId, Theme> = {
   skyward: {
     id: 'skyward', root: 50, mode: MODES.lydian, bpm: 108,
     prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }],
-    motifs: [], lead: ['horn'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.7, rest: [8, 14], level: 0.95,
+    motifs: [], lead: ['horn'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.7, rest: [8, 14], level: 0.82,
     textures: ['harp', 'pulse', 'pulse', 'harp'],
     parts: [
       { prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 4, q: 'sus4' }, { deg: 0 }], motif: '0:2 4:4 r:2 3:1 4:1 6:2 4:4 r:2 5:2 7:4 r:2 6:1 5:1 4:2 1:4 0:4', lead: 'horn', arp: true, dyn: 0.7 },
@@ -1274,7 +1276,7 @@ const THEMES: Record<ThemeId, Theme> = {
       '0:4 4:6 r:2 5:2 4:2 3:2 1:2 0:8',
       '7:1 6:1 7:1 r:1 4:4 r:2 5:1 4:1 3:1 2:1 -1:2 0:4 r:2',
     ],
-    lead: ['marimba', 'horn', 'choir'], pad: ['strings'], vowel: 'eh', arp: null, brightness: 0.32, rest: [12, 20], drone: true, level: 1.1,
+    lead: ['marimba', 'horn', 'choir'], pad: ['strings'], vowel: 'eh', arp: null, brightness: 0.32, rest: [12, 20], drone: true, level: 0.9,
     textures: ['drum', 'marimba', 'sparse'],
   },
   // "The King Was a Tree": the Sallow King's Root. B lydian with a flat seventh, going slowly wrong: the Wood's tune in the
@@ -1311,7 +1313,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'wethollow', root: 48, mode: MODES.lydianDom, bpm: 48,
     prog: [{ deg: 0, q: 'add9' }, { deg: 1 }, { deg: 0 }, { deg: 5 }],
     motifs: ['7:1 r:2 4:1 r:2 6:1 r:1 3:4 2:4 r:4', '4:2 3:2 2:2 3:2 0:8 r:4'],
-    lead: ['celesta', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.58, textures: ['harp', 'sparse'],
+    lead: ['celesta', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.58, tune: 0.62, textures: ['harp', 'sparse'],
   },
   // The Sawyers' Pit: A phrygian, a two-man saw, forward and back, and one of the men is gone.
   sawyers: {
@@ -1794,7 +1796,7 @@ export class Score {
     tune.forEach((n, i) => {
       const d = n.beats * beat, midi = midis[i];
       if (midi !== null) {
-        const k = m + this.rnd() * 0.014, v = loud[i] * dyn;
+        const k = m + this.rnd() * 0.014, v = loud[i] * dyn * (t.tune ?? 1);
         if (o.graces && GRACES.has(lead) && n.beats >= 1 && at % 2 === 0 && this.rnd() < 0.3) {
           const g = Math.min(0.07, d * 0.2);
           this.leadNote(lead, k, degToMidi(t, tune[i].deg! + (o.shift ?? 0) + 1, 1) + oct, g, v * 0.7, bus, t);
