@@ -211,6 +211,39 @@ export class SetPieces {
         for (let i = 0; i < 7; i++) { const t = new THREE.Mesh(P.box(0.03, 0.3, 0.03), P.flat('#6a8a4a')); t.position.set(-0.1 + i * 0.03, 0.5, 1.0); t.rotation.set(1.2, 0, (i - 3) * 0.15); g.add(t); }
         return { o: g };
       }
+      case 'isleflags': { // two poles and a line of little flags between them, on an isle's own day
+        const g = new THREE.Group(), pole = P.flat('#8a6a44'), cord = P.flat('#d8ccb0'), a = P.flat(p.tint ?? '#c83a2a'), b = P.flat('#f0e8d4'), cloths: THREE.Mesh[] = [];
+        for (const x of [-3, 3]) { g.add(new THREE.Mesh(P.cyl(0.05, 0.07, 3.6, 7), pole).translateX(x).translateY(1.8)); const k = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), a); k.position.set(x, 3.66, 0); g.add(k); }
+        const sag = (x: number) => 3.42 - (1 - (x / 3) ** 2) * 0.5;
+        for (let i = 0; i < 12; i++) { const x0 = -3 + i * 0.5, x1 = x0 + 0.5, c = new THREE.Mesh(P.box(Math.hypot(0.5, sag(x1) - sag(x0)) + 0.01, 0.02, 0.02), cord); c.position.set(x0 + 0.25, (sag(x0) + sag(x1)) / 2, 0); c.rotation.z = Math.atan2(sag(x1) - sag(x0), 0.5); g.add(c);
+          const f = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 3).rotateX(Math.PI).scale(1, 1, 0.08).translate(0, -0.21, 0), i % 2 ? b : a); f.position.set(x0 + 0.25, (sag(x0) + sag(x1)) / 2 - 0.02, 0); g.add(f); cloths.push(f); }
+        g.traverse((o) => { o.castShadow = true; }); let t = p.x;
+        return { o: g, beat: () => { t += 0.016; cloths.forEach((f, i) => { f.rotation.x = Math.sin(t * 2.6 + i * 0.7) * 0.32 + 0.14; }); } };
+      }
+      case 'blanketline': { // a grey blanket over a line between two posts, a beater leant on one of them (the Lazaret's Airing Day)
+        const g = new THREE.Group(), post = P.flat('#8a7a5a'), wool = P.flat(p.tint ?? '#8a9ab0'), stripe = P.flat('#e8dcc4'), cane = P.flat('#c8a060');
+        for (const x of [-1.6, 1.6]) g.add(new THREE.Mesh(P.cyl(0.05, 0.06, 2.1, 6), post).translateX(x).translateY(1.05));
+        g.add(new THREE.Mesh(P.box(3.2, 0.03, 0.03), P.flat('#d8ccb0')).translateY(1.98)); const cloth = new THREE.Group(); cloth.position.y = 2; g.add(cloth);
+        for (const s of [-1, 1]) { const m = new THREE.Mesh(P.box(2.3, 1.45 + s * 0.12, 0.05), wool); m.position.set(0, -0.72 - s * 0.06, s * 0.06); cloth.add(m); for (const y of [0.2, 1.2]) { const q = new THREE.Mesh(P.box(2.31, 0.09, 0.055), stripe); q.position.set(0, -y, s * 0.062); cloth.add(q); } }
+        const h = new THREE.Mesh(P.cyl(0.02, 0.025, 1, 6), cane); h.position.set(1.78, 0.5, 0.16); h.rotation.x = -0.2; g.add(h); const w = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 5, 12), cane); w.position.set(1.78, 1.13, 0.03); g.add(w);
+        g.traverse((o) => { o.castShadow = true; }); let t = p.x;
+        return { o: g, beat: () => { t += 0.016; cloth.rotation.x = Math.sin(t * 1.3) * 0.05; } };
+      }
+      case 'sheep': { // one of Corrie's, down for the Friday Count (content/isleDays.ts)
+        const n = Math.round(p.x * 7 + p.z * 3), c = new CreatureModel('sheep', { a: ['#efe8d8', '#e4dac4', '#d8ccb4', '#5a4e44'][n % 9 === 0 ? 3 : n % 3], b: n % 4 ? '#3a322c' : '#e0d4bc' }), g = new THREE.Group(); g.add(c.root); c.root.scale.multiplyScalar(0.86 + (n % 5) * 0.04);
+        let t = n; return { o: g, beat: () => { t += 0.016; c.update(0.016, 0); c.root.rotation.y = Math.sin(t * 0.3) * 0.5; } };
+      }
+      case 'littlewillow': {
+        // The oldest tree in the Sallow Wood: a mossed stump as wide as a cartwheel, a groove worn round it, and knee-high shoots, bitten off flat
+        const g = new THREE.Group(), bark = P.flat('#6a6e58'), dark = P.flat('#474a3a'), moss = P.flat('#5e7a3e'), rod = P.flat('#8a8a4e'), leaf = P.flat('#8fae5c'), pale = P.flat('#b4c888');
+        const put = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); };
+        put(P.cyl(0.62, 0.8, 0.14, 11), bark, 0, 0.07, 0); put(P.cyl(0.55, 0.55, 0.05, 11), dark, 0, 0.165, 0); put(P.cyl(0.58, 0.63, 0.09, 11), bark, 0, 0.22, 0); put(P.cyl(0.36, 0.5, 0.05, 9), moss, -0.08, 0.28, 0.05);
+        for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; put(P.box(0.16, 0.1, 0.62), i % 2 ? bark : moss, Math.cos(a) * 0.86, 0.04, Math.sin(a) * 0.86, 0, Math.PI / 2 - a, 0); }
+        for (let i = 0; i < 17; i++) { const a = i * 2.4, r = 0.34 + (i % 4) * 0.08, h = 0.24 + ((i * 7) % 5) * 0.045, x = Math.cos(a) * r, z = Math.sin(a) * r;
+          put(P.cyl(0.013, 0.02, h, 5), rod, x, 0.26 + h / 2, z, Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25);
+          for (let k = 0; k < 3; k++) put(P.box(0.03, 0.012, 0.13), k === 1 ? pale : leaf, x * (1.05 + k * 0.1) + Math.cos(a + k * 2) * 0.05, 0.3 + h * (0.45 + k * 0.27), z * (1.05 + k * 0.1) + Math.sin(a + k * 2) * 0.05, 0.3, a + k * 2, 0); }
+        const o = new THREE.Group(); o.add(g); return { o };
+      }
       case 'redstake': {
         // The Hill Works' mark: a sawn stake painted red to the shoulder, a number nailed on, a rag tied under its head
         const g = new THREE.Group(), red = P.flat('#a8342a');

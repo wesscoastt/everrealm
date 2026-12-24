@@ -1,3 +1,4 @@
+import { COURSES } from '../dome';
 import type { DialogueTree, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
@@ -29,7 +30,7 @@ const allFast = (g: GameApi) => [1, 2, 3, 4].every((k) => fast(k)(g));
 // ================================================================ Where things are
 
 /** The cathedral floor and the drum (world/sites.ts buildAmbryTop): its middle, its walls' top, the dome's. */
-const C = CRYPT.y + 12, DZ = CRYPT.z, DRUM_TOP = C + 30, CROWN = DRUM_TOP + 28;
+const C = CRYPT.y + 12, DZ = CRYPT.z, DRUM_TOP = C + 30, CROWN = DRUM_TOP + COURSES;
 /** The drum's middle, and the terrace floor round it. */
 export const TOP = { x: AX, z: DZ, y: C };
 /** On the terrace where the nave's west wall meets the drum: the one place on the Top you can see the whole dome from
@@ -140,7 +141,7 @@ const length = (id: string, A: { x: number; z: number; y: number }, B: { x: numb
 const chain = (k: number): SetPiece[] => {
   const [sx, sz] = CORNERS[k - 1], when = (g: GameApi) => (fast(k)(g) || wd(g) === 'tight' || wd(g) === 'done') && !g.flag('a13P' + k);
   const over = DZ + (sz < 0 ? -3 : 9);
-  const pts = [RING[k - 1], diag(sx, sz, 24.6, DRUM_TOP + 0.6), diag(sx, sz, 22.6, DRUM_TOP + 14), diag(sx, sz, 16.6, DRUM_TOP + 24.5),
+  const pts = [RING[k - 1], diag(sx, sz, 24.6, DRUM_TOP + 0.6), diag(sx, sz, 22.6, DRUM_TOP + COURSES * 0.5), diag(sx, sz, 16.6, DRUM_TOP + COURSES * 0.875),
     { x: AX + 0.5 + sx * 6.2, z: over, y: MOTHER.y + BACK - 2 }, { x: AX + 0.5 + sx * 0.6, z: over, y: MOTHER.y + BACK + 0.4 }];
   return pts.slice(0, -1).map((A, i) => length(`a10Chain${k}_${i}`, A, pts[i + 1], when));
 };

@@ -270,6 +270,16 @@ export class Clues {
         for (let i = 0; i < 16; i++) put(blob, i % 3 ? '#efe4d0' : '#d8b890', Math.sin(i * 2.4) * 1.05, 0.015, 0.62 + Math.cos(i * 1.7) * 0.22, 0.05, 0.02, 0.04, i); // (eggshell)
         break;
       }
+      case 'hoist': // the tilers' basket: open, tall enough to lean on, two ropes up to a ring, a folded sack in the bottom
+        for (const yy of [0.08, 0.26, 0.44, 0.62, 0.8]) { put(box, yy % 0.36 < 0.1 ? '#8a6a3a' : '#a07c48', 0, yy, 0.5, 1.06, 0.17, 0.07); put(box, '#a07c48', 0, yy, -0.5, 1.06, 0.17, 0.07); put(box, '#8a6a3a', 0.5, yy, 0, 0.07, 0.17, 1); put(box, '#a07c48', -0.5, yy, 0, 0.07, 0.17, 1); }
+        put(box, '#6a4a28', 0, 0.04, 0, 1, 0.06, 1); for (const x of [-0.52, 0.52]) put(box, '#6a4a28', x, 0.91, 0, 0.11, 0.08, 1.12); for (const z of [-0.52, 0.52]) put(box, '#6a4a28', 0, 0.91, z, 1.12, 0.08, 0.11);
+        put(box, '#c8b070', 0.12, 0.11, -0.1, 0.6, 0.08, 0.5, 0.3);
+        for (const x of [-1, 1]) put(rod, '#c8b48a', x * 0.26, 1.62, 0, 0.028, 1.5, 0.028, 0, 0, x * 0.35); put(rod, '#3a3a3e', 0, 2.33, 0, 0.09, 0.06, 0.09);
+        break;
+      case 'gap': // one tile's worth of wet mortar, the tile lying by it face down, and the nail
+        put(box, '#d8d0c0', 0, 0.05, 0, 0.62, 0.1, 0.5); put(box, '#b8ae9c', 0.05, 0.1, 0.02, 0.44, 0.02, 0.34, 0.1);
+        put(box, '#c8623a', 0.62, 0.05, 0.1, 0.5, 0.06, 0.38, 0.25); put(box, '#a84e2c', 0.62, 0.085, 0.1, 0.44, 0.012, 0.32, 0.25); put(rod, '#5a5a60', 0.6, 0.105, 0.12, 0.014, 0.2, 0.014, 0.9, 0, Math.PI / 2);
+        break;
       case 'tarcow': // a small red cow who's been under the tar ninety years, and washed; grass in her mouth, and a stocking round her rope
         put(box, '#8a3420', 0, 0.98, 0, 0.62, 0.62, 1.42); put(box, '#7a2c1a', 0, 1.3, -0.1, 0.5, 0.08, 1.1); put(box, '#a85038', 0, 0.68, 0.05, 0.5, 0.1, 1);
         for (const x of [-0.2, 0.2]) for (const z of [-0.54, 0.54]) { put(box, '#7a2c1a', x, 0.44, z, 0.17, 0.6, 0.18); put(box, '#1a1210', x, 0.07, z, 0.19, 0.14, 0.2); }

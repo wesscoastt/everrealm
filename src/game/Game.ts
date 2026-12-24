@@ -235,6 +235,7 @@ import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
 import { WORLD_BOSSES } from '../data/activities';
 import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
+import { CanopyRun } from './CanopyRun';
 import { NightWash } from './NightWash';
 import { PitchDive } from './PitchDive';
 import type { GroupRow } from './Social';
@@ -498,6 +499,16 @@ export class Game implements GameApi {
     })).begin();
   }
   hour(): number { return worldHour(); }
+  /** The High Road, round Perch by the boughs (game/CanopyRun.ts). */
+  private roadT: CanopyRun | null = null;
+  canopyRun(): void {
+    (this.roadT ??= new CanopyRun({
+      scene: this.scene, at: () => this.player.position, riding: () => !!this.horse || this.player.flying,
+      mates: () => { const p = this.player.position; return this.social.inGroup ? this.social.group!.members.filter((m) => m.id !== this.online.myId && Math.hypot(m.x - p.x, m.z - p.z) < 160).map((m) => ({ name: m.name, x: m.x, y: 99, z: m.z })) : []; },
+      now: () => realmNow() / 1000, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), stage: (q) => this.stage(q), setStage: (q, s) => this.setStage(q, s),
+      system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n) => this.sfx(n), addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n),
+    })).begin();
+  }
   /** Take on one of the Island Post's rounds (data/skyRounds.ts). */
   skyRound(id: string): void { this.sky.begin(id); }
   /** Up onto one of your own where you are, in the air or out of it. */
@@ -11626,6 +11637,7 @@ export class Game implements GameApi {
       }
     }
     if (P.position.z >= 4096) this.sky.after(dt);
+    this.roadT?.update(dt);
     if (P.position.z >= 8000 || this.washT) this.wash.update(dt);
     if (P.swimming && !wasSwimming && P.velocity.y < -3) {
       this.particles.splash(tmpV.set(P.position.x, P.waterTop, P.position.z), 22);

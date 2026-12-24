@@ -306,6 +306,29 @@ export function furnishing(M: PropMaterials, kind: string, tint = 0): THREE.Grou
       add(box(0.1, 0.16, 0.05), brass, 0.28, 1.33, 0.02); for (let i = 0; i < 4; i++) add(box(0.02, 0.11, 0.03), brass, 0.243 + i * 0.026, 1.46, 0.02); add(box(0.03, 0.08, 0.03), brass, 0.21, 1.37, 0.03, 0, 0, 0.6); // the hand
       break;
     }
+    case 'f_ribbons': { // a hoop on a turned stand, a ribbon from each of the seven isles hanging off it
+      add(cyl(0.24, 0.28, 0.06, 14), M.darkWood, 0, 0.03, 0); add(cyl(0.03, 0.045, 1.6, 8), M.wood, 0, 0.84, 0); add(new THREE.SphereGeometry(0.06, 10, 8), brass, 0, 1.68, 0);
+      add(new THREE.TorusGeometry(0.34, 0.018, 6, 28).rotateX(Math.PI / 2), M.wood, 0, 1.52, 0); for (const r of [0, Math.PI / 2]) add(box(0.68, 0.016, 0.016), M.wood, 0, 1.52, 0, r);
+      ['#f2eee2', '#4aa88a', '#b8342a', '#3a5a9a', '#8a5a34', '#e0b040', '#e08a9a'].forEach((c, i) => { const a = (i / 7) * Math.PI * 2, m = flat(c), x = Math.cos(a) * 0.34, z = Math.sin(a) * 0.34, n = 8 + (i % 3);
+        add(box(0.09, 0.05, 0.05), m, x, 1.52, z, -a + Math.PI / 2); for (const s of [-1, 1]) for (let k = 0; k < n; k++) add(box(0.036, 0.105, 0.008), m, x + Math.cos(a) * (0.015 + Math.sin(k * 0.8 + i) * 0.022) - Math.sin(a) * s * (0.02 + k * 0.003), 1.45 - k * 0.1, z + Math.sin(a) * (0.015 + Math.sin(k * 0.8 + i) * 0.022) + Math.cos(a) * s * (0.02 + k * 0.003), -a + Math.PI / 2, 0, s * 0.05); });
+      break;
+    }
+    case 'f_yourtree': { // a young willow in a clay pot, its rods hanging over, and a tag on a string
+      const clay = flat('#a8683a'), bark = flat('#7a7a58'), leaf = flat('#8fae5c'), pale = flat('#b4c888');
+      add(cyl(0.21, 0.15, 0.3, 12), clay, 0, 0.15, 0); add(cyl(0.235, 0.235, 0.05, 12), clay, 0, 0.3, 0); add(cyl(0.19, 0.19, 0.02, 12), flat('#3a2c20'), 0, 0.325, 0);
+      add(cyl(0.022, 0.04, 0.95, 6), bark, 0, 0.8, 0, 0, 0.05); add(box(0.06, 0.1, 0.012), flat('#e0d0a0'), 0.05, 0.72, 0.05, 0.2, 0, 0.12); add(box(0.004, 0.09, 0.004), flat('#8a6a44'), 0.045, 0.81, 0.045);
+      for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.16 + (i % 3) * 0.05, h = 1.28 - (i % 4) * 0.06, long = 5 + (i % 3);
+        add(box(r * 1.1, 0.014, 0.014), bark, Math.cos(a) * r * 0.5, h, Math.sin(a) * r * 0.5, -a, 0, 0.35);
+        for (let k = 0; k < long; k++) add(box(0.028, 0.1, 0.012), (i + k) % 3 ? leaf : pale, Math.cos(a) * (r + k * 0.012), h + 0.03 - k * 0.095, Math.sin(a) * (r + k * 0.012), a + k, 0, (k % 2 ? 1 : -1) * 0.25); }
+      break;
+    }
+    case 'f_dometile': { // a dome tile on an oak stand, its good side out; go round the back and there's the scratching
+      const clay = flat('#c8623a'), back = flat('#b05a38'), scr = flat('#e8c8a8');
+      add(box(0.44, 0.05, 0.2), M.darkWood, 0, 0.025, 0); for (const x of [-0.13, 0.13]) { add(box(0.04, 0.2, 0.05), M.darkWood, x, 0.13, -0.07, -0.22); add(box(0.04, 0.05, 0.05), M.darkWood, x, 0.07, 0.07); }
+      add(box(0.36, 0.46, 0.028), clay, 0, 0.29, 0.005, -0.22); add(box(0.34, 0.44, 0.012), back, 0, 0.286, -0.013, -0.22); add(box(0.36, 0.05, 0.06), clay, 0, 0.5, -0.05, -0.22);
+      for (let i = 0; i < 3; i++) add(box(0.22 - i * 0.05, 0.012, 0.006), scr, i * 0.02, 0.36 - i * 0.06, -0.045 + i * 0.014, -0.22, 0, 0.03);
+      break;
+    }
     case 'f_washing': { // two short props and a line of somebody's week (world/washProps.ts)
       for (const x of [-1.62, 1.62]) { add(box(0.09, 2.3, 0.09), flat('#8a6a44'), x, 1.15, 0); add(box(0.5, 0.07, 0.5), flat('#6a4a2c'), x, 0.035, 0); }
       const w = washing(3.6, false, 3); w.scale.setScalar(0.88); g.add(w);

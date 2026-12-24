@@ -1,5 +1,6 @@
 import { SKY_ROUNDS } from './skyRounds';
 import { FINDS } from './pitchDive';
+import { ribbons } from './isleDays';
 import { WAKE_COSTUMES } from './costumes';
 import { LID_FEATS, LIDS } from './lids';
 import { SERRA_DELVE_ROOMS } from './serraDelves';
@@ -108,6 +109,9 @@ export const FEATS: FeatDef[] = [
   { id: 'bosses', name: 'The Terrors Laid Low', group: 'The open world', desc: 'Help bring down every world boss in the Counties and Morrow, the Glassmother among them.', need: OLD_BOSSES.length, have: (g) => OLD_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 200, title: 'Terror-Breaker' },
   { id: 'pitchFinds', name: 'Everything It Had', group: 'The open world', desc: 'Bring up all twenty-four things the Pitch has got, at Pitch Landing.', need: FINDS.length, have: (g) => FINDS.filter((f) => !!g.flag('pd:' + f.id)).length, marks: 400, title: 'Up to the Elbows' },
   { id: 'nightWash', name: 'It All Comes Out', group: 'The open world', desc: 'Row twenty-five baskets out past the customs for the wash-house on the Cane Coast.', need: 25, have: (g) => Number(g.flag('nwRuns') ?? 0), marks: 400, title: 'of the Night Washing' },
+  { id: 'domeTiles', name: 'Nobody Will Ever Know', group: 'The open world', desc: 'Lay twelve tiles on Saint Ilse’s dome, in Ambry, one a week, and write what you like on the bottom of them.', need: 12, have: (g) => String(g.flag('dmTiles') ?? '').length, marks: 400, title: 'of the Works' },
+  { id: 'isleDays', name: 'What Day Is It?', group: 'The open world', desc: 'Get a ribbon from each of Serra’s seven isles, on its own day of the week.', need: 7, have: (g) => ribbons(g), marks: 500, title: 'of the Seven Isles' },
+  { id: 'highRoad', name: 'With a Wasp Behind You', group: 'The open world', desc: 'Run Perch’s High Road in time for gold.', need: 1, have: (g) => (g.flag('hrGold') ? 1 : 0), marks: 300, title: 'of the Boughs' },
   { id: 'skyRounds', name: 'The Second Post', group: 'The open world', desc: 'Fly gold on every one of the Island Post’s rounds.', need: SKY_ROUNDS.length, have: (g) => SKY_ROUNDS.filter((r) => !!g.flag('sky:' + r.id + ':gold')).length, marks: 500, title: 'Postmaster of the Air' },
   { id: 'brood', name: 'All Her Children', group: 'The open world', desc: 'Help bring down every dragon of the brood: the Whistler, Old Bracken, the Taxman, the Lamplighter, Sweet Tooth and Little Sorrow.', need: BROOD.length, have: (g) => BROOD.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 500, title: 'Dragon-Settler' },
   { id: 'bossesSerra', name: 'Bigger Than the Boat', group: 'The open world', desc: 'Help bring down Jack Tarry, the Verderer, Old Bellows and Eleven Boats.', need: SERRA_BOSSES.length, have: (g) => SERRA_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 320, title: 'the Whaler' },

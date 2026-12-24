@@ -102,6 +102,7 @@ class Mock implements GameApi {
   openBoard(id: string) { if (!BOARDS.some((b) => b.id === id)) err('board:' + id, `${this.where}: opens unknown board "${id}"`); }
   startCasting() { this.s.flags.__casting = true; }
   ride() {}
+  playScene() {} // (put the scene's tree in the quest's cast to walk it)
   quake() {}
   buyHome() { this.s.flags.home = []; }
   arrangeHome() {}
@@ -348,7 +349,7 @@ interface QuestReport {
 }
 
 function fresh(def: QuestDef): State {
-  const s: State = { quests: { ...(def.walk?.from?.quests ?? {}) }, flags: { ...(def.walk?.from?.flags ?? {}) }, inv: {}, marks: def.walk?.from?.marks ?? 500 };
+  const s: State = { quests: { ...(def.walk?.from?.quests ?? {}) }, flags: { isleDay: 'none', ...(def.walk?.from?.flags ?? {}) }, inv: {}, marks: def.walk?.from?.marks ?? 500 };
   for (const [i, n] of def.walk?.from?.items ?? []) s.inv[i] = n;
   return s;
 }

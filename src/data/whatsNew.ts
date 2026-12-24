@@ -6,6 +6,18 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 92, date: '23 December', title: 'A Course a Week',
+    items: [
+      ['Saint Ilse’s dome is going up.', 'It’s been a hundred and forty years, and from the Monday after Christmas there’s a new course on it every week, for everybody. Look up when you’re in Ambry. It should close in the spring.'],
+      ['Lay a tile.', 'Dirk Smeet’s at the foot of the scaffold, on the east side. Bring him what the course wants, go up in the basket, and write something on the bottom of a tile where nobody will ever read it. One a week.'],
+      ['A new story.', 'The Underside. Dirk’s laid eleven thousand tiles and he’s never thought of anything to say.'],
+      ['Three Things.', 'Everybody born in Perch does three things the year they’re twelve, and Darnel, by the rail on the Stair Tree, will let you have a go: keep your word, find the oldest tree in the wood, and run the High Road.'],
+      ['The High Road.', 'Once you’ve done it, run it again whenever you like: right round Perch by the boughs, against the clock. It pays in full once a day, and friends can run it with you.'],
+      ['Every isle has its own day.', 'The Lazaret’s is Monday, Murra’s Tuesday, the Bell Rocks’ Wednesday, Salt Holm’s Thursday, Corrie’s Friday, the Brother’s Isle’s Saturday and Tor Ama’s Sunday. Go on the day, look for the flags, and there’s a ribbon in it. There’s a list up on the quay at Ambry Mouth.'],
+      ['For the house.', 'A tile of your own, on a stand, if you lay four. A tree with your name on it. And a hoop to hang seven ribbons on.'],
+    ],
+  },
+  {
     v: 91, date: '23 December', title: 'Three White Sheets',
     items: [
       ['The night washing.', 'There’s a wash-house on the Cane Coast’s east shore. By day it does tablecloths. After dark, Dorcas Marsh wants a laundry basket rowed out past seven customs galleys to a ship with no lamps lit. Stay out of the lights. If you’ve brought a friend, one of you can go and sit in a light and wave.'],

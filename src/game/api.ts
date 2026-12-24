@@ -128,6 +128,8 @@ export interface GameApi {
   nightWash?(id: string): void;
   /** Down the Pitch on a rope (game/PitchDive.ts). */
   pitchDive?(): void;
+  /** Round Perch by the boughs, against the clock (game/CanopyRun.ts). */
+  canopyRun?(): void;
   /** The hour of the day, 0 to 24. */
   hour?(): number;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */

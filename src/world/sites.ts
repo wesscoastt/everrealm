@@ -31,6 +31,7 @@ import { buildSerraDelve, SERRA_DELVES } from './serraDelves';
 import { buildLid, LID_R0, LID_R1 } from './lids';
 import { BROOD_BOSSES } from '../data/serraBrood';
 import { EYRIE } from '../data/flight';
+import { COURSES, shellR, STAGE, UP } from '../data/dome';
 import { WASH } from '../data/washing';
 import { SERRA_WAYMARKS } from '../data/serraWaymarks';
 import { buildWashHouse } from './washHouse';
@@ -2153,22 +2154,37 @@ function* planBody(): Generator<string, Plan> {
     }
     // ---- The dome: eight white ribs rising from the drum's corners to the lantern ring, the first courses of tile laid
     // between them, this winter's timber roof half on over the west side, and scaffolding up the east
-    const HDOME = 28, RL = 5;
-    const shellR = (h: number) => RL + (RO - RL) * Math.sqrt(Math.max(0, 1 - (h / HDOME) ** 2));
+    const HDOME = COURSES, RL = 5; // (as tall as fits under the sky, and a course higher every week: data/dome.ts)
     for (let h = 0; h <= HDOME; h++) {
-      const y = C + HD + h, rr = shellR(h);
+      const y = C + HD + h, rr = shellR(h), inner = Math.min(rr - 2, h < HDOME ? shellR(h + 1) - 0.5 : rr - 1);
       for (let dz = -RO; dz <= RO; dz++) for (let dx = -RO; dx <= RO; dx++) {
         const d = oct(dx, dz);
-        if (d > rr + 0.5 || d < rr - 2) continue;
+        if (d > rr + 0.5 || d < inner) continue;
         const x = AX + dx, z = DZ + dz, ang = Math.atan2(dz, dx);
         const corner = Math.abs(((ang / (Math.PI / 4) + 8.5) % 1) - 0.5) < 0.09 + 1.2 / Math.max(rr, 1) / 4; // on an octagon corner: a rib
         if (corner) { O.set(x, y, z, B.Whitestone); continue; }
-        if (h <= 8) { O.set(x, y, z, d > rr - 0.8 ? B.TerraOrange : B.RedBrick); continue; } // the courses laid so far
+        if (h < UP) { O.set(x, y, z, d > rr - 0.8 || (h < HDOME && d > shellR(h + 1) + 0.5) ? B.TerraOrange : B.RedBrick); continue; } // the courses laid so far
         // The winter roof: timber purlins round the west half every third course, boarded over two bays
         const west = dx < -1, sheeted = ang > 2.2 || ang < -2.2;
         if (west && (h % 3 === 0 || sheeted) && d > rr - 0.8) O.set(x, y, z, sheeted && h % 3 !== 0 ? B.Planks : B.OakLog);
       }
       if (h === HDOME) for (let dz = -RL - 1; dz <= RL + 1; dz++) for (let dx = -RL - 1; dx <= RL + 1; dx++) { const d = oct(dx, dz); if (d >= RL - 0.5 && d <= RL + 1) { O.set(AX + dx, y, DZ + dz, B.Whitestone); O.set(AX + dx, y + 1, DZ + dz, (dx + dz) % 2 ? B.Whitestone : B.Air); } }
+    }
+    // The tilers' stage, level with the course they're on (data/dome.ts STAGE): boards out from the shell, posts down to whatever's under them, a
+    // rail on the three open sides and a kerb along the gap, the tiles stacked at one end and the mortar tub at the other
+    {
+      const y = C + STAGE.up - 1, x0 = AX + STAGE.r0, x1 = x0 + STAGE.deep;
+      for (let dz = -STAGE.half; dz <= STAGE.half; dz++) for (let x = x0 - 1; x <= x1; x++) {
+        const z = DZ + dz, out = x === x1 || Math.abs(dz) === STAGE.half;
+        O.set(x, y, z, x === x1 || dz % 5 === 0 ? B.OakLog : B.Planks);
+        if (out && x >= x0) {
+          O.set(x, y + 1, z, B.Barrier);
+          s.props.push({ t: 'mcfence', x: x + 0.5, y: y + 1, z: z + 0.5, ry: 0, h: x === x1 ? (dz === -STAGE.half ? 4 | 2 : dz === STAGE.half ? 8 | 2 : 4 | 8) : x === x0 ? 1 : 1 | 2 });
+        }
+        if ((x === x1 || x === x0 + 1) && dz % 5 === 0) for (let yy = C + HD + 2; yy < y; yy++) { const d = oct(x - AX, dz), h = yy - C - HD; if (d > shellR(h) + 0.5) O.set(x, yy, z, B.OakLog); }
+      }
+      for (let k = 0; k < 3; k++) { O.set(x0 + 1 + (k > 1 ? 1 : 0), y + 1 + (k === 1 ? 1 : 0), DZ + STAGE.half - 1, B.TerraOrange); }
+      O.set(x0 + 1, y + 1, DZ - STAGE.half + 1, B.Whitestone);
     }
     // Scaffolding up the east side: poles, ledgers, boards every six courses, a hoist rope down to the yard
     for (let a = -1.0; a <= 1.0; a += 0.5) {
@@ -2180,14 +2196,14 @@ function* planBody(): Generator<string, Plan> {
       const x = R(AX + Math.cos(a) * (RO + 3 - k + 1)), z = R(DZ + Math.sin(a) * (RO + 3 - k + 1));
       O.set(x, y, z, k === 1 && y === C + HD + 7 ? B.OakLog : B.Planks);
     }
-    s.props.push({ t: 'rope', x: AX + RO + 3.5, y: C + HD + 10, z: DZ + 0.5, ry: 0, len: 1, h: HD + 10, r: 0.2 });
+    s.props.push({ t: 'rope', x: AX + RO + 3.5, y: C + STAGE.up + 4, z: DZ + 0.5, ry: 0, len: 1, h: STAGE.up + 4, r: 0.2 });
     // Under the open dome: the high altar on its step in the light, candles, and the daylight coming straight down
     for (let dz = -3; dz <= 3; dz++) for (let dx = -4; dx <= 4; dx++) O.set(AX + dx, C, DZ + dz, Math.abs(dx) === 4 || Math.abs(dz) === 3 ? B.DarkPrismarine : B.Whitestone);
     for (let dx = -2; dx <= 2; dx++) O.set(AX + dx, C + 1, DZ, B.CarvedStone);
     s.props.push({ t: 'furn', item: 'candles', x: AX + 0.5, y: C + 2, z: DZ + 0.5, ry: 0, altar: true });
     s.props.push({ t: 'shaft', x: AX + 0.5, y: C + HD + HDOME, z: DZ + 0.5, h: HD + HDOME - 1, r: 5, color: '#fff0d0' });
     for (let k = 0; k < 6; k++) s.props.push({ t: 'glow', x: AX + (k % 2 ? 6.5 : -5.5), y: C + 3, z: NZ0 + 8 + k * 9 + 0.5, r: 2.2, color: '#ffc070' });
-    s.props.push({ t: 'sign', x: AX + 4.5, y: C, z: NZ0 - 3.5, ry: 0, text: 'Saint Ilse\nBegun a hundred and forty years ago\nThe dome is open to the sky; mind the rain' });
+    s.props.push({ t: 'sign', x: AX + 4.5, y: C, z: NZ0 - 3.5, ry: 0, text: 'Saint Ilse\nBegun a hundred and forty years ago\n' + (UP < HDOME ? `Course ${UP} of ${HDOME} is on\nMind the rain` : 'Finished') });
     // ---- The baptistery: an octagon in front of the doors, striped, its roof a low eight-sided pyramid, bronze doors
     const BX = AX, BZ = AZ - 40;
     for (let dz = -10; dz <= 10; dz++) for (let dx = -10; dx <= 10; dx++) {
