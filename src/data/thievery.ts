@@ -110,7 +110,7 @@ MORROW_POOLS.strongbox = MORROW_POOLS.chest;
 /** Now and then, something worth the search: a recipe, a cloak design, a pet's trinket, a treasure map for the land. */
 const RARE: Pull[] = [['recipe_harvest_supper', 1], ['recipe_bilberry_cordial', 1], ['recipe_fishermans_pie', 1], ['recipe_pike_broth', 0.6], ['recipe_char_glaze', 0.4],
   ['cape_border', 0.5], ['cape_quartered', 0.5], ['cape_chevron', 0.5], ['cape_chequy', 0.5], ['petcos_straw', 0.4], ['petcos_beret', 0.4], ['petcos_flowers', 0.4], ['decor_lantern', 0.6], ['decor_bench', 0.4], ['blank_2', 1]];
-const MAPS = { counties: ['greenwake', 'crownroad', 'brambledeep', 'saltwind', 'redstone', 'starfall', 'gannet', 'wrath', 'tolmen'],
+const MAPS = { counties: ['greenwake', 'crownroad', 'brambledeep', 'saltwind', 'redstone', 'starfall', 'gannet', 'wrath', 'tolmen'], serra: ['shingle', 'sallow', 'hill', 'shelves', 'cane', 'pitch', 'burnt'],
   morrow: ['keys', 'glades', 'amberwold', 'bright', 'sunder', 'glassflats', 'greywaste', 'held'] };
 /** Marks in a container: a few, a handful, more, by tier; Morrow's pay four times as much. */
 export const MARKS_BY_TIER: [number, number][] = [[0, 4], [3, 12], [12, 40]];
@@ -139,7 +139,7 @@ export function containerLoot(kind: string, tier: number, land: LandId, rnd: () 
   if (rnd() < [0.06, 0.25, 0.45][tier]) { const t = TREASURE_BY_LAND[land === 'serra' ? 'morrow' : land]; add([t[Math.floor(rnd() * t.length)], 1]); }
   const rare = rnd();
   if (rare < [0.02, 0.06, 0.15][tier]) add([RARE[Math.floor(rnd() * RARE.length)][0], 1]);
-  else if (rare < [0.025, 0.08, 0.22][tier]) { const m = MAPS[land === 'serra' ? 'morrow' : land]; add([`tmap_${m[Math.floor(rnd() * m.length)]}_${1 + Math.floor(rnd() * 2)}`, 1]); }
+  else if (rare < [0.025, 0.08, 0.22][tier]) { const m = MAPS[land]; add([`tmap_${m[Math.floor(rnd() * m.length)]}_${1 + Math.floor(rnd() * 2)}`, 1]); }
   return [...out];
 }
 /** Every item the containers can give (for the tests). */

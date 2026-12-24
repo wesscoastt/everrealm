@@ -15,13 +15,15 @@ export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'r
   | 'dragon'
   /** A hermit crab the size of a cart, with a church bell for its shell (the Drowned Abbey; entities/voxcreatures.ts). */
   | 'bellcrab'
+  /** Serra's own (entities/serraCreatures.ts): the moss-stag, the owl-bear, the canopy monkey, the Shelves goat, the white whale. */
+  | 'stag' | 'owlbear' | 'monkey' | 'goat' | 'whale'
   /** A training dummy: a sacking man on a post, for hitting (data/dummies.ts). */
   | 'dummy'
   /** People, not creatures: an Enemy with this body is built from a humanoid (entities/foes.ts). */
   | 'bandit';
 
 /** Body plans that live in the sea: they swim in three dimensions and never come ashore. */
-export const SWIM_KINDS: ReadonlySet<CreatureKind> = new Set(['shark', 'eel', 'ray', 'medusa']);
+export const SWIM_KINDS: ReadonlySet<CreatureKind> = new Set(['shark', 'eel', 'ray', 'medusa', 'whale']);
 
 /** Colour overrides so one body plan can serve several regional species. */
 /** A horse's breed, past its colours: patches, heavy feet, antlers, horns and wool, a water-horse's weed, a pack pony's load. */
@@ -188,7 +190,7 @@ const REIN_MAT = new THREE.MeshLambertMaterial({ color: '#4a2a16' });
 const reinA = new THREE.Vector3(), reinB = new THREE.Vector3(), reinC = new THREE.Vector3();
 
 /** Body plans whose size the model's scale sets (the rest are one size, or size themselves). */
-const SCALED: ReadonlySet<CreatureKind> = new Set(['jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab']);
+const SCALED: ReadonlySet<CreatureKind> = new Set(['jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab', 'stag', 'owlbear', 'monkey', 'goat']);
 
 export class CreatureModel {
   readonly root = new THREE.Group();
@@ -1080,6 +1082,14 @@ export class CreatureModel {
         this.body.position.z = a * 0.5;
         this.jaw!.rotation.x = 0.55 * Math.max(k, a);
         break;
+      case 'whale':
+        // Slow and up and down, the way whales go; she lifts her head to come down on you
+        this.tail!.rotation.x = Math.sin(this.phase * 0.45) * 0.26 * fast;
+        this.body.rotation.x = Math.sin(this.phase * 0.45 + 1.2) * 0.04 - 0.3 * k + 0.2 * a;
+        this.legs.forEach((l, i) => { l.rotation.z = (i ? -1 : 1) * (Math.sin(this.phase * 0.45) * 0.18 - 0.4 * k); });
+        this.body.position.z = a * 0.6;
+        this.jaw!.rotation.x = 0.7 * Math.max(k, a);
+        break;
       case 'eel':
         this.segs.forEach((s, i) => { s.rotation.y = Math.sin(this.phase * 1.3 - i * 0.75) * (0.18 + 0.1 * fast + k * 0.25); });
         this.head!.rotation.y = Math.sin(this.phase * 1.3 + 0.75) * 0.1;
@@ -1117,7 +1127,7 @@ export class CreatureModel {
       if (this.kind === 'medusa') this.body.scale.setScalar(es * (1 - 0.6 * d));
       else {
         // Belly up, turned about its middle
-        const mid = this.kind === 'shark' ? 0.47 : this.kind === 'eel' ? 0.36 : 0.3;
+        const mid = this.kind === 'whale' ? 0.58 : this.kind === 'shark' ? 0.47 : this.kind === 'eel' ? 0.36 : 0.3;
         this.body.rotation.z = Math.PI * d;
         this.body.position.y = 2 * mid * es * d;
       }

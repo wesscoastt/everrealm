@@ -28,6 +28,11 @@ import { buildUnderhill } from './underhill';
 import { ABBEY_HALLS, buildAbbeyDoor, buildAbbeyHalls } from './drownedAbbey';
 import { BONE_DOOR, BONE_HALLS, buildBoneDoor, buildBoneHalls } from './boneGallery';
 import { buildSerraDelve, SERRA_DELVES } from './serraDelves';
+import { buildLid, LID_R0, LID_R1 } from './lids';
+import { BROOD_BOSSES } from '../data/serraBrood';
+import { buildBroodPerch } from './serraBrood';
+import { buildWayside, SERRA_WAYSIDE } from './serraWayside';
+import { LIDS } from '../data/lids';
 import { buildRootDoor, buildRootHalls, ROOT_DOOR, ROOT_HALLS } from './kingsRoot';
 import { buildPitchHalls, PITCH_HALLS } from './pitchBottom';
 import { buildPerch, FOOT, PERCH } from './perch';
@@ -51,7 +56,7 @@ import { ARCHIVE as OSTRA_ARCHIVE, HARBOUR as OSTRA_HARBOUR, type HomeHas, inBas
 import { VERRUM_VILLAS, VILLA_HW, VILLA_HD, VILLA_FALL, type Villa as VVilla } from './verrum';
 import { islandRect as verrumIsland, VERRUM_QUARTERS, type Island as VIsland, type Quarter as VQuarter, type Taberna as VTaberna, type DomusHas as VDomusHas } from './verrum';
 import { AQUEDUCT, aqueductWater, ARENA, ARENA_CELLS_T, ARENA_FLOOR_T, ARENA_PODIUM_T, arenaT, BASILICA as VERRUM_BASILICA, BATHS, COLONNADE_D, SPRING_HOUSE, WATER_CASTLE, CURIA as VERRUM_CURIA, FORUM, GREAT_HW, LANE_HW, LANES_X as VERRUM_LANES_X, LANES_Z as VERRUM_LANES_Z, ROSTRA, streetAt as verrumStreetAt, TEMPLE, VERRUM, VERRUM_GATES, VERRUM_X0, VERRUM_X1, VERRUM_Y, VERRUM_Z0, VERRUM_Z1, type VerrumGate, WALL_H, WALL_T } from './verrum';
-import { BUILD_SY, CHUNK, CHUNK_VOL, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMIN } from './VoxelWorld';
+import { BUILD_SY, CHUNK, CHUNK_VOL, chunkKey, idxY, inWorld, keyChunk, localIdx, MINY, SY, WMAX, WMAX_X, WMAX_Z, WMIN } from './VoxelWorld';
 import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } from '../data/content/waits';
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
 import { TAVERN_SIGNS } from '../data/content/taverns';
@@ -298,7 +303,7 @@ export interface SiteActivity {
 }
 
 /** The lairs where the world bosses rise. */
-const LAIR_NAMES: Record<string, string> = { 'wb-bramblemaw': 'The Bramble Ring', 'wb-tidewright': 'Jenny\'s Strand', 'wb-cinderhorn': 'Clinker Bottom', 'wb-rimeglass': 'The Rime Bowl', 'wb-glassmother': 'The Mother\'s Bed', 'wb-oldlantern': 'The Lantern Ring' };
+const LAIR_NAMES: Record<string, string> = { 'wb-bramblemaw': 'The Bramble Ring', 'wb-tidewright': 'Jenny\'s Strand', 'wb-cinderhorn': 'Clinker Bottom', 'wb-rimeglass': 'The Rime Bowl', 'wb-glassmother': 'The Mother\'s Bed', 'wb-oldlantern': 'The Lantern Ring', 'wb-jacktarry': 'The Give-Back', 'wb-verderer': 'The Verderer’s Court', 'wb-oldbellows': 'The Bellows', 'wb-elevenboats': 'The Wrecking Pool' };
 
 /** Underworks themes: depth and reach, stone, light, who lives there, and what's left lying about. */
 /** Each delve's set piece in its champion's room (the dungeon pass: sites.ts dressDelve); a theme not here gets a shaft of its own lamps' light. */
@@ -717,13 +722,14 @@ function hideChests(O: Overrides, sites: Site[]): HiddenChest[] {
   };
   const tierFor = (r: number, near: boolean): 0 | 1 | 2 => (r < (near ? 0.12 : 0.06) ? 2 : r < (near ? 0.45 : 0.32) ? 1 : 0);
   // By the small places
-  for (const t of sites) {
-    if (!t.id.startsWith('poi')) continue;
+  const byPlace = (serra: boolean) => { for (const t of sites) {
+    if (!t.id.startsWith('poi') || t.z >= WMAX !== serra) continue;
     for (let k = 0; k < 8; k++) {
-      const a = hash2(t.x, t.z, 101 + k) * Math.PI * 2, r = 7 + hash2(t.x, t.z, 131 + k) * 7;
+      const a = hash2(t.x, t.z, 101 + k) * Math.PI * 2, r = (serra ? 13 : 7) + hash2(t.x, t.z, 131 + k) * 7;
       if (tryAt(t.x + Math.cos(a) * r, t.z + Math.sin(a) * r, tierFor(hash2(t.x, t.z, 151), true), 151 + k)) break;
     }
-  }
+  } };
+  byPlace(false);
   // Out in the wilds: the Counties' square, then Morrow's (after, so the Counties' chests keep their numbers)
   const CELL = 170;
   for (const [x0, x1] of [[WMIN, WMAX], [WMAX, WMAX_X]]) {
@@ -734,6 +740,13 @@ function hideChests(O: Overrides, sites: Site[]): HiddenChest[] {
         if (tryAt(x, z, tierFor(hash2(cx, cz, 201), false), 211 + k)) break;
       }
     }
+  }
+  // Serra's, last of all, so everyone else's chests keep their numbers: by its small places (a little further off: they're
+  // bigger), then out in the wilds
+  byPlace(true);
+  for (let cz = Math.floor(WMAX / CELL) + 1; cz <= Math.floor(WMAX_Z / CELL); cz++) for (let cx = Math.floor(WMIN / CELL); cx <= Math.floor(WMAX / CELL); cx++) {
+    if (hash2(cx, cz, 171) > 0.45) continue;
+    for (let k = 0; k < 9; k++) if (tryAt((cx + 0.1 + hash2(cx, cz, 181 + k) * 0.8) * CELL, (cz + 0.1 + hash2(cx, cz, 191 + k) * 0.8) * CELL, tierFor(hash2(cx, cz, 201), false), 211 + k)) break;
   }
   return out;
 }
@@ -1197,7 +1210,9 @@ function* planBody(): Generator<string, Plan> {
     // (after the Kettle, so the crack into its north wall is cut through the crater's rim)
     { id: 'gd-kettle', name: 'Under the Kettle', x: 760, z: 1990, r0: 0, r1: 0, under: true, build: (s) => buildUnderKettle(s) },
     // World bosses' lairs and the Shardfalls' landing grounds (data/activities.ts says when they're used)
-    ...WORLD_BOSSES.map((b): Named => ({ id: 'lair-' + b.id, name: LAIR_NAMES[b.id], x: b.x, z: b.z, r0: 20, r1: 32, build: (s, g) => buildLair(s, g, b.type) })),
+    ...WORLD_BOSSES.filter((b) => !b.perches).map((b): Named => ({ id: 'lair-' + b.id, name: LAIR_NAMES[b.id], x: b.x, z: b.z, r0: b.type === 'elevenboats' ? 0 : 20, r1: b.type === 'elevenboats' ? 0 : 32,
+      // (the shoal's south side is made ground, so there's somewhere for the waymark to stand)
+      ...(b.type === 'elevenboats' ? { flats: [{ x: b.x, z: b.z + 25, r0: 6, r1: 8, h: SEA + 2 }] } : {}), build: (s, g) => (b.type === 'elevenboats' ? buildWreckingPool(s, g) : buildLair(s, g, b.type)) })),
     ...SHARDFALLS.map(([x, z], i): Named => ({ id: 'shardfall-' + i, name: 'Shardfall ground', x, z, r0: 12, r1: 22, build: (s, g) => buildShardGround(s, g) })),
     { id: 'wreck', name: 'The Gannet\'s Wreck', x: coastX(780) + 22, z: 780, r0: 0, r1: 0, build: (s) => buildWreck(s, coastX(780) + 22, 780) },
     // Stables outside the towns (data/stables.ts)
@@ -1334,6 +1349,26 @@ function* planBody(): Generator<string, Plan> {
   yield 'Charting the wild';
   scatter(false);
   scatter(true);
+  // Serra's, last, so everyone else's keep their ids (world/serraWayside.ts)
+  const SCELL = 330, taken: Record<string, number> = {};
+  /** How far out each town's own building reaches: they shape their own ground, so the planner's r1 doesn't say. */
+  const TOWN_R: Record<string, number> = { ambry: 530, ostra: 290, verrum: 330, 'verrum-arena': 120, stair: 160, perch: 170, 'pitch-landing': 150, cullet: 140, kleft: 160, 'ambry-mouth': 170, 'long-quiet': 150, 'long-row': 110, 'cellar-row': 120 };
+  for (let cz = Math.floor(WMAX / SCELL); cz * SCELL < WMAX_Z; cz++) for (let cx = Math.floor(WMIN / SCELL); cx * SCELL < WMAX; cx++) {
+    for (let k = 0; k < 4; k++) {
+      const x = Math.floor(cx * SCELL + 25 + hash2(cx, cz, 971 + k * 2) * (SCELL - 50)), z = Math.floor(cz * SCELL + 25 + hash2(cx, cz, 972 + k * 2) * (SCELL - 50));
+      if (!inWorld(x, z) || z < WMAX + 40) continue;
+      const h = baseHeight(x, z), reg = regionAt(x, z).a, list = SERRA_WAYSIDE[reg];
+      if (!list || h <= SEA + 2 || roadDist(x, z) < 22) continue;
+      if ([[11, 0], [-11, 0], [0, 11], [0, -11], [8, 8], [-8, 8], [8, -8], [-8, -8]].some(([dx, dz]) => Math.abs(baseHeight(x + dx, z + dz) - h) > 2.6 || baseHeight(x + dx, z + dz) <= SEA + 1)) continue;
+      if (named.some((n) => Math.hypot(n.x - x, n.z - z) < Math.max(60, n.r1 + 26, TOWN_R[n.id] ?? 0))) continue;
+      if (Math.abs(z - AQUEDUCT.z) < 34 && x > AQUEDUCT.x0 - 30 && x < SPRING_HOUSE.x1 + 30) continue;
+      // (each region goes round its kinds in turn, so two of a kind are never neighbours)
+      const n = taken[reg] = (taken[reg] ?? Math.floor(hash2(reg.length, 7, 973) * list.length)) + 1;
+      pois.push({ x, z, kind: list[n % list.length], region: reg });
+      flats.push({ x, z, r0: 9, r1: 16, h: Math.round(h) });
+      break;
+    }
+  }
 
   setFlattenZones(flats);
   yield 'Grading the roads';
@@ -1391,6 +1426,7 @@ function* planBody(): Generator<string, Plan> {
       case 'camp': buildSmallCamp(s, p.x, p.z); break;
       case 'mine': buildMinePOI(s, p.x, p.z, b, hash2(p.x, p.z, 9) < 0.5 ? 1 : -1); break;
       case 'crystals': buildCrystals(s, p.x, p.z, b); break;
+      default: buildWayside(O, s, p.kind, b, heightAt);
     }
     sites.push(s);
   });
@@ -1506,6 +1542,10 @@ function* planBody(): Generator<string, Plan> {
       { id: 'gd-underhill', name: 'Under the Hill', x: UNDERHILL.x + 90, z: UNDERHILL.z + 20, r0: 0, r1: 0, under: true, build: (st) => buildUnderhill(O, st) },
       // Serra's delves (world/serraDelves.ts)
       ...SERRA_DELVES.map((d): Named => ({ ...d, build: (st, b) => buildSerraDelve(O, st, b) })),
+      // The standing stones (data/lids.ts, world/lids.ts)
+      ...LIDS.map((l): Named => ({ id: 'lid-' + l.id, name: l.name, x: l.x, z: l.z, r0: LID_R0, r1: LID_R1, h: l.y, build: (st, b) => { st.r = 40; buildLid(O, st, b, heightAt); } })),
+      // The brood's perches (data/serraBrood.ts, world/serraBrood.ts)
+      ...BROOD_BOSSES.flatMap((b) => b.perches!.map((p, i): Named => ({ id: `brood-${b.id.slice(3)}-${i}`, name: p.where.split(',')[0].replace(/^the /, 'The '), x: p.x, z: p.z, r0: 21, r1: 34, build: (st, G) => buildBroodPerch(O, st, G, b.type, i, heightAt) }))),
       // Serra's other group dungeons (data/serraDungeons.ts)
       { id: 'gd-abbey', name: 'The Drowned Abbey', x: ABBEY_HALLS.x + 55, z: ABBEY_HALLS.z, r0: 0, r1: 0, under: true, build: (st) => buildAbbeyHalls(O, st) },
       { id: 'gd-pitch', name: 'The Pitch’s Bottom', x: PITCH_HALLS.x + 55, z: PITCH_HALLS.z + 10, r0: 0, r1: 0, under: true, build: (st) => buildPitchHalls(O, st) },
@@ -11909,6 +11949,9 @@ function* planBody(): Generator<string, Plan> {
           : type === 'cinderhorn' ? (h < 0.6 ? B.RedSand : h < 0.85 ? B.TerraOrange : B.Basalt)
             : type === 'glassmother' ? (h < 0.55 ? B.Blackstone : h < 0.85 ? B.Basalt : B.Emberstone)
             : type === 'oldlantern' ? (h < 0.5 ? B.Loam : h < 0.85 ? B.Grass : B.MossyCobble)
+            : type === 'jacktarry' ? (h < 0.6 ? B.Tar : h < 0.85 ? B.DeepStone : B.Loam)
+            : type === 'verderer' ? (Math.abs(d - 9) < 1 ? B.MossyCobble : h < 0.7 ? B.Grass : B.Loam)
+            : type === 'oldbellows' ? (Math.abs(Math.sin(Math.atan2(dz, dx) * 3.5 + d * 0.35)) < 0.12 ? B.Emberstone : h < 0.6 ? B.Basalt : B.Ash)
             : (h < 0.6 ? B.Ice : h < 0.85 ? B.Snow : B.Basalt);
       if (d <= R) O.set(x, G - 1, z, floor);
     }
@@ -11933,6 +11976,25 @@ function* planBody(): Generator<string, Plan> {
         for (let y = G - 1; y < G + h + 2; y++) O.set(x + Math.round(Math.cos(a) * (y - G) * 0.15), y, z + Math.round(Math.sin(a) * (y - G) * 0.15), y > G + h ? B.Crystal : B.Blackstone);
         s.props.push({ t: 'glow', x: x + 0.5, y: G + 0.6, z: z + 0.5, r: 2.4, color: '#ff8a30' });
         if (i % 3 === 0) s.props.push({ t: 'furn', item: 'bones', x: x + 0.5 - Math.cos(a) * 3, y: G, z: z + 0.5 - Math.sin(a) * 3, ry: a });
+      } else if (type === 'jacktarry') {
+        // Things the Pitch has given back, stood up round the edge by whoever found them: a cart, a mast, a door in its frame, bones
+        const kind = i % 4;
+        if (kind === 0) { for (let y = G - 1; y < G + h + 4; y++) O.set(x, y, z, B.Timber); for (let k = -2; k <= 2; k++) O.set(x + Math.round(Math.sin(a) * k), G + h + 1, z - Math.round(Math.cos(a) * k), B.Timber); }
+        else if (kind === 1) { for (let y = G - 1; y < G + 4; y++) for (const k of [-1, 1]) O.set(x + Math.round(Math.sin(a) * k), y, z - Math.round(Math.cos(a) * k), B.DarkPlanks); for (let k = -1; k <= 1; k++) O.set(x + Math.round(Math.sin(a) * k), G + 4, z - Math.round(Math.cos(a) * k), B.DarkPlanks); }
+        else if (kind === 2) s.props.push({ t: 'cart', x: x + 0.5, y: G, z: z + 0.5, ry: a });
+        else { for (let y = G - 1; y < G + h; y++) O.set(x, y, z, B.Basalt); s.props.push({ t: 'furn', item: 'bones', x: x + 0.5 - Math.cos(a) * 2.5, y: G, z: z + 0.5 - Math.sin(a) * 2.5, ry: a }); }
+        s.props.push({ t: 'glow', x: x + 0.5, y: G + 0.6, z: z + 0.5, r: 2.2, color: '#ff9a40' });
+      } else if (type === 'verderer') {
+        // Twelve willows, grown the way they've been told to: each leans in and holds hands with the next
+        for (let y = G - 1; y < G + h + 6; y++) { const k = Math.max(0, y - G - 3) * 0.35, X = Math.round(x - Math.cos(a) * k), Z = Math.round(z - Math.sin(a) * k); O.set(X, y, Z, B.WillowBark); if (y < G + 3) O.set(X + 1, y, Z, B.WillowBark); }
+        const tx = Math.round(x - Math.cos(a) * (h + 2) * 0.35), tz = Math.round(z - Math.sin(a) * (h + 2) * 0.35), ty = G + h + 5;
+        for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const d = Math.hypot(dx, dz); if (d > 3.3) continue; O.set(tx + dx, ty + 1, tz + dz, B.BirchLeaves); if (d > 2 && hash2(tx + dx, tz + dz, 341) > 0.62) for (let k = 0; k < 2 + Math.floor(hash2(tx + dx, tz + dz, 342) * 4); k++) O.set(tx + dx, ty - k, tz + dz, B.BirchLeaves); }
+        if (i % 3 === 0) s.props.push({ t: 'motes', x: x + 0.5, y: G + 1, z: z + 0.5, r: 4, h: 5, color: '#e8ffb0' });
+      } else if (type === 'oldbellows') {
+        // Her blow-holes: a ring of chimneys she's breathed up out of the ground, some still going
+        for (let y = G - 1; y < G + h; y++) { const w = y < G + 2 ? 2 : 1; for (let dx = -w; dx <= w; dx++) for (let dz = -w; dz <= w; dz++) { const d = Math.hypot(dx, dz); if (d > w + 0.3) continue; O.set(x + dx, y, z + dz, d < 0.5 && y > G ? (y === G + h - 1 ? B.Air : B.Emberstone) : hash2(x + dx, z + dz + y, 343) > 0.3 ? B.Basalt : B.Blackstone); } }
+        s.props.push({ t: 'glow', x: x + 0.5, y: G + h, z: z + 0.5, r: 3, color: '#ff7a30' });
+        if (i % 2 === 0) s.props.push({ t: 'smoke', x: x + 0.5, y: G + h + 0.4, z: z + 0.5 });
       } else if (type === 'cinderhorn') {
         for (let y = G - 1; y < G + h; y++) O.set(x, y, z, y > G + h - 3 ? B.TerraBrown : B.Basalt);
         s.props.push({ t: 'glow', x: x + 0.5, y: G + 0.6, z: z + 0.5, r: 2.2, color: '#ff7a3a' }, { t: 'smoke', x: x + 0.5, y: G + h + 0.4, z: z + 0.5 });
@@ -11942,6 +12004,33 @@ function* planBody(): Generator<string, Plan> {
       }
     }
     s.props.push({ t: 'sign', x: cx + R + 4.5, y: heightAt(cx + R + 4, cz), z: cz + 0.5, ry: Math.PI / 2, text: s.name.replace('The ', '') });
+  }
+
+  /** The Wrecking Pool, off Corrie: a ring of shoal with deep water in the middle of it, where Eleven Boats comes up. The shoal's what's left of the boats. */
+  function buildWreckingPool(s: Site, G: number) {
+    const cx = Math.round(s.x), cz = Math.round(s.z), top = SEA;
+    s.r = 60;
+    rect(s, cx - 30, cz - 30, cx + 30, cz + 30);
+    for (let dx = -32; dx <= 32; dx++) for (let dz = -32; dz <= 32; dz++) {
+      const d = Math.hypot(dx, dz) + (hash2(cx + dx, cz + dz, 345) - 0.5) * 1.1;
+      if (d < 18 || d > 31) continue;
+      // (level where you stand; shelving off outside, so you can wade up out of a boat)
+      const t = d < 26 ? top : Math.round(top - (d - 26) * 1.1), h = hash2(cx + dx, cz + dz, 346);
+      for (let y = G - 1; y <= t; y++) O.set(cx + dx, y, cz + dz, y === t ? (h < 0.65 ? B.Sand : h < 0.9 ? B.Gravel : B.Stone) : y > t - 3 ? B.Sand : B.Stone);
+    }
+    const F = top + 1;
+    // Eleven boats, or what there is of them: ribs stood up out of the sand, a keel, and a stump of mast on every third
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2 + 0.2, r = 24.5, ux = -Math.sin(a), uz = Math.cos(a), nx = Math.cos(a), nz = Math.sin(a), bx = cx + nx * r, bz = cz + nz * r;
+      if (Math.abs(a - Math.PI / 2) < 0.3) continue; // (room for the waymark)
+      for (let k = -4; k <= 4; k++) { const X = Math.round(bx + ux * k), Z = Math.round(bz + uz * k); O.set(X, F - 1, Z, B.DarkPlanks); if (k % 2 === 0 && Math.abs(k) < 4) for (const w of [-1, 1]) { const hh = 2 + ((i + k + 8) % 3) - (Math.abs(k) > 2 ? 1 : 0); for (let y = 0; y < hh; y++) O.set(Math.round(bx + ux * k + nx * w * (1.6 + (y > 0 ? 0.6 : 0))), F + y, Math.round(bz + uz * k + nz * w * (1.6 + (y > 0 ? 0.6 : 0))), B.Timber); } }
+      if (i % 3 === 0) for (let y = 0; y < 7; y++) O.set(Math.round(bx), F + y, Math.round(bz), B.Timber);
+      else if (i % 3 === 1) s.props.push({ t: 'barrel', x: bx + ux * 5 + 0.5, y: F, z: bz + uz * 5 + 0.5 });
+      else s.props.push({ t: 'furn', item: 'bones', x: bx - nx * 3 + 0.5, y: F, z: bz - nz * 3 + 0.5, ry: a });
+    }
+    for (const a of [0.9, 3.4, 5.6]) s.props.push({ t: 'lantern', x: Math.round(cx + Math.cos(a) * 21) + 0.5, y: F, z: Math.round(cz + Math.sin(a) * 21) + 0.5 });
+    s.props.push({ t: 'boat', x: cx + 0.5, y: top + 0.4, z: cz + 33, ry: Math.PI / 2 });
+    s.props.push({ t: 'sign', x: cx + 3.5, y: F + 1, z: cz + 25.5, ry: 0, text: 'WRECKING POOL' });
   }
 
   /** Where a Shardfall comes down: a scorched circle of basalt, old shards in it. Not on the map. */
@@ -17373,6 +17462,7 @@ function placeWaymarks(O: Overrides, sites: Site[]): WaymarkSpot[] {
     out.push({ id: 'wm-mc-' + Math.floor(w.x) + '-' + Math.floor(w.z), name, x, z, y: wy, theme, ry, ax: x + 2.5, az: z, ay: wy });
   }
   for (const b of WORLD_BOSSES) {
+    if (b.perches) continue;
     const lair = sites.find((s) => s.id === 'lair-' + b.id);
     put('wm-' + b.id, lair?.name ?? b.where, lair, b.x + 0.5, b.z + 22.5);
   }

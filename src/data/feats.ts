@@ -1,4 +1,7 @@
 import { WAKE_COSTUMES } from './costumes';
+import { LID_FEATS, LIDS } from './lids';
+import { SERRA_DELVE_ROOMS } from './serraDelves';
+import { SERRA_EVENTS, SERRA_TASKS } from './serraEvents';
 import { EVENTS, TASKS, WORLD_BOSSES } from './activities';
 import { ITEMS } from './items';
 import { RANKS, REVERED_TITLE } from './standing';
@@ -59,6 +62,9 @@ const COUNTY_BEASTS = BEASTS.filter((b) => b.regions.some((r) => !MORROW_SET.has
 const MORROW_BEASTS = BEASTS.filter((b) => b.regions.every((r) => MORROW_SET.has(r))).map((b) => b.type);
 const killedOf = (g: FeatApi, t: string) => Number(g.flag('killed:' + t) ?? 0);
 
+const SERRA_BOSSES = WORLD_BOSSES.filter((b) => b.z >= 4096 && !b.perches), BROOD = WORLD_BOSSES.filter((b) => b.perches), OLD_BOSSES = WORLD_BOSSES.filter((b) => b.z < 4096);
+const SERRA_EV_IDS = new Set(SERRA_EVENTS.map((e) => e.id));
+const SERRA_TASK_IDS = new Set(SERRA_TASKS.map((t) => t.id));
 export const FEATS: FeatDef[] = [
   { id: 'vistas', name: 'Eyes on the Horizon', group: 'Exploration', desc: 'Stand at every vista: the headlands, the summits and the passes.', need: 8, have: (g) => g.countFlags('vista:'), marks: 80, title: 'Horizon-Walker' },
   { id: 'rares', name: 'Rare Hunter', group: 'The open world', desc: 'Kill five different rares: the named creatures that turn up at the landmarks.', need: 5, have: (g) => g.countFlags('rareKill:'), marks: 120, title: 'the Tracker' },
@@ -75,7 +81,7 @@ export const FEATS: FeatDef[] = [
   { id: 'festHats', name: 'A Hat for Every Fair', group: 'The open world', desc: 'Put all seven festival hats in your wardrobe.', need: 7, have: (g) => g.countFlags('hat:'), marks: 80, title: 'Well Turned Out' },
   { id: 'forts', name: 'Tally-Burner', group: 'The open world', desc: 'Clear all seven bandit forts in the counties, chief and all. Every troubled region has one, well off the road.', need: 7, have: (g) => g.countFlags('fort:'), marks: 150, title: 'the Tally-Burner' },
   { id: 'chests', name: 'Light Fingers', group: 'Exploration', desc: 'Pick the locks of twenty-five hidden chests. They\'re tucked by ruins and stones, and out in the wilds.', need: 25, have: (g) => Number(g.flag('chestsOpened') ?? 0), marks: 100, title: 'the Locksmith' },
-  { id: 'delves', name: 'Lamp and Rope', group: 'Exploration', desc: 'Open the chest at the bottom of all six delves.', need: 6, have: (g) => g.countFlags('chest:delve-'), marks: 90, title: 'Delver' },
+  { id: 'delves', name: 'Lamp and Rope', group: 'Exploration', desc: 'Open the chests at the bottom of six delves.', need: 6, have: (g) => g.countFlags('chest:delve-'), marks: 90, title: 'Delver' },
   { id: 'oldman', name: 'Older Than the Pit', group: 'Exploration', desc: 'Clear the Old Man\'s Workings, the group dungeon under Sallow Pit, with a group or with henchmen.', need: 1, have: (g) => Math.min(1, Number(g.flag('gdClears:gd-oldman') ?? 0)), marks: 60, title: 'of Number Four' },
   { id: 'kettle', name: 'What the Shepherds Saw', group: 'Exploration', desc: 'Clear Under the Kettle, the group dungeon in Scarth, with a group or with henchmen.', need: 1, have: (g) => Math.min(1, Number(g.flag('gdClears:gd-kettle') ?? 0)), marks: 120, title: 'of the Fold' },
   { id: 'corvo', name: 'The Corvo Job', group: 'Exploration', desc: 'Rob the Corvo vault under Piazza Nova in Ambry and get out again, with a group or with henchmen.', need: 1, have: (g) => Math.min(1, Number(g.flag('gdClears:gd-corvo') ?? 0)), marks: 150, title: 'of the Bullion Drain' },
@@ -90,16 +96,24 @@ export const FEATS: FeatDef[] = [
   { id: 'waymarks', name: 'Every Stone Woken', group: 'Exploration', desc: 'Attune every waymark in the counties.', need: 20, have: (g) => g.countFlags('wm-'), marks: 120, title: 'Waymarker' },
   { id: 'chart', name: 'Ink to the Edges', group: 'Exploration', desc: 'Explore enough of the continent to fill in 1,600 squares of the map.', need: 1600, have: (g) => g.explored, marks: 120, title: 'Mapmaker' },
   { id: 'events1', name: 'Answered the Bell', group: 'The open world', desc: 'See a world event through to the end.', need: 1, have: (g) => g.countFlags('ev:'), marks: 20, title: 'Neighbourly' },
-  { id: 'events', name: 'Known in Every Parish', group: 'The open world', desc: 'See every world event through at least once.', need: EVENTS.filter((e) => !e.after && !e.gate).length, have: (g) => g.countFlags('ev:'), marks: 150, title: 'Friend of the Counties' },
+  { id: 'events', name: 'Known in Every Parish', group: 'The open world', desc: 'See every world event through at least once.', need: EVENTS.filter((e) => !e.after && !e.gate && !e.stone && !SERRA_EV_IDS.has(e.id)).length, have: (g) => EVENTS.filter((e) => !e.stone && !SERRA_EV_IDS.has(e.id) && g.flag('ev:' + e.id)).length, marks: 150, title: 'Friend of the Counties' },
+  { id: 'eventsSerra', name: 'Good in a Crisis', group: 'The open world', desc: 'See every event on Serra’s roads through, whichever way it goes.', need: SERRA_EV_IDS.size, have: (g) => [...SERRA_EV_IDS].filter((id) => g.flag('ev:' + id)).length, marks: 320, title: 'the Neighbourly' },
   { id: 'gold', name: 'First Over the Wall', group: 'The open world', desc: 'Win gold in six different world events.', need: 6, have: (g) => EVENTS.filter((e) => g.flag('ev:' + e.id) === 'Gold').length, marks: 120, title: 'Gilded' },
-  { id: 'bosses', name: 'The Terrors Laid Low', group: 'The open world', desc: 'Help bring down every world boss, the Glassmother among them.', need: WORLD_BOSSES.length, have: (g) => g.countFlags('killed:'), marks: 200, title: 'Terror-Breaker' },
+  { id: 'delvesSerra', name: 'Twelve Ways Down', group: 'Exploration', desc: 'Open the chest at the bottom of every delve in Serra.', need: Object.keys(SERRA_DELVE_ROOMS).length, have: (g) => Object.keys(SERRA_DELVE_ROOMS).filter((id) => g.flag('chest:' + id)).length, marks: 260, title: 'the Undergrounder' },
+  // Serra's standing stones (data/lids.ts): one for each region's, and one for the lot
+  ...LID_FEATS.map((x): FeatDef => { const l = LIDS.filter((s) => s.region === x.region); return { id: 'lids_' + x.region, name: x.name, group: 'The open world', desc: `Shut every standing stone ${x.where}: ${l.map((s) => s.name).join(', ')}.`, need: l.length, have: (g) => l.filter((s) => g.flag('lids:' + s.id)).length, marks: 120, title: x.title }; }),
+  { id: 'lids_all', name: 'Good Morning, All', group: 'The open world', desc: 'Shut all twenty-one of Serra’s standing stones.', need: LIDS.length, have: (g) => LIDS.filter((s) => g.flag('lids:' + s.id)).length, marks: 600, title: 'the Lid-Keeper', dye: ['#7aba5a', 'Resin green'] },
+  { id: 'bosses', name: 'The Terrors Laid Low', group: 'The open world', desc: 'Help bring down every world boss in the Counties and Morrow, the Glassmother among them.', need: OLD_BOSSES.length, have: (g) => OLD_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 200, title: 'Terror-Breaker' },
+  { id: 'brood', name: 'All Her Children', group: 'The open world', desc: 'Help bring down every dragon of the brood: the Whistler, Old Bracken, the Taxman, the Lamplighter, Sweet Tooth and Little Sorrow.', need: BROOD.length, have: (g) => BROOD.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 500, title: 'Dragon-Settler' },
+  { id: 'bossesSerra', name: 'Bigger Than the Boat', group: 'The open world', desc: 'Help bring down Jack Tarry, the Verderer, Old Bellows and Eleven Boats.', need: SERRA_BOSSES.length, have: (g) => SERRA_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 320, title: 'the Whaler' },
   { id: 'saddle', name: 'Born in the Saddle', group: 'The open world', desc: 'Ride a hundred and twenty kilometres, and reach the top rank of horsemanship.', need: 120000, have: (g) => Math.floor(Number(g.flag('rideDist') ?? 0)), marks: 150, title: 'Horse-Master' },
   { id: 'raiders', name: 'Prize Money', group: 'The open world', desc: 'Sink ten Brethren raiders or revenue cutters in a ship of your own or a hired one.', need: 10, have: (g) => Number(g.flag('raidersSunk') ?? 0), marks: 200, title: 'Privateer' },
   { id: 'freewater', name: 'Freewater Captain', group: 'The open world', desc: 'Sink another captain\'s ship in the Freewater.', need: 1, have: (g) => Number(g.flag('captainsSunk') ?? 0), marks: 150, title: 'Captain of the Freewater' },
   { id: 'rock', name: 'Off the Rock', group: 'The open world', desc: 'Go out through the vent behind your bunk on Skua Rock, and live.', need: 1, have: (g) => Number(g.flag('rockEscapes') ?? 0), marks: 0, title: 'The One Who Got Away' },
   { id: 'shards', name: 'Sealer of Stars', group: 'The open world', desc: 'Seal five Shardfalls.', need: 5, have: (g) => Number(g.flag('shardsSealed') ?? 0), marks: 120, title: 'Star-Sealer' },
   { id: 'tasks5', name: 'A Good Neighbour', group: 'The open world', desc: 'Finish five parish tasks.', need: 5, have: (g) => g.countFlags('task:'), marks: 60, title: 'Good Neighbour' },
-  { id: 'tasks', name: 'Every Parish Helped', group: 'The open world', desc: 'Finish every parish task in the counties.', need: TASKS.length, have: (g) => g.countFlags('task:'), marks: 200, title: 'Friend of the Parishes' },
+  { id: 'tasks', name: 'Every Parish Helped', group: 'The open world', desc: 'Finish every parish task in the counties.', need: TASKS.filter((t) => !SERRA_TASK_IDS.has(t.id)).length, have: (g) => TASKS.filter((t) => !SERRA_TASK_IDS.has(t.id) && g.flag('task:' + t.id)).length, marks: 200, title: 'Friend of the Parishes' },
+  { id: 'tasksSerra', name: 'Fourteen Good Turns', group: 'The open world', desc: 'Finish every parish task in Serra.', need: SERRA_TASK_IDS.size, have: (g) => [...SERRA_TASK_IDS].filter((id) => g.flag('task:' + id)).length, marks: 320, title: 'Friend of the Hill' },
   { id: 'horse', name: 'Up in the Saddle', group: 'Stable', desc: 'Buy a halter and ride.', need: 1, have: (g) => HALTERS.filter((h) => g.owns(h)).length, marks: 10, title: 'Rider' },
   { id: 'stable', name: 'The Whole Stable', group: 'Stable', desc: 'Own every horse in the counties, the Cinder-shod mare included.', need: HALTERS.length, have: (g) => HALTERS.filter((h) => g.owns(h)).length, marks: 150, title: 'Horse-Lord' },
   // Collections: the bestiary filled in, the week\'s commissions, people helped

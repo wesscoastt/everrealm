@@ -143,6 +143,7 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
   gallery: { name: 'Old Bones', where: 'The Bone Gallery, the group dungeon on the Burnt Reach', bonus: 'Your critical hits land 15% harder.' },
   wide: { name: 'The Wide Water', where: 'The Sallow King’s Root, the group dungeon under Perch', bonus: 'When a blow takes you below a third of your health, you get a quarter of it back. Once a minute.' },
   underhill: { name: 'Scaled', where: 'Under the Hill, the raid beneath Ambry, and Ines Sarto on Cellar Row', bonus: 'Go five seconds without being struck and your next blow lands half as hard again. Then it takes five seconds more.' },
+  greencoat: { name: 'Greencoat', where: 'Smithed at an anvil in the Sallow Wood, with resin from the standing stones', bonus: 'Stand still for two seconds and blows land on you an eighth lighter, till you move.' },
   oldman: { name: 'The Old Man', where: 'The Old Man\'s Workings, the group dungeon under Sallow Pit', bonus: 'Your blows hit a tenth harder on a foe that is fighting someone else.' },
 };
 /** Everything worn: the weapon and the five armour slots (older saves only have the first two). */
@@ -395,6 +396,8 @@ for (const d of TROPHY_MOUNTS) ITEMS[d.id] = d;
 // Rares' trophies and treasure maps (src/data/wilds.ts).
 import { MAP_ITEMS, TROPHIES } from './wilds';
 for (const d of [...TROPHIES, ...MAP_ITEMS]) ITEMS[d.id] = d;
+import { SERRA_WILD_ITEMS } from './serraWilds';
+for (const d of SERRA_WILD_ITEMS) ITEMS[d.id] = d;
 
 // Festival tokens, fare, dyes and horses (src/data/festivals.ts).
 import { FESTIVAL_ITEMS } from './festivals';

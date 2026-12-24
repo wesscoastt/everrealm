@@ -411,6 +411,110 @@ export const NAMED_ITEMS: ItemDef[] = [
     weapon: { damage: 3, speed: 1.1, held: 'sword', reach: 0.5, crit: 0.09 },
     named: { fx: 'chain', text: 'A critical hit leaps to the nearest other foe, for half as much.', cap: 5, from: ['dg_glim'], chance: 0.05, where: 'The Glim, Under the Kettle' },
   }),
+  // The brood (data/serraBrood.ts)
+  N({
+    id: 'u_whistler_gloves', name: 'Whistler-hide gloves', kind: 'armor', value: 560, icon: { shape: 'gloves', a: '#8a9a9c', b: '#e0eae8' },
+    desc: 'You can lift a pan straight off the fire in them. The hide sweats a bit if there’s a storm coming.',
+    armor: { slot: 'hands', defense: 4, weight: 'medium', look: { gloves: '#8a9a9c' } },
+    named: { fx: 'regrowth', text: 'Out of a fight your health comes back sooner, and half again as fast.', cap: 4, from: ['br_kettle'], chance: 0.06, where: 'The Whistler, the Shingle Coast' },
+  }),
+  N({
+    id: 'u_bracken_boots', name: 'Old Bracken’s dewclaws', kind: 'armor', value: 560, icon: { shape: 'boots', a: '#4a5a2a', b: '#b8d060' },
+    desc: 'Boots, once somebody’d had a think about them. Leave them by the door and there’s moss on the mat by morning.',
+    armor: { slot: 'feet', defense: 4, weight: 'medium', look: { boots: '#4a5a2a' } },
+    named: { fx: 'tide', text: 'Rolling gives back 10 energy and 4% of your health.', cap: 4, from: ['br_bracken'], chance: 0.06, where: 'Old Bracken, the Sallow Wood' },
+  }),
+  N({
+    id: 'u_taxman_tenth', name: 'The Taxman’s tenth', kind: 'weapon', value: 560, icon: { shape: 'sword', a: '#c89a4a', b: '#6a1e1a' },
+    desc: 'One claw out of ten. That’s only fair.',
+    weapon: { damage: 7, speed: 1.1, held: 'sword', reach: 0.4, crit: 0.04 },
+    named: { fx: 'fortune', text: 'Creatures you kill drop a third more marks.', cap: 5, from: ['br_taxman'], chance: 0.06, where: 'The Taxman, the Hill Country' },
+  }),
+  N({
+    id: 'u_lamplighter_hood', name: 'The Lamplighter’s hood', kind: 'armor', value: 560, icon: { shape: 'helm', a: '#e8d8a8', b: '#fff0a0' },
+    desc: 'Made from the skin under her chin, which is the bit that glows. You won’t need a lamp. You also won’t be sneaking up on anybody.',
+    armor: { slot: 'head', defense: 4, weight: 'light', look: { hat: 'hood', hatColor: '#e8d8a8' } },
+    named: { fx: 'glassward', text: 'When you fall below half your health, a ward takes the next fifth of it in blows. Once a minute.', cap: 4, from: ['br_lamplighter'], chance: 0.06, where: 'The Lamplighter, the Shelves' },
+  }),
+  N({
+    id: 'u_sweet_tooth', name: 'Sweet Tooth’s tooth', kind: 'weapon', value: 560, icon: { shape: 'sword', a: '#f0e4c8', b: '#8a4a1e' },
+    desc: 'It’s got a hole in it. You’d have been in a bad mood too.',
+    weapon: { damage: 9, speed: 0.92, held: 'sword', reach: 0.6 },
+    named: { fx: 'bleed', text: 'Opens a wound: each blow hurts a third as much again over four seconds.', cap: 5, from: ['br_sweettooth'], chance: 0.06, where: 'Sweet Tooth, the Cane Coast' },
+  }),
+  N({
+    id: 'u_sorrow_greaves', name: 'Little Sorrow’s greaves', kind: 'armor', value: 560, icon: { shape: 'legs', a: '#2a2428', b: '#a83a1e' },
+    desc: 'Two scales, one to a leg. The Cullet smith who cut them says he’s only made the holes, and it took him a month to make those.',
+    armor: { slot: 'legs', defense: 5, weight: 'heavy', look: { trousers: '#2a2428' } },
+    named: { fx: 'stone_skin', text: 'The first blow after eight quiet seconds does half its damage.', cap: 5, from: ['br_sorrow'], chance: 0.06, where: 'Little Sorrow, the Burnt Reach' },
+  }),
+  // Serra's great beasts and rare ones (data/serraWilds.ts)
+  N({
+    id: 'u_tarry_hook', name: 'Jack Tarry’s hook', kind: 'weapon', value: 520, icon: { shape: 'sword', a: '#3a342e', b: '#1a1614' },
+    desc: 'A drag-hook off the Lift at Pitch Landing. The rope came up one morning with nothing on the end of it, and the hook came up eleven years later in the middle of Jack Tarry.',
+    weapon: { damage: 9, speed: 0.95, held: 'bronzeSword', reach: 0.5 },
+    named: { fx: 'momentum', text: 'Each blow in a row on the same foe hits 5% harder, up to a quarter more.', cap: 5, from: ['jacktarry'], chance: 0.04, where: 'Jack Tarry, the Pitch' },
+  }),
+  N({
+    id: 'u_verderer_tine', name: 'The Verderer’s tine', kind: 'weapon', value: 520, icon: { shape: 'sword', a: '#c8b080', b: '#6a8a3a' },
+    desc: 'He sheds them every winter, and the Sallows go out and pick them up. This one he didn’t shed. It’s got a bud on it.',
+    weapon: { damage: 5, speed: 1.05, held: 'sword', reach: 0.5, leech: 0.04 },
+    named: { fx: 'second_wind', text: 'A kill gives back 6% of your health.', cap: 5, from: ['verderer'], chance: 0.04, where: 'The Verderer, the Sallow Wood' },
+  }),
+  N({
+    id: 'u_bellows_mail', name: 'Old Bellows’ belly-plates', kind: 'armor', value: 520, icon: { shape: 'chest', a: '#3a2622', b: '#ff7a30' },
+    desc: 'The plates she drags over the vents. Cullet’s glassmen wanted them for a furnace door. They’re warm all winter, and in summer you’ll wish you’d sold them.',
+    armor: { slot: 'chest', defense: 5, weight: 'heavy', look: { top: 4, tunic: '#3a2622', trim: '#c85a24', shoulderPads: '#5a2a1a' } },
+    named: { fx: 'thorns', text: 'Whatever hits you takes a third of the blow back.', cap: 5, from: ['oldbellows'], chance: 0.04, where: 'Old Bellows, the Burnt Reach' },
+  }),
+  N({
+    id: 'u_twelfth_iron', name: 'The twelfth boat’s iron', kind: 'weapon', value: 520, icon: { shape: 'sword', a: '#a8b0b4', b: '#6a4a2a' },
+    desc: 'There was a twelfth boat. She got away, and the man who threw this has dined out on it in Corrie for thirty years. He never did say that he’d missed.',
+    weapon: { damage: 6, speed: 0.95, held: 'sword', reach: 1, crit: 0.03 },
+    named: { fx: 'chill', text: 'Each blow chills: the foe moves at two thirds of its pace for three seconds.', cap: 5, from: ['elevenboats'], chance: 0.05, where: 'Eleven Boats, the Wrecking Pool' },
+  }),
+  N({
+    id: 'u_dogger_bell', name: 'The Dogger’s bell-guard', kind: 'armor', value: 360, icon: { shape: 'gloves', a: '#4a5a6a', b: '#c8a050' },
+    desc: 'Beaten out of the ship’s bell it had stuck in its claw. If you punch somebody hard enough in it, it still tells the time.',
+    armor: { slot: 'hands', defense: 4, weight: 'heavy', look: { gloves: '#4a5a6a' } },
+    named: { fx: 'glassward', text: 'When you fall below half your health, a ward takes the next fifth of it in blows. Once a minute.', cap: 3, from: ['r_dogger'], chance: 0.06, where: 'The Dogger, the Shingle Coast' },
+  }),
+  N({
+    id: 'u_barred_hood', name: 'Old Barred’s hood', kind: 'armor', value: 360, icon: { shape: 'helm', a: '#c8c0b0' },
+    desc: 'Owl-bear down, feather side out. Put it up, and you can’t hear your own feet.',
+    armor: { slot: 'head', defense: 2, vigor: 20, roll: 0.08, weight: 'medium', look: { hat: 'hood', hatColor: '#c8c0b0' } },
+    named: { fx: 'stone_skin', text: 'The first blow after eight quiet seconds does half its damage.', cap: 3, from: ['r_oldbarred'], chance: 0.06, where: 'Old Barred, the Sallow Wood' },
+  }),
+  N({
+    id: 'u_alderman_boots', name: 'The Alderman’s boots', kind: 'armor', value: 360, icon: { shape: 'boots', a: '#6a2a2a', b: '#d8b050' },
+    desc: 'Boar-hide, cut from the Alderman himself, and very well cut. He had more to spare than most aldermen.',
+    armor: { slot: 'feet', defense: 2, vigor: 20, weight: 'medium', look: { boots: '#6a2a2a', shoes: 1 } },
+    named: { fx: 'fortune', text: 'Creatures you kill drop a third more marks.', cap: 3, from: ['r_alderman'], chance: 0.06, where: 'The Alderman, the Hill Country' },
+  }),
+  N({
+    id: 'u_nan_breeches', name: 'Black Nan’s breeches', kind: 'armor', value: 360, icon: { shape: 'legs', a: '#2e2a28', b: '#c8b48a' },
+    desc: 'Kleft goat-hair, black, and there isn’t a thorn on the Shelves that’ll go through it. The seat’s been reinforced, by someone who’d met her.',
+    armor: { slot: 'legs', defense: 2, wind: 0.2, weight: 'medium', look: { trousers: '#2e2a28', legs: 0 } },
+    named: { fx: 'drover', text: 'Out of a fight you run 12% faster.', cap: 3, from: ['r_nanny'], chance: 0.06, where: 'Black Nan, the Shelves' },
+  }),
+  N({
+    id: 'u_lordship_pin', name: 'His Lordship’s hatpin', kind: 'weapon', value: 360, icon: { shape: 'sword', a: '#e8d8a0', b: '#c8302a' },
+    desc: 'A yard long, and it was holding on a very large hat. The hat’s owner has written to say that you may keep it.',
+    weapon: { damage: 2, speed: 1.2, held: 'sword', crit: 0.12 },
+    named: { fx: 'crit_heal', text: 'Critical hits give back 2% of your health.', cap: 3, from: ['r_pickpocket'], chance: 0.06, where: 'His Lordship, the Cane Coast' },
+  }),
+  N({
+    id: 'u_sunday_mitts', name: 'Sunday gloves', kind: 'armor', value: 360, icon: { shape: 'gloves', a: '#141216', b: '#c89a3a' },
+    desc: 'Tar adder, black, a gold line to each finger. Nobody on the Landing’s ever worn them on a Monday, and nobody’ll tell you why.',
+    armor: { slot: 'hands', defense: 1, vigor: 20, weight: 'light', look: { gloves: '#1a181c' } },
+    named: { fx: 'weaken', text: 'Your blows tarnish: a foe you’ve hit does 15% less damage for four seconds.', cap: 3, from: ['r_sunday'], chance: 0.06, where: 'Sunday, the Pitch' },
+  }),
+  N({
+    id: 'u_kiln_cowl', name: 'The Kiln-man’s cowl', kind: 'armor', value: 360, icon: { shape: 'helm', a: '#c86a2a' },
+    desc: 'Vent-lizard hide, the sort the Cullet glassmen wear at the furnace mouth. This one’s off the lizard that ate the furnace.',
+    armor: { slot: 'head', defense: 3, vigor: 30, weight: 'light', look: { hat: 'hood', hatColor: '#8a3a1e' } },
+    named: { fx: 'last_stand', text: 'Below a third of your health, you take a quarter less from every blow.', cap: 3, from: ['r_kiln'], chance: 0.06, where: 'The Kiln, the Burnt Reach' },
+  }),
   // The bandit chiefs' own weapons (data/forts.ts): each carries one, and now and then it comes away with them
   N({
     id: 'u_rudd_halberd', name: 'Saul Rudd\'s halberd', kind: 'weapon', value: 420, icon: { shape: 'sword', a: '#c8ccd4', b: '#2a4a8a' },

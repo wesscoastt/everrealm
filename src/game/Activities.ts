@@ -5,14 +5,18 @@ import { FORT_BY_ID, FORT_RESPAWN } from '../data/forts';
 import { Duels } from './Duels';
 import { regionLevel } from '../data/scaling';
 import { realmNow } from '../world/clock';
+import { DRAGONS, isBrood, THANKS_SECS } from '../data/serraBrood';
+import { Brood } from './Brood';
 import { BOSS_UP, BOSS_WARN, BossDef, EventDef, EVENTS, SHARDFALL_EVERY, SHARDFALLS, WORLD_BOSSES, WORLD_STATES } from '../data/activities';
 import { basketMesh, brokenFold, burntGround, captureFlag, charMark, crateMesh, cuttingMesh, sheafMesh, toolMesh, dugNests, eggMesh, fireSpot, glintMesh, goatMesh, sheepMesh, wardMesh } from './EventParts';
+import { Lids, tapParts } from './Lids';
+import { LID_BY_ID, LID_DAILY, LIDS, lidTurn } from '../data/lids';
 import { EnemyDef, EnemyType, ENEMIES } from '../data/gameplay';
 import { ITEMS } from '../data/items';
 import { Enemy, type EnemyContext } from '../entities/Enemy';
 import type { MapMarker } from '../ui/Hud';
 import { plan, Site } from '../world/sites';
-import { REGION_INFO, RegionId } from '../world/terrain';
+import { REGION_INFO, RegionId, SEA } from '../world/terrain';
 import { Tasks } from './Tasks';
 import { Escorts } from './Escorts';
 import { Puzzles } from './Puzzles';
@@ -82,6 +86,8 @@ export interface ActivityHost {
   fx?: { smoke(at: THREE.Vector3): void; splash(at: THREE.Vector3, n: number): void; fire(at: THREE.Vector3): void; dust(at: THREE.Vector3): void };
   /** Other players within r of a point (an event grows with the crowd at it). */
   nearbyPlayers?(x: number, z: number, r: number): number;
+  /** The ground moves. */
+  shake?(n: number): void;
 }
 
 export interface EventPanel { kind: 'event' | 'boss' | 'shard' | 'task' | 'escort'; title: string; goal: string; progress: number; count: string; time?: number }
@@ -115,6 +121,12 @@ function championOf(type: EnemyType, scale = 1.4): EnemyDef {
   return { ...d, name: (d.elite ? '' : 'Champion ') + d.name, hp: Math.round(d.hp * 3.6), damage: Math.round(d.damage * 1.35), scale: (d.scale ?? 1) * scale, xp: d.xp * 4, elite: true, marks: [d.marks[0] * 3, d.marks[1] * 3], respawn: 300 };
 }
 
+/** What a standing stone's seam has been feeding: its own body, name and size (data/lids.ts). */
+function bloomOf(stone: string): EnemyDef {
+  const d = ENEMIES['lidbloom' as EnemyType];
+  return { ...d, ...LID_BY_ID[stone].bloom, hp: d.hp * 3, damage: Math.round(d.damage * 1.2), xp: d.xp * 3, elite: true, marks: [d.marks[0] * 3, d.marks[1] * 3] };
+}
+
 export class Activities {
   private cool = new Map<string, number>();
   private live = new Map<string, LiveEvent>();
@@ -145,12 +157,15 @@ export class Activities {
   readonly escorts: Escorts;
   readonly puzzles: Puzzles;
   readonly duels: Duels;
+  /** Serra's standing stones: their light, their capstones and their taps (data/lids.ts). */
+  readonly lids: Lids;
 
   constructor(private host: ActivityHost) {
     this.tasks = new Tasks(host, (def, x, z) => this.spawn(def, x, z, false));
     this.escorts = new Escorts(host, (def, x, z) => this.spawn(def, x, z, false));
     this.duels = new Duels(host, (def, x, z) => this.spawn(def, x, z, false));
     this.puzzles = new Puzzles(host);
+    this.lids = new Lids({ scene: host.scene, voxels: host.voxels, now: () => this.now(), shut: (l, turn) => host.flag('lid:' + l.id) === turn, shake: (n) => host.shake?.(n), dust: (at) => host.fx?.dust(at) });
     this.loadChains();
     // A chained escort waits only while its link is open, and its end is the link's
     this.escorts.gate = (id) => [...this.live.values()].some((ev) => ev.def.escort === id && ev.begun && !ev.losing);
@@ -195,6 +210,7 @@ export class Activities {
     this.escorts.update(dt, P);
     this.puzzles.update(dt, P);
     this.duels.update();
+    this.lids.update(dt, P);
     this.panel(P);
   }
 
@@ -232,6 +248,7 @@ export class Activities {
 
   /** A follow-up waits on its parent's ending; a chain's first event waits while any of its follow-ups is due. */
   private eligible(def: EventDef): boolean {
+    if (def.stone) { const t = lidTurn(def.region, this.now()); return t.lid.id === def.stone && t.left > 20 && this.host.flag('lid:' + def.stone) !== t.turn; }
     if (def.gate) return !!this.host.flag(def.gate);
     if (def.after) return this.outcomes.get(def.after.id) === def.after.result;
     return !this.pendingIn(def.id, 0);
@@ -263,7 +280,7 @@ export class Activities {
       const d = Math.hypot(P.x - def.x, P.z - def.z);
       // A follow-up comes at once and reaches further (it's the story going on); the rest flare up when they will
       if (d > (def.after || def.gate ? 120 : 70) || !this.host.voxels.isLoaded(def.x, def.z)) continue;
-      if (!def.after && !def.gate && Math.random() < 0.6) continue;
+      if (!def.after && !def.gate && !def.stone && Math.random() < 0.6) continue;
       const others = this.crowd(def), sizes = this.sizesFor(def, others), extra = this.extraFor(def, others);
       if (this.host.shared?.on()) {
         // Online the server runs it: ask, and it starts the run (or says one is on, or resting)
@@ -340,11 +357,14 @@ export class Activities {
     }
     if (def.tower) ev.tower = this.raiseTower(def);
     if (def.capture) {
-      const f = captureFlag(), y = V.groundBelow(def.x + 0.5, 140, def.z + 0.5, true);
+      // (a standing stone: the capstone comes off, and what you haul on is the tap)
+      const lifted = def.stone ? this.lids.lift(LID_BY_ID[def.stone]).y : 0;
+      const f = def.stone ? tapParts() : captureFlag(), y = def.stone ? lifted : V.groundBelow(def.x + 0.5, 140, def.z + 0.5, true);
       f.root.position.set(def.x + 0.5, y, def.z + 0.5);
       this.host.scene.add(f.root);
       ev.flag = { ...f, held: 0 };
       f.cloth.position.y = 0.9 + 3.2 * (ev.work / Math.max(1, ev.extra));
+      if (def.stone) this.host.system('The capstone comes up off its slabs, and the ground starts to heave.');
     }
     if (def.waves.length) { ev.wave = (ev.sw ?? 0) - 1; this.nextWave(ev, ev.shared ? ev.shared.killed : 0); }
     if (def.call) this.host.banner(def.name, `Event · ${REGION_INFO[def.region].name}`);
@@ -358,12 +378,12 @@ export class Activities {
     const leader = last && ev.def.leader;
     const n = Math.max(1, (ev.sizes[ev.wave] ?? w.count) - (leader ? 1 : 0));
     const types: EnemyDef[] = Array.from({ length: n }, () => ENEMIES[w.type]);
-    if (leader) types.push(championOf(ev.def.leader!));
+    if (leader) types.push(ev.def.stone ? bloomOf(ev.def.stone) : championOf(ev.def.leader!));
     // Joining a shared wave part-way through: only what's left of it
     const before = ev.sizes.slice(0, ev.wave).reduce((a, b) => a + b, 0);
     types.splice(0, Math.min(Math.max(0, already - before), types.length - 1));
     // Against a ward they come in from further out and make for it
-    const r0 = ev.ward ? 15 : 5;
+    const r0 = ev.ward ? 15 : ev.def.stone ? 9 : 5;
     types.forEach((def, i) => {
       const a = (i / types.length) * Math.PI * 2 + ev.wave, r = r0 + (i % 3) * 2;
       const e = this.spawn(def, ev.def.x + Math.cos(a) * r, ev.def.z + Math.sin(a) * r, true);
@@ -412,8 +432,10 @@ export class Activities {
     const def = ev.def;
     if (ev.flag) {
       // The ring fills while you stand in it and none of theirs does; the banner climbs the pole as it fills
-      const R = 6, inRing = (p: THREE.Vector3) => Math.hypot(p.x - (def.x + 0.5), p.z - (def.z + 0.5)) < R;
-      const here = inRing(P) && Math.abs(P.y - ev.flag.root.position.y) < 4 && this.host.alive();
+      // (a tap won't shift while anything the seam fed is still standing)
+      const free = !def.stone || (ev.shared ? ev.shared.killed >= ev.kills : ev.wave >= def.waves.length - 1 && ev.enemies.every((e) => !e.alive));
+      const R = def.stone ? 4 : 6, inRing = (p: THREE.Vector3) => Math.hypot(p.x - (def.x + 0.5), p.z - (def.z + 0.5)) < R;
+      const here = inRing(P) && Math.abs(P.y - ev.flag.root.position.y) < 4 && this.host.alive() && free;
       const contested = ev.enemies.some((e) => e.alive && inRing(e.pos));
       ev.flag.ring.material.color.set(here ? (contested ? '#e85a3a' : '#7ad87a') : '#f3d58a');
       if (here && !contested && ev.work < ev.extra) {
@@ -423,7 +445,8 @@ export class Activities {
       }
       const want = 0.9 + 3.2 * ((ev.work + ev.flag.held / (def.capture!.secs / ev.extra)) / ev.extra);
       ev.flag.cloth.position.y += (want - ev.flag.cloth.position.y) * Math.min(1, dt * 4);
-      ev.flag.cloth.rotation.y = Math.sin(this.clock * 2.1) * 0.12;
+      ev.flag.cloth.rotation.y = def.stone ? (here ? ev.flag.cloth.rotation.y + dt * 2.4 : ev.flag.cloth.rotation.y) : Math.sin(this.clock * 2.1) * 0.12;
+      if (def.stone) ev.flag.ring.visible = free;
     }
     if (ev.fires) {
       if ((ev.nextFire -= dt) <= 0) { ev.nextFire = 6 / (1 + 0.3 * ev.others); this.light(ev); }
@@ -639,6 +662,7 @@ export class Activities {
     for (const e of ev.enemies) this.host.removeEnemy(e);
     if (ev.ward) this.host.scene.remove(ev.ward.mesh);
     if (ev.flag) this.host.scene.remove(ev.flag.root);
+    if (ev.def.stone) this.lids.drop(ev.def.stone, this.host.flag('lid:' + ev.def.stone) === lidTurn(ev.def.region, this.now()).turn || cooldown === ev.def.cooldown);
     if (ev.tower) { for (const [x, y, z, , was] of ev.tower.cells) this.host.voxels.set(x, y, z, was); ev.tower = undefined; }
     for (const f of ev.fires ?? []) if (f.mesh) this.host.scene.remove(f.mesh);
     for (const p of ev.picks ?? []) if (!p.got) this.host.scene.remove(p.mesh);
@@ -797,30 +821,51 @@ export class Activities {
     if (best !== 'Gold' && !(best === 'Silver' && medal === 'Bronze')) this.host.setFlag('ev:' + ev.def.id, medal);
     this.host.sound('levelUp');
     this.host.daily?.('event');
+    if (ev.def.stone) this.shutLid(ev.def.stone);
+  }
+
+  /** A stone shut: marked for this turn, and for the feats; the first time each day it pays a good deal more. */
+  private shutLid(id: string): void {
+    const lid = LID_BY_ID[id], H = this.host, first = !LIDS.some((l) => H.flag('lids:' + l.id));
+    H.setFlag('lid:' + id, lidTurn(lid.region, this.now()).turn);
+    H.setFlag('lids:' + id, Number(H.flag('lids:' + id) ?? 0) + 1);
+    const day = Math.floor(this.now() / 86400);
+    if (H.flag('lidDay:' + id) !== day) {
+      H.setFlag('lidDay:' + id, day);
+      H.reward(LID_DAILY.xp, LID_DAILY.marks, Array.from({ length: LID_DAILY.resin }, () => 'green_resin'), `${lid.name}: first shut today`);
+    }
+    if (first) H.system('Somebody has been watching from the trees: a Sallow in a grey coat. She waits till the stone is down, and nods, and goes. Issa Reed keeps the Listeners, in the Sallow Wood.');
   }
 
   // ---------------------------------------------------------------- World bosses
   /** Where a boss is in its cycle: seconds until it rises (negative while it's up), and the cycle's number. */
+  private brood: Brood | null = null;
+  private songIn = 5;
   private bossClock(def: BossDef): { until: number; cycle: number } {
     const t = this.now() - def.offset;
     const cycle = Math.floor(t / def.every), phase = t - cycle * def.every;
     return { until: phase < BOSS_UP ? -(BOSS_UP - phase) : def.every - phase, cycle };
   }
 
+  /** The world bosses as they stand this minute: one with perches is at whichever it's using, or coming to next. */
+  private bosses(): BossDef[] {
+    return WORLD_BOSSES.map((def) => { if (!def.perches) return def; const { until, cycle } = this.bossClock(def); return { ...def, ...def.perches[(cycle + (until > 0 ? 1 : 0)) % def.perches.length] }; });
+  }
+
   /** Every world boss and where it is in its cycle, for the Group Finder: seconds until it rises (negative: up, for that long yet). */
   bossBoard(): { id: string; name: string; where: string; until: number }[] {
-    return WORLD_BOSSES.map((def) => ({ id: def.id, name: ENEMIES[def.type].name, where: def.where, until: Math.round(this.bossClock(def).until) }));
+    return this.bosses().map((def) => ({ id: def.id, name: ENEMIES[def.type].name, where: def.where, until: Math.round(this.bossClock(def).until) }));
   }
 
   private scheduleBosses(P: THREE.Vector3): void {
-    for (const def of WORLD_BOSSES) {
+    for (const def of this.bosses()) {
       const { until, cycle } = this.bossClock(def);
       const name = ENEMIES[def.type].name;
       const key = def.id + ':' + cycle;
       // (told only to those within reach of its lair: the rest of the realm has the calendar and the Group Finder)
       if (until > 0 && until < BOSS_WARN && !this.announced.has(key + 'w') && Math.hypot(P.x - def.x, P.z - def.z) < 450) {
         this.announced.add(key + 'w');
-        this.host.system(`${name} will rise in ${def.where} in ${Math.ceil(until / 60)} minutes.`);
+        this.host.system(def.perches ? `The bells are ringing. ${name}’s been seen, and ${name === 'The Taxman' ? 'he' : 'she'}’ll be down at ${def.where} in ${Math.ceil(until / 60)} minutes.` : `${name} will rise in ${def.where} in ${Math.ceil(until / 60)} minutes.`);
       }
       const up = until < 0;
       const beaten = this.host.flag('boss:' + def.id) === cycle;
@@ -829,7 +874,12 @@ export class Activities {
         const shared = !!this.host.shared?.on();
         this.boss = { def, enemy: e, cycle, calls: 0, nextQuake: this.clock + 8, adds: [], shared, hitByMe: false, credit: true };
         if (shared) this.host.shared!.sync(def.id, cycle, SHARED_HP);
-        this.host.banner(name, `World boss · ${def.where}`);
+        this.brood?.dispose(); this.brood = null;
+        if (def.perches) {
+          // (in the first minute it's still on its way in; later, or with the fight begun, it's down)
+          this.brood = new Brood({ scene: this.host.scene, voxels: this.host.voxels, alive: () => this.host.alive(), hitPlayer: (n, x) => this.host.hitPlayer(n, x), sound: (n) => this.host.sound(n as 'bell'), shake: (n) => this.host.shake?.(n), system: (t) => this.host.system(t), fx: this.host.fx }, e, BOSS_UP + until > 60);
+        }
+        this.host.banner(name, def.perches ? `A dragon · ${def.where}` : `World boss · ${def.where}`);
         this.host.sound('bell');
       }
     }
@@ -839,10 +889,22 @@ export class Activities {
     }
   }
 
+  /** The first time you walk into a town after settling its dragon, they've written the song. */
+  private songs(P: THREE.Vector3): void {
+    for (const D of Object.values(DRAGONS)) {
+      if (!this.host.flag('song:' + D.region)) continue;
+      const s = plan().sites.find((x) => x.id === D.town);
+      if (!s || Math.hypot(P.x - s.x, P.z - s.z) > (D.town === 'ambry' ? 260 : 110)) continue;
+      this.host.setFlag('song:' + D.region, 0); this.host.system(D.song);
+    }
+  }
+
   private tickBoss(dt: number, P: THREE.Vector3): void {
+    if ((this.songIn -= dt) < 0) { this.songIn = 3; this.songs(P); }
     const b = this.boss;
     if (!b) { this.quakeMesh.visible = false; return; }
     const e = b.enemy;
+    this.brood?.update(dt, P);
     if (!e.alive) return;
     // Rose before the connection was up: join the shared fight once it is
     if (!b.shared && this.host.shared?.on()) { b.shared = true; this.host.shared.sync(b.def.id, b.cycle, SHARED_HP); }
@@ -854,7 +916,7 @@ export class Activities {
       this.host.system(`${e.def.name} calls its kin.`);
     }
     // The quake: a ring on the ground round it, then the blow; roll out or roll through
-    if (!b.quake && this.clock > b.nextQuake && e.pos.distanceTo(P) < 30) b.quake = { at: e.pos.clone(), t: 0 };
+    if (!b.quake && !this.brood?.busy && this.clock > b.nextQuake && e.pos.distanceTo(P) < 30) { b.quake = { at: e.pos.clone(), t: 0 }; if (e.def.strands) b.quake.at.y = SEA + 1; } // (a wave over the shoal)
     if (b.quake) {
       b.quake.t += dt;
       const k = Math.min(1, b.quake.t / QUAKE_WINDUP);
@@ -873,6 +935,7 @@ export class Activities {
 
   private dropBoss(): void {
     const b = this.boss!;
+    this.brood?.dispose(); this.brood = null;
     this.host.removeEnemy(b.enemy);
     for (const a of b.adds) this.host.removeEnemy(a);
     this.boss = null;
@@ -1345,9 +1408,15 @@ export class Activities {
       } else this.host.banner(`${e.def.name} defeated`, 'Others brought it down; land a blow next time for a share');
       this.host.setFlag('boss:' + b.def.id, b.cycle);
       if (b.credit) this.host.setFlag('killed:' + b.def.id, 1);
+      // A dragon down: the town it was bothering is good to you for a day (Game standingOff takes it off the prices)
+      if (b.credit && isBrood(b.def.type)) {
+        const D = DRAGONS[b.def.type], until = Date.now() + THANKS_SECS * 1000;
+        this.host.setFlag('thanks:' + D.region, until); this.host.setFlag('song:' + D.region, 1);
+        this.host.system(`They’ll have heard that in ${D.townName}. Prices are a tenth lower for you there and all round it until this time tomorrow.`);
+      }
       for (const a of b.adds) if (a.alive) this.host.removeEnemy(a);
       this.quakeMesh.visible = false;
-      setTimeout(() => { if (this.boss === b) { this.host.removeEnemy(b.enemy); this.boss = null; } }, 8000);
+      setTimeout(() => { if (this.boss === b) { this.brood?.dispose(); this.brood = null; this.host.removeEnemy(b.enemy); this.boss = null; } }, 8000);
     }
   }
 
@@ -1365,9 +1434,9 @@ export class Activities {
       if (ev.def.fires) bits.push(`fires out ${work}/${ev.extra}`);
       if (ev.def.gather) bits.push(`${ev.def.gather.noun} ${work}/${ev.extra}`);
       if (ev.def.escort) bits.push(work ? 'There' : 'Waiting for you');
-      if (ev.def.capture) bits.push(`${ev.def.capture.label} held ${Math.round((work / Math.max(1, ev.extra)) * 100)}%`);
+      if (ev.def.stone && kills < ev.kills) { /* (the tap's no use to you yet) */ } else if (ev.def.capture) bits.push(`${ev.def.capture.label} held ${Math.round((work / Math.max(1, ev.extra)) * 100)}%`);
       if (ev.ward) bits.push(`${ev.def.ward!.label} ${Math.max(0, Math.round((ev.ward.hp / ev.ward.max) * 100))}%`);
-      best = { kind: 'event', title: ev.def.name, goal: ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock) };
+      best = { kind: 'event', title: ev.def.name, goal: ev.def.stone && kills >= ev.kills ? 'Stand to the tap and haul it out of the ground' : ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock) };
     }
     const b = this.boss;
     if (b && b.enemy.alive && Math.hypot(P.x - b.def.x, P.z - b.def.z) < 160) best = { kind: 'boss', title: b.enemy.def.name, goal: `World boss in ${b.def.where}. Roll out of the red ring.`, progress: 1 - b.enemy.hp / b.enemy.def.hp, count: `${Math.round((b.enemy.hp / b.enemy.def.hp) * 100)}% left`, time: -this.bossClock(b.def).until };
@@ -1380,10 +1449,10 @@ export class Activities {
   /** Map and minimap markers: events running, bosses up or coming, the Shardfall. */
   markers(): MapMarker[] {
     const out: MapMarker[] = [];
-    for (const ev of this.live.values()) out.push({ x: ev.def.x, z: ev.def.z, kind: 'event', label: ev.def.name });
+    for (const ev of this.live.values()) if (!ev.def.stone) out.push({ x: ev.def.x, z: ev.def.z, kind: 'event', label: ev.def.name });
     // A chain's next link, waiting for someone to come by
     for (const def of EVENTS) if (def.after && !this.live.has(def.id) && this.eligible(def)) out.push({ x: def.x, z: def.z, kind: 'event', label: `${def.name} (waiting)` });
-    for (const def of WORLD_BOSSES) {
+    for (const def of this.bosses()) {
       const { until } = this.bossClock(def);
       const name = ENEMIES[def.type].name;
       if (until < 0) out.push({ x: def.x, z: def.z, kind: 'boss', label: name });
@@ -1391,6 +1460,7 @@ export class Activities {
     }
     const cycle = Math.floor(this.now() / SHARDFALL_EVERY);
     if (SHARDFALLS.length && this.host.flag('shard') !== cycle) { const [sx, sz] = SHARDFALLS[cycle % SHARDFALLS.length]; out.push({ x: sx, z: sz, kind: 'shard', label: 'Shardfall' }); }
+    out.push(...this.lids.markers());
     out.push(...this.tasks.markers(), ...this.escorts.markers(), ...this.puzzles.markers());
     // The X on every treasure map in the pack
     for (const m of TREASURE_MAPS) {

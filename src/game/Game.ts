@@ -233,6 +233,7 @@ import { CAPE_DESIGNS, FEAT_CAPE, REGION_CAPE, type CapeDesign } from '../data/c
 import { marksScale, regionLevel, rewardScale } from '../data/scaling';
 import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
 import { WORLD_BOSSES } from '../data/activities';
+import { THANKS_OFF } from '../data/serraBrood';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
@@ -1602,6 +1603,7 @@ export class Game implements GameApi {
       sparkle: (at) => this.particles.note(at, '#fff4d0'),
     });
     this.activities = new Activities({
+      shake: (n) => { if (this.save.settings.shake !== false) this.rig.addShake(n); },
       standing: (r, n) => this.gainStanding(r as RegionId, n),
       daily: (k) => { this.dailies.bump(k); this.gainStanding(regionAt(this.player.position.x, this.player.position.z).a, k === 'event' ? GAINS.event : GAINS.task); },
       killed: (e) => this.onEnemyKilled(e),
@@ -2295,7 +2297,7 @@ export class Game implements GameApi {
     const byName = known ? ({ bad: 0.05, evil: 0.1 } as Record<string, number>)[m.band] ?? 0 : 0;
     return byRegard + byName;
   }
-  private standingOff(region: RegionId): number { return rankFor(Number(this.flag('rep:' + region) ?? 0)).rank.off; }
+  private standingOff(region: RegionId): number { return rankFor(Number(this.flag('rep:' + region) ?? 0)).rank.off + (Number(this.flag('thanks:' + region) ?? 0) > Date.now() ? THANKS_OFF : 0); }
   /** The journal's Standing page. */
   /** The Character page (journal): alignment and its band, traits as words, regard with the groups you're known to, the people who feel strongly, the major decisions and the record. */
   characterView() {
@@ -10313,6 +10315,7 @@ export class Game implements GameApi {
     const [lo, hi] = e.def.marks;
     const m = Math.round((lo + Math.floor(Math.random() * (hi - lo + 1))) * (this.fx.has('fortune') ? 1.33 : 1) * (1 + this.mastery('thrift')));
     if (m > 0) this.addMarks(m);
+    if (e.pocket > 0) { const back = Math.round(e.pocket * 1.5); e.pocket = 0; this.addMarks(back); this.hud.system(`It had a purse of its own. You take ${back} marks off it: yours, and somebody else's.`); }
     if (this.fx.has('howl')) this.furyUntil = this.elapsed + 6;
     if (this.fx.has('second_wind')) this.healSelf(this.maxHp * 0.06);
     if (!e.questTag) for (const d of NAMED_BY_SOURCE.get(e.def.type) ?? []) if (Math.random() < d.named!.chance) this.claimNamed(d.id);
@@ -10423,12 +10426,16 @@ export class Game implements GameApi {
     if (fx.has('stone_skin') && this.elapsed - this.lastHurt > 8) taken = Math.max(1, Math.round(taken * 0.5));
     if (this.mastery('bracing')) taken = Math.max(1, Math.round(taken * (1 - this.mastery('bracing'))));
     if (this.rooted) taken = Math.max(1, Math.round(taken * 0.8)); // (Master of the Wide Water: standing still)
+    // Greencoat (made at a Sallow anvil): two seconds on one spot, and blows land an eighth lighter till you shift
+    if (this.gearSet === 'greencoat' && this.elapsed - this.movedAt > 2) taken = Math.max(1, Math.round(taken * 0.875));
     this.lastHurt = this.elapsed;
     taken = Math.round(taken * (1 + this.harmed('vuln')));
     // A foe's blow is of its element (data/elements.ts): wards against it on your armour turn some of it
     const fel = foeElement(from.def.type), ward = fel ? this.armour.wards[fel] ?? 0 : 0;
     if (ward > 0) taken = Math.max(1, Math.round(taken * (1 - ward)));
     this.hp -= taken;
+    // (a monkey's after your purse as much as you: it's on it when it falls, and what it had before)
+    if (from.def.steals && this.save.marks > 0) { const n = Math.min(this.save.marks, 4 + Math.floor(Math.random() * 9)); this.addMarks(-n); from.pocket += n; this.floatAt(this.player.position, 2.8, `-${n} marks`, 'player'); }
     this.horseHurt(taken);
     this.hud.combatLog(`${from.name} hits you for ${taken}${blocked ? ' (blocked)' : ''}.`, 'hurt');
     // A blow mid-cast sets the spell back a little, a couple of times at most (data/combat.ts PUSHBACK)

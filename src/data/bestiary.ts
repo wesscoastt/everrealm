@@ -1,5 +1,7 @@
 import { ENEMIES, REGION_SPAWNS, type EnemyType } from './gameplay';
 import type { RegionId } from '../world/terrain';
+import { SERRA_BROOD_NOTES } from './serraBrood';
+import { SERRA_BEAST_NOTES } from './serraWilds';
 
 // The bestiary (the journal's Bestiary page): every creature of the wilds, entered as you meet it. One kill
 // writes its name, its level and where it's found; ten, how it fights and what it leaves; fifty, the note a
@@ -129,6 +131,9 @@ export const BEAST_NOTES: Partial<Record<EnemyType, string>> = {
   barrowwight: 'An old king\'s guard, still keeping the door it was buried to keep. It doesn\'t follow you past the threshold.',
   felltroll: 'Lives under the Held\'s fells and comes out in the dark. Stone-grey, slow, and it doesn\'t stop.',
   cavebear: 'Sleeps in the Held\'s caves all winter and wakes hungry. The fell folk mark the caves with a red hand.',
+  // Serra
+  ...SERRA_BEAST_NOTES,
+  ...SERRA_BROOD_NOTES,
 };
 
 /** Every creature of the wilds, with the regions it's found in (from the spawn tables), in the order the journal lists them. */

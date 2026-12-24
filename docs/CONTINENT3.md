@@ -360,8 +360,11 @@ owner, 2026-12-19: "Story acts first"):
 5. ~~**Dungeons**: the Drowned Abbey, the Pitch's Bottom, the Bone Gallery, the Sallow King's Root~~: BUILT 2026-12-23. Halls src/world/drownedAbbey.ts, pitchBottom.ts,
    boneGallery.ts, kingsRoot.ts (vaulting: src/world/vaults.ts); fights and rooms src/data/serraDungeons.ts; creatures src/data/serraFoes.ts; the four quests
    src/data/content/serraDeeps.ts. ~~**Delves**~~: twelve, BUILT 2026-12-23: halls src/world/serraDelves.ts, champions and rooms src/data/serraDelves.ts.
-6. **The open world**: the stones (dolmens) and green resin; the brood as world bosses; the tar-giant, the wood's guardian, the lava wyrm, the
-   white whale; Serra's own creatures; finds, minigames and side quests between places.
+6. **The open world**: ~~the stones and green resin; the tar-giant, the wood's guardian, the lava wyrm, the white whale; Serra's own creatures; finds
+   between places~~ BUILT 2026-12-23. Stones: src/data/lids.ts (the clock, each stone's own creature), src/world/lids.ts, src/game/Lids.ts, the quest
+   src/data/content/lidKeeper.ts. Creatures, rares, treasure maps and the four beasts: src/data/serraWilds.ts, wilds.ts, activities.ts WORLD_BOSSES.
+   Events and parish tasks: src/data/serraEvents.ts. Twenty-three kinds of wayside place: src/world/serraWayside.ts. The brood (six dragons, two landing grounds each): src/data/serraBrood.ts,
+   src/game/Brood.ts, src/world/serraBrood.ts. Still wanted: minigames, and more side quests between places.
 7. **Standing and trade**: the guilds of Ambry, the banks' voyages, smuggling, Pitch diving, the cathedral's dome, the Sallow trials.
 8. **Riding Skyward**: flying mounts.
 9. **Music** for Verrum and the isles.

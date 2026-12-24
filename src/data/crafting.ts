@@ -47,6 +47,8 @@ export const SET_CRAFT: { line: string; set: string; region: RegionId; level: nu
   { line: 'oilskin', set: 'brine', region: 'saltwind', level: 16, research: 2, main: 'boar_hide', per: [3, 2, 2, 1], bind: 'iron_bar' },
   { line: 'works', set: 'harrow', region: 'redstone', level: 22, research: 3, main: 'iron_bar', per: [4, 3, 2, 2] },
   { line: 'frostpelt', set: 'starglass', region: 'starfall', level: 30, research: 4, main: 'wolf_pelt', per: [4, 3, 2, 2], bind: 'silver_bar' },
+  // Serra's: Sallow work, and the resin only comes off the taps under the standing stones (data/lids.ts)
+  { line: 'greencoat', set: 'greencoat', region: 'sallow', level: 60, research: 5, main: 'green_resin', per: [6, 4, 3, 3], bind: 'elder_logs' },
 ];
 
 // ---------------------------------------------------------------- Passives (ESO's crafting skill lines)

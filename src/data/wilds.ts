@@ -42,6 +42,14 @@ export const RARES: RareDef[] = [
   { id: 'mudgut', type: 'r_mudgut', name: 'Old Mudgut', region: 'wrath' },
   { id: 'torhound', type: 'r_torhound', name: 'The Tor Hound', region: 'tolmen' },
   { id: 'bigmary', type: 'r_bigmary', name: 'Big Mary', region: 'saltwind', sea: [[2050, 880], [1990, 1070], [2130, 960]] },
+  // Serra's, one to each of its regions (data/serraWilds.ts)
+  { id: 'dogger', type: 'r_dogger', name: 'The Dogger', region: 'shingle' },
+  { id: 'oldbarred', type: 'r_oldbarred', name: 'Old Barred', region: 'sallow' },
+  { id: 'alderman', type: 'r_alderman', name: 'The Alderman', region: 'hill' },
+  { id: 'blacknan', type: 'r_nanny', name: 'Black Nan', region: 'shelves' },
+  { id: 'lordship', type: 'r_pickpocket', name: 'His Lordship', region: 'cane' },
+  { id: 'sunday', type: 'r_sunday', name: 'Sunday', region: 'pitch' },
+  { id: 'thekiln', type: 'r_kiln', name: 'The Kiln', region: 'burnt' },
 ];
 
 const trophy = (id: string, name: string, desc: string, a: string, value = 60): ItemDef =>
@@ -58,10 +66,20 @@ export const TROPHIES: ItemDef[] = [
   trophy('mudgut_tusk', 'Old Mudgut\'s tusk', 'Black with peat to the root. The fen children have a song about him, and it isn\'t kind.', '#3a3024', 60),
   trophy('torhound_fang', 'The Tor Hound\'s fang', 'As long as a finger. Scarrow mothers stop telling the story when they see it.', '#d8d8d0', 100),
   trophy('bigmary_tooth', 'Big Mary\'s tooth', 'Every Gullmouth crew has a story about her. This ends most of them.', '#f4f0e4', 80),
+  trophy('dogger_claw', 'The Dogger’s claw', 'It has a ship’s bell stuck in the crook of it. The bell still rings.', '#4a5a6a', 160),
+  trophy('barred_feather', 'Old Barred’s feather', 'As long as your arm. Wave it as hard as you like and it doesn’t make a sound.', '#c8c0b0', 170),
+  trophy('alderman_chain', 'The Alderman’s chain', 'A real one, from the town hall at Verrum. How a boar came to be wearing it is minuted, and the minutes are sealed.', '#d8b050', 180),
+  trophy('blacknan_horn', 'Black Nan’s horn', 'Kleft’s goat book goes back ninety years, and she’s in it on the first page, with a cross by her name.', '#2e2a28', 175),
+  trophy('lordship_watch', 'His Lordship’s watch', 'Gold, and going, and right. He’d wound it that morning.', '#e8c860', 220),
+  trophy('sunday_skin', 'Sunday’s skin', 'Black, with a gold line down it as straight as a seam. She only ever came up on the one day.', '#c89a3a', 185),
+  trophy('kiln_stone', 'The Kiln’s gizzard stone', 'Glass, round as an apple, and too hot to hold in one hand for long. It hasn’t cooled yet.', '#ff9a40', 195),
 ];
 
 /** Regions with treasure maps, in the order their maps are numbered. */
 export const MAP_REGIONS: RegionId[] = ['greenwake', 'crownroad', 'brambledeep', 'saltwind', 'redstone', 'starfall', 'gannet', 'wrath', 'tolmen'];
+
+/** Serra's, two maps to each. */
+export const SERRA_MAP_REGIONS: RegionId[] = ['shingle', 'sallow', 'hill', 'shelves', 'cane', 'pitch', 'burnt'];
 
 /** Morrow's regions, two maps to each (sold by Dinah Lowry in Saltpenny, data/content/saltpenny.ts). */
 export const MORROW_MAP_REGIONS: RegionId[] = ['keys', 'glades', 'amberwold', 'bright', 'sunder', 'glassflats', 'greywaste', 'held'];
@@ -84,6 +102,7 @@ export const FIXED_SPOTS: Record<string, { x: number; z: number }> = {
 const ALL_MAPS: TreasureMap[] = [
   ...MAP_REGIONS.flatMap((region) => ([1, 2] as const).map((n) => ({ id: `tmap_${region}_${n}`, region, n }))),
   ...MORROW_MAP_REGIONS.flatMap((region) => ([1, 2] as const).map((n): TreasureMap => ({ id: `tmap_${region}_${n}`, region, n, land: 'morrow' }))),
+  ...SERRA_MAP_REGIONS.flatMap((region) => ([1, 2] as const).map((n): TreasureMap => ({ id: `tmap_${region}_${n}`, region, n, land: 'serra' }))),
   { id: 'tmap_salt', region: 'keys', n: 1, land: 'morrow', quest: { name: 'Dinah Lowry\'s map of Saltpenny Key', desc: 'Saltpenny Key in Dinah Lowry\'s fine hand, every hull and pier drawn in, and an X behind the piers on the lee side.' } },
   { id: 'tmap_gale', region: 'glades', n: 1, land: 'morrow', quest: { name: 'Ysolde Gale\'s map', desc: 'Dinah Lowry\'s fair copy of a page from Captain Gale\'s log: Heron Mere in the Glades, a dead tree drawn as a cross, and an X under it.' } },
 ];

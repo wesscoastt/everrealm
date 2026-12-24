@@ -1,4 +1,7 @@
 import type { EnemyType } from './gameplay';
+import { LID_EVENTS } from './lids';
+import { BROOD_BOSSES } from './serraBrood';
+import { SERRA_EVENTS, SERRA_STATES, SERRA_TASKS } from './serraEvents';
 import type { RegionId } from '../world/terrain';
 import { MORROW_OX } from '../world/morrow';
 
@@ -46,6 +49,9 @@ export interface EventDef {
   /** Opened by a quest: it only flares up while this flag is set (and starts as soon as you're near), and when it ends
    *  it writes '<id>:result' ('win' or 'fail') for the quest to read and clears the flag. */
   gate?: string;
+  /** One of Serra's standing stones (data/lids.ts): it opens on the region's own clock, its last wave is led by what that
+   *  seam's been feeding, and the capture is the tap, which won't shift till everything's down. */
+  stone?: string;
   /** A follow-up. It only flares up after this other event has ended this way, and it starts as soon as anyone is near. */
   after?: { id: string; result: 'win' | 'fail' };
   /** What its ending leaves behind: a world state set or cleared (WORLD_STATES), and a line from whoever called for help. */
@@ -64,6 +70,7 @@ export const WORLD_STATES: Record<string, { x: number; z: number; r: number; loo
   eastwalkburnt: { x: 7689, z: 2548, r: 9, look: 'burnt', note: 'Three roofs on Reedwater\'s east walk burned on glim night.' },
   drovefold: { x: 836, z: 884, r: 6, look: 'hurdles', note: 'Saul Fairclough\'s lay-by fold on the drove road is down and his ewes are loose on the road.' },
   pasturefold: { x: 424, z: 1524, r: 6, look: 'hurdles', note: 'Huw Pritchard\'s fold on the high pasture is down and his flock is on the hill in the mist.' },
+  ...SERRA_STATES,
   foldbroken: { x: 8615, z: -1054, r: 6, look: 'hurdles', note: 'The hurdles of Cold Harbour\'s fold are down and the sheep are loose on the cliff.' },
 };
 
@@ -235,6 +242,10 @@ export const EVENTS: EventDef[] = [
     call: { who: 'Joan Reddy', text: 'There! The long house, the eaves have caught! Buckets, now, before it gets into the next one!', secs: 8 },
     won: { say: 'That\'s the last of it. Look at them. Still there, every one.' },
     lost: { set: 'eastwalkburnt', say: 'It\'s in the rafters. Get back, it\'s coming down. Get back!' } },
+  // Serra's standing stones
+  // Serra's roads, and Serra's stones
+  ...SERRA_EVENTS,
+  ...LID_EVENTS,
 ];
 
 export interface BossDef {
@@ -247,6 +258,8 @@ export interface BossDef {
   /** It rises every `every` seconds, `offset` seconds into the cycle, and stays ten minutes. */
   every: number;
   offset: number;
+  /** One of the brood (data/serraBrood.ts): it comes in by air, to one of its perches in turn. */
+  perches?: { x: number; z: number; where: string }[];
   /** What it calls in at two-thirds and one-third health. */
   adds: EnemyType;
 }
@@ -266,6 +279,13 @@ export const WORLD_BOSSES: BossDef[] = [
   // and Old Lantern in the Amberwold, her swarm with her
   { id: 'wb-oldlantern', type: 'oldlantern', x: LANTERN_RING.x, z: LANTERN_RING.z, where: 'the Lantern Ring, the Amberwold', every: 1800, offset: 1125, adds: 'lampmoth' },
   { id: 'wb-glassmother', type: 'glassmother', x: GLASSMOTHER_BED.x, z: GLASSMOTHER_BED.z, where: 'the Mother\'s Bed, the Glass Flats', every: 1800, offset: 225, adds: 'flatsdrake' },
+  // Serra's (data/serraWilds.ts)
+  { id: 'wb-jacktarry', type: 'jacktarry', x: 2150, z: 9000, where: 'the Give-Back, the Pitch', every: 1800, offset: 675, adds: 'tarwight' },
+  { id: 'wb-verderer', type: 'verderer', x: -1350, z: 7600, where: 'the Verderer’s Court, the Sallow Wood', every: 1800, offset: 1575, adds: 'mossstag' },
+  { id: 'wb-oldbellows', type: 'oldbellows', x: 1050, z: 9950, where: 'the Bellows, the Burnt Reach', every: 1800, offset: 100, adds: 'firebeetle' },
+  { id: 'wb-elevenboats', type: 'elevenboats', x: 3960, z: 6500, where: 'the Wrecking Pool, off Corrie', every: 1800, offset: 1010, adds: 'blueshark' },
+  // ...and the brood, which come and go
+  ...BROOD_BOSSES,
 ];
 /** How long a world boss stays up once it has risen, and how long before that it is announced (seconds). */
 export const BOSS_UP = 600;
@@ -279,7 +299,9 @@ export const SHARDFALL_EVERY = 360;
 // Areas where the locals want a hand (Guild Wars 2's renown hearts, in our own clothes): do the
 // chores at the glowing spots and drive off the pests until the bar fills, once per character.
 
-export type ChoreProp = 'crop' | 'withy' | 'sheaf' | 'rail' | 'clamp' | 'skep' | 'salt' | 'kelp' | 'ochre' | 'cistern' | 'peat' | 'cairn';
+export type ChoreProp = 'crop' | 'withy' | 'sheaf' | 'rail' | 'clamp' | 'skep' | 'salt' | 'kelp' | 'ochre' | 'cistern' | 'peat' | 'cairn'
+  // Serra's (data/serraEvents.ts)
+  | 'net' | 'vine' | 'cane' | 'tarcask' | 'glass';
 
 export interface TaskDef {
   id: string;
@@ -313,6 +335,7 @@ export const TASKS: TaskDef[] = [
   { id: 'tk-vhbarley', name: 'Verandah Farm Corn', region: 'verandah', x: -2715, z: 2222, r: 10, goal: 'Stook the farm’s corn before the boars trample it.', verb: 'Stook', noun: 'corn sheaf', prop: 'sheaf', pests: { type: 'boar', max: 2 }, xp: 1000, marks: 40, loot: ['boar_hide', 'bread'] },
   { id: 'tk-vhpaddocks', name: 'The Stable Paddocks', region: 'verandah', x: -3282, z: 2064, r: 10, goal: 'Mend the paddock rails at the stables and see off the horse thieves.', verb: 'Mend', noun: 'broken rail', prop: 'rail', pests: { type: 'footpad', max: 2 }, xp: 1000, marks: 40, loot: ['bread', 'toll_sabre'] },
   { id: 'tk-cairns', name: 'The Cairn Road', region: 'starfall', x: 143, z: 1573, r: 24, goal: 'Build the fallen waymark cairns back up and shatter the shard jellies.', verb: 'Rebuild', noun: 'fallen cairn', prop: 'cairn', pests: { type: 'shardjelly', max: 3 }, xp: 1300, marks: 48, loot: ['star_crystal', 'cooked_char'] },
+  ...SERRA_TASKS,
 ];
 
 // Placed on the first continent: none of them in Morrow (world/land.ts)

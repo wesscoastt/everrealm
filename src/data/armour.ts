@@ -134,6 +134,16 @@ const LINES: Line[] = [
       feet: ['Fell boots', 'Felt-lined and studded for the ice on Scarth\'s paths.'],
     },
   },
+  {
+    id: 'greencoat', weight: 'medium', set: 'greencoat', region: 'sallow', rarity: 'epic', value: 170, colour: '#5a7a4a', trim: '#c8e0a0',
+    look: { chest: { top: 7, tunic: '#5a6e4a', trim: '#a8c870', shoulders: { style: 'layered', color: '#6e8a4a', trim: '#c8e0a0' } }, legs: { trousers: '#4a4a34', legs: 1, hose: '#6e7a4a' }, hands: { gloves: '#4a3a28', bracers: { style: 'leather', color: '#6e8a4a' } }, feet: { boots: '#3a3022', shoes: 0 } },
+    pieces: {
+      chest: ['Greencoat', 'Willow bark steamed soft and stitched with resin. The stitches have rooted. It’ll need watering in August.'],
+      legs: ['Greencoat leggings', 'Bark at the shin, wool above. They creak when you sit, like a gate.'],
+      hands: ['Greencoat gloves', 'The palms are smooth and the backs are bark. A small leaf comes out at the left thumb every spring.'],
+      feet: ['Greencoat boots', 'Take them off at night, the Sallows say, and stand them on a stone floor. Not on earth.'],
+    },
+  },
   // The Old Man's Workings (group dungeon): its bosses drop these
   {
     id: 'pitsmock', weight: 'light', set: 'oldman', dungeon: 'gd-oldman', rarity: 'rare', value: 55, colour: '#7a7466', trim: '#3a362e',

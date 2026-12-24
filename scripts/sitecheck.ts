@@ -135,7 +135,10 @@ for (const t of WORLD_THINGS) if (t.radius > 0) check(`thing ${t.id}`, t.x, t.z,
 for (const p of POSTS) check(`post ${p.id}`, p.x, p.z);
 for (const sp of QUEST_SPAWNS) sp.at.forEach(([x, z], i) => check(`spawn ${sp.tag} ${i}`, x, z, { y: sp.y }));
 // Events, world bosses and Shardfalls happen on open, dry ground
-for (const [label, x, z] of [...EVENTS.map((e) => [`event ${e.id}`, e.x, e.z] as const), ...WORLD_BOSSES.map((b) => [`boss ${b.id}`, b.x, b.z] as const), ...TASKS.map((t) => [`task ${t.id}`, t.x, t.z] as const), ...SHARDFALLS.map(([x, z], i) => [`shardfall ${i}`, x, z] as const)]) {
+for (const [label, x, z] of [// (a standing stone's event is under its own capstone: the ground in front of it, where you fight)
+  ...EVENTS.map((e) => [`event ${e.id}`, e.x, e.stone ? e.z + 13 : e.z] as const),
+  // (a dragon's both perches; and the whale's shoal, since she's in the water and you're not)
+  ...WORLD_BOSSES.flatMap((b) => (b.perches ?? [b]).map((p, i) => [`boss ${b.id} ${i}`, p.x, ENEMIES[b.type].strands ? p.z + 23 : p.z] as const)), ...TASKS.map((t) => [`task ${t.id}`, t.x, t.z] as const), ...SHARDFALLS.map(([x, z], i) => [`shardfall ${i}`, x, z] as const)]) {
   check(label, x, z);
   // (the owner's Minecraft land lies at the sea's own height: its ground is checked in game, previews/scen-vhev.js)
   if (!inMcLand(x, z) && heightAt(Math.floor(x), Math.floor(z)) <= SEA + 1) problems.push(`${label} (${x}, ${z}): in the water`);
@@ -247,8 +250,8 @@ const busy: [string, number, number][] = [
   ...NPCS.flatMap((n) => n.schedule.map((s, i) => [`npc ${n.id} slot ${i}`, s.at[0], s.at[1]] as [string, number, number])),
   ...POSTS.map((p) => [`post ${p.id}`, p.x, p.z] as [string, number, number]),
   ...QUEST_SPAWNS.flatMap((sp) => sp.at.map(([x, z], i) => [`spawn ${sp.tag} ${i}`, x, z] as [string, number, number])),
-  ...EVENTS.map((e) => [`event ${e.id}`, e.x, e.z] as [string, number, number]),
-  ...WORLD_BOSSES.map((b) => [`boss ${b.id}`, b.x, b.z] as [string, number, number]),
+  ...EVENTS.filter((e) => !e.stone).map((e) => [`event ${e.id}`, e.x, e.z] as [string, number, number]),
+  ...WORLD_BOSSES.filter((b) => !ENEMIES[b.type].strands).flatMap((b) => (b.perches ?? [b]).map((p) => [`boss ${b.id}`, p.x, p.z] as [string, number, number])),
   ...TASKS.map((t) => [`task ${t.id}`, t.x, t.z] as [string, number, number]),
   ...waymarks().map((w) => [`waymark ${w.id}`, w.x, w.z] as [string, number, number]),
   ...DUNGEONS.map((d) => [`dungeon ${d.id} door`, d.door[0], d.door[2]] as [string, number, number]),

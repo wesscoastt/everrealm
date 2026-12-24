@@ -4,6 +4,7 @@ import { scaleDef } from '../data/scaling';
 import { EnemyDef, type BossPhase, type EnemyType } from '../data/gameplay';
 import { B, isSolid, isLeaves } from '../world/blocks';
 import { VoxelWorld } from '../world/VoxelWorld';
+import { SEA } from '../world/terrain';
 import { CreatureKind, CreatureModel, SWIM_KINDS } from './creatures';
 import { FoeModel } from './foes';
 
@@ -92,6 +93,8 @@ export class Enemy {
   private teleOutline: THREE.Mesh;
   private teleFill: THREE.Mesh;
   lastHitAt = -99;
+  /** Marks it's had out of your purse (EnemyDef.steals). */
+  pocket = 0;
   /** Set when a quest put this creature in the world; its kills are counted and it does not respawn. */
   questTag?: string;
   /** Where it spawns ("type@x,z"): the key the spawn ledger and the realm server know it by. */
@@ -235,6 +238,8 @@ export class Enemy {
   private pitch = 0;
   /** How tall a swimmer's body is (the water must cover it), and how long its quarry has been out of the water. */
   private swimH = 0.9;
+  /** How far out of the water it's thrown itself (EnemyDef.strands). */
+  private breach = 0;
   private dry = 0;
   private attackDir3 = new THREE.Vector3();
   /** A thrower's shot, flying from its hand to the circle (a child of the telegraph, so local to the circle). */
@@ -322,6 +327,9 @@ export class Enemy {
   get signatureRadius(): number { return this.def.signature ?? Math.max(5, this.def.range + 3); }
   /** Shut away for now (a raid boss's trial): nothing hurts it. */
   warded = false;
+  /** On the wing (a dragon of the brood: game/Brood.ts moves it): 1 flying, 2 flaring to land. It isn't fighting. */
+  aloft = 0;
+  private wing = 0;
 
   private get windupTime(): number { return this.special ? this.special.secs : this.signature ? SIGNATURE.windup : this.def.windup * (this.enraged ? 0.8 : 1); }
 
@@ -428,11 +436,21 @@ export class Enemy {
   private updateSwimmer(dt: number, ctx: EnemyContext): void {
     const def = this.def;
     // Bites land on the player's middle (their feet plus a little, less this body's own half height)
-    const aim = new THREE.Vector3(ctx.player.x, ctx.player.y + 0.9 - this.swimH * 0.5, ctx.player.z);
+    const ashore = !!def.strands && !ctx.playerSwimming && Math.hypot(ctx.player.x - this.home.x, ctx.player.z - this.home.z) < def.strands;
+    // (someone on the bank: it comes up under the edge, its back just awash, and reckons the distance flat)
+    const aim = new THREE.Vector3(ctx.player.x, ashore ? Math.min(this.pos.y + 0.6, SEA - this.swimH - 0.3) : ctx.player.y + 0.9 - this.swimH * 0.5, ctx.player.z);
     const to = new THREE.Vector3().subVectors(aim, this.pos);
     const distP = to.length();
     const distHome = this.pos.distanceTo(this.home);
-    const reachable = ctx.playerAlive && ctx.playerSwimming;
+    const reachable = ctx.playerAlive && (ctx.playerSwimming || ashore);
+    if (def.strands) {
+      // It throws itself up as it strikes, and comes down again
+      const up = this.state === 'windup' ? Math.min(1, this.timer / this.windupTime) * 1.6 : this.state === 'attack' ? 1.6 + Math.sin(Math.min(1, this.timer / 0.45) * Math.PI) * 3 : 0;
+      this.breach += (up - this.breach) * Math.min(1, dt * 9);
+      // (what its phases say and call; the rest of a boss's phases want solid ground)
+      const due = this.phaseDue.shift();
+      if (due) { if (due.say) this.says = due.say; if (due.summon) { this.calling = { type: due.summon, n: due.n ?? 2 }; ctx.sound('growl', this.pos); } }
+    }
     this.dry = reachable ? 0 : this.dry + dt;
     let moveSpeed = 0;
 
@@ -695,6 +713,14 @@ export class Enemy {
     this.cooldown -= dt;
     // Called up: it goes when its time is up, or when whoever called it falls
     if (this.master && this.state !== 'dead' && ((this.lifeLeft -= dt) <= 0 || !this.master.alive)) { this.vanish(99999); return; }
+    if (this.aloft && this.alive) {
+      this.telegraph.visible = false; if (this.state !== 'chase') { this.state = 'chase'; this.timer = 0; }
+      this.wing += dt; this.model.setAnim('idle'); this.model.update(dt, 0);
+      const M = this.model as CreatureModel, up = Math.sin(this.wing * (this.aloft === 2 ? 6 : 3.4));
+      for (const w of M.segs ?? []) { const sd = w.userData.sd as number; w.rotation.set(0, sd * 0.2, sd * (0.42 + up * 0.55)); }
+      for (const l of M.legs ?? []) l.rotation.x = this.aloft === 2 ? -0.5 : 1.1;
+      this.syncModel(); return;
+    }
     if (this.swims) { this.updateSwimmer(dt, ctx); return; }
     if (this.def.anchored) {
       // On its post: it rocks when struck, and a few seconds' peace makes it whole
@@ -970,6 +996,7 @@ export class Enemy {
 
   private syncModel(): void {
     this.model.root.position.copy(this.pos);
+    if (this.breach > 0.01) this.model.root.position.y += this.breach;
     this.model.root.rotation.y = this.yaw;
     if (this.swims) this.model.root.rotation.x = this.state === 'dead' ? 0 : -this.pitch;
     // The hit punch: wide and low for a moment, then back
@@ -984,7 +1011,7 @@ export class Enemy {
       if (this.signature) this.telegraph.rotation.y = 0;
       // In the water the warning hangs at the creature's own depth, tilted along the line of its rush
       if (this.swims) {
-        this.telegraph.position.copy(this.state === 'windup' ? this.pos : this.attackOrigin).setY((this.state === 'windup' ? this.pos.y : this.attackOrigin.y) + this.swimH * 0.5);
+        this.telegraph.position.copy(this.state === 'windup' ? this.pos : this.attackOrigin).setY(this.def.strands ? SEA + 1.08 : (this.state === 'windup' ? this.pos.y : this.attackOrigin.y) + this.swimH * 0.5);
         const D = this.attackDir3;
         this.telegraph.rotation.x = this.def.attack === 'slam' ? 0 : Math.atan2(D.y, Math.hypot(D.x, D.z));
       }

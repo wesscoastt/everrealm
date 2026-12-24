@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { shade, Vox, VOX_MAT, type Paint } from './vox';
+import { goat, monkey, owlbear, stag, whale } from './serraCreatures';
 
 // The creatures you meet up close (the pets at your heels, the farmyard, the dogs and cats about the
 // towns) sculpted cube by cube the way the mounts are (entities/voxmounts.ts), finer for the small ones
@@ -24,7 +25,7 @@ export interface VoxCreaturePal { a?: string; b?: string; c?: string; glow?: boo
 const geoms = new Map<string, THREE.BufferGeometry | null>();
 
 /** Builds a creature's parts, each a group with one mesh of cubes, the cubes shared between creatures of one look. */
-class Kit {
+export class Kit {
   private n = 0;
   constructor(private key: string, private s: number) {}
   part(host: THREE.Object3D, at: V3, build: (v: Vox) => void): THREE.Group {
@@ -45,7 +46,7 @@ class Kit {
 }
 
 /** A joint: an empty group at a pivot, for the animations to turn. */
-function joint(parent: THREE.Object3D, at: V3): THREE.Group {
+export function joint(parent: THREE.Object3D, at: V3): THREE.Group {
   const g = new THREE.Group();
   g.position.set(...at);
   parent.add(g);
@@ -53,7 +54,7 @@ function joint(parent: THREE.Object3D, at: V3): THREE.Group {
 }
 
 /** Eyes with a catchlight, a pair either side of the head. */
-function eyes(head: THREE.Object3D, x: number, y: number, z: number, colour: string, w: number, turn = 0.5, glow = false): void {
+export function eyes(head: THREE.Object3D, x: number, y: number, z: number, colour: string, w: number, turn = 0.5, glow = false): void {
   const m = new THREE.MeshLambertMaterial({ color: colour, emissive: new THREE.Color(colour).multiplyScalar(glow ? 0.9 : 0.25) });
   const shine = new THREE.MeshLambertMaterial({ color: '#f4f0e8', emissive: new THREE.Color('#5a5a5a') });
   for (const sd of [1, -1]) {
@@ -71,11 +72,11 @@ function eyes(head: THREE.Object3D, x: number, y: number, z: number, colour: str
 }
 
 // ---------------------------------------------------------------- Paints
-const flat = (hex: string, vary = 0.1): Paint => (_x, _y, _z, n) => shade(hex, 1 - vary / 2 + n * vary);
+export const flat = (hex: string, vary = 0.1): Paint => (_x, _y, _z, n) => shade(hex, 1 - vary / 2 + n * vary);
 /** A coat: varied cube by cube, a touch darker along the top. */
-const coat = (hex: string, top: number): Paint => (_x, y, _z, n) => shade(hex, 0.93 + n * 0.1 - (y > top ? 0.06 : 0));
+export const coat = (hex: string, top: number): Paint => (_x, y, _z, n) => shade(hex, 0.93 + n * 0.1 - (y > top ? 0.06 : 0));
 /** Fluffy fur or a ruff: strong variation with darker roots. */
-const shag = (hex: string): Paint => (_x, _y, _z, n) => shade(hex, n < 0.16 ? 0.78 : 0.9 + n * 0.16);
+export const shag = (hex: string): Paint => (_x, _y, _z, n) => shade(hex, n < 0.16 ? 0.78 : 0.9 + n * 0.16);
 /** Feathers in rows like roof tiles, each feather its own shade, with flecks of a second colour. */
 const feathers = (hex: string, fleck?: string): Paint => (x, y, z, n) => {
   if (fleck && n < 0.13) return shade(fleck, 0.9 + n);
@@ -111,6 +112,11 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
     case 'dragon': drake(h, new Kit(key, 1 / 16), pal, scale, true); return true;
     case 'adder': adder(h, new Kit(key, 1 / 18), pal, scale); return true;
     case 'bellcrab': bellcrab(h, new Kit(key, 1 / 16), pal, scale); return true;
+    case 'stag': stag(h, new Kit(key, 1 / 16), pal, scale); return true;
+    case 'owlbear': owlbear(h, new Kit(key, 1 / 16), pal, scale); return true;
+    case 'monkey': monkey(h, new Kit(key, 1 / 24), pal, scale); return true;
+    case 'goat': goat(h, new Kit(key, 1 / 16), pal, scale); return true;
+    case 'whale': whale(h, new Kit(key, 1 / 20), pal, scale); return true;
     case 'dummy': dummy(h, new Kit(key, 1 / 16)); return true;
   }
   return false;

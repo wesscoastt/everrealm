@@ -6,6 +6,32 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 88, date: '23 December', title: 'All her children',
+    items: [
+      ['Six dragons, loose in Serra.', 'The Old Mother’s brood. One comes down every ten minutes, somewhere between Stair and the Burnt Reach, and the map shows where. Watch the south: you’ll see them come in.'],
+      ['They fly and they breathe.', 'When the wedge lights up, get out of it, and keep off the ground it leaves burning. Hurt one badly and she’ll go up, burn a strip across the field and land on the other side.'],
+      ['The Whistler, Old Bracken, the Taxman.', 'Steam, thorns and fire. The Taxman comes to the Hill Country four times a year and takes a tenth of the flock.'],
+      ['The Lamplighter, Sweet Tooth, Little Sorrow.', 'The Shelves, the Cane Coast and the Burnt Reach. Little Sorrow is the biggest of them, and she’s only little next to her mother.'],
+      ['The thanks of the town.', 'Bring one down and the town it was bothering takes a tenth off its prices for you for a day. They’ll also have written a song.'],
+      ['Six named pieces.', 'One to a dragon, and a feat and a title for the lot.'],
+    ],
+  },
+  {
+    v: 87, date: '23 December', title: 'The lids are off',
+    items: [
+      ['Twenty-one standing stones.', 'All over Serra, old stones hold something green in the ground, and they’ve started coming open. There’s one open in every region, turn and turn about. Look for a column of green light, or at your map. Break what climbs out, face what comes up last, then haul the Corvo’s tap out of the floor and mind the stone as it drops.'],
+      ['Better with company.', 'The more of you there are, the more comes up, and everyone who helps is paid. The first time you shut each stone in a day pays a good deal extra.'],
+      ['Good Morning, Pudding.', 'Issa Reed has kept the Listeners in the Sallow Wood for fifty-one years. She’d like somebody to tell her it isn’t her fault.'],
+      ['Greencoat.', 'Green resin comes off the taps. A smith in the Sallow Wood can stitch it into a coat that keeps you safer while you stand still.'],
+      ['Four great beasts.', 'Jack Tarry walks up out of the Pitch. The Verderer keeps the Sallow Wood, and is particular about trees. Old Bellows comes up for air on the Burnt Reach. And off Corrie, in a ring of the boats she’s sunk, there’s a white whale called Eleven Boats.'],
+      ['Serra has its own wildlife.', 'Thirty-five new creatures and rough sorts, five to a region: moss-stags, owl-bears, canyon lynx, goat-whistlers, and monkeys who’ll have your purse. Kill the right monkey and you get it back, and a bit over.'],
+      ['Somebody’s shouting.', 'Seven new chains of events on Serra’s roads, one to a region: wreckers on the shingle, owl-bears in the honey, a fire in the cane, something in the pipe. How each one ends decides what happens next.'],
+      ['Fourteen parish tasks.', 'Two to a region. Mend the nets, tie up the vines, fill the tar casks. You’ll find them near the towns.'],
+      ['Things to find on the way.', 'There’s a good deal more between Serra’s towns now: boats turned over and lived in, a fig with a room inside it, a villa with only its floor left, the ribs of something with wings. Plenty of them have a chest close by.'],
+      ['Seven rare ones, and fourteen treasure maps.', 'One rare creature to each region of Serra, each with a trophy and something nobody else carries. Serra’s maps turn up in its chests.'],
+    ],
+  },
+  {
     v: 86, date: '23 December', title: 'The first towns, rebuilt',
     items: [
       ['Every county builds its own way.', 'Log walls and snow on the roof in the north. Whitewashed stone under roped-down thatch on the Gannet Cliffs, black tarred boards on the Levels, granite and turf on Tolmen Moor, and upstairs rooms that lean out over the street in Ansbury.'],

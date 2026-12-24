@@ -5,6 +5,8 @@ import { FOE_KIND_REGION, FOE_KINDS, type FoeKindType } from './foeKinds';
 import { ARENA_FOES, type ArenaFoeType } from './arena';
 import { UNDERHILL_FOES, type UnderhillFoeType } from './underhill';
 import { SERRA_FOES, type SerraFoeType } from './serraFoes';
+import { SERRA_BROOD, type SerraBroodType } from './serraBrood';
+import { SERRA_SPAWNS, SERRA_WILDS, type SerraWildType } from './serraWilds';
 import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
@@ -362,6 +364,7 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   // Under the Hill, the raid (data/underhill.ts)
   | UnderhillFoeType
   | SerraFoeType
+  | SerraWildType | SerraBroodType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
   // Serra's: the Old Mother's young, out of the Hill since she woke (Act VII, data/content/actSeven.ts), and the smallest of them
@@ -382,6 +385,10 @@ export interface EnemyDef {
   scale?: number;
   /** A very big creature's own half-width, added to how near you must be to strike it. */
   girth?: number;
+  /** Its blows take a few marks off you as well; they're on it when it falls (the Cane Coast's monkeys). */
+  steals?: boolean;
+  /** A swimmer that comes to the edge of its pool for people stood on the bank: how far from its home it will (Eleven Boats). */
+  strands?: number;
   /** How far its every-fourth-blow circle reaches, where its ordinary range would make that too much. */
   signature?: number;
   name: string;
@@ -720,6 +727,8 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   ...ARENA_FOES,
   ...UNDERHILL_FOES,
   ...SERRA_FOES,
+  ...SERRA_WILDS,
+  ...SERRA_BROOD,
 };
 
 /** Which creatures turn up where in the streamed regions. */
@@ -748,13 +757,8 @@ export const REGION_SPAWNS: Record<RegionId, { enemies: EnemyType[]; animals: ('
   glassflats: { enemies: ['basilisk', 'glassback', 'saltreaver', 'glassback', 'flatsdrake'], animals: ['rabbit'], sea: ['blueshark'] },
   greywaste: { enemies: ['wastehound', 'risen', 'fendamp', 'risen', 'barrowspider'], animals: ['rabbit'], sea: ['blueshark', 'porbeagle'] },
   held: { enemies: ['barrowwight', 'risen', 'barrowwight', 'felltroll', 'cavebear'], animals: ['deer'], sea: ['blueshark'] },
-  shingle: { enemies: ['wastehound', 'keywrecker', 'fendamp', 'quarrybat'], animals: ['sheep', 'rabbit'], sea: ['porbeagle', 'huss', 'conger'] },
-  sallow: { enemies: ['amberlynx', 'leafback', 'lampmoth', 'amberbear'], animals: ['deer', 'rabbit'], sea: ['conger'] },
-  hill: { enemies: ['terracejackal', 'blackrunner', 'quarrybeetle', 'riftwolf'], animals: ['sheep', 'chicken', 'rabbit'], sea: ['conger'] },
-  shelves: { enemies: ['slabcrawler', 'quarrybat', 'riftwolf', 'cavebear'], animals: ['sheep'], sea: ['porbeagle'] },
-  cane: { enemies: ['mangrovesnake', 'mangrovecrab', 'gladelizard', 'marshmoth'], animals: ['chicken'], sea: ['blueshark', 'thornray'] },
-  pitch: { enemies: ['risen', 'fendamp', 'mangrovesnake', 'gladespider'], animals: ['rabbit'], sea: ['conger'] },
-  burnt: { enemies: ['basilisk', 'flatsdrake', 'glassback', 'saltreaver'], animals: ['rabbit'], sea: ['blueshark'] },
+  // Serra's, all its own (data/serraWilds.ts)
+  ...SERRA_SPAWNS,
 };
 // Every region's new kind (data/foeKinds.ts) about one spawn in six: short tables are filled out with what
 // they have first, so a starting region isn't a third wolf-wives

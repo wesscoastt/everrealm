@@ -41,6 +41,11 @@ const FOE_RULES: [RegExp, Element][] = [
   [/shard|glass|brass|mite|spring|governor|basilisk|glim|tallow|coll|storm|warder|bellmane|ringer/, 'thunder'],
   [/bat|moth|leatherwing|wisp|willight|goose|gander|fox|lynx|cliff|eyrie|wolf|whelp|jackal|reynard|hound|runner/, 'air'],
   [/rust|boar|granite|cairn|quarry|bear|beetle|slab|millstone|dust|crag|digger|barrow|wight|risen|grey|spore|puffball|thorn|bramble|leaf|weaver|spider|adder|snake|hog|troll|king|sexton|grave|mud|moss|torhound|strawling|hob|verdigris|brack|lizard|cornwolf|keener/, 'earth'],
+  // Serra's own (last, so nobody else's changes)
+  [/jacktarry|bellows|sunday|pitch|lava|clinker|candler|lampfly|glasscutter/, 'fire'],
+  [/elevenboats|dogger|hookerman|seafret/, 'water'],
+  [/goat|nanny|monkey|pickpocket|swarm|overseer|pipewarden|tapman/, 'air'],
+  [/stag|withy|greenwife|owlbear|oldbarred|alderman|verderer|lidroot|lidbloom|bonepicker/, 'earth'],
 ];
 const cache = new Map<string, Element | null>();
 /** A foe's element by its kind (null: none). */

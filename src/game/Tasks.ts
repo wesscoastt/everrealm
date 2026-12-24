@@ -81,6 +81,30 @@ function choreMesh(prop: ChoreProp, seed: number): THREE.Group {
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; box(g, 0.4, 0.45, 0.25, '#8a8070', Math.cos(a) * 0.6, 0.22, Math.sin(a) * 0.6, 0, -a, 0); }
       box(g, 0.9, 0.08, 0.9, '#6a4a2a', 0, 0.3, 0);
       break;
+    case 'net': {
+      for (const x of [-0.8, 0.8]) box(g, 0.1, 1.3, 0.1, '#7a5a3a', x, 0.65, 0);
+      box(g, 1.7, 0.07, 0.07, '#7a5a3a', 0, 1.25, 0);
+      for (let i = 0; i < 8; i++) if (i !== 3 && i !== 4) box(g, 0.035, 0.95 - r(i) * 0.3, 0.035, '#c8b890', -0.7 + i * 0.2, 0.8, 0);
+      for (let i = 0; i < 4; i++) { box(g, 0.6, 0.03, 0.03, '#c8b890', -0.45, 0.45 + i * 0.22, 0); if (i > 1) box(g, 0.5, 0.03, 0.03, '#c8b890', 0.5, 0.45 + i * 0.22, 0); }
+      for (let i = 0; i < 3; i++) box(g, 0.14, 0.12, 0.14, '#c87a3a', -0.6 + i * 0.55, 0.06, 0.25);
+      break;
+    }
+    case 'vine':
+      box(g, 0.1, 1.2, 0.1, '#6a4a2a', 0, 0.6, 0);
+      for (let i = 0; i < 6; i++) box(g, 0.4, 0.16, 0.34, i % 2 ? '#5a8a34' : '#4a7a2a', -0.7 + i * 0.26, 0.12 + (i % 3) * 0.07, (r(i) - 0.5) * 0.4, 0, r(i) * 2, 0);
+      for (let i = 0; i < 4; i++) box(g, 0.13, 0.18, 0.13, '#5a2a5a', -0.5 + i * 0.35, 0.12, 0.28 - r(i) * 0.2);
+      break;
+    case 'cane':
+      for (let i = 0; i < 9; i++) { const h = 1.5 + r(i) * 0.7; box(g, 0.08, h, 0.08, i % 3 ? '#a8b050' : '#c8b85a', (r(i + 1) - 0.5) * 0.7, h / 2, (r(i + 5) - 0.5) * 0.6, (r(i + 2) - 0.5) * 0.2, 0, (r(i + 3) - 0.5) * 0.2); if (i % 2) box(g, 0.05, 0.08, 0.7, '#7a9a3a', (r(i + 1) - 0.5) * 0.7, h - 0.2, 0, 0.5, i, 0); }
+      break;
+    case 'tarcask':
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; box(g, 0.28, 0.8, 0.09, i % 2 ? '#5a4030' : '#4a3426', Math.cos(a) * 0.36, 0.4, Math.sin(a) * 0.36, 0, Math.PI / 2 - a, 0); }
+      box(g, 0.62, 0.05, 0.62, '#120f0e', 0, 0.45, 0); box(g, 1.0, 0.04, 0.9, '#1a1614', 0.5, 0.02, 0.3); box(g, 0.07, 1.1, 0.07, '#8a6a4a', 0.15, 0.8, 0.1, 0, 0, 0.3);
+      break;
+    case 'glass':
+      for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3 + r(i) * 0.35, 0.06 + r(i + 2) * 0.5, 0.08), lam(i % 2 ? '#1e2a2a' : '#2a4a44', '#0a2a24')); m.position.set((r(i) - 0.5) * 1.0, 0.18, (r(i + 4) - 0.5) * 0.8); m.rotation.set(r(i) - 0.5, r(i + 1) * 3, r(i + 2) - 0.5); g.add(m); }
+      box(g, 1.1, 0.05, 0.9, '#4a4644', 0, 0.025, 0);
+      break;
     case 'peat':
       for (let i = 0; i < 6; i++) box(g, 0.45, 0.2, 0.25, i % 2 ? '#2e2218' : '#3a2a1c', -0.25 + (i % 2) * 0.5, 0.1 + Math.floor(i / 2) * 0.2, 0, 0, (i % 3) * 0.1, 0);
       break;
