@@ -12661,7 +12661,7 @@ export class Game implements GameApi {
       const s = project(g.x, g.y, g.z);
       if (s) plates.push({ key: 'rf' + g.id, x: s.x, y: s.y, name: g.name, sub: d < 12 ? g.sub : undefined, kind: 'npc' });
     }
-    for (const g of this.wallWatch.plates()) {
+    for (const g of [...this.wallWatch.plates(), ...this.activities.outlaws.plates()]) {
       const d = Math.hypot(g.x - P.x, g.y - P.y, g.z - P.z);
       if (d > 28) continue;
       const s = project(g.x, g.y, g.z);

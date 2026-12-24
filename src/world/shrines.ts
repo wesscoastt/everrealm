@@ -3,6 +3,7 @@ import * as P from './props';
 import type { RegionId } from './terrain';
 export { HOLLIN_SHRINE, SHRINE_RUNE, SHRINE_SOLID } from './shrineData';
 import type { ShrineTheme } from './shrineData';
+import { farShrine } from './shrinesFar';
 
 // Waymark shrines: each region carves its own. A shrine stands on a 7 by 7 patch of clear ground,
 // its middle at the patch's centre; the glowing rune is added by the game (Waymarks.ts), brighter
@@ -28,6 +29,7 @@ export function waymarkShrine(M: P.PropMaterials, theme: ShrineTheme): THREE.Gro
     add(mesh(cyl(2.7, 2.8, 0.22, 12), outer, 0, 0.11, 0));
     add(mesh(cyl(1.85, 1.95, 0.2, 12), inner, 0, 0.32, 0));
   };
+  if (farShrine(M, theme, g)) return g; // (the islands, Morrow and Serra)
   switch (theme) {
     case 'greenwake': {
       // The Hollin stone: a tapering menhir in three rough courses, crowned with holly, moss up its

@@ -154,6 +154,8 @@ for (const w of waymarks()) {
 const SWIMMERS = new Set(['shark', 'eel', 'ray', 'medusa']);
 const water = (x: number, y: number, z: number) => { const o = cells.get(key(x, y, z)); return o !== undefined ? o === B.Water : y >= heightAt(Math.floor(x), Math.floor(z)) && y < SEA; };
 const creature = (label: string, p: [number, number, number, string]) => {
+  // (an outlaw camp's own people, cut from the region's foes: game/Outlaws.ts)
+  if (p[3] === 'hand' || p[3] === 'chief' || p[3].startsWith('ol:')) { check(label, p[0], p[2], { y: p[1] }); return; }
   const d = ENEMIES[p[3] as EnemyType];
   if (!d) { problems.push(`${label}: no such creature ${p[3]}`); return; }
   if (!SWIMMERS.has(d.model ?? '')) { check(label, p[0], p[2], { y: p[1] }); return; }
@@ -165,6 +167,11 @@ for (const st of P.sites) {
   if (!a) continue;
   a.spawns?.forEach((p, i) => creature(`act ${st.id} spawn ${i}`, p));
   if (a.boss) creature(`act ${st.id} champion`, a.boss);
+  if (a.outlaw) { a.outlaw.jobs.forEach((j) => {
+    // (a cage or a heap of crates is solid: what matters is that there's room to stand and get at it)
+    const was = problems.length; let room = 0; for (let k = 0; k < 16; k++) { const n = problems.length; check('', j.x + Math.cos(k * 0.393) * 2.2, j.z + Math.sin(k * 0.393) * 2.2, { y: j.y }); if (problems.length === n) room++; }
+    problems.length = was; if (room < 4) problems.push(`act ${st.id} ${j.kind} (${j.x}, ${j.y}, ${j.z}): no room to get at it (${room} of 16)`);
+  }); check(`act ${st.id} gate`, a.outlaw.gate[0], a.outlaw.gate[2], { y: a.outlaw.gate[1] }); check(`act ${st.id} chief`, a.outlaw.chief[0], a.outlaw.chief[2], { y: a.outlaw.chief[1] }); a.outlaw.folk.forEach((q, i) => check(`act ${st.id} folk ${i}`, q[0], q[2], { y: q[1] })); }
   if (a.chest) check(`act ${st.id} chest`, a.chest[0], a.chest[2], { y: a.chest[1] });
   a.caches?.forEach((c, i) => check(`act ${st.id} cache ${i}`, c[0], c[2], { y: c[1] }));
   // Group dungeons: every pack, boss and crew, where a group arrives and the way back up

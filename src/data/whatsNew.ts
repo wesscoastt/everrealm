@@ -6,6 +6,18 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 96, date: '23 December', title: 'Smoke in the Hills',
+    items: [
+      ['Outlaw camps.', 'There are twenty-seven of them now, one in the back country of nearly every region in the Counties, the islands, Morrow and Serra. They’re off the roads. Look for the smoke, and for the colours on the pole.'],
+      ['Three things to see to.', 'Somebody’s locked in the cage, there’s a pile of stolen goods to burn, and their colours want pulling down. Do them in any order, and beat the crew.'],
+      ['Mind the bell.', 'If one of them gets to it, two more turn up. Cut the rope first and nobody’s coming.'],
+      ['Then the chief comes out.', 'Every camp has its own, with a name, a way of fighting and an opinion of you. They carry the bill that’s out on them, and any trader will buy it.'],
+      ['It’s yours for half an hour.', 'The people you let out sit down at the fire, the watch stands at the gate and the chest’s open. Stay a minute and the rest of the gang comes home. See them off and you’re paid again.'],
+      ['The small camps are lived in.', 'The little camps dotted about Morrow and Serra had tents and nobody in them. They’ve got people in them now, and a chest worth having.'],
+      ['Shrines for the waymarks.', 'Nineteen waymarks on the islands, in Morrow and in Serra were plain stones. Each has a shrine now that belongs where it stands: a whale’s jaw on Sickle, a well-head on the Glass Flats, a kiln in the Burnt Hills.'],
+    ],
+  },
+  {
     v: 95, date: '23 December', title: 'New music for old roads',
     items: [
       ['Twenty pieces, written again.', 'The places you go first: the Greenwake, Hollin Ford, the Turnpike, Hagworm Wood, Fleet, Raddle, the Scarth, Ansbury, Gullmouth, the Works, the Glass Kirk, small villages, inns, festivals and the night. Further out, the Sickle, Inkholm and Ambry. The sad one is new too.'],

@@ -1,3 +1,4 @@
+import { bellTent, bunting, campEdge, coveredWagon, logSeat, weaponRack, type CampEdge } from './campProps';
 import { lightShaft, motes, waterfall } from './underProps';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -284,6 +285,13 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'fence': place(P.fenceRun(M, d.len ?? 6), d.x, d.y, d.z, d.ry); break;
       case 'balustrade': place(P.balustrade(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'deckRail': place(P.deckRail(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
+      // An outlaw camp's (world/campProps.ts)
+      case 'bellTent': place(bellTent(M, d.r ?? 2.6, d.color ?? '#a8382c', d.hull ?? '#d8ccb0'), d.x, d.y, d.z, d.ry); break;
+      case 'coveredWagon': place(coveredWagon(M, d.color ?? '#d8ccb0', h3(d.x, d.z, 93)), d.x, d.y, d.z, d.ry); break;
+      case 'logSeat': place(logSeat(M, d.len ?? 2.2, h3(d.x, d.z, 94)), d.x, d.y, d.z, d.ry); break;
+      case 'weaponRack': place(weaponRack(M, h3(d.x, d.z, 95)), d.x, d.y, d.z, d.ry); break;
+      case 'campEdge': place(campEdge(M, (d.text ?? 'stakes') as CampEdge, d.len ?? 4, h3(d.x, d.z, 96)), d.x, d.y, d.z, d.ry); break;
+      case 'bunting': place(bunting(M, d.len ?? 8, d.color ?? '#a8382c'), d.x, d.y, d.z, d.ry); break;
       case 'shadeSail': place(P.shadeSail(M, d.len ?? 10, d.span ?? 4, d.color ?? '#a8382c', d.h ?? 0), d.x, d.y, d.z, d.ry); break;
       case 'parasol': place(P.parasol(M, d.color ?? '#a8382c'), d.x, d.y, d.z, d.ry); break;
       case 'neon': {

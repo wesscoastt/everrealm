@@ -2,6 +2,8 @@ import { dungeonArmour } from '../data/armour';
 import { DUNGEON_WEAPONS } from '../data/weapons';
 import * as THREE from 'three';
 import { FORT_BY_ID, FORT_RESPAWN } from '../data/forts';
+import { OUTLAW_BY_ID } from '../data/outlawCamps';
+import { handDef, Outlaws } from './Outlaws';
 import { Duels } from './Duels';
 import { regionLevel } from '../data/scaling';
 import { realmNow } from '../world/clock';
@@ -146,6 +148,7 @@ export class Activities {
   private roomNews = new Map<string, { at: number; moves: [number, number][] }>();
   /** A groupmate started or finished a delve's room, or hauled its chain: the same here. */
   groupRoom(site: string, i: number, s: number): void {
+    if (this.outlaws.remote(site, i, s)) return;
     const d = this.delveRooms.get(site);
     if (d) { d.rooms.remote(i, s); return; }
     if (s === 3) return; // (a chain hauled is only for whoever's there)
@@ -153,6 +156,8 @@ export class Activities {
     n.at = performance.now(); n.moves.push([i, s]);
     this.roomNews.set(site, n);
   }
+  /** The outlaw camps (game/Outlaws.ts). */
+  readonly outlaws: Outlaws;
   private checkTimer = 0;
   private clock = 0;
   private quakeMesh: THREE.Mesh;
@@ -180,6 +185,11 @@ export class Activities {
       if (ev.work < ev.extra) { ev.work++; ev.killed++; if (ev.shared) this.host.shared?.evWork(ev.def.id); }
     };
     this.sites = plan().sites.filter((s) => s.act);
+    this.outlaws = new Outlaws({
+      scene: host.scene, voxels: host.voxels, alive: () => host.alive(), spawn: (d, x, y, z) => this.spawnAt(d, x, y, z), remove: (e) => host.removeEnemy(e), key: (l) => this.keyed(l),
+      flag: (k) => host.flag(k), setFlag: (k, v) => host.setFlag(k, v), banner: (a, b) => host.banner(a, b), system: (t) => host.system(t), say: (w, t) => (host.say ? host.say(w, t) : host.system(`${w}: ${t}`)),
+      sound: (n, v) => host.rooms?.sfx(n, v), reward: (xp, m, items, why) => host.reward(xp, m, items, why), standing: (r, n) => host.standing?.(r, n), done: () => host.daily?.('event'), share: (site, i, st) => host.rooms?.share?.(site, i, st), fx: host.fx,
+    }, this.sites);
     const ring = new THREE.Mesh(new THREE.CircleGeometry(QUAKE_R, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.3, depthWrite: false }));
     ring.visible = false;
     ring.renderOrder = 3;
@@ -201,6 +211,7 @@ export class Activities {
       this.runShardfall(P);
       this.populateDungeons(P);
       this.checkForts();
+      this.outlaws.check(P);
       this.foundWonders(P);
       this.runRares(P);
     }
@@ -215,6 +226,7 @@ export class Activities {
     this.puzzles.update(dt, P);
     this.duels.update();
     this.lids.update(dt, P);
+    this.outlaws.update(dt, P);
     this.panel(P);
   }
 
@@ -1062,7 +1074,7 @@ export class Activities {
           this.dungeons.set(s.id, out);
           continue;
         }
-        for (const [x, y, z, type] of a.spawns ?? []) out.push(this.spawnAt({ ...ENEMIES[type as EnemyType], respawn: 150 }, x, y, z));
+        for (const [x, y, z, type] of a.spawns ?? []) out.push(this.spawnAt({ ...(type.startsWith('ol:') ? handDef(OUTLAW_BY_ID[type.slice(3)], out.length % 3 === 2) : ENEMIES[type as EnemyType]), respawn: 150 }, x, y, z));
         // A public dungeon's group bosses, ESO's way: named, hard enough to want company, back in ten minutes
         if (a.kind === 'dungeon') for (const [x, y, z, type] of a.guards ?? []) out.push(this.spawnAt({ ...championOf(type as EnemyType, 1.3), respawn: 600 }, x, y, z));
         if (a.boss) {
@@ -1149,11 +1161,15 @@ export class Activities {
   // ---------------------------------------------------------------- Chests, vistas, wonders
   /** Things to press E on: dungeon chests (refill each half hour) and vistas (once each). */
   candidates(P: THREE.Vector3): { label: string; pos: THREE.Vector3; use: () => void }[] {
-    const out: { label: string; pos: THREE.Vector3; use: () => void }[] = [...this.eventCandidates(P), ...this.escorts.candidates(P), ...this.puzzles.candidates(P), ...this.tasks.candidates(P), ...[...this.delveRooms.values()].flatMap((d) => d.rooms.candidates(P))];
+    const out: { label: string; pos: THREE.Vector3; use: () => void }[] = [...this.eventCandidates(P), ...this.escorts.candidates(P), ...this.puzzles.candidates(P), ...this.tasks.candidates(P), ...[...this.delveRooms.values()].flatMap((d) => d.rooms.candidates(P)), ...this.outlaws.candidates(P)];
     for (const s of this.sites) {
       const a = s.act!;
       if (a.chest && a.kind === 'fort' && !this.fortDone.has(s.id) && Math.hypot(P.x - a.chest[0], P.z - a.chest[2]) < 2.4 && Math.abs(P.y - a.chest[1]) < 2.5) {
         out.push({ label: 'The chief\'s chest is locked (clear the fort first)', pos: new THREE.Vector3(a.chest[0], a.chest[1] + 0.5, a.chest[2]), use: () => {} });
+        continue;
+      }
+      if (a.chest && a.kind === 'outlaw' && !this.outlaws.yours(s.id)) {
+        if (Math.hypot(P.x - a.chest[0], P.z - a.chest[2]) < 2.4 && Math.abs(P.y - a.chest[1]) < 2.5) out.push({ label: 'The camp\'s chest is locked (clear the camp first)', pos: new THREE.Vector3(a.chest[0], a.chest[1] + 0.5, a.chest[2]), use: () => {} });
         continue;
       }
       if (a.chest && a.kind !== 'group' && Math.hypot(P.x - a.chest[0], P.z - a.chest[2]) < 2.4 && Math.abs(P.y - a.chest[1]) < 2.5) {
@@ -1294,7 +1310,7 @@ export class Activities {
 
   private openChest(s: Site): void {
     this.host.setFlag('chest:' + s.id, Date.now());
-    const big = s.act!.kind === 'dungeon' || s.act!.kind === 'fort';
+    const big = s.act!.kind === 'dungeon' || s.act!.kind === 'fort' || (s.act!.kind === 'outlaw' && s.region !== 'greenwake');
     const reg = s.region;
     const gear = Object.values(ITEMS).filter((d) => d.set && d.set !== 'tolley' && !DUNGEON_SETS.has(d.set));
     const regional = gear.filter((d) => GEAR_REGION[d.set!] === reg);
@@ -1338,7 +1354,7 @@ export class Activities {
       if (a.kind === 'vista' || a.kind === 'camp' || a.kind === 'group' || this.host.flag('found:' + s.id)) continue;
       if (Math.hypot(P.x - s.x, P.z - s.z) > 40) continue;
       this.host.setFlag('found:' + s.id, 1);
-      const what = a.kind === 'dungeon' ? 'Public dungeon' : a.kind === 'delve' ? 'Delve' : a.kind === 'dive' ? 'Dive site' : a.kind === 'fort' ? 'Bandit fort' : 'Wonder';
+      const what = a.kind === 'dungeon' ? 'Public dungeon' : a.kind === 'delve' ? 'Delve' : a.kind === 'dive' ? 'Dive site' : a.kind === 'fort' ? 'Bandit fort' : a.kind === 'outlaw' ? 'Outlaw camp' : 'Wonder';
       this.host.reward(a.kind === 'scenic' ? 500 : 250, 0, [], `${what} found: ${s.name}`);
       this.host.banner(s.name, what + ' discovered');
       this.host.sound('discover');
@@ -1457,7 +1473,7 @@ export class Activities {
   }
 
   private panel(P: THREE.Vector3): void {
-    let best: EventPanel | null = null, bd = Infinity;
+    let best: EventPanel | null = this.outlaws.panel(P), bd = best ? 0 : Infinity;
     for (const ev of this.live.values()) {
       const d = Math.hypot(P.x - ev.def.x, P.z - ev.def.z);
       if (d > 160 || d > bd) continue;
@@ -1497,7 +1513,7 @@ export class Activities {
     }
     const cycle = Math.floor(this.now() / SHARDFALL_EVERY);
     if (SHARDFALLS.length && this.host.flag('shard') !== cycle) { const [sx, sz] = SHARDFALLS[cycle % SHARDFALLS.length]; out.push({ x: sx, z: sz, kind: 'shard', label: 'Shardfall' }); }
-    out.push(...this.lids.markers());
+    out.push(...this.lids.markers(), ...this.outlaws.markers());
     out.push(...this.tasks.markers(), ...this.escorts.markers(), ...this.puzzles.markers());
     // The X on every treasure map in the pack
     for (const m of TREASURE_MAPS) {

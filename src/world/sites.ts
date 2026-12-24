@@ -108,6 +108,8 @@ import { stableAt, STABLES, stableYaw, type StableDef } from '../data/stables';
 import { lodgeAt, lodgeBase, LODGE_H, LODGE_U, LODGE_V, LODGINGS, roomBase, ROOMS, type LodgingDef } from '../data/lodgings';
 import { HALL, HALL_AT, HALL_Y, THEMES as TOWER_THEMES, TOWER, type Theme as TowerTheme } from '../data/tower';
 import { FORTS, type Fort } from '../data/forts';
+import { OUTLAWS, type JobKind } from '../data/outlawCamps';
+import { buildOutlawCamp } from './outlawCamps';
 import { GILLSBY, HYTHE, PRIORY, REEKS, UNDER_F, OLD_BED } from '../data/inkholm';
 import { BRASSWICK, ESC, GATE, VENTS, WORKS } from '../data/kell';
 import { CAREEN, CHAIR, GALLOWS, SMOKE } from '../data/teeth';
@@ -131,7 +133,7 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   /** The Mirador's (world/props.ts): a stone balustrade and a deck's rail (len along x), a sunshade (color), lamps strung on a line (len, sagging h). */
   | 'balustrade' | 'deckRail' | 'parasol' | 'stringLights'
   /** A cloth slung over a street for shade (len across it, span along it, color), y where it's tied. */
-  | 'shadeSail'
+  | 'shadeSail' | 'bellTent' | 'coveredWagon' | 'logSeat' | 'weaponRack' | 'campEdge' | 'bunting'
   /** Under the ground (world/siteProps.ts): a shaft of daylight down from a crack in the roof (y its top, h how far it falls, r its width at
    *  the floor, color); a waterfall (y its lip, h its drop, len wide, facing ry); dust turning in the air (r round, h high, color). */
   | 'shaft' | 'falls' | 'motes' | 'clockHands'
@@ -283,7 +285,9 @@ export interface AnimalSpot { kind: 'cow' | 'pig' | 'sheep' | 'chicken'; x: numb
 
 /** What an activity site holds for the game (see game/Activities.ts). */
 export interface SiteActivity {
-  kind: 'dungeon' | 'delve' | 'vista' | 'scenic' | 'dive' | 'camp' | 'group' | 'fort';
+  kind: 'dungeon' | 'delve' | 'vista' | 'scenic' | 'dive' | 'camp' | 'group' | 'fort' | 'outlaw';
+  /** An outlaw camp (data/outlawCamps.ts, game/Outlaws.ts): the things to see to there, its way in, where people sit by its fire and where its chief comes out. */
+  outlaw?: { id: string; jobs: { kind: JobKind; x: number; y: number; z: number; ry: number }[]; gate: [number, number, number]; folk: [number, number, number][]; chief: [number, number, number] };
   /** Creatures that live here and come back after a while: [x, floorY, z, enemy type]. */
   spawns?: [number, number, number, string][];
   /** The champion at the end: [x, floorY, z, enemy type]. */
@@ -1254,6 +1258,8 @@ function* planBody(): Generator<string, Plan> {
     { id: 'gd-escapement', name: 'The Escapement', x: WORKS.x + 20, z: WORKS.z - 10, r0: 0, r1: 0, under: true, build: (s) => buildEscapement(s) },
     // Bandit forts in the back country (data/forts.ts)
     ...FORTS.map((f): Named => ({ id: 'fort-' + f.id, name: f.name, x: f.x, z: f.z, r0: 22, r1: 34, build: (s, b) => buildBanditFort(s, b, f) })),
+    // Outlaw camps, one in the back country of nearly every region (data/outlawCamps.ts)
+    ...OUTLAWS.map((o): Named => ({ id: 'ol-' + o.id, name: o.name, x: o.x, z: o.z, r0: 17, r1: 27, build: (s, b) => { s.act = buildOutlawCamp(countyKit(s), o, b); } })),
     // Lodging houses, rooms let by the week (data/lodgings.ts)
     ...LODGINGS.filter((L) => landOf(L) === 'counties').map((L): Named => ({ id: L.id, name: L.name, x: L.x, z: L.z, r0: 0, r1: 0, build: (s) => (L.rooms ? furnishLetRooms(s, L) : buildLodging(s, L)) })),
     // Morrow's, east across the sea
@@ -1320,7 +1326,7 @@ function* planBody(): Generator<string, Plan> {
     // (by the heart's own roads: the outer lands' roads came later, and mustn't move these)
     if (h <= SEA + 1 || heartRoadDist(x, z) < 16 || riverDist(x, z) < 20 || lakeDist(x, z) < 10) continue;
     // (Stables and lodging houses came later, and were placed clear of these: they don't move them)
-    if (named.some((n) => !n.sea && !n.under && !/^(st|lg|bz)-/.test(n.id) && Math.hypot(n.x - x, n.z - z) < 80)) continue;
+    if (named.some((n) => !n.sea && !n.under && !/^(st|lg|bz|ol)-/.test(n.id) && Math.hypot(n.x - x, n.z - z) < 80)) continue;
     const kinds: Record<RegionId, string[]> = {
       greenwake: ['stones'], crownroad: ['shrine', 'ruintower', 'stones', 'farm'], brambledeep: ['mossruin', 'stones', 'camp', 'shrine'],
       verandah: ['ruintower', 'camp', 'stones'], saltwind: ['ruintower', 'camp', 'stones'], redstone: ['mine', 'camp', 'mesaruin', 'mine'], starfall: ['crystals', 'stones', 'ruintower', 'crystals'],
@@ -1353,7 +1359,7 @@ function* planBody(): Generator<string, Plan> {
     if (h <= SEA + 1 || roadDist(x, z) < 16 || [[10, 0], [-10, 0], [0, 10], [0, -10]].some(([dx, dz]) => Math.abs(baseHeight(x + dx, z + dz) - h) > 3)) continue;
     // (Stables and lodging houses came later, and were placed clear of these: they don't move them)
     // (In Morrow, clear of each town's whole ground: Callis is a city, far wider than 90)
-    if (named.some((n) => !/^(st|lg|bz)-/.test(n.id) && Math.hypot(n.x - x, n.z - z) < (morrow ? Math.max(90, n.r1 + 20) : 90))) continue;
+    if (named.some((n) => !/^(st|lg|bz|ol)-/.test(n.id) && Math.hypot(n.x - x, n.z - z) < (morrow ? Math.max(90, n.r1 + 20) : 90))) continue;
     pois.push({ x, z, kind: list[Math.floor(hash2(cx, cz, 514) * list.length)], region: reg });
     flats.push({ x, z, r0: 6, r1: 12, h: Math.round(h) });
   }
@@ -1372,7 +1378,7 @@ function* planBody(): Generator<string, Plan> {
       const h = baseHeight(x, z), reg = regionAt(x, z).a, list = SERRA_WAYSIDE[reg];
       if (!list || h <= SEA + 2 || roadDist(x, z) < 22) continue;
       if ([[11, 0], [-11, 0], [0, 11], [0, -11], [8, 8], [-8, 8], [8, -8], [-8, -8]].some(([dx, dz]) => Math.abs(baseHeight(x + dx, z + dz) - h) > 2.6 || baseHeight(x + dx, z + dz) <= SEA + 1)) continue;
-      if (named.some((n) => Math.hypot(n.x - x, n.z - z) < Math.max(60, n.r1 + 26, TOWN_R[n.id] ?? 0))) continue;
+      if (named.some((n) => !n.id.startsWith('ol-') && Math.hypot(n.x - x, n.z - z) < Math.max(60, n.r1 + 26, TOWN_R[n.id] ?? 0))) continue;
       if (Math.abs(z - AQUEDUCT.z) < 34 && x > AQUEDUCT.x0 - 30 && x < SPRING_HOUSE.x1 + 30) continue;
       // (each region goes round its kinds in turn, so two of a kind are never neighbours)
       const n = taken[reg] = (taken[reg] ?? Math.floor(hash2(reg.length, 7, 973) * list.length)) + 1;
@@ -17002,7 +17008,10 @@ function* planBody(): Generator<string, Plan> {
     rect(s, x - 10, z - 10, x + 13, z + 10);
     // Whoever keeps the camp, and what they've taken: the region's bandits round the fire, their
     // chest under the lean-to
-    const who: Partial<Record<RegionId, string>> = { crownroad: 'footpad', brambledeep: 'poacher', saltwind: 'wrecker', redstone: 'claimjumper', gannet: 'cliffrobber', wrath: 'fenpoacher', tolmen: 'tinthief' };
+    const who: Partial<Record<RegionId, string>> = {
+      // (everywhere else, hands of the region's own outlaws, data/outlawCamps.ts; on Greenwake it's travellers, and they're no trouble)
+      ...Object.fromEntries(OUTLAWS.filter((o) => o.region !== 'greenwake').map((o) => [o.region, 'ol:' + o.id])),
+      crownroad: 'footpad', brambledeep: 'poacher', saltwind: 'wrecker', redstone: 'claimjumper', gannet: 'cliffrobber', wrath: 'fenpoacher', tolmen: 'tinthief' };
     const type = who[s.region];
     if (type) {
       const spawns: [number, number, number, string][] = [[x - 4.5, 0, z + 1.5, type], [x + 5.5, 0, z + 0.5, type], [x + 0.5, 0, z - 4.5, type], [x + 1.5, 0, z + 5.5, type]];

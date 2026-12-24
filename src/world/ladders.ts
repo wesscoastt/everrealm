@@ -12,6 +12,9 @@ for (const t of MC_THINGS) if (t[0] === 'mcladder') cells.add(Math.floor(+t[1]) 
 export const CISTERN_LADDER = { x: -2756.5, z: 2240.5, ry: Math.PI / 2, y0: -13, y1: -5 };
 for (let y = CISTERN_LADDER.y0; y <= CISTERN_LADDER.y1; y++) cells.add(Math.floor(CISTERN_LADDER.x) + ',' + y + ',' + Math.floor(CISTERN_LADDER.z));
 
+/** A ladder somebody's built (an outlaw camp's lookout, world/outlawCamps.ts): climbable from y0 to y1. */
+export function addLadder(x: number, z: number, y0: number, y1: number): void { for (let y = y0; y <= y1; y++) cells.add(Math.floor(x) + ',' + y + ',' + Math.floor(z)); }
+
 /** The ladder down into Harrowgate's cut in the ring on the Weatherholms' big isle (world/sites.ts buildIslands), against its north wall: two rungs' worth, from the crystal to the paving. */
 export function holmCutLadder(): { x: number; z: number; ry: number; y0: number; y1: number } {
   const I = bigIsle();

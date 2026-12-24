@@ -12,7 +12,7 @@ function mat(c: string): THREE.MeshLambertMaterial {
   return m;
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-function box(g: THREE.Object3D, w: number, h: number, d: number, c: string, x: number, y: number, z: number, ry = 0, rz = 0): THREE.Mesh {
+export function box(g: THREE.Object3D, w: number, h: number, d: number, c: string, x: number, y: number, z: number, ry = 0, rz = 0): THREE.Mesh {
   const m = new THREE.Mesh(BOX, mat(c));
   m.scale.set(w, h, d); m.position.set(x, y, z); m.rotation.set(0, ry, rz);
   m.castShadow = true; m.receiveShadow = true;
