@@ -340,14 +340,14 @@ to be flown between.
 ## What is left (checked against the code, 2026-12-23)
 
 Built: the land and its roads, Stair, Ambry, Ostra, Verrum and its arena, the Long Quiet, the Door Trees and the carved oak, the Long
-Row, Pitch Landing, Cellar Row and the hollow under the Hill, the Corvo heist, the elves as a race, Acts VII and VIII. Not built, in the order they're wanted (the
-owner, 2026-12-19: "Story acts first"):
+Row, Pitch Landing, Cellar Row and the hollow under the Hill, the Corvo heist, the elves as a race, Acts VII and VIII. Everything below was the rest, in the order it was wanted (the
+owner, 2026-12-19: "Story acts first"), and all of it is now BUILT:
 
 1. ~~**The main story**: Act IX.~~ Built 2026-12-23: chapters 75 to 84, docs/STORY_PLAN.md "Act IX. The Hill, as built". Acts VII to IX are the whole of Serra's main story.
 2. ~~The raid, Under the Hill~~: BUILT 2026-12-23. The halls are src/world/underhill.ts, its creatures, stones and week src/data/underhill.ts,
    the four fights src/data/dungeons.ts (gd-underhill), its rooms src/data/rooms.ts, Ines Sarto and the scale shop src/data/content/underhill.ts.
    The dungeon bot clears it with henchmen in about 14 minutes on normal and 21 to 31 on veteran, and as a pair online in 18. Act IX gives it its endings
-   (the flag `hillWay`). Still wanted: music of its own, and the realm server redeployed so that groups of ten can form.
+   (the flag `hillWay`). It has its own music (Score.ts `underhill`). Groups of ten need the realm server redeployed.
 3. ~~The Sallow Wood's tree-town~~: BUILT 2026-12-23. Perch (src/world/perch.ts, its people and three stories src/data/content/perch.ts), at the end
    of the west road. ~~The Shelves' cave town~~: BUILT 2026-12-23. Kleft
    (src/world/kleft.ts, src/data/content/kleft.ts), in a canyon west of the Shelvers' road. ~~Ambry Mouth~~: BUILT 2026-12-23
