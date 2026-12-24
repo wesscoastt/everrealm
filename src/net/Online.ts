@@ -200,6 +200,8 @@ export interface OnlineHooks {
   revived?(by: string): void;
   /** The Arena at Verandah (server/arena.mjs; game/Arena.ts): challenges, matches, hits, the board. */
   pvp?(m: Record<string, unknown>): void;
+  /** The war in the Debatable Land (server/war.mjs; game/War.ts): who's on which side, and blows between them. */
+  war?(m: Record<string, unknown>): void;
   /** Someone in your group killed a creature near you: it counts for you too. */
   groupKill?(type: string, from: string): void;
   /** A groupmate moved a delve's room on (server/social.mjs gRoom). */
@@ -503,6 +505,7 @@ export class Online {
       case 'sys': this.hooks.system(String(m.text)); break;
       case 'revived': this.hooks.revived?.(String(m.by)); break;
       case 'pvpInvite': case 'pvpNo': case 'pvpStart': case 'pvpHurt': case 'pvpBoard': case 'pvpEnd': this.hooks.pvp?.(m); break;
+      case 'warSides': case 'warHurt': case 'warHp': case 'warFell': this.hooks.war?.(m); break;
       case 'gKill': if (typeof m.type === 'string') this.hooks.groupKill?.(m.type, String(m.from)); break;
       case 'gRoom': if (typeof m.site === 'string') this.hooks.groupRoom?.(m.site, Number(m.i), Number(m.s)); break;
       case 'posts': this.hooks.posts?.(Array.isArray(m.list) ? (m.list as Post[]) : []); break;

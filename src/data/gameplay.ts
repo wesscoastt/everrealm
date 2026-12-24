@@ -7,6 +7,7 @@ import { UNDERHILL_FOES, type UnderhillFoeType } from './underhill';
 import { SERRA_FOES, type SerraFoeType } from './serraFoes';
 import { SERRA_BROOD, type SerraBroodType } from './serraBrood';
 import { SERRA_SPAWNS, SERRA_WILDS, type SerraWildType } from './serraWilds';
+import { WAR_FOES, WAR_SPAWNS, type WarFoeType } from './warFoes';
 import { ARMOUR_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
@@ -364,7 +365,7 @@ export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_
   // Under the Hill, the raid (data/underhill.ts)
   | UnderhillFoeType
   | SerraFoeType
-  | SerraWildType | SerraBroodType
+  | SerraWildType | SerraBroodType | WarFoeType
   // The Glass Flats' world boss: the great dragon whose fire made the glass, and whose brood are the Flats' drakes
   | 'glassmother'
   // Serra's: the Old Mother's young, out of the Hill since she woke (Act VII, data/content/actSeven.ts), and the smallest of them
@@ -434,6 +435,8 @@ export interface EnemyDef {
   respawn: number;
   /** Fixed to the spot, never fights back and never falls: a training dummy (data/dummies.ts). */
   anchored?: boolean;
+  /** Another player, in the war (game/War.ts): their number. It stands where they stand, and your blows are passed on to them. */
+  rival?: number;
 }
 
 /**
@@ -728,6 +731,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   ...UNDERHILL_FOES,
   ...SERRA_FOES,
   ...SERRA_WILDS,
+  ...WAR_FOES,
   ...SERRA_BROOD,
 };
 
@@ -759,6 +763,7 @@ export const REGION_SPAWNS: Record<RegionId, { enemies: EnemyType[]; animals: ('
   held: { enemies: ['barrowwight', 'risen', 'barrowwight', 'felltroll', 'cavebear'], animals: ['deer'], sea: ['blueshark'] },
   // Serra's, all its own (data/serraWilds.ts)
   ...SERRA_SPAWNS,
+  ...WAR_SPAWNS,
 };
 // Every region's new kind (data/foeKinds.ts) about one spawn in six: short tables are filled out with what
 // they have first, so a starting region isn't a third wolf-wives

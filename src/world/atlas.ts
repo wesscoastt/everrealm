@@ -23,7 +23,7 @@ const INK: Record<RegionId, [number, number, number]> = {
   kell: [132, 120, 112],
   sickle: [226, 232, 240],
   vikings: [222, 198, 176], keys: [214, 204, 150], glades: [120, 150, 96], amberwold: [186, 132, 70], bright: [190, 184, 130], sunder: [150, 160, 140], glassflats: [210, 190, 150], greywaste: [126, 132, 124], held: [200, 208, 216],
-  shingle: [200, 204, 190], sallow: [92, 140, 96], hill: [196, 182, 120], shelves: [222, 216, 196], cane: [150, 176, 92], pitch: [70, 74, 60], burnt: [120, 70, 56],
+  shingle: [200, 204, 190], sallow: [92, 140, 96], hill: [196, 182, 120], shelves: [222, 216, 196], cane: [150, 176, 92], pitch: [70, 74, 60], burnt: [120, 70, 56], debatable: [140, 128, 118],
 };
 
 const charts: (HTMLCanvasElement | undefined)[] = [];

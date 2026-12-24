@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Player } from '../entities/Player';
 import { mountModel, type CreatureModel, type MountLook } from '../entities/creatures';
-import { EYRIE, FLIERS, FLY, overTown, RING_R, ROUND_PAY, skyOpen, THURSDAY, type SkyRound } from '../data/flight';
+import { EYRIE, FLIERS, FLY, overTown, overWar, RING_R, ROUND_PAY, skyOpen, THURSDAY, type SkyRound } from '../data/flight';
 import { SKY_ROUNDS } from '../data/skyRounds';
 import { LEDGE_END, NEST_AT } from '../world/eyrie';
 import type { VoxelWorld } from '../world/VoxelWorld';
@@ -78,6 +78,7 @@ export class Skyward {
       const l = h.look();
       if (!l?.breed || !FLIERS.has(l.breed)) return;
       if (!skyOpen(P.position.z)) { this.tell('land', 'She stretches her wings, and thinks better of it. Nothing flies with a rider north of Serra.'); return; }
+      if (overWar(P.position.x, P.position.z)) { this.tell('war', 'There are three armies out here and every one of them has crossbows. She’s staying on the ground, and so are you.'); return; }
       if (!this.canFly()) { this.tell('learn', 'She could. You couldn’t. There’s an eyrie on the cliff west of Stair where they teach it.'); return; }
       if (h.voxels.topSolid(Math.floor(P.position.x), Math.floor(P.position.z)) > P.position.y + 2) { this.tell('roof', 'Not under a roof.'); return; }
       const t = overTown(P.position.x, P.position.z);
@@ -91,6 +92,7 @@ export class Skyward {
     P.flyFloor = t ? t.over : 0;
     P.flyCeiling = FLY.ceiling;
     if (t && p.y < t.over - 1) this.tell('over:' + t.name, `She won’t go down among the chimneys of ${t.name}.`);
+    if (overWar(p.x - 6, p.z - 6)) { if (p.z > 6500) P.velocity.z = Math.max(P.velocity.z, 5); else P.velocity.x = Math.max(P.velocity.x, 5); this.tell('war2', 'A bolt goes by, and then another. She turns round without being asked. If you want the Debatable Land you’ll have to walk.'); }
     if (!skyOpen(p.z - 6)) { P.velocity.z = Math.max(P.velocity.z, 4); this.tell('north', 'She turns back. There’s a day and a night of sea that way, and nowhere to sit down.'); }
   }
 

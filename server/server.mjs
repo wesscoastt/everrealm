@@ -71,6 +71,7 @@ import { plotsInit } from './plots.mjs';
 import { gardensInit } from './gardens.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
+import { warInit } from './war.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Local only by default; a host (or a PORT given by a hosting service) listens on every interface.
@@ -762,6 +763,8 @@ const plots = plotsInit({ players, send, readJson, writeJson, dataDir: DATA, soc
 const gardens = gardensInit({ players, send, readJson, writeJson, dataDir: DATA, social, log });
 // The Arena at Verandah: duels, one to one or two against two (server/arena.mjs)
 const arena = arenaInit({ players, send, social, log });
+// The war in the Debatable Land: what's been taken, kept, and blows between the sides (server/war.mjs)
+const war = warInit({ players, send, readJson, writeJson, dataDir: DATA, log, states: () => worldStates });
 const pub = (p) => ({ land: p.land, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, z: p.z, yaw: p.yaw, anim: p.anim, held: p.held, mount: p.mount, msex: p.msex ?? 0, steed: p.steed ?? 0, guild: p.guildName ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, off: p.off ?? 0, perf: music.perfOf(p), comp: p.comp ?? null });
 
 /** A player out of the world: their socket closed, or a new connection of theirs took over. */
@@ -771,6 +774,7 @@ function dropPlayer(p) {
   finder.leave(p);
   naval.leave(p);
   arena.leave(p);
+  war.leave(p);
   social.leave(p);
   guilds.leave(p);
   players.delete(p.id);
@@ -853,7 +857,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
+    if (arena.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);
@@ -992,7 +996,7 @@ wss.on('connection', (ws, req) => {
         // its ending sets and clears: [won set, won clear, lost set, lost clear]
         const extra = msg.extra === undefined ? 0 : num(msg.extra, 0, 40);
         const after = typeof msg.after === 'string' && /^ev-[a-z]{2,20}$/.test(msg.after) ? msg.after : null;
-        const ws4 = Array.isArray(msg.ws) ? msg.ws.slice(0, 4).map((w) => (typeof w === 'string' && /^[a-z]{0,24}$/.test(w) ? w : '')) : ['', '', '', ''];
+        const ws4 = Array.isArray(msg.ws) ? msg.ws.slice(0, 4).map((w) => (typeof w === 'string' && /^[a-z]{0,24}$/.test(w) && war.may(me, w) ? w : '')) : ['', '', '', ''];
         if ((!waves.length && !extra) || waves.includes(null) || extra === null || time === null || cooldown === null) return;
         const kills = waves.reduce((a, b) => a + b, 0);
         ev = { id: msg.id, waves, kills, extra, work: 0, total: kills + extra, killed: 0, endsAt: now + time * 1000, done: false, coolUntil: 0, cooldown, shares: new Map(), ws: ws4, seen: new Set([me.name]) };
@@ -1135,6 +1139,7 @@ const events = new Map(); // id -> { id, waves, kills, extra, work, total, kille
 /** How each event last ended ('win' or 'fail'), until a follow-up spends it; and what the chains have left in the world. */
 const evOut = new Map();
 const worldStates = new Set();
+war.load();
 function waveOf(ev) { let n = 0; for (let i = 0; i < ev.waves.length; i++) { n += ev.waves[i]; if (ev.killed < n) return i; } return Math.max(0, ev.waves.length - 1); }
 function evState(ev) { return { t: 'ev', id: ev.id, killed: ev.killed, total: ev.total, wave: waveOf(ev), left: Math.max(0, Math.round((ev.endsAt - Date.now()) / 1000)), work: ev.work, extra: ev.extra, waves: ev.waves }; }
 function endEvent(ev, ok) {
@@ -1143,6 +1148,7 @@ function endEvent(ev, ok) {
   evOut.set(ev.id, ok ? 'win' : 'fail');
   const [ws, wc, ls, lc] = ev.ws ?? [];
   if (ok) { if (ws) worldStates.add(ws); if (wc) worldStates.delete(wc); } else { if (ls) worldStates.add(ls); if (lc) worldStates.delete(lc); }
+  war.save();
   broadcast({ t: 'evDone', id: ev.id, ok, total: ev.total, shares: Object.fromEntries(ev.shares), states: [...worldStates] });
 }
 setInterval(() => { const now = Date.now(); for (const ev of events.values()) if (!ev.done && now > ev.endsAt) endEvent(ev, false); }, 1000);

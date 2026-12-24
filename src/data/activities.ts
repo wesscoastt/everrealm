@@ -2,6 +2,7 @@ import type { EnemyType } from './gameplay';
 import { LID_EVENTS } from './lids';
 import { BROOD_BOSSES } from './serraBrood';
 import { SERRA_EVENTS, SERRA_STATES, SERRA_TASKS } from './serraEvents';
+import { WAR_EVENTS, type WarPart } from './warEvents';
 import type { RegionId } from '../world/terrain';
 import { MORROW_OX } from '../world/morrow';
 
@@ -31,7 +32,7 @@ export interface EventDef {
   // waves. It can be something to hold, fires to put out, or things to carry. It can open with a call for help, and how it
   // ends decides what comes next and what's left in the world.
   /** Something to hold. The creatures go for it until you hit them, and if it breaks the event is lost. hp counts blows. */
-  ward?: { label: string; hp: number; look: 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' };
+  ward?: { label: string; hp: number; look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' };
   /** Fires that break out one after another and spread. Put each out with E before it burns down; `lose` burnt down loses it. */
   fires?: { count: number; lose: number };
   /** Things scattered about to pick up with E. */
@@ -52,6 +53,10 @@ export interface EventDef {
   /** One of Serra's standing stones (data/lids.ts): it opens on the region's own clock, its last wave is led by what that
    *  seam's been feeding, and the capture is the tap, which won't shift till everything's down. */
   stone?: string;
+  /** One of the war's in the Debatable Land (data/warEvents.ts): whose it is, and which hold. Its waves are filled in when it begins. */
+  war?: WarPart;
+  /** A gate first: so many blows of the ram, counted as work, before the capture will start. */
+  siege?: number;
   /** A follow-up. It only flares up after this other event has ended this way, and it starts as soon as anyone is near. */
   after?: { id: string; result: 'win' | 'fail' };
   /** What its ending leaves behind: a world state set or cleared (WORLD_STATES), and a line from whoever called for help. */
@@ -246,6 +251,8 @@ export const EVENTS: EventDef[] = [
   // Serra's roads, and Serra's stones
   ...SERRA_EVENTS,
   ...LID_EVENTS,
+  // The Debatable Land's war
+  ...WAR_EVENTS,
 ];
 
 export interface BossDef {

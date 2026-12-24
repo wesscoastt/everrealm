@@ -47,7 +47,7 @@ export type ThemeId = 'title' | 'greenwake' | 'hollin' | 'crownroad' | 'brambled
    * Morrow's regions, towns and nights, which borrowed the Counties' until now; Inkholm; Gammer; the open sea; and Serra. */
   | 'glades' | 'amberwold' | 'bright' | 'sunder' | 'glassflats' | 'greywaste' | 'northgate' | 'tidewater' | 'vikings' | 'verandah' | 'coldharbour' | 'warmnight'
   | 'inkholm' | 'gammer' | 'opensea'
-  | 'shingle' | 'stair' | 'sallow' | 'hill' | 'ambry' | 'ostra' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'serranight'
+  | 'shingle' | 'stair' | 'sallow' | 'hill' | 'ambry' | 'ostra' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'debatable' | 'serranight'
   /** Serra's towns, its seven isles, the air above it, and everything under it. */
   | 'verrum' | 'perch' | 'landing' | 'longrow' | 'cullet' | 'kleft'
   | 'lazaret' | 'murra' | 'bellrocks' | 'saltholm' | 'corrie' | 'brother' | 'torama' | 'skyward'
@@ -1202,6 +1202,19 @@ const THEMES: Record<ThemeId, Theme> = {
       '7:4 6:2 5:2 4:6 r:2 3:2 2:2 1:2 -1:2 0:10',
     ],
     lead: ['horn', 'choir', 'strings'], pad: ['strings', 'choir'], vowel: 'eh', arp: null, brightness: 0.35, rest: [22, 38], drone: true, level: 1,
+    textures: ['drum', 'sparse', 'pad'],
+  },
+  // "Nobody's Barley": the Debatable Land. A border tune, D dorian over a drone, that starts as if it's going to be a march and
+  // keeps turning into a song about somebody who didn't come home. The fiddle has it, then the oboe, with a drum a long way off.
+  debatable: {
+    id: 'debatable', root: 50, mode: MODES.dorian, bpm: 66,
+    prog: [{ deg: 0 }, { deg: 0 }, { deg: 6 }, { deg: 3 }, { deg: 0 }, { deg: 2 }, { deg: 6 }, { deg: 0 }],
+    motifs: [
+      '0:2 1:1 2:1 4:4 3:2 2:2 1:4 -1:2 0:2 0:8 r:4',
+      '4:2 4:1 5:1 7:4 6:2 5:2 4:4 2:2 3:2 4:8 r:4',
+      '7:3 6:1 5:2 4:2 5:4 3:2 2:2 1:2 -1:2 0:10 r:2',
+    ],
+    lead: ['fiddle', 'oboe', 'horn'], pad: ['strings', 'choir'], vowel: 'oo', arp: null, brightness: 0.42, rest: [18, 32], drone: true, level: 1,
     textures: ['drum', 'sparse', 'pad'],
   },
   // "Green Night": night anywhere in Serra. D lydian with a flat seventh (the Sallows' mode, in another key), a celesta, an alto flute, the choir with no words, and the green

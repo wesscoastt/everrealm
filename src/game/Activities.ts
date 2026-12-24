@@ -11,6 +11,8 @@ import { BOSS_UP, BOSS_WARN, BossDef, EventDef, EVENTS, SHARDFALL_EVERY, SHARDFA
 import { basketMesh, brokenFold, burntGround, captureFlag, charMark, crateMesh, cuttingMesh, sheafMesh, toolMesh, dugNests, eggMesh, fireSpot, glintMesh, goatMesh, sheepMesh, wardMesh } from './EventParts';
 import { Lids, tapParts } from './Lids';
 import { LID_BY_ID, LID_DAILY, LIDS, lidTurn } from '../data/lids';
+import type { War } from './War';
+import { HOLD, SIDE } from '../data/war';
 import { EnemyDef, EnemyType, ENEMIES } from '../data/gameplay';
 import { ITEMS } from '../data/items';
 import { Enemy, type EnemyContext } from '../entities/Enemy';
@@ -96,6 +98,8 @@ interface FireSpot { at: THREE.Vector3; state: 'wait' | 'burn' | 'out' | 'gone';
 interface Pick { at: THREE.Vector3; got: boolean; mesh: THREE.Group; glint: THREE.Mesh }
 /** An event running here. killed is our own share (kills, fires out, things carried); kills and extra are the whole of it. */
 interface LiveEvent {
+  /** A gate still standing between you and the rest of it (EventDef.siege). */
+  gated?: boolean;
   def: EventDef; wave: number; enemies: Enemy[]; killed: number; total: number; endsAt: number;
   shared?: { killed: number; work: number }; stalled?: number; sw?: number;
   kills: number; extra: number; sizes: number[]; work: number; lost: number; startAt: number; begun: boolean; losing?: boolean; others: number; nextFire: number;
@@ -239,15 +243,23 @@ export class Activities {
     this.host.setFlag('evout:' + id, o ?? 0);
   }
   private setStates(list: Iterable<string>): void {
-    const next = new Set([...list].filter((k) => WORLD_STATES[k]));
+    const all = [...list], next = new Set(all.filter((k) => WORLD_STATES[k]));
+    this.war?.learn(all);
     for (const k of Object.keys(WORLD_STATES)) if (next.has(k) !== this.states.has(k)) this.host.setFlag('world:' + k, next.has(k) ? 1 : 0);
     this.states = next;
   }
+  /** The war in the Debatable Land (game/War.ts), which says which of its fights are on for you, and is told how they end. */
+  war?: War;
+  /** The war's fights running here. */
+  warLive(): LiveEvent[] { return [...this.live.values()].filter((e) => e.def.war); }
+  /** A stroke of the ram, or a stone off the thrower. */
+  warWork(def: EventDef): void { const ev = this.live.get(def.id); if (!ev || !ev.gated || ev.work >= def.siege!) return; ev.work++; ev.killed++; if (ev.shared) this.host.shared?.evWork(def.id); }
   /** Is this world state on (a chain left it so)? */
   worldState(key: string): boolean { return this.states.has(key); }
 
   /** A follow-up waits on its parent's ending; a chain's first event waits while any of its follow-ups is due. */
   private eligible(def: EventDef): boolean {
+    if (def.war) return !!this.war?.eligible(def);
     if (def.stone) { const t = lidTurn(def.region, this.now()); return t.lid.id === def.stone && t.left > 20 && this.host.flag('lid:' + def.stone) !== t.turn; }
     if (def.gate) return !!this.host.flag(def.gate);
     if (def.after) return this.outcomes.get(def.after.id) === def.after.result;
@@ -269,7 +281,7 @@ export class Activities {
   private extraFor(def: EventDef, others: number): number {
     if (def.fires) return def.fires.count + others - def.fires.lose + 1;
     if (def.gather) return def.gather.count + Math.min(3, others);
-    if (def.capture) return 10; // (held in tenths)
+    if (def.capture) return 10 + (def.siege ?? 0); // (held in tenths, after its gate if it has one)
     if (def.escort) return 1; // (they get there)
     return 0;
   }
@@ -280,7 +292,8 @@ export class Activities {
       const d = Math.hypot(P.x - def.x, P.z - def.z);
       // A follow-up comes at once and reaches further (it's the story going on); the rest flare up when they will
       if (d > (def.after || def.gate ? 120 : 70) || !this.host.voxels.isLoaded(def.x, def.z)) continue;
-      if (!def.after && !def.gate && !def.stone && Math.random() < 0.6) continue;
+      if (def.war) { if (d > this.war!.reach(def) || (def.war.kind === 'hold' && Math.random() < 0.985)) continue; this.war!.arm(def); }
+      else if (!def.after && !def.gate && !def.stone && Math.random() < 0.6) continue;
       const others = this.crowd(def), sizes = this.sizesFor(def, others), extra = this.extraFor(def, others);
       if (this.host.shared?.on()) {
         // Online the server runs it: ask, and it starts the run (or says one is on, or resting)
@@ -359,14 +372,15 @@ export class Activities {
     if (def.capture) {
       // (a standing stone: the capstone comes off, and what you haul on is the tap)
       const lifted = def.stone ? this.lids.lift(LID_BY_ID[def.stone]).y : 0;
-      const f = def.stone ? tapParts() : captureFlag(), y = def.stone ? lifted : V.groundBelow(def.x + 0.5, 140, def.z + 0.5, true);
+      const f = def.stone ? tapParts() : captureFlag(def.war ? SIDE[def.war.side].color : undefined), y = def.stone ? lifted : V.groundBelow(def.x + 0.5, 140, def.z + 0.5, true);
       f.root.position.set(def.x + 0.5, y, def.z + 0.5);
       this.host.scene.add(f.root);
       ev.flag = { ...f, held: 0 };
       f.cloth.position.y = 0.9 + 3.2 * (ev.work / Math.max(1, ev.extra));
       if (def.stone) this.host.system('The capstone comes up off its slabs, and the ground starts to heave.');
     }
-    if (def.waves.length) { ev.wave = (ev.sw ?? 0) - 1; this.nextWave(ev, ev.shared ? ev.shared.killed : 0); }
+    if (def.siege && ev.work < def.siege) ev.gated = true;
+    else if (def.waves.length) { ev.wave = (ev.sw ?? 0) - 1; this.nextWave(ev, ev.shared ? ev.shared.killed : 0); }
     if (def.call) this.host.banner(def.name, `Event · ${REGION_INFO[def.region].name}`);
   }
 
@@ -386,11 +400,22 @@ export class Activities {
     const r0 = ev.ward ? 15 : ev.def.stone ? 9 : 5;
     types.forEach((def, i) => {
       const a = (i / types.length) * Math.PI * 2 + ev.wave, r = r0 + (i % 3) * 2;
-      const e = this.spawn(def, ev.def.x + Math.cos(a) * r, ev.def.z + Math.sin(a) * r, true);
+      const e = ev.def.war ? this.inTheYard(def, ev.def, a, r) : this.spawn(def, ev.def.x + Math.cos(a) * r, ev.def.z + Math.sin(a) * r, true);
       if (ev.ward) e.state = 'chase';
       this.evOf.set(e, ev);
       ev.enemies.push(e);
     });
+  }
+
+  /** One of a garrison: on the hold's own floor, not up on a roof or a wall of it. */
+  private inTheYard(def: EnemyDef, at: EventDef, a: number, r: number): Enemy {
+    const V = this.host.voxels, y = HOLD[at.war!.hold].y;
+    for (let i = 0; i < 24; i++) {
+      const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35, q = i < 12 ? r : r * 0.7, x = Math.floor(at.x + Math.cos(b) * q), z = Math.floor(at.z + Math.sin(b) * q), g = V.groundBelow(x + 0.5, y + 1, z + 0.5, true);
+      if (Math.abs(g - y) > 1 || V.solidAt(x, g, z) || V.solidAt(x, g + 1, z)) continue;
+      const e = this.spawnAt(def, x, g, z); e.questTag = 'activity'; return e;
+    }
+    return this.spawn(def, at.x, at.z, true);
   }
 
   /** One more fire catches: next to one that's burning, or anywhere if none is. */
@@ -433,20 +458,21 @@ export class Activities {
     if (ev.flag) {
       // The ring fills while you stand in it and none of theirs does; the banner climbs the pole as it fills
       // (a tap won't shift while anything the seam fed is still standing)
-      const free = !def.stone || (ev.shared ? ev.shared.killed >= ev.kills : ev.wave >= def.waves.length - 1 && ev.enemies.every((e) => !e.alive));
+      // (and nobody hands over a keep or a farm while there's one of theirs on his feet)
+      const gate = def.siege ?? 0, free = !ev.gated && (!(def.stone || def.war) || (ev.shared ? ev.shared.killed >= ev.kills : ev.wave >= def.waves.length - 1 && ev.enemies.every((e) => !e.alive)));
       const R = def.stone ? 4 : 6, inRing = (p: THREE.Vector3) => Math.hypot(p.x - (def.x + 0.5), p.z - (def.z + 0.5)) < R;
       const here = inRing(P) && Math.abs(P.y - ev.flag.root.position.y) < 4 && this.host.alive() && free;
       const contested = ev.enemies.some((e) => e.alive && inRing(e.pos));
       ev.flag.ring.material.color.set(here ? (contested ? '#e85a3a' : '#7ad87a') : '#f3d58a');
       if (here && !contested && ev.work < ev.extra) {
         ev.flag.held += dt;
-        const step = def.capture!.secs / ev.extra;
+        const step = def.capture!.secs / (ev.extra - gate);
         if (ev.flag.held >= step) { ev.flag.held -= step; ev.work++; ev.killed++; if (ev.shared) this.host.shared?.evWork(def.id); }
       }
-      const want = 0.9 + 3.2 * ((ev.work + ev.flag.held / (def.capture!.secs / ev.extra)) / ev.extra);
+      const want = 0.9 + 3.2 * ((Math.max(0, ev.work - gate) + ev.flag.held / (def.capture!.secs / (ev.extra - gate))) / (ev.extra - gate));
       ev.flag.cloth.position.y += (want - ev.flag.cloth.position.y) * Math.min(1, dt * 4);
       ev.flag.cloth.rotation.y = def.stone ? (here ? ev.flag.cloth.rotation.y + dt * 2.4 : ev.flag.cloth.rotation.y) : Math.sin(this.clock * 2.1) * 0.12;
-      if (def.stone) ev.flag.ring.visible = free;
+      if (def.stone || def.war) ev.flag.ring.visible = free;
     }
     if (ev.fires) {
       if ((ev.nextFire -= dt) <= 0) { ev.nextFire = 6 / (1 + 0.3 * ev.others); this.light(ev); }
@@ -505,12 +531,14 @@ export class Activities {
       }
       this.tickParts(ev, dt, P);
       if (!this.live.has(ev.def.id) || ev.losing) continue;
+      // The gate's down: in they go, and out comes the garrison
+      if (ev.gated && ev.work >= ev.def.siege!) { ev.gated = false; ev.wave = -1; this.nextWave(ev, ev.shared ? ev.shared.killed : 0); }
       if (ev.shared) {
         // The server keeps the clock and the count; leaving the area lets it go on without us
         if (far) { this.endEvent(ev, 30); continue; }
         // Ours are all down but the wave isn't done (others' kills went elsewhere, or a message was
         // lost): after a moment the rest of the wave turns up here
-        if (!ev.def.waves.length || ev.shared.killed >= ev.kills || ev.enemies.some((e) => e.alive)) ev.stalled = undefined;
+        if (ev.gated || !ev.def.waves.length || ev.shared.killed >= ev.kills || ev.enemies.some((e) => e.alive)) ev.stalled = undefined;
         else if (ev.stalled === undefined) ev.stalled = this.clock;
         else if (this.clock - ev.stalled > 6) {
           ev.stalled = undefined;
@@ -521,6 +549,7 @@ export class Activities {
       }
       if (far) { this.endEvent(ev, 60); continue; }
       if (this.clock > ev.endsAt) { this.lose(ev, 'Out of time.'); continue; }
+      if (ev.gated) continue;
       const down = ev.enemies.every((e) => !e.alive);
       if (down && ev.wave < ev.def.waves.length - 1) { this.nextWave(ev); continue; }
       if (down && ev.work >= ev.extra) this.finish(ev, true);
@@ -639,10 +668,13 @@ export class Activities {
     // a quest's event: its ending for the quest to read, and the quest's flag that opened it cleared
     if (def.gate) { this.host.setFlag(def.id + ':result', ok ? 'win' : 'fail'); this.host.setFlag(def.gate, 0); }
     const end = ok ? def.won : def.lost;
+    // (a place just taken gets an hour or so's peace before anybody comes for it back)
+    if (def.war && ok) this.cool.set(`ev-h${def.war.hold}${def.war.side}`, this.clock + 1200);
     if (states) this.setStates(states);
     else {
       const next = new Set(this.states);
       if (end?.set) next.add(end.set);
+      if (def.war && end?.set) this.war?.learn([end.set]);
       if (end?.clear) next.delete(end.clear);
       this.setStates(next);
     }
@@ -679,6 +711,7 @@ export class Activities {
     if (!def) return;
     const P = this.host.player();
     let ev = this.live.get(id);
+    if (!ev && def.war) { if (this.war?.side() !== def.war.side) { this.war?.heard(def); return; } this.war.arm(def); }
     if (!ev) {
       if (Math.hypot(P.x - def.x, P.z - def.z) > 160 || !this.host.voxels.isLoaded(def.x, def.z)) return;
       // (what's left of the call for help, if it's still being called)
@@ -698,7 +731,7 @@ export class Activities {
       const p = ev.picks?.find((x) => !x.got);
       if (f) this.douse(ev, f, false); else if (p) this.carry(ev, p, false); else { ev.work = work; break; }
     }
-    if (ev.begun && wave > ev.wave && def.waves.length) {
+    if (ev.begun && !ev.gated && wave > ev.wave && def.waves.length) {
       // The wave has moved on (others finished it): what was left of ours slips away
       for (const e of ev.enemies) if (e.alive) this.host.removeEnemy(e);
       ev.enemies = ev.enemies.filter((e) => !e.alive);
@@ -711,7 +744,8 @@ export class Activities {
   eventDone(id: string, ok: boolean, total: number, shares: Record<string, number>, me: string, states: string[] | null = null): void {
     const ev = this.live.get(id);
     const def = EVENTS.find((d) => d.id === id);
-    if (!def) return;
+    // (a Seal carried home in the war is told as an ending with no fight to it: game/War.ts)
+    if (!def) { if (states) this.setStates(states); return; }
     this.cool.set(id, this.clock + (ok ? def.cooldown : 60));
     if (!ev) {
       // Not there for it, but the chain moves on and the world changes for us too
@@ -729,6 +763,7 @@ export class Activities {
 
   /** On joining the realm: how its chains stand, and what they've left in the world. */
   eventRealm(outs: Record<string, string>, states: string[]): void {
+    this.war?.learn(states, true);
     for (const def of EVENTS) {
       const o = outs[def.id];
       this.setOutcome(def.id, (o === 'win' || o === 'fail') && EVENTS.some((f) => f.after?.id === def.id && f.after.result === o) ? o : null);
@@ -820,6 +855,7 @@ export class Activities {
     const best = this.host.flag('ev:' + ev.def.id);
     if (best !== 'Gold' && !(best === 'Silver' && medal === 'Bronze')) this.host.setFlag('ev:' + ev.def.id, medal);
     this.host.sound('levelUp');
+    if (ev.def.war) this.war?.medal(ev.def, medal);
     this.host.daily?.('event');
     if (ev.def.stone) this.shutLid(ev.def.stone);
   }
@@ -1224,7 +1260,7 @@ export class Activities {
     if (!this.host.take(m.id, 1)) return;
     this.host.setFlag('dug:' + m.id, Number(this.host.flag('dug:' + m.id) ?? 0) + 1);
     const lvl = regionLevel(m.region);
-    const mats: Record<RegionId, string> = { greenwake: 'copper_ore', crownroad: 'boar_hide', brambledeep: 'elder_logs', verandah: 'crab_shell', saltwind: 'crab_shell', redstone: 'iron_ore', starfall: 'star_crystal', gannet: 'gannet_egg', wrath: 'smoked_eel', tolmen: 'iron_ore', inkholm: 'chanterelles', kell: 'brass_cog', sickle: 'star_crystal', vikings: 'crab_shell', keys: 'lizard_hide', glades: 'lizard_hide', amberwold: 'moth_dust', bright: 'white_chip', sunder: 'white_chip', glassflats: 'black_glass', greywaste: 'grave_iron', held: 'grave_iron', shingle: 'crab_shell', sallow: 'elder_logs', hill: 'white_chip', shelves: 'white_chip', cane: 'lizard_hide', pitch: 'jelly_residue', burnt: 'black_glass' };
+    const mats: Record<RegionId, string> = { greenwake: 'copper_ore', crownroad: 'boar_hide', brambledeep: 'elder_logs', verandah: 'crab_shell', saltwind: 'crab_shell', redstone: 'iron_ore', starfall: 'star_crystal', gannet: 'gannet_egg', wrath: 'smoked_eel', tolmen: 'iron_ore', inkholm: 'chanterelles', kell: 'brass_cog', sickle: 'star_crystal', vikings: 'crab_shell', keys: 'lizard_hide', glades: 'lizard_hide', amberwold: 'moth_dust', bright: 'white_chip', sunder: 'white_chip', glassflats: 'black_glass', greywaste: 'grave_iron', held: 'grave_iron', shingle: 'crab_shell', sallow: 'elder_logs', hill: 'white_chip', shelves: 'white_chip', cane: 'lizard_hide', pitch: 'jelly_residue', burnt: 'black_glass', debatable: 'iron_ore' };
     const items = [mats[m.region], mats[m.region]];
     const gear = Object.values(ITEMS).filter((d) => d.set && d.set !== 'tolley' && !DUNGEON_SETS.has(d.set));
     const regional = gear.filter((d) => GEAR_REGION[d.set!] === m.region);
@@ -1267,7 +1303,7 @@ export class Activities {
     const own = SITE_GEAR[s.id];
     if (own?.length && Math.random() < (big ? 0.6 : 0.4)) items.push(own[Math.floor(Math.random() * own.length)]);
     else if (Math.random() < (big ? 0.4 : 0.22)) items.push((regional.length ? regional : gear)[Math.floor(Math.random() * (regional.length || gear.length))].id);
-    const mats: Record<RegionId, string> = { greenwake: 'copper_ore', crownroad: 'boar_hide', brambledeep: 'elder_logs', verandah: 'crab_shell', saltwind: 'crab_shell', redstone: 'iron_ore', starfall: 'star_crystal', gannet: 'boar_hide', wrath: 'jelly_residue', tolmen: 'iron_ore', inkholm: 'stemwood', kell: 'brass_cog', sickle: 'star_crystal', vikings: 'crab_shell', keys: 'black_shard', glades: 'lizard_hide', amberwold: 'moth_dust', bright: 'white_chip', sunder: 'white_chip', glassflats: 'black_glass', greywaste: 'grave_iron', held: 'troll_hide', shingle: 'crab_shell', sallow: 'elder_logs', hill: 'white_chip', shelves: 'white_chip', cane: 'lizard_hide', pitch: 'jelly_residue', burnt: 'black_glass' };
+    const mats: Record<RegionId, string> = { greenwake: 'copper_ore', crownroad: 'boar_hide', brambledeep: 'elder_logs', verandah: 'crab_shell', saltwind: 'crab_shell', redstone: 'iron_ore', starfall: 'star_crystal', gannet: 'boar_hide', wrath: 'jelly_residue', tolmen: 'iron_ore', inkholm: 'stemwood', kell: 'brass_cog', sickle: 'star_crystal', vikings: 'crab_shell', keys: 'black_shard', glades: 'lizard_hide', amberwold: 'moth_dust', bright: 'white_chip', sunder: 'white_chip', glassflats: 'black_glass', greywaste: 'grave_iron', held: 'troll_hide', shingle: 'crab_shell', sallow: 'elder_logs', hill: 'white_chip', shelves: 'white_chip', cane: 'lizard_hide', pitch: 'jelly_residue', burnt: 'black_glass', debatable: 'iron_ore' };
     items.push(mats[reg], mats[reg], ...this.mapFrom(reg, 0.3));
     this.host.reward(big ? 900 : 450, big ? 60 : 30, items, `The chest in ${s.name}`);
     this.host.sound('open');
@@ -1434,9 +1470,10 @@ export class Activities {
       if (ev.def.fires) bits.push(`fires out ${work}/${ev.extra}`);
       if (ev.def.gather) bits.push(`${ev.def.gather.noun} ${work}/${ev.extra}`);
       if (ev.def.escort) bits.push(work ? 'There' : 'Waiting for you');
-      if (ev.def.stone && kills < ev.kills) { /* (the tap's no use to you yet) */ } else if (ev.def.capture) bits.push(`${ev.def.capture.label} held ${Math.round((work / Math.max(1, ev.extra)) * 100)}%`);
+      const gate = ev.def.siege ?? 0; if (ev.gated) { bits.length = 0; bits.push(`the gate ${work}/${gate}`); }
+      else if ((ev.def.stone || ev.def.war) && kills < ev.kills) { /* (the tap's no use to you yet) */ } else if (ev.def.capture) bits.push(`${ev.def.capture.label} held ${Math.round((Math.max(0, work - gate) / Math.max(1, ev.extra - gate)) * 100)}%`);
       if (ev.ward) bits.push(`${ev.def.ward!.label} ${Math.max(0, Math.round((ev.ward.hp / ev.ward.max) * 100))}%`);
-      best = { kind: 'event', title: ev.def.name, goal: ev.def.stone && kills >= ev.kills ? 'Stand to the tap and haul it out of the ground' : ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock) };
+      best = { kind: 'event', title: ev.def.name, goal: ev.gated ? 'Bring down the gate: build a ram in the yard outside it, or the stone-thrower further back' : ev.def.war?.kind === 'take' && kills >= ev.kills ? 'Stand under the flag till it’s yours' : ev.def.stone && kills >= ev.kills ? 'Stand to the tap and haul it out of the ground' : ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock) };
     }
     const b = this.boss;
     if (b && b.enemy.alive && Math.hypot(P.x - b.def.x, P.z - b.def.z) < 160) best = { kind: 'boss', title: b.enemy.def.name, goal: `World boss in ${b.def.where}. Roll out of the red ring.`, progress: 1 - b.enemy.hp / b.enemy.def.hp, count: `${Math.round((b.enemy.hp / b.enemy.def.hp) * 100)}% left`, time: -this.bossClock(b.def).until };

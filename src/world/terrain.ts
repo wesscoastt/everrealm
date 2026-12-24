@@ -66,6 +66,7 @@ export const REGION_INFO: Record<RegionId, RegionInfo> = {
   cane: { id: 'cane', name: 'The Cane Coast', levels: '96–100', tint: [0.9, 1.08, 0.72], leafTint: [0.82, 1.12, 0.7], water: 'sea' },
   pitch: { id: 'pitch', name: 'The Pitch', levels: '98–100', tint: [0.82, 0.92, 0.7], leafTint: [0.74, 0.96, 0.66], water: 'lake' },
   burnt: { id: 'burnt', name: 'The Burnt Reach', levels: '100', tint: [1.2, 0.92, 0.74], leafTint: [1.0, 0.86, 0.66], water: 'sea' },
+  debatable: { id: 'debatable', name: 'The Debatable Land', levels: '50–100', tint: [1.0, 0.96, 0.82], leafTint: [0.92, 0.92, 0.78], water: 'sea' },
 };
 
 // Seeds of each region; several per region shape them into irregular territories.
@@ -496,7 +497,7 @@ function regionHeight(id: RegionId, x: number, z: number): number {
     }
     case 'keys': case 'glades': case 'amberwold': case 'bright': case 'sunder': case 'glassflats': case 'greywaste': case 'held': case 'vikings':
       return morrowHeight(x, z); // (Morrow's own: never reached in the Counties)
-    case 'shingle': case 'sallow': case 'hill': case 'shelves': case 'cane': case 'pitch': case 'burnt':
+    case 'shingle': case 'sallow': case 'hill': case 'shelves': case 'cane': case 'pitch': case 'burnt': case 'debatable':
       return serraHeight(x, z); // (Serra's own)
     case 'tolmen': {
       // High moor: broad granite ground, boggy hollows, and tors standing out of the heather

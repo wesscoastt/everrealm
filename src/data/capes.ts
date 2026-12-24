@@ -9,7 +9,7 @@ import type { RegionId } from '../world/terrain';
 export type CapeDesign = 'border' | 'quartered' | 'chevron' | 'chequy' | 'tally' | 'star' | 'lantern' | 'flame' | 'snowflake' | 'picks'
   | 'wheel' | 'key' | 'oak' | 'waves' | 'anvil' | 'peak' | 'gull' | 'reed' | 'stones' | 'mushroom' | 'laurel' | 'cog'
   | 'oars' | 'rose' | 'pair' | 'founder' | 'stair' | 'tower' | 'unlit' | 'underhill'
-  | 'vat' | 'fish' | 'bottle' | 'hare' | 'letter';
+  | 'vat' | 'fish' | 'bottle' | 'hare' | 'letter' | 'moor';
 
 export const CAPE_DESIGNS: Record<CapeDesign, { name: string; desc: string; from: string }> = {
   border: { name: 'Bordered cloak', desc: 'A plain border worked round the edge, a hand in from the hem.', from: 'The Charter Market, Ansbury' },
@@ -46,6 +46,7 @@ export const CAPE_DESIGNS: Record<CapeDesign, { name: string; desc: string; from
   bottle: { name: 'Glass cloak', desc: 'A long-necked bottle with a light in it. There are usually a few small burns round the hem.', from: 'Journeyman of the Ambry Glass' },
   hare: { name: 'Lodge cloak', desc: 'A hare sitting up, in eleven strokes. Ruben Huybert’s mark. The lodge voted on it, and it didn’t take long.', from: 'Journeyman of the Lodge of Saint Ilse, Ambry' },
   letter: { name: 'Wedding cloak', desc: 'A letter A, lying on its side. If anybody asks, it’s a cake.', from: 'Journeyman of a guild that doesn’t exist, Ambry' },
+  moor: { name: 'Moor cloak', desc: 'Three points and a gap in the middle. All three armies wear it, in their own colours, and all three say they thought of it.', from: 'A quartermaster in the Debatable Land, for six merit in the war' },
   pair: { name: 'Two Stones cloak', desc: 'A white stone and a black, side by side: the sign of Callis, which needs both.', from: 'Revered on the Bright Coast' },
 };
 

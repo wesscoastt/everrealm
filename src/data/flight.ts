@@ -26,6 +26,8 @@ export const NO_LANDING: { name: string; x: number; z: number; r: number; over: 
 
 /** Whether the sky's open here: Serra, and not off the edge of it. */
 export const skyOpen = (z: number): boolean => z >= SERRA_EDGE + 40;
+/** Nothing flies over the Debatable Land: all three armies have crossbows. */
+export const overWar = (x: number, z: number): boolean => x < -1380 && z > SERRA_EDGE && z < 6560;
 export const overTown = (x: number, z: number) => NO_LANDING.find((t) => Math.hypot(x - t.x, z - t.z) < t.r);
 
 // ---------------------------------------------------------------- The post rounds: rings in the air, against the clock

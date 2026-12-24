@@ -233,6 +233,19 @@ export class SetPieces {
         const n = Math.round(p.x * 7 + p.z * 3), c = new CreatureModel('sheep', { a: ['#efe8d8', '#e4dac4', '#d8ccb4', '#5a4e44'][n % 9 === 0 ? 3 : n % 3], b: n % 4 ? '#3a322c' : '#e0d4bc' }), g = new THREE.Group(); g.add(c.root); c.root.scale.multiplyScalar(0.86 + (n % 5) * 0.04);
         let t = n; return { o: g, beat: () => { t += 0.016; c.update(0.016, 0); c.root.rotation.y = Math.sin(t * 0.3) * 0.5; } };
       }
+      case 'willowcoffin': case 'tallystick': case 'oldshoes': { // Silas Withey's own (he cut it green, and it's rooted), Tilda Marl's, and Odalys Quint's (content/serraRoads.ts)
+        const g = new THREE.Group(), put = (geo: THREE.BufferGeometry, c: string, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, P.flat(c)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); };
+        if (p.kind === 'willowcoffin') {
+          for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const w = 0.36 + Math.sin((i + 1) * 0.55) * 0.05; put(P.box(0.05, 0.07, 2), i % 2 ? '#a08a52' : '#8a7844', s * w, 0.08 + i * 0.075, 0); put(P.box(w * 2, 0.07, 0.05), i % 2 ? '#8a7844' : '#a08a52', 0, 0.08 + i * 0.075, s); }
+          for (let i = 0; i < 11; i++) for (const s of [-1, 1]) put(P.cyl(0.022, 0.022, 0.62, 5), '#b8a468', s * 0.44, 0.31, -0.95 + i * 0.19); for (let i = 0; i < 12; i++) put(P.box(0.92, 0.05, 0.15), i % 2 ? '#a8925a' : '#94814c', 0, 0.62 + (i % 2) * 0.012, -0.95 + i * 0.173, 0, 0, 0.02);
+          for (const [x, z] of [[-0.42, -1], [0.42, -1], [-0.42, 1], [0.42, 1]]) for (let k = 0; k < 4; k++) put(new THREE.TorusGeometry(0.07, 0.014, 5, 9), '#e0d4b0', x, 0.14 + k * 0.13, z, Math.PI / 2, 0.3 * k, 0);
+          for (let i = 0; i < 19; i++) { const a = i * 2.4, x = Math.sin(a) * 0.4, z = -0.9 + i * 0.1, h = 0.18 + (i * 7 % 5) * 0.07; put(P.cyl(0.01, 0.016, h, 5), '#8a9a4e', x, 0.64 + h / 2, z, Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3); for (let k = 0; k < 3; k++) put(P.box(0.035, 0.012, 0.14), k === 1 ? '#b4c888' : '#8fae5c', x + Math.cos(a + k * 2) * 0.06, 0.7 + h * (0.35 + k * 0.3), z + Math.sin(a + k * 2) * 0.06, 0.35, a + k * 2, 0); }
+          for (let i = 0; i < 8; i++) put(P.cyl(0.014, 0.03, 0.34, 5), '#c8b890', i % 2 ? 0.52 : -0.52, 0.06, -0.8 + i * 0.22, 0, 0, i % 2 ? 1.1 : -1.1);
+        } else if (p.kind === 'tallystick') {
+          put(P.box(0.07, 1.5, 0.035), '#5a3c24', 0, 0.74, 0, -0.14, 0, 0.06); for (let i = 0; i < 26; i++) put(P.box(i % 6 === 0 ? 0.075 : 0.045, 0.012, 0.04), '#d8b888', (i % 6 === 0 ? 0 : 0.014) - 0.045 + i * -0.0002, 0.16 + i * 0.045, 0.082 - i * 0.0063, -0.14, 0, 0.06); put(P.box(0.5, 0.1, 0.3), '#8a8478', 0, 0.05, -0.12);
+        } else for (const [x, r] of [[-0.11, 0.25], [0.12, -0.5]]) { put(P.box(0.11, 0.035, 0.28), '#4a3424', x, 0.02, 0, 0, r, 0); put(P.box(0.105, 0.07, 0.13), '#a8483a', x + Math.sin(r) * 0.07, 0.06, Math.cos(r) * 0.07, 0, r, 0); put(P.box(0.105, 0.08, 0.05), '#a8483a', x - Math.sin(r) * 0.11, 0.07, -Math.cos(r) * 0.11, 0, r, 0); put(P.box(0.115, 0.02, 0.03), '#d8b850', x, 0.105, 0, 0, r, 0); put(new THREE.CircleGeometry(0.13, 9).rotateX(-Math.PI / 2), '#d8c49a', x * 1.6, 0.006, 0.06); }
+        const o = new THREE.Group(); o.add(g); return { o };
+      }
       case 'littlewillow': {
         // The oldest tree in the Sallow Wood: a mossed stump as wide as a cartwheel, a groove worn round it, and knee-high shoots, bitten off flat
         const g = new THREE.Group(), bark = P.flat('#6a6e58'), dark = P.flat('#474a3a'), moss = P.flat('#5e7a3e'), rod = P.flat('#8a8a4e'), leaf = P.flat('#8fae5c'), pale = P.flat('#b4c888');

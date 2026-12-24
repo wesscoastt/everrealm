@@ -306,6 +306,26 @@ export function furnishing(M: PropMaterials, kind: string, tint = 0): THREE.Grou
       add(box(0.1, 0.16, 0.05), brass, 0.28, 1.33, 0.02); for (let i = 0; i < 4; i++) add(box(0.02, 0.11, 0.03), brass, 0.243 + i * 0.026, 1.46, 0.02); add(box(0.03, 0.08, 0.03), brass, 0.21, 1.37, 0.03, 0, 0, 0.6); // the hand
       break;
     }
+    case 'f_warban_c': case 'f_warban_a': case 'f_warban_l': { // a side's colours, on a pole in a turned foot, hung a little ragged and with one hole through it
+      const i = 'cal'.indexOf(kind.slice(-1)), cloth = flat(['#4f8a4a', '#b5432f', '#3f6aa8'][i]), trim = flat(['#c8b070', '#e0c890', '#d8b850'][i]), dark = flat(['#2c4a30', '#5a241c', '#22385c'][i]);
+      add(cyl(0.26, 0.32, 0.08, 12), M.darkWood, 0, 0.04, 0); add(cyl(0.12, 0.2, 0.12, 12), M.darkWood, 0, 0.13, 0); add(cyl(0.028, 0.034, 2.3, 8), M.wood, 0, 1.3, 0); add(new THREE.ConeGeometry(0.06, 0.18, 8), brass, 0, 2.52, 0); add(box(0.86, 0.04, 0.04), M.wood, 0, 2.28, 0.05);
+      for (let x = 0; x < 8; x++) for (let y = 0; y < 13; y++) { const px = -0.36 + x * 0.103, py = 2.2 - y * 0.1, rag = y === 12 ? (x * 7) % 3 : 0; if (rag === 2 || (Math.hypot(x - 5.2, y - 7.4) < 1)) continue; add(box(0.105, rag ? 0.05 : 0.102, 0.014), x === 0 || x === 7 || y === 0 ? trim : Math.abs(x - 3.5) + Math.abs(y - 4) < 2.6 ? trim : y > 9 ? dark : cloth, px, py, 0.075 + Math.sin(x * 0.9 + y * 0.35) * 0.018); }
+      break;
+    }
+    case 'f_thebill': { // eleven pages' worth of the first one, behind glass, on an easel
+      const paper = flat('#e8dcc0'), ink = flat('#5a4a3a');
+      for (const x of [-0.2, 0.2]) add(box(0.04, 1.3, 0.04), M.wood, x, 0.64, -0.02, -0.12); add(box(0.04, 1.2, 0.04), M.wood, 0, 0.58, -0.2, 0.2); add(box(0.56, 0.04, 0.1), M.wood, 0, 0.52, 0.09);
+      add(box(0.6, 0.76, 0.03), M.darkWood, 0, 0.93, 0.03, -0.12); add(box(0.5, 0.66, 0.012), paper, 0, 0.93, 0.05, -0.12);
+      for (let i = 0; i < 11; i++) { const y = 1.2 - i * 0.05, z = 0.064 - (y - 0.93) * 0.1206; if (i < 10) add(box(0.22 + ((i * 7) % 4) * 0.03, 0.01, 0.004), ink, -0.08, y, z, -0.12); if (i < 10) add(box(0.07, 0.01, 0.004), ink, 0.18, y, z, -0.12); }
+      break;
+    }
+    case 'f_threeboard': { // a low three-legged table, a three-cornered merels board let into it, and three hands' pebbles
+      const T = (r: number, k: number) => { const a = -Math.PI / 2 + (k * Math.PI * 2) / 3; return [Math.cos(a) * r, Math.sin(a) * r] as const; };
+      add(new THREE.CylinderGeometry(0.44, 0.44, 0.05, 3), M.wood, 0, 0.62, 0); add(new THREE.CylinderGeometry(0.48, 0.48, 0.03, 3), M.darkWood, 0, 0.59, 0); for (let k = 0; k < 3; k++) { const a = (k * Math.PI * 2) / 3; add(cyl(0.025, 0.035, 0.58, 8), M.darkWood, Math.sin(a) * 0.3, 0.29, Math.cos(a) * 0.3); }
+      for (const r of [0.34, 0.23, 0.12]) for (let k = 0; k < 3; k++) { const a = (k * Math.PI * 2) / 3, a2 = a + (Math.PI * 2) / 3, x0 = Math.sin(a) * r, z0 = Math.cos(a) * r, x1 = Math.sin(a2) * r, z1 = Math.cos(a2) * r; add(box(Math.hypot(x1 - x0, z1 - z0), 0.004, 0.01), M.darkWood, (x0 + x1) / 2, 0.647, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0)); }
+      const peb = [flat('#26241f'), flat('#4f8a4a'), flat('#3f6aa8')]; for (let i = 0; i < 12; i++) { const k = i % 3, r = [0.34, 0.23, 0.12, 0.29][i >> 2 === 0 ? 0 : (i >> 2)] ?? 0.2, a = ((k + (i >> 2) * 1) * Math.PI * 2) / 3 + (i % 2 ? Math.PI / 3 : 0), q = i % 2 ? r / 2 : r; add(new THREE.SphereGeometry(0.026, 8, 6), peb[k], Math.sin(a) * q, 0.655, Math.cos(a) * q); } void T;
+      break;
+    }
     case 'f_ribbons': { // a hoop on a turned stand, a ribbon from each of the seven isles hanging off it
       add(cyl(0.24, 0.28, 0.06, 14), M.darkWood, 0, 0.03, 0); add(cyl(0.03, 0.045, 1.6, 8), M.wood, 0, 0.84, 0); add(new THREE.SphereGeometry(0.06, 10, 8), brass, 0, 1.68, 0);
       add(new THREE.TorusGeometry(0.34, 0.018, 6, 28).rotateX(Math.PI / 2), M.wood, 0, 1.52, 0); for (const r of [0, Math.PI / 2]) add(box(0.68, 0.016, 0.016), M.wood, 0, 1.52, 0, r);

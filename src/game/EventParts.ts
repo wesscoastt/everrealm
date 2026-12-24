@@ -21,9 +21,12 @@ function box(g: THREE.Object3D, w: number, h: number, d: number, c: string, x: n
 }
 
 /** The thing a defend event is about. */
-export function wardMesh(look: 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch'): THREE.Group {
+export function wardMesh(look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch'): THREE.Group {
   const g = new THREE.Group();
-  if (look === 'nests') nests(g);
+  if (look === 'colours') { // a pole with a wall of sacks round the foot of it
+    box(g, 0.16, 5.4, 0.16, '#5a4228', 0, 2.7, 0); box(g, 0.28, 0.14, 0.28, '#c8a050', 0, 5.4, 0);
+    for (let i = 0; i < 27; i++) { const r = i / 9 | 0, a = ((i % 9) + r * 0.5) / 9 * Math.PI * 2; if (r === 2 && i % 3 === 0) continue; box(g, 0.92, 0.32, 0.46, ['#b8a478', '#a8946a', '#c4b48a'][(i * 5) % 3], Math.cos(a) * 1.5, 0.17 + r * 0.31, Math.sin(a) * 1.5, -a + Math.PI / 2); }
+  } else if (look === 'nests') nests(g);
   else if (look === 'catch') landedCatch(g);
   else if (look === 'stack') timberStack(g);
   else if (look === 'hay') haycocks(g);
@@ -382,14 +385,14 @@ export function sheafMesh(): THREE.Group {
 }
 
 /** Ground to hold: a ring marked on the ground, a tall pole in the middle, a banner that climbs it as the ground is held. */
-export function captureFlag(): { root: THREE.Group; cloth: THREE.Mesh; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> } {
+export function captureFlag(color = '#2a5a8a'): { root: THREE.Group; cloth: THREE.Mesh; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> } {
   const root = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f3d58a', transparent: true, opacity: 0.55, depthWrite: false }));
   ring.position.y = 0.06; root.add(ring);
   box(root, 0.6, 0.3, 0.6, '#6a6a66', 0, 0.15, 0);
   box(root, 0.12, 4.6, 0.12, '#5a4228', 0, 2.5, 0);
   box(root, 0.22, 0.12, 0.22, '#c8a050', 0, 4.85, 0);
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 1.1), new THREE.MeshLambertMaterial({ color: '#2a5a8a' }));
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 1.1), new THREE.MeshLambertMaterial({ color }));
   cloth.position.set(0, 0.9, 0.6); root.add(cloth);
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 1.1), new THREE.MeshLambertMaterial({ color: '#f3d58a' }));
   band.position.y = -0.22; cloth.add(band);

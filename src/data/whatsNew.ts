@@ -6,6 +6,19 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 94, date: '23 December', title: 'The Debatable Land',
+    items: [
+      ['There’s a war on, if you’d like one.', 'A new moor off Serra’s north-west corner, past the Sallow Wood. Three armies, six keeps, four farms, three mills and three pits, and they all change hands. No story sends you there. It’s for level 50 or so and up.'],
+      ['Getting there.', 'Dunstan Pike at Stair and Nella Fosco at Ambry’s North Gate both run a cart. Or walk: the road goes on over the neck from the Sallow Wood. Nothing flies there.'],
+      ['Take a side.', 'The Charter, the Assembly or the Ambry League. Talk to the marshal in any of the three camps. It’s for one campaign, which is a fortnight, and then you can pick again. If you’d rather not, you can walk about and nobody will touch you.'],
+      ['Bring a ram.', 'A keep’s gate has to come down first. Four logs make a ram in the yard outside, and three iron ore make a stone-thrower further back. Then beat the garrison and stand under the flag. Friends on your side count, and more of you means more of them.'],
+      ['Steal a Seal.', 'Each side keeps one in its best keep. Take the keep, pick up the Seal, and walk it home. You can’t ride with it.'],
+      ['What you get.', 'Marks, a cloak, a banner for the house and two titles. Nothing you win there makes you any stronger.'],
+      ['Six stories beside the road.', 'One to a region, a little way off the beaten track in Serra: a beacon that isn’t lit, a coffin that’s growing leaves, some very good lime, a granary with too much in it, a grandmother in a fig, and a piece of green glass.'],
+      ['Three towns that never asked for it.', 'Threap, Langrigg and Kinmouth. No fighting in the streets, and there are pies. Two new stories: The Bill, at the Fourth Side in Threap, and By Way of Duchess, outside Kinmouth. She’s a cow.'],
+    ],
+  },
+  {
     v: 93, date: '23 December', title: 'Conch Key and Tenwells, rebuilt',
     items: [
       ['Conch Key.', 'The huts are coral rock and old ship’s boards now, under palm thatch, and two of them stand out in the sea on legs. The inn’s roof is a boat turned upside down.'],

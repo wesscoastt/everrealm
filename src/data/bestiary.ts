@@ -2,6 +2,7 @@ import { ENEMIES, REGION_SPAWNS, type EnemyType } from './gameplay';
 import type { RegionId } from '../world/terrain';
 import { SERRA_BROOD_NOTES } from './serraBrood';
 import { SERRA_BEAST_NOTES } from './serraWilds';
+import { WAR_FOE_NOTES } from './warFoes';
 
 // The bestiary (the journal's Bestiary page): every creature of the wilds, entered as you meet it. One kill
 // writes its name, its level and where it's found; ten, how it fights and what it leaves; fifty, the note a
@@ -133,6 +134,7 @@ export const BEAST_NOTES: Partial<Record<EnemyType, string>> = {
   cavebear: 'Sleeps in the Held\'s caves all winter and wakes hungry. The fell folk mark the caves with a red hand.',
   // Serra
   ...SERRA_BEAST_NOTES,
+  ...WAR_FOE_NOTES,
   ...SERRA_BROOD_NOTES,
 };
 

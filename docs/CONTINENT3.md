@@ -364,11 +364,15 @@ owner, 2026-12-19: "Story acts first"):
    between places~~ BUILT 2026-12-23. Stones: src/data/lids.ts (the clock, each stone's own creature), src/world/lids.ts, src/game/Lids.ts, the quest
    src/data/content/lidKeeper.ts. Creatures, rares, treasure maps and the four beasts: src/data/serraWilds.ts, wilds.ts, activities.ts WORLD_BOSSES.
    Events and parish tasks: src/data/serraEvents.ts. Twenty-three kinds of wayside place: src/world/serraWayside.ts. The brood (six dragons, two landing grounds each): src/data/serraBrood.ts,
-   src/game/Brood.ts, src/world/serraBrood.ts. Still wanted: minigames, and more side quests between places.
+   src/game/Brood.ts, src/world/serraBrood.ts. ~~Still wanted: minigames, and more side quests between places~~: the night washing, the Pitch dive and the High Road
+   (7, below), and six stories at lone places, one to a region: src/data/content/serraRoads.ts (BUILT 2026-12-23).
 7. **Standing and trade**: ~~the guilds of Ambry~~ (BUILT 2026-12-23: rules and daily orders src/data/ambryGuilds.ts, people and the five masterpieces src/data/content/ambryGuilds.ts),
    ~~the banks' voyages~~ (BUILT 2026-12-23: src/data/content/ambryBanks.ts), ~~smuggling~~ (BUILT 2026-12-23: the wash-house, src/data/washing.ts, src/game/NightWash.ts, src/data/content/nightWashing.ts),
    ~~Pitch diving~~ (BUILT 2026-12-23: src/data/pitchDive.ts, src/game/PitchDive.ts, src/data/content/pitchDivers.ts). Waymarks: src/data/serraWaymarks.ts. ~~The cathedral's dome~~ (BUILT 2026-12-23: src/data/dome.ts, src/data/content/domeTiles.ts; a course a week for everybody from 28 December 2026 to the last on 22 March 2027). ~~The Sallow trials~~ (BUILT 2026-12-23: src/data/content/sallowTrials.ts, src/data/canopyRun.ts, src/game/CanopyRun.ts). ~~The isles' own days~~ (BUILT 2026-12-23: src/data/isleDays.ts, src/data/content/isleDays.ts).
 8. ~~**Riding Skyward**: flying mounts~~: BUILT 2026-12-23. Rules src/data/flight.ts, the flying itself src/game/Skyward.ts, the eyrie src/world/eyrie.ts and
    src/data/content/eyrie.ts, the Island Post's eight rounds src/data/skyRounds.ts.
 9. ~~**Music** for Verrum and the isles~~: BUILT 2026-12-23, thirty-two pieces: src/systems/music/Score.ts, chosen in src/data/regionMusic.ts and Game.ts UNDER_THEME.
-10. **The Debatable Land**, last: it needs the realm server's three-sided war.
+10. **The Debatable Land**: BUILT 2026-12-23 (docs/DEBATABLE.md). Rules src/data/war.ts, fights src/data/warEvents.ts, ground src/world/debatableLand.ts,
+   its keeps, camps and towns src/world/debatable.ts, the war as you're in it src/game/War.ts, its people src/data/content/debatable.ts, and the realm's side
+   server/war.mjs. Everything works without the server's new part but fighting other players, and takings lasting through a restart: those need the realm
+   server redeployed. Two stories: The Bill (`dbBill`) and By Way of Duchess (`dbCow`).

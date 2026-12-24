@@ -130,6 +130,9 @@ export interface GameApi {
   pitchDive?(): void;
   /** Round Perch by the boughs, against the clock (game/CanopyRun.ts). */
   canopyRun?(): void;
+  /** The war in the Debatable Land (game/War.ts), and the way to a side's camp. */
+  war?: import('./War').War;
+  warCamp?(side: import('../data/war').Side): void;
   /** The hour of the day, 0 to 24. */
   hour?(): number;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */

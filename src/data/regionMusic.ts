@@ -31,7 +31,7 @@ export const REGION_THEME: Record<RegionId, ThemeId> = {
   keys: 'keys', glades: 'glades', amberwold: 'amberwold', bright: 'bright', sunder: 'sunder', glassflats: 'glassflats', greywaste: 'greywaste',
   held: 'held', vikings: 'vikings',
   // Serra
-  shingle: 'shingle', sallow: 'sallow', hill: 'hill', shelves: 'shelves', cane: 'cane', pitch: 'pitch', burnt: 'burnt',
+  shingle: 'shingle', sallow: 'sallow', hill: 'hill', shelves: 'shelves', cane: 'cane', pitch: 'pitch', burnt: 'burnt', debatable: 'debatable',
 };
 
 /**

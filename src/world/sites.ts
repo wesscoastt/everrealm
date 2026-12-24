@@ -46,6 +46,7 @@ import { buildPerch, FOOT, PERCH } from './perch';
 import { buildAmbryMouth, MOUTH } from './ambryMouth';
 import { buildCullet, CULLET } from './cullet';
 import { buildLazaret, LAZARET } from './lazaret';
+import { buildWarSite, WAR_SITES } from './debatable';
 import { buildMurra, MURRA } from './murra';
 import { buildSaltHolm, SALT_HOLM } from './saltHolm';
 import { buildCorrie } from './corrie';
@@ -1326,7 +1327,7 @@ function* planBody(): Generator<string, Plan> {
       gannet: ['shrine', 'ruintower', 'camp'], wrath: ['mossruin', 'camp', 'shrine'], tolmen: ['stones', 'ruintower', 'crystals'], inkholm: ['mossruin', 'stones'], kell: ['mine', 'stones'], sickle: ['stones', 'ruintower'],
       vikings: ['camp'], keys: ['camp', 'ruintower'], glades: ['mossruin', 'camp'], amberwold: ['mossruin', 'shrine', 'camp'], bright: ['ruintower', 'farm', 'shrine'],
       sunder: ['crystals', 'ruintower', 'stones'], glassflats: ['mesaruin', 'camp'], greywaste: ['mossruin', 'stones'], held: ['stones', 'ruintower'],
-      shingle: ['camp', 'ruintower'], sallow: ['mossruin', 'shrine', 'camp'], hill: ['farm', 'shrine', 'ruintower'], shelves: ['mesaruin', 'stones', 'mine'], cane: ['camp', 'farm'], pitch: ['camp', 'mossruin'], burnt: ['mesaruin', 'crystals'],
+      shingle: ['camp', 'ruintower'], sallow: ['mossruin', 'shrine', 'camp'], hill: ['farm', 'shrine', 'ruintower'], shelves: ['mesaruin', 'stones', 'mine'], cane: ['camp', 'farm'], pitch: ['camp', 'mossruin'], burnt: ['mesaruin', 'crystals'], debatable: ['stones'],
     };
     const list = kinds[reg];
     const kind = list[Math.floor(hash2(cx, cz, 504) * list.length)];
@@ -1560,6 +1561,8 @@ function* planBody(): Generator<string, Plan> {
       { id: 'wash-house', name: 'The Wash-house', x: WASH.x, z: WASH.z, r0: 17, r1: 27, h: WASH.y, build: (st) => { st.r = 110; rect(st, WASH.x - 17, WASH.z - 22, WASH.x + 50, WASH.z + 16); buildWashHouse((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => st.props.push(p as PropDesc)); } },
       { id: 'eyrie', name: 'The Eyrie', x: EYRIE.x, z: EYRIE.z, r0: 9, r1: 14, h: EYRIE.ground, build: (st) => buildEyrie(O, st, heightAt) },
       ...postStands().map((p): Named => ({ id: 'skypost-' + p.id, name: 'Post stand', x: p.at[0], z: p.at[1], r0: 6, r1: 12, build: (st, G) => buildPostStand(O, st, G) })),
+      // The Debatable Land: its keeps, outposts, camps and towns (data/war.ts, world/debatable.ts)
+      ...WAR_SITES.map((w): Named => ({ id: w.id, name: w.name, x: w.x, z: w.z, r0: w.r - 6, r1: w.r + 14, h: w.y, build: (st) => { st.r = 170; rect(st, w.x - w.r, w.z - w.r, w.x + w.r, w.z + w.r); buildWarSite(w.id, (x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => st.props.push(p)); if (w.id === 'war-kinmouth') st.animals = [{ kind: 'cow', x: w.x + 41, z: w.z + 9, r: 1 }, { kind: 'chicken', x: w.x + 14, z: w.z + 12, r: 3 }]; if (w.id === 'war-hag') st.animals = [{ kind: 'chicken', x: w.x + 12, z: w.z + 8, r: 3 }, { kind: 'chicken', x: w.x - 12, z: w.z + 6, r: 3 }, { kind: 'chicken', x: w.x - 13, z: w.z + 8, r: 3 }]; if (w.id === 'war-win') st.animals = [[-14, 12], [-10, -14], [3, -13]].map(([a, b]) => ({ kind: 'cow' as const, x: w.x + a, z: w.z + b, r: 2 })); if (w.id === 'war-whi') st.animals = [[14, 14], [-12, 10], [10, -11], [-16, 4]].map(([a, b]) => ({ kind: 'sheep' as const, x: w.x + a, z: w.z + b, r: 3 })); } })),
       // The brood's perches (data/serraBrood.ts, world/serraBrood.ts)
       ...BROOD_BOSSES.flatMap((b) => b.perches!.map((p, i): Named => ({ id: `brood-${b.id.slice(3)}-${i}`, name: p.where.split(',')[0].replace(/^the /, 'The '), x: p.x, z: p.z, r0: 21, r1: 34, build: (st, G) => buildBroodPerch(O, st, G, b.type, i, heightAt) }))),
       // Serra's other group dungeons (data/serraDungeons.ts)

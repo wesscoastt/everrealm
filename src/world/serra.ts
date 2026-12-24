@@ -1,6 +1,7 @@
 import { brotherGround } from './brotherLand';
 import { torAmaGround } from './torAmaLand';
 import { corrieGround, nearCorrie } from './corrieLand';
+import { bogOf, debatableDist, debatableHeight, inDebatable } from './debatableLand';
 import { B } from './blocks';
 import { fbm2, hash2, smoothstep } from './noise';
 import { WATER_LEVEL } from './VoxelWorld';
@@ -24,8 +25,8 @@ export const SERRA_EDGE = 4096;
 /** Whether a point is in Serra's part of the world. */
 export const inSerra = (z: number): boolean => z >= SERRA_EDGE;
 
-export type SerraRegion = 'shingle' | 'sallow' | 'hill' | 'shelves' | 'cane' | 'pitch' | 'burnt';
-export const SERRA_REGIONS: SerraRegion[] = ['shingle', 'sallow', 'hill', 'shelves', 'cane', 'pitch', 'burnt'];
+export type SerraRegion = 'shingle' | 'sallow' | 'hill' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'debatable';
+export const SERRA_REGIONS: SerraRegion[] = ['shingle', 'sallow', 'hill', 'shelves', 'cane', 'pitch', 'burnt', 'debatable'];
 
 /** Ambry: the middle of the Hill, where Saint Ilse's cathedral stands on its top. */
 export const AMBRY = { x: 900, z: 7500 };
@@ -104,7 +105,7 @@ function islesDist(x: number, z: number): number {
 export function serraLandDist(x: number, z: number): number {
   // (and never out to the square's edges, nor north across the seam: open sea between the lands)
   const edge = Math.min(z - SERRA_EDGE - 400, x + 3584 - 300, 4096 - 300 - x, 11776 - 300 - z);
-  return Math.max(Math.min(mainDist(x, z), edge), islesDist(x, z));
+  return Math.max(Math.min(Math.max(mainDist(x, z), debatableDist(x, z)), edge), islesDist(x, z));
 }
 
 /** The Lisse, from the Sallow Wood's hills past the Hill's south foot and through Ambry to the sea; and two more. */
@@ -145,6 +146,18 @@ export const SERRA_ROADS: [number, number][][] = [
   // The Verrum road: off the Cane Coast road below Ambry's south gate, east over the Hill Country to Verrum's Ambry
   // Gate (world/verrum.ts)
   [[AMBRY.x + 20, AMBRY.z + 560], [1200, 8070], [1500, 7990], [1766, 8000]],
+  // The Debatable Land's (data/war.ts): over the neck from the Sallow Wood to Threap; then round and between the holds, always past
+  // a keep's gate and never through it
+  [[-800, 6900], [-930, 6620], [-1090, 6300], [-1150, 6010], [-1240, 5945], [-1500, 5920], [-1726, 5884]],
+  [[-1826, 5872], [-1925, 5812], [-2050, 5735], [-2204, 5668], [-2262, 5604], [-2318, 5580]],
+  [[-2834, 5868], [-2735, 5812], [-2610, 5735], [-2456, 5668], [-2398, 5604], [-2342, 5580]],
+  [[-2330, 4970], [-2350, 5050], [-2292, 5100], [-2288, 5180], [-2268, 5300], [-2272, 5394], [-2330, 5408], [-2330, 5532]],
+  [[-1826, 5240], [-1900, 5276], [-2000, 5284], [-2026, 5345], [-2020, 5420], [-1990, 5500], [-1940, 5552], [-1922, 5620], [-1910, 5700], [-1925, 5812]],
+  [[-2834, 5240], [-2760, 5276], [-2660, 5284], [-2634, 5345], [-2620, 5420], [-2540, 5500], [-2430, 5548], [-2360, 5560]],
+  [[-2660, 5284], [-2610, 5230], [-2574, 5196]], [[-2026, 5345], [-2130, 5326], [-2268, 5330]], [[-2000, 5284], [-1990, 5180], [-2046, 5100]], [[-2106, 5070], [-2200, 4990], [-2282, 4928]],
+  [[-2330, 6150], [-2300, 6090], [-2262, 6040], [-2256, 5960], [-2276, 5918], [-2330, 5906], [-2330, 5800], [-2330, 5590]],
+  [[-2330, 5906], [-2420, 5900], [-2516, 5926]], [[-2262, 6040], [-2150, 6040], [-2074, 6024]], [[-2014, 6010], [-1900, 5960], [-1826, 5900]],
+  [[-2850, 5604], [-2820, 5700], [-2856, 5834]], [[-2850, 5556], [-2800, 5420], [-2760, 5276]],
 ];
 
 /**
@@ -180,6 +193,7 @@ function regionDists(x: number, z: number): Map<SerraRegion, number> {
 
 export function serraRegionId(x: number, z: number): SerraRegion {
   if (islesDist(x, z) > -60) return 'shingle';
+  if (inDebatable(x, z)) return 'debatable';
   let best: SerraRegion = 'hill', bd = Infinity;
   for (const [r, d] of regionDists(x, z)) if (d < bd) { bd = d; best = r; }
   return best;
@@ -200,6 +214,14 @@ export function serraHeight(x: number, z: number): number {
     const n = fbm2(x / 55, z / 55, 3, 12);
     return torAmaGround(x, z, brotherGround(x, z, corrieGround(x, z, ostraGround(x, z, Math.max(3, SEA - 3 - Math.min(9, -L * 0.12) - n * 3), true)))); // (Ostra's mole runs out over the sea)
   }
+  if (x < -1300) {
+    // The Debatable Land, and the join to the Sallow shore
+    const k = smoothstep(-1300, -1460, x) * smoothstep(-160, -60, debatableDist(x, z));
+    if (k > 0) { const mine = serraFinish(debatableHeight(x, z), x, z, L, 'debatable'); return k >= 1 ? mine : mine * k + serraMain(x, z, L) * (1 - k); }
+  }
+  return serraMain(x, z, L);
+}
+function serraMain(x: number, z: number, L: number): number {
   const n1 = fbm2(x / 160, z / 160, 4, 941), n2 = fbm2(x / 40, z / 40, 3, 942);
   const ds = regionDists(x, z);
   let dmin = Infinity;
@@ -241,6 +263,7 @@ function regionHeight(reg: SerraRegion, x: number, z: number, n1: number, n2: nu
       return creek < 0.014 ? SEA - 1.5 : SEA + 2 + (n1 - 0.5) * 5 + (n2 - 0.5) * 1.6;
     }
     // The jungle round the tar lake, low and steaming
+    case 'debatable': return debatableHeight(x, z);
     case 'pitch': return SEA + 3 + (n1 - 0.5) * 6 + (n2 - 0.5) * 2;
     // Black lava fields in ridges and flows, red rock desert between, the odd cone
     case 'burnt': {
@@ -314,6 +337,15 @@ export function serraColumn(x: number, z: number, h: number, maxDiff: number, re
       if (beach) return { top: B.Sand, sub: B.Sand };
       if (maxDiff >= 3) return { top: B.MossyStone, sub: B.Stone };
       return { top: stony > 0.7 ? B.MossyStone : stony > 0.56 ? B.Loam : B.Grass, sub: B.Loam };
+    case 'debatable': {
+      if (beach) return { top: hash2(x, z, 8831) < 0.5 ? B.Gravel : B.Sand, sub: B.Gravel };
+      if (maxDiff >= 3) return { top: stony > 0.5 ? B.Stone : B.MossyStone, sub: B.Stone };
+      // Heather on the backs, peat and moss in the wet, grass where anybody's tried
+      const bog = bogOf(x, z) * 0.7 + fbm2(x / 13, z / 13, 2, 8835) * 0.5 + (hash2(x, z, 8832) - 0.5) * 0.14;
+      if (bog > 0.82) return { top: B.Peat, sub: B.Peat };
+      const heath = fbm2(x / 46, z / 46, 3, 8833) + (hash2(x, z, 8834) - 0.5) * 0.08;
+      return { top: stony > 0.8 ? B.MossyStone : heath > 0.53 ? B.Heather : B.Grass, sub: bog > 0.3 ? B.Peat : B.Dirt };
+    }
     case 'hill':
       if (beach) return { top: B.Sand, sub: B.Sand };
       if (maxDiff >= 3) return { top: stony > 0.5 ? B.Sandstone : B.TerraCream, sub: B.Stone };

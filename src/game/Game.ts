@@ -236,6 +236,8 @@ import { WORLD_BOSSES } from '../data/activities';
 import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
 import { CanopyRun } from './CanopyRun';
+import { War } from './War';
+import { SIDE, type Side } from '../data/war';
 import { NightWash } from './NightWash';
 import { PitchDive } from './PitchDive';
 import type { GroupRow } from './Social';
@@ -501,6 +503,31 @@ export class Game implements GameApi {
   hour(): number { return worldHour(); }
   /** The High Road, round Perch by the boughs (game/CanopyRun.ts). */
   private roadT: CanopyRun | null = null;
+  /** The war in the Debatable Land (game/War.ts). */
+  war!: War;
+  private raiseWar(): void {
+    this.war = new War({
+      scene: this.scene, voxels: this.world.voxels, at: () => this.player.position, alive: () => !this.dead, now: () => realmNow(), online: () => this.online.online,
+      riding: () => !!this.horse, dismount: () => this.dismount(true), hp: () => this.hp / this.maxHp,
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), count: (i) => this.inv.count(i), take: (i, n) => this.inv.remove(i, n), give: (i, n) => this.give(i, n),
+      system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), read: (t, b) => this.hud.showReadable(t, b), sound: (n) => this.sfx(n), shake: (n) => { if (this.save.settings.shake !== false) this.rig.addShake(n); },
+      dust: (at) => this.particles.dust(at, 8), addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), persist: () => this.persist(),
+      addNpc: (n) => { this.npcs.push(n); this.scene.add(n.model.root); }, removeNpc: (n) => { this.npcs = this.npcs.filter((x) => x !== n); this.scene.remove(n.model.root); },
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); }, removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      hazards: (a, rm) => { this.hazards.add(a); this.hazards.remove(rm); }, live: () => this.activities.warLive(), work: (s) => this.activities.warWork(s.def),
+      tell: (id, key) => { this.online.eventStart(id, [], 30, 30, { extra: 1, after: null, ws: [key, '', '', ''] }); this.online.eventWork(id); },
+      rivals: () => [...this.online.remotes.values()].map((r) => ({ id: r.id, name: r.name, x: r.model.root.position.x, y: r.model.root.position.y, z: r.model.root.position.z, riding: !!r.mount })),
+      send: (m) => this.online.pvp(m), hurt: (share, from) => { const d = this.armour.defense; this.hitPlayer(share * this.maxHp * (1 + d / 40), from); },
+    });
+    this.activities.war = this.war;
+  }
+  /** Carried to a side's camp: the carrier's cart from Stair or Ambry, or home from anywhere. */
+  warCamp(side: Side): void {
+    this.dismount(true); this.hud.closeAll(); this.cancelActions(); this.target = null; const c = this.war.campAt(side);
+    this.save.pos = [c.x, c.y + 0.5, c.z]; this.save.hour = this.world.sky.hour; this.save.hp = this.hp;
+    this.arriving = SIDE[side].camp; this.arrivingBy = 'dungeon'; this.arrivingSub = 'Two days on a cart, most of it uphill.';
+    this.startPlay(false, 'On the carrier’s cart…');
+  }
   canopyRun(): void {
     (this.roadT ??= new CanopyRun({
       scene: this.scene, at: () => this.player.position, riding: () => !!this.horse || this.player.flying,
@@ -1713,6 +1740,7 @@ export class Game implements GameApi {
         if (bubble !== undefined) this.addBubble(bubble, text, false);
       },
     });
+    this.raiseWar();
     this.scene.add(this.player.model.root);
     this.player.model.root.visible = false;
     placeOnlyShown(this.scene);
@@ -2173,6 +2201,7 @@ export class Game implements GameApi {
       eventState: (id, killed, total, wave, left, work, extra, waves) => this.activities.eventState(id, killed, total, wave, left, work, extra, waves),
       eventDone: (id, ok, total, shares, states) => this.activities.eventDone(id, ok, total, shares, this.save.name, states),
       eventRealm: (outs, states) => this.activities.eventRealm(outs, states),
+      war: (m) => this.war.message(m),
       eventCool: (id, left) => this.activities.eventCool(id, left),
       newerSave: (save) => {
         // Another browser played this character further. Take the server's copy and restart on it.
@@ -7475,6 +7504,9 @@ export class Game implements GameApi {
     // A run up the Endless Tower, first while it lasts (game/Tower.ts)
     const tw = this.tower?.objective();
     if (tw) out.push({ id: 'tower', name: tw.title, notes: '', objectives: tw.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
+    // The war in the Debatable Land, while you're in it (game/War.ts)
+    const wr = this.war?.tracker();
+    if (wr) out.push({ id: 'war', name: wr.title, notes: '', objectives: wr.lines.map((text) => ({ text })), done: false, tracked: true });
     // A bout on the Arena of Verrum's card (game/Arena.ts)
     const ar = this.arena?.objective();
     if (ar) out.push({ id: 'arena', name: ar.title, notes: '', objectives: ar.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
@@ -8144,6 +8176,7 @@ export class Game implements GameApi {
     for (const a of this.chests.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.justice.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.prisonCart.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.5);
+    for (const a of this.war.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.6);
     for (const a of this.activities.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.dungeons.candidates(p, (id) => this.openFinder(id))) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     // A ferry's timetable, on the board at her jetty's landward end
@@ -10150,10 +10183,10 @@ export class Game implements GameApi {
     const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
     if (!quiet && elMult !== 1 && this.elapsed - this.elementSaid > 1.5) { this.elementSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.9, elMult > 1 ? 'Weak!' : 'Resisted', elMult > 1 ? 'crit' : 'dodge'); }
     if (guarded && !quiet && this.elapsed - this.guardSaid > 1.2) { this.guardSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Guarded', 'dodge'); this.sfx('hitHeavy', 0.4); }
-    const landed = this.activities.beforeHit(e, dmg);
+    const landed = this.war.beforeHit(e, this.activities.beforeHit(e, dmg));
     e.takeDamage(landed, this.player.position, this.elapsed);
     this.shared.mine(e, landed);
-    if (e.def.anchored) this.practiced(landed, crit);
+    if (e.def.anchored && e.questTag !== 'rival') this.practiced(landed, crit);
     this.dungeons.onPlayerHit(e, dmg);
     this.tower?.onPlayerHit(e, dmg);
     this.arena?.onPlayerHit(e, dmg);
@@ -10638,7 +10671,8 @@ export class Game implements GameApi {
     const fell = this.player.position.clone();
     const start = this.dungeons.respawnAt() ?? this.activities.fellIn(fell)?.door ?? null;
     const land = landAt(fell.x);
-    const near = start ? null : waymarks().filter((w) => landAt(w.x) === land && (w.z >= 4096) === (fell.z >= 4096)).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z))[0] ?? null;
+    const camp = this.war.wakeAt(fell.x, fell.z);
+    const near = start ? null : (camp && waymarks().find((w) => w.id === camp)) || (waymarks().filter((w) => landAt(w.x) === land && (w.z >= 4096) === (fell.z >= 4096)).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z))[0] ?? null);
     // (or at the infirmary you asked to keep a bed for you, in this land: there, mended)
     const bed = INFIRMARY_BY_ID.get(String(this.flag('bind') ?? ''));
     if (!start && bed && landAt(bed.bed[0]) === land && (!near || Math.hypot(bed.bed[0] - fell.x, bed.bed[2] - fell.z) < Math.hypot(near.x - fell.x, near.z - fell.z))) {
@@ -11638,6 +11672,7 @@ export class Game implements GameApi {
     }
     if (P.position.z >= 4096) this.sky.after(dt);
     this.roadT?.update(dt);
+    if (P.position.z >= 4096) this.war.update(dt);
     if (P.position.z >= 8000 || this.washT) this.wash.update(dt);
     if (P.swimming && !wasSwimming && P.velocity.y < -3) {
       this.particles.splash(tmpV.set(P.position.x, P.waterTop, P.position.z), 22);
@@ -12178,6 +12213,7 @@ export class Game implements GameApi {
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
     out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
+    out.push(...this.war.markers());
     // Gammer, the island that swims: wherever the realm clock has her (world/gammer.ts)
     { const gp = gammerPose(); out.push({ x: gp.x, z: gp.z, kind: 'gammer', label: 'Gammer', yaw: gp.yaw }); }
     out.push(...this.festivals.markers());
