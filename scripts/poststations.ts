@@ -24,10 +24,13 @@ const FRONT: Record<PostFace, [number, number]> = { n: [0, -1], s: [0, 1], e: [1
 
 // Hollin Ford's, picked by hand (the starting village is built outside the planner): over the bridge on the east
 // side, its front to the Ansbury road (owner 2026-10-31: a carter at the horses, not a sign)
+// Tenwells', by hand too: the fort's south-east corner (the finder put it across the road from gate to gate)
+const BY_HAND: PostYard[] = [{ post: 'tenwells', x: 7459, z: -184, face: 'w', base: 24 }];
 const out: PostYard[] = [{ post: 'hollin', x: 184, z: 168, face: 's', base: 19 }];
 for (const post of POSTS) {
   // (Hollin Ford is the hand-built starting village, outside what the planner lays out: its yard is picked above)
   if (post.ferryFrom || post.id === 'hollin') continue;
+  const hand = BY_HAND.find((y) => y.post === post.id); if (hand) { out.push(hand); continue; }
   const found: { y: PostYard; score: number }[] = [];
   let best: { y: PostYard; score: number } | null = null;
   for (let r = 9; r <= 44; r += 1) for (let a = 0; a < 48; a++) {

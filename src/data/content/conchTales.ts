@@ -24,7 +24,7 @@ import { TOWNS } from '../../world/morrow';
 
 const HORN = 'ckHorn', SHELL = 'ckShell';
 const T = TOWNS.conch;
-const MOIRA = { x: T.x + 8.5, z: T.z + 4.5 }, BARNEY = { x: T.x + 20, z: T.z + 23 }, TIBBY = { x: T.x - 9, z: T.z + 22 };
+const MOIRA = { x: T.x + 10, z: T.z + 4.6 }, BARNEY = { x: T.x + 20, z: T.z + 23 }, TIBBY = { x: T.x - 9, z: T.z + 22 };
 const HORN_AT = { x: T.x + 2.5, z: T.z + 18.5 }, SHELL_AT = { x: T.x - 12, z: T.z + 24 }, HORN_LOOK = { x: T.x + 2.5, z: T.z + 16 }, SHELL_LOOK = { x: T.x - 8.5, z: T.z + 23.5 }, SPAR = { x: T.x - 5, z: T.z + 23 };
 
 const n = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ text, ...o });

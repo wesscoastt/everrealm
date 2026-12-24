@@ -4,6 +4,7 @@ import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_A
 import { B, BLOCKS } from './blocks';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
 import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
+import { buildConchKey, buildTenwellsYard } from './morrowTowns';
 import { SHARDFALLS, WORLD_BOSSES } from '../data/activities';
 import { HOLLIN_SHRINE, SHRINE_SOLID, type ShrineTheme } from './shrineData';
 import { hash2 } from './noise';
@@ -128,6 +129,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   | 'bench' | 'barrel' | 'crate' | 'firepit' | 'well' | 'glow' | 'smoke' | 'cone' | 'anvil' | 'fence' | 'sign' | 'mcsign' | 'mctorch' | 'mclantern' | 'mcladder' | 'mcfire' | 'mcfence' | 'mcbench' | 'mcfurnace' | 'mchatch' | 'mcpumpkin' | 'mcbeehive' | 'notice' | 'desk' | 'furn' | 'rails'
   /** The Mirador's (world/props.ts): a stone balustrade and a deck's rail (len along x), a sunshade (color), lamps strung on a line (len, sagging h). */
   | 'balustrade' | 'deckRail' | 'parasol' | 'stringLights'
+  /** A cloth slung over a street for shade (len across it, span along it, color), y where it's tied. */
+  | 'shadeSail'
   /** Under the ground (world/siteProps.ts): a shaft of daylight down from a crack in the roof (y its top, h how far it falls, r its width at
    *  the floor, color); a waterfall (y its lip, h its drop, len wide, facing ry); dust turning in the air (r round, h high, color). */
   | 'shaft' | 'falls' | 'motes' | 'clockHands'
@@ -7306,7 +7309,7 @@ function* planBody(): Generator<string, Plan> {
     }
   }
 
-  function wallLine(s: Site, x0: number, z0: number, x1: number, z1: number, base: number, height: number, mat: number, gaps: [number, number][] = []) {
+  function wallLine(s: Site, x0: number, z0: number, x1: number, z1: number, base: number, height: number, mat: number, gaps: [number, number][] = [], fleck: number = B.MossyStone) {
     const dx = Math.sign(x1 - x0), dz = Math.sign(z1 - z0);
     const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
     rect(s, Math.min(x0, x1) - 2, Math.min(z0, z1) - 2, Math.max(x0, x1) + 2, Math.max(z0, z1) + 2);
@@ -7317,7 +7320,7 @@ function* planBody(): Generator<string, Plan> {
       for (let t = -1; t <= 1; t++) {
         const wx = x + (dz ? t : 0), wz = z + (dx ? t : 0);
         const g = heightAt(wx, wz);
-        for (let y = Math.min(g, base) - 1; y < base + height; y++) O.set(wx, y, wz, (y + i) % 9 === 0 ? B.MossyStone : mat);
+        for (let y = Math.min(g, base) - 1; y < base + height; y++) O.set(wx, y, wz, (y + i) % 9 === 0 ? fleck : mat);
         clearUp(wx, wz, base + height, base + height + 6);
         if (t === -1 || t === 1) { if (i % 2 === 0) O.set(wx, base + height, wz, mat); }
       }
@@ -11156,10 +11159,10 @@ function* planBody(): Generator<string, Plan> {
     rect(s, cx - 40, cz - 40, cx + 40, cz + 40);
     const k = townKit(s, base);
     for (let z = cz - R + 2; z <= cz + R - 2; z++) for (let x = cx - R + 2; x <= cx + R - 2; x++) O.set(x, base - 1, z, hash2(x, z, 984) < 0.7 ? B.Sand : B.TerraCream);
-    wallLine(s, cx - R, cz - R, cx + R, cz - R, base, 6, B.TerraCream, [[cx - 3, cx + 3]]);
-    wallLine(s, cx - R, cz + R, cx + R, cz + R, base, 6, B.TerraCream, [[cx - 3, cx + 3]]);
-    wallLine(s, cx - R, cz - R, cx - R, cz + R, base, 6, B.TerraCream);
-    wallLine(s, cx + R, cz - R, cx + R, cz + R, base, 6, B.TerraCream);
+    wallLine(s, cx - R, cz - R, cx + R, cz - R, base, 6, B.TerraCream, [[cx - 3, cx + 3]], B.Sandstone);
+    wallLine(s, cx - R, cz + R, cx + R, cz + R, base, 6, B.TerraCream, [[cx - 3, cx + 3]], B.Sandstone);
+    wallLine(s, cx - R, cz - R, cx - R, cz + R, base, 6, B.TerraCream, [], B.Sandstone);
+    wallLine(s, cx + R, cz - R, cx + R, cz + R, base, 6, B.TerraCream, [], B.Sandstone);
     for (const [tx, tz] of [[cx - R, cz - R], [cx - R, cz + R], [cx + R, cz + R]] as const) tower(s, tx, tz, 5, 9, base, B.TerraCream, { crenel: true, trim: B.TerraBrown });
     tower(s, cx + R, cz - R, 7, 18, base, B.TerraCream, { crenel: true, trim: B.TerraBrown });
     for (let y = base + 18; y < base + 23; y++) O.set(cx + R, y, cz - R, B.Copper);
@@ -11170,16 +11173,17 @@ function* planBody(): Generator<string, Plan> {
     // The wells round the yard
     // (ten of them, round the coaching yard and the crossing; the fourth is the one in the yard's north-east
     // corner, the one that goes salt in The Fourth Well)
-    for (const [wx, wz] of [[-12, -12], [-12, 12], [12, 12], [12, -12], [-6, 6], [6, 6], [-20, -6], [20, 6], [-20, -14], [20, -14]] as const) { k.claim(cx + wx - 2, cz + wz - 2, cx + wx + 2, cz + wz + 2); s.props.push({ t: 'well', x: cx + wx + 0.5, y: base, z: cz + wz + 0.5 }); }
+    const WELLS = [[-12, -12], [-12, 12], [12, 12], [12, -12], [-6, 6], [6, 6], [-20, -6], [20, 6], [-20, -14], [20, -14]] as const;
+    for (const [wx, wz] of WELLS) { k.claim(cx + wx - 2, cz + wz - 2, cx + wx + 2, cz + wz + 2); s.props.push({ t: 'well', x: cx + wx + 0.5, y: base, z: cz + wz + 0.5 }); }
     // Caravans: tents in the colours of their houses, carts, crates
     const TENT = ['#a8382c', '#c8a050', '#2f4a7a', '#7a3a6a', '#e8dcc0', '#2f5a3a'];
     for (let i = 0; i < 6; i++) { const tx = cx - 22 + (i % 3) * 8, tz = cz + (i < 3 ? -22 : 20); k.claim(tx - 3, tz - 3, tx + 3, tz + 3); s.props.push({ t: 'tent', x: tx, y: base, z: tz, ry: i * 0.9, color: TENT[i] }); }
-    for (const [x, z, ry] of [[cx + 18, cz - 20, 0.4], [cx + 22, cz + 18, 1.2], [cx - 6, cz + 24, 0.1]] as const) s.props.push({ t: 'cart', x: x + 0.5, y: base, z: z + 0.5, ry });
+    for (const [x, z, ry] of [[cx + 18, cz - 20, 0.4], [cx + 15, cz - 25, 1.2], [cx - 6, cz + 24, 0.1]] as const) s.props.push({ t: 'cart', x: x + 0.5, y: base, z: z + 0.5, ry });
     // Tenwells' own (data/monuments.ts, town 'tenwells'): the black glass, the water law by the fourth
     // well, Cass Moran's road board inside the south gate
     for (const m of MONUMENTS) if (m.town === 'tenwells' && m.at) k.claim(cx + m.at[0] - 2, cz + m.at[1] - 2, cx + m.at[0] + 2, cz + m.at[1] + 2);
     placeMonuments(s, 'tenwells', cx, () => base, cz);
-    k.houses(cx - R + 3, cz - R + 3, cx + R - 3, cz + R - 3, { w: [6, 7], d: [6, 7], seed: 986, make: (n, x, z, w, d, door) => house(s, x, z, w, d, 1, base, n % 2 ? 'red' : 'slate', door, { wall: B.TerraCream, front: 'quoined', role: n === 0 ? 'inn' : n === 1 ? 'shop' : 'home', closed: n > 1 && n % 2 === 0 }) });
+    buildTenwellsYard(countyKit(s), cx, cz, base, WELLS); // (world/morrowTowns.ts: the houses, the arcades, the shade)
     s.props.push({ t: 'sign', x: cx + 4.5, y: base, z: cz + R + 3.5, ry: 0, text: 'Tenwells' });
   }
 
@@ -11565,20 +11569,14 @@ function* planBody(): Generator<string, Plan> {
 
   function buildConch(s: Site, base: number) {
     const T = TOWNS.conch, cx = T.x, cz = T.z;
-    rect(s, cx - 30, cz - 30, cx + 30, cz + 30);
+    rect(s, cx - 30, cz - 44, cx + 34, cz + 30);
     const k = townKit(s, base);
-    const sand = (x: number, z: number) => (hash2(x, z, 990) < 0.25 ? B.Planks : B.Sand);
-    k.street(cx - 22, cz - 1, cx + 22, cz + 1, sand);
-    k.street(cx - 1, cz - 16, cx + 1, cz + 16, sand);
+    buildConchKey(countyKit(s), cx, cz, base); // (world/morrowTowns.ts)
     k.postSpot(T.post[0], T.post[1], B.Planks);
     // Conch Key's own (data/monuments.ts, town 'conch'): the turtle horn above the beach, Sal's books
     // by her door, the big shell up from the tide; their ground kept clear of huts
     for (const m of MONUMENTS) if (m.town === 'conch' && m.at) k.claim(cx + m.at[0] - 2, cz + m.at[1] - 2, cx + m.at[0] + 2, cz + m.at[1] + 2);
     placeMonuments(s, 'conch', cx, (x, z) => Math.max(base, Math.floor(heightAt(x, z))), cz);
-    k.houses(cx - 22, cz - 18, cx + 22, cz + 18, { w: [5, 7], d: [5, 6], seed: 991, make: (n, x, z, w, d, door) => house(s, x, z, w, d, 1, base, 'thatch', door, { wall: n % 2 ? B.Planks : B.DarkPlanks, front: 'boarded', role: n === 0 ? 'inn' : 'home', closed: n % 2 === 1, chimney: false }) });
-    for (let i = 0; i < 3; i++) s.props.push({ t: 'rope', x: cx - 18.5 + i * 5, y: base + 1.8, z: cz + 19.5, ry: 0, len: 4, h: 0, r: 0.4 });
-    for (const [x, z, ry] of [[cx + 22, cz + 20, 0.6], [cx + 26, cz + 14, 1.2]] as const) s.props.push({ t: 'boat', x: x + 0.5, y: base, z: z + 0.5, ry });
-    s.props.push({ t: 'firepit', x: cx + 6.5, y: base, z: cz + 6.5 }, { t: 'sign', x: cx + 2.5, y: base, z: cz + 2.5, ry: 0, text: 'Conch Key' });
   }
 
   /**
@@ -17082,7 +17080,7 @@ function dressTowns(O: Overrides, sites: Site[]): void {
     // Morrow's
     { id: 'callis', x: CALLIS.x, z: CALLIS.z, r: 200, theme: 'white', cover: 0.75 },
     { id: 'cala', x: TOWNS.cala.x, z: TOWNS.cala.z, r: 50, theme: 'harbour', cover: 0.7 },
-    { id: 'conch', x: TOWNS.conch.x, z: TOWNS.conch.z, r: 30, theme: 'harbour', cover: 0.7 },
+    { id: 'conch', x: TOWNS.conch.x, z: TOWNS.conch.z, r: 30, theme: 'harbour', cover: 0.35 },
     { id: 'branchley', x: TOWNS.branchley.x, z: TOWNS.branchley.z, r: 60, theme: 'village', cover: 0.5 },
     { id: 'liftwick', x: TOWNS.liftwick.x, z: TOWNS.liftwick.z, r: 46, theme: 'village', cover: 0.55 },
     { id: 'tenwells', x: TOWNS.tenwells.x, z: TOWNS.tenwells.z, r: 54, theme: 'works', cover: 0.6 },
@@ -17566,7 +17564,7 @@ export { CHUNK };
 export type FrontId = 'framed' | 'studded' | 'quoined' | 'boarded' | 'white' | 'log' | 'tarred' | 'granite' | 'limed';
 /** What dresses a front: a hood over the door, shutters, window boxes. */
 export type TrimId = 'hood' | 'shutters' | 'boxes';
-export interface HouseOpts { /** The roof's shape, cover and gable ends (world/houseRoofs.ts). */ look?: RoofLook; /** The upper storeys stand out a block over the street, on their own beams. */ jetty?: boolean; /** What the chimney's built of. */ stack?: number; /** The door's kind and paint, where the role and the front don't decide it well (props.doorLeaf). */ doorKind?: DoorKind; doorPaint?: string; wall?: number; chimney?: boolean; frame?: number; role?: Role; closed?: boolean; impostor?: boolean; front?: FrontId; trim?: TrimId[]; /** No trade sign or awning (false); or a trade's sign on a shut house front (its emblem, props.shopSign). */ signs?: boolean | number }
+export interface HouseOpts { /** The roof's shape, cover and gable ends (world/houseRoofs.ts). */ look?: RoofLook; /** The upper storeys stand out a block over the street, on their own beams. */ jetty?: boolean; /** What the chimney's built of. */ stack?: number; /** What its corners, its courses and the foot of its walls are cut from, where grey stone would look wrong (coral, clay). */ stone?: number; /** The door's kind and paint, where the role and the front don't decide it well (props.doorLeaf). */ doorKind?: DoorKind; doorPaint?: string; wall?: number; chimney?: boolean; frame?: number; role?: Role; closed?: boolean; impostor?: boolean; front?: FrontId; trim?: TrimId[]; /** No trade sign or awning (false); or a trade's sign on a shut house front (its emblem, props.shopSign). */ signs?: boolean | number }
 /** Somewhere to write a house's blocks: the plan's overrides, or a live world (a player's own house). */
 export interface BlockWriter { set(x: number, y: number, z: number, id: number): void }
 export type HouseSink = Pick<Site, 'props' | 'rects' | 'impostor'>;
@@ -17596,9 +17594,9 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
   const masonry = opts.wall === B.RedBrick || opts.wall === B.Sandstone;
   const style: FrontId = opts.front ?? (opts.wall === B.StoneBrick ? (pick < 0.5 ? 'quoined' : 'framed') : masonry ? 'quoined' : opts.wall === B.Planks ? (pick < 0.6 ? 'boarded' : 'framed') : opts.wall === B.Cobble ? 'quoined' : pick < 0.4 ? 'studded' : 'framed');
   // Dressed fronts: brick has sandstone at its corners and courses; sandstone, grey quoins and a carved cornice
-  const quoin = (ly: number) => (opts.wall === B.RedBrick ? (ly % 2 === 0 ? B.Sandstone : B.RedBrick) : opts.wall === B.Sandstone ? (ly % 2 === 0 ? B.StoneBrick : B.Sandstone) : ly % 2 === 0 ? B.Cobble : B.StoneBrick);
-  const course = (f: number) => (opts.wall === B.RedBrick ? B.Sandstone : opts.wall === B.Sandstone ? (f === floors - 1 ? B.CarvedStone : B.Sandstone) : B.Cobble);
-  const plinth = masonry ? B.StoneBrick : B.Cobble;
+  const quoin = (ly: number) => (opts.stone !== undefined ? (ly % 2 === 0 ? opts.stone : opts.wall ?? opts.stone) : opts.wall === B.RedBrick ? (ly % 2 === 0 ? B.Sandstone : B.RedBrick) : opts.wall === B.Sandstone ? (ly % 2 === 0 ? B.StoneBrick : B.Sandstone) : ly % 2 === 0 ? B.Cobble : B.StoneBrick);
+  const course = (f: number) => (opts.stone !== undefined ? opts.stone : opts.wall === B.RedBrick ? B.Sandstone : opts.wall === B.Sandstone ? (f === floors - 1 ? B.CarvedStone : B.Sandstone) : B.Cobble);
+  const plinth = opts.stone ?? (masonry ? B.StoneBrick : B.Cobble);
   const wall = opts.wall ?? (style === 'boarded' ? B.Planks : style === 'quoined' ? B.StoneBrick : style === 'white' ? B.Whitestone : B.Plaster);
   const frame = opts.frame ?? B.Timber;
   const trim = opts.trim ?? [...(hash2(x0, z0, 79) < 0.4 ? ['hood'] : []), ...(hash2(x0, z0, 81) < 0.32 && style !== 'boarded' ? ['shutters'] : []), ...(hash2(x0, z0, 83) < 0.45 ? ['boxes'] : [])] as TrimId[];
@@ -17622,7 +17620,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
         // Close studding: a post every other block, small windows between
         if (ex && ez) id = frame;
         else if (ly === 3) id = B.DarkPlanks;
-        else if (f === 0 && ly === 0) id = B.Cobble;
+        else if (f === 0 && ly === 0) id = opts.stone ?? B.Cobble;
         else if (along % 2 === 0) id = frame;
         else if (ly === 1 && along % 4 === 1 && inner) id = B.Window;
       } else if (style === 'quoined') {
@@ -17661,13 +17659,13 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
         // Weatherboard: posts only at the corners and either side of the door, windows in pairs
         if (ex && ez) id = frame;
         else if (ly === 3) id = B.DarkPlanks;
-        else if (f === 0 && ly === 0) id = B.Cobble;
+        else if (f === 0 && ly === 0) id = opts.stone ?? B.Cobble;
         else if (f === 0 && onFront(x, z) && Math.abs(along - (ez ? doorX - x0 : doorZ - z0)) === 1) id = frame;
         else if ((ly === 1 || ly === 2) && along % 4 !== 0 && along % 4 !== 3 && inner) id = B.Window;
       } else {
         if (ex && ez) id = frame;
         else if (ly === 3) id = B.DarkPlanks;
-        else if (f === 0 && ly === 0) id = B.Cobble;
+        else if (f === 0 && ly === 0) id = opts.stone ?? B.Cobble;
         else if (along % 3 === 0) id = frame;
         else if ((ly === 1 || ly === 2) && along % 3 === 1 && inner) id = B.Window;
       }

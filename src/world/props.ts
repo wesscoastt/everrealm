@@ -1417,6 +1417,30 @@ export function shopSign(M: PropMaterials, color: string, emblem = 0): THREE.Gro
 }
 
 /** A striped canvas awning over a shop window or a stall front, len wide, on two iron stays. */
+/** A cloth slung across a street on four poles `h` high, `len` from tie to tie (along x) and `span` wide: it sags in the middle, more on one side than the other, and shows its stripes. */
+export function shadeSail(M: PropMaterials, len: number, span: number, color: string, h = 0): THREE.Group {
+  const g = new THREE.Group(), NX = 12, n = Math.max(5, Math.round(span / 0.7));
+  const at = (u: number, v: number): [number, number, number] => { // the edges draw in between the ties, as a slung cloth's do
+    const pull = 1 - 0.22 * Math.sin(u * Math.PI);
+    return [(u - 0.5) * len, -Math.sin(u * Math.PI) * (0.7 + 0.35 * v), (v - 0.5) * span * pull];
+  };
+  for (const [stripe, col] of [[0, color], [1, '#efe6cf']] as const) {
+    const pos: number[] = [];
+    for (let i = 0; i < NX; i++) for (let j = 0; j < n; j++) {
+      if ((j % 2 === 1) !== (stripe === 1)) continue;
+      const a = at(i / NX, j / n), b = at((i + 1) / NX, j / n), c = at((i + 1) / NX, (j + 1) / n), d = at(i / NX, (j + 1) / n);
+      pos.push(...a, ...d, ...c, ...a, ...c, ...b);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, flat(col, { side: THREE.DoubleSide })));
+  }
+  for (const e of [-1, 1]) {
+    g.add(mesh(box(0.08, 0.08, span + 0.3), M.darkWood, e * len / 2, 0, 0));
+    if (h) for (const f of [-1, 1]) g.add(mesh(box(0.2, h + 0.35, 0.2), M.darkWood, e * len / 2, -h / 2 + 0.17, f * (span / 2 + 0.05)));
+  }
+  return g;
+}
+
 export function awning(M: PropMaterials, color: string, len = 2.4): THREE.Group {
   const g = new THREE.Group();
   const a = flat(color, { side: THREE.DoubleSide }), b = flat('#efe6cf', { side: THREE.DoubleSide });

@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 93, date: '23 December', title: 'Conch Key and Tenwells, rebuilt',
+    items: [
+      ['Conch Key.', 'The huts are coral rock and old ship’s boards now, under palm thatch, and two of them stand out in the sea on legs. The inn’s roof is a boat turned upside down.'],
+      ['Walk out on the jetty.', 'It starts at the east end of the lane. There’s coral under it, and a bench at the far end.'],
+      ['Tenwells.', 'The fort on the Glass Flats has clay houses with flat roofs, cloth slung over the street for shade and a market by the crossing. The Post’s yard has moved to the south-east corner, so the road runs clear from gate to gate.'],
+      ['Up on the wall.', 'There are arches along the north and south walls, with steps at the end of each. Go up and look down on the yard.'],
+      ['Ten wells, ten signs.', 'Every well has its number on a post. If somebody sends you to the fourth, you’ll find it.'],
+    ],
+  },
+  {
     v: 92, date: '23 December', title: 'A Course a Week',
     items: [
       ['Saint Ilse’s dome is going up.', 'It’s been a hundred and forty years, and from the Monday after Christmas there’s a new course on it every week, for everybody. Look up when you’re in Ambry. It should close in the spring.'],

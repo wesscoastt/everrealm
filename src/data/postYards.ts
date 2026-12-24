@@ -19,5 +19,5 @@ export const POST_YARDS: PostYard[] = [
   {"post":"branchley","x":7126,"z":1621,"face":"e","base":22},
   {"post":"cala","x":8861,"z":915,"face":"n","base":19},
   {"post":"liftwick","x":7873,"z":242,"face":"w","base":45},
-  {"post":"tenwells","x":7441,"z":-204,"face":"s","base":24},
+  {"post":"tenwells","x":7459,"z":-184,"face":"w","base":24},
 ];

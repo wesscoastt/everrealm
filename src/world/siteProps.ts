@@ -284,6 +284,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'fence': place(P.fenceRun(M, d.len ?? 6), d.x, d.y, d.z, d.ry); break;
       case 'balustrade': place(P.balustrade(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'deckRail': place(P.deckRail(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
+      case 'shadeSail': place(P.shadeSail(M, d.len ?? 10, d.span ?? 4, d.color ?? '#a8382c', d.h ?? 0), d.x, d.y, d.z, d.ry); break;
       case 'parasol': place(P.parasol(M, d.color ?? '#a8382c'), d.x, d.y, d.z, d.ry); break;
       case 'neon': {
         place(P.neonSign(d.text ?? '', d.color ?? '#ff4fb0', d.len ?? 3, d.h ?? 1, d.tint === 1), d.x, d.y, d.z, d.ry);
