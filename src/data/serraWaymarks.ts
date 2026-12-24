@@ -2,7 +2,7 @@
 // (placed on clear ground near these by world/sites.ts placeWaymarks). Id, the name on the map, the site it belongs to, and about where.
 export const SERRA_WAYMARKS: [id: string, name: string, site: string, x: number, z: number][] = [
   ['stair', 'Stair', 'stair', 739, 4938],
-  ['long-quiet', 'The Long Quiet', 'long-quiet', 917, 4978],
+  ['long-quiet', 'The Long Quiet', 'long-quiet', 878, 4980],
   ['ambry', 'Ambry', 'ambry', 920, 7608],
   ['ambry-north', 'Ambry, the North Gate', 'ambry', 914, 7050],
   ['ambry-south', 'Ambry, the South Gate', 'ambry', 914, 7976],

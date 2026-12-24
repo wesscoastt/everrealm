@@ -26,7 +26,9 @@ const LOOK = {
   fausto: { skin: '#c8966e', hair: '#3a2a20', hairStyle: 5, facial: 6, eyes: '#2a2018', tunic: '#5a3a5a', trim: '#c8a050', shirt: '#e8dcc8', trousers: '#3a2a3a', boots: '#2a1e14', earring: '#c8a050', build: 1.0, age: 0.45 },
 };
 const npcs: NpcDef[] = [
+  // (beaten out of his money he's off on the evening coach: gone by the time Corvin Daro's talking about it)
   { land: 'serra', id: 'vr_fausto', name: 'Fausto Renn', title: 'Takes bets', look: LOOK.fausto,
+    when: (g) => !(g.flag('vrCard') === 'crossed' && g.flag('vrCard:daroBeat')),
     schedule: [{ from: 0, to: 24, at: FAUSTO, face: [FAUSTO[0], FAUSTO[1] - 4], anim: 'idle', y: VERRUM_Y }],
     barks: ['Three to one on the hunt. Five on the champion.', 'Cash or a name. I know most of the names.', 'Not here. Over here.'] },
 ];
@@ -122,7 +124,7 @@ const quests: Record<string, QuestDef> = {
     // The champion's bout decides it: Arena.ts notes the last bout won or lost this week
     advance: (g, s) => (s !== 'fix' ? null : g.flag(ARENA_LOST) === BOUTS ? 'lost' : g.flag(ARENA_BEAT) === BOUTS ? 'beat' : null),
     marks: (g, s): Marks => (!s ? (g.arenaWon() > 0 ? { vr_fausto: '!' } : {}) : s === 'lost' || s === 'beat' ? { vr_fausto: '?' } : s === 'daro' ? { arena_daro: '?' } : {}),
-    walk: { cast: ['vr_fausto', 'arena_daro'], auto: { fix: 'lost' }, from: { flags: { 'arena:week': { n: 0, won: 1, full: false } } } },
+    walk: { cast: ['vr_fausto', 'arena_daro'], auto: { fix: ['lost', 'beat'] }, from: { flags: { 'arena:week': { n: 0, won: 1, full: false } } } },
   },
 };
 

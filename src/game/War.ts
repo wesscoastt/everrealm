@@ -372,7 +372,7 @@ export class War {
   }
   /** Your blow on another player: sent to them as a share of a life, and none of it taken here. */
   beforeHit(e: Enemy, dmg: number): number {
-    const id = e.def.rival; if (id === undefined) return dmg;
+    const id = e.def.rival; if (id === undefined || this.proxies.get(id) !== e) return dmg; // (nor somebody opposite you in the Arena: game/Bouts.ts)
     this.h.send({ t: 'warHit', to: id, power: Math.min(0.35, Math.round((dmg / e.def.hp) * 550) / 1000) }); return 0;
   }
 

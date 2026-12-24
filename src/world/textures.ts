@@ -1147,6 +1147,13 @@ const painters: Record<number, (p: Px) => void> = {
     }
     speckle(p, '#2a2c30', 20);
   },
+  // The dark shell: abalone, polished. Deep blue going to green and to violet in slow bands, with fine pale growth lines
+  [T.Abalone]: (p) => abalone(p, 1341),
+  // and with a wide seam of her light along it, unbroken from block to block: what makes her a made thing from a mile off
+  [T.LitAbalone]: (p) => {
+    abalone(p, 1351);
+    for (let x = 0; x < TILE; x++) for (let y = 10; y <= 21; y++) { const d = Math.abs(y - 15.5); set(p, x, y, hex(d < 2 ? '#f4fffc' : d < 4 ? '#a8f4e4' : '#5cc8ba'), FLOW_A); }
+  },
   // The Crossing Roll: a name to a stretch, in the Far Folk's letters, lines of light standing on a lit baseline
   [T.RollShell]: (p) => {
     nacre(p, 1331);
@@ -1246,6 +1253,18 @@ function nacre(p: Px, seed: number): void {
     if (line) c = mul(c, 0.965);
     if (sheen > 0.56) c = mix(c, hex('#f0dce4'), Math.min(0.6, (sheen - 0.56) * 1.6));
     else if (sheen < 0.42) c = mix(c, hex('#d8e8f0'), Math.min(0.6, (0.42 - sheen) * 1.8));
+    set(p, x, y, c);
+  }
+}
+
+/** Dark polished shell: see T.Abalone. */
+function abalone(p: Px, seed: number): void {
+  base(p, '#1c3a4c', '#224656', '#2a5262', seed, 0.012);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    const arc = y + Math.sin((x * Math.PI) / 16) * 2 + Math.sin((x * Math.PI) / 8) * 0.6, sheen = fbm(x * 0.5, y * 0.8, seed + 5);
+    let c = get(p, x, y);
+    if (sheen > 0.54) c = mix(c, hex('#3a8a7c'), Math.min(0.7, (sheen - 0.54) * 3)); else if (sheen < 0.44) c = mix(c, hex('#4a4a8a'), Math.min(0.65, (0.44 - sheen) * 3));
+    if (Math.abs((((arc % 8) + 8) % 8) - 4) < 0.45) c = mix(c, hex('#8cc0c0'), 0.3);
     set(p, x, y, c);
   }
 }

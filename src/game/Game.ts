@@ -237,6 +237,9 @@ import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
 import { CanopyRun } from './CanopyRun';
 import { War } from './War';
+import { Bouts } from './Bouts';
+import { brokenHallSold } from '../world/longQuiet';
+import { LONG_QUIET } from '../world/serra';
 import { SIDE, type Side } from '../data/war';
 import { NightWash } from './NightWash';
 import { PitchDive } from './PitchDive';
@@ -520,6 +523,30 @@ export class Game implements GameApi {
       send: (m) => this.online.pvp(m), hurt: (share, from) => { const d = this.armour.defense; this.hitPlayer(share * this.maxHp * (1 + d / 40), from); },
     });
     this.activities.war = this.war;
+  }
+  /** The Arena at Verandah, against other players (game/Bouts.ts). */
+  bouts!: Bouts;
+  private raiseBouts(): void {
+    this.bouts = new Bouts({
+      voxels: this.world.voxels, at: () => this.player.position, alive: () => !this.dead, online: () => this.online.online, me: () => this.online.myId ?? -1,
+      busy: () => this.dead || !!this.dungeons.run || !!this.tower.run || !!this.arena.fight || !!this.reckoning.active || !!this.survival.active,
+      hp: () => this.hp / this.maxHp, heal: () => { this.hp = this.maxHp; this.energy = 100; }, lock: (on) => { this.player.locked = on || this.dead; },
+      place: (x, y, z, yaw) => { this.dismount(true); this.hud.closeAll(); this.cancelActions(); this.endDialogue(); this.target = null; this.player.teleport(x, y, z); this.player.yaw = yaw; },
+      rivals: () => [...this.online.remotes.values()].map((r) => ({ id: r.id, name: r.name, x: r.model.root.position.x, y: r.model.root.position.y, z: r.model.root.position.z, riding: !!r.mount })),
+      send: (m) => this.online.pvp(m), hurt: (share, from) => { const d = this.armour.defense; this.hitPlayer(share * this.maxHp * (1 + d / 40), from); },
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); }, removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      ask: (t, y, n, s) => this.hud.ask(t, y, n, s), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n) => this.sfx(n),
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), persist: () => this.persist(),
+    });
+  }
+  arenaWalk(to: 'steps' | 'gate'): void { this.bouts.walk(to); }
+  /** The Far Folk's broken hall, once they've sold it and it's been carted off (world/longQuiet.ts): taken out of each piece of ground as it loads. */
+  private soldHall: Map<string, [number, number, number, number][]> | null = null;
+  private hallGone(cx?: number, cz?: number): void {
+    if (this.stage('storyCorvoOffer') !== 'done') return;
+    if (cx !== undefined && Math.hypot(cx * 32 + 16 - LONG_QUIET.x, cz! * 32 + 16 - LONG_QUIET.z) > 130) return;
+    if (!this.soldHall) { this.soldHall = new Map(); for (const c of brokenHallSold(heightAt)) { const k = (c[0] >> 5) + ',' + (c[2] >> 5), l = this.soldHall.get(k); if (l) l.push(c); else this.soldHall.set(k, [c]); } }
+    for (const [k, l] of this.soldHall) if (cx === undefined || k === cx + ',' + cz) for (const [x, y, z, b] of l) this.world.voxels.set(x, y, z, b);
   }
   /** Carried to a side's camp: the carrier's cart from Stair or Ambry, or home from anywhere. */
   warCamp(side: Side): void {
@@ -1741,6 +1768,7 @@ export class Game implements GameApi {
       },
     });
     this.raiseWar();
+    this.raiseBouts();
     this.scene.add(this.player.model.root);
     this.player.model.root.visible = false;
     placeOnlyShown(this.scene);
@@ -2202,6 +2230,7 @@ export class Game implements GameApi {
       eventDone: (id, ok, total, shares, states) => this.activities.eventDone(id, ok, total, shares, this.save.name, states),
       eventRealm: (outs, states) => this.activities.eventRealm(outs, states),
       war: (m) => this.war.message(m),
+      pvp: (m) => this.bouts.message(m),
       eventCool: (id, left) => this.activities.eventCool(id, left),
       newerSave: (save) => {
         // Another browser played this character further. Take the server's copy and restart on it.
@@ -2213,7 +2242,7 @@ export class Game implements GameApi {
     });
     // Closing the tab saves locally and sends the server the final copy (uploads are otherwise throttled).
     window.addEventListener('pagehide', () => { if (this.restoring) return; this.persist(); this.online.save(this.save, true); if (this.mode === 'play') uploadSave(this.save, true); });
-    this.world.onChunk = (cx, cz, r) => { this.spawnChunk(cx, cz, r); this.building?.chunkLoaded(cx, cz); if (this.homesBook) this.lockCottage(); this.saleBoards(); };
+    this.world.onChunk = (cx, cz, r) => { this.spawnChunk(cx, cz, r); this.building?.chunkLoaded(cx, cz); this.hallGone(cx, cz); if (this.homesBook) this.lockCottage(); this.saleBoards(); };
     this.world.onChunkGone = (cx, cz) => this.despawnChunk(cx, cz);
     this.mode = 'title';
     this.applySettings();
@@ -7507,6 +7536,9 @@ export class Game implements GameApi {
     // The war in the Debatable Land, while you're in it (game/War.ts)
     const wr = this.war?.tracker();
     if (wr) out.push({ id: 'war', name: wr.title, notes: '', objectives: wr.lines.map((text) => ({ text })), done: false, tracked: true });
+    // Two players on the sand at Verandah, for them and for whoever's watching (game/Bouts.ts)
+    const bt = this.bouts?.tracker();
+    if (bt) out.push({ id: 'bout', name: bt.title, notes: '', objectives: bt.lines.map((text) => ({ text })), done: false, tracked: true, focus: this.bouts.fighting });
     // A bout on the Arena of Verrum's card (game/Arena.ts)
     const ar = this.arena?.objective();
     if (ar) out.push({ id: 'arena', name: ar.title, notes: '', objectives: ar.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
@@ -8176,6 +8208,7 @@ export class Game implements GameApi {
     for (const a of this.chests.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.justice.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.prisonCart.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.5);
+    for (const a of this.bouts.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, 3);
     for (const a of this.war.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.6);
     for (const a of this.activities.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.dungeons.candidates(p, (id) => this.openFinder(id))) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
@@ -9319,12 +9352,13 @@ export class Game implements GameApi {
       const house = !!this.save.flags[`comp:${id}:house`];
       // (hurt in the Old Tower's fall, data/content/actSixB.ts: back after the Sixth Camp)
       const hurt = !!this.save.flags[`comp:${id}:hurt`];
+      const inStory = !on && this.compInStory(id, 140);
       const job = this.compJob(id), away = job ? (job.left > 0 ? `Away ${JOB_BY_ID[job.t].verb}, ${Math.ceil(job.left / 60000)} min left` : `Back from ${JOB_BY_ID[job.t].verb}`) : null;
       return {
         name: c.name, title: c.title, look: h.look as Appearance, with: on,
-        state: hurt ? 'Hurt in the Old Tower’s fall, mending in Callis' : away ?? (on ? 'With you' : house ? `At ${home ? 'your house' : c.home.place}` : `At ${c.home.place}`), mood: bondLine(this.companions.rapport(id)),
-        why: hurt ? 'Mending. They’ll be at the Sixth Camp, and back at your side after it.' : !on && busy ? busy : undefined,
-        summon: on || busy || job || hurt ? undefined : () => this.summonCompanion(id),
+        state: hurt ? 'Hurt in the Old Tower’s fall, mending in Callis' : inStory ? 'Here already, in the thick of it' : away ?? (on ? 'With you' : house ? `At ${home ? 'your house' : c.home.place}` : `At ${c.home.place}`), mood: bondLine(this.companions.rapport(id)),
+        why: hurt ? 'Mending. They’ll be at the Sixth Camp, and back at your side after it.' : inStory ? 'They’re here already. Talk to them where they are.' : !on && busy ? busy : undefined,
+        summon: on || busy || job || hurt || inStory ? undefined : () => this.summonCompanion(id),
         collect: job && job.left <= 0 ? () => this.collectJob(id) : undefined,
         work: job ? undefined : () => this.compWork(id),
         gear: () => this.compGear(id),
@@ -9401,6 +9435,22 @@ export class Game implements GameApi {
     }
   }
   private compJobsClock = 0;
+  private compSelfClock = 0;
+  /** Someone who walks with you, here already in a part of the story: the same person can't be in two places. */
+  private compInStory(id: CompanionId, within: number): boolean {
+    const p = this.player.position, full = COMPANIONS[id].name, short = compShort(id);
+    return this.npcs.some((n) => n.def.id !== 'comp_' + id && (n.def.name === full || (n.def.name === short && n.def.id.includes(id))) && (!n.def.when || n.def.when(this)) && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < within);
+  }
+  /** Your companion steps out while the story has them, and comes back to you after. */
+  private compSelfTick(): void {
+    if (this.dead || this.dungeons.run || this.tower.run || this.arena.fight || this.reckoning.active || this.bouts.fighting || this.survival.active) return;
+    const on = this.companions.active, wait = this.save.flags['comp:waiting'] as CompanionId | undefined;
+    if (on && this.compInStory(on, 140)) {
+      this.setFlag('comp:waiting', on); this.companions.dismiss(true);
+      this.hud.system(`${compShort(on)} has a part in what’s going on here, and will come back to you afterwards.`); this.persist();
+    } else if (wait && (on || !COMPANIONS[wait] || this.save.flags[`comp:${wait}:gone`] || this.save.flags[`comp:${wait}:hurt`] || this.save.flags[`comp:${wait}:house`] || this.compJob(wait))) this.setFlag('comp:waiting', null);
+    else if (wait && !this.save.flags.jail && !this.compInStory(wait, 220)) { this.setFlag('comp:waiting', null); this.companions.join(wait); this.hud.system(`${compShort(wait)} is back with you.`); this.persist(); }
+  }
   /** A companion's rank and skills (data/companionRanks.ts): what's open, what they carry, and the slots for it. */
   compSkills(raw: CompanionId | string): void {
     if (!COMPANIONS[raw as CompanionId]) return;
@@ -10183,7 +10233,7 @@ export class Game implements GameApi {
     const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
     if (!quiet && elMult !== 1 && this.elapsed - this.elementSaid > 1.5) { this.elementSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.9, elMult > 1 ? 'Weak!' : 'Resisted', elMult > 1 ? 'crit' : 'dodge'); }
     if (guarded && !quiet && this.elapsed - this.guardSaid > 1.2) { this.guardSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Guarded', 'dodge'); this.sfx('hitHeavy', 0.4); }
-    const landed = this.war.beforeHit(e, this.activities.beforeHit(e, dmg));
+    const landed = this.bouts.beforeHit(e, this.war.beforeHit(e, this.activities.beforeHit(e, dmg)));
     e.takeDamage(landed, this.player.position, this.elapsed);
     this.shared.mine(e, landed);
     if (e.def.anchored && e.questTag !== 'rival') this.practiced(landed, crit);
@@ -10632,6 +10682,8 @@ export class Game implements GameApi {
     if (this.dev.god) { this.hp = this.maxHp; return; }
     // (on the isle you're out of the match, not down: you watch the rest, game/Survival.ts)
     if (this.survival.onPlayerDown(this.elapsed - this.lastFoeAt < 3 ? this.lastFoe : null)) return;
+    // (in the Arena at Verandah you yield, and nobody's hurt: game/Bouts.ts)
+    if (this.bouts.onPlayerDown()) { this.hp = 1; return; }
     // (a spell gathering is lost, and the attack stops)
     this.spell = null; this.autoFoe = null; this.queuedSkill = -1;
     this.hud.combatLog(this.elapsed - this.lastFoeAt < 3 && this.lastFoe ? `Knocked out by ${this.lastFoe.name}.` : 'Knocked out.', 'hurt');
@@ -10861,9 +10913,11 @@ export class Game implements GameApi {
     this.updateCraft(dt);
     this.tickResearch(dt);
     // (Dave's companion body steps aside while the bout's Dave fights: game/Reckoning.ts)
-    if (this.dungeons.run || this.reckoning.active) { if (this.companions.body) this.companions.body.model.root.visible = false; }
+    if (this.dungeons.run || this.reckoning.active || this.bouts.fighting) { if (this.companions.body) this.companions.body.model.root.visible = false; }
     else { if (this.companions.body) this.companions.body.model.root.visible = true; this.companions.update(dt); }
-    if ((this.compJobsClock += dt) > 5) { this.compJobsClock = 0; this.compJobsTick(); }
+    if ((this.compJobsClock += dt) > 5) { this.compJobsClock = 0; this.compJobsTick(); if (this.player.position.z >= 4096) this.hallGone(); }
+    if ((this.compSelfClock += dt) > 1) { this.compSelfClock = 0; this.compSelfTick(); }
+    this.bouts.update(dt);
     if (this.reckoning.active) { if (this.reckoning.tooFar()) { this.reckoning.cancel(); this.hud.system('You walked away. The fight is off, for now.'); } else this.reckoning.update(dt); }
     this.updateQuests(dt);
 
@@ -11303,6 +11357,7 @@ export class Game implements GameApi {
         this.hud.playerMenu(name, I.click.x, I.click.y, [
           ...(this.social.isAlly(other.id) ? [] : [{ label: 'Invite to group', act: () => this.social.invite(name) }]),
           ...(this.social.canInviteToGuild && !this.online.remotes.get(other.id)?.guild ? [{ label: 'Invite to guild', act: () => this.social.guildInvite(name) }] : []),
+          ...((r) => (r ? this.bouts.challenges(other.id, r.model.root.position.x, r.model.root.position.z) : []))(this.online.remotes.get(other.id)),
           { label: 'Trade', act: () => this.social.ask(name) },
           { label: 'Whisper', act: () => this.hud.openChat((t) => this.say(t), `/w ${name} `) },
           ...(this.social.isFriend(name) ? [] : [{ label: 'Add friend', act: () => this.social.addFriend(name) }]),

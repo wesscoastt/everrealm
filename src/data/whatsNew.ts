@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 97, date: '24 December', title: 'Fight Night at Verandah',
+    items: [
+      ['Duels in the Arena.', 'Go to the Arena on Verandah, click another player and challenge them, one against one or two against two. You’re put at either end of the sand and counted in. The first to yield loses.'],
+      ['Nobody’s hurt by it.', 'You don’t die, you don’t lose anything, and there’s no purse. There’s Morwenna Hocking’s book, and two feats: one for turning up and one for beating ten different people.'],
+      ['Watch from the steps.', 'Morwenna keeps the gate and will take you up. Everyone near can see who’s fighting and how much each of them has left.'],
+      ['The Long Quiet looks like a ship.', 'She’s smooth pale shell in bays now, with dark polished ribs, a crest down her back and two lines of light running the length of her. When her broken hall’s sold in the story, it’s gone from the hillside.'],
+      ['One Ottilie at a time.', 'If somebody who walks with you turns up in the story, they’ll step out from beside you and come back when it’s done.'],
+    ],
+  },
+  {
     v: 96, date: '23 December', title: 'Smoke in the Hills',
     items: [
       ['Outlaw camps.', 'There are twenty-seven of them now, one in the back country of nearly every region in the Counties, the islands, Morrow and Serra. They’re off the roads. Look for the smoke, and for the colours on the pole.'],

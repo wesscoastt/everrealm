@@ -39,7 +39,7 @@ export interface QuestWalk {
   /** Creatures killed by type at a stage (counted in the "killed:<type>" flag): [type, count]. */
   kill?: Record<string, [string, number][]>;
   /** Stage changes the game engine makes itself (a casting finishing, the ground lifting). */
-  auto?: Record<string, string>;
+  auto?: Record<string, string | string[]>;
   /** Extra people to try talking to. */
   cast?: string[];
   /** Walk it as if its dated event (the Outlaw Fortnight) were on, whatever today's date is. */

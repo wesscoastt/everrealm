@@ -102,6 +102,7 @@ float soaked() {
 }
 float texLum(vec2 uv) { return dot(texture(uAtlas, vec3(uv, floor(vLayer + 0.5))).rgb, vec3(0.3, 0.55, 0.15)); }
 const float FLOW_LAYER = ${T.LitShell}.0;
+const float FLOW2_LAYER = ${T.LitAbalone}.0;
 const float ROLL_LAYER = ${T.RollShell}.0;`)
       .replace('void main() {', `void main() {
   if (distance(vClipXZ, uClip.xy) > uClip.z) discard;`)
@@ -164,7 +165,7 @@ if (wetK > 0.01 && vFaceUp > 0.5 && vSway < 0.5) {
 }
 // The Long Quiet's lit shell: light moving through the wall like water down glass, two slow swells crossing, faint by
 // day and bright at night (its vein pixels carry their own alpha: world/textures.ts FLOW_A)
-if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
+if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
   float sw1 = 0.5 + 0.5 * sin(vWorldY * 0.55 + (vClipXZ.x + vClipXZ.y) * 0.09 - uTime * 1.3);
   float sw2 = 0.5 + 0.5 * sin(vWorldY * 0.21 - (vClipXZ.x * 0.13 - vClipXZ.y * 0.07) - uTime * 0.55);
   float flow = 0.22 + pow(sw1, 3.0) * 0.9 + pow(sw2, 4.0) * 0.6;

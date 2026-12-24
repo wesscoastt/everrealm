@@ -230,6 +230,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
     11. Verandah, the owner's Minecraft port town (owner 2026-11-05): imported block for block (scripts/mc/export.ts, world/mcland.ts) as an island south-west of the Counties with its farms, outer houses, bridges, the copper mermaid statue islet, the Fortress islet and the snowy home; waymarks on their waystones; signs as they wrote them. Still to do, in order:
        a. The Fortress made a smugglers' den: its interior redone, its docks overhauled.
        b. The Arena: PvP duels, 1v1 and 2v2, a crowd area to watch from, a merchants' seating area outside.
+          (Duels and two against two BUILT 2026-12-24: game/Bouts.ts, server/arena.mjs, Morwenna Hocking at the gate, the steps to watch from. The merchants' seating outside is still to do.)
        c. The Airport (their joke): where flying mounts are bought.
        d. The boats at the docks and at sea as assets of their own, bobbing.
        e. Verandah's own region (name, music, sounds), a ferry from the Counties, its people and quests.

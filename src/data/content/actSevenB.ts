@@ -532,7 +532,7 @@ And at the end of the line, smaller, the way a child's name is grown: Sennet, He
   ],
   pieces: [
     // The rib that came down across Tavet's hall (lying aside once she's out from under it)
-    { id: 'a8Rib', kind: 'rib', x: inHall(TV, 7.2, 0.3).x, z: inHall(TV, 7.2, 0.3).z, y: Y, len: 5.5, ry: Math.atan2(TV.dx, TV.dz), when: (g) => !!ld(g) && ld(g) !== 'walk' && ld(g) !== 'brood' },
+    { id: 'a8Rib', kind: 'rib', x: inHall(TV, 7.2, 0.3).x, z: inHall(TV, 7.2, 0.3).z, y: Y, len: 5.5, ry: Math.atan2(TV.dx, TV.dz), when: (g) => !!ld(g) && ld(g) !== 'walk' && ld(g) !== 'brood' && at(g, 'storyCorvoOffer') !== 'done' },
     // The hospital yard at Stair: bedding for the ones outside, a barrel of water, the sack the books came out of
     { id: 'a8Bed1', kind: 'bedroll', x: YARD.x - 5.5, z: YARD.z + 2, ry: 1.57, tint: '#6a5a4a', when: hospital },
     { id: 'a8Bed2', kind: 'bedroll', x: YARD.x - 2, z: YARD.z + 2.6, ry: 1.57, tint: '#3a5a7a', when: hospital },

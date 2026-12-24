@@ -133,6 +133,8 @@ export interface GameApi {
   /** The war in the Debatable Land (game/War.ts), and the way to a side's camp. */
   war?: import('./War').War;
   warCamp?(side: import('../data/war').Side): void;
+  /** Up to the steps of Verandah's Arena, or down to its gate (game/Bouts.ts). */
+  arenaWalk?(to: 'steps' | 'gate'): void;
   /** The hour of the day, 0 to 24. */
   hour?(): number;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */

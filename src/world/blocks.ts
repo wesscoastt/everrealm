@@ -81,6 +81,8 @@ export enum T {
   // The counties' own ways of building (world/vernacular.ts): squared logs laid flat with moss between, for the snow; boards
   // black with tar, for the wet; coursed moor granite with the lichen on it; and field stone under four hundred coats of limewash
   LogWall, TarBoard, GraniteWall, LimeRubble,
+  // The Long Quiet’s keel, ribs and crest: dark shell, polished, blue going to green and violet as you walk past; and the same with her light in it
+  Abalone, LitAbalone,
   Count,
 }
 
@@ -171,6 +173,8 @@ export enum B {
   // The counties' own ways of building (world/vernacular.ts): squared logs laid flat with moss between, for the snow; boards
   // black with tar, for the wet; coursed moor granite with the lichen on it; and field stone under four hundred coats of limewash
   LogWall, TarBoard, GraniteWall, LimeRubble,
+  // The Long Quiet’s keel, ribs and crest: dark shell, polished, blue going to green and violet as you walk past; and the same with her light in it
+  Abalone, LitAbalone,
   Count,
 }
 
@@ -293,6 +297,8 @@ BLOCKS[B.Mosaic] = D('mosaic', T.Mosaic);
 BLOCKS[B.Floorboards] = D('floorboards', T.Floorboards);
 BLOCKS[B.ShipShell] = D('ship shell', T.ShipShell, T.ShipShell, T.ShipShell, { jitter: 0.02 });
 BLOCKS[B.ShipRib] = D('ship rib', T.ShipRib, T.ShipRib, T.ShipRib, { jitter: 0.03 });
+BLOCKS[B.Abalone] = D('dark shell', T.Abalone, T.Abalone, T.Abalone, { jitter: 0.02 });
+BLOCKS[B.LitAbalone] = D('lit dark shell', T.LitAbalone, T.LitAbalone, T.LitAbalone, { jitter: 0 });
 BLOCKS[B.LitShell] = D('lit shell', T.LitShell, T.LitShell, T.LitShell, { jitter: 0 });
 BLOCKS[B.RollShell] = D('roll shell', T.RollShell, T.RollShell, T.RollShell, { jitter: 0 });
 BLOCKS[B.PipeIron] = D('pipe iron', T.PipeIron, T.PipeIron, T.PipeIron, { jitter: 0.03 });

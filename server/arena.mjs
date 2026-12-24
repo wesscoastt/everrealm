@@ -22,11 +22,11 @@
 
 /** The Arena's floor in the game's coordinates (world/mclandArea.ts: the owner's Verandah, turned), and how far
  *  round it counts as being at the Arena (the stands and the gate). */
-const FLOOR = { x0: -3266, x1: -3248, z0: 2260, z1: 2286 }; // (Verandah's Arena, in the game: mclandArea VX/VZ)
+const FLOOR = { x0: -3272, x1: -3249, z0: 2260, z1: 2285 }; // (Verandah's Arena, in the game: mclandArea VX/VZ)
 const MID = { x: (FLOOR.x0 + FLOOR.x1) / 2, z: (FLOOR.z0 + FLOOR.z1) / 2 };
 const NEAR = 75;
 /** Seconds of countdown, the longest a match runs, how far apart two fighters can be and still strike, and swings a second. */
-const COUNT = 5, LONGEST = 240, REACH = 6.5, RATE = 3.5;
+const COUNT = 5, LONGEST = 240, REACH = 32, RATE = 3.5, MOST = 0.35; // (a bow's reach, and the most of a life one blow takes, as in war.mjs)
 
 export function arenaInit({ players, send, social, log }) {
   const invites = new Map(); // challenged player id -> { from, mode, at, with: [ids] }
@@ -107,7 +107,7 @@ export function arenaInit({ players, send, social, log }) {
         const now = Date.now(), last = m.last.get(me.id) ?? 0;
         if (now - last < 1000 / RATE) return true;
         m.last.set(me.id, now);
-        send(them.ws, { t: 'pvpHurt', from: me.id, power });
+        send(them.ws, { t: 'pvpHurt', from: me.id, power: Math.min(MOST, power) });
         return true;
       }
       case 'pvpHp': {

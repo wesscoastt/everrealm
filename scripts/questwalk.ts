@@ -303,8 +303,7 @@ function hinted(s: State, def: QuestDef): Step[] {
     settle(m);
     out.push({ state: m.s, label: `kill ${n - have} ${ENEMIES[type as keyof typeof ENEMIES]?.name ?? type}` });
   }
-  const auto = def.walk?.auto?.[st];
-  if (auto) { const m = new Mock(clone(s), `${def.id} auto`); m.setStage(def.id, auto); settle(m); out.push({ state: m.s, label: `(the game moves ${def.id} to ${auto})` }); }
+  for (const auto of [def.walk?.auto?.[st] ?? []].flat()) { const m = new Mock(clone(s), `${def.id} auto`); m.setStage(def.id, auto); settle(m); out.push({ state: m.s, label: `(the game moves ${def.id} to ${auto})` }); }
   return out;
 }
 
