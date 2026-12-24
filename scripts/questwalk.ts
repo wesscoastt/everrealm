@@ -348,7 +348,7 @@ interface QuestReport {
 }
 
 function fresh(def: QuestDef): State {
-  const s: State = { quests: { ...(def.walk?.from?.quests ?? {}) }, flags: { ...(def.walk?.from?.flags ?? {}) }, inv: {}, marks: 500 };
+  const s: State = { quests: { ...(def.walk?.from?.quests ?? {}) }, flags: { ...(def.walk?.from?.flags ?? {}) }, inv: {}, marks: def.walk?.from?.marks ?? 500 };
   for (const [i, n] of def.walk?.from?.items ?? []) s.inv[i] = n;
   return s;
 }

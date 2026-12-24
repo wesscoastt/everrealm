@@ -48,6 +48,12 @@ export class Player {
   private rollVy = 0;
   private rollDir = new THREE.Vector3();
   fallStartY = 0;
+  /** On the wing (game/Skyward.ts): up on something that flies, with a floor over a town and a ceiling over everything. */
+  flying = false;
+  flyFloor = 0;
+  flyCeiling = 104;
+  /** Coming down slowly, on a feather. */
+  floating = false;
   /** In the saddle: the rider sits this high over the ground (0 on foot). */
   seat = 0;
   private seatLift = 0;
@@ -225,7 +231,7 @@ export class Player {
       if (move.lengthSq() > 0.01) this.yaw = Math.atan2(move.x, move.z);
     }
     // Ease horizontal velocity for weight
-    const accel = this.onGround ? 18 : 6;
+    const accel = this.flying ? 2.6 : this.onGround ? 18 : 6;
     this.velocity.x += (vx - this.velocity.x) * Math.min(1, dt * accel);
     this.velocity.z += (vz - this.velocity.z) * Math.min(1, dt * accel);
 
@@ -244,6 +250,15 @@ export class Player {
       // The body follows the stroke: level at the surface, pitched along the dive below it
       const pitchTo = moving ? (diving ? aim : this.rise ? 0.5 : this.sink ? -0.6 : 0) : 0;
       this.swimPitch += (pitchTo - this.swimPitch) * Math.min(1, dt * 5);
+    } else if (this.flying) {
+      // Up with Space, down with C, and otherwise where you're looking, once you're looking well up or well down
+      this.swimPitch = 0; this.onLadder = false;
+      const look = Math.abs(this.swimAim) > 0.2 ? this.swimAim - Math.sign(this.swimAim) * 0.2 : 0;
+      let want = this.rise ? 7.5 : this.sink ? -14 : moving ? Math.sin(look) * wantSpeed * 0.8 : -0.7;
+      if (this.position.y < this.flyFloor) want = Math.max(want, 8); else if (this.flyFloor && this.position.y < this.flyFloor + 3) want = Math.max(want, 0);
+      if (this.position.y > this.flyCeiling) want = Math.min(want, -2);
+      this.velocity.y += (want - this.velocity.y) * Math.min(1, dt * 3);
+      this.fallStartY = this.position.y;
     } else if (onLadder(this.position.x, this.position.y, this.position.z, HALF)) {
       // On a ladder: walking into it climbs, letting go slides you down slowly; no falls from one
       this.swimPitch = 0;
@@ -255,6 +270,7 @@ export class Player {
       this.onLadder = false;
       this.swimPitch = 0;
       this.velocity.y -= GRAVITY * dt;
+      if (this.floating) { this.velocity.y = Math.max(this.velocity.y, -3.4); this.fallStartY = this.position.y; }
       if (jump && this.onGround && !this.locked) {
         this.velocity.y = JUMP;
         this.onGround = false;
@@ -269,14 +285,14 @@ export class Player {
       if (!this.collides(p.x + stepX, p.y, p.z)) p.x += stepX;
       else if ((this.onGround || this.inWater || this.onLadder) && !this.barrierAt(p.x + stepX, p.y, p.z) && !this.collides(p.x + stepX, p.y + 1.02, p.z) && !this.collides(p.x, p.y + 1.02, p.z)) {
         p.y += 1.02; p.x += stepX; this.stepOffset -= 1.02;
-      } else if (this.climbOut(p.x + stepX, p.z)) { p.x += stepX; } else this.velocity.x = 0;
+      } else if (this.climbOut(p.x + stepX, p.z)) { p.x += stepX; } else { this.velocity.x = 0; if (this.flying) this.velocity.y = Math.max(this.velocity.y, 7); } // (she goes up over what's in front of her)
     }
     const stepZ = this.velocity.z * dt;
     if (stepZ !== 0) {
       if (!this.collides(p.x, p.y, p.z + stepZ)) p.z += stepZ;
       else if ((this.onGround || this.inWater || this.onLadder) && !this.barrierAt(p.x, p.y, p.z + stepZ) && !this.collides(p.x, p.y + 1.02, p.z + stepZ) && !this.collides(p.x, p.y + 1.02, p.z)) {
         p.y += 1.02; p.z += stepZ; this.stepOffset -= 1.02;
-      } else if (this.climbOut(p.x, p.z + stepZ)) { p.z += stepZ; } else this.velocity.z = 0;
+      } else if (this.climbOut(p.x, p.z + stepZ)) { p.z += stepZ; } else { this.velocity.z = 0; if (this.flying) this.velocity.y = Math.max(this.velocity.y, 7); }
     }
     const stepY = this.velocity.y * dt;
     const wasGround = this.onGround;
@@ -290,7 +306,7 @@ export class Player {
         // Bounded: outside the map edge every height reads as solid, and an unbounded climb froze the page.
         for (let i = 0; i < SY && this.collides(p.x, p.y, p.z); i++) p.y += 1;
         if (!wasGround) landed = Math.max(0, this.fallStartY - p.y);
-        this.onGround = true;
+        this.onGround = true; this.flying = false;
       }
       this.velocity.y = 0;
     }

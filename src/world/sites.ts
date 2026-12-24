@@ -30,6 +30,8 @@ import { BONE_DOOR, BONE_HALLS, buildBoneDoor, buildBoneHalls } from './boneGall
 import { buildSerraDelve, SERRA_DELVES } from './serraDelves';
 import { buildLid, LID_R0, LID_R1 } from './lids';
 import { BROOD_BOSSES } from '../data/serraBrood';
+import { EYRIE } from '../data/flight';
+import { buildEyrie, buildPostStand, postStands } from './eyrie';
 import { buildBroodPerch } from './serraBrood';
 import { buildWayside, SERRA_WAYSIDE } from './serraWayside';
 import { LIDS } from '../data/lids';
@@ -1544,6 +1546,9 @@ function* planBody(): Generator<string, Plan> {
       ...SERRA_DELVES.map((d): Named => ({ ...d, build: (st, b) => buildSerraDelve(O, st, b) })),
       // The standing stones (data/lids.ts, world/lids.ts)
       ...LIDS.map((l): Named => ({ id: 'lid-' + l.id, name: l.name, x: l.x, z: l.z, r0: LID_R0, r1: LID_R1, h: l.y, build: (st, b) => { st.r = 40; buildLid(O, st, b, heightAt); } })),
+      // The eyrie above Stair, and the Island Post's stands (data/flight.ts, world/eyrie.ts)
+      { id: 'eyrie', name: 'The Eyrie', x: EYRIE.x, z: EYRIE.z, r0: 9, r1: 14, h: EYRIE.ground, build: (st) => buildEyrie(O, st, heightAt) },
+      ...postStands().map((p): Named => ({ id: 'skypost-' + p.id, name: 'Post stand', x: p.at[0], z: p.at[1], r0: 6, r1: 12, build: (st, G) => buildPostStand(O, st, G) })),
       // The brood's perches (data/serraBrood.ts, world/serraBrood.ts)
       ...BROOD_BOSSES.flatMap((b) => b.perches!.map((p, i): Named => ({ id: `brood-${b.id.slice(3)}-${i}`, name: p.where.split(',')[0].replace(/^the /, 'The '), x: p.x, z: p.z, r0: 21, r1: 34, build: (st, G) => buildBroodPerch(O, st, G, b.type, i, heightAt) }))),
       // Serra's other group dungeons (data/serraDungeons.ts)
@@ -3966,6 +3971,9 @@ function* planBody(): Generator<string, Plan> {
       s.props.push(
         { t: 'cart', x: AX + 8, y: H, z: Z1 - 4, ry: 0.3 }, { t: 'cart', x: AX + 16, y: H, z: Z1 - 3, ry: -0.2 }, { t: 'cart', x: AX + 44, y: H, z: Z1 - 5, ry: 1.4 },
         { t: 'pump', x: AX + 32.5, y: H, z: Z1 - 6.5, ry: 0 }, { t: 'trough', x: AX + 35.5, y: H, z: Z1 - 6.5, ry: 0 },
+        // Terhorst's Bank: a table, a box and a ledger (data/content/ambryBanks.ts)
+        { t: 'furn', item: 'table', x: AX + 38.5, y: H, z: AZ + 436.4, ry: 0 }, { t: 'furn', item: 'strongbox', x: AX + 40.2, y: H, z: AZ + 437.5, ry: -0.3 }, { t: 'furn', item: 'candles', x: AX + 39.1, y: H + 0.8, z: AZ + 436.4, ry: 0 },
+        { t: 'sign', x: AX + 41.5, y: H, z: AZ + 436.5, ry: 0, text: 'Terhorst’s Bank\nQuite safe\nThe upstairs is let' },
         { t: 'sign', x: CX + 0.5, y: H, z: CZ - 4.5, ry: 0, text: 'The South Market\nGrain, wool and beasts off the south road, every day but the rest day\nDebts named at the cross at noon' },
       );
       for (const [lx, lz] of [[AX + 4, Z0 + 4], [AX + 50, Z0 + 14], [AX + 50, Z1 - 2], [AX + 10, Z1 - 1]]) s.props.push({ t: 'lantern', x: lx + 0.5, y: H, z: lz + 0.5, ry: 0 });

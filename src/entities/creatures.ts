@@ -30,7 +30,9 @@ export const SWIM_KINDS: ReadonlySet<CreatureKind> = new Set(['shark', 'eel', 'r
 /** (young: the store's pets, a kitten not a cat; entities/voxcreatures.ts sculpts them at their own size) */
 export type Breed = 'pied' | 'shire' | 'elk' | 'ram' | 'kelpie' | 'pack' | 'young'
   /** Mounts that aren't horses at all (beastMount): the same seat, a different animal under it. */
-  | 'cat' | 'sabre' | 'drake' | 'turtle' | 'slabback' | 'strider' | 'griffin' | 'wyrm' | 'flamingo';
+  | 'cat' | 'sabre' | 'drake' | 'turtle' | 'slabback' | 'strider' | 'griffin' | 'wyrm' | 'flamingo'
+  /** Serra's own fliers (data/flight.ts): the islanders' great gull, the sea drake, and the wyvern. */
+  | 'gull' | 'seadrake' | 'wyvern';
 export interface Palette { a?: string; b?: string; c?: string; glow?: boolean; breed?: Breed; /** A second seat behind the saddle (a two-seat mount). */ pillion?: boolean; /** A mount that's male: a stallion's crested neck. */ male?: boolean; /** A wagon behind, the animal in its shafts. */ wagon?: WagonLook }
 /** What a halter calls (data/items.ts mount): enough to build the model. */
 export interface MountLook { coat: string; mane: string; cloth: string; glow?: boolean; /** A stallion (or stag, ram, bull): heavier in the neck. */ male?: boolean; breed?: Breed; seats?: number; wagon?: WagonLook & { bed: number } }
@@ -1199,7 +1201,7 @@ export class CreatureModel {
     });
     if (this.anim === 'walk' || this.anim === 'run') this.body.position.y = Math.abs(Math.cos(this.phase)) * (this.kind === 'rabbit' ? 0.18 : this.kind === 'horse' && this.anim === 'run' ? 0.1 : 0.04);
     // A gallop rocks the horse fore and aft, front legs paired against the hind
-    if (this.kind === 'horse' && this.anim === 'run' && this.pal.breed !== 'flamingo') {
+    if (this.kind === 'horse' && this.anim === 'run' && this.pal.breed !== 'flamingo' && this.pal.breed !== 'gull' && this.pal.breed !== 'wyvern') {
       this.body.rotation.x = Math.sin(this.phase) * 0.07;
       this.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(this.phase + (i < 2 ? 0 : 2.2) + (i % 2) * 0.35) * 0.75; });
     }
@@ -1271,6 +1273,22 @@ export class CreatureModel {
     }
     this.limbs(t, legAmp);
   }
+
+  private wing = 0;
+  private flown = false;
+  /** On the wing under a rider (game/Skyward.ts): the wings spread and beat, harder going up, and hardly at all coming down; the legs trail. */
+  fly(dt: number, up: number, along: number): void {
+    this.setAnim('idle'); this.update(dt, 0); this.flown = true;
+    const work = up > 1 ? 1 : up < -3 ? 0.08 : along > 17 ? 0.7 : 0.38;
+    this.wing += dt * (up > 1 ? 9 : up < -3 ? 2 : 5.2);
+    const beat = Math.sin(this.wing), tuck = up < -6 ? 0.55 : 0;
+    for (const w of this.segs) { const sd = w.userData.sd as number; if (!sd) continue; w.rotation.set(-0.1 - tuck * 0.2, sd * (0.12 + tuck), sd * (-0.92 + beat * 0.62 * work + (work < 0.2 ? 0.12 : 0))); w.scale.set(1.7, 1.45, 1.25); }
+    this.legs.forEach((l, i) => { l.rotation.x = (i < 2 ? 0.9 : 1.15) + beat * 0.05; });
+    this.body.position.y = -beat * 0.09 * work;
+    if (this.head) this.head.rotation.x = up < -3 ? 0.25 : 0;
+  }
+  /** Down again: wings up over the back the way they stand. */
+  land(): void { if (!this.flown) return; this.flown = false; for (const w of this.segs) if (w.userData.sd) { w.rotation.set(0, 0, 0); w.scale.set(1, 1, 1); } this.legs.forEach((l) => { l.rotation.x = 0; }); this.body.position.y = 0; }
 
   /** What the newer body plans do with their arms, wings and heads over the common walk. */
   private limbs(t: number, legAmp: number): void {

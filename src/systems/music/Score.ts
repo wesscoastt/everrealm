@@ -47,7 +47,12 @@ export type ThemeId = 'title' | 'greenwake' | 'hollin' | 'crownroad' | 'brambled
    * Morrow's regions, towns and nights, which borrowed the Counties' until now; Inkholm; Gammer; the open sea; and Serra. */
   | 'glades' | 'amberwold' | 'bright' | 'sunder' | 'glassflats' | 'greywaste' | 'northgate' | 'tidewater' | 'vikings' | 'verandah' | 'coldharbour' | 'warmnight'
   | 'inkholm' | 'gammer' | 'opensea'
-  | 'shingle' | 'stair' | 'sallow' | 'hill' | 'ambry' | 'ostra' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'serranight';
+  | 'shingle' | 'stair' | 'sallow' | 'hill' | 'ambry' | 'ostra' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'serranight'
+  /** Serra's towns, its seven isles, the air above it, and everything under it. */
+  | 'verrum' | 'perch' | 'landing' | 'longrow' | 'cullet' | 'kleft'
+  | 'lazaret' | 'murra' | 'bellrocks' | 'saltholm' | 'corrie' | 'brother' | 'torama' | 'skyward'
+  | 'underhill' | 'countinghouse' | 'abbey' | 'pitchbottom' | 'bonegallery' | 'sallowking'
+  | 'ninefathom' | 'herring' | 'wethollow' | 'sawyers' | 'longcellar' | 'verrumtombs' | 'steps' | 'painted' | 'boiling' | 'teahole' | 'boring' | 'cellarglass';
 type Lead = 'flute' | 'horn' | 'choir' | 'celesta' | 'strings' | 'oboe' | 'clarinet' | 'fiddle' | 'piano' | 'lute' | 'accordion' | 'glock'
   /** The flute an octave down (an alto flute, a shepherd's pipe), a marimba (rolled on the long notes), a recorder. */
   | 'lowflute' | 'marimba' | 'recorder';
@@ -1211,6 +1216,364 @@ const THEMES: Record<ThemeId, Theme> = {
     ],
     lead: ['celesta', 'lowflute', 'choir'], pad: ['strings', 'choir'], vowel: 'oo', arp: 'harp', brightness: 0.3, rest: [20, 34], drone: true, level: 0.75,
     textures: ['harp', 'sparse', 'bells'],
+  },
+
+  // ---- Serra's towns
+
+  // "The Senate Sits": Verrum, the old capital, living in a tenth of itself. A mixolydian, grand and threadbare: a horn
+  // call over a slow march, the choir where the senate was, and an oboe on its own for the empty streets.
+  verrum: {
+    id: 'verrum', root: 57, mode: MODES.mixolydian, bpm: 68,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 6, q: 'maj' }, { deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'min' }, { deg: 0, q: 'sus4' }],
+    motifs: [
+      '0:3 0:1 4:4 5:2 4:2 2:4 r:2 3:2 2:2 1:2 0:8',
+      '4:2 2:2 1:2 0:2 -1:4 0:4 r:4 2:2 3:2 4:2 1:2 0:6 r:2',
+      '7:4 6:2 5:2 4:6 r:2 5:3 4:1 3:2 2:2 1:4 0:8',
+    ],
+    lead: ['horn', 'oboe', 'choir'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [12, 20], level: 0.95,
+    textures: ['march', 'sparse', 'pad', 'harp'],
+  },
+  // "Up in the Boughs": Perch, the Sallow tree-town. E lydian with a flat seventh, the Wood's own mode with people living
+  // in it: a lute on the bridges, a recorder two trees off, and the little bells they hang for the wind.
+  perch: {
+    id: 'perch', root: 52, mode: MODES.lydianDom, bpm: 78,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'add9' }, { deg: 4 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 6, q: 'maj' }, { deg: 0 }],
+    motifs: [
+      '4:1 3:1 2:2 3:1 4:1 6:2 5:1 4:1 2:4 r:2 1:1 2:1 3:2 1:2 0:4 r:2',
+      '0:1 2:1 3:1 4:3 r:2 7:2 6:1 4:1 3:2 2:4 r:2',
+      '7:2 8:2 6:2 4:4 r:2 5:2 4:2 3:2 1:2 0:6 r:2',
+    ],
+    lead: ['recorder', 'lute', 'lowflute'], pad: ['strings', 'choir'], vowel: 'oo', arp: 'harp', brightness: 0.55, rest: [10, 18], level: 0.9,
+    textures: ['bells', 'lute', 'harp', 'swell'],
+  },
+  // "Tar on Your Boots": Pitch Landing. F dorian, a skimmers' work song: an accordion that has got some in it, a clarinet
+  // taking the rude verse, and the marimba knocking like casks.
+  landing: {
+    id: 'landing', root: 53, mode: MODES.dorian, bpm: 92,
+    prog: [{ deg: 0 }, { deg: 0 }, { deg: 3, q: 'maj' }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 3, q: 'maj' }, { deg: 4, q: 'min' }, { deg: 0 }],
+    motifs: [
+      '0:1.5 2:0.5 3:1 2:1 0:2 -1:1 0:1 2:2 0:2 r:2 4:1.5 5:0.5 4:1 3:1 2:2 1:2 0:4',
+      '4:1 4:1 5:1 4:1 2:2 0:2 r:2 3:1 3:1 4:1 3:1 1:2 -1:2 0:4 r:2',
+      '0:2 r:1 2:1 3:2 4:4 r:2 6:1 5:1 4:2 2:2 0:4',
+    ],
+    lead: ['accordion', 'clarinet', 'marimba'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.42, rest: [8, 14], level: 0.95,
+    textures: ['marimba', 'dance', 'pizz'],
+  },
+  // "Cut and Carry": the Long Row, the free cutters' town. C mixolydian, quick and glad about it: the marimba and the drum,
+  // and a flute that goes up at the end of the line, where it used to go down.
+  longrow: {
+    id: 'longrow', root: 48, mode: MODES.mixolydian, bpm: 112,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 6, q: 'maj' }, { deg: 0 }, { deg: 0 }, { deg: 3 }, { deg: 4, q: 'min' }, { deg: 0 }],
+    motifs: [
+      '4:1 4:0.5 5:0.5 4:1 2:1 0:1 2:1 4:2 r:1 5:1 5:0.5 6:0.5 5:1 3:1 2:2 r:2 4:1 5:1 6:1 7:3',
+      '7:1.5 6:0.5 4:2 5:1.5 4:0.5 2:2 r:2 3:1 4:1 2:1 1:1 2:1 4:1 7:4 r:2',
+      '0:1 2:1 4:1 2:1 3:1 5:1 7:2 r:2 6:1 4:1 5:1 2:1 4:4 r:2',
+    ],
+    lead: ['marimba', 'flute', 'fiddle'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.7, rest: [6, 10], level: 0.95,
+    textures: ['marimba', 'dance', 'lute'],
+  },
+  // "Glass and Ash": Cullet, the glass-blowers on the lava. E harmonic minor under a glockenspiel: something hard with a
+  // light in it. The horn is the furnace.
+  cullet: {
+    id: 'cullet', root: 52, mode: MODES.harmonic, bpm: 72,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 4, q: 'maj' }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'maj' }, { deg: 0 }],
+    motifs: [
+      '4:1 r:1 5:1 r:1 4:2 2:2 0:4 r:2 3:1 r:1 2:1 r:1 1:2 -1:2 0:6 r:2',
+      '0:3 1:1 2:4 r:2 4:3 3:1 2:2 1:2 0:6 r:2',
+      '7:2 6:2 7:4 r:2 5:2 4:2 3:2 2:2 0:8',
+    ],
+    lead: ['glock', 'horn', 'oboe'], pad: ['strings'], vowel: 'eh', arp: 'harp', brightness: 0.5, rest: [12, 20], level: 0.9,
+    textures: ['bells', 'pizz', 'drum', 'harp'],
+  },
+  // "Front Doors in the Cliff": Kleft, the cave town. D dorian and domestic: a clarinet leaning out of a window, a lute
+  // indoors, and a bass that's somebody walking down four hundred steps for the milk.
+  kleft: {
+    id: 'kleft', root: 50, mode: MODES.dorian, bpm: 84,
+    prog: [{ deg: 0 }, { deg: 3, q: 'maj' }, { deg: 0 }, { deg: 4, q: 'min' }, { deg: 2 }, { deg: 3, q: 'maj' }, { deg: 6 }, { deg: 0 }],
+    motifs: [
+      '7:1 6:1 5:1 4:1 3:1 2:1 1:1 0:3 r:2 2:1 3:1 4:2 2:2 0:4 r:2',
+      '0:2 4:1 3:1 2:2 3:2 5:2 4:4 r:2 4:1 2:1 1:2 0:4',
+      '4:1.5 3:0.5 4:2 7:2 5:2 4:2 r:2 3:1 2:1 1:1 2:1 0:4 r:2',
+    ],
+    lead: ['clarinet', 'lute', 'accordion'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [10, 16], level: 0.9,
+    textures: ['pizz', 'lute', 'piano'],
+  },
+
+  // ---- The seven isles
+
+  // "Forty Days": the Lazaret, the plague island. A minor, a piano in the sisters' day room, a cello-low string line, and
+  // the choir for the ones who counted to forty and the ones who didn't.
+  lazaret: {
+    id: 'lazaret', root: 45, mode: MODES.aeolian, bpm: 56,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 2 }, { deg: 6 }, { deg: 3 }, { deg: 0 }, { deg: 4, q: 'min' }, { deg: 0, q: 'sus2' }],
+    motifs: [
+      '4:2 2:2 0:4 r:2 3:2 2:2 1:4 r:2 0:2 1:2 2:4 0:6 r:2',
+      '7:3 5:1 4:4 r:2 5:2 4:2 2:6 r:2 1:2 0:6',
+      '0:4 2:4 4:6 r:2 3:4 1:4 0:8',
+    ],
+    lead: ['piano', 'strings', 'choir'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.35, rest: [16, 26], level: 0.9,
+    textures: ['piano', 'sparse', 'pad'],
+  },
+  // "Lace and Lagoon": Murra, painted houses on the water. G ionian in a slow lilt: a mandolin's worth of lute, an
+  // accordion across the canal, and the glockenspiel for the light on the ceilings.
+  murra: {
+    id: 'murra', root: 55, mode: MODES.ionian, bpm: 88,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 1 }, { deg: 4 }, { deg: 0 }, { deg: 3 }, { deg: 4 }, { deg: 0 }],
+    motifs: [
+      '4:1.5 5:0.5 4:1 2:2 r:1 3:1.5 4:0.5 3:1 1:2 r:1 2:1 3:1 4:1 5:1 4:2 2:1 0:3 r:2',
+      '7:2 6:1 5:2 4:1 3:2 2:1 1:3 r:2 1:1 2:1 3:1 6:2 4:1 7:4',
+      '0:1 2:1 4:1 7:3 r:1 6:1 5:1 4:1 5:3 r:2 4:1 3:1 1:1 0:4',
+    ],
+    lead: ['lute', 'accordion', 'glock'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.68, rest: [8, 14], level: 0.9,
+    textures: ['lute', 'swell', 'bells', 'dance'],
+  },
+  // "Twelve Keepers": the Bell Rocks. D aeolian. A bell every few bars, always the same one, whatever the tune's doing;
+  // the strings are the sea coming over the reef and a horn answers a ship that may not be there.
+  bellrocks: {
+    id: 'bellrocks', root: 50, mode: MODES.aeolian, bpm: 52,
+    prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 0 }, { deg: 6 }, { deg: 3 }, { deg: 5 }, { deg: 4, q: 'min' }, { deg: 0 }],
+    motifs: [
+      '7:2 r:6 7:2 r:2 5:2 4:2 7:2 r:6',
+      '0:4 4:4 3:2 2:2 0:4 r:4 4:4 6:2 5:2 4:8',
+      '4:3 5:1 4:2 2:2 0:6 r:2 7:2 r:6',
+    ],
+    lead: ['celesta', 'horn', 'lowflute'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.3, rest: [16, 28], drone: true, level: 0.9,
+    textures: ['swell', 'sparse'],
+  },
+  // "Salt in Everything": Salt Holm, pans and windmills and a wind that never stops. B-flat mixolydian, a reel for people
+  // who rake for a living, the pizzicato turning like sails.
+  saltholm: {
+    id: 'saltholm', root: 46, mode: MODES.mixolydian, bpm: 100,
+    prog: [{ deg: 0 }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 0 }],
+    motifs: [
+      '0:1 1:0.5 2:0.5 4:1 2:1 4:1 5:0.5 4:0.5 2:2 6:1 5:0.5 4:0.5 3:1 1:1 0:4 r:2',
+      '7:1 7:0.5 6:0.5 4:1 5:1 4:2 2:2 r:1 1:1 2:1 3:1 4:1 1:1 0:4 r:2',
+      '4:2 2:1 0:1 1:2 -1:2 0:2 2:2 4:4 r:2',
+    ],
+    lead: ['fiddle', 'recorder', 'accordion'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.6, rest: [8, 14], level: 0.9,
+    textures: ['pizz', 'dance', 'swell'],
+  },
+  // "Eleven Boats": Corrie, the whalers' island. C dorian, a slow rowing song: everybody in on the heavy beat, and a verse
+  // the fiddle plays alone because nobody left can sing it.
+  corrie: {
+    id: 'corrie', root: 48, mode: MODES.dorian, bpm: 62,
+    prog: [{ deg: 0 }, { deg: 3, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 0 }, { deg: 2 }, { deg: 6 }, { deg: 0 }],
+    motifs: [
+      '0:2 0:1 2:1 4:2 3:1 2:1 3:2 1:2 0:4 r:2 4:2 4:1 5:1 7:2 5:1 4:1 3:2 2:2 0:6 r:2',
+      '4:3 3:1 2:2 0:2 -1:4 r:2 0:2 2:2 3:2 1:2 0:6 r:2',
+      '7:4 5:2 4:2 5:4 r:2 3:2 2:2 1:2 0:8',
+    ],
+    lead: ['choir', 'fiddle', 'horn'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.4, rest: [12, 22], level: 0.95,
+    textures: ['drum', 'sparse', 'swell'],
+  },
+  // "Beehives": the Brother's Isle, stone cells and one very old rule. G aeolian, plainchant, the line by itself and then
+  // the line again a fifth away; a harp at the end like rain on a stone roof.
+  brother: {
+    id: 'brother', root: 43, mode: MODES.aeolian, bpm: 48,
+    prog: [{ deg: 0, q: 'sus4' }, { deg: 6 }, { deg: 3 }, { deg: 0, q: 'sus2' }],
+    motifs: [
+      '0:2 1:1 2:1 3:4 2:2 3:2 1:2 0:6 r:4',
+      '4:2 5:1 6:1 7:4 6:2 5:2 4:8 r:4',
+      '4:2 3:2 2:2 1:2 2:2 0:8 r:6',
+    ],
+    lead: ['choir', 'choir', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'harp', brightness: 0.28, rest: [20, 34], drone: true, level: 0.95,
+    textures: ['sparse', 'harp'],
+  },
+  // "The Faces Look Inland": Tor Ama. A-flat lydian over a hand drum and a marimba, warm and wide, sung by a great many
+  // people who know every word: the only isle where the choir gets the good tune.
+  torama: {
+    id: 'torama', root: 44, mode: MODES.lydian, bpm: 82,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 4, q: 'sus4' }, { deg: 0 }],
+    motifs: [
+      '0:2 2:2 4:4 r:2 5:2 4:2 2:4 r:2 1:2 2:2 4:2 2:2 0:6 r:2',
+      '4:1 4:1 5:2 4:2 7:4 r:2 6:1 6:1 5:2 4:2 2:6 r:2',
+      '7:3 6:1 4:2 5:2 4:4 r:2 2:2 1:2 0:8',
+    ],
+    lead: ['choir', 'marimba', 'flute'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.62, rest: [10, 18], level: 0.95,
+    textures: ['marimba', 'pad', 'dance'],
+  },
+
+  // "Second Post": in the air over Serra on something with wings. D lydian, and it goes up: the harp under your stirrups,
+  // a horn with a lot of sky in it, the strings taking the tune over the top, the whole orchestra when the cloud opens.
+  skyward: {
+    id: 'skyward', root: 50, mode: MODES.lydian, bpm: 108,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }],
+    motifs: [], lead: ['horn'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.7, rest: [8, 14], level: 0.95,
+    textures: ['harp', 'pulse', 'pulse', 'harp'],
+    parts: [
+      { prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 4, q: 'sus4' }, { deg: 0 }], motif: '0:2 4:4 r:2 3:1 4:1 6:2 4:4 r:2 5:2 7:4 r:2 6:1 5:1 4:2 1:4 0:4', lead: 'horn', arp: true, dyn: 0.7 },
+      { key: 5, prog: [{ deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3, q: 'min' }, { deg: 0 }, { deg: 1, q: 'maj' }, { deg: 4 }, { deg: 0 }], motif: '4:3 5:1 7:4 r:2 8:2 7:2 5:2 4:6 r:2 2:2 4:2 5:4 4:4', lead: 'strings', arp: true, dyn: 0.85 },
+      { prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 5 }, { deg: 4 }, { deg: 0 }, { deg: 1, q: 'maj' }, { deg: 4 }, { deg: 0 }], motif: '0:1 2:1 4:2 7:6 r:2 9:2 8:2 7:4 r:2 6:1 7:1 9:2 11:4 9:2 7:6', lead: 'horn', tutti: true, dyn: 0.78 },
+      { prog: [{ deg: 1, q: 'maj' }, { deg: 0, q: 'add9' }, { deg: 1, q: 'maj' }, { deg: 0, q: 'add9', bars: 4 }], motif: '8:4 7:4 6:4 4:12', lead: 'flute', arp: true, dyn: 0.6 },
+    ],
+  },
+
+  // ---- Under Serra: the raid, the five dungeons and the twelve delves, each its own.
+
+  // "Under the Hill": the raid. Everything the Hill's own tune does above ground, upside down in E-flat minor: the horn's
+  // call falls where it climbed, the choir breathes in time with her, and the last part is the Hill's tune, right way up.
+  underhill: {
+    id: 'underhill', root: 39, mode: MODES.aeolian, bpm: 54,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 0 }],
+    motifs: [], lead: ['horn', 'choir'], pad: ['strings', 'choir'], vowel: 'oo', arp: null, brightness: 0.35, rest: [8, 16], drone: true, level: 1.1,
+    textures: ['drum', 'swell', 'drum', 'pad'],
+    parts: [
+      { prog: [{ deg: 0, bars: 4 }, { deg: 5, bars: 2 }, { deg: 0, bars: 2 }], motif: '7:4 3:4 4:2 5:2 4:6 r:2 2:2 1:2 0:8', lead: 'horn', dyn: 0.6 },
+      { prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 3 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 0 }], motif: '0:6 1:2 0:8 r:2 3:4 2:2 1:4 0:8', lead: 'choir', dyn: 0.8 },
+      { key: 5, prog: [{ deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 5 }, { deg: 4, q: 'maj' }], motif: '4:3 3:1 2:2 4:2 7:6 r:2 5:2 4:2 3:2 2:2 1:4 4:4', lead: 'strings', tutti: true, dyn: 0.75 },
+      { key: 12, prog: [{ deg: 0, q: 'maj' }, { deg: 6, q: 'maj' }, { deg: 3, q: 'maj' }, { deg: 0, q: 'maj' }], motif: '0:4 4:4 3:4 r:2 4:2 6:4 7:8', lead: 'horn', dyn: 0.6 },
+    ],
+  },
+  // "Double Entry": the Corvo Counting House. F-sharp harmonic minor, a very exact little dance that keeps adding up: a
+  // piano for the sums, pizzicato for the coins, a lute upstairs where somebody's being entertained.
+  countinghouse: {
+    id: 'countinghouse', root: 54, mode: MODES.harmonic, bpm: 96,
+    prog: [{ deg: 0 }, { deg: 4, q: 'maj' }, { deg: 0 }, { deg: 3 }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'maj' }, { deg: 0 }],
+    motifs: [
+      '0:1 2:1 1:1 0:1 -1:1 1:1 0:2 r:2 3:1 5:1 4:1 3:1 2:1 1:1 0:2 r:2',
+      '4:1 r:1 4:1 r:1 5:1 4:1 2:2 r:2 3:1 r:1 1:1 r:1 -1:1 1:1 0:2 r:2',
+      '7:1.5 6:0.5 7:2 4:2 2:2 r:2 5:1 4:1 3:1 1:1 0:4 r:2',
+    ],
+    lead: ['piano', 'lute', 'glock'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.4, rest: [10, 18], level: 1,
+    textures: ['pizz', 'pulse', 'sparse'],
+  },
+  // "Compline, Flooded": the Drowned Abbey. C-sharp aeolian, the office sung on time under nine feet of water, the organ
+  // stops held in the strings, one bell, and the tide going in and out of all of it.
+  abbey: {
+    id: 'abbey', root: 49, mode: MODES.aeolian, bpm: 44,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6 }],
+    motifs: [], lead: ['choir'], pad: ['choir', 'strings'], vowel: 'ah', arp: 'celesta', brightness: 0.26, rest: [14, 24], drone: true, level: 1.1,
+    textures: ['swell', 'sparse', 'pad'],
+    parts: [
+      { prog: [{ deg: 0, bars: 2 }, { deg: 6, bars: 2 }, { deg: 3, bars: 2 }, { deg: 0, bars: 2 }], motif: '0:2 1:2 2:4 1:2 2:2 3:2 1:2 0:8 r:4', lead: 'choir', dyn: 0.7 },
+      { prog: [{ deg: 5 }, { deg: 2 }, { deg: 3 }, { deg: 0 }, { deg: 5 }, { deg: 6 }, { deg: 4, q: 'sus4' }, { deg: 0 }], motif: '7:4 6:2 4:2 5:4 4:4 r:2 2:2 3:2 1:2 0:8', lead: 'strings', arp: true, dyn: 0.75 },
+      { prog: [{ deg: 0, q: 'sus2', bars: 4 }, { deg: 6, bars: 2 }, { deg: 0, bars: 4 }], motif: '7:2 r:6 7:2 r:6 4:4 0:8', lead: 'celesta', dyn: 0.5 },
+    ],
+  },
+  // "What It Keeps": the Pitch's Bottom. B-flat phrygian, a slow drum and a clarinet at the very end of its reach. Every
+  // phrase starts to climb and doesn't get out.
+  pitchbottom: {
+    id: 'pitchbottom', root: 34, mode: MODES.phrygian, bpm: 50,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus4' }, { deg: 0 }, { deg: 3 }, { deg: 1, q: 'maj' }, { deg: 6 }, { deg: 0 }],
+    motifs: [
+      '0:2 1:2 3:2 4:2 3:1 1:1 0:6 r:4',
+      '4:3 5:1 4:2 1:2 0:4 r:2 -1:2 0:8 r:2',
+      '7:1 r:3 5:1 r:3 4:1 r:1 1:2 0:8 r:4',
+    ],
+    lead: ['clarinet', 'choir', 'marimba'], pad: ['choir', 'strings'], vowel: 'oo', arp: null, brightness: 0.18, rest: [12, 22], drone: true, level: 1.2,
+    textures: ['drum', 'sparse', 'marimba'],
+  },
+  // "Long as a Street": the Bone Gallery. G harmonic minor, a marimba for the ribs, the horns blown through something that
+  // was never a horn, and a big drum that is probably only the heat.
+  bonegallery: {
+    id: 'bonegallery', root: 43, mode: MODES.harmonic, bpm: 58,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 0 }, { deg: 4, q: 'maj' }, { deg: 3 }, { deg: 0 }, { deg: 5 }, { deg: 4, q: 'maj' }],
+    motifs: [
+      '0:1 0:1 2:1 r:1 1:1 1:1 -1:2 0:4 r:4 3:1 3:1 5:1 r:1 4:4 r:2',
+      '0:4 4:6 r:2 5:2 4:2 3:2 1:2 0:8',
+      '7:1 6:1 7:1 r:1 4:4 r:2 5:1 4:1 3:1 2:1 -1:2 0:4 r:2',
+    ],
+    lead: ['marimba', 'horn', 'choir'], pad: ['strings'], vowel: 'eh', arp: null, brightness: 0.32, rest: [12, 20], drone: true, level: 1.1,
+    textures: ['drum', 'marimba', 'sparse'],
+  },
+  // "The King Was a Tree": the Sallow King's Root. B lydian with a flat seventh, going slowly wrong: the Wood's tune in the
+  // low flute, the same tune in the strings a half-step too high, and the choir holding on to the right note.
+  sallowking: {
+    id: 'sallowking', root: 47, mode: MODES.lydianDom, bpm: 50,
+    prog: [{ deg: 0 }, { deg: 1 }, { deg: 0 }, { deg: 5 }],
+    motifs: [], lead: ['lowflute'], pad: ['choir', 'strings'], vowel: 'oo', arp: 'harp', brightness: 0.35, rest: [12, 20], drone: true, level: 1.1,
+    textures: ['harp', 'sparse', 'swell'],
+    parts: [
+      { prog: [{ deg: 0 }, { deg: 1 }, { deg: 0 }, { deg: 4 }], motif: '0:3 1:1 2:2 3:2 4:6 r:2 3:2 2:2 0:8', lead: 'lowflute', arp: true, dyn: 0.7 },
+      { key: 1, prog: [{ deg: 0 }, { deg: 1 }, { deg: 6, q: 'maj' }, { deg: 0 }], motif: '0:3 1:1 2:2 3:2 4:6 r:2 5:2 3:2 1:8', lead: 'strings', dyn: 0.8 },
+      { prog: [{ deg: 5 }, { deg: 1 }, { deg: 4 }, { deg: 0 }], motif: '4:8 6:4 5:4 4:12 r:4', lead: 'choir', dyn: 0.75 },
+      { prog: [{ deg: 0, q: 'sus2', bars: 4 }, { deg: 1, bars: 2 }, { deg: 0, bars: 4 }], motif: '4:4 2:4 0:12', lead: 'celesta', dyn: 0.5 },
+    ],
+  },
+
+  // Ninefathom: eight men went down and nine lamps came up. E aeolian, a squeezebox one of them left in the galleries.
+  ninefathom: {
+    id: 'ninefathom', root: 40, mode: MODES.aeolian, bpm: 46,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 0 }, { deg: 6 }],
+    motifs: ['0:3 2:1 4:4 3:2 2:2 0:6 r:4', '4:2 r:2 2:2 r:2 1:2 0:8 r:4'],
+    lead: ['accordion', 'lowflute'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.25, rest: [14, 26], drone: true, level: 1.1, textures: ['swell', 'sparse'],
+  },
+  // The Herring Stairs: G dorian, Stair's own working song, hummed by somebody who doesn't want to be heard.
+  herring: {
+    id: 'herring', root: 43, mode: MODES.dorian, bpm: 62,
+    prog: [{ deg: 0 }, { deg: 6 }, { deg: 3, q: 'maj' }, { deg: 0 }],
+    motifs: ['4:1 2:1 0:2 2:1 3:1 4:2 3:1 2:1 0:4 r:4', '0:1 -1:1 0:2 2:2 1:4 r:2 0:4 r:2'],
+    lead: ['clarinet', 'fiddle'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.3, rest: [14, 24], level: 1.05, textures: ['pizz', 'sparse'],
+  },
+  // The Wet Hollow: C lydian with a flat seventh, moss and drips, a celesta that's only water most of the time.
+  wethollow: {
+    id: 'wethollow', root: 48, mode: MODES.lydianDom, bpm: 48,
+    prog: [{ deg: 0, q: 'add9' }, { deg: 1 }, { deg: 0 }, { deg: 5 }],
+    motifs: ['7:1 r:2 4:1 r:2 6:1 r:1 3:4 2:4 r:4', '4:2 3:2 2:2 3:2 0:8 r:4'],
+    lead: ['celesta', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.05, textures: ['harp', 'sparse'],
+  },
+  // The Sawyers' Pit: A phrygian, a two-man saw, forward and back, and one of the men is gone.
+  sawyers: {
+    id: 'sawyers', root: 45, mode: MODES.phrygian, bpm: 60,
+    prog: [{ deg: 0 }, { deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }],
+    motifs: ['0:1 1:1 0:1 1:1 0:2 r:2 3:1 4:1 3:1 1:1 0:4 r:4', '4:2 3:2 1:2 0:4 r:6'],
+    lead: ['fiddle', 'strings'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.28, rest: [14, 24], drone: true, level: 1.05, textures: ['drum', 'sparse'],
+  },
+  // The Long Cellar: F mixolydian, wine and candle-smoke, a lute that has been at the barrels.
+  longcellar: {
+    id: 'longcellar', root: 41, mode: MODES.mixolydian, bpm: 70,
+    prog: [{ deg: 0 }, { deg: 6, q: 'maj' }, { deg: 3 }, { deg: 0 }],
+    motifs: ['0:1 2:1 4:1.5 r:0.5 4:1 3:1 1:3 r:2 2:1 1:1 0:4 r:4', '7:1 6:1 4:2 r:1 5:1 4:1 2:3 r:2 0:4 r:2'],
+    lead: ['lute', 'clarinet'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.35, rest: [14, 24], level: 1, textures: ['lute', 'pizz'],
+  },
+  // The tombs under Verrum: D harmonic minor, the city's march with everyone lying down.
+  verrumtombs: {
+    id: 'verrumtombs', root: 38, mode: MODES.harmonic, bpm: 42,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 5 }, { deg: 4, q: 'maj' }],
+    motifs: ['0:3 0:1 4:4 3:2 2:2 1:4 0:6 r:4', '7:4 5:2 4:2 2:4 r:2 1:2 -1:2 0:8 r:2'],
+    lead: ['horn', 'choir'], pad: ['choir', 'strings'], vowel: 'ah', arp: null, brightness: 0.22, rest: [16, 28], drone: true, level: 1.15, textures: ['march', 'sparse'],
+  },
+  // The Steps: B dorian, a stair cut down through the limestone and a shepherd's pipe coming back up it, late.
+  steps: {
+    id: 'steps', root: 47, mode: MODES.dorian, bpm: 50,
+    prog: [{ deg: 0, q: 'sus2' }, { deg: 6 }, { deg: 3, q: 'maj' }, { deg: 0 }],
+    motifs: ['7:2 6:2 5:2 4:2 3:2 2:2 0:6 r:6', '0:2 4:4 r:4 0:2 4:4 r:4 2:2 0:6'],
+    lead: ['lowflute', 'oboe'], pad: ['strings'], vowel: 'oo', arp: 'harp', brightness: 0.3, rest: [14, 26], drone: true, level: 1.05, textures: ['pizz', 'sparse'],
+  },
+  // The painted caves: E mixolydian, a hand drum behind a wall and a marimba in front of it, both ten thousand years old.
+  painted: {
+    id: 'painted', root: 40, mode: MODES.mixolydian, bpm: 66,
+    prog: [{ deg: 0 }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 0 }],
+    motifs: ['0:1 0:0.5 2:0.5 4:1 2:1 0:2 r:2 6:1 4:1 2:2 0:4 r:4', '4:1 r:1 4:1 5:1 4:2 r:2 2:1 0:3 r:4'],
+    lead: ['marimba', 'flute'], pad: ['choir'], vowel: 'ah', arp: null, brightness: 0.35, rest: [12, 22], drone: true, level: 1.05, textures: ['marimba', 'drum'],
+  },
+  // The Boiling House: G-sharp aeolian, coppers and steam, the drum of a mill that ought to have stopped.
+  boiling: {
+    id: 'boiling', root: 44, mode: MODES.aeolian, bpm: 74,
+    prog: [{ deg: 0 }, { deg: 6 }, { deg: 5 }, { deg: 0 }],
+    motifs: ['0:1 r:1 0:1 r:1 2:1 1:1 0:2 r:2 4:1 r:1 3:1 r:1 2:2 0:4 r:2', '4:3 2:1 3:3 1:1 0:6 r:4'],
+    lead: ['clarinet', 'strings'], pad: ['strings'], vowel: 'eh', arp: null, brightness: 0.32, rest: [12, 22], drone: true, level: 1.1, textures: ['drum', 'pizz', 'marimba'],
+  },
+  // The Teahole: B-flat dorian, still brown water with the sky in it, a harp and hardly anything else.
+  teahole: {
+    id: 'teahole', root: 46, mode: MODES.dorian, bpm: 44,
+    prog: [{ deg: 0, q: 'add9' }, { deg: 3, q: 'maj' }, { deg: 6 }, { deg: 0, q: 'sus2' }],
+    motifs: ['4:4 5:2 4:2 2:6 r:4 1:2 0:8 r:2', '7:2 r:2 5:2 r:2 4:8 r:6'],
+    lead: ['oboe', 'celesta'], pad: ['strings', 'choir'], vowel: 'oo', arp: 'harp', brightness: 0.32, rest: [16, 28], level: 1, textures: ['harp', 'swell'],
+  },
+  // The Boring: F-sharp phrygian, the Corvo's drill, in five notes, going down.
+  boring: {
+    id: 'boring', root: 42, mode: MODES.phrygian, bpm: 58,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 1, q: 'maj' }],
+    motifs: ['4:1 3:1 2:1 1:1 0:4 r:4 4:1 3:1 2:1 1:1 -1:2 0:4 r:4', '0:6 1:2 0:8 r:6'],
+    lead: ['strings', 'horn'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.22, rest: [14, 24], drone: true, level: 1.15, textures: ['drum', 'pizz'],
+  },
+  // The glass caves under the Burnt Reach: E-flat harmonic minor, a glockenspiel on something that rings back.
+  cellarglass: {
+    id: 'cellarglass', root: 51, mode: MODES.harmonic, bpm: 46,
+    prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 0 }, { deg: 4, q: 'maj' }],
+    motifs: ['7:1 r:3 6:1 r:3 4:4 r:4 7:1 r:3 4:6', '4:2 5:2 7:4 6:2 4:6 r:6'],
+    lead: ['glock', 'choir'], pad: ['choir'], vowel: 'eh', arp: 'celesta', brightness: 0.42, rest: [14, 26], drone: true, level: 1.05, textures: ['bells', 'sparse'],
   },
 };
 

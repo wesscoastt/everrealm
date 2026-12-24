@@ -265,5 +265,5 @@ export const SALT_HOLM_CONTENT: RegionContent = {
     { id: 'shKolk', kind: 'cairn', x: 3620 + 0.5, z: 9520 - 87, y: 21, ry: 0, when: (g) => over(g, MA) && f(g, 'shManEnd') === 'bury' },
     { id: 'shFlood', kind: 'saltflood', x: 3620, z: 9520, y: 18.2, ry: 0, len: 82, when: (g) => over(g, SA) && f(g, 'shSaleEnd') === 'flood' },
   ],
-  shops: { sh_jeltje: { id: 'sh_jeltje', name: 'Jeltje\'s', owner: 'sh_jeltje', stock: [{ item: 'sh_bread', price: 5 }, { item: 'sh_herring', price: 10 }, { item: 'sh_water', price: 4 }], buyRate: () => 0.4, footer: () => 'You\'ll want the water with that.' } as ShopDef },
+  shops: { sh_jeltje: { id: 'sh_jeltje', name: 'Jeltje\'s', owner: 'sh_jeltje', stock: [{ item: 'sh_bread', price: 5 }, { item: 'sh_herring', price: 10 }, { item: 'sh_water', price: 4 }, { item: 'mount_gull_herring', price: 14000, when: (g) => !!g.flag('skyward') }, { item: 'mount_gull_blackback', price: 17000, when: (g) => !!g.flag('skyward') }], buyRate: () => 0.4, footer: () => 'You\'ll want the water with that.' } as ShopDef },
 };

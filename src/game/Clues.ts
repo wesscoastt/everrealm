@@ -263,6 +263,19 @@ export class Clues {
         put(box, '#6a665e', 0, 0.105, 0, 0.3, 0.004, 0.06, ang + 0.3); put(box, '#6a665e', 0.08, 0.105, 0.02, 0.18, 0.004, 0.05, ang - 0.5); // the gull, cut in the stone
         put(disc, '#2a2620', 0.5, 0.012, 0, 0.12, 1, 0.3, ang, 0, 0, 0.7); // the gap at its edge
         break;
+      case 'sheetstone': { // a dressed stone as long as a person, a little curved, under an old sheet pegged down at the corners
+        for (let i = -2; i <= 2; i++) put(box, '#dcd4be', i * 0.36, 0.26, -0.05 + i * i * 0.035, 0.37, 0.52, 0.72, -i * 0.09);
+        for (let i = -2; i <= 2; i++) { put(box, i % 2 ? '#8a8468' : '#948e72', i * 0.36, 0.53, -0.05 + i * i * 0.035, 0.38, 0.03, 0.78, -i * 0.09); if (i !== 1) put(box, '#857f64', i * 0.36, 0.38, 0.34 + i * i * 0.035, 0.36, 0.3 - (i & 1) * 0.06, 0.02, -i * 0.09); }
+        for (const x of [-1, 1]) put(rod, '#6a4a2c', x * 0.95, 0.08, 0.55, 0.04, 0.2, 0.04, 0, 0.2);
+        for (let i = 0; i < 16; i++) put(blob, i % 3 ? '#efe4d0' : '#d8b890', Math.sin(i * 2.4) * 1.05, 0.015, 0.62 + Math.cos(i * 1.7) * 0.22, 0.05, 0.02, 0.04, i); // (eggshell)
+        break;
+      }
+      case 'lodgeseat': // the seat you cut: a back to it, a dip in it, a hare on the arm
+        put(box, '#d0c6ae', 0, 0.2, 0, 1.46, 0.4, 0.74); put(box, '#dcd4be', 0, 0.42, 0.06, 1.3, 0.04, 0.5);
+        put(box, '#d0c6ae', 0, 0.76, -0.3, 1.46, 0.68, 0.16); put(box, '#b0a488', 0, 1.12, -0.3, 1.5, 0.08, 0.2);
+        for (const x of [-0.66, 0.66]) { put(box, '#d0c6ae', x, 0.56, 0.04, 0.16, 0.3, 0.62); put(box, '#b0a488', x, 0.73, 0.04, 0.2, 0.06, 0.66); }
+        put(blob, '#b0a488', 0.66, 0.82, 0.2, 0.1, 0.13, 0.09); put(blob, '#b0a488', 0.66, 0.91, 0.235, 0.07, 0.07, 0.07); for (const x of [0.645, 0.675]) put(box, '#b0a488', x, 0.98, 0.21, 0.014, 0.09, 0.02);
+        break;
       case 'gauge':
         put(rod, '#3a3a3a', 0, 0.6, 0, 0.05, 1.2, 0.05);
         put(rod, '#b8873a', 0, 1.25, 0, 0.2, 0.08, 0.2, 0, Math.PI / 2, ang);

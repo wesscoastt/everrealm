@@ -254,6 +254,54 @@ export function furnishing(M: PropMaterials, kind: string, tint = 0): THREE.Grou
       add(cyl(0.12, 0.08, 0.06, 8), brass, 0, 0.67, 0);
       break;
     }
+    case 'f_hanging': { // three dyed cloths over one rail, dripping a little
+      for (const x of [-0.8, 0.8]) { add(box(0.07, 1.9, 0.07), M.darkWood, x, 0.97, 0); add(box(0.1, 0.05, 0.4), M.darkWood, x, 0.03, 0); add(new THREE.SphereGeometry(0.06, 8, 6), brass, x, 1.95, 0); }
+      add(cyl(0.028, 0.028, 1.66, 8), M.wood, 0, 1.8, 0, 0, 0, Math.PI / 2);
+      ['#9a2a24', '#e0922a', '#2a3a6a'].forEach((c, i) => {
+        const x = -0.5 + i * 0.5, L = [1.36, 1.16, 1.44][i], m = flat(c);
+        for (let k = 0; k < 4; k++) add(box(0.115, L - (k % 2) * 0.03, 0.035), m, x - 0.17 + k * 0.113, 1.82 - L / 2, 0.045 + (k % 2) * 0.022);
+        add(box(0.45, 0.5, 0.03), flat('#' + new THREE.Color(c).multiplyScalar(0.72).getHexString()), x, 1.57, -0.05); add(box(0.46, 0.05, 0.12), m, x, 1.83, 0);
+      });
+      break;
+    }
+    case 'f_giltglass': { // a tall glass in a gilt frame on lion feet, the Bridge's fish on top
+      const gilt = new THREE.MeshLambertMaterial({ color: '#d8b04a', emissive: new THREE.Color('#3a2a08'), emissiveIntensity: 0.5 }), sky = new THREE.MeshLambertMaterial({ color: '#b8d0d8', emissive: new THREE.Color('#32424a'), emissiveIntensity: 0.6 });
+      add(box(0.66, 1.56, 0.03), sky, 0, 1.03, 0.03, 0, -0.06);
+      for (const x of [-0.37, 0.37]) { add(box(0.09, 1.74, 0.09), gilt, x, 1.03, 0, 0, -0.06); add(box(0.12, 0.12, 0.46), gilt, x, 0.07, -0.02); }
+      add(box(0.84, 0.1, 0.09), gilt, 0, 0.2, 0.05); add(box(0.84, 0.12, 0.1), gilt, 0, 1.88, -0.05);
+      add(new THREE.SphereGeometry(0.13, 12, 8).scale(1.5, 0.8, 0.45), gilt, -0.03, 2.03, -0.06); add(new THREE.ConeGeometry(0.1, 0.16, 4).scale(1, 1, 0.4), gilt, 0.2, 2.03, -0.06, 0, 0, Math.PI / 2); add(new THREE.SphereGeometry(0.018, 6, 5), flat('#1e1612'), -0.14, 2.05, 0);
+      for (let i = 0; i < 7; i++) for (const x of [-0.37, 0.37]) add(new THREE.SphereGeometry(0.028, 6, 5), gilt, x, 0.4 + i * 0.21, 0.09 - i * 0.013);
+      break;
+    }
+    case 'f_paneslamp': { // a standing lamp under a shade of forty-eight coloured panes, lit
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(box(0.05, 0.05, 0.3), ironDark, Math.sin(a) * 0.13, 0.03, Math.cos(a) * 0.13, a); }
+      add(cyl(0.025, 0.035, 1.34, 8), ironDark, 0, 0.7, 0); add(cyl(0.05, 0.05, 0.12, 8), flame, 0, 1.46, 0);
+      const cols = ['#c8402a', '#e0922a', '#e8c850', '#5a9a4a', '#3a8aa8', '#4a4a9a', '#8a3a7a', '#d8e0d8'];
+      for (let row = 0; row < 4; row++) for (let i = 0; i < 12; i++) {
+        const a = ((i + row * 0.5) / 12) * Math.PI * 2, r = 0.13 + row * 0.052, c = cols[Math.floor(hash(i + row * 12, 5) * cols.length)];
+        add(box(r * 0.5, 0.098, 0.014), new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c), emissiveIntensity: 0.55 }), Math.sin(a) * r, 1.66 - row * 0.094, Math.cos(a) * r, a, -0.5);
+      }
+      add(cyl(0.03, 0.12, 0.06, 12), ironDark, 0, 1.74, 0); add(new THREE.SphereGeometry(0.035, 8, 6), brass, 0, 1.79, 0);
+      break;
+    }
+    case 'f_stoneseat': { // white stone with a back, a dip in the seat and a hare on the arm
+      const st = flat('#d0c6ae'), dk = flat('#b0a488'), pale = flat('#dcd4be');
+      add(box(1.46, 0.4, 0.74), st, 0, 0.2, 0); add(box(1.3, 0.04, 0.5), pale, 0, 0.42, 0.06); for (const x of [-0.42, 0.42]) add(box(0.3, 0.035, 0.5), st, x, 0.45, 0.06);
+      add(box(1.46, 0.66, 0.16), st, 0, 0.76, -0.3, 0, -0.07); add(box(1.5, 0.08, 0.2), dk, 0, 1.1, -0.325);
+      for (const x of [-0.66, 0.66]) { add(box(0.16, 0.3, 0.62), st, x, 0.56, 0.04); add(box(0.2, 0.06, 0.66), dk, x, 0.73, 0.04); }
+      add(new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.15, 0.8), dk, 0.66, 0.81, 0.2); add(new THREE.SphereGeometry(0.036, 8, 6), dk, 0.66, 0.89, 0.235); for (const x of [0.645, 0.675]) add(box(0.014, 0.08, 0.02), dk, x, 0.95, 0.215, 0, -0.2);
+      break;
+    }
+    case 'f_press': { // a small screw press: two posts, a head, the screw and its bar, the bed with a sheet half pulled
+      const paper = M.paper, ink = flat('#1e1a18');
+      add(box(0.5, 0.5, 0.86), M.darkWood, 0, 0.32, 0); for (const x of [-0.33, 0.33]) { add(box(0.12, 1.72, 0.14), M.wood, x, 0.92, -0.1); add(box(0.16, 0.08, 0.5), M.darkWood, x, 0.05, -0.05); }
+      add(box(0.86, 0.17, 0.2), M.darkWood, 0, 1.72, -0.1); add(box(0.7, 0.13, 0.17), M.wood, 0, 1.28, -0.1);
+      add(cyl(0.055, 0.055, 0.56, 10), ironDark, 0, 1.14, -0.1); add(cyl(0.02, 0.025, 0.62, 6), ironDark, 0.24, 1.08, 0.08, 0.6, 0, Math.PI / 2); add(cyl(0.035, 0.035, 0.14, 8), M.wood, 0.5, 1.08, 0.25, 0.6, 0, Math.PI / 2);
+      add(box(0.44, 0.08, 0.4), ironDark, 0, 0.84, -0.1); add(box(0.5, 0.05, 0.98), M.wood, 0, 0.6, 0.02); add(box(0.4, 0.045, 0.34), ironDark, 0, 0.65, 0.28); add(box(0.36, 0.006, 0.32), paper, 0, 0.68, 0.3, 0, -0.05);
+      for (let i = 0; i < 5; i++) add(box(i ? 0.26 : 0.3, 0.004, i ? 0.012 : 0.03), ink, 0, 0.688, 0.19 + i * 0.052, 0, -0.05);
+      for (const x of [-0.17, 0.17]) { add(new THREE.SphereGeometry(0.08, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), flat('#4a3222'), x, 1.36, -0.02); add(cyl(0.018, 0.018, 0.12, 6), M.wood, x, 1.47, -0.02); }
+      break;
+    }
     default: return null;
   }
   return g;

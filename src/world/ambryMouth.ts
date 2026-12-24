@@ -123,6 +123,8 @@ export function buildAmbryMouth(ground: (x: number, z: number) => number, set: (
   for (const x of [3101.2, 3104.0, 3108.8, 3111.6]) for (const inn of [3.4, 5, 6.6]) put('returned', 'bench', inn, x, N);
   { const p = within('returned', 10.4, 3106.5); prop({ t: 'furn', item: 'candles', x: p.x, y: p.y, z: p.z, altar: true }); furn('table', p.x, p.y, p.z - 0.6, S); for (let x = 3101; x <= 3111; x++) if (x < 3105 || x > 3107) set(x, UPPER, 7393, B.Ashlar); for (const dx of [-5, -3.7, -2.6, 2.4, 3.6, 4.8]) furn('candles', p.x + dx, p.y + 1, 7393.5); furn('desk', 3099.2, p.y, p.z + 0.6, S); furn('f_candelabra', p.x - 1.7, p.y, p.z + 0.8); furn('f_candelabra', p.x + 1.7, p.y, p.z + 0.8); prop({ t: 'glow', x: p.x, y: p.y + 1.4, z: p.z, r: 8, color: '#ffc070', lit: true }); }
   (['cog', 'carrack', 'smack', 'cog', 'galleon', 'smack', 'carrack', 'cog', 'clipper'] as const).forEach((k, i) => prop({ t: 'votive', ship: k, x: 3099.5 + i * 1.8, y: UPPER + 5.2 + (i % 3) * 0.5, z: 7397 + ((i * 5) % 4), ry: i * 0.7, len: 1.3 + (i % 3) * 0.3, color: ['#7a2a1e', '#2f528f', '#4a6a3a', '#c8a050'][i % 4] }));
+  // the sailings board (data/content/ambryBanks.ts)
+  prop({ t: 'sign', x: 3103.4, y: QUAY, z: 7432.6, ry: 0, text: 'SAILING THIS WEEK\nThree ships. One to a customer.\nNo wagers. It’s an investment.' }); prop({ t: 'crate', x: 3099.6, y: QUAY, z: 7432.4 });
   // the yard house
   put('yard', 'desk', 5, 3129.6, S); put('yard', 'bed', 6.4, 3133.6, N); put('yard', 'hearth', 7.2, 3131, N); put('yard', 'shelves', 7.4, 3128.8, N); { const p = within('yard', 1.5, 3134.4); lamp(p.x, p.y, p.z, 5); }
 

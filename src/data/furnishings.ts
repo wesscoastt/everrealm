@@ -31,6 +31,12 @@ export const FURNISHING_ITEMS: ItemDef[] = [
   F('furn_bureau', 'Writing bureau', 'f_bureau', 85, 'uncommon', '#5a3c24', '#e8e0d0', 'A desk with a slope that lets down to write on, pigeonholes for letters, and a drawer that sticks.'),
   F('furn_logbasket', 'Log basket', 'f_logbasket', 10, 'common', '#9a7a4a', '#6e4a2c', 'Split logs and a bundle of kindling. Keep it by the hearth and you will never go out in the rain for wood.'),
   F('furn_globe', 'Globe on a stand', 'f_globe', 140, 'rare', '#3a6a8a', '#c8a050', 'The known world in paper on a ball, a brass ring round it, on a turned stand. The edges are guesswork. The mapmaker admits it in small print.'),
+  // What a master of each of Ambry's guilds is taught to make (data/ambryGuilds.ts)
+  F('furn_hanging', 'Dyers’ hanging', 'f_hanging', 160, 'epic', '#e0822a', '#2a3a6a', 'Three cloths over one rail: madder, weld and woad. They’ve been let drip on purpose. It makes a cold wall look as though it’s thinking of something nice.'),
+  F('furn_giltglass', 'Gilt glass', 'f_giltglass', 220, 'epic', '#d8b04a', '#b8d0d8', 'As tall as you are, in a gilt frame with a fish at the top. It’s a very honest mirror. Some people move it to the spare room.'),
+  F('furn_paneslamp', 'Lamp of many panes', 'f_paneslamp', 220, 'epic', '#5ab0b8', '#e0822a', 'A standing lamp with forty-eight little panes, and no two of them quite the same. It puts a different colour on each wall.'),
+  F('furn_stoneseat', 'Lodge seat', 'f_stoneseat', 180, 'epic', '#c8bca0', '#a89c80', 'White stone, with a back to it. There’s a dip worn in the seat before you’ve ever sat there, and a hare on the arm, where your hand goes.'),
+  F('furn_press', 'Small press', 'f_press', 240, 'epic', '#6a4a2c', '#1e1a18', 'A press that’ll go down a cellar stair. There’s a sheet in it already. It says CONGRATULATIONS.'),
 ];
 
 const J = (id: string, level: number, xp: number, inputs: Record<string, number>, output: string, time = 3): Recipe =>
@@ -58,6 +64,11 @@ export const FURNISHING_RECIPES: Recipe[] = [
   S('s_weaponrack', 16, 110, { iron_bar: 3, oak_logs: 2 }, 'furn_weaponrack', 4),
   S('s_armourstand', 22, 170, { iron_bar: 5, oak_logs: 1 }, 'furn_armourstand', 5),
   S('s_bathtub', 24, 190, { bronze_bar: 8 }, 'furn_bathtub', 5),
+  { ...J('j_hanging', 40, 620, { wool: 12, homespun: 1, bilberries: 6, oak_logs: 4 }, 'furn_hanging', 5), learn: 'Taught to masters of the Dyers of Ambry.' },
+  { ...S('s_giltglass', 40, 640, { silver_bar: 6, black_glass: 2, star_crystal: 1 }, 'furn_giltglass', 5.5), learn: 'Taught to masters of the Goldsmiths’ Bridge, Ambry.' },
+  { ...S('s_paneslamp', 40, 640, { iron_bar: 4, black_glass: 3, copper_ore: 12 }, 'furn_paneslamp', 5.5), learn: 'Taught to masters of the Ambry Glass.' },
+  { ...J('j_stoneseat', 40, 620, { cairn_stone: 8, iron_fittings: 2 }, 'furn_stoneseat', 6), learn: 'Taught to masters of the Lodge of Saint Ilse, Ambry.' },
+  { ...J('j_press', 40, 660, { elder_logs: 8, iron_fittings: 3, ink_storeink: 1 }, 'furn_press', 6), learn: 'Taught to masters of a guild that doesn’t exist, Ambry.' },
 ];
 
 /** What the general store keeps of them: the small things, and the globe, which nobody here could make. */

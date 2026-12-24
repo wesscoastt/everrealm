@@ -46,7 +46,7 @@ export interface QuestWalk {
   event?: boolean;
   /** Starting state for quests that need others done first. */
   /** (each: it's walked once from every one of these, on top of the flags; for a chapter that goes a different way for each) */
-  from?: { quests?: Record<string, string>; flags?: Record<string, unknown>; items?: [string, number][]; each?: Record<string, unknown>[] };
+  from?: { quests?: Record<string, string>; flags?: Record<string, unknown>; items?: [string, number][]; marks?: number; each?: Record<string, unknown>[] };
 }
 
 const bars = (g: GameApi) => g.count('bronze_bar');

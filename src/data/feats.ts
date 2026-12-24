@@ -1,3 +1,4 @@
+import { SKY_ROUNDS } from './skyRounds';
 import { WAKE_COSTUMES } from './costumes';
 import { LID_FEATS, LIDS } from './lids';
 import { SERRA_DELVE_ROOMS } from './serraDelves';
@@ -104,6 +105,7 @@ export const FEATS: FeatDef[] = [
   ...LID_FEATS.map((x): FeatDef => { const l = LIDS.filter((s) => s.region === x.region); return { id: 'lids_' + x.region, name: x.name, group: 'The open world', desc: `Shut every standing stone ${x.where}: ${l.map((s) => s.name).join(', ')}.`, need: l.length, have: (g) => l.filter((s) => g.flag('lids:' + s.id)).length, marks: 120, title: x.title }; }),
   { id: 'lids_all', name: 'Good Morning, All', group: 'The open world', desc: 'Shut all twenty-one of Serra’s standing stones.', need: LIDS.length, have: (g) => LIDS.filter((s) => g.flag('lids:' + s.id)).length, marks: 600, title: 'the Lid-Keeper', dye: ['#7aba5a', 'Resin green'] },
   { id: 'bosses', name: 'The Terrors Laid Low', group: 'The open world', desc: 'Help bring down every world boss in the Counties and Morrow, the Glassmother among them.', need: OLD_BOSSES.length, have: (g) => OLD_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 200, title: 'Terror-Breaker' },
+  { id: 'skyRounds', name: 'The Second Post', group: 'The open world', desc: 'Fly gold on every one of the Island Post’s rounds.', need: SKY_ROUNDS.length, have: (g) => SKY_ROUNDS.filter((r) => !!g.flag('sky:' + r.id + ':gold')).length, marks: 500, title: 'Postmaster of the Air' },
   { id: 'brood', name: 'All Her Children', group: 'The open world', desc: 'Help bring down every dragon of the brood: the Whistler, Old Bracken, the Taxman, the Lamplighter, Sweet Tooth and Little Sorrow.', need: BROOD.length, have: (g) => BROOD.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 500, title: 'Dragon-Settler' },
   { id: 'bossesSerra', name: 'Bigger Than the Boat', group: 'The open world', desc: 'Help bring down Jack Tarry, the Verderer, Old Bellows and Eleven Boats.', need: SERRA_BOSSES.length, have: (g) => SERRA_BOSSES.filter((b) => Number(g.flag('killed:' + b.id) ?? 0) > 0).length, marks: 320, title: 'the Whaler' },
   { id: 'saddle', name: 'Born in the Saddle', group: 'The open world', desc: 'Ride a hundred and twenty kilometres, and reach the top rank of horsemanship.', need: 120000, have: (g) => Math.floor(Number(g.flag('rideDist') ?? 0)), marks: 150, title: 'Horse-Master' },

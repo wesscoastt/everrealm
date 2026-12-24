@@ -234,6 +234,7 @@ import { marksScale, regionLevel, rewardScale } from '../data/scaling';
 import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
 import { WORLD_BOSSES } from '../data/activities';
 import { THANKS_OFF } from '../data/serraBrood';
+import { Skyward } from './Skyward';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
@@ -272,8 +273,8 @@ const REGION_BED: Partial<Record<RegionId, Bed>> = {
 const PLACE_PIECE: Partial<Record<ThemeId, ThemeId[]>> = { ansbury: ['charter', 'crown'], harbour: ['shanty', 'crossing'], night: ['rainfall'] };
 /** Each dungeon's and delve's own music, by its id (data/dungeons.ts for the group dungeons, world/sites.ts for the rest). */
 const UNDER_THEME: Record<string, ThemeId> = {
-  'delve-ninefathom': 'tinner', 'delve-herring': 'smugglers', 'delve-wethollow': 'badger', 'delve-sawyers': 'hob', 'delve-longcellar': 'culvert', 'delve-tombs': 'kingsbarrow', 'delve-steps': 'seep', 'delve-painted': 'gullery', 'delve-boiling': 'blackcut', 'delve-teahole': 'cistern', 'delve-boring': 'mortlake', 'delve-glass': 'glimmer',
-  'gd-abbey': 'tidebell', 'gd-pitch': 'mortlake', 'gd-bones': 'kettle', 'gd-root': 'badger', 'gd-corvo': 'escapement', 'gd-underhill': 'kingsbarrow', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
+  'delve-ninefathom': 'ninefathom', 'delve-herring': 'herring', 'delve-wethollow': 'wethollow', 'delve-sawyers': 'sawyers', 'delve-longcellar': 'longcellar', 'delve-tombs': 'verrumtombs', 'delve-steps': 'steps', 'delve-painted': 'painted', 'delve-boiling': 'boiling', 'delve-teahole': 'teahole', 'delve-boring': 'boring', 'delve-glass': 'cellarglass',
+  'gd-abbey': 'abbey', 'gd-pitch': 'pitchbottom', 'gd-bones': 'bonegallery', 'gd-root': 'sallowking', 'gd-corvo': 'countinghouse', 'gd-underhill': 'underhill', 'gd-oldman': 'oldman', 'gd-kettle': 'kettle', 'gd-escapement': 'escapement', 'gd-kingsbarrow': 'kingsbarrow', 'pd-blackgull': 'blackgull', 'gd-temple': 'tidebell', 'delve-crypt': 'tregarthen', 'delve-cistern': 'cistern',
   'pd-mortlake': 'mortlake', 'pd-blackcut': 'blackcut', 'delve-badger': 'badger', 'delve-culvert': 'culvert', 'delve-smugglers': 'smugglers',
   'delve-tinner': 'tinner', 'delve-seep': 'seep', 'delve-hollow': 'badger', 'delve-liftgallery': 'tinner', 'delve-foldbarrow': 'kingsbarrow', 'delve-pumphouse': 'seep', 'delve-reavers': 'tinner', 'delve-runners': 'badger', 'delve-grotto': 'seep', 'delve-tallycut': 'kingsbarrow', 'delve-glimmer': 'glimmer', 'delve-gullery': 'gullery', 'delve-hob': 'hob', 'delve-shiphowe': 'tinner', 'delve-holmsey': 'holmsey', 'ink-priory': 'priory',
 };
@@ -458,6 +459,28 @@ export class Game implements GameApi {
       ask: (text, yes, no, secs) => this.hud.ask(text, yes, no, secs),
       bump: (k) => this.bump(k),
     }));
+  }
+  /** Flying (game/Skyward.ts). */
+  private skyT: Skyward | null = null;
+  private get sky(): Skyward {
+    return (this.skyT ??= new Skyward({
+      scene: this.scene, voxels: this.world.voxels, player: this.player,
+      look: () => (this.horse && !this.stolen ? this.mountLook : undefined), steed: () => (this.stolen ? null : this.horse), lookOf: (id) => mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount ?? null,
+      mountNow: (id) => this.mountNow(id), flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as number), stage: (q) => this.stage(q), setStage: (q, s) => this.setStage(q, s),
+      has: (i) => this.inv.count(i), take: (i, n) => this.take(i, n), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n, v) => this.sfx(n, v ?? 0.7),
+      addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), now: () => realmNow() / 1000,
+    }));
+  }
+  /** Take on one of the Island Post's rounds (data/skyRounds.ts). */
+  skyRound(id: string): void { this.sky.begin(id); }
+  /** Up onto one of your own where you are, in the air or out of it. */
+  private mountNow(id: string): void {
+    this.dismount(true); this.cancelActions();
+    const m = mountOf(this.mountKeyOf(id)) ?? ITEMS[id].mount!, P = this.player;
+    if (this.parked) { this.scene.remove(this.parked.model.root); this.parked = null; }
+    if (this.coming) { this.scene.remove(this.coming.model.root); this.coming = null; }
+    this.horse = mountModel(m); P.footPosition(this.horse.root.position); this.horse.root.rotation.y = P.facing; this.scene.add(this.horse.root);
+    P.seat = riderLift(m); this.steedBuilt = this.mountKeyOf(id); this.setFlag('mount', id);
   }
   /** Amberwold Downs: the races and the book (game/Races.ts). */
   private racesT: Races | null = null;
@@ -1716,7 +1739,7 @@ export class Game implements GameApi {
       for (const st of this.world.sites) for (const d of st.props) {
         // (a bench drawn with a back, the slatted and the iron kinds (world/siteProps.ts styles 1 and 3), is sat on from the front only)
         if (d.t === 'bench') { const style = d.tint === -1 ? Math.floor(h3(d.x, d.z, 41) * 5) : 0; this.seats.push({ x: d.x, y: d.y, z: d.z, ry: d.ry ?? 0, half: (d.len ?? 1.6) / 2 - 0.3, both: style !== 1 && style !== 3, h: style === 4 ? 0.49 : 0.48 }); }
-        else if (d.t === 'furn' && (d.item === 'chair' || d.item === 'stool' || d.item === 'bench' || d.item === 'f_armchair' || d.item === 'f_settle' || d.item === 'throne')) this.seats.push({ x: d.x + (d.item === 'throne' ? Math.sin(d.ry ?? 0) * 0.32 : 0), y: d.y, z: d.z + (d.item === 'throne' ? Math.cos(d.ry ?? 0) * 0.32 : 0), ry: d.ry ?? 0, half: d.item === 'bench' || d.item === 'f_settle' ? 0.6 : 0, both: d.item !== 'chair' && d.item !== 'throne' && d.item !== 'f_armchair' && d.item !== 'f_settle', h: d.item === 'throne' ? 0.72 : d.item === 'chair' ? 0.62 : d.item === 'f_armchair' ? 0.5 : 0.48 });
+        else if (d.t === 'furn' && (d.item === 'chair' || d.item === 'stool' || d.item === 'bench' || d.item === 'f_armchair' || d.item === 'f_settle' || d.item === 'f_stoneseat' || d.item === 'throne')) this.seats.push({ x: d.x + (d.item === 'throne' ? Math.sin(d.ry ?? 0) * 0.32 : 0), y: d.y, z: d.z + (d.item === 'throne' ? Math.cos(d.ry ?? 0) * 0.32 : 0), ry: d.ry ?? 0, half: d.item === 'bench' || d.item === 'f_settle' ? 0.6 : 0, both: d.item !== 'chair' && d.item !== 'throne' && d.item !== 'f_armchair' && d.item !== 'f_settle', h: d.item === 'throne' ? 0.72 : d.item === 'chair' ? 0.62 : d.item === 'f_armchair' ? 0.5 : 0.48 });
       }
       for (const st of this.world.sites) for (const an of st.animals ?? []) this.pets.push({ kind: an.kind, x: an.x, z: an.z, r: an.r, pal: an.pal ?? {}, a: null });
     }
@@ -1942,6 +1965,7 @@ export class Game implements GameApi {
     this.online = new Online({
       scene: this.scene,
       night: () => this.world.sky.night,
+      groundAt: (x, y, z) => this.world.voxels.isLoaded(x, z) ? this.world.voxels.groundBelow(x, y + 0.5, z) : y,
       rowboatModel: () => rowboatModel(this.world.props),
       ground: (x, z, nearY) => this.footing(x, z, nearY) ?? nearY,
       mySeat: () => {
@@ -5608,7 +5632,7 @@ export class Game implements GameApi {
         const r = factionRank(g, f.id);
         const nextQ = f.storyline.find((q) => g.stage(q) !== 'done');
         const cur = nextQ ? g.stage(nextQ) : undefined;
-        const next = !nextQ ? null : cur ? `Under way: "${QUESTS[nextQ]?.name ?? nextQ}". See its page in the journal.` : `Next: "${QUESTS[nextQ]?.name ?? nextQ}". Ask at the hall.`;
+        const next = f.id === 'guilds' ? (r >= 0 && r < 2 ? 'Next: bring your warden the day’s three orders, until they say you’re ready.' : null) : !nextQ ? null : cur ? `Under way: "${QUESTS[nextQ]?.name ?? nextQ}". See its page in the journal.` : `Next: "${QUESTS[nextQ]?.name ?? nextQ}". Ask at the hall.`;
         return { id: f.id, name: f.name, where: f.where, blurb: f.blurb, join: f.join, rank: r >= 0 ? f.ranks[r] : null, rankIdx: r, ranks: f.ranks, next, open: f.open };
       }),
       tradeView: () => g.tradeView(),
@@ -8976,6 +9000,12 @@ export class Game implements GameApi {
 
   private dismount(quiet = false): void {
     if (!this.horse) return;
+    if (this.player.flying && !this.stolen) {
+      // Off in mid-air: she goes home on her own, and you go down on yours
+      this.sky.bail(); this.scene.remove(this.horse.root); this.horse = null; this.player.seat = 0;
+      if (!quiet) this.sfx('saddle', 0.5);
+      return;
+    }
     if (this.stolen) {
       // A stolen horse stays where you leave it, grazing, and goes home after a while
       const h = this.horse, yaw = h.root.rotation.y, P = this.player.position;
@@ -11390,6 +11420,8 @@ export class Game implements GameApi {
     if (this.attack) speed *= this.attack.kind === 'cleave' ? 0.6 : 0.85;
     speed *= 1 - this.harmed('slow');
     this.tickHarms(dt);
+    if (this.horse) this.sky.before(dt, this.input.held('Space'), !this.dialogue && !this.fair.playing); else this.skyT?.before(dt, false, false);
+    if (this.player.flying) speed = this.sky.speed(sprint && this.energy > 1 && !this.winded, sure);
     if (this.dev.fast) speed *= 2.5;
     if (!this.fx.has('mudwalker')) speed *= this.hazards.slow;
     speed *= 1 + this.armour.swift;
@@ -11411,7 +11443,8 @@ export class Game implements GameApi {
     P.swimAim = THREE.MathUtils.clamp((0.32 - this.rig.pitch) * 1.2, -1.2, 1.2);
     let fall: number;
     const seat = this.pillion !== null ? this.online.seatOf(this.pillion) : null;
-    if (this.pillion !== null && (!seat || jump || this.dead)) this.leavePillion();
+    // (up behind somebody on the wing, a tap of Space isn't getting down)
+    if (this.pillion !== null && (!seat || (jump && seat.y - this.world.voxels.groundBelow(seat.x, seat.y + 0.5, seat.z) < 4) || this.dead)) this.leavePillion();
     // On a bench: any step, a jump, a fight or a fall and you're up again
     const stepping = !this.dialogue && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some((k) => this.input.held(k));
     if (this.seated && (jump || stepping || this.dead || this.horse || this.elapsed - this.lastCombat < 0.5)) this.standUp();
@@ -11558,12 +11591,13 @@ export class Game implements GameApi {
       else {
         P.footPosition(this.horse.root.position);
         this.horse.root.rotation.y = P.facing;
-        this.horse.setAnim(!P.onGround ? 'run' : P.speed > 10.5 ? 'run' : P.speed > 0.4 ? 'walk' : 'idle');
-        this.horse.update(dt, P.speed);
+        if (!P.flying) this.horse.setAnim(!P.onGround ? 'run' : P.speed > 10.5 ? 'run' : P.speed > 0.4 ? 'walk' : 'idle');
+        if (!P.flying) this.horse.update(dt, P.speed);
         characterDetail(this.horse.root, this.horse.root.position.distanceTo(this.camera.position));
         if (P.onGround && P.speed > 9 && Math.random() < dt * 8) this.particles.dust(P.position, 1);
       }
     }
+    if (P.position.z >= 4096) this.sky.after(dt);
     if (P.swimming && !wasSwimming && P.velocity.y < -3) {
       this.particles.splash(tmpV.set(P.position.x, P.waterTop, P.position.z), 22);
       this.sfx('splash', 0.8);
@@ -11950,6 +11984,8 @@ export class Game implements GameApi {
     if ((place || away) && this.festivals.stallNear(P, 14)) return 'festival';
     // a hard moment in the story: the lament, for as long as it asked
     if (this.storyMusic && this.storyMusic.until > this.elapsed) return this.storyMusic.theme;
+    // In the air over Serra, the Island Post's own
+    if (this.player.flying && !this.player.onGround) return 'skyward';
     // Aboard Gammer, her own
     if (GammerIsle.over(gammerPose(), P.x, P.y, P.z, this.player.onGround)) return GAMMER_MUSIC[Math.floor(Date.now() / 480000) % GAMMER_MUSIC.length];
     // the ruins and abandoned keeps, and the strange places (the stone rings, the wonders, the views)

@@ -3,6 +3,19 @@ import type { RegionId } from '../world/terrain';
 import { CALLIS, COLD_HARBOUR, NORTHGATE_TOWN, SALTPENNY, TOWNS, WHITLOW } from '../world/morrow';
 import { AMBRY, AMBRY_MOUTH, STAIR } from '../world/serra';
 import { OSTRA } from '../world/ostra';
+import { VERRUM } from '../world/verrum';
+import { PERCH } from '../world/perch';
+import { LANDING_FLAT } from '../world/pitchLanding';
+import { CULLET } from '../world/cullet';
+import { KLEFT } from '../world/kleft';
+import { LAZARET } from '../world/lazaret';
+import { MURRA } from '../world/murra';
+import { BELL_ROCKS } from '../world/bellRocks';
+import { SALT_HOLM } from '../world/saltHolm';
+import { CORRIE } from '../world/corrieLand';
+import { BROTHER } from '../world/brotherLand';
+import { TOR_AMA } from '../world/torAmaLand';
+import { ROW_FLAT } from '../world/longRow';
 
 // Which music plays where (Game.musicTheme). Every land and region has a soundtrack of its own (owner 2026-12-18:
 // "different areas or continents have their own music soundtracks to fit the areas ... variants of music not all
@@ -49,6 +62,21 @@ export const PLACE_MUSIC: { x: number; z: number; r: number; themes: ThemeId[] }
   { x: AMBRY.x, z: AMBRY.z, r: 240, themes: ['ambry'] },
   { x: OSTRA.x, z: OSTRA.z, r: 160, themes: ['ostra'] },
   { x: AMBRY_MOUTH.x, z: AMBRY_MOUTH.z, r: 110, themes: ['stair'] },
+  // Verrum on its seven hills, the Sallows' Perch, the tar-boilers' Landing, the free cutters' Row, Cullet's glass, Kleft in its cliff
+  { x: VERRUM.x, z: VERRUM.z, r: 190, themes: ['verrum'] },
+  { x: PERCH.x, z: PERCH.z, r: 90, themes: ['perch'] },
+  { x: LANDING_FLAT.x, z: LANDING_FLAT.z, r: 70, themes: ['landing'] },
+  { x: ROW_FLAT.x, z: ROW_FLAT.z, r: 75, themes: ['longrow'] },
+  { x: CULLET.x, z: CULLET.z, r: 80, themes: ['cullet'] },
+  { x: KLEFT.x, z: KLEFT.z, r: 90, themes: ['kleft'] },
+  // The seven isles, each the whole island over
+  { x: LAZARET.x, z: LAZARET.z, r: 150, themes: ['lazaret'] },
+  { x: MURRA.x, z: MURRA.z, r: 230, themes: ['murra'] },
+  { x: BELL_ROCKS.x, z: BELL_ROCKS.z, r: 130, themes: ['bellrocks'] },
+  { x: SALT_HOLM.x, z: SALT_HOLM.z, r: 190, themes: ['saltholm'] },
+  { x: CORRIE.x, z: CORRIE.z, r: 210, themes: ['corrie'] },
+  { x: BROTHER.x, z: BROTHER.z, r: 150, themes: ['brother'] },
+  { x: TOR_AMA.x, z: TOR_AMA.z, r: 210, themes: ['torama'] },
 ];
 
 /** After dark, each land its own night (the Counties' two take turns). */

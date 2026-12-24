@@ -9,6 +9,8 @@ export interface ScheduleSlot {
   to: number;
   at: [number, number];
   face: [number, number];
+  /** With anim 'seated': sat this high off the ground, on something that isn't furniture (a stone in the Builders' Yard). */
+  sitOn?: number;
   anim: AnimState;
   /** A tool by name, or an item by its id (a weapon, an instrument). */
   held?: HeldItem | string;

@@ -56,7 +56,7 @@ interface Guest {
 }
 
 const WALK = 1.35;
-const SEAT_H: Record<string, number> = { chair: 0.62, f_armchair: 0.5, stool: 0.48, bench: 0.48, f_settle: 0.48 };
+const SEAT_H: Record<string, number> = { chair: 0.62, f_armchair: 0.5, stool: 0.48, bench: 0.48, f_settle: 0.48, f_stoneseat: 0.45 };
 
 /** Each piece of furniture, and what a guest does with it. */
 function useOf(model: string): { anim: AnimState; sit?: boolean; bed?: boolean; held?: string } | null {

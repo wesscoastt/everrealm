@@ -100,6 +100,8 @@ export interface Appearance {
     /** A flat cap with a short peak (Fisherman Dave's own), and a cattleman's hat with the brim curled up at the sides. */
     | 'flatcap' | 'cowboy';
   hatColor?: string;
+  /** A black patch over the left eye, on a band. */
+  patch?: boolean;
   /** Square-framed spectacles, in this colour. */
   glasses?: string | null;
   /** A broad grin in place of the resting mouth. */
@@ -350,7 +352,7 @@ function shade(hex: string, f: number): string {
  *  browser had no more to give). */
 const FACES = new Map<string, THREE.CanvasTexture>();
 function faceTexture(a: Appearance): THREE.CanvasTexture {
-  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0, a.race ?? '', a.marks ?? ''].join('|');
+  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, a.patch ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0, a.race ?? '', a.marks ?? ''].join('|');
   const had = FACES.get(key);
   if (had) return had;
   const t = paintFace(a);
@@ -443,6 +445,10 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
     // a broad grin: the corners up, teeth showing
     px(shade(a.skin, 0.45), 24, 45, 2, 1); px(shade(a.skin, 0.45), 38, 45, 2, 1);
     px('#f4efe6', 27, 47, 10, 2); px(shade(a.skin, 0.4), 26, 49, 12, 1);
+  }
+  if (a.patch) { // (a leather patch, and the band across the brow)
+    px('#16120f', 38, 21, 15, 11); px('#16120f', 40, 32, 11, 2); px('#2c241d', 40, 23, 9, 1);
+    for (let i = 0; i < 64; i++) if (i < 38 || i > 52) px('#1c1713', i, 12 + Math.round(i * 0.24), 1, 2);
   }
   if (a.glasses) {
     // square frames round both eyes, a bridge between, arms back to the ears

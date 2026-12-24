@@ -7,7 +7,8 @@ export type Role = 'home' | 'inn' | 'shop' | 'office' | 'workshop' | 'store' | '
 export type FurnItem = 'bed' | 'table' | 'stool' | 'dresser' | 'hearth' | 'rug' | 'chest' | 'barrel' | 'crate' | 'counter' | 'shelves' | 'lamp' | 'bench' | 'desk' | 'chair' | 'candles' | 'turnip' | 'pumpkin' | 'gourds' | 'scarecrow' | 'vault' | 'strongbox' | 'anvil' | 'forge' | 'lounger' | 'easel' | 'spyglass' | 'tank_s' | 'tank_m' | 'tank_l'
   /** The household furniture (world/furnishings.ts, data/furnishings.ts). */
   | 'f_wardrobe' | 'f_bookcase' | 'f_armchair' | 'f_settle' | 'f_roundtable' | 'f_washstand' | 'f_cradle' | 'f_coatrack' | 'f_plant' | 'f_candelabra'
-  | 'f_bathtub' | 'f_spinning' | 'f_weaponrack' | 'f_armourstand' | 'f_cupboard' | 'f_sideboard' | 'f_bunk' | 'f_bureau' | 'f_logbasket' | 'f_globe';
+  | 'f_bathtub' | 'f_spinning' | 'f_weaponrack' | 'f_armourstand' | 'f_cupboard' | 'f_sideboard' | 'f_bunk' | 'f_bureau' | 'f_logbasket' | 'f_globe'
+  | 'f_hanging' | 'f_giltglass' | 'f_paneslamp' | 'f_stoneseat' | 'f_press';
 
 export interface HouseShape {
   x0: number; z0: number; w: number; d: number; floors: number; base: number;
@@ -29,7 +30,7 @@ export const FURN_SIZE: Record<FurnItem, [number, number]> = {
   chair: [1, 0.83], candles: [0.4, 0.4], turnip: [0.4, 0.4], pumpkin: [0.62, 0.62], gourds: [1, 0.8], scarecrow: [0.9, 0.5], vault: [1.9, 0.5], strongbox: [0.8, 0.6], anvil: [0.9, 0.45], forge: [1.6, 1.0], lounger: [0.7, 1.7], easel: [0.8, 0.6], spyglass: [0.6, 0.6], tank_s: [0.6, 0.6], tank_m: [1.4, 0.7], tank_l: [2.4, 0.9],
   f_wardrobe: [1.26, 0.64], f_bookcase: [1.28, 0.44], f_armchair: [0.86, 0.8], f_settle: [1.84, 0.56], f_roundtable: [1.16, 1.16], f_washstand: [0.8, 0.56], f_cradle: [0.66, 1.0],
   f_coatrack: [0.4, 0.4], f_plant: [0.36, 0.36], f_candelabra: [0.4, 0.4], f_bathtub: [1.5, 0.78], f_spinning: [1.0, 0.4], f_weaponrack: [1.4, 0.34], f_armourstand: [0.6, 0.5],
-  f_cupboard: [1.0, 0.52], f_sideboard: [1.84, 0.56], f_bunk: [1.0, 2.0], f_bureau: [0.96, 0.62], f_logbasket: [0.6, 0.6], f_globe: [0.6, 0.6],
+  f_cupboard: [1.0, 0.52], f_sideboard: [1.84, 0.56], f_bunk: [1.0, 2.0], f_bureau: [0.96, 0.62], f_logbasket: [0.6, 0.6], f_globe: [0.6, 0.6], f_hanging: [1.7, 0.4], f_giltglass: [0.9, 0.5], f_paneslamp: [0.6, 0.6], f_stoneseat: [1.5, 0.8], f_press: [1.1, 0.9],
 };
 
 /** World cells a piece covers: those its footprint overlaps by more than a sliver. */

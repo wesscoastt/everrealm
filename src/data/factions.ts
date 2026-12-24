@@ -3,7 +3,7 @@
 // Joining is the first quest of a faction\'s storyline; each later chapter raises your rank, and the
 // last gives a title. Your rank is kept in the flag "fac:<id>" (missing: not a member).
 
-export type FactionId = 'waits' | 'collegium' | 'muster' | 'lamplighters' | 'bell' | 'ushers' | 'fighters' | 'mages' | 'company' | 'brethren';
+export type FactionId = 'waits' | 'collegium' | 'muster' | 'lamplighters' | 'bell' | 'ushers' | 'fighters' | 'mages' | 'company' | 'brethren' | 'guilds';
 
 export interface FactionDef {
   id: FactionId;
@@ -41,6 +41,13 @@ export const FACTIONS: FactionDef[] = [
     blurb: 'It trains the King\'s Guard and the caravan guards, and hires out to anyone with honest trouble. Its one rule is its word: a Guild sword is never hired to collect a debt or break a strike.',
     join: 'Ancrum Treneer, Master of the Fighters Guild, takes on Initiates at the Guild in Verandah.', ranks: ['Initiate', 'Sword', 'Shieldbearer', 'Captain'], title: 'Captain of the Fighters Guild',
     storyline: ['fgFeet', 'fgChapter', 'fgLights', 'fgWord'], color: '#5a2a24', open: true,
+  },
+  {
+    // its ranks go up with the work you do, and the last is a masterpiece: any one of five (data/ambryGuilds.ts)
+    id: 'guilds', name: 'The Guilds of Ambry', where: 'Madder Lane, the Goldsmiths’ Bridge, Piazza Nova, the Builders’ Yard and a certain cellar, Ambry',
+    blurb: 'Four sworn guilds and one that says it doesn’t exist. They dye, gild, blow, build and print everything in Serra that’s worth stealing, and each keeps a chest of the best thing every one of its masters ever made.',
+    join: 'Ask any of the five wardens: Oda Kramp of the Dyers, Truitje Blom on the Goldsmiths’ Bridge, Bastiaan Kwast of the Glass, Geert Pannekoek in the Builders’ Yard, or a girl selling wedding songs on the Far Bank.',
+    ranks: ['Apprentice', 'Journeyman', 'Master'], title: 'Master of Ambry', storyline: [], color: '#8a5a2a', open: true,
   },
   {
     id: 'mages', name: 'The Mages Guild', where: 'The Mages Guild, by the Chapel, Verandah; readers who meet at Gullmouth',

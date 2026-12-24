@@ -122,6 +122,8 @@ export interface GameApi {
   toast(text: string): void;
   /** Opens a trader's panel; defaults to Tamsin's stall. Ids are keys of SHOPS. */
   openShop(id?: string): void;
+  /** Take on one of the Island Post's rounds, on the wing (game/Skyward.ts). */
+  skyRound?(id: string): void;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */
   openLookingGlass(keeper: string, words: string): void;
   /** The Endless Tower (game/Tower.ts): start a run from floor 1 or a cleared checkpoint, your best, the starts open to you, and whether you're climbing. */

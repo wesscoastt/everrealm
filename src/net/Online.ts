@@ -9,6 +9,8 @@ import { Appearance, AnimState, HeldItem, Humanoid } from '../entities/humanoid'
 import type { SaveData } from '../game/state';
 import { CreatureModel, mountModel, type MountLook } from '../entities/creatures';
 import { passengerSeat, riderLift, type Seat } from '../entities/seats';
+import { FLIERS } from '../data/flight';
+import { SERRA_EDGE } from '../world/serra';
 import { mountOf } from '../data/mountLooks';
 import type { Post } from '../game/Posts';
 import { boatUnderSeat } from '../game/Rowboat';
@@ -341,6 +343,8 @@ export interface OnlineHooks {
   mySeat?(): { x: number; y: number; z: number; yaw: number; mount: string } | null;
   /** How dark it is (0 day, 1 night): riders carry torches after dark. */
   night?(): number;
+  /** The ground under a point (a rider well above it's flying). */
+  groundAt?(x: number, y: number, z: number): number;
   /** The realm's answer to a named piece dropping: its number, or none left (gone) / asked too soon. */
   uGrant?(id: string, ok: boolean, n: number, cap: number, first: string, gone: boolean): void;
   /** Every named piece: how many the realm holds, and who has found the ones given out. */
@@ -739,7 +743,9 @@ export class Online {
         r.horse.root.rotation.y = r.model.root.rotation.y;
         const sp = r.t < 1 ? r.speed : 0;
         r.horse.setAnim(sp > 10.5 ? 'run' : sp > 0.4 ? 'walk' : 'idle');
-        r.horse.update(dt, sp);
+        const breed = mountOf(r.mount)?.breed, hp = r.horse.root.position;
+        if (breed && FLIERS.has(breed) && hp.z >= SERRA_EDGE && hp.y - (this.hooks.groundAt?.(hp.x, hp.y, hp.z) ?? hp.y) > 1.6) r.horse.fly(dt, (r.to.y - r.from.y) * 10, Math.max(sp, 8));
+        else { r.horse.land(); r.horse.update(dt, sp); }
         if (r.mount === POST_CART_KEY) {
           // On the Post: the carter on the box, and them on the back bench
           const st = passengerSeat(POST_CART, POST_RIDER_SEAT, r.horse.root.position.x, r.horse.root.position.y, r.horse.root.position.z, r.horse.root.rotation.y)!;

@@ -365,7 +365,9 @@ owner, 2026-12-19: "Story acts first"):
    src/data/content/lidKeeper.ts. Creatures, rares, treasure maps and the four beasts: src/data/serraWilds.ts, wilds.ts, activities.ts WORLD_BOSSES.
    Events and parish tasks: src/data/serraEvents.ts. Twenty-three kinds of wayside place: src/world/serraWayside.ts. The brood (six dragons, two landing grounds each): src/data/serraBrood.ts,
    src/game/Brood.ts, src/world/serraBrood.ts. Still wanted: minigames, and more side quests between places.
-7. **Standing and trade**: the guilds of Ambry, the banks' voyages, smuggling, Pitch diving, the cathedral's dome, the Sallow trials.
-8. **Riding Skyward**: flying mounts.
-9. **Music** for Verrum and the isles.
+7. **Standing and trade**: ~~the guilds of Ambry~~ (BUILT 2026-12-23: rules and daily orders src/data/ambryGuilds.ts, people and the five masterpieces src/data/content/ambryGuilds.ts),
+   ~~the banks' voyages~~ (BUILT 2026-12-23: src/data/content/ambryBanks.ts). Still wanted: smuggling, Pitch diving, the cathedral's dome, the Sallow trials, the isles' own days.
+8. ~~**Riding Skyward**: flying mounts~~: BUILT 2026-12-23. Rules src/data/flight.ts, the flying itself src/game/Skyward.ts, the eyrie src/world/eyrie.ts and
+   src/data/content/eyrie.ts, the Island Post's eight rounds src/data/skyRounds.ts.
+9. ~~**Music** for Verrum and the isles~~: BUILT 2026-12-23, thirty-two pieces: src/systems/music/Score.ts, chosen in src/data/regionMusic.ts and Game.ts UNDER_THEME.
 10. **The Debatable Land**, last: it needs the realm server's three-sided war.

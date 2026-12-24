@@ -334,7 +334,7 @@ export const MURRA_CONTENT: RegionContent = {
     { land: 'serra', id: 'muPlantT', ...mu(POPPY.u + 0.5, POPPY.v + 0.5), label: 'Look at the plant', radius: 2.4, read: 'muPlant', look: 'none', when: (g) => at(g, PO) === 'look' },
   ],
   shops: {
-    mu_beppa: { id: 'mu_beppa', name: 'Beads', owner: 'mu_beppa', stock: [{ item: 'pn_goblet', price: 64 }, { item: 'pn_candles', price: 56 }, { item: 'pn_lamp', price: 110 }, { item: 'pn_spyglass', price: 150 }], buyRate: () => 0.4, footer: () => 'She\'s got ten thousand beads. She\'s not ready to part with them today.' } as ShopDef,
+    mu_beppa: { id: 'mu_beppa', name: 'Beads', owner: 'mu_beppa', stock: [{ item: 'mount_seadrake_lagoon', price: 19000, when: (g) => !!g.flag('skyward') }, { item: 'pn_goblet', price: 64 }, { item: 'pn_candles', price: 56 }, { item: 'pn_lamp', price: 110 }, { item: 'pn_spyglass', price: 150 }], buyRate: () => 0.4, footer: () => 'She\'s got ten thousand beads. She\'s not ready to part with them today.' } as ShopDef,
     mu_mocenia: { id: 'mu_mocenia', name: 'The Punty', owner: 'mu_mocenia', stock: [{ item: 'mu_rice', price: 9 }, { item: 'mu_eel', price: 12 }, { item: 'mu_biscuit', price: 5 }], buyRate: () => 0.4, footer: () => 'It\'s eel.' } as ShopDef,
   },
 };

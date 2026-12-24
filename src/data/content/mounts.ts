@@ -107,5 +107,6 @@ export const MOUNT_DROPS: [string, string, number][] = [
   ['dg_oldking', 'mount_sabre_barrow', 0.03], ['dg_oldking', 'mount_wyrm_bone', 0.02], ['dg_oldking', 'mount_wyrm_gold', 0.008],
   ['basilisk', 'mount_drake_glass', 0.003], ['mangrovecrab', 'mount_turtle_old', 0.002], ['slabcrawler', 'mount_slabback_moss', 0.003],
   ['dg_governor', 'mount_strider_iron', 0.03], ['dg_barrowwarden', 'mount_griffin_black', 0.02],
+  ['elevenboats', 'mount_seadrake_deep', 0.04],
   ['thornwolf', 'mount_stag_moss', 0.002], ['frostwolf', 'mount_stag_rime', 0.002],
 ];

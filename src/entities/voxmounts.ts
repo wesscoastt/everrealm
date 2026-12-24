@@ -341,10 +341,10 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
       v.capsule([0, -0.12, -0.36], [0, -0.38, -0.66], 0.09, 0.08, (_x, _y, z, n) => (Math.sin(z * 22) > 0.3 ? shade(b, 0.95 + n * 0.1) : shade(a, 0.95 + n * 0.1)));
       v.capsule([0, -0.38, -0.66], [0, -0.26, -0.96], 0.08, 0.07, flat(b));
     });
-  } else if (breed === 'drake' || breed === 'wyrm') {
+  } else if (breed === 'drake' || breed === 'wyrm' || breed === 'seadrake' || breed === 'wyvern') {
     // ---- A drake of the Glass Flats, wings raised; or a grave-wyrm of Kingsbarrow, long and low,
     // wingless, armoured down the back in plates like old bone
-    const wyrm = breed === 'wyrm', ivory = '#efe6d0';
+    const wyrm = breed === 'wyrm', sea = breed === 'seadrake', two = breed === 'wyvern', ivory = '#efe6d0';
     const hide = wyrm ? b : a, plate = wyrm ? a : b;
     const skin: Paint = (x, y, z, n) => {
       if (y < 1.0) return shade(plate, (Math.floor(z * 6) & 1 ? 1.04 : 0.9) + n * 0.06); // the belly plates
@@ -363,8 +363,10 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
       for (let z = 1.2; z > -1.4; z -= 0.17) {
         if (Math.abs(z + 0.05) < 0.48) continue;
         const top = z > 0.8 ? 1.5 + (z - 0.8) * (neckTop[1] - 1.5) / (neckTop[2] - 0.8) + 0.24 : 1.3 + 0.5 * Math.sqrt(Math.max(0, 1 - (z / (len + 0.3)) ** 2));
-        v.cone([0, top - 0.05, z], [0, top + 0.2, z - 0.12], 0.06, flat(wyrm ? ivory : shade(b, 0.8)));
+        v.cone([0, top - 0.05, z], [0, top + (two ? 0.3 : 0.2), z - 0.12], 0.06, flat(wyrm ? ivory : shade(b, 0.8)));
       }
+      // A sea drake's sail, webbed between the spines of its neck and again behind the saddle
+      if (sea) { v.tri([0, 1.7, 0.72], [0, 2.32, 0.86], [0, 2.02, 1.28], 0.09, flat(shade(b, 0.92))); v.tri([0, 1.74, -0.56], [0, 2.16, -0.84], [0, 1.44, -1.2], 0.09, flat(shade(b, 0.92))); }
       saddle(v, 1.86, -0.06, c, inBody, 0.46, P);
     });
     bit = [0.18, -0.09, 0.3]; girth = 0.5;
@@ -381,10 +383,13 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
         v.capsule([sd * 0.24, 0.24, -0.38], [sd * 0.28, 0.4, -0.62], 0.055, 0.03, flat(wyrm ? ivory : shade(b, 0.75)));
         for (let t = 0; t < 4; t++) v.box([sd * 0.11 - 0.03, -0.14, 0.18 + t * 0.09], [sd * 0.11 + 0.03, -0.1, 0.22 + t * 0.09], flat(ivory)); // teeth
       }
+      // (gill-fans on the one; a chin of spikes on the other)
+      if (sea) for (const sd of [1, -1]) v.tri([sd * 0.2, 0.1, -0.04], [sd * 0.46, 0.22, -0.34], [sd * 0.24, -0.16, -0.24], 0.07, flat(shade(b, 1.05)));
+      if (two) for (const [x, z] of [[0, 0.44], [0.1, 0.28], [-0.1, 0.28]]) v.cone([x, -0.18, z], [x, -0.36, z - 0.06], 0.045, flat(ivory));
       if (wyrm) for (let i = 0; i < 5; i++) v.cone([0, 0.16 - i * 0.02, -0.1 - i * 0.1], [0, 0.4 - i * 0.03, -0.24 - i * 0.12], 0.05, flat(ivory));
     });
     eyes(head, 0.17, 0.06, 0.16, glow ? b : wyrm ? '#9fe8ff' : '#e8c040', glow || wyrm);
-    for (const [x, z, hind] of [[0.3, 0.62, 0], [-0.3, 0.62, 0], [0.32, -0.7, 1], [-0.32, -0.7, 1]] as const) leg([x, 0.96, z], (v) => {
+    for (const [x, z, hind] of (two ? [[0.34, -0.16, 1], [-0.34, -0.16, 1]] : [[0.3, 0.62, 0], [-0.3, 0.62, 0], [0.32, -0.7, 1], [-0.32, -0.7, 1]]) as [number, number, number][]) leg([x, 0.96, z], (v) => {
       const lp: Paint = (px, py, pz, n) => scales(hide)(px + x, py + 1.4, pz + z, n);
       v.ellipsoid([0, -0.1, hind ? -0.05 : 0], [0.21, 0.3, 0.25], lp);
       v.capsule([0, -0.3, hind ? -0.1 : 0.02], [0, -0.86, 0.04], 0.15, 0.13, lp);
@@ -408,7 +413,9 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
       const pts: V3[] = [[0, 0, 0], [0, -0.16, -0.5], [0, -0.38, -1.0], [0, -0.5, -1.5], [0, -0.56, -1.9]];
       const rs = [0.27, 0.2, 0.13, 0.08, 0.05];
       for (let i = 0; i < 4; i++) v.capsule(pts[i], pts[i + 1], rs[i], rs[i + 1], (px, py, pz, n) => skin(px, py + 1.36, pz, n));
-      if (!wyrm) v.tri([0, -0.5, -1.7], [0, -0.3, -2.1], [0, -0.7, -2.1], 0.1, flat(shade(b, 0.8))); // the spade
+      if (sea) { v.tri([0, -0.54, -1.7], [0.42, -0.52, -2.2], [0, -0.56, -2.0], 0.09, flat(shade(b, 0.95))); v.tri([0, -0.54, -1.7], [-0.42, -0.52, -2.2], [0, -0.56, -2.0], 0.09, flat(shade(b, 0.95))); } // flukes, like a whale's
+      else if (two) for (const [x, y] of [[0.16, 0.1], [-0.16, 0.1], [0, 0.22], [0, -0.16]]) v.cone([0, -0.54, -1.84], [x, -0.54 + y, -2.14], 0.05, flat(ivory)); // the maul
+      else if (!wyrm) v.tri([0, -0.5, -1.7], [0, -0.3, -2.1], [0, -0.7, -2.1], 0.1, flat(shade(b, 0.8))); // the spade
       else for (let i = 0; i < 4; i++) v.cone([0, 0.18 - i * 0.12, -0.3 - i * 0.42], [0, 0.34 - i * 0.14, -0.46 - i * 0.42], 0.05, flat(ivory));
     });
   } else if (breed === 'turtle') {
@@ -540,6 +547,42 @@ export function buildVoxMount(host: VoxMountHost, breed: string, P: VoxMountPal)
     tail = k.part(B, [0, 1.58, -0.62], (v) => {
       v.cone([0, 0, 0], [0, -0.04, -0.34], 0.16, (x, y, z, n) => (z < -0.2 ? shade(black, 0.9 + n * 0.2) : feathers(pink)(x, y, z, n)));
     });
+  } else if (breed === 'gull') {
+    // ---- A great gull of Serra's isles: a herring gull the size of a pony, white, slate over the wings, black at their tips,
+    // pink webbed feet, and a yellow bill with the red spot the chicks peck at. Two legs.
+    const white = a, slate = b, bill = '#e8b83a';
+    const inBody = (x: number, y: number, z: number) => (x / 0.5) ** 2 + ((y - 1.32) / 0.5) ** 2 + ((z + 0.05) / 0.92) ** 2 <= 1.12;
+    k.part(B, [0, 0, 0], (v) => {
+      v.ellipsoid([0, 1.32, -0.08], [0.47, 0.47, 0.88], feathers(white));
+      v.ellipsoid([0, 1.42, 0.44], [0.42, 0.46, 0.46], feathers(white));
+      v.capsule([0, 1.6, 0.66], [0, 2.0, 0.98], 0.29, 0.2, feathers(white));
+      saddle(v, 1.84, -0.12, c, inBody, 0.46, P);
+    });
+    bit = [0.1, -0.05, 0.3]; girth = 0.48;
+    head = k.part(B, [0, 2.14, 1.08], (v) => {
+      v.ellipsoid([0, 0, 0], [0.22, 0.21, 0.27], feathers(white));
+      v.capsule([0, 0.0, 0.2], [0, -0.03, 0.54], 0.085, 0.07, flat(bill));
+      v.capsule([0, -0.03, 0.54], [0, -0.13, 0.62], 0.065, 0.04, flat(shade(bill, 0.9)));
+      v.box([-0.05, -0.13, 0.44], [0.05, -0.08, 0.52], flat('#c83a2a')); // the red spot
+      bridle(v, [0.1, -0.05, 0.3], [0.2, 0.02, -0.02]);
+    });
+    eyes(head, 0.17, 0.05, 0.1, glow ? '#ffd27a' : '#f0d868', glow, 0.055);
+    for (const sd of [1, -1]) leg([sd * 0.2, 0.96, -0.02], (v) => {
+      v.ellipsoid([0, 0, 0], [0.14, 0.18, 0.18], feathers(white));
+      v.capsule([0, -0.12, 0], [0, -0.88, 0.02], 0.055, 0.05, flat('#e8a898'));
+      for (const q of [-1, 0, 1]) v.capsule([0, -0.92, 0.02], [q * 0.13, -0.93, 0.27], 0.04, 0.035, flat('#d89080'));
+      v.tri([0, -0.92, 0.02], [0.13, -0.93, 0.25], [-0.13, -0.93, 0.25], 0.05, flat('#e8a898'));
+    });
+    for (const sd of [1, -1]) {
+      const w = k.part(B, [sd * 0.4, 1.68, 0.32], (v) => {
+        const S0: V3 = [0, 0, 0], E: V3 = [sd * 0.26, 0.74, -0.14], T: V3 = [sd * 0.44, 1.26, -1.0], P2: V3 = [sd * 0.42, 0.4, -1.12], R: V3 = [sd * 0.04, -0.04, -0.78];
+        const fl: Paint = (_x, y, z, n) => { const tip = y - z * 0.6; return tip > 1.42 ? (tip > 1.62 && tip < 1.72 ? shade(white, 1) : shade('#1e2024', 0.9 + n * 0.2)) : -z - y * 0.5 > 0.66 ? shade(white, 0.94 + n * 0.06) : feathers(slate)(_x, y, z, n); };
+        v.tri(S0, E, R, 0.11, fl); v.tri(E, T, P2, 0.11, fl); v.tri(E, P2, R, 0.11, fl);
+        v.capsule(S0, E, 0.09, 0.07, feathers(slate)); v.capsule(E, T, 0.07, 0.045, feathers(slate));
+      });
+      w.userData.sd = sd; host.segs.push(w);
+    }
+    tail = k.part(B, [0, 1.36, -0.88], (v) => { for (const q of [-1, 0, 1]) v.tri([0, 0.04, 0.1], [q * 0.18 - 0.12, -0.04, -0.52], [q * 0.18 + 0.12, -0.04, -0.52], 0.08, feathers(white)); });
   } else if (breed === 'griffin') {
     // ---- A tower griffin of Callis: a lion behind, an eagle before, plumage in rows, wings raised
     const plume = b;

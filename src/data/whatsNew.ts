@@ -6,6 +6,30 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 90, date: '23 December', title: 'Guilds and Money',
+    items: [
+      ['Five guilds, and you can join one.', 'The Dyers on Madder Lane, the Goldsmiths on their bridge, the Glass on Piazza Nova, the Lodge in the Builders’ Yard, and the Printers, who don’t exist. Ask for them on the Far Bank.'],
+      ['Three orders a day.', 'Every warden wants three things each day, and they’re the same three for everybody, so take a friend. They pay marks and experience, and they count towards your rank.'],
+      ['Apprentice, journeyman, master.', 'A journeyman gets the guild’s cloak and the good shelf. A master has made something nobody else has.'],
+      ['Five masterpieces.', 'A dyer’s cloth, a ring that isn’t what it says, a glass eye, a stone that’s waited nineteen years, and a page with no mistakes on it. Each one’s a story, and each can end three ways.'],
+      ['New furniture.', 'Every guild teaches its masters to make one thing for the house: a hanging, a gilt mirror, a lamp of many panes, a stone seat or a small press.'],
+      ['Three ships a week.', 'Sybrand Quik keeps the sailings board on the quay at Ambry Mouth. Put marks on a ship, and see next week if she comes back. The shipwright, the chandler and the man on the chain each know something about one of them.'],
+      ['The Queue.', 'There’s a very small bank at a table in Ambry’s South Market, with nine people waiting and money for five.'],
+    ],
+  },
+  {
+    v: 89, date: '23 December', title: 'Second Post',
+    items: [
+      ['You can fly.', 'In Serra, on anything with wings. Hold Space off the ground to go up, C to dive, and W goes where you look. It takes learning first: find the eyrie on the cliff west of Stair.'],
+      ['Thursday.', 'Six griffins carried the post to the isles, and none of them came back. The one that’s left won’t leave the nest. Truus Bakker has an idea about that, and you won’t like it.'],
+      ['Every griffin you own flies.', 'The tower griffins, the store’s, the calendar’s, all of them, and all at the same speed. There are new things to ride too: great gulls on Salt Holm, sea drakes on Murra, and something somebody left on a ledge.'],
+      ['Bring a friend up.', 'There’s a second seat behind the saddle. Anyone in your group can ride behind you, and everyone sees you go over.'],
+      ['The Island Post.', 'Eight rounds, one or more to a region: rings in the air, against the clock, with gold, silver and bronze. Each pays in full once a day.'],
+      ['Eyrie feathers.', 'Get off in mid-air and you fall. Carry one of these and you don’t, or not so fast.'],
+      ['New music, all over Serra.', 'Thirty-two pieces: one for every town and isle that hadn’t got its own, one for each dungeon and delve, and one for when you’re off the ground.'],
+    ],
+  },
+  {
     v: 88, date: '23 December', title: 'All her children',
     items: [
       ['Six dragons, loose in Serra.', 'The Old Mother’s brood. One comes down every ten minutes, somewhere between Stair and the Burnt Reach, and the map shows where. Watch the south: you’ll see them come in.'],

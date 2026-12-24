@@ -177,7 +177,9 @@ export class Npc {
       this.seatLift = 0;
       if (anim === 'seated') {
         const seat = Npc.seatNear?.(this.pos.x, this.pos.y, this.pos.z, this.def.id) ?? null;
-        if (seat) { this.pos.x = seat.x; this.pos.z = seat.z; this.pos.y = seat.y; this.yaw = seat.yaw; this.seatLift = seat.h - 0.48; }
+        const on = st ? undefined : s.sitOn;
+        if (on !== undefined) this.seatLift = on - 0.48;
+        else if (seat) { this.pos.x = seat.x; this.pos.z = seat.z; this.pos.y = seat.y; this.yaw = seat.yaw; this.seatLift = seat.h - 0.48; }
         else anim = 'sit';
       }
       this.model.setState(anim);
