@@ -2,6 +2,7 @@ import { lightShaft, motes, waterfall } from './underProps';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as P from './props';
+import { addHouseRoof, roofSkin } from './houseRoofs';
 import { MONUMENTS } from '../data/monuments';
 import { addConeVolume } from './roofVolumes';
 import { waymarkShrine } from './shrines';
@@ -168,7 +169,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
   const sails: THREE.Object3D[] = [];
   const gulls: PerchedGull[] = [];
   const doors: Door[] = [];
-  const roofMat = (m?: string) => (m === 'blue' ? M.roofBlue : m === 'thatch' ? M.thatch : m === 'slate' ? M.roofSlate : m === 'copper' ? M.roofCopper : M.roofRed);
+  const roofMat = roofSkin;
   const saleSigns: BuiltSite['saleSigns'] = [];
   const place = (g: THREE.Object3D, x: number, y: number, z: number, ry = 0) => batch.addGroup(g, P.mat4(x, y, z, ry));
   const gPos: number[] = [], gSize: number[] = [], gCol: number[] = [];
@@ -182,7 +183,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
   for (const d of site.props) {
     switch (d.t) {
       case 'roof': {
-        P.addHouseRoof(batch, M, { x: d.x, y: d.y, z: d.z, len: d.len!, span: d.span!, ry: d.ry ?? 0, mat: roofMat(d.mat), thatch: d.mat === 'thatch', dormers: d.dormers ?? 0, plain: d.plain, open: d.open });
+        addHouseRoof(batch, M, { x: d.x, y: d.y, z: d.z, len: d.len!, span: d.span!, ry: d.ry ?? 0, mat: d.mat ?? 'red', dormers: d.dormers ?? 0, plain: d.plain, open: d.open, ...d.roof });
         break;
       }
       case 'door': place(P.door(M, 2, d.doorKind, d.color), d.x, d.y, d.z, d.ry); break;
@@ -276,7 +277,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'butt': place(P.archeryButt(M, Math.floor(Math.abs(d.x * 3 + d.z))), d.x, d.y, d.z, d.ry); break;
       case 'crate': place(P.crate(M, 0.6), d.x, d.y, d.z, d.ry ?? (d.x * 7) % 1); break;
       case 'anvil': place(P.anvil(M), d.x, d.y, d.z, d.ry); break;
-      case 'well': place(P.well(M, d.mat), d.x, d.y, d.z, d.ry); break;
+      case 'well': place(P.well(M, d.mat && roofSkin(d.mat)), d.x, d.y, d.z, d.ry); break;
       case 'fence': place(P.fenceRun(M, d.len ?? 6), d.x, d.y, d.z, d.ry); break;
       case 'balustrade': place(P.balustrade(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
       case 'deckRail': place(P.deckRail(M, d.len ?? 4), d.x, d.y, d.z, d.ry); break;
@@ -361,6 +362,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         pivot.position.set(d.x, d.y, d.z);
         pivot.rotation.y = d.ry ?? 0;
         const sl = P.windmillSails(M);
+        if (d.r) pivot.scale.setScalar(d.r / 6.3); // (a wind pump's, smaller than a mill's)
         sl.traverse((o) => { o.castShadow = true; });
         pivot.add(sl);
         group.add(pivot);
@@ -376,6 +378,14 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         pivot.add(c);
         group.add(pivot);
         sails.push(c);
+        break;
+      }
+      case 'waterwheel': {
+        // Its axle lies along z in its own frame, so it turns with the sails, but slower water than wind
+        const pivot = new THREE.Group(), turn = new THREE.Group(), w = P.waterWheel(M, d.len ?? 5);
+        pivot.position.set(d.x, d.y, d.z); pivot.rotation.y = d.ry ?? 0; w.rotation.y = -Math.PI / 2;
+        w.traverse((o) => { o.castShadow = true; });
+        turn.add(w); pivot.add(turn); group.add(pivot); sails.push(turn);
         break;
       }
       case 'pipe': place(P.pipe(M, d.len ?? 4, d.r ?? 0.18), d.x, d.y, d.z, d.ry); break;

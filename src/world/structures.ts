@@ -4,6 +4,7 @@ import { B, isSolid } from './blocks';
 import { EX, Layout, ROADS } from './generate';
 import { distToPolyline, hash2 } from './noise';
 import * as P from './props';
+import { addHouseRoof, isThatch, type RoofLook, type RoofMat } from './houseRoofs';
 import { addGableVolume } from './roofVolumes';
 import { HOLLIN_SHRINE, SHRINE_SOLID, waymarkShrine } from './shrines';
 import { Door, makeDoor } from './Doors';
@@ -90,21 +91,10 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   };
 
   // -------------------------------------------------------------- Houses
-  interface HouseOpts { x0: number; z0: number; w: number; d: number; floors: number; roof: 'red' | 'blue' | 'thatch' | 'slate'; door: 'n' | 's' | 'e' | 'w'; chimney?: boolean; windowBoxes?: boolean; dormers?: boolean; role?: Role }
+  interface HouseOpts { x0: number; z0: number; w: number; d: number; floors: number; roof: 'red' | 'blue' | 'thatch' | 'slate'; door: 'n' | 's' | 'e' | 'w'; chimney?: boolean; windowBoxes?: boolean; dormers?: boolean; role?: Role; /** Its own covering and shape, no two in the village alike (world/houseRoofs.ts). */ mat?: RoofMat; look?: RoofLook }
   // Each roof kind comes in three weathered tints so neighbouring roofs don't match exactly.
-  const tints = ['#ffffff', '#e6d9cc', '#f2e8d2'];
-  const tinted = new Map<string, THREE.Material>();
-  let houseCount = 0;
   /** Every cell a house stands on, so the next one's clearing doesn't eat into it. */
   const houseCells = new Set<number>();
-  const roofMat = (r: HouseOpts['roof'], k: number) => {
-    const base = r === 'red' ? M.roofRed : r === 'blue' ? M.roofBlue : r === 'thatch' ? M.thatch : M.roofSlate;
-    const key = r + (k % tints.length);
-    if (k % tints.length === 0) return base;
-    if (!tinted.has(key)) { const m = base.clone(); m.color.set(tints[k % tints.length]); tinted.set(key, m); }
-    return tinted.get(key)!;
-  };
-
   const house = (o: HouseOpts) => {
     const { x0, z0, w, d, floors } = o;
     // The floor goes in at the town's level, unless the house stands on rising ground: then at the
@@ -200,10 +190,10 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
     const alongX = w >= d;
     const len = alongX ? w : d;
     const spanW = alongX ? d : w;
-    const thatch = o.roof === 'thatch';
-    const apex = roofApex(spanW, roofRise(spanW), roofOverhang(thatch));
+    const thatch = isThatch(o.mat ?? o.roof);
+    const apex = roofApex(spanW, roofRise(spanW) * (o.look?.pitch ?? 1), roofOverhang(thatch));
     const slope = alongX ? (o.door === 's' ? 1 : o.door === 'n' ? -1 : 0) : (o.door === 'e' ? 1 : o.door === 'w' ? -1 : 0);
-    P.addHouseRoof(batch, M, { x: x0 + w / 2, y: top, z: z0 + d / 2, len, span: spanW, ry: alongX ? 0 : Math.PI / 2, mat: roofMat(o.roof, houseCount++), thatch, dormers: o.dormers ? slope : 0 });
+    addHouseRoof(batch, M, { x: x0 + w / 2, y: top, z: z0 + d / 2, len, span: spanW, ry: alongX ? 0 : Math.PI / 2, mat: o.mat ?? o.roof, dormers: o.dormers ? slope : 0, ...o.look, cross: o.look?.cross ? slope : undefined });
     if (chim) {
       // Stone stack proud of the gable end wall, from the ground up past the ridge
       const [wx, wz] = chim;
@@ -245,12 +235,12 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
     seats.push({ x: bx, y: ground(Math.floor(bx), Math.floor(bz)), z: bz, ry: -a + Math.PI / 2, half: 0.6, both: true, h: 0.48 });
   }
 
-  const reeve = house({ x0: 156, z0: 169, w: 7, d: 7, floors: 2, roof: 'blue', door: 's', chimney: true, windowBoxes: true, dormers: true, role: 'office' });
+  const reeve = house({ x0: 156, z0: 169, w: 7, d: 7, floors: 2, roof: 'blue', door: 's', chimney: true, windowBoxes: true, dormers: true, role: 'office', look: { finial: 'spike' } });
   poi.reeveDoor = new THREE.Vector3(reeve.doorX + 0.5, BASE, reeve.doorZ + 1.6);
-  house({ x0: 128, z0: 170, w: 6, d: 6, floors: 1, roof: 'red', door: 's', chimney: true, windowBoxes: true });
-  house({ x0: 126, z0: 189, w: 7, d: 6, floors: 1, roof: 'thatch', door: 'n', chimney: true });
+  house({ x0: 128, z0: 170, w: 6, d: 6, floors: 1, roof: 'red', door: 's', chimney: true, windowBoxes: true, mat: 'russet', look: { shape: 'halfhip', cover: 'moss' } });
+  house({ x0: 126, z0: 189, w: 7, d: 6, floors: 1, roof: 'thatch', door: 'n', chimney: true, look: { shape: 'halfhip' } });
   house({ x0: 152, z0: 197, w: 6, d: 6, floors: 1, roof: 'red', door: 'n', chimney: true, windowBoxes: false });
-  const pellHouse = house({ x0: 158, z0: 199, w: 5, d: 5, floors: 1, roof: 'thatch', door: 'e', chimney: true });
+  const pellHouse = house({ x0: 158, z0: 199, w: 5, d: 5, floors: 1, roof: 'thatch', door: 'e', chimney: true, mat: 'oldthatch', look: { shape: 'hip', pitch: 1.1 } });
   poi.pellDoor = new THREE.Vector3(pellHouse.doorX + 1.6, BASE, pellHouse.doorZ + 0.5);
 
   // Banners in front of the reeve's house
@@ -276,7 +266,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   // The Charter Post's stable, over the bridge on the east side, its doors to the Ansbury road: the yard in front
   // (data/postYards.ts, 'hollin'), where the cart waits and the carter stands out by the horses (game/PostStations.ts).
   // Built here with the village: the starter grid is outside what the planner's blocks reach.
-  house({ x0: 178, z0: 161, w: 13, d: 5, floors: 1, roof: 'slate', door: 's', chimney: false });
+  house({ x0: 178, z0: 161, w: 13, d: 5, floors: 1, roof: 'slate', door: 's', chimney: false, mat: 'stonetile', look: { cover: 'moss' } });
   // Hollin Ford's own landmarks (data/monuments.ts, town 'hollin'; Game makes each readable):
   // the flood stone at the bridge's end, the moot stone at the oak's shade, the pump by the square
   for (const m of MONUMENTS) if (m.town === 'hollin' && m.at && m.model !== 'fordpost') {
@@ -434,7 +424,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   for (let i = 0; i < 4; i++) place(P.crate(M, 0.55), 191.5 + (i % 2) * 0.7, BASE + Math.floor(i / 2) * 0.55, 177 + (i % 2) * 0.3, i * 0.4);
 
   // The Low Water inn
-  const inn = house({ x0: 184, z0: 188, w: 11, d: 9, floors: 2, roof: 'red', door: 'n', chimney: true, windowBoxes: true, dormers: true, role: 'inn' });
+  const inn = house({ x0: 184, z0: 188, w: 11, d: 9, floors: 2, roof: 'red', door: 'n', chimney: true, windowBoxes: true, dormers: true, role: 'inn', mat: 'russet', look: { cross: 1, crossAt: 0.2, finial: 'spike' } });
   const innSign = new THREE.Group();
   innSign.add(new THREE.Mesh(P.box(0.1, 0.1, 1.4), M.iron).translateY(0.1).translateZ(-0.6));
   const signTex = P.textTexture('The Low Water', 256, 128, '#2f4a3a', '#efd9a0', 34);
@@ -470,9 +460,9 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   place(P.barrel(M), 182.6, BASE, 187.4);
 
   // East cottages
-  house({ x0: 197, z0: 172, w: 6, d: 6, floors: 1, roof: 'blue', door: 's', chimney: true, windowBoxes: true });
+  house({ x0: 197, z0: 172, w: 6, d: 6, floors: 1, roof: 'blue', door: 's', chimney: true, windowBoxes: true, look: { shape: 'halfhip' } });
   house({ x0: 199, z0: 190, w: 6, d: 6, floors: 1, roof: 'thatch', door: 'w', chimney: true });
-  house({ x0: 197, z0: 200, w: 5, d: 5, floors: 1, roof: 'red', door: 'n' });
+  house({ x0: 197, z0: 200, w: 5, d: 5, floors: 1, roof: 'red', door: 'n', mat: 'russet', look: { cover: 'moss' } });
 
   // The waymark shrine on the north side of the square (its rune is lit by the game: Waymarks.ts)
   place(waymarkShrine(M, 'greenwake'), HOLLIN_SHRINE.x, HOLLIN_SHRINE.y, HOLLIN_SHRINE.z, HOLLIN_SHRINE.ry);
@@ -559,7 +549,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
     }
   };
   for (const [x0, z0, x1, z1] of [[127, 211, 149, 211], [127, 235, 149, 235], [127, 211, 127, 222], [127, 226, 127, 235], [149, 211, 149, 235]]) fenceLine(x0, z0, x1, z1);
-  house({ x0: 115, z0: 213, w: 9, d: 7, floors: 1, roof: 'thatch', door: 'e' });
+  house({ x0: 115, z0: 213, w: 9, d: 7, floors: 1, roof: 'thatch', door: 'e', look: { shape: 'halfhip', pitch: 1.08 } });
   for (const [x0, z0, x1, z1] of [[114, 224, 125, 224], [114, 233, 125, 233], [114, 224, 114, 233], [125, 224, 125, 228]]) fenceLine(x0, z0, x1, z1);
   for (const [x, z] of [[130, 238], [131, 238], [130, 239]]) { const y = ground(x, z); world.put(x, y, z, B.Hay); world.put(x, y + 1, z, x === 130 && z === 238 ? B.Hay : B.Air); }
   poi.sheepPen = new THREE.Vector3(119.5, BASE, 228.5);
@@ -734,7 +724,7 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   for (let i = 0; i < 3; i++) place(P.crate(M, 0.6), MX + 6.2, crateY + i * 0.6, MZ - 2 + (i % 2) * 0.2, i);
 
   // Ford Mill: below the bridge on the west bank, its undershot wheel turning in a race cut into the bank
-  house({ x0: 169, z0: 211, w: 8, d: 6, floors: 2, roof: 'thatch', door: 'w', role: 'workshop' });
+  house({ x0: 169, z0: 211, w: 8, d: 6, floors: 2, roof: 'thatch', door: 'w', role: 'workshop', mat: 'shingle', look: { shape: 'halfhip', cover: 'moss' } });
   for (let z = 209; z <= 216; z++) for (let x = 177; x <= 182; x++) {
     const lining = z === 209 || z === 216;
     if (!lining && world.get(x, WATER_LEVEL - 1, z) === B.Water) continue;

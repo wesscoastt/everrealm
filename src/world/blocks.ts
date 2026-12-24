@@ -78,6 +78,9 @@ export enum T {
   Fresco, BoneWall, KingRoot,
   // The Painted Cave (world/serraDelves.ts): limestone with somebody's hunt on it, in ochre and soot
   OchreBeasts,
+  // The counties' own ways of building (world/vernacular.ts): squared logs laid flat with moss between, for the snow; boards
+  // black with tar, for the wet; coursed moor granite with the lichen on it; and field stone under four hundred coats of limewash
+  LogWall, TarBoard, GraniteWall, LimeRubble,
   Count,
 }
 
@@ -165,6 +168,9 @@ export enum B {
   Fresco, BoneWall, KingRoot,
   // The Painted Cave (world/serraDelves.ts): limestone with somebody's hunt on it, in ochre and soot
   OchreBeasts,
+  // The counties' own ways of building (world/vernacular.ts): squared logs laid flat with moss between, for the snow; boards
+  // black with tar, for the wet; coursed moor granite with the lichen on it; and field stone under four hundred coats of limewash
+  LogWall, TarBoard, GraniteWall, LimeRubble,
   Count,
 }
 
@@ -334,6 +340,10 @@ BLOCKS[B.WillowBark] = D('willow bark', T.WillowBark, T.WillowBark, T.WillowBark
 BLOCKS[B.CarvedBark] = D('carved bark', T.WillowBark, T.CarvedBark, T.WillowBark);
 BLOCKS[B.FlowerGrass] = D('meadow', T.FlowerGrass, T.GrassSide, T.Dirt, { jitter: 0.05 });
 BLOCKS[B.Granite] = D('granite', T.Granite, T.Granite, T.Granite, { jitter: 0.04 });
+BLOCKS[B.LogWall] = D('log wall', T.LogWall, T.LogWall, T.LogWall, { jitter: 0.05 });
+BLOCKS[B.TarBoard] = D('tarred boards', T.TarBoard, T.TarBoard, T.TarBoard, { jitter: 0.05 });
+BLOCKS[B.GraniteWall] = D('granite wall', T.GraniteWall, T.GraniteWall, T.GraniteWall, { jitter: 0.05 });
+BLOCKS[B.LimeRubble] = D('limewashed stone', T.LimeRubble, T.LimeRubble, T.LimeRubble, { jitter: 0.03 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
 
 export function isSolid(id: number): boolean {

@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 86, date: '23 December', title: 'The first towns, rebuilt',
+    items: [
+      ['Every county builds its own way.', 'Log walls and snow on the roof in the north. Whitewashed stone under roped-down thatch on the Gannet Cliffs, black tarred boards on the Levels, granite and turf on Tolmen Moor, and upstairs rooms that lean out over the street in Ansbury.'],
+      ['Cragsby.', 'There’s a ship’s mast in the middle of the green, where the fowlers learn to climb. Look for the stone huts with grass on top. That’s where they keep the birds.'],
+      ['Holme Staithe.', 'The water comes right into town now, with punts on it and a footbridge over it. You can go in the smokehouse. You’ll smell of eels afterwards.'],
+      ['Scarrow Tor.', 'The tor’s a proper size at last. There’s a stair up it and a beacon on top, and a row of old stones leading back to the market cross.'],
+      ['Kelderby and Cotter’s End.', 'Kelderby has a longhall with carved beasts on its roof. Cotter’s End has a great barn, a duck pond, and a swing in the oak.'],
+      ['Hollin Ford too.', 'The houses you start among each have a roof of their own.'],
+    ],
+  },
+  {
     v: 85, date: '23 December', title: 'Twelve holes in the ground',
     items: [
       ['Twelve new delves in Serra.', 'Small dungeons for one, or for you and some friends. They’re in every region, no two are laid out alike, and each has a room to get through, a champion past it and a chest that fills up again every half hour. They’re marked on the map.'],

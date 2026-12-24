@@ -4,8 +4,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DoorKind } from './doorKinds';
 export type { DoorKind } from './doorKinds';
 import { paintCanvasTexture } from './textures';
-import { roofApex, roofOverhang, roofRise } from './roofShape';
-import { addGableVolume } from './roofVolumes';
 import { guildArms } from '../data/guildhalls';
 import { furnishing } from './furnishings';
 
@@ -408,97 +406,6 @@ export function gableRoof(len: number, span: number, rise: number, overhang = 0.
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
-}
-
-export interface HouseRoof {
-  /** Centre of the wall plate (top of the walls). */
-  x: number; y: number; z: number;
-  /** Length along the ridge and width across it, in blocks. */
-  len: number; span: number;
-  /** 0 when the ridge runs along world X, PI/2 along world Z. */
-  ry: number;
-  mat: THREE.Material;
-  thatch?: boolean;
-  /** Dormers on one slope: +1 or -1 picks the slope (local +Z or -Z), 0 for none. */
-  dormers?: number;
-  /** Plain gable ends, no timbers: a stone house (Morrow's). */
-  plain?: boolean;
-  /** Only the roof: no gable ends, no attic (an open shelter). */
-  open?: boolean;
-}
-
-/**
- * A finished house roof: the covering, a dark trim that shows as fascia along the eaves and
- * barge boards up the gable ends, a ridge cap (a rolled ridge on thatch), half-timbered gables
- * with an attic light, and optional dormers. Proportions come from roofShape.ts so voxel
- * chimneys meet the same roofline.
- */
-export function addHouseRoof(batch: Batcher, M: PropMaterials, r: HouseRoof): void {
-  const { len, span, thatch } = r;
-  const rise = roofRise(span);
-  const ov = roofOverhang(!!thatch);
-  const apex = roofApex(span, rise, ov);
-  const base = mat4(r.x, r.y, r.z, r.ry);
-  const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) =>
-    batch.add(geo, mat, new THREE.Matrix4().multiplyMatrices(base, mat4(x, y, z, ry, rx, rz)));
-  // Solid to the camera (world/roofVolumes.ts)
-  addGableVolume(r.x, r.y, r.z, len, span, rise, ov, r.ry, thatch ? 0.55 : 0.62, thatch ? 0 : 0.42);
-
-  if (thatch) {
-    // Thick, soft-edged thatch with no upturn, and a rolled ridge
-    put(gableRoof(len, span, rise, ov, 0.55, 0.0), r.mat, 0, 0, 0);
-    put(cyl(0.34, 0.34, len + ov * 2 + 0.1, 8), r.mat, 0, apex - 0.12, 0, 0, 0, Math.PI / 2);
-  } else {
-    put(gableRoof(len, span, rise, ov, 0.3, 0.42), r.mat, 0, 0, 0);
-    // Dark trim: the same roof a touch longer, wider and lower, so only its edges show
-    const grow = 0.08;
-    put(gableRoof(len + grow * 2, span, rise, ov + grow, 0.46, 0.42), M.darkWood, 0, -(grow * rise) / (span / 2) - 0.06, 0);
-    put(box(len + ov * 2 + 0.25, 0.28, 0.36), M.darkWood, 0, apex + 0.04, 0);
-  }
-
-  // An open roof (a lean-to, a market shelter): only the roof itself, nothing under it to look like a house
-  if (r.open) return;
-  // Close the attic: a five-sided timber wedge from the wall plate up to just under the lowest roof
-  // skin (the trim's, or the thatch's), parallel to it. Without it there's a slit between the
-  // walls and the eaves, and from under the eaves you could look up into the rooms.
-  const drop = 0.58;
-  const eaveH = Math.max(0.05, (2 * rise * ov) / span - drop), ridgeH = apex - drop - 0.02;
-  const shell = new THREE.Shape();
-  shell.moveTo(-span / 2, 0); shell.lineTo(span / 2, 0); shell.lineTo(span / 2, eaveH); shell.lineTo(0, ridgeH); shell.lineTo(-span / 2, eaveH);
-  shell.closePath();
-  const attic = new THREE.ExtrudeGeometry(shell, { depth: len - 0.04, bevelEnabled: false });
-  attic.translate(0, 0, -(len - 0.04) / 2);
-  // (a hair below the gable ends' foot: the two shared a face there, and under a door's hood, where you
-  // see it, it flickered)
-  put(attic, M.darkWood, 0, -0.03, 0, Math.PI / 2);
-
-  // Gable ends: plaster infill, a tie beam, king post and two braces, and a lit attic window
-  const gh = apex - 0.25;
-  const gw = gableWall(span, gh, 0.9);
-  for (const s of [-1, 1]) {
-    put(gw, M.plaster, s * (len / 2 - 0.45), 0, 0, Math.PI / 2);
-    if (r.plain) { if (gh > 2.2) put(box(0.1, 0.7, 0.5), M.glow, s * (len / 2 + 0.03) + s * 0.01, gh * 0.45, 0); continue; }
-    const fx = s * (len / 2 + 0.03);
-    put(box(0.12, 0.24, span), M.darkWood, fx, 0.12, 0);
-    put(box(0.12, gh * 0.82, 0.22), M.darkWood, fx, gh * 0.41, 0);
-    const bz = span * 0.3, by = gh * 0.42;
-    const bl = Math.hypot(bz, by), ang = Math.atan2(bz, by);
-    for (const side of [-1, 1]) put(box(0.12, bl, 0.18), M.darkWood, fx, by / 2 + 0.1, side * bz / 2, 0, -side * ang);
-    if (gh > 2.2) put(box(0.1, 0.7, 0.5), M.glow, fx + s * 0.01, gh * 0.55, span * 0.17);
-  }
-
-  // Dormers: a plaster cheek with a lit window under its own small gable, set on the wall line
-  const n = r.dormers ? (len >= 10 ? 2 : len >= 6 ? 1 : 0) : 0;
-  const d = Math.sign(r.dormers ?? 0);
-  for (let i = 0; i < n; i++) {
-    const dx = n === 1 ? 0 : (i === 0 ? -1 : 1) * len * 0.24;
-    const front = d * (span / 2 - 0.1), depth = 2.3, h = 1.8;
-    put(box(1.9, h, depth), M.plaster, dx, h / 2, front - (d * depth) / 2);
-    put(box(0.9, 0.95, 0.1), M.glow, dx, h * 0.55, front + d * 0.03);
-    put(box(1.1, 0.12, 0.16), M.darkWood, dx, h * 0.55 - 0.53, front + d * 0.06);
-    put(gableRoof(depth + 0.4, 2.3, 1.0, 0.3, 0.2, thatch ? 0 : 0.18), r.mat, dx, h, front - (d * (depth - 0.4)) / 2, Math.PI / 2);
-    put(gableWall(2.1, 1.0, 0.2), M.plaster, dx, h, front - d * 0.05);
-  }
 }
 
 /** Triangular gable wall filling the roof end above the wall plate. */
@@ -3572,7 +3479,7 @@ export function tent(M: PropMaterials, color: string, open = false): THREE.Group
 }
 
 /** A covered well; its little roof red tile unless mat says slate or thatch. */
-export function well(M: PropMaterials, mat?: string): THREE.Group {
+export function well(M: PropMaterials, roof?: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   // A ring of cobble round an open shaft, capped with dressed stone, and dark water well down it
   for (let i = 0; i < 12; i++) {
@@ -3583,7 +3490,7 @@ export function well(M: PropMaterials, mat?: string): THREE.Group {
   g.add(mesh(cyl(0.82, 0.82, 0.04, 16), flat('#0e2430'), 0, 0.12, 0));
   for (const x of [-1, 1]) g.add(mesh(box(0.14, 2.2, 0.14), M.darkWood, x, 1.1, 0));
   g.add(mesh(cyl(0.12, 0.12, 2.1, 8), M.darkWood, 0, 1.8, 0, 0, 0, Math.PI / 2));
-  g.add(mesh(gableRoof(2.4, 1.6, 0.7, 0.2, 0.08, 0.15), mat === 'slate' ? M.roofSlate : mat === 'thatch' ? M.thatch : M.roofRed, 0, 2.2, 0, Math.PI / 2));
+  g.add(mesh(gableRoof(2.4, 1.6, 0.7, 0.2, 0.08, 0.15), roof ?? M.roofRed, 0, 2.2, 0, Math.PI / 2));
   g.add(mesh(cyl(0.18, 0.15, 0.3, 8), M.wood, 0.2, 1.2, 0));
   return g;
 }

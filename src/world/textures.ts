@@ -871,6 +871,60 @@ const painters: Record<number, (p: Px) => void> = {
     for (const [x, y] of [[5, 6], [20, 14], [27, 25], [11, 28]]) { set(p, x, y, hex('#9cc060')); set(p, x + 1, y, hex('#7aa048')); set(p, x + 1, y - 1, hex('#8cb054')); }
     speckle(p, '#c4a86a', 8);
   },
+  // Squared logs laid flat, two to a block, honey gone grey on the weather side, checks along them and moss packed between
+  [T.LogWall]: (p) => {
+    const lo = hex('#5e3f25'), mid = hex('#8a6038'), hi = hex('#b58650'), moss = [hex('#4c5a2c'), hex('#6a7838'), hex('#3a4422')];
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const log = y >> 4, ly = y % 16, round = Math.sin(((ly + 0.5) / 15) * Math.PI);
+      const n = vnoise(x, y * 2, 16, 1501 + log) * 0.5 + vnoise(x, y, 4, 1503) * 0.25 + round * 0.35 - (ly > 9 ? 0.12 : 0);
+      let c = n < 0.5 ? mix(lo, mid, n * 2) : mix(mid, hi, Math.min(1, (n - 0.5) * 2));
+      c = mix(c, hex('#9a948a'), vnoise(x, y, 8, 1505 + log) * 0.22);
+      if (ly >= 14) c = mul(moss[Math.floor(p.rnd() * 3)], ly === 15 ? 0.7 : 1); else if (ly === 0) c = mul(c, 1.14); else if (ly === 13) c = mul(c, 0.62);
+      set(p, x, y, mul(c, 0.96 + p.rnd() * 0.08));
+    }
+    for (let i = 0; i < 5; i++) { let x = Math.floor(p.rnd() * TILE); const y = Math.floor(p.rnd() * 2) * 16 + 4 + Math.floor(p.rnd() * 7); for (let k = 0; k < 6 + p.rnd() * 8; k++) { set(p, x % TILE, y, mul(lo, 0.7)); set(p, x % TILE, y + 1, mul(hi, 1.02)); x++; } }
+    for (const [x, y] of [[7, 6], [24, 21]]) { blob(p, x, y, 1, mul(lo, 0.75)); set(p, x, y, mul(lo, 0.5)); }
+  },
+  // Weatherboards black with a hundred years of tar: brown where the sun has had it, a lit lap edge, a drip here and there
+  [T.TarBoard]: (p) => {
+    base(p, '#221e1d', '#302a28', '#403834', 1511, 0.1);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const b = y >> 3, ly = y % 8, tone = 0.86 + hash2(b, 3, 1512) * 0.34, worn = vnoise(x, y * 2, 8, 1513 + b);
+      let c = mul(get(p, x, y), tone + Math.sin((x + b * 9) * 0.5 + worn * 5) * 0.05);
+      if (worn > 0.62) c = mix(c, hex('#6a5a4c'), (worn - 0.62) * 1.5);
+      if (ly === 0) c = mix(c, hex('#7a6e64'), 0.42); else if (ly === 7) c = mul(c, 0.42); else if (ly === 6) c = mul(c, 0.8);
+      set(p, x, y, c);
+    }
+    for (let i = 0; i < 4; i++) { const x = Math.floor(p.rnd() * TILE), y = i * 8 + 1; for (let k = 0; k < 6; k++) set(p, x, y + k, hex('#141110')); set(p, (x + 2) % TILE, y + 2, hex('#8a7a6a')); }
+  },
+  // Moor granite: big squared blocks in uneven courses, pale and speckled, mustard and mint lichen, a dark joint you could lose a finger in
+  [T.GraniteWall]: (p) => {
+    base(p, '#8a8984', '#a3a19b', '#bab7af', 1521, 0.16);
+    speckle(p, '#5e5e60', 60); speckle(p, '#d8d4cc', 46); speckle(p, '#b49a8c', 14);
+    const rows: [number, number, number[]][] = [[0, 11, [0, 14, 25]], [11, 20, [6, 21]], [20, 32, [0, 11, 23]]];
+    for (const [y0, y1, cuts] of rows) for (let y = y0; y < y1; y++) for (let x = 0; x < TILE; x++) {
+      const wob = Math.round(vnoise(x, y0 + 3, 8, 1523) * 1.4), near = Math.min(...cuts.map((c) => { const d = Math.abs(x - c - Math.round(vnoise(y, c, 5, 1524) * 1.2)); return Math.min(d, TILE - d); }));
+      const bi = cuts.filter((c) => c <= x).length + y0;
+      let c = mul(get(p, x, y), 0.88 + hash2(bi, y0, 1525) * 0.24);
+      if (y - y0 < 1 + (wob > 0 ? 1 : 0) && y - y0 < 1 || near < 1) c = hex('#47443f'); else if (y - y0 === 1 || near === 1) c = mul(c, 1.13); else if (y1 - y === 1) c = mul(c, 0.78);
+      set(p, x, y, c);
+    }
+    for (let i = 0; i < 7; i++) { const c = hex(['#c0a83e', '#a8b48a', '#d4d2c0'][i % 3]); blob(p, Math.floor(p.rnd() * TILE), Math.floor(p.rnd() * TILE), 1 + Math.floor(p.rnd() * 1.6), mix(c, hex('#a3a19b'), 0.35), c); }
+  },
+  // Field stone under coat on coat of limewash: the stones show only as lumps, blue in the hollows, and a grey patch where it's come off
+  [T.LimeRubble]: (p) => {
+    base(p, '#dedaca', '#ece8da', '#f8f5ea', 1531, 0.05);
+    const pts: [number, number][] = [];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) pts.push([i * 8 + (j % 2) * 4 + p.rnd() * 3, j * 8 + p.rnd() * 3]);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      let a = 1e9, b = 1e9, k = 0, ax = 0, ay = 0;
+      pts.forEach(([px, py], i) => { for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { const dx = x - px - ox, dy = (y - py - oy) * 1.25, d = Math.hypot(dx, dy); if (d < a) { b = a; a = d; k = i; ax = dx; ay = dy; } else if (d < b) b = d; } });
+      const e = b - a; let c = get(p, x, y);
+      if (e < 1.1) c = mix(c, hex('#b4b8b8'), 0.3); else if (ax + ay < -1.5) c = mul(c, 1.03); else if (ax + ay > 3) c = mul(c, 0.96);
+      if (k === 6) c = mix(c, hex('#9c9a90'), e < 1.1 ? 0.6 : 0.34);
+      set(p, x, y, c);
+    }
+  },
   // Limestone as it lies: cream gone grey where the rain runs, soft beds and hard ones, pits and a dark weep here and there
   [T.Limestone]: (p) => {
     base(p, '#b4ac98', '#cbc2aa', '#ddd5bd', 1401, 0.05);
@@ -1281,8 +1335,63 @@ function thatchRoof(p: Px): void {
   }
 }
 
+/** The coverings a house roof can have besides the first four (world/houseRoofs.ts). */
+export type RoofSkin = 'russet' | 'stonetile' | 'shingle' | 'reed' | 'oldthatch' | 'turf' | 'snow';
+
+/** Sawn oak shakes for a steep roof, silver over brown: rows of uneven widths and butts, no two the same length. */
+function shingleRoof(p: Px): void {
+  const lo = hex('#4e463e'), mid = hex('#7a7066'), hi = hex('#a49a8c'), warm = hex('#7a5a3c');
+  for (let row = 0; row < 4; row++) {
+    let x = -Math.floor(p.rnd() * 3);
+    while (x < TILE) {
+      const w = 3 + Math.floor(p.rnd() * 4), t = p.rnd(), butt = Math.floor(p.rnd() * 2.4);
+      const c0 = mix(t < 0.5 ? mix(lo, mid, t * 2) : mix(mid, hi, t * 2 - 1), warm, p.rnd() * 0.4);
+      for (let ly = 0; ly < 8; ly++) for (let k = 0; k < w; k++) {
+        let c = mul(c0, 0.92 + p.rnd() * 0.14 - ly * 0.012);
+        if (k === 0) c = mul(c, 0.55); if (ly >= 7 - butt && ly === 7) c = mul(lo, 0.55); else if (ly === 0) c = mul(c, 0.7); else if (ly === 6 - butt) c = mul(c, 1.16);
+        if (x + k >= 0) set(p, x + k, row * 8 + ly, c);
+      }
+      x += w;
+    }
+  }
+}
+
+/** Stone slates: thick, split by hand, warm grey and buff, with moss sitting in the joints. */
+function stoneSlateRoof(p: Px): void {
+  const tones = ['#8f8370', '#a39782', '#7b7467', '#b0a186', '#6e6b64'].map(hex);
+  for (let row = 0; row < 4; row++) {
+    let x = -Math.floor(p.rnd() * 4);
+    while (x < TILE) {
+      const w = 5 + Math.floor(p.rnd() * 5), c0 = tones[Math.floor(p.rnd() * tones.length)];
+      for (let ly = 0; ly < 8; ly++) for (let k = 0; k < w; k++) {
+        if (x + k < 0) continue;
+        let c = mul(c0, 0.92 + vnoise(x + k + 64, row * 8 + ly, 4, 1541) * 0.2);
+        if (k === 0 || ly === 7) c = p.rnd() < 0.3 ? hex('#5c6b38') : mul(c0, 0.45); else if (ly === 0) c = mul(c, 0.78); else if (ly === 6) c = mul(c, 1.12);
+        set(p, x + k, row * 8 + ly, c);
+      }
+      x += w;
+    }
+  }
+  for (let i = 0; i < 4; i++) blob(p, Math.floor(p.rnd() * TILE), Math.floor(p.rnd() * TILE), 1, hex('#66783a'), hex('#8a9a4c'));
+}
+
+/** Turf: short grass gone long at the tips, darker in the hollows, a few flowers and a bare patch. */
+function turfRoof(p: Px): void {
+  base(p, '#4a7030', '#648a3c', '#86a850', 1551, 0.2);
+  for (let i = 0; i < 90; i++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE), c = mix(hex('#3e5e28'), hex('#a8bc60'), p.rnd()); for (let k = 0; k < 3; k++) set(p, x, (y + k) % TILE, mul(c, 1 - k * 0.12)); }
+  for (const c of ['#f0ead0', '#e8c84a', '#d8a0c0', '#f0ead0', '#e8c84a']) set(p, Math.floor(p.rnd() * TILE), Math.floor(p.rnd() * TILE), hex(c));
+  for (let i = 0; i < 2; i++) blob(p, Math.floor(p.rnd() * TILE), Math.floor(p.rnd() * TILE), 2, hex('#6e5a38'), hex('#8a7248'));
+}
+
+/** Thatch in another straw: the same courses as thatchRoof, in the colours given (dark, middle, light). */
+function reedRoof(p: Px, lo: string, mid: string, hi: string, moss = 0): void {
+  thatchRoof(p);
+  const a = hex(lo), b = hex(mid), c = hex(hi);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const g = get(p, x, y), v = Math.min(1, (g[0] * 0.5 + g[1] * 0.5 - 60) / 140), k = v < 0.5 ? mix(a, b, Math.max(0, v * 2)) : mix(b, c, v * 2 - 1); set(p, x, y, vnoise(x, y, 8, 1561) > 1 - moss ? mix(k, hex('#66743a'), 0.55) : k); }
+}
+
 /** A standalone repeating canvas texture for authored meshes (roofs, cloth, wood trim). */
-export function paintCanvasTexture(kind: 'roofRed' | 'roofBlue' | 'roofSlate' | 'roofCopper' | 'thatch' | 'planks' | 'darkPlanks' | 'stone' | 'plaster' | 'cobble' | 'bark' | 'iron', size = 64): THREE.CanvasTexture {
+export function paintCanvasTexture(kind: 'roofRed' | 'roofBlue' | 'roofSlate' | 'roofCopper' | 'thatch' | 'planks' | 'darkPlanks' | 'stone' | 'plaster' | 'cobble' | 'bark' | 'iron' | RoofSkin | 'logs' | 'tar' | 'granite' | 'lime' | 'brick', size = 64): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TILE;
   const ctx = canvas.getContext('2d')!;
@@ -1294,6 +1403,18 @@ export function paintCanvasTexture(kind: 'roofRed' | 'roofBlue' | 'roofSlate' | 
     case 'roofSlate': roofTile(px, '#2e3238', '#43484f', '#5a6068'); break;
     case 'roofCopper': roofTile(px, '#265446', '#357462', '#4e9a80'); break;
     case 'thatch': thatchRoof(px); break;
+    case 'russet': roofTile(px, '#6a3a22', '#96562f', '#b87a48'); for (let i = 0; i < 9; i++) { const x = Math.floor(px.rnd() * 4) * 8, y = Math.floor(px.rnd() * 4) * 8, c = px.rnd() < 0.5 ? 0.74 : 1.2; for (let b = 0; b < 7; b++) for (let a = 1; a < 8; a++) set(px, x + a, y + b, mul(get(px, x + a, y + b), c)); } break;
+    case 'stonetile': stoneSlateRoof(px); break;
+    case 'shingle': shingleRoof(px); break;
+    case 'reed': reedRoof(px, '#5a4c34', '#94805a', '#c4b083'); break;
+    case 'oldthatch': reedRoof(px, '#5a4c36', '#8c7a58', '#b8a478', 0.3); break;
+    case 'turf': turfRoof(px); break;
+    case 'snow': painters[T.Snow](px); break;
+    case 'logs': painters[T.LogWall](px); break;
+    case 'tar': painters[T.TarBoard](px); break;
+    case 'granite': painters[T.GraniteWall](px); break;
+    case 'lime': painters[T.LimeRubble](px); break;
+    case 'brick': painters[T.RedBrick](px); break;
     case 'planks': painters[T.Planks](px); break;
     case 'darkPlanks': painters[T.DarkPlanks](px); break;
     case 'stone': painters[T.StoneBrick](px); break;

@@ -3,6 +3,7 @@ import { CISTERN_LADDER, holmCutLadder } from './ladders';
 import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_AT as DOWNS_POST } from '../data/races';
 import { B, BLOCKS } from './blocks';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
+import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
 import { SHARDFALLS, WORLD_BOSSES } from '../data/activities';
 import { HOLLIN_SHRINE, SHRINE_SOLID, type ShrineTheme } from './shrineData';
 import { hash2 } from './noise';
@@ -64,6 +65,8 @@ import * as FKI from './arenaIsle';
 import { MIRADOR_GATE, MIRADOR_LANE, MIRADOR_LOOKOUT, VILLAS, villaBack, villaDoor, type Villa } from '../data/mirador';
 import { HALL_CLERK, HALL_LANE, HALLS, hallAt, hallFacing, type Hall } from '../data/guildhalls';
 import type { BannerKind } from './props';
+import type { RoofLook, RoofMat } from './houseRoofs';
+import { forgeFor, vernacular } from './vernacular';
 import { FERRIES, FERRY_PLAN, type FerryRoute } from '../data/ferries';
 import { POST_STATIONS, yardAt, yardYaw, type PostYard } from '../data/postStations';
 import { hazards, stamp } from '../data/hazards';
@@ -140,6 +143,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   /** A box of fish on ice. */
   | 'fishBox'
   /** The trades (buildBusiness): vines or hops on a trellis (len; tint 1 white grapes, 2 hops), a wine press, barrel racks (len), cheese racks, fish racks (len), a tan-pit vat (color), hides on a frame, a pot still. */
+  /** An undershot mill wheel (len: its axle), turning with the sails. */
+  | 'waterwheel'
   | 'vineRow' | 'winePress' | 'barrelRack' | 'cheeseRack' | 'smokeRack' | 'tanVat' | 'hideFrame' | 'potStill'
   /** A sagging rope along ry for len, dropping h, sagging r; a root hanging h down with a bow. */
   | 'rope' | 'root'
@@ -200,7 +205,9 @@ export interface PropDesc {
   plain?: boolean;
   /** A roof with nothing under it: an open shelter or a lean-to (no gable ends, no attic). */
   open?: boolean;
-  mat?: 'red' | 'blue' | 'thatch' | 'slate' | 'copper';
+  mat?: RoofMat;
+  /** A roof's shape, cover, pitch and gable ends, where it isn't the plain gable (world/houseRoofs.ts). */
+  roof?: RoofLook;
   color?: string;
   kind?: BannerKind;
   /** A ship's sails ('bare': a hull on the slip, no masts yet). */
@@ -7163,7 +7170,9 @@ function* planBody(): Generator<string, Plan> {
   }
 
   function house(s: Site, x0: number, z0: number, w: number, d: number, floors: number, base: number, roof: PropDesc['mat'], door: 'n' | 's' | 'e' | 'w', opts: HouseOpts = {}) {
-    houseInto(O, s, x0, z0, w, d, floors, base, roof, door, { ...opts, wall: townWall(s, x0, z0, opts) });
+    // (each country's own way of building: world/vernacular.ts)
+    const v = vernacular(Math.floor(x0), Math.floor(z0), w, d, floors, base, roof, door, { ...opts, wall: townWall(s, x0, z0, opts) });
+    houseInto(O, s, x0, z0, w, d, floors, base, v.roof, door, v.opts);
   }
 
   /**
@@ -7799,11 +7808,12 @@ function* planBody(): Generator<string, Plan> {
     const ry = face === 's' ? 0 : Math.PI;
     const out = face === 's' ? 1 : -1;
     pave(x0, Math.min(Z(0), Z(D - 1)), x0 + W - 1, Math.max(Z(0), Z(D - 1)), base, 'flag');
-    // Posts, a low stone back wall, the roof
+    // Posts, a low stone back wall, the roof (each country's own)
+    const own = forgeFor(x0, z0, base);
     for (const [u, v] of [[0, 0], [W - 1, 0], [0, D - 1], [W - 1, D - 1], [5, D - 1]]) for (let y = base; y < base + 4; y++) O.set(x0 + u, y, Z(v), B.OakLog);
-    for (let u = 1; u < W - 1; u++) for (let y = base; y < base + 2; y++) O.set(x0 + u, y, Z(0), B.StoneBrick);
-    for (const u of [0, W - 1]) for (let v = 1; v < D - 1; v++) O.set(x0 + u, base, Z(v), B.StoneBrick);
-    s.props.push({ t: 'roof', x: x0 + W / 2, y: base + 4, z: z0 + D / 2, len: W, span: D, rise: roofRise(D), ry: 0, mat: 'slate' });
+    for (let u = 1; u < W - 1; u++) for (let y = base; y < base + 2; y++) O.set(x0 + u, y, Z(0), own.wall);
+    for (const u of [0, W - 1]) for (let v = 1; v < D - 1; v++) O.set(x0 + u, base, Z(v), own.wall);
+    s.props.push({ t: 'roof', x: x0 + W / 2, y: base + 4, z: z0 + D / 2, len: W, span: D, rise: roofRise(D), ry: 0, mat: own.mat, roof: own.roof });
     // The furnace: three bricks wide, two deep, its mouth open to the front with the fire in it, a flue up through the roof
     for (let u = 1; u <= 3; u++) for (let v = 1; v <= 2; v++) for (let y = base; y < base + 3; y++) O.set(x0 + u, y, Z(v), y === base + 2 ? B.Cobble : B.StoneBrick);
     O.set(x0 + 2, base, Z(2), B.Air);
@@ -12364,35 +12374,11 @@ function* planBody(): Generator<string, Plan> {
     // Cragsby's green: the Callis brig's figurehead the gale threw up (data/content/gannetMore.ts, What the Sea Brought)
     if (kind === 'cragsby') s.props.push({ t: 'monument', monument: 'spfigure', x: 243.5, y: G, z: -1008.5, ry: Math.PI * 0.75 });
     const cx = Math.round(s.x), cz = Math.round(s.z);
-    const roof: PropDesc['mat'] = kind === 'holme' ? 'thatch' : 'slate';
-    const wall = kind === 'holme' ? B.Plaster : B.StoneBrick;
-    pave(cx - 7, cz - 7, cx + 7, cz + 7, G, kind === 'scarrow' ? 'flag' : 'cobble');
-    house(s, cx - 19, cz - 17, 12, 8, 2, G, roof, 's', { wall, role: 'inn' });
-    house(s, cx + 8, cz - 16, 8, 7, 1, G, roof, 's', { wall, role: 'shop' });
-    const homes: [number, number, number, number, 'n' | 's' | 'e' | 'w'][] = [[cx - 20, cz + 9, 7, 6, 'n'], [cx - 9, cz + 10, 7, 6, 'n'], [cx + 9, cz + 9, 7, 6, 'n'], [cx - 22, cz - 4, 6, 7, 'e']];
-    homes.forEach(([x, z, w, d, door], i) => house(s, x, z, w, d, i === 1 ? 2 : 1, G, roof, door, { wall: kind !== 'holme' && i % 2 ? B.Stone : wall, closed: i !== 0, role: i === 0 ? 'home' : undefined }));
-    for (const [lx, lz] of [[-6.5, -6.5], [7.5, -6.5], [-6.5, 7.5], [7.5, 7.5]]) s.props.push({ t: 'lantern', x: cx + lx, y: G, z: cz + lz });
-    s.props.push({ t: 'bench', x: cx - 3, y: G, z: cz + 4.5, ry: 0 }, { t: 'bench', x: cx + 4, y: G, z: cz - 3.5, ry: Math.PI });
-    if (kind === 'scarrow') {
-      // A market cross of moor granite: two steps, the shaft and its arms
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) O.set(cx + dx, G, cz + dz, B.StoneBrick);
-      for (let y = G + 1; y < G + 6; y++) O.set(cx, y, cz, B.Stone);
-      O.set(cx - 1, G + 4, cz, B.Stone); O.set(cx + 1, G + 4, cz, B.Stone);
-    } else {
-      s.props.push({ t: 'well', x: cx + 0.5, y: G, z: cz + 0.5 });
-      for (const [bx, bz] of [[cx, cz], [cx + 1, cz], [cx, cz + 1], [cx + 1, cz + 1]]) block2(bx, bz, G);
-    }
-    rect(s, cx - 2, cz - 2, cx + 2, cz + 2);
-
-    if (kind === 'cragsby') {
-      // The egg store, east of the square, and the fowlers' rope by the inn
-      house(s, cx + 18, cz - 3, 6, 6, 1, G, 'slate', 'w', { wall: B.StoneBrick, role: 'store', chimney: false });
-      s.props.push({ t: 'sign', x: cx + 16.5, y: G, z: cz + 4.5, ry: Math.PI / 2, text: 'Egg store' });
-      for (const [fx, fz, ry] of [[-15.5, -7.6, 0], [-13, -7.8, 1.2], [14.6, 1.5, 2.1]] as const) s.props.push({ t: 'furn', item: 'coil', x: cx + fx, y: G, z: cz + fz, ry });
-      s.props.push({ t: 'crate', x: cx + 15.4, y: G, z: cz - 1.6 }, { t: 'crate', x: cx + 15.4, y: G + 0.6, z: cz - 1.4 }, { t: 'barrel', x: cx + 15.2, y: G, z: cz + 2.8 });
-      drystone(cx - 32, cz - 26, cx + 30, cz - 26);
-      s.impostor.push({ x: cx - 13, y: G + 5, z: cz - 13, w: 12, h: 10, d: 8, color: '#8a8a8e' });
-    } else if (kind === 'holme') {
+    const kit = countyKit(s);
+    if (kind === 'cragsby') buildCragsby(kit, cx, cz, G);
+    else if (kind === 'scarrow') buildScarrow(kit, cx, cz, G);
+    else {
+      buildHolme(kit, cx, cz, G);
       // The staithe: a timber landing stage out over the mere, eel traps along it, reed stacked to dry
       const jx0 = cx - 27, jx1 = cx - 36, jz = cz + 3;
       for (let x = jx1; x <= jx0; x++) for (let z = jz; z <= jz + 2; z++) {
@@ -12403,7 +12389,6 @@ function* planBody(): Generator<string, Plan> {
       for (let i = 0; i < 3; i++) s.props.push({ t: 'barrel', x: jx1 + 1.5 + i * 2.5, y: G, z: jz + 2.6, ry: i });
       s.props.push({ t: 'furn', item: 'coil', x: jx1 + 1.2, y: G, z: jz + 0.6, ry: 0.4 });
       rect(s, jx1, jz, jx0, jz + 2);
-      for (const [hx, hz] of [[cx - 16, cz + 20], [cx - 12, cz + 21], [cx + 18, cz + 14]]) haystack(hx, hz, 2);
       // The old road the falling water has let up, west of the mere (data/content/holmeSunday.ts, The Old Road): split oak
       // laid end to end in black peat between two rows of stakes, out to a ring of nine posts at the old water's edge
       {
@@ -12436,26 +12421,14 @@ function* planBody(): Generator<string, Plan> {
       for (let x = sx - 2; x <= sx + 2; x++) O.set(x, SEA + 3, sz, B.Timber);
       s.props.push({ t: 'furn', item: 'coil', x: sx + 3.5, y: heightAt(sx + 3, sz), z: sz + 1.5, ry: 1 }, { t: 'sign', x: sx + 3.5, y: heightAt(sx + 3, sz - 2), z: sz - 1.5, ry: -Math.PI / 2, text: 'H. & D. Drain No. 4' });
       rect(s, sx - 3, sz - 14, sx + 3, sz + 14);
-      s.impostor.push({ x: cx - 13, y: G + 5, z: cz - 13, w: 12, h: 10, d: 8, color: '#c8b070' });
-    } else {
-      // Peat stacked by the doors, a pony pound in drystone, and the tor with its holed stone
-      for (const [px, pz] of [[cx - 14, cz + 5], [cx + 17, cz + 7], [cx - 25, cz + 4]]) for (let y = 0; y < 2; y++) for (let k = 0; k < 2; k++) O.set(px + k, heightAt(px, pz) + y, pz, B.Loam);
-      const fx = cx + 24, fz = cz - 8;
-      drystone(fx - 6, fz - 5, fx + 6, fz - 5); drystone(fx - 6, fz + 5, fx + 6, fz + 5);
-      drystone(fx + 6, fz - 5, fx + 6, fz + 5); drystone(fx - 6, fz - 5, fx - 6, fz + 5, [[fx - 6, fz]]);
-      haystack(fx + 2, fz - 2, 2);
-      const tx = cx + 22, tz = cz + 24;
-      tor(tx, tz);
-      // The holed stone: a slab of granite on its edge, a hole through it a child can be passed through
-      const hx = tx - 9, hz = tz + 3, hg = heightAt(hx, hz);
-      for (let dx = -2; dx <= 2; dx++) for (let y = hg - 1; y < hg + 5; y++) {
-        const hole = (dx === 0 || dx === -1) && (y === hg + 2 || y === hg + 3);
-        const edge = (Math.abs(dx) === 2 && y >= hg + 4);
-        if (!hole && !edge) O.set(hx + dx, y, hz, hash2(hx + dx, y, hz) < 0.3 ? B.MossyStone : B.Stone);
-      }
-      rect(s, hx - 3, hz - 1, hx + 3, hz + 1);
-      s.impostor.push({ x: tx, y: heightAt(tx, tz) + 5, z: tz, w: 10, h: 10, d: 9, color: '#7a7a76' });
     }
+  }
+  /** What world/countyTowns.ts builds with. */
+  function countyKit(s: Site): TownKit {
+    return {
+      s, set: (x, y, z, id) => O.set(x, y, z, id), house: (x, z, w, d, f, b, r, dr, o) => house(s, x, z, w, d, f, b, r, dr, o), pave, clearUp, haystack, drystone, tree: plantTree,
+      fence: (a, b, c, d) => fence(s, a, b, c, d), rect: (a, b, c, d) => rect(s, a, b, c, d),
+    };
   }
 
   /** A tor: granite boulders stacked in rounded layers, weathered to steps you could climb. */
@@ -12567,14 +12540,15 @@ function* planBody(): Generator<string, Plan> {
   }
 
   function buildHamlet(s: Site, base: number, x: number, z: number, roof: PropDesc['mat'], n: number) {
-    const spots: [number, number, 'n' | 's' | 'e' | 'w'][] = [[-12, -10, 's'], [4, -12, 's'], [-14, 6, 'e'], [6, 6, 'n']];
-    for (let i = 0; i < n; i++) {
+    if (n > 1) (roof === 'slate' ? buildKelderby : buildCottersEnd)(countyKit(s), x, z, base);
+    const spots: [number, number, 'n' | 's' | 'e' | 'w'][] = [[-12, -10, 's']];
+    for (let i = 0; i < (n > 1 ? 0 : 1); i++) {
       const [dx, dz, door] = spots[i];
       house(s, x + dx, z + dz, 7, 6, 1, heightAt(x + dx + 3, z + dz + 3), roof, door, { wall: roof === 'slate' ? B.StoneBrick : B.Plaster });
     }
-    if (n > 1) { s.props.push({ t: 'well', x: x + 0.5, y: base, z: z + 0.5 }); rect(s, x - 2, z - 2, x + 2, z + 2); }
+    if (n > 1) rect(s, x - 2, z - 2, x + 2, z + 2);
     s.props.push({ t: 'lantern', x: x + 3.5, y: heightAt(x + 3, z + 1), z: z + 1.5 });
-    if (roof !== 'slate') fence(s, x - 19, z + 18, x - 1, z + 18);
+    if (roof !== 'slate' && n < 2) fence(s, x - 19, z + 18, x - 1, z + 18);
     if (n > 1) hamletExtras(s, base, x, z, roof);
   }
 
@@ -14855,9 +14829,7 @@ function* planBody(): Generator<string, Plan> {
   function hamletExtras(s: Site, base: number, x: number, z: number, roof: PropDesc['mat']) {
     if (x === 486 && z === 252) {
       // The carters' hamlet: a yard round the well, carts everywhere, Garth's wheel shed, a paddock, gardens
-      pave(x - 5, z - 4, x + 5, z + 4, base, 'yard');
-      for (const [bx, bz] of [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]) block2(bx, bz);
-      for (const [cx2, cz2, ry] of [[x + 9, z - 3, 0.3], [x - 7, z + 3, -0.4], [x + 3, z + 11, 1.4], [x + 14, z + 11, 2.0]] as const) s.props.push({ t: 'cart', x: cx2 + 0.5, y: heightAt(cx2, cz2), z: cz2 + 0.5, ry });
+      for (const [cx2, cz2, ry] of [[x + 9, z - 3, 0.3], [x - 7, z + 3, -0.4], [x + 13.6, z + 20, 1.4]] as const) s.props.push({ t: 'cart', x: cx2 + 0.5, y: heightAt(cx2, cz2), z: cz2 + 0.5, ry });
       shelter(s, x + 14, z, 6, 5, heightAt(x + 16, z + 2), 'thatch');
       s.props.push({ t: 'desk', x: x + 16.5, y: heightAt(x + 16, z + 2), z: z + 2.5, ry: 0 }, { t: 'crate', x: x + 18.4, y: heightAt(x + 18, z + 3), z: z + 3.2 }, { t: 'barrel', x: x + 15, y: heightAt(x + 15, z + 3), z: z + 3.4 });
       logStack(x + 14, z + 6, 5, 2, true);
@@ -14865,7 +14837,7 @@ function* planBody(): Generator<string, Plan> {
       fence(s, x - 32, z - 22, x - 20, z - 22); fence(s, x - 32, z - 10, x - 28, z - 10); fence(s, x - 26, z - 10, x - 20, z - 10);
       fence(s, x - 32, z - 22, x - 32, z - 10); fence(s, x - 20, z - 22, x - 20, z - 10);
       s.props.push({ t: 'barrel', x: x - 23.5, y: heightAt(x - 24, z - 16), z: z - 15.5 }, { t: 'barrel', x: x - 22.7, y: heightAt(x - 23, z - 16), z: z - 15.6 });
-      haystack(x - 30, z - 20); haystack(x + 15, z - 9, 2);
+      haystack(x - 30, z - 20); haystack(x + 15, z - 7, 2);
       // Kitchen gardens behind the two north houses
       for (const [gx, gz] of [[x + 3, z - 19], [x - 13, z - 17]]) {
         for (let zz = gz + 1; zz < gz + 4; zz++) for (let xx = gx + 1; xx < gx + 8; xx++) { O.set(xx, heightAt(xx, zz) - 1, zz, (zz - gz) % 2 ? B.Farmland : B.Dirt); clearUp(xx, zz, heightAt(xx, zz), heightAt(xx, zz) + 5); }
@@ -14874,19 +14846,6 @@ function* planBody(): Generator<string, Plan> {
       s.props.push({ t: 'sign', x: x - 6.5, y: heightAt(x - 7, z + 15), z: z + 15.5, ry: 0, text: 'Cotter\'s End' });
       s.props.push({ t: 'lantern', x: x - 4.5, y: heightAt(x - 5, z - 5), z: z - 4.5 }, { t: 'lantern', x: x + 12.5, y: heightAt(x + 12, z + 5), z: z + 5.5, ry: Math.PI });
       rect(s, x - 34, z - 24, x + 22, z + 18);
-    } else if (roof === 'slate') {
-      // A high hamlet: drystone walls, a sheepfold, a stone byre, peat stacked by the doors, a sledge
-      pave(x - 4, z - 3, x + 4, z + 3, base, 'yard');
-      for (const [bx, bz] of [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]) block2(bx, bz);
-      const fx = x + 16, fz = z - 1;
-      drystone(fx - 5, fz - 5, fx + 5, fz - 5); drystone(fx - 5, fz + 5, fx + 5, fz + 5);
-      drystone(fx + 5, fz - 5, fx + 5, fz + 5); drystone(fx - 5, fz - 5, fx - 5, fz + 5, [[fx - 5, fz]]);
-      haystack(fx + 2, fz - 2, 2);
-      house(s, x + 11, z - 16, 6, 5, 1, heightAt(x + 13, z - 14), 'slate', 's', { wall: B.StoneBrick, role: 'store', chimney: false });
-      for (const [px, pz] of [[x - 12, z - 4], [x + 3, z - 5]]) for (let y = 0; y < 2; y++) for (let k = 0; k < 2; k++) O.set(px + k, heightAt(px, pz) + y, pz, B.Loam);
-      s.props.push({ t: 'cart', x: x + 9.5, y: heightAt(x + 9, z + 3), z: z + 3.5, ry: 0.4 }, { t: 'lantern', x: x - 3.5, y: heightAt(x - 4, z + 4), z: z + 4.5 });
-      drystone(x - 20, z + 14, x + 4, z + 14, [[x - 6, z + 14]]);
-      rect(s, x - 22, z - 20, x + 24, z + 16);
     }
   }
 
@@ -17457,7 +17416,7 @@ function gradeRoads(): Flatten[] {
 }
 
 /** Roof colours for a house's far-away stand-in. */
-const ROOF_TONE: Record<string, string> = { red: '#9a4a36', blue: '#3e5a86', slate: '#4a4e58', thatch: '#b89a58', copper: '#3e7a66' };
+const ROOF_TONE: Record<string, string> = { russet: '#94593a', stonetile: '#8c8270', shingle: '#786e64', reed: '#94815e', oldthatch: '#786c50', turf: '#6a8a40', snow: '#e8eef4', red: '#9a4a36', blue: '#3e5a86', slate: '#4a4e58', thatch: '#b89a58', copper: '#3e7a66' };
 
 /** Settlements where hostile creatures never spawn: [x, z, radius]. */
 const SAFE_R: Record<string, number> = { cragsby: 64, holme: 60, scarrow: 64, aldermere: 270, cotters: 34, waystation: 30, gullmouth: 125, harrowgate: 95, coldhearth: 34, starwatch: 26, lighthouse: 18, hollowoak: 16, woodcamp: 20 };
@@ -17481,10 +17440,10 @@ export { CHUNK };
  * How a house front is built: timber-framed, close-studded, stone with quoins, weatherboarded, or
  * Morrow's white stone (cream quoins and a cream band at each floor, a black plinth, no timber).
  */
-export type FrontId = 'framed' | 'studded' | 'quoined' | 'boarded' | 'white';
+export type FrontId = 'framed' | 'studded' | 'quoined' | 'boarded' | 'white' | 'log' | 'tarred' | 'granite' | 'limed';
 /** What dresses a front: a hood over the door, shutters, window boxes. */
 export type TrimId = 'hood' | 'shutters' | 'boxes';
-export interface HouseOpts { /** The door's kind and paint, where the role and the front don't decide it well (props.doorLeaf). */ doorKind?: DoorKind; doorPaint?: string; wall?: number; chimney?: boolean; frame?: number; role?: Role; closed?: boolean; impostor?: boolean; front?: FrontId; trim?: TrimId[]; /** No trade sign or awning (false); or a trade's sign on a shut house front (its emblem, props.shopSign). */ signs?: boolean | number }
+export interface HouseOpts { /** The roof's shape, cover and gable ends (world/houseRoofs.ts). */ look?: RoofLook; /** The upper storeys stand out a block over the street, on their own beams. */ jetty?: boolean; /** What the chimney's built of. */ stack?: number; /** The door's kind and paint, where the role and the front don't decide it well (props.doorLeaf). */ doorKind?: DoorKind; doorPaint?: string; wall?: number; chimney?: boolean; frame?: number; role?: Role; closed?: boolean; impostor?: boolean; front?: FrontId; trim?: TrimId[]; /** No trade sign or awning (false); or a trade's sign on a shut house front (its emblem, props.shopSign). */ signs?: boolean | number }
 /** Somewhere to write a house's blocks: the plan's overrides, or a live world (a player's own house). */
 export interface BlockWriter { set(x: number, y: number, z: number, id: number): void }
 export type HouseSink = Pick<Site, 'props' | 'rects' | 'impostor'>;
@@ -17525,12 +17484,15 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
   /** The front's windows, for the shutters and the window boxes: [x, z, storey]. */
   const fronts: [number, number, number][] = [];
   const onFront = (x: number, z: number) => (door === 's' ? z === z0 + d - 1 : door === 'n' ? z === z0 : door === 'e' ? x === x0 + w - 1 : x === x0);
+  // Jettied: from the first floor up, the front wall stands a block further out than the one below it
+  const jet = opts.jetty && floors > 1 ? 1 : 0, jx = jet * (door === 'e' ? 1 : door === 'w' ? -1 : 0), jz = jet * (door === 's' ? 1 : door === 'n' ? -1 : 0);
   for (let y = base; y < top; y++) {
-    const ly = (y - base) % 4, f = Math.floor((y - base) / 4);
-    for (let z = z0; z < z0 + d; z++) for (let x = x0; x < x0 + w; x++) {
-      const ex = x === x0 || x === x0 + w - 1, ez = z === z0 || z === z0 + d - 1;
+    const ly = (y - base) % 4, f = Math.floor((y - base) / 4), over = f > 0 ? 1 : 0;
+    const X0 = x0 + Math.min(0, jx) * over, X1 = x0 + w - 1 + Math.max(0, jx) * over, Z0 = z0 + Math.min(0, jz) * over, Z1 = z0 + d - 1 + Math.max(0, jz) * over;
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+      const ex = x === X0 || x === X1, ez = z === Z0 || z === Z1;
       if (!ex && !ez) { O.set(x, y, z, B.Air); continue; }
-      const along = ez ? x - x0 : z - z0, span = ez ? w : d;
+      const along = ez ? x - X0 : z - Z0, span = ez ? X1 - X0 + 1 : Z1 - Z0 + 1;
       const inner = along > 0 && along < span - 1;
       let id: number = wall;
       if (style === 'studded') {
@@ -17558,6 +17520,20 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
         else if (inner && (wv === 1 ? (ly === 1 || ly === 2) && (along % 4 === 1 || along % 4 === 2)
           : wv === 2 ? ly === 1 && along % 4 === 2
           : (ly === 1 || ly === 2) && along % 3 === 1)) id = B.Window;
+      } else if (style === 'log' || style === 'granite' || style === 'limed') {
+        // Thick walls and small windows, set well apart: logs notched at the corners, moor stone with a lintel over
+        // every opening, or field stone under limewash
+        if (ex && ez) id = style === 'log' ? B.PineLog : style === 'granite' ? (ly % 2 ? B.GraniteWall : B.StoneBrick) : wall;
+        else if (f === 0 && ly === 0) id = style === 'limed' ? B.Stone : style === 'log' ? B.Cobble : wall;
+        else if (inner && along % 4 === 2 && (ly === 1 || (ly === 2 && style === 'granite'))) id = B.Window;
+        else if (inner && along % 4 === 2 && ly === 3 && style === 'granite') id = B.StoneBrick;
+        else if (ly === 3 && f < floors - 1) id = style === 'log' ? B.PineLog : style === 'limed' ? B.DarkPlanks : wall;
+      } else if (style === 'tarred') {
+        // Black boards from sill to eave, a brick foot against the wet, windows in pairs
+        if (f === 0 && ly === 0) id = B.RedBrick;
+        else if (ex && ez) id = B.Timber;
+        else if (ly === 3 && f < floors - 1) id = B.Timber;
+        else if ((ly === 1 || ly === 2) && along % 4 !== 0 && along % 4 !== 3 && inner) id = B.Window;
       } else if (style === 'boarded') {
         // Weatherboard: posts only at the corners and either side of the door, windows in pairs
         if (ex && ez) id = frame;
@@ -17572,13 +17548,16 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
         else if (along % 3 === 0) id = frame;
         else if ((ly === 1 || ly === 2) && along % 3 === 1 && inner) id = B.Window;
       }
-      if (id === B.Window && ly === 1 && onFront(x, z) && !(x === doorX && z === doorZ)) fronts.push([x, z, f]);
+      if (id === B.Window && ly === 1 && (over ? onFront(x - jx, z - jz) : onFront(x, z)) && !(f === 0 && x === doorX && z === doorZ)) fronts.push([x, z, f]);
       // The doorway: two blocks high, under a dark lintel
       if (x === doorX && z === doorZ && f === 0 && ly <= 1) id = opts.closed ? B.Barrier : B.Air;
       else if (x === doorX && z === doorZ && f === 0 && ly === 2) id = B.DarkPlanks;
       O.set(x, y, z, id);
     }
   }
+  // (the jetty's own floor, on joists whose ends show along the street)
+  if (jet) for (let f = 1; f < 2; f++) for (let i = 0; i < (jz ? w : d); i++) { const x = jz ? x0 + i : jx > 0 ? x0 + w : x0 - 1, z = jz ? (jz > 0 ? z0 + d : z0 - 1) : z0 + i; O.set(x, base + f * 4 - 1, z, i % 2 === 0 ? frame : B.DarkPlanks); }
+  if (jet) for (let f = 2; f < floors; f++) for (let i = 1; i < (jz ? w : d) - 1; i++) O.set(jz ? x0 + i : jx > 0 ? x0 + w - 1 : x0, base + f * 4 - 1, jz ? (jz > 0 ? z0 + d - 1 : z0) : z0 + i, B.Planks);
   // Inside: a boarded floor, the upper storeys, stairs, furniture and lamplight
   O.set(doorX, base - 1, doorZ, B.StoneBrick); // threshold
   const chim = opts.chimney !== false ? chimneyCell({ x0, z0, w, d, door }) : undefined;
@@ -17628,7 +17607,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
   }
   // The trim: a hood over the door, shutters either side of the front windows, boxes of flowers under them
   const faceAt = (x: number, z: number): [number, number] => [x + 0.5 + out[0] * 0.53, z + 0.5 + out[1] * 0.53];
-  if (trim.includes('hood')) {
+  if (trim.includes('hood') && !jet) {
     const [hx, hz] = faceAt(doorX, doorZ);
     s.props.push({ t: 'roof', x: hx + out[0] * 0.45, y: base + 2.95, z: hz + out[1] * 0.45, len: 2.6, span: 1.3, rise: 0.55, ry: out[0] ? Math.PI / 2 : 0, mat: roof });
   }
@@ -17653,7 +17632,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
     const sideK = lampK ? -lampK : 1;
     const [hx, hz] = faceAt(doorX, doorZ);
     const tx = out[1] !== 0 ? 1 : 0, tz = out[0] !== 0 ? 1 : 0;
-    const sx = hx + tx * sideK * 1.5, sz = hz + tz * sideK * 1.5;
+    const sx = hx + tx * sideK * 1.5 + jx, sz = hz + tz * sideK * 1.5 + jz; // (from the jetty's face, where there's one)
     const tone = ['#7a2a24', '#2f528f', '#3f6a3a', '#5a3a6a', '#2a2a30', '#8a5a1e'][Math.floor(hash2(x0, z0, 89) * 6)];
     s.props.push({ t: 'shopSign', x: sx, y: base + 3.1, z: sz, ry, color: tone, tint: trade === 1 && hash2(x0, z0, 91) < 0.3 ? 5 : trade === 2 && hash2(x0, z0, 93) < 0.3 ? 4 : trade });
     if (trade === 1 || (trade === 0 && hash2(x0, z0, 95) < 0.5)) {
@@ -17662,19 +17641,19 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
     }
   }
   const alongX = w >= d;
-  const span = alongX ? d : w;
+  const W = w + Math.abs(jx), D = d + Math.abs(jz), span = alongX ? D : W, rise = roofRise(span) * (opts.look?.pitch ?? 1), thatched = roof === 'thatch' || roof === 'reed' || roof === 'oldthatch';
   // Far off, a block in the roof's colour; a white stone house, its white walls under a roof-coloured cap
   if (opts.impostor !== false && style === 'white') s.impostor.push({ x: x0 + w / 2, y: base + floors * 2, z: z0 + d / 2, w, h: floors * 4, d, color: '#e6e2d6' }, { x: x0 + w / 2, y: top + 1.3, z: z0 + d / 2, w: Math.max(w, d) * 1.25, h: 2.6, d: 0, color: ROOF_TONE[roof ?? 'red'], cone: true });
   else if (opts.impostor !== false) s.impostor.push({ x: x0 + w / 2, y: base + floors * 2 + 1.2, z: z0 + d / 2, w, h: floors * 4 + 2.4, d, color: ROOF_TONE[roof ?? 'red'] });
-  s.props.push({ t: 'roof', x: x0 + w / 2, y: top, z: z0 + d / 2, len: alongX ? w : d, span, rise: roofRise(span), ry: alongX ? 0 : Math.PI / 2, mat: roof, plain: style === 'white' || undefined, dormers: floors > 1 ? (alongX ? (door === 's' ? 1 : door === 'n' ? -1 : 0) : (door === 'e' ? 1 : door === 'w' ? -1 : 0)) : 0 });
+  s.props.push({ t: 'roof', x: x0 + w / 2 + jx / 2, y: top, z: z0 + d / 2 + jz / 2, len: alongX ? W : D, span, rise, roof: opts.look, ry: alongX ? 0 : Math.PI / 2, mat: roof, plain: style === 'white' || undefined, dormers: floors > 1 ? (alongX ? (door === 's' ? 1 : door === 'n' ? -1 : 0) : (door === 'e' ? 1 : door === 'w' ? -1 : 0)) : 0 });
   if (chim) {
     // A stone stack standing proud of the gable end wall, from the ground up past the ridge; the
     // wall behind it is stone too, where the hearth stands inside.
     const [wx, wz] = chim;
     const ox = wx === x0 ? -1 : wx === x0 + w - 1 ? 1 : 0, oz = ox ? 0 : wz === z0 ? -1 : 1;
     const cx = wx + ox, cz = wz + oz;
-    const apex = roofApex(span, roofRise(span), roofOverhang(roof === 'thatch'));
-    const stack = style === 'white' ? B.Whitestone : B.Cobble;
+    const apex = roofApex(span, rise, roofOverhang(thatched));
+    const stack = style === 'white' ? B.Whitestone : opts.stack ?? B.Cobble;
     for (let y = base; y < top; y++) O.set(wx, y, wz, stack);
     foundation(cx, cz, base, stack);
     for (let y = base; y < top + apex + 1.5; y++) O.set(cx, y, cz, y < top + apex + 0.5 ? stack : style === 'white' ? B.Blackstone : B.StoneBrick);

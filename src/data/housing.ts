@@ -57,7 +57,7 @@ export type WallId = 'plaster' | 'ochre' | 'rose' | 'blue' | 'planks' | 'stone' 
 export type RoofId = 'thatch' | 'red' | 'slate' | 'blue';
 
 /** The plans: what to build on a lot. */
-export interface HouseSpec { size: SizeId; floors: 1 | 2; wall: WallId; roof: RoofId; /** How the front is built (older plans: as the walls suggest). */ front?: FrontId; /** What dresses it. */ trim?: TrimId[] }
+export interface HouseSpec { size: SizeId; floors: 1 | 2; wall: WallId; roof: RoofId; /** How the front is built (older plans: as the walls suggest). */ front?: PlanFront; /** What dresses it. */ trim?: TrimId[] }
 
 export const SIZES: Record<SizeId, { name: string; w: number; d: number; floors: (1 | 2)[]; blurb: string; cost: Cost }> = {
   cottage: { name: 'Cottage', w: 7, d: 6, floors: [1], blurb: 'One room and a hearth. Cheap to build, easy to keep warm.', cost: { items: { oak_logs: 24, bronze_bar: 2 }, marks: 700 } },
@@ -86,7 +86,9 @@ export const ROOFS: Record<RoofId, { name: string; cost: Cost }> = {
 
 export interface Cost { items: Record<string, number>; marks: number }
 
-export const FRONTS: Record<FrontId, { name: string; blurb: string; cost: Cost }> = {
+/** The fronts a player's plans can ask for (the counties' own, world/vernacular.ts, are the counties' own). */
+export type PlanFront = Exclude<FrontId, 'log' | 'tarred' | 'granite' | 'limed'>;
+export const FRONTS: Record<PlanFront, { name: string; blurb: string; cost: Cost }> = {
   framed: { name: 'Timber-framed', blurb: 'Posts every third block, windows between.', cost: { items: {}, marks: 0 } },
   studded: { name: 'Close-studded', blurb: 'A post every other block and small windows: the old way, and dear in timber.', cost: { items: { oak_logs: 10 }, marks: 30 } },
   quoined: { name: 'Quoined', blurb: 'No posts: the corners dressed in alternate courses, a string course between storeys.', cost: { items: {}, marks: 300 } },
@@ -136,7 +138,7 @@ export function readPlot(v: unknown): PlotState | null {
   const s = o.spec as Record<string, unknown> | undefined;
   const spec = s && String(s.size) in SIZES && (s.floors === 1 || s.floors === 2) && String(s.wall) in WALLS && String(s.roof) in ROOFS
     ? { size: s.size as SizeId, floors: SIZES[s.size as SizeId].floors.includes(s.floors as 1 | 2) ? s.floors as 1 | 2 : 1, wall: s.wall as WallId, roof: s.roof as RoofId,
-      front: String(s.front) in FRONTS ? s.front as FrontId : undefined, trim: Array.isArray(s.trim) ? (s.trim as unknown[]).filter((t): t is TrimId => String(t) in TRIMS) : undefined } : undefined;
+      front: String(s.front) in FRONTS ? s.front as PlanFront : undefined, trim: Array.isArray(s.trim) ? (s.trim as unknown[]).filter((t): t is TrimId => String(t) in TRIMS) : undefined } : undefined;
   return { lot: o.lot, spec };
 }
 
