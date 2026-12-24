@@ -40,7 +40,7 @@ export const REGION_THEME: Record<RegionId, ThemeId> = {
  * theme's three tunes in turn.
  */
 export const REGION_PIECE: Partial<Record<RegionId, ThemeId[]>> = {
-  greenwake: ['meadow'], crownroad: ['heartland', 'muster'], brambledeep: ['wildwood'], inkholm: ['grove'], saltwind: ['shanty'],
+  greenwake: ['meadow'], crownroad: ['everrealm', 'heartland', 'muster'], brambledeep: ['wildwood'], inkholm: ['grove'], saltwind: ['shanty'],
   starfall: ['highlands', 'weather', 'fells'], keys: ['crossing'], amberwold: ['amber'], sunder: ['rift'], glassflats: ['caravan'],
 };
 

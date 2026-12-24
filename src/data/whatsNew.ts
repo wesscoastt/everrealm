@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 95, date: '23 December', title: 'New music for old roads',
+    items: [
+      ['Twenty pieces, written again.', 'The places you go first: the Greenwake, Hollin Ford, the Turnpike, Hagworm Wood, Fleet, Raddle, the Scarth, Ansbury, Gullmouth, the Works, the Glass Kirk, small villages, inns, festivals and the night. Further out, the Sickle, Inkholm and Ambry. The sad one is new too.'],
+      ['The game’s own theme.', 'It’s called Everrealm. The song on the title screen has always played over it, so nobody ever heard it. Now it takes its turn on the Turnpike.'],
+      ['Some of it you can dance to.', 'There’s a jig on Gullmouth quay and another at festivals, a waltz in the small villages, and a galliard in Ambry. Until now everything went four to the bar, even the jigs.'],
+      ['Fights have tunes.', 'Each land’s fighting music has a melody of its own now, and so does the heavier music for something big. You’ll hear it straight away in every other fight.'],
+      ['The whole orchestra plays better.', 'In every piece in the game, the chords now follow the tune. Short tunes come round twice, with a second instrument joining in. The players sit left and right of you instead of all in one spot, so it’s worth putting headphones on.'],
+      ['New players.', 'A cello, a cor anglais, a hammered dulcimer, and one singer who doesn’t use words.'],
+    ],
+  },
+  {
     v: 94, date: '23 December', title: 'The Debatable Land',
     items: [
       ['There’s a war on, if you’d like one.', 'A new moor off Serra’s north-west corner, past the Sallow Wood. Three armies, six keeps, four farms, three mills and three pits, and they all change hands. No story sends you there. It’s for level 50 or so and up.'],

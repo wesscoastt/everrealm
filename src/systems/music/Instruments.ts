@@ -167,6 +167,8 @@ export class Instruments {
       this.plucks.set(key, buf);
     }
     const s = this.ctx.createBufferSource(); s.buffer = buf;
+    // (the string's loop is a whole number of samples less a half, which left the high notes a little sharp)
+    s.playbackRate.value = mtof(m) * (Math.max(2, Math.round(this.ctx.sampleRate / mtof(m))) - 0.5) / this.ctx.sampleRate;
     const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = bright;
     const g = this.ctx.createGain(); g.gain.value = 0.32 * vel;
     s.connect(lp).connect(g).connect(out);

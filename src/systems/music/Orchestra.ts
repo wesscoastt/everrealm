@@ -16,14 +16,17 @@ export class Orchestra {
   readonly input: GainNode;
   private reverb: ConvolverNode;
   private wet: GainNode;
-  private vib: OscillatorNode;
-  private vibDepth: GainNode;
+  /** Two vibratos, not quite together, shared out among the players: one alone and a section sounds like a keyboard. */
+  private vibs: GainNode[] = [];
+  private vibTurn = 0;
+  /** Where each player sits, for each bus (see seat). */
+  private seats = new WeakMap<AudioNode, Map<number, StereoPannerNode>>();
   private noise: AudioBuffer;
   private harpCache = new Map<number, AudioBuffer>();
 
   constructor(readonly ctx: BaseAudioContext, out: AudioNode) {
     this.input = ctx.createGain();
-    this.input.gain.value = 1;
+    this.input.gain.value = 1.25; // (a panned voice gives each side 0.71 of what an unpanned one did)
     // Hall: long dark convolution tail plus a little dry signal
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this.makeImpulse(3.8); // (a long hall still, at less cost to the audio thread)
@@ -51,13 +54,15 @@ export class Orchestra {
     tone.connect(dry).connect(out);
     tone.connect(this.reverb).connect(this.wet).connect(out);
 
-    // One shared vibrato for the string and choir sections
-    this.vib = ctx.createOscillator();
-    this.vib.frequency.value = 4.8;
-    this.vibDepth = ctx.createGain();
-    this.vibDepth.gain.value = 6; // cents
-    this.vib.connect(this.vibDepth);
-    this.vib.start();
+    // The string and choir sections' vibrato
+    for (const [hz, cents] of [[4.7, 6], [5.6, 5]] as const) {
+      const vib = ctx.createOscillator(), depth = ctx.createGain();
+      vib.frequency.value = hz;
+      depth.gain.value = cents;
+      vib.connect(depth);
+      vib.start();
+      this.vibs.push(depth);
+    }
 
     const len = ctx.sampleRate * 2;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -84,6 +89,25 @@ export class Orchestra {
     return buf;
   }
 
+  /**
+   * The orchestra in its seats: violins and harp to the left, cellos and horns to the right, the choir across the back.
+   * One panner for each place on each bus, kept as long as the bus is.
+   */
+  private seat(bus: AudioNode, where: number): AudioNode {
+    const p = Math.round(Math.max(-0.7, Math.min(0.7, where)) * 10) / 10;
+    let m = this.seats.get(bus);
+    if (!m) this.seats.set(bus, (m = new Map()));
+    let n = m.get(p);
+    if (!n) { n = this.ctx.createStereoPanner(); n.pan.value = p; n.connect(bus); m.set(p, n); }
+    return n;
+  }
+
+  /** A plucked string's loop is a whole number of samples less a half, so it sounds a little sharp, more the higher it is: how fast to play it to bring it in tune. */
+  private inTune(m: number): number {
+    const rate = this.ctx.sampleRate, f = mtof(m);
+    return f * (Math.max(2, Math.round(rate / f)) - 0.5) / rate;
+  }
+
   private env(g: GainNode, t: number, peak: number, attack: number, hold: number, release: number): number {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + attack);
@@ -95,7 +119,9 @@ export class Orchestra {
   /** Bowed string section: three detuned saws per note, softened and swelled. */
   strings(t: number, notes: number[], dur: number, vel: number, bus: AudioNode, opts: { attack?: number; release?: number; bright?: number } = {}): void {
     const attack = opts.attack ?? 1.6, release = opts.release ?? 2.6, bright = opts.bright ?? 0.5;
+    const section = bus;
     for (const m of notes) {
+      bus = this.seat(section, m >= 72 ? -0.4 : m >= 65 ? -0.2 : m >= 58 ? 0.1 : 0.4);
       const f = mtof(m);
       const g = this.ctx.createGain();
       const lp = this.ctx.createBiquadFilter();
@@ -110,9 +136,10 @@ export class Orchestra {
         o.type = 'sawtooth';
         o.frequency.value = f;
         o.detune.value = det + (Math.random() - 0.5) * 3;
-        this.vibDepth.connect(o.detune);
+        const vib = this.vibs[this.vibTurn++ % this.vibs.length];
+        vib.connect(o.detune);
         // (unhooked when the note ends: left wired, every note ever played stayed in the graph, and the music stuttered and dropped out the longer you played)
-        o.onended = () => { try { this.vibDepth.disconnect(o.detune); } catch { /* gone */ } o.disconnect(); };
+        o.onended = () => { try { vib.disconnect(o.detune); } catch { /* gone */ } o.disconnect(); };
         o.connect(lp);
         o.start(t);
         o.stop(end);
@@ -122,7 +149,9 @@ export class Orchestra {
 
   /** Choir from vowel formants over a breathy saw pair. */
   choir(t: number, notes: number[], dur: number, vel: number, bus: AudioNode, vowel: Vowel = 'ah', attack = 2.2): void {
-    for (const m of notes) {
+    const section = bus;
+    for (const [i, m] of notes.entries()) {
+      bus = this.seat(section, notes.length > 1 ? 0.4 - (0.8 * i) / (notes.length - 1) : 0);
       const f = mtof(m);
       const src = this.ctx.createGain();
       src.gain.value = 1;
@@ -132,9 +161,10 @@ export class Orchestra {
         o.type = 'sawtooth';
         o.frequency.value = f;
         o.detune.value = det;
-        this.vibDepth.connect(o.detune);
+        const vib = this.vibs[this.vibTurn++ % this.vibs.length];
+        vib.connect(o.detune);
         // (unhooked when the note ends: left wired, every note ever played stayed in the graph, and the music stuttered and dropped out the longer you played)
-        o.onended = () => { try { this.vibDepth.disconnect(o.detune); } catch { /* gone */ } o.disconnect(); };
+        o.onended = () => { try { vib.disconnect(o.detune); } catch { /* gone */ } o.disconnect(); };
         o.connect(src);
         o.start(t);
         o.stop(end);
@@ -164,6 +194,7 @@ export class Orchestra {
 
   /** French horn: filtered saw with a brassy swell and a slight scoop into pitch. */
   horn(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.3);
     const f = mtof(m);
     const o = this.ctx.createOscillator();
     o.type = 'sawtooth';
@@ -191,6 +222,7 @@ export class Orchestra {
 
   /** Wooden flute: sine with a little second harmonic, breath noise and late vibrato. */
   flute(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, -0.1);
     const f = mtof(m);
     const o = this.ctx.createOscillator();
     o.type = 'sine';
@@ -226,6 +258,7 @@ export class Orchestra {
 
   /** Harp: Karplus-Strong plucks, cached per note. */
   harp(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, -0.5 + (m - 60) * 0.008);
     let buf = this.harpCache.get(m);
     if (!buf) {
       const rate = this.ctx.sampleRate;
@@ -240,6 +273,7 @@ export class Orchestra {
     }
     const s = this.ctx.createBufferSource();
     s.buffer = buf;
+    s.playbackRate.value = this.inTune(m);
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 2400;
@@ -251,6 +285,7 @@ export class Orchestra {
 
   /** Celesta: sine with a bell partial and a soft attack click. */
   celesta(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, -0.3);
     const f = mtof(m);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -271,6 +306,7 @@ export class Orchestra {
 
   /** Contrabass and cellos: rounded low tone. */
   bass(t: number, m: number, dur: number, vel: number, bus: AudioNode, attack = 0.6): void {
+    bus = this.seat(bus, 0.2);
     const f = mtof(m);
     const o = this.ctx.createOscillator();
     o.type = 'sawtooth';
@@ -291,6 +327,7 @@ export class Orchestra {
 
   /** Short bowed note for ostinati (spiccato). */
   spiccato(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, m >= 60 ? -0.3 : 0.3);
     const f = mtof(m);
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -312,6 +349,9 @@ export class Orchestra {
   }
 
   timpani(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.1);
+    while (m < 38) m += 12; // (the lowest a kettledrum goes; below it there was only the thud of the stick)
+    vel *= 0.8;
     const f = mtof(m);
     const o = this.ctx.createOscillator();
     o.type = 'sine';
@@ -387,23 +427,26 @@ export class Orchestra {
 
   /** Strings plucked with the finger: short, round, a little woody. */
   pizz(t: number, m: number, vel: number, bus: AudioNode): void {
-    const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(m, 0.4955, 0.55);
+    bus = this.seat(bus, 0.2);
+    const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(m, 0.4955, 0.55); s.playbackRate.value = this.inTune(m);
     const body = this.ctx.createBiquadFilter(); body.type = 'lowpass'; body.frequency.value = 1500; body.Q.value = 0.9;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     s.connect(body).connect(g).connect(bus); s.start(t); s.stop(t + 1);
   }
 
   /** A lute or cittern: a brighter pluck through a wooden body, ringing longer. */
-  lute(t: number, m: number, vel: number, bus: AudioNode): void {
-    const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(m, 0.4978, 0.8);
+  lute(t: number, m: number, vel: number, bus: AudioNode, ring = 2.2): void {
+    bus = this.seat(bus, -0.3);
+    const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(m, 0.4978, 0.8); s.playbackRate.value = this.inTune(m);
     const body = this.ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 280; body.Q.value = 1.2; body.gain.value = 6;
     const top = this.ctx.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 3200;
-    const g = this.ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-    s.connect(body).connect(top).connect(g).connect(bus); s.start(t); s.stop(t + 2.3);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    s.connect(body).connect(top).connect(g).connect(bus); s.start(t); s.stop(t + ring + 0.05);
   }
 
   /** A solo fiddle: one bowed voice, quick to speak, a lively vibrato, a little rosin on the attack. */
   fiddle(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, -0.2);
     const f = mtof(m);
     const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
     const vib = this.ctx.createOscillator(); vib.frequency.value = 6.2;
@@ -422,11 +465,12 @@ export class Orchestra {
     rosin.start(t, Math.random()); rosin.stop(t + 0.15);
   }
 
-  /** A reed: the oboe's nasal double reed (a narrow pulse, formants) or the clarinet's hollow one (odd harmonics). */
-  reed(t: number, m: number, dur: number, vel: number, bus: AudioNode, kind: 'oboe' | 'clarinet'): void {
+  /** A reed: the oboe's nasal double reed (a narrow pulse, formants), the cor anglais's darker one, or the clarinet's hollow one (odd harmonics). */
+  reed(t: number, m: number, dur: number, vel: number, bus: AudioNode, kind: 'oboe' | 'clarinet' | 'corang'): void {
+    bus = this.seat(bus, kind === 'clarinet' ? 0.2 : 0.1);
     const f = mtof(m);
     const o = this.ctx.createOscillator();
-    if (kind === 'oboe') {
+    if (kind !== 'clarinet') {
       const re = new Float32Array(16), im = new Float32Array(16);
       for (let k = 1; k < 16; k++) im[k] = Math.sin(Math.PI * k * 0.22) / k; // a narrow pulse
       o.setPeriodicWave(this.ctx.createPeriodicWave(re, im));
@@ -435,15 +479,80 @@ export class Orchestra {
     const vib = this.ctx.createOscillator(); vib.frequency.value = kind === 'oboe' ? 5.6 : 4.6;
     const vd = this.ctx.createGain(); vd.gain.setValueAtTime(0, t); vd.gain.linearRampToValueAtTime(f * (kind === 'oboe' ? 0.006 : 0.003), t + Math.min(0.5, dur * 0.6));
     vib.connect(vd).connect(o.frequency);
-    const fa = this.ctx.createBiquadFilter(); fa.type = 'peaking'; fa.frequency.value = kind === 'oboe' ? 1150 : 1500; fa.Q.value = 1.8; fa.gain.value = kind === 'oboe' ? 9 : 4;
-    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 'oboe' ? 3600 : 2000; lp.Q.value = 0.5;
+    const fa = this.ctx.createBiquadFilter(); fa.type = 'peaking'; fa.frequency.value = kind === 'oboe' ? 1150 : kind === 'corang' ? 780 : 1500; fa.Q.value = 1.8; fa.gain.value = kind === 'clarinet' ? 4 : 9;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 'oboe' ? 3600 : kind === 'corang' ? 2300 : 2000; lp.Q.value = 0.5;
     const g = this.ctx.createGain(); const end = this.env(g, t, vel * (kind === 'oboe' ? 0.55 : 0.6), kind === 'oboe' ? 0.05 : 0.09, Math.max(0, dur - 0.1), 0.3);
     o.connect(fa).connect(lp).connect(g).connect(bus);
     for (const n of [o, vib]) { n.start(t); n.stop(end); }
   }
 
+  /** A solo cello: one bow, the wood of the body, each note leaned into and eased off, the vibrato coming in as it holds. */
+  cello(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.2);
+    const f = mtof(m), peak = vel * 0.9;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    const vib = this.ctx.createOscillator(); vib.frequency.value = 5.3;
+    const vd = this.ctx.createGain(); vd.gain.setValueAtTime(0, t + Math.min(0.15, dur * 0.3)); vd.gain.linearRampToValueAtTime(f * 0.0075, t + Math.min(0.7, dur * 0.8));
+    vib.connect(vd).connect(o.frequency);
+    const wood = this.ctx.createBiquadFilter(); wood.type = 'peaking'; wood.frequency.value = 230; wood.Q.value = 1.3; wood.gain.value = 5;
+    const sing = this.ctx.createBiquadFilter(); sing.type = 'peaking'; sing.frequency.value = 900; sing.Q.value = 1.1; sing.gain.value = 5;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+    lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(2600, t + Math.max(0.15, dur * 0.5)); lp.frequency.linearRampToValueAtTime(1500, t + dur + 0.3);
+    const g = this.ctx.createGain(), att = Math.min(0.14, dur * 0.3), end = t + dur + 0.55;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak * 0.8, t + att);
+    g.gain.linearRampToValueAtTime(peak, t + Math.max(att + 0.01, dur * 0.55));
+    g.gain.linearRampToValueAtTime(peak * 0.7, t + Math.max(att + 0.02, dur));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(wood).connect(sing).connect(lp).connect(g).connect(bus);
+    for (const n of [o, vib]) { n.start(t); n.stop(end + 0.02); }
+  }
+
+  /** One voice, without words: a singer's formants over a single line, a little breath, a vibrato that waits. */
+  soprano(t: number, m: number, dur: number, vel: number, bus: AudioNode, vowel: Vowel = 'ah'): void {
+    bus = this.seat(bus, 0);
+    const f = mtof(m), src = this.ctx.createGain(), end = t + dur + 0.75;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 0.988, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.11);
+    const vib = this.ctx.createOscillator(); vib.frequency.value = 5.5;
+    const vd = this.ctx.createGain(); vd.gain.setValueAtTime(0, t + Math.min(0.25, dur * 0.4)); vd.gain.linearRampToValueAtTime(f * 0.008, t + Math.min(1, dur * 0.9));
+    vib.connect(vd).connect(o.frequency);
+    const air = this.ctx.createBufferSource(); air.buffer = this.noise; air.loop = true;
+    const ag = this.ctx.createGain(); ag.gain.value = 0.035;
+    o.connect(src); air.connect(ag).connect(src);
+    const g = this.ctx.createGain(), att = Math.min(0.22, dur * 0.35), peak = vel * 1.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak * 0.8, t + att);
+    g.gain.linearRampToValueAtTime(peak, t + Math.max(att + 0.01, dur * 0.6));
+    g.gain.linearRampToValueAtTime(peak * 0.65, t + Math.max(att + 0.02, dur));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    // (the lowest formant follows the note up, as a singer's does, or the high notes go thin)
+    for (const [ff, q, amp] of FORMANTS[vowel]) {
+      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.max(ff * 1.12, amp === 1 ? f * 1.05 : 0); bp.Q.value = q * 0.55;
+      const fg = this.ctx.createGain(); fg.gain.value = amp;
+      src.connect(bp).connect(fg).connect(g);
+    }
+    g.connect(bus);
+    for (const n of [o, vib]) { n.start(t); n.stop(end + 0.02); }
+    air.start(t, Math.random()); air.stop(end + 0.02);
+  }
+
+  /** A hammered dulcimer: a pair of wire strings struck together, not quite in tune with each other, ringing on. */
+  dulcimer(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.3);
+    const body = this.ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 1900; body.Q.value = 0.9; body.gain.value = 5;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vel * 0.8, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2);
+    body.connect(g).connect(bus);
+    for (const cents of [-4, 4]) {
+      const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(m, 0.4986, 0.95);
+      s.playbackRate.value = this.inTune(m) * Math.pow(2, cents / 1200);
+      s.connect(body); s.start(t + (cents > 0 ? 0.006 : 0)); s.stop(t + 2.1);
+    }
+  }
+
   /** A squeezebox for the harbour tunes: two reeds a little apart, the bellows breathing. */
   accordion(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.3);
     const f = mtof(m);
     const g = this.ctx.createGain(); const end = this.env(g, t, vel * 0.5, 0.04, Math.max(0, dur - 0.06), 0.18);
     const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 0.6;
@@ -454,6 +563,7 @@ export class Orchestra {
 
   /** A piano: struck strings, a few slightly stretched partials, the hammer's knock, a long decay. */
   piano(t: number, m: number, vel: number, bus: AudioNode, ring = 3.2): void {
+    bus = this.seat(bus, (m - 64) * 0.012);
     const f = mtof(m), g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.004);
     g.gain.exponentialRampToValueAtTime(vel * 0.35, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
@@ -471,6 +581,7 @@ export class Orchestra {
 
   /** Glockenspiel and little bells: bright bar partials, quick to fade. */
   glock(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.4);
     const f = mtof(m), g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
     g.connect(bus);
@@ -482,6 +593,7 @@ export class Orchestra {
 
   /** A marimba (Serra's Cane Coast): a rosewood bar over its tube, the fundamental and its tuned partial, a soft mallet knock. */
   marimba(t: number, m: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, 0.3);
     const f = mtof(m), ring = Math.min(1.6, 0.5 + 220 / f), g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
     g.connect(bus);
@@ -498,6 +610,7 @@ export class Orchestra {
 
   /** A recorder (Ambry's dances): plainer than the flute, no vibrato, a little chiff on the tongue. */
   recorder(t: number, m: number, dur: number, vel: number, bus: AudioNode): void {
+    bus = this.seat(bus, -0.1);
     const f = mtof(m);
     const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
     const o2 = this.ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
@@ -515,6 +628,7 @@ export class Orchestra {
 
   /** A frame drum (a bodhrán, a tambour): a soft low boom, or a slap on the skin's edge. */
   frameDrum(t: number, vel: number, bus: AudioNode, slap = false): void {
+    bus = this.seat(bus, 0.1);
     const o = this.ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(slap ? 210 : 130, t); o.frequency.exponentialRampToValueAtTime(slap ? 160 : 72, t + 0.12);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * (slap ? 0.5 : 1), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + (slap ? 0.22 : 0.5));

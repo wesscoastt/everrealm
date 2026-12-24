@@ -1,28 +1,14 @@
 import { Orchestra } from './Orchestra';
+import { chordNotes, degToMidi, harmonise, MODES, octaveFor, parseMotif, phrasing, under, voiceLead, type Chord, type Note } from './harmony';
+import { PIECES } from './pieces';
 import { createSeededRandom } from '../../utils/random';
 
 // The Everrealm score: original modal themes for each region, played by a director that leaves
 // long stretches of quiet between statements, the way exploration music should.
 
-const MODES = {
-  ionian: [0, 2, 4, 5, 7, 9, 11],
-  dorian: [0, 2, 3, 5, 7, 9, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
-  lydian: [0, 2, 4, 6, 7, 9, 11],
-  mixolydian: [0, 2, 4, 5, 7, 9, 10],
-  aeolian: [0, 2, 3, 5, 7, 8, 10],
-  /** Minor with the raised seventh: the Burnt Reach's old, hard country. */
-  harmonic: [0, 2, 3, 5, 7, 8, 11],
-  /** Phrygian with a major third: heat over the Glass Flats. */
-  hijaz: [0, 1, 4, 5, 7, 8, 10],
-  /** Lydian with a flat seventh: the Sallow Wood, where the Far Folk came down. */
-  lydianDom: [0, 2, 4, 6, 7, 9, 10],
-};
-
-type Quality = 'maj' | 'min' | 'sus2' | 'sus4' | 'add9';
-interface Chord { deg: number; q?: Quality; bars?: number }
-
 export type ThemeId = 'title' | 'greenwake' | 'hollin' | 'crownroad' | 'brambledeep' | 'saltwind' | 'redstone' | 'starfall' | 'night' | 'deep'
+  /** The title's piece again, for the open road: on the title screen the recorded menu song plays over it. */
+  | 'everrealm'
   | 'ansbury' | 'harbour' | 'works' | 'hearth' | 'kirk' | 'holms' | 'inn' | 'festival'
   /** The long pieces: whole movements in several parts (see Part). */
   | 'heartland' | 'wildwood' | 'highlands' | 'dawn' | 'dusk'
@@ -53,9 +39,11 @@ export type ThemeId = 'title' | 'greenwake' | 'hollin' | 'crownroad' | 'brambled
   | 'lazaret' | 'murra' | 'bellrocks' | 'saltholm' | 'corrie' | 'brother' | 'torama' | 'skyward'
   | 'underhill' | 'countinghouse' | 'abbey' | 'pitchbottom' | 'bonegallery' | 'sallowking'
   | 'ninefathom' | 'herring' | 'wethollow' | 'sawyers' | 'longcellar' | 'verrumtombs' | 'steps' | 'painted' | 'boiling' | 'teahole' | 'boring' | 'cellarglass';
-type Lead = 'flute' | 'horn' | 'choir' | 'celesta' | 'strings' | 'oboe' | 'clarinet' | 'fiddle' | 'piano' | 'lute' | 'accordion' | 'glock'
+export type Lead = 'flute' | 'horn' | 'choir' | 'celesta' | 'strings' | 'oboe' | 'clarinet' | 'fiddle' | 'piano' | 'lute' | 'accordion' | 'glock'
   /** The flute an octave down (an alto flute, a shepherd's pipe), a marimba (rolled on the long notes), a recorder. */
-  | 'lowflute' | 'marimba' | 'recorder';
+  | 'lowflute' | 'marimba' | 'recorder'
+  /** Alone out in front: a cello, a cor anglais, one wordless voice, a harp, a hammered dulcimer. */
+  | 'cello' | 'corang' | 'voice' | 'harp' | 'dulcimer';
 /**
  * What the orchestra does under the tune, chord by chord, so a quiet piece keeps changing its colour:
  * pad (strings holding the chord), harp or lute (broken chords), pizz (a plucked ostinato in the bass),
@@ -63,7 +51,7 @@ type Lead = 'flute' | 'horn' | 'choir' | 'celesta' | 'strings' | 'oboe' | 'clari
  * bells (glockenspiel on the off-beats), dance (a hand drum and strummed lute), march (drum on every beat,
  * timpani at the change), sparse (only the bass under a lone line).
  */
-type Texture = 'pad' | 'harp' | 'lute' | 'pizz' | 'pulse' | 'piano' | 'bells' | 'dance' | 'march' | 'sparse'
+export type Texture = 'pad' | 'harp' | 'lute' | 'pizz' | 'pulse' | 'piano' | 'bells' | 'dance' | 'march' | 'sparse'
   /** marimba: a marimba in three-three-two over a soft hand drum; swell: the strings breathing in and out like a sea
    * swell, a low harp note at each; drum: a slow big drum and open fifths low in the strings, a horn holding the root. */
   | 'marimba' | 'swell' | 'drum';
@@ -75,7 +63,7 @@ type Texture = 'pad' | 'harp' | 'lute' | 'pizz' | 'pulse' | 'piano' | 'bells' | 
  * A piece's parts are played straight through, so it develops over three or four minutes instead of
  * stating a tune and stopping: a quiet opening, the theme, a development, a climax, a coda.
  */
-interface Part {
+export interface Part {
   /** Semitones from the piece's own root. */
   key?: number;
   prog: Chord[];
@@ -88,15 +76,24 @@ interface Part {
   tutti?: boolean;
   /** Loudness against the piece's own (1). */
   dyn?: number;
+  /** The tune and its chords were written together: play them as they stand. (The rest have their chords fitted to the tune: harmony.ts.) */
+  written?: boolean;
+  /** What's under it (else the piece's textures in turn). */
+  tex?: Texture;
+  /** A second line against the tune, and who has it. */
+  counter?: string;
+  counterLead?: Lead;
 }
 
-interface Theme {
+export interface Theme {
   id: ThemeId;
   /** A long piece: its parts, played through in order after the opening swell. */
   parts?: Part[];
   root: number; // MIDI of degree 0 in the pad octave
   mode: number[];
   bpm: number;
+  /** Beats in a bar: 4 if not given, 3 for a waltz or a galliard, 6 for a jig or a barcarole (the beat is then the quaver). */
+  meter?: 3 | 4 | 6;
   prog: Chord[];
   /** Melodies as "degree:beats" tokens; r = rest. Degrees are relative to root + 12. */
   motifs: string[];
@@ -113,148 +110,9 @@ interface Theme {
 }
 
 const THEMES: Record<ThemeId, Theme> = {
-  // "Everrealm": the main theme. Aeolian on D, rising from the tonic to the fifth and settling back.
-  title: {
-    id: 'title', root: 50, mode: MODES.aeolian, bpm: 64,
-    prog: [{ deg: 0 }, { deg: 5 }, { deg: 2 }, { deg: 6 }, { deg: 0 }, { deg: 3 }, { deg: 5 }, { deg: 4, q: 'maj' }],
-    motifs: [
-      '0:2 4:3 3:1 2:2 1:2 0:4 r:2 -2:2 0:2 1:2 2:6 r:2',
-      '4:2 5:3 4:1 3:2 2:2 1:4 r:2 2:2 3:2 1:2 0:6 r:2',
-      '7:3 6:1 4:4 5:2 4:2 3:4 2:2 3:2 4:2 1:2 0:8',
-    ],
-    lead: ['horn', 'choir', 'strings'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.55, rest: [6, 10], level: 1,
-  },
-  // Hollindale: pastoral Mixolydian on G, flute over warm strings and harp.
-  greenwake: {
-    id: 'greenwake', root: 55, mode: MODES.mixolydian, bpm: 72,
-    prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 5 }, { deg: 3 }, { deg: 0, q: 'add9' }, { deg: 4, q: 'sus4' }],
-    motifs: [
-      '4:1 5:1 4:1 2:1 1:2 2:1 0:3 r:2 4:1 5:1 7:2 6:1 5:3 r:2',
-      '4:2 2:2 1:2 0:4 r:2 -1:1 0:1 2:2 1:6 r:2',
-      '2:1 4:1 5:2 4:1 2:1 4:3 r:1 5:1 7:1 8:2 7:1 5:1 4:4 r:2',
-    ],
-    lead: ['flute', 'flute', 'strings'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [14, 26], level: 0.9,
-  },
-  // Hollin Ford: same family, lighter and closer, harp-led.
-  hollin: {
-    id: 'hollin', root: 55, mode: MODES.ionian, bpm: 80,
-    prog: [{ deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }, { deg: 0 }, { deg: 1 }, { deg: 3, q: 'add9' }, { deg: 4 }],
-    motifs: [
-      '0:1 2:1 4:1 5:1 4:2 2:2 3:1 2:1 1:2 0:4 r:2',
-      '4:1 5:1 7:2 5:1 4:1 2:2 3:2 1:2 2:4 r:2',
-    ],
-    lead: ['flute', 'celesta'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.45, rest: [16, 28], level: 0.75,
-  },
-  // Turnpike: stately Lydian on C, horns over full strings.
-  crownroad: {
-    id: 'crownroad', root: 48, mode: MODES.lydian, bpm: 66,
-    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }, { deg: 0, q: 'add9' }, { deg: 4, q: 'sus4' }],
-    motifs: [
-      '0:2 2:2 4:4 3:2 4:2 5:4 4:2 2:2 1:4 0:6 r:2',
-      '4:2 6:2 7:4 r:1 6:1 4:2 5:4 3:2 2:2 3:4 r:4',
-    ],
-    lead: ['horn', 'strings', 'horn'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.6, rest: [14, 24], level: 0.95,
-  },
-  // Hagworm Wood: Phrygian on E, a hushed choir and celesta in the undergrowth.
-  brambledeep: {
-    id: 'brambledeep', root: 52, mode: MODES.phrygian, bpm: 54,
-    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus2' }, { deg: 6 }, { deg: 3 }, { deg: 1, q: 'maj' }, { deg: 0 }],
-    motifs: [
-      '0:3 1:1 0:4 r:2 4:2 5:2 4:4 r:2 3:2 2:2 1:3 0:5',
-      '4:2 r:1 5:1 4:2 2:2 1:6 r:4 0:2 1:2 0:8',
-    ],
-    lead: ['choir', 'celesta', 'flute'], pad: ['choir', 'strings'], vowel: 'oo', arp: 'celesta', brightness: 0.3, rest: [18, 32], level: 0.85,
-  },
-  // Fleet: Dorian on A, wide and wistful, harp arpeggios like surf.
-  saltwind: {
-    id: 'saltwind', root: 45, mode: MODES.dorian, bpm: 76,
-    prog: [{ deg: 0 }, { deg: 3, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 2 }, { deg: 3, q: 'maj' }, { deg: 4 }, { deg: 0, q: 'sus2' }],
-    motifs: [
-      '0:1 1:1 2:1 4:3 5:2 4:1 2:1 1:4 r:2 2:1 4:1 5:1 7:3 6:2 5:2 4:6 r:2',
-      '7:2 5:2 4:2 2:2 3:3 2:1 0:6 r:4',
-    ],
-    lead: ['flute', 'choir', 'strings'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [14, 26], level: 0.9,
-  },
-  // Raddle: Phrygian on D, dry and sparse; low drones and distant horn.
-  redstone: {
-    id: 'redstone', root: 50, mode: MODES.phrygian, bpm: 50,
-    prog: [{ deg: 0, q: 'sus2' }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 0 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus4' }],
-    motifs: [
-      '0:4 r:2 1:2 0:6 r:4 3:3 2:1 1:4 0:6 r:4',
-      '4:3 3:1 1:4 r:2 0:2 1:2 -2:2 0:8',
-    ],
-    lead: ['horn', 'flute'], pad: ['strings'], vowel: 'oo', arp: 'harp', brightness: 0.35, rest: [20, 34], drone: true, level: 0.85,
-  },
-  // Scarth: Lydian on E-flat, high and vast; choir carries the line.
-  starfall: {
-    id: 'starfall', root: 51, mode: MODES.lydian, bpm: 50,
-    prog: [{ deg: 0, q: 'add9' }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 2 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus2' }, { deg: 4 }],
-    motifs: [
-      '4:4 6:2 7:6 r:2 7:2 8:2 6:4 4:4 r:2 3:2 4:2 2:4 0:8 r:4',
-      '7:4 9:2 8:2 7:6 r:2 4:2 6:2 5:8',
-    ],
-    lead: ['choir', 'strings', 'celesta'], pad: ['choir', 'strings'], vowel: 'ah', arp: 'celesta', brightness: 0.7, rest: [16, 30], level: 0.9,
-  },
-  // Night: Ionian on A-flat, celesta over very soft strings.
-  night: {
-    id: 'night', root: 44, mode: MODES.ionian, bpm: 54,
-    prog: [{ deg: 0 }, { deg: 5 }, { deg: 3, q: 'add9' }, { deg: 4, q: 'sus4' }, { deg: 0 }, { deg: 2 }, { deg: 5 }, { deg: 3 }],
-    motifs: [
-      '4:2 2:1 1:1 2:4 r:2 4:2 5:1 4:1 2:4 r:2 1:2 0:6 r:4',
-      '7:2 6:1 4:1 5:4 r:2 4:2 2:2 1:4 0:6 r:4',
-    ],
-    lead: ['celesta', 'flute'], pad: ['strings'], vowel: 'oo', arp: 'harp', brightness: 0.25, rest: [20, 36], level: 0.7,
-  },
-  // Ansbury: a processional in F, horns over strings and choir, for the Charter's city.
-  ansbury: {
-    id: 'ansbury', root: 53, mode: MODES.ionian, bpm: 70,
-    prog: [{ deg: 0 }, { deg: 3 }, { deg: 4 }, { deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 1 }, { deg: 4, q: 'sus4' }],
-    motifs: [
-      '0:2 2:2 4:2 5:2 4:4 2:2 3:2 4:4 r:2 7:2 6:2 4:2 5:4 4:2 2:2 0:6 r:2',
-      '4:2 4:1 5:1 7:4 5:2 4:2 2:4 r:2 3:2 2:2 1:2 0:6 r:2',
-    ],
-    lead: ['horn', 'strings', 'horn'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.6, rest: [12, 22], level: 0.9,
-  },
-  // Gullmouth: a harbour air in D Dorian that wants to be danced to, flute over plucked harp.
-  harbour: {
-    id: 'harbour', root: 50, mode: MODES.dorian, bpm: 92,
-    prog: [{ deg: 0 }, { deg: 3, q: 'maj' }, { deg: 0 }, { deg: 6 }, { deg: 0 }, { deg: 3, q: 'maj' }, { deg: 4 }, { deg: 0 }],
-    motifs: [
-      '0:1 2:1 4:1 5:1 4:1 2:1 3:2 1:2 0:2 r:2 4:1 5:1 7:2 5:1 4:1 2:4 r:2',
-      '7:1 5:1 4:1 2:1 4:2 3:2 2:1 1:1 0:4 r:2',
-    ],
-    lead: ['flute', 'flute', 'strings'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.5, rest: [12, 22], level: 0.85,
-  },
-  // Harrowgate Works: low A minor under a drone, horns at a distance, the sound of shifts.
-  works: {
-    id: 'works', root: 45, mode: MODES.aeolian, bpm: 58,
-    prog: [{ deg: 0, q: 'sus4' }, { deg: 5 }, { deg: 6 }, { deg: 0 }, { deg: 3 }, { deg: 5 }, { deg: 4, q: 'maj' }, { deg: 0 }],
-    motifs: [
-      '0:2 r:1 0:1 3:2 2:2 0:4 r:2 -2:2 -1:2 0:6 r:4',
-      '4:3 3:1 2:2 0:2 1:4 r:2 0:8',
-    ],
-    lead: ['horn', 'strings'], pad: ['strings'], vowel: 'oo', arp: null, brightness: 0.3, rest: [18, 30], drone: true, level: 0.9,
-  },
-  // Hamlets and camps (Kelderby, Fellers' Camp, the Waystation): fireside G, flute and celesta.
-  hearth: {
-    id: 'hearth', root: 55, mode: MODES.ionian, bpm: 76,
-    prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }, { deg: 4, q: 'sus4' }, { deg: 0 }],
-    motifs: [
-      '2:1 1:1 0:2 4:2 2:2 3:4 r:2 5:1 4:1 3:2 2:2 1:2 0:6 r:2',
-      '0:2 2:1 4:1 5:2 4:2 2:6 r:2',
-    ],
-    lead: ['flute', 'celesta'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.4, rest: [16, 28], level: 0.75,
-  },
-  // The Glass Kirk: a slow choir in B, celesta like light off crystal.
-  kirk: {
-    id: 'kirk', root: 47, mode: MODES.ionian, bpm: 46,
-    prog: [{ deg: 0, q: 'add9' }, { deg: 3 }, { deg: 5 }, { deg: 4, q: 'sus4' }, { deg: 0 }, { deg: 1 }, { deg: 3 }, { deg: 0 }],
-    motifs: [
-      '0:4 2:2 4:6 r:2 5:2 4:2 2:4 1:4 0:8 r:4',
-      '4:4 5:4 7:8 r:2 6:2 5:2 4:8',
-    ],
-    lead: ['choir', 'choir', 'strings'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.55, rest: [14, 26], level: 1.6,
-  },
+  // The title, the Counties' oldest places, the Sickle, Inkholm, Ambry and the lament: written out whole in pieces.ts.
+  ...PIECES,
+  everrealm: { ...PIECES.title, id: 'everrealm', rest: [24, 40] },
   // The Weatherholms: high Lydian A-flat, celesta and choir with a lot of air under them.
   holms: {
     id: 'holms', root: 56, mode: MODES.lydian, bpm: 48,
@@ -264,26 +122,6 @@ const THEMES: Record<ThemeId, Theme> = {
       '4:2 6:2 7:4 9:4 8:2 7:2 6:8',
     ],
     lead: ['celesta', 'choir', 'flute'], pad: ['choir', 'strings'], vowel: 'ah', arp: 'celesta', brightness: 0.8, rest: [16, 28], level: 0.85,
-  },
-  // Indoors in a town: an inn tune in F Mixolydian, close and easy.
-  inn: {
-    id: 'inn', root: 53, mode: MODES.mixolydian, bpm: 96,
-    prog: [{ deg: 0 }, { deg: 6, q: 'maj' }, { deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6, q: 'maj' }, { deg: 4 }, { deg: 0 }],
-    motifs: [
-      '0:1 1:1 2:1 4:1 2:1 1:1 0:2 4:1 5:1 4:1 2:1 1:4 r:2',
-      '4:1 5:1 7:1 5:1 4:1 2:1 4:2 2:1 1:1 0:4 r:2',
-    ],
-    lead: ['flute', 'celesta', 'flute'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.45, rest: [10, 18], level: 0.7,
-  },
-  // A festival on the green: a jig in G, hardly stopping for breath.
-  festival: {
-    id: 'festival', root: 55, mode: MODES.ionian, bpm: 112,
-    prog: [{ deg: 0 }, { deg: 4 }, { deg: 0 }, { deg: 4 }, { deg: 3 }, { deg: 0 }, { deg: 4 }, { deg: 0 }],
-    motifs: [
-      '4:1 4:1 5:1 7:1 5:1 4:1 2:2 0:1 2:1 4:1 2:1 1:2 r:1 4:1 4:1 5:1 7:1 9:1 7:1 5:2 4:1 2:1 1:1 2:1 0:3 r:1',
-      '7:1 5:1 4:1 5:1 7:2 4:2 5:1 4:1 2:1 4:1 5:2 2:2 4:1 2:1 1:1 2:1 0:4 r:2',
-    ],
-    lead: ['flute', 'flute', 'strings'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.6, rest: [4, 8], level: 0.65,
   },
   // ---- The long pieces. Original themes in the manner of the great open-world scores: warm modal
   // harmony, long-breathed lines, the orchestra gathering to a climax and falling away. Each plays
@@ -357,7 +195,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'deep', root: 48, mode: MODES.phrygian, bpm: 40,
     prog: [{ deg: 0, q: 'sus2' }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus4' }, { deg: 6 }],
     motifs: [],
-    lead: [], pad: ['choir'], vowel: 'oo', arp: 'harp', brightness: 0.2, rest: [12, 24], drone: true, level: 1.25,
+    lead: [], pad: ['choir'], vowel: 'oo', arp: 'harp', brightness: 0.2, rest: [12, 24], drone: true, level: 2,
   },
 
   // ---- Morrow's long pieces: warmer, older, further from home.
@@ -520,7 +358,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'mortlake', root: 50, mode: MODES.dorian, bpm: 46,
     prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 6 }],
     motifs: ['0:3 2:1 3:4 2:2 0:6 r:2', '4:2 3:2 2:2 0:2 -1:4 0:6 r:2'],
-    lead: ['strings', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.25, rest: [14, 26], drone: true, level: 1.15,
+    lead: ['strings', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.25, rest: [14, 26], drone: true, level: 1.84,
   },
   // The Black Cut: C minor, a working pit. A horn down the shaft over a drone, the harp like a pick.
   blackcut: {
@@ -541,7 +379,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'culvert', root: 52, mode: MODES.phrygian, bpm: 44,
     prog: [{ deg: 0, q: 'sus2' }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 6 }],
     motifs: ['7:2 5:2 4:2 1:2 0:6 r:2', '4:1 5:1 7:2 8:2 7:4 r:2'],
-    lead: ['celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.3, rest: [14, 26], drone: true, level: 1.1,
+    lead: ['celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.3, rest: [14, 26], drone: true, level: 1.76,
   },
   // Smugglers' Hole: A minor, a sea cave. The strings in a slow tune that wants to be a song.
   smugglers: {
@@ -562,14 +400,14 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'seep', root: 54, mode: MODES.lydian, bpm: 42,
     prog: [{ deg: 0, q: 'add9' }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }],
     motifs: ['7:2 6:2 4:4 3:2 4:6 r:2', '4:2 6:2 7:2 9:4 7:4 r:2'],
-    lead: ['celesta'], pad: ['choir'], vowel: 'eh', arp: 'celesta', brightness: 0.5, rest: [14, 26], level: 1.05,
+    lead: ['celesta'], pad: ['choir'], vowel: 'eh', arp: 'celesta', brightness: 0.5, rest: [14, 26], level: 1.68,
   },
   // The Glimmer: C sharp minor, the frozen dark under the Sickle. Choir and a far-off celesta.
   glimmer: {
     id: 'glimmer', root: 49, mode: MODES.aeolian, bpm: 40,
     prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 0 }, { deg: 3 }],
     motifs: ['4:4 2:2 0:2 -1:6 r:2', '7:2 5:2 4:4 2:6 r:2'],
-    lead: ['choir', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.1,
+    lead: ['choir', 'celesta'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.76,
   },
   // The Gullery: B Phrygian, wings in the dark. Strings in short phrases, the harp fluttering.
   gullery: {
@@ -583,7 +421,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'hob', root: 38, mode: MODES.phrygian, bpm: 38,
     prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0, q: 'sus4' }, { deg: 6 }],
     motifs: ['0:4 1:4 0:8 r:4', '3:4 1:4 0:8 r:4'],
-    lead: ['choir'], pad: ['choir'], vowel: 'oo', arp: null, brightness: 0.18, rest: [14, 26], drone: true, level: 1.25,
+    lead: ['choir'], pad: ['choir'], vowel: 'oo', arp: null, brightness: 0.18, rest: [14, 26], drone: true, level: 2,
   },
   // Holmsey: A Dorian, the drowned church. The choir singing what it used to.
   holmsey: {
@@ -597,7 +435,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'priory', root: 52, mode: MODES.aeolian, bpm: 42,
     prog: [{ deg: 0, q: 'sus4' }, { deg: 6 }, { deg: 0 }, { deg: 3 }],
     motifs: ['0:2 2:2 3:2 2:2 3:2 4:4 3:2 2:2 0:6 r:2', '4:2 3:2 2:4 0:2 -1:2 0:8 r:2'],
-    lead: ['choir', 'strings'], pad: ['choir'], vowel: 'ah', arp: null, brightness: 0.25, rest: [14, 26], drone: true, level: 1.15,
+    lead: ['choir', 'strings'], pad: ['choir'], vowel: 'ah', arp: null, brightness: 0.25, rest: [14, 26], drone: true, level: 1.84,
   },
 
   // ---------------------------------------------------------------- Ten more (2026-10-29)
@@ -702,17 +540,6 @@ const THEMES: Record<ThemeId, Theme> = {
     lead: ['clarinet', 'fiddle', 'piano'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.6, rest: [5, 9], level: 1,
     textures: ['lute', 'piano', 'pizz', 'pad'],
   },
-  // "Rime": the Sickle, glassy and still, B minor, bells and a far choir, then nothing but a flute.
-  rime: {
-    id: 'rime', root: 47, mode: MODES.aeolian, bpm: 58,
-    prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 3 }, { deg: 6 }, { deg: 0 }, { deg: 5 }, { deg: 2 }, { deg: 0, q: 'sus2' }],
-    motifs: [
-      '7:3 6:1 4:4 3:2 2:2 4:4 r:4',
-      '2:2 3:2 4:4 6:2 4:2 2:6 r:2',
-    ],
-    lead: ['glock', 'choir', 'flute'], pad: ['strings', 'choir'], vowel: 'oo', arp: 'celesta', brightness: 0.4, rest: [8, 14], drone: true, level: 0.9,
-    textures: ['bells', 'sparse', 'pad', 'harp'],
-  },
   // "Gannet Light": the cliffs over the sea, wind in the grass and the birds below. D mixolydian, a horn
   // call answered by the strings, the harp like the sea under it, and the whole orchestra on the headland.
   cliffs: {
@@ -788,19 +615,6 @@ const THEMES: Record<ThemeId, Theme> = {
     lead: ['celesta', 'flute', 'choir'], pad: ['choir', 'strings'], vowel: 'ah', arp: 'harp', brightness: 0.8, rest: [20, 36], level: 0.85,
     textures: ['harp', 'bells', 'pad'],
   },
-  // "For Those Who Didn't Come Home": the story's hard moments. D aeolian, a single cello line (the strings
-  // low) with the oboe answering, the choir under the turn, and a major chord at the end like a door opening.
-  lament: {
-    id: 'lament', root: 50, mode: MODES.aeolian, bpm: 50,
-    prog: [{ deg: 0 }, { deg: 5 }, { deg: 2 }, { deg: 6 }],
-    motifs: [], lead: ['strings'], pad: ['strings', 'choir'], vowel: 'oo', arp: null, brightness: 0.4, rest: [24, 40], level: 0.9,
-    parts: [
-      { prog: [{ deg: 0, bars: 3 }, { deg: 5, bars: 3 }, { deg: 2, bars: 3 }, { deg: 6, bars: 3 }], motif: '0:4 2:2 3:2 4:6 r:2 3:2 2:2 0:4 -2:4 0:8 r:2', lead: 'strings', dyn: 0.65 },
-      { prog: [{ deg: 5 }, { deg: 3 }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 6 }, { deg: 2 }, { deg: 4, q: 'sus4' }], motif: '4:3 5:1 7:4 r:2 6:2 5:2 4:2 2:6 r:2 3:2 4:2 5:4 4:2 2:2 3:8', lead: 'oboe' },
-      { prog: [{ deg: 5 }, { deg: 6 }, { deg: 2 }, { deg: 5 }, { deg: 3 }, { deg: 4 }, { deg: 2, q: 'maj' }, { deg: 2, q: 'maj' }], motif: '7:4 9:2 7:2 6:4 4:4 5:2 4:2 2:4 r:2 4:2 6:2 7:2 9:8', lead: 'strings', tutti: true, dyn: 0.65 },
-      { prog: [{ deg: 2, q: 'maj', bars: 4 }, { deg: 2, q: 'sus2', bars: 4 }], motif: '4:6 2:2 0:12', lead: 'choir', dyn: 0.5 },
-    ],
-  },
   // "The Crown's Road": Ansbury's anthem. D major, a lone horn at first, then the strings take the tune, a lift to
   // the subdominant with the brass doubled, and a climax with the choir and timpani at every change before it settles.
   crown: {
@@ -846,10 +660,10 @@ const THEMES: Record<ThemeId, Theme> = {
       { prog: [{ deg: 0, q: 'sus2', bars: 4 }, { deg: 4, bars: 2 }, { deg: 0, bars: 4 }], motif: '4:4 6:4 7:12', lead: 'celesta', dyn: 0.5 },
     ],
   },
-  // "Over the Southern Sea": the crossing, and Morrow's coasts and keys. D mixolydian at a sailor's pace, an oboe,
+  // "Over the Southern Sea": the crossing, and Morrow's coasts and keys. C mixolydian at a sailor's pace, an oboe,
   // then the horn, the strings lifting a fourth with the brass under them, and the choir over the whole orchestra.
   crossing: {
-    id: 'crossing', root: 50, mode: MODES.mixolydian, bpm: 84,
+    id: 'crossing', root: 48, mode: MODES.mixolydian, bpm: 84,
     prog: [{ deg: 0 }, { deg: 6 }, { deg: 3 }, { deg: 0 }],
     motifs: [], lead: ['horn'], pad: ['strings', 'choir'], vowel: 'ah', arp: 'harp', brightness: 0.65, rest: [20, 34], level: 1,
     textures: ['lute', 'pulse', 'pad', 'march', 'harp'],
@@ -1028,28 +842,15 @@ const THEMES: Record<ThemeId, Theme> = {
 
   // ---- The Counties' last borrower, the island that swims, and the open sea.
 
-  // "Caps and Gills": Inkholm, the mushroom isle off Gullmouth. E-flat lydian and a little odd: the glockenspiel, a
-  // clarinet stepping carefully, plucked strings like something small going by.
-  inkholm: {
-    id: 'inkholm', root: 51, mode: MODES.lydian, bpm: 80,
-    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 1, q: 'maj' }, { deg: 6 }, { deg: 0 }],
-    motifs: [
-      '0:1 4:1 3:1 4:1 6:2 4:2 r:2 7:1 6:1 4:1 3:1 2:2 r:2 3:1 4:1 6:1 7:1 8:2 7:2 6:1 4:1 3:4',
-      '3:2 4:1 3:1 2:2 0:2 r:2 3:2 4:1 6:1 4:4 r:2 2:2 1:2 0:6',
-      '7:1 8:1 7:1 6:1 4:2 r:2 6:1 7:1 6:1 4:1 3:2 r:2 4:2 3:2 0:4',
-    ],
-    lead: ['glock', 'clarinet', 'celesta'], pad: ['strings'], vowel: 'oo', arp: 'celesta', brightness: 0.5, rest: [12, 22], level: 0.9,
-    textures: ['bells', 'pizz', 'sparse', 'harp'],
-  },
   // "Gammer's Round": aboard the turtle. A major in a slow rocking three, an alto flute, the celesta, the cellos, and
   // the strings rising and falling under her like the swell she swims through.
   gammer: {
-    id: 'gammer', root: 45, mode: MODES.ionian, bpm: 66,
+    id: 'gammer', root: 45, mode: MODES.ionian, bpm: 84, meter: 3,
     prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 4, q: 'sus4' }, { deg: 5 }, { deg: 3 }, { deg: 1 }, { deg: 4 }],
     motifs: [
-      '4:3 2:1 4:2 5:3 4:1 2:2 0:6 r:2 2:3 4:1 5:2 7:3 5:1 4:2 2:6 r:2',
-      '7:3 6:1 4:2 5:3 4:1 2:2 3:6 r:2 4:3 2:1 1:2 0:8',
-      '0:3 2:1 4:2 7:6 r:2 6:3 5:1 4:2 2:6 r:2 4:2 1:2 0:8',
+      '4:3 2:1 4:2 5:3 4:1 2:2 0:6 r:3 2:3 4:1 5:2 7:3 5:1 4:2 2:6 r:3',
+      '7:3 6:1 4:2 5:3 4:1 2:2 3:6 r:3 4:3 2:1 1:2 0:6',
+      '0:3 2:1 4:2 7:6 r:3 6:3 5:1 4:2 2:6 r:3 4:2 1:1 0:6',
     ],
     lead: ['lowflute', 'celesta', 'strings'], pad: ['strings'], vowel: 'oo', arp: 'harp', brightness: 0.45, rest: [16, 30], level: 0.85,
     textures: ['swell', 'harp', 'sparse', 'bells'],
@@ -1125,19 +926,6 @@ const THEMES: Record<ThemeId, Theme> = {
       { prog: [{ deg: 0 }, { deg: 6, q: 'maj' }, { deg: 3 }, { deg: 0 }, { deg: 5 }, { deg: 6, q: 'maj' }, { deg: 4, q: 'min' }, { deg: 0 }], motif: '0:2 4:2 7:6 r:2 9:2 7:2 6:4 4:4 r:2 7:2 6:2 4:2 3:2 4:8', lead: 'horn', tutti: true, dyn: 0.75 },
       { prog: [{ deg: 0, q: 'sus2', bars: 4 }, { deg: 6, q: 'maj', bars: 4 }, { deg: 0, bars: 4 }], motif: '4:6 3:2 0:12', lead: 'choir', dyn: 0.55 },
     ],
-  },
-  // "Ambry Galliard": the great city on its market days. G dorian, quick, a dance of the guild halls: a recorder over a
-  // lute, a fiddle in dotted steps, the hand drum, and the little bells of the clock towers.
-  ambry: {
-    id: 'ambry', root: 55, mode: MODES.dorian, bpm: 104,
-    prog: [{ deg: 0 }, { deg: 6 }, { deg: 2 }, { deg: 6 }, { deg: 0 }, { deg: 3, q: 'maj' }, { deg: 4, q: 'maj' }, { deg: 0 }],
-    motifs: [
-      '0:1 2:1 4:2 3:1 2:1 0:2 1:1 2:1 3:1 4:1 2:2 r:2 4:1 5:1 6:2 5:1 4:1 3:2 2:1 1:1 0:4 r:2',
-      '7:2 6:1 5:1 4:2 2:2 3:1 4:1 5:1 4:1 2:4 r:2 0:1 1:1 2:2 3:2 1:2 0:4',
-      '4:1.5 5:0.5 4:1 2:1 0:2 4:2 7:1.5 6:0.5 5:1 4:1 3:2 2:2 r:2 4:1 3:1 2:1 1:1 0:4',
-    ],
-    lead: ['recorder', 'lute', 'fiddle'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.65, rest: [6, 10], level: 1,
-    textures: ['dance', 'lute', 'pulse', 'bells'],
   },
   // "White Terraces": Ostra, the Shelvers' white city stepping down to its harbour. B mixolydian, stately and bright: an
   // oboe over the harp, the temple's choir facing east over the sea, the strings climbing the Lamp Stair.
@@ -1389,7 +1177,7 @@ const THEMES: Record<ThemeId, Theme> = {
       '4:2 5:1 6:1 7:4 6:2 5:2 4:8 r:4',
       '4:2 3:2 2:2 1:2 2:2 0:8 r:6',
     ],
-    lead: ['choir', 'choir', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'harp', brightness: 0.28, rest: [20, 34], drone: true, level: 0.95,
+    lead: ['choir', 'choir', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'harp', brightness: 0.28, rest: [20, 34], drone: true, level: 1.42,
     textures: ['sparse', 'harp'],
   },
   // "The Faces Look Inland": Tor Ama. A-flat lydian over a hand drum and a marimba, warm and wide, sung by a great many
@@ -1523,7 +1311,7 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'wethollow', root: 48, mode: MODES.lydianDom, bpm: 48,
     prog: [{ deg: 0, q: 'add9' }, { deg: 1 }, { deg: 0 }, { deg: 5 }],
     motifs: ['7:1 r:2 4:1 r:2 6:1 r:1 3:4 2:4 r:4', '4:2 3:2 2:2 3:2 0:8 r:4'],
-    lead: ['celesta', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.05, textures: ['harp', 'sparse'],
+    lead: ['celesta', 'lowflute'], pad: ['choir'], vowel: 'oo', arp: 'celesta', brightness: 0.35, rest: [14, 26], drone: true, level: 1.58, textures: ['harp', 'sparse'],
   },
   // The Sawyers' Pit: A phrygian, a two-man saw, forward and back, and one of the men is gone.
   sawyers: {
@@ -1586,11 +1374,9 @@ const THEMES: Record<ThemeId, Theme> = {
     id: 'cellarglass', root: 51, mode: MODES.harmonic, bpm: 46,
     prog: [{ deg: 0, q: 'sus2' }, { deg: 5 }, { deg: 0 }, { deg: 4, q: 'maj' }],
     motifs: ['7:1 r:3 6:1 r:3 4:4 r:4 7:1 r:3 4:6', '4:2 5:2 7:4 6:2 4:6 r:6'],
-    lead: ['glock', 'choir'], pad: ['choir'], vowel: 'eh', arp: 'celesta', brightness: 0.42, rest: [14, 26], drone: true, level: 1.05, textures: ['bells', 'sparse'],
+    lead: ['glock', 'choir'], pad: ['choir'], vowel: 'eh', arp: 'celesta', brightness: 0.42, rest: [14, 26], drone: true, level: 1.58, textures: ['bells', 'sparse'],
   },
 };
-
-const QUAL: Record<Quality, number[]> = { maj: [0, 4, 7], min: [0, 3, 7], sus2: [0, 2, 7], sus4: [0, 5, 7], add9: [0, 4, 7, 14] };
 
 /**
  * The older themes and the dungeons' pieces move through textures too now, so none of them is one held pad
@@ -1598,11 +1384,7 @@ const QUAL: Record<Quality, number[]> = { maj: [0, 4, 7], min: [0, 3, 7], sus2: 
  * part or two over a harp, a pizzicato or a lone line, the dungeons something sparser and stranger.
  */
 const TEXTURES: Partial<Record<ThemeId, Texture[]>> = {
-  greenwake: ['harp', 'pad', 'lute', 'pizz'], hollin: ['lute', 'harp', 'pad', 'pizz'], crownroad: ['pulse', 'pad', 'harp', 'pizz'],
-  brambledeep: ['sparse', 'harp', 'pad', 'bells'], saltwind: ['harp', 'pad', 'pizz', 'sparse'], redstone: ['pizz', 'pad', 'sparse', 'dance'],
-  starfall: ['sparse', 'pad', 'bells', 'harp'], night: ['sparse', 'harp', 'pad', 'piano'], ansbury: ['pulse', 'pad', 'pizz', 'harp'],
-  harbour: ['lute', 'pad', 'dance', 'pizz'], works: ['march', 'pizz', 'pad', 'pulse'], hearth: ['lute', 'pad', 'piano', 'harp'],
-  inn: ['dance', 'lute', 'pad', 'dance'], festival: ['dance', 'bells', 'dance', 'pulse'], holms: ['harp', 'sparse', 'pad', 'bells'],
+  holms: ['harp', 'sparse', 'pad', 'bells'],
   heartland: ['pad', 'harp', 'pizz', 'lute', 'pad'], wildwood: ['pad', 'sparse', 'harp', 'bells'], highlands: ['pad', 'pizz', 'sparse', 'pulse'],
   dawn: ['harp', 'pad', 'lute'], dusk: ['pad', 'piano', 'harp'], keys: ['lute', 'pad', 'dance', 'pizz'], amber: ['harp', 'pad', 'bells', 'lute'], held: ['sparse', 'pad', 'pizz', 'sparse'],
   oldman: ['sparse', 'pizz', 'pad', 'march'], kettle: ['pad', 'sparse', 'pulse', 'pizz'], escapement: ['pulse', 'bells', 'pad', 'pizz'], kingsbarrow: ['sparse', 'pad', 'pizz', 'bells'],
@@ -1612,38 +1394,14 @@ const TEXTURES: Partial<Record<ThemeId, Texture[]>> = {
 };
 for (const [id, tx] of Object.entries(TEXTURES)) if (!THEMES[id as ThemeId].textures) THEMES[id as ThemeId].textures = tx;
 
-function degToMidi(t: Theme, deg: number, octave = 0): number {
-  const o = Math.floor(deg / 7);
-  const i = ((deg % 7) + 7) % 7;
-  return t.root + (o + octave) * 12 + t.mode[i];
-}
-
-function chordNotes(t: Theme, c: Chord): number[] {
-  const root = degToMidi(t, c.deg);
-  if (c.q) {
-    // Keep add9 in the mode's colour when the theme is minor-ish
-    const q = c.q === 'add9' && t.mode[2] === 3 ? [0, 3, 7, 14] : QUAL[c.q];
-    return q.map((s) => root + s);
-  }
-  return [0, 2, 4].map((k) => degToMidi(t, c.deg + k));
-}
-
-/** Close voicing around the pad register, low root for the basses. */
-function voice(notes: number[], center: number): number[] {
-  return notes.map((n) => {
-    let m = n;
-    while (m < center - 5) m += 12;
-    while (m > center + 9) m -= 12;
-    return m;
-  }).sort((a, b) => a - b);
-}
-
-function parseMotif(s: string): { deg: number | null; beats: number }[] {
-  return s.split(/\s+/).filter(Boolean).map((tok) => {
-    const [d, b] = tok.split(':');
-    return { deg: d === 'r' ? null : Number(d), beats: Number(b) };
-  });
-}
+/** Where each instrument really sounds, and sounds well: a tune is moved by octaves to lie inside it. */
+const RANGE: Record<Lead, [number, number]> = {
+  flute: [62, 91], horn: [43, 72], choir: [55, 79], celesta: [67, 101], strings: [57, 91], oboe: [59, 85], clarinet: [52, 84], fiddle: [56, 88],
+  piano: [52, 91], lute: [48, 79], accordion: [55, 84], glock: [79, 105], lowflute: [55, 77], recorder: [67, 91], marimba: [52, 84],
+  cello: [40, 72], corang: [53, 77], voice: [58, 81], harp: [52, 88], dulcimer: [57, 84],
+};
+/** Leads that can lean on a note with a quick one above it, the second time round. */
+const GRACES = new Set<Lead>(['fiddle', 'recorder', 'accordion', 'flute', 'oboe', 'lute']);
 
 export interface MusicContext {
   theme: ThemeId;
@@ -1673,23 +1431,28 @@ interface Fight {
   strings: number[];
   /** A choir stab ("eh") in the second bar of a horn phrase. */
   choir?: number[];
+  /** Its tune, over the four phrases: "semitones above the first root:beats". It plays every other time round. */
+  tune: string;
 }
 const FIGHT: Record<MusicLand, Fight> = {
   // D minor, 132: the driving spiccato and taiko the Counties have always had.
-  counties: { bpm: 132, roots: [50, 46, 48, 50], fig: [0, 0, 3, 0, 5, 0, 3, 2], accents: [0, 4], drums: [[0, 0.5], [2, 0.38], [3.5, 0.22]], horns: [7, 12], strings: [0, 7, 15] },
+  counties: { bpm: 132, roots: [50, 46, 48, 50], fig: [0, 0, 3, 0, 5, 0, 3, 2], accents: [0, 4], drums: [[0, 0.5], [2, 0.38], [3.5, 0.22]], horns: [7, 12], strings: [0, 7, 15],
+    tune: '7:3 8:0.5 7:0.5 5:1 3:1 2:1 3:1 0:1.5 3:1.5 8:3 7:1 5:1 5:1.5 2:1.5 10:3 8:1 5:1 7:3 5:0.5 3:0.5 0:3 r:1' },
   // Morrow: E phrygian, 126, in three-three-two, the half-step above the root biting, frame drums slapping between.
-  morrow: { bpm: 126, roots: [52, 53, 50, 52], fig: [0, 7, 1, 0, 7, 1, 3, 1], accents: [0, 3, 6], drums: [[0, 0.5], [1.5, 0.34], [3, 0.3]], slaps: true, horns: [8, 13], strings: [0, 7, 13] },
+  morrow: { bpm: 126, roots: [52, 53, 50, 52], fig: [0, 7, 1, 0, 7, 1, 3, 1], accents: [0, 3, 6], drums: [[0, 0.5], [1.5, 0.34], [3, 0.3]], slaps: true, horns: [8, 13], strings: [0, 7, 13],
+    tune: '0:1.5 1:1.5 3:1 7:1.5 5:1.5 3:1 5:1.5 8:1.5 5:1 1:3 3:1 5:1.5 3:1.5 -2:1 5:1.5 3:1.5 1:1 0:1.5 3:1.5 1:1 0:3 r:1' },
   // Serra: C harmonic minor, 138, war drums on every beat, the leading tone pulling, the choir shouting back.
-  serra: { bpm: 138, roots: [48, 44, 43, 48], fig: [0, 3, 7, 3, 8, 7, 3, -1], accents: [0, 2, 4, 6], drums: [[0, 0.55], [1, 0.26], [2, 0.42], [3, 0.26]], horns: [7, 11], strings: [0, 3, 7], choir: [12, 15, 19] },
+  serra: { bpm: 138, roots: [48, 44, 43, 48], fig: [0, 3, 7, 3, 8, 7, 3, -1], accents: [0, 2, 4, 6], drums: [[0, 0.55], [1, 0.26], [2, 0.42], [3, 0.26]], horns: [7, 11], strings: [0, 3, 7], choir: [12, 15, 19],
+    tune: '0:1 2:1 3:2 7:3 8:1 8:2 7:1 8:1 12:3 10:1 11:2 14:2 11:1 8:1 7:2 12:1.5 11:0.5 12:2 7:3 r:1' },
 };
-interface Boss { bpm: number; roots: number[]; fig: number[]; choir: number[]; vowel: 'ah' | 'oo' | 'eh'; horns: [number, number]; strings: number[] }
+interface Boss { bpm: number; roots: number[]; fig: number[]; choir: number[]; vowel: 'ah' | 'oo' | 'eh'; horns: [number, number]; strings: number[]; tune: string }
 const BOSS: Record<MusicLand, Boss> = {
   // A minor, 144: choir hits and timpani on every bar.
-  counties: { bpm: 144, roots: [45, 41, 43, 40], fig: [0, 0, 7, 0, 3, 0, 7, 5], choir: [12, 15, 19], vowel: 'ah', horns: [7, 12], strings: [0, 3, 7, 12] },
+  counties: { bpm: 144, roots: [45, 41, 43, 40], fig: [0, 0, 7, 0, 3, 0, 7, 5], choir: [12, 15, 19], vowel: 'ah', horns: [7, 12], strings: [0, 3, 7, 12], tune: '0:3 2:1 3:2 7:2 8:4 12:3 8:1 10:3 8:1 7:2 5:2 7:2 8:2 11:3 r:1' },
   // B phrygian, 140: the half-step grinding in the strings, the choir low on "oo".
-  morrow: { bpm: 140, roots: [47, 48, 45, 47], fig: [0, 1, 7, 0, 1, 7, 8, 7], choir: [12, 15, 20], vowel: 'oo', horns: [8, 13], strings: [0, 1, 7, 12] },
+  morrow: { bpm: 140, roots: [47, 48, 45, 47], fig: [0, 1, 7, 0, 1, 7, 8, 7], choir: [12, 15, 20], vowel: 'oo', horns: [8, 13], strings: [0, 1, 7, 12], tune: '0:3 1:1 0:2 -2:2 1:3 5:1 8:4 10:3 8:1 5:2 1:2 0:2 3:1 1:1 0:3 r:1' },
   // F harmonic minor, 150: the dragon's country, the choir shouting on "eh", the horns on the minor sixth.
-  serra: { bpm: 150, roots: [41, 37, 36, 41], fig: [0, 3, 7, 8, 7, 3, 0, -1], choir: [12, 15, 19], vowel: 'eh', horns: [8, 12], strings: [0, 3, 7, 11] },
+  serra: { bpm: 150, roots: [41, 37, 36, 41], fig: [0, 3, 7, 8, 7, 3, 0, -1], choir: [12, 15, 19], vowel: 'eh', horns: [8, 12], strings: [0, 3, 7, 11], tune: '7:3 8:1 7:2 3:2 8:2 12:2 15:3 12:1 14:3 12:1 11:2 7:2 12:3 11:1 12:3 r:1' },
 };
 
 /** Short cues over whatever is playing. */
@@ -1698,7 +1461,15 @@ export type Sting = 'discover' | 'chapter' | 'victory';
 type Section = 'swell' | 'statement' | 'interlude' | 'rest';
 
 export class Score {
-  readonly orch: Orchestra;
+  /** The players themselves, for a cue that sounds at once. */
+  private players: Orchestra;
+  /** The players through the desk: a note asked for here waits in `desk` until it's nearly due (see play). */
+  private orch: Orchestra;
+  private desk: { t: number; piece: number; play: () => void }[] = [];
+  private deskSorted = true;
+  /** Which piece the notes being written belong to: 0 for the fighting, which has no piece. */
+  private piece = 0;
+  private pieces = 0;
   private out: GainNode;
   private explore: GainNode;
   private combatBus: GainNode;
@@ -1706,6 +1477,7 @@ export class Score {
   private combatCursor = 0;
   private combatOn = false;
   private combatBar = 0;
+  private fights = 0;
   private rnd = createSeededRandom(2026);
   private wanted: MusicContext = { theme: 'title', combat: false };
   enabled = true;
@@ -1715,12 +1487,19 @@ export class Score {
     this.out = ctx.createGain();
     this.out.gain.value = 0.9;
     this.out.connect(destination);
-    this.orch = new Orchestra(ctx, this.out);
+    this.players = new Orchestra(ctx, this.out);
+    this.orch = new Proxy(this.players, {
+      get: (o, k) => {
+        const v = Reflect.get(o, k, o) as unknown;
+        if (typeof v !== 'function') return v;
+        return (t: number, ...rest: unknown[]) => { this.desk.push({ t, piece: this.piece, play: () => { (v as (...a: unknown[]) => void).call(o, t, ...rest); } }); this.deskSorted = false; };
+      },
+    });
     this.explore = ctx.createGain();
-    this.explore.connect(this.orch.input);
+    this.explore.connect(this.players.input);
     this.combatBus = ctx.createGain();
     this.combatBus.gain.value = 0;
-    this.combatBus.connect(this.orch.input);
+    this.combatBus.connect(this.players.input);
     this.realtime = !(typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext);
   }
 
@@ -1737,7 +1516,9 @@ export class Score {
     // (after a stall the music picks up from now, cleanly, rather than playing what it missed all at once)
     if (this.realtime && cur.cursor < now - 0.25) cur.cursor = now + 0.15;
     if (this.realtime && this.combatOn && this.combatCursor < now - 0.25) this.combatCursor = now + 0.15;
+    this.piece = this.pieces;
     while (cur.cursor < until) cur.cursor = this.scheduleSection(cur, cur.cursor);
+    this.piece = 0;
 
     // Combat layer: duck the exploration music and run an ostinato in two-bar chunks.
     if (this.wanted.combat !== this.combatOn) {
@@ -1746,10 +1527,11 @@ export class Score {
       g.cancelScheduledValues(now); e.cancelScheduledValues(now);
       g.setValueAtTime(g.value, now); e.setValueAtTime(e.value, now);
       if (this.combatOn) {
-        g.linearRampToValueAtTime(1, now + 1.2);
+        g.linearRampToValueAtTime(0.8, now + 1.2);
         e.linearRampToValueAtTime(0.18, now + 1.5);
         this.combatCursor = Math.max(this.combatCursor, now + 0.1);
-        this.orch.swell(now, 1.0, 0.05, this.combatBus);
+        this.combatBar = this.fights++ % 2 ? 4 : 0; // (every other fight comes in on the tune: most are over before it would have come round)
+        this.players.swell(now, 1.0, 0.05, this.combatBus);
       } else {
         g.linearRampToValueAtTime(0, now + 4);
         e.linearRampToValueAtTime(1, now + 5);
@@ -1759,6 +1541,21 @@ export class Score {
       const horizon = this.realtime ? Math.min(until, now + 6) : until;
       while (this.combatCursor < horizon) this.combatCursor = this.wanted.boss ? this.scheduleBoss(this.combatCursor) : this.scheduleCombat(this.combatCursor);
     }
+    this.play(until, now);
+  }
+
+  /**
+   * Hands the players every note due before `until`. A section is written a minute at a time, but a note given to the
+   * audio thread costs it work from that moment, sounding or not: held here till nearly due, the music costs a fraction.
+   */
+  private play(until: number, now: number): void {
+    if (!this.deskSorted) { this.desk.sort((a, b) => a.t - b.t); this.deskSorted = true; }
+    let i = 0;
+    for (; i < this.desk.length && this.desk[i].t < until; i++) {
+      // (what a stall made late is let go: played now, it would all land at once)
+      if (!this.realtime || this.desk[i].t > now - 0.2) this.desk[i].play();
+    }
+    this.desk.splice(0, i);
   }
 
   /**
@@ -1770,25 +1567,25 @@ export class Score {
     const e = this.explore.gain;
     e.cancelScheduledValues(now); e.setValueAtTime(e.value, now);
     e.linearRampToValueAtTime(0.3, now + 0.3); e.linearRampToValueAtTime(this.combatOn ? 0.18 : 1, now + 5);
-    const bus = this.out;
+    const bus = this.players.input; // (through the hall with everyone else; straight to the speakers it sounded like another recording)
     if (kind === 'discover') {
-      [62, 66, 69, 74, 78].forEach((m, i) => this.orch.harp(now + i * 0.11, m, 0.22, bus));
-      this.orch.strings(now + 0.45, [62, 66, 69, 73], 3.2, 0.12, bus, { attack: 0.6, release: 2.4, bright: 0.75 });
-      this.orch.celesta(now + 0.55, 86, 0.1, bus);
+      [62, 66, 69, 74, 78].forEach((m, i) => this.players.harp(now + i * 0.11, m, 0.22, bus));
+      this.players.strings(now + 0.45, [62, 66, 69, 73], 3.2, 0.12, bus, { attack: 0.6, release: 2.4, bright: 0.75 });
+      this.players.celesta(now + 0.55, 86, 0.1, bus);
     } else if (kind === 'chapter') {
       const call: [number, number][] = [[57, 0.5], [62, 0.5], [66, 0.5], [69, 1.6]];
       let t = now;
-      for (const [m, d] of call) { this.orch.horn(t, m, d * 0.95, 0.22, bus); t += d; }
-      this.orch.strings(now + 1.4, [50, 57, 62, 66], 3.4, 0.13, bus, { attack: 0.5, release: 2.6, bright: 0.65 });
-      this.orch.choir(now + 1.5, [62, 66, 69], 3, 0.09, bus, 'ah', 0.6);
+      for (const [m, d] of call) { this.players.horn(t, m, d * 0.95, 0.22, bus); t += d; }
+      this.players.strings(now + 1.4, [50, 57, 62, 66], 3.4, 0.13, bus, { attack: 0.5, release: 2.6, bright: 0.65 });
+      this.players.choir(now + 1.5, [62, 66, 69], 3, 0.09, bus, 'ah', 0.6);
     } else {
-      this.orch.timpani(now, 38, 0.36, bus);
-      this.orch.timpani(now + 0.3, 38, 0.26, bus);
+      this.players.timpani(now, 38, 0.36, bus);
+      this.players.timpani(now + 0.3, 38, 0.26, bus);
       const fan: [number, number][] = [[62, 0.25], [62, 0.25], [62, 0.25], [66, 0.75], [69, 1.8]];
       let t = now + 0.6;
-      for (const [m, d] of fan) { this.orch.horn(t, m, d * 0.9, 0.24, bus); this.orch.horn(t, m - 12, d * 0.9, 0.14, bus); t += d; }
-      this.orch.strings(t - 1.8, [50, 57, 62, 66, 69], 3, 0.14, bus, { attack: 0.3, release: 2.4, bright: 0.8 });
-      this.orch.timpani(t - 1.8, 38, 0.32, bus);
+      for (const [m, d] of fan) { this.players.horn(t, m, d * 0.9, 0.24, bus); this.players.horn(t, m - 12, d * 0.9, 0.14, bus); t += d; }
+      this.players.strings(t - 1.8, [50, 57, 62, 66, 69], 3, 0.14, bus, { attack: 0.3, release: 2.4, bright: 0.8 });
+      this.players.timpani(t - 1.8, 38, 0.32, bus);
     }
   }
 
@@ -1799,7 +1596,10 @@ export class Score {
       old.gain.setValueAtTime(old.gain.value, now);
       old.gain.linearRampToValueAtTime(0, now + 5);
       setTimeout(() => old.disconnect(), 45000);
+      // (nothing of the old piece is wanted once it has faded)
+      this.desk = this.desk.filter((n) => n.piece === 0 || n.t < now + 5);
     }
+    this.pieces++;
     const bus = this.ctx.createGain();
     bus.gain.setValueAtTime(0, now);
     bus.gain.linearRampToValueAtTime(theme.level, now + 4);
@@ -1807,141 +1607,249 @@ export class Score {
     this.current = { theme, bus, cursor: now + (this.current ? 2.5 : 0.3), step: 0, motifIx: 0 };
   }
 
-  /** One chord's worth of a texture under the tune (see Texture). */
+  /**
+   * One chord's worth of a texture under the tune (see Texture). The figures are laid out by the bar: eight quavers in
+   * common time, six in a waltz or a galliard (three beats of two), six in a jig (two beats of three).
+   */
   private texture(tex: Texture, t: Theme, c: Chord, notes: number[], time: number, len: number, beat: number, dyn: number, bus: GainNode): void {
-    const O = this.orch, root = degToMidi(t, c.deg, -1), fifth = degToMidi(t, c.deg + 4, -1);
-    const eighth = beat / 2, end = time + len - eighth * 0.5;
-    // Under everything but the sparsest: the bass, and a light pad where the theme has strings
-    if (tex !== 'dance' && tex !== 'march') O.bass(time, root, len, (tex === 'sparse' ? 0.035 : 0.042) * dyn, bus);
+    const O = this.orch, meter = t.meter ?? 4, bass = this.bassNote(t, c), fifth = this.bassNote(t, { deg: c.deg + 4 });
+    const step = meter === 6 ? beat : beat / 2, bar = beat * meter, per = meter === 4 ? 8 : 6, end = time + len - step * 0.5;
+    /** The quavers the weight falls on: the crotchets, or the two halves of a jig's bar. */
+    const pulse = meter === 6 ? 3 : 2;
+    // Under everything but the dances: the bass, and a light pad where the theme has strings
+    if (tex !== 'dance' && tex !== 'march') O.bass(time, bass, len, (tex === 'sparse' ? 0.035 : 0.042) * dyn, bus);
     if (tex !== 'sparse' && tex !== 'dance' && tex !== 'swell' && t.pad.includes('strings')) O.strings(time, notes, len, (tex === 'pad' ? 0.13 : 0.05) * dyn, bus, { attack: Math.min(2, len * 0.4), release: 2.2, bright: t.brightness });
-    if (tex === 'pad' && t.pad.includes('choir')) O.choir(time, notes.slice(0, 3), len - 1, 0.07 * dyn, bus, t.vowel, 2.2);
-    const up = [...notes, ...notes.map((n) => n + 12)];
+    if (tex === 'pad' && t.pad.includes('choir')) O.choir(time, notes.slice(0, 3), len - 1, 0.07 * dyn, bus, t.vowel, Math.min(2.2, len * 0.4));
+    // The chord's notes from the bottom up, two octaves and more
+    const up = [...notes, ...notes.map((n) => n + 12), ...notes.map((n) => n + 24)];
     switch (tex) {
       case 'harp': case 'lute': {
-        // Broken chords: up and back, a quaver each, two octaves (the lute plays a lower, closer pattern)
-        const seq = tex === 'harp' ? [...up, ...up.slice(1, -1).reverse()] : [notes[0], notes[2] ?? notes[0], notes[1], notes[2] ?? notes[1]];
+        // Broken chords, a quaver each. The harp rolls up two octaves and back, then weaves; the lute keeps close, thumb and fingers
+        const roll = per === 8 ? [[0, 1, 2, 3, 4, 3, 2, 1], [0, 2, 1, 3, 2, 4, 3, 2]] : [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3, 1, 2]];
+        const pick = per === 8 ? [[0, 2, 1, 2, 3, 2, 1, 2], [0, 1, 2, 3, 2, 1, 2, 1]] : [[0, 2, 1, 2, 1, 2], [0, 1, 2, 3, 2, 1]];
         let i = 0;
-        for (let k = time; k < end; k += eighth, i++) {
-          const n = seq[i % seq.length] + 12;
-          if (tex === 'harp') O.harp(k, n, 0.17 * dyn, bus); else O.lute(k, n, (i % 4 === 0 ? 0.2 : 0.13) * dyn, bus);
+        for (let k = time; k < end; k += step, i++) {
+          const fig = (tex === 'harp' ? roll : pick)[Math.floor(i / per) % 2], pos = i % per, n = up[fig[pos]] + 12;
+          const lean = pos === 0 ? 1.15 : pos % pulse === 0 ? 0.95 : 0.78;
+          if (tex === 'harp') O.harp(k + this.rnd() * 0.012, n, 0.17 * lean * dyn, bus);
+          else O.lute(k + this.rnd() * 0.01, n, 0.17 * lean * dyn, bus);
         }
         break;
       }
       case 'pizz': {
-        // A walking pluck in the bass: root, fifth, octave, fifth, a crotchet each
-        const seq = [root + 12, fifth + 12, root + 24, fifth + 12];
+        // A walking pluck in the bass, a beat each: root, fifth, octave, fifth
+        const seq = meter === 4 ? [bass + 12, fifth + 12, bass + 24, fifth + 12] : meter === 3 ? [bass + 12, fifth + 12, bass + 24] : [bass + 12, fifth + 12];
+        const gap = meter === 6 ? beat * 3 : beat;
         let i = 0;
-        for (let k = time; k < end; k += beat, i++) O.pizz(k, seq[i % 4], (i % 4 === 0 ? 0.26 : 0.18) * dyn, bus);
+        for (let k = time; k < end; k += gap, i++) O.pizz(k + this.rnd() * 0.01, seq[i % seq.length], (i % seq.length === 0 ? 0.26 : 0.18) * dyn, bus);
         break;
       }
       case 'pulse': {
-        // Spiccato quavers on the top two notes, accented on the beat
+        // Spiccato quavers rocking between the top two notes, the weight on the beat
         const a = notes[notes.length - 1] + 12, b = notes[notes.length - 2] + 12;
         let i = 0;
-        for (let k = time; k < end; k += eighth, i++) O.spiccato(k, i % 2 ? b : a, (i % 2 ? 0.045 : 0.075) * dyn, bus);
+        for (let k = time; k < end; k += step, i++) {
+          const pos = i % per;
+          O.spiccato(k, pos % 2 ? b : a, (pos === 0 ? 0.082 : pos % pulse === 0 ? 0.066 : 0.043) * dyn, bus);
+        }
         break;
       }
       case 'piano': {
-        // An Alberti figure: low, high, middle, high
-        const lo = notes[0], mid = notes[1] ?? notes[0], hi = notes[2] ?? notes[1] ?? notes[0];
-        const seq = [lo, hi + 12, mid + 12, hi + 12];
+        // The left hand under the right: a low note, then the chord broken over it
+        const fig = per === 8 ? [0, 2, 1, 2, 3, 2, 1, 2] : meter === 3 ? [0, 2, 3, 2, 4, 2] : [0, 1, 2, 3, 2, 1];
         let i = 0;
-        for (let k = time; k < end; k += eighth, i++) O.piano(k, seq[i % 4], (i % 4 === 0 ? 0.12 : 0.08) * dyn, bus, 2.2);
+        for (let k = time; k < end; k += step, i++) {
+          const pos = i % per;
+          O.piano(k + this.rnd() * 0.012, up[fig[pos]], (pos === 0 ? 0.13 : 0.07 + (pos % pulse === 0 ? 0.015 : 0)) * dyn, bus, 2.2);
+        }
         break;
       }
       case 'bells': {
-        // The glockenspiel on a dotted figure, high, a chord tone each
+        // The glockenspiel across the beat, high, a chord note each
+        const gap = meter === 6 ? beat * 3 : meter === 3 ? beat : beat * 1.5;
         let i = 0;
-        for (let k = time; k < end; k += beat * 1.5, i++) O.glock(k, notes[i % notes.length] + 24, 0.07 * dyn, bus);
+        for (let k = time; k < end; k += gap, i++) O.glock(k, up[(i * 2) % notes.length] + 24, (i === 0 ? 0.075 : 0.055) * dyn, bus);
         break;
       }
-      case 'dance': case 'march': {
-        // A hand drum and the bass on the beat; strummed lute (dance) or spiccato roots (march) over it
+      case 'dance': {
+        // A hand drum, a plucked bass and a strummed lute: boom and chick in common time, one and two-three in a waltz, a jig's long and short
+        const low = meter === 4 ? [0, 4] : meter === 3 ? [0] : [0, 3], strum = meter === 4 ? [2, 6] : meter === 3 ? [2, 4] : [2, 5];
+        const slap = meter === 4 ? [3, 6, 7] : meter === 3 ? [2, 4, 5] : [2, 4, 5];
         let i = 0;
-        for (let k = time; k < end; k += eighth, i++) {
-          const pos = i % 8;
-          if (tex === 'dance') {
-            if (pos === 0 || pos === 4) O.frameDrum(k, 0.22 * dyn, bus);
-            if (pos === 3 || pos === 6 || pos === 7) O.frameDrum(k, 0.14 * dyn, bus, true);
-            if (pos === 0 || pos === 4) O.pizz(k, pos === 0 ? root + 12 : fifth + 12, 0.24 * dyn, bus);
-            if (pos === 2 || pos === 6) notes.forEach((n, j) => O.lute(k + j * 0.018, n + 12, 0.11 * dyn, bus));
-          } else {
-            if (pos % 2 === 0) O.frameDrum(k, (pos === 0 ? 0.24 : 0.12) * dyn, bus);
-            if (pos === 0 && i === 0) O.timpani(k, root, 0.16 * dyn, bus);
-            O.spiccato(k, root + 24, (pos % 2 ? 0.035 : 0.06) * dyn, bus);
-            if (pos === 0) O.bass(k, root, beat * 4, 0.045 * dyn, bus, 0.05);
-          }
+        for (let k = time; k < end; k += step, i++) {
+          const pos = i % per;
+          if (low.includes(pos)) { O.frameDrum(k, (pos === 0 ? 0.22 : 0.17) * dyn, bus); O.pizz(k, (pos === 0 ? bass : fifth) + 12, 0.24 * dyn, bus); }
+          if (slap.includes(pos)) O.frameDrum(k, (pos === per - 1 ? 0.09 : 0.13) * dyn, bus, true);
+          if (strum.includes(pos)) notes.forEach((n, j) => O.lute(k + j * 0.018, n + 12, 0.13 * dyn, bus, 0.8));
+        }
+        break;
+      }
+      case 'march': {
+        // A drum on the beat, spiccato roots over it, the timpani at the change
+        let i = 0;
+        for (let k = time; k < end; k += step, i++) {
+          const pos = i % per;
+          if (pos % pulse === 0) O.frameDrum(k, (pos === 0 ? 0.24 : 0.12) * dyn, bus);
+          if (i === 0) O.timpani(k, bass, 0.16 * dyn, bus);
+          O.spiccato(k, bass + 24, (pos % pulse ? 0.035 : 0.06) * dyn, bus);
+          if (pos === 0) O.bass(k, bass, bar, 0.045 * dyn, bus, 0.05);
         }
         break;
       }
       case 'marimba': {
-        // Three-three-two in quavers: the accents on 1, the "and" of 2 and 4; chord tones walking up and back, a soft drum under
-        const seq = [notes[0], notes[1] ?? notes[0], notes[2] ?? notes[0], (notes[1] ?? notes[0]) + 12, notes[2] ?? notes[0], notes[1] ?? notes[0], notes[0] + 12, notes[2] ?? notes[0]];
+        // Three-three-two in quavers (two threes in the other times): chord notes walking up and back, a soft drum under
+        const fig = per === 8 ? [0, 1, 2, 4, 2, 1, 3, 2] : [0, 1, 2, 3, 2, 1], accents = per === 8 ? [0, 3, 6] : [0, 3];
         let i = 0;
-        for (let k = time; k < end; k += eighth, i++) {
-          const pos = i % 8, acc = pos === 0 || pos === 3 || pos === 6;
-          O.marimba(k, seq[pos] + 12, (acc ? 0.2 : 0.11) * dyn, bus);
+        for (let k = time; k < end; k += step, i++) {
+          const pos = i % per, acc = accents.includes(pos);
+          O.marimba(k, up[fig[pos]] + 12, (acc ? 0.2 : 0.11) * dyn, bus);
           if (pos === 0) O.frameDrum(k, 0.16 * dyn, bus);
           else if (acc) O.frameDrum(k, 0.09 * dyn, bus, true);
         }
         break;
       }
       case 'swell': {
-        // The strings breathing in and out, two beats up and two down, a low harp note on each breath
-        for (let k = time, i = 0; k < end; k += beat * 4, i++) {
-          const d = Math.min(beat * 4.6, end - k + eighth);
-          O.strings(k, notes, d, 0.1 * dyn, bus, { attack: beat * 1.8, release: beat * 2.2, bright: t.brightness });
-          O.harp(k, (i % 2 ? fifth : root) + 24, 0.13 * dyn, bus);
+        // The strings breathing in and out, up for half the bar and down for half, a low harp note on each breath
+        for (let k = time, i = 0; k < end; k += bar, i++) {
+          const d = Math.min(bar * 1.15, end - k + step);
+          O.strings(k, notes, d, 0.1 * dyn, bus, { attack: bar * 0.45, release: bar * 0.55, bright: t.brightness });
+          O.harp(k, (i % 2 ? fifth : bass) + 24, 0.13 * dyn, bus);
         }
-        if (t.pad.includes('choir')) O.choir(time + beat, notes.slice(0, 2), len - beat * 2, 0.045 * dyn, bus, t.vowel, 2.6);
+        if (t.pad.includes('choir')) O.choir(time + beat, notes.slice(0, 2), len - beat * 2, 0.045 * dyn, bus, t.vowel, Math.min(2.6, len * 0.4));
         break;
       }
       case 'drum': {
-        // A big drum on the one and the "and" of three, open fifths low in the strings, a horn holding the root a long way off
-        for (let k = time, i = 0; k < end; k += beat * 4, i++) {
+        // A big drum on the one and again late in the bar, open fifths low in the strings, a horn holding the root a long way off
+        const back = meter === 4 ? beat * 2.5 : meter === 3 ? beat * 2 : beat * 3;
+        for (let k = time; k < end; k += bar) {
           O.taiko(k, 0.3 * dyn, bus);
-          if (k + beat * 2.5 < end) O.taiko(k + beat * 2.5, 0.16 * dyn, bus);
+          if (k + back < end) O.taiko(k + back, 0.16 * dyn, bus);
         }
-        O.strings(time, [root + 12, fifth + 12], len, 0.07 * dyn, bus, { attack: Math.min(2, len * 0.4), release: 2.4, bright: 0.3 });
-        O.horn(time + beat, root + 12, Math.max(beat, len - beat * 1.5), 0.06 * dyn, bus);
+        O.strings(time, [bass + 12, fifth + 12], len, 0.07 * dyn, bus, { attack: Math.min(2, len * 0.4), release: 2.4, bright: 0.3 });
+        O.horn(time + beat, bass + 12, Math.max(beat, len - beat * 1.5), 0.06 * dyn, bus);
         break;
       }
       default: break; // pad, sparse: done above
     }
   }
 
-  /** A note of the tune on one of the newer leads. */
-  private leadNote(lead: Lead, m: number, midi: number, d: number, dyn: number, bus: GainNode): void {
+  /** The bass's note for a chord, where basses and cellos can be heard (the written octave put some of the low pieces under any speaker). */
+  private bassNote(t: Theme, c: Chord): number {
+    let m = degToMidi(t, c.bass ?? c.deg, -1);
+    while (m < 33) m += 12;
+    while (m > 48) m -= 12;
+    return m;
+  }
+
+  /** One note of a tune on its instrument. */
+  private leadNote(lead: Lead, m: number, midi: number, d: number, dyn: number, bus: GainNode, t: Theme): void {
     const O = this.orch;
     switch (lead) {
-      case 'oboe': O.reed(m, midi + 12, d * 0.95, 0.24 * dyn, bus, 'oboe'); break;
-      case 'clarinet': O.reed(m, midi + 12, d * 0.95, 0.26 * dyn, bus, 'clarinet'); break;
-      case 'fiddle': O.fiddle(m, midi + 12, d * 0.92, 0.16 * dyn, bus); break;
-      case 'piano': O.piano(m, midi + 12, 0.2 * dyn, bus, Math.max(1.6, d + 1)); break;
-      case 'lute': O.lute(m, midi + 12, 0.26 * dyn, bus); if (d > 1.2) O.lute(m + d / 2, midi + 12, 0.14 * dyn, bus); break;
-      case 'accordion': O.accordion(m, midi + 12, d * 0.95, 0.24 * dyn, bus); break;
-      case 'glock': O.glock(m, midi + 24, 0.12 * dyn, bus); break;
+      case 'flute': O.flute(m, midi, d * 0.95, 0.22 * dyn, bus); break;
       case 'lowflute': O.flute(m, midi, d * 0.95, 0.26 * dyn, bus); break;
-      case 'recorder': O.recorder(m, midi + 12, d * 0.92, 0.22 * dyn, bus); break;
+      case 'horn': O.horn(m, midi, d * 0.98, 0.2 * dyn, bus); break;
+      case 'choir': O.choir(m, [midi], d * 0.9, 0.28 * dyn, bus, t.vowel, Math.min(0.6, d * 0.3)); break;
+      case 'celesta': O.celesta(m, midi, 0.16 * dyn, bus); break;
+      case 'strings': O.strings(m, [midi], d, 0.17 * dyn, bus, { attack: Math.min(0.5, d * 0.3), release: Math.min(1.4, 0.5 + d * 0.4), bright: t.brightness + 0.15 }); break;
+      case 'oboe': O.reed(m, midi, d * 0.95, 0.24 * dyn, bus, 'oboe'); break;
+      case 'corang': O.reed(m, midi, d * 0.96, 0.26 * dyn, bus, 'corang'); break;
+      case 'clarinet': O.reed(m, midi, d * 0.95, 0.26 * dyn, bus, 'clarinet'); break;
+      case 'fiddle': O.fiddle(m, midi, d * 0.92, 0.16 * dyn, bus); break;
+      case 'cello': O.cello(m, midi, d * 0.98, 0.22 * dyn, bus); break;
+      case 'voice': O.soprano(m, midi, d * 0.96, 0.36 * dyn, bus, t.vowel); break;
+      case 'piano': O.piano(m, midi, 0.2 * dyn, bus, Math.max(1.6, d + 1)); break;
+      case 'harp': O.harp(m, midi, 0.5 * dyn, bus); break;
+      case 'dulcimer': O.dulcimer(m, midi, 0.36 * dyn, bus); if (d > 1.6) O.dulcimer(m + d / 2, midi, 0.18 * dyn, bus); break;
+      case 'lute': O.lute(m, midi, 0.4 * dyn, bus); if (d > 1.2) O.lute(m + d / 2, midi, 0.22 * dyn, bus); break;
+      case 'accordion': O.accordion(m, midi, d * 0.95, 0.24 * dyn, bus); break;
+      case 'glock': O.glock(m, midi, 0.12 * dyn, bus); break;
+      case 'recorder': O.recorder(m, midi, d * 0.92, 0.22 * dyn, bus); break;
       case 'marimba': {
         // Struck, and rolled on a long note the way a player keeps a marimba sounding
-        O.marimba(m, midi + 12, 0.24 * dyn, bus);
-        if (d > 1.1) for (let k = m + 0.13, i = 0; k < m + d - 0.1; k += 0.13, i++) O.marimba(k, midi + 12, (i % 2 ? 0.1 : 0.13) * dyn, bus);
+        O.marimba(m, midi, 0.24 * dyn, bus);
+        if (d > 1.1) for (let k = m + 0.13, i = 0; k < m + d - 0.1; k += 0.13, i++) O.marimba(k, midi, (i % 2 ? 0.1 : 0.13) * dyn, bus);
         break;
       }
-      default: break;
     }
+  }
+
+  /**
+   * A tune, played by somebody: in the octave its instrument sings in, each phrase swelling and falling away, a hair
+   * off the beat as people are. With `second`, that instrument plays under it, a third or a sixth below in the chord.
+   */
+  private line(tune: Note[], lead: Lead, start: number, t: Theme, dyn: number, bus: GainNode, o: { harmony?: Chord[]; second?: Lead; graces?: boolean; double?: boolean; shift?: number } = {}): void {
+    const beat = 60 / t.bpm, meter = t.meter ?? 4, loud = phrasing(tune, meter);
+    const midis = tune.map((n) => (n.deg === null ? null : degToMidi(t, n.deg + (o.shift ?? 0), 1) + n.acc));
+    const played = midis.filter((m): m is number => m !== null);
+    if (!played.length) return;
+    const oct = octaveFor(played, RANGE[lead]), hornOct = octaveFor(played, RANGE.horn);
+    let m = start, at = 0;
+    const pcsAt = (b: number): number[] | null => {
+      let k = 0;
+      for (const c of o.harmony ?? []) { k += (c.bars ?? 2) * meter; if (b < k - 1e-6) return chordNotes(t, c).map((n) => ((n % 12) + 12) % 12); }
+      return null;
+    };
+    const lows = o.second && o.harmony ? tune.map((_, i) => { if (midis[i] === null) return null; const b = tune.slice(0, i).reduce((a, n) => a + n.beats, 0), pcs = pcsAt(b); return pcs ? under(midis[i]!, pcs) : null; }) : null;
+    const lowOct = lows && o.second ? octaveFor(lows.filter((n): n is number => n !== null), RANGE[o.second]) : 0;
+    tune.forEach((n, i) => {
+      const d = n.beats * beat, midi = midis[i];
+      if (midi !== null) {
+        const k = m + this.rnd() * 0.014, v = loud[i] * dyn;
+        if (o.graces && GRACES.has(lead) && n.beats >= 1 && at % 2 === 0 && this.rnd() < 0.3) {
+          const g = Math.min(0.07, d * 0.2);
+          this.leadNote(lead, k, degToMidi(t, tune[i].deg! + (o.shift ?? 0) + 1, 1) + oct, g, v * 0.7, bus, t);
+          this.leadNote(lead, k + g, midi + oct, d - g, v, bus, t);
+        } else this.leadNote(lead, k, midi + oct, d, v, bus, t);
+        const low = lows?.[i];
+        if (low && o.second) this.leadNote(o.second, m + 0.01 + this.rnd() * 0.014, low + (o.second === lead ? oct : lowOct), d, v * 0.55, bus, t);
+        if (o.double) this.orch.horn(m, midi + hornOct, d * 0.95, 0.09 * v, bus);
+        // The harp doubles the start of a long note
+        if (n.beats >= 3 && t.arp === 'harp' && lead !== 'harp') this.orch.harp(m, midi + octaveFor(played, RANGE.harp), 0.1 * dyn, bus);
+      }
+      m += d; at += n.beats;
+    });
+  }
+
+  /** The orchestra under a tune, chord by chord: a texture, or the strings and choir holding, everyone in for a tutti. Gives back when it ends. */
+  private bed(chords: Chord[], start: number, t: Theme, bus: GainNode, o: { tex: Texture | null; bars: number; strings: number; choir: number; dyn: number; arp?: boolean; tutti?: boolean }): number {
+    const beat = 60 / t.bpm, bar = beat * (t.meter ?? 4), center = Math.max(56, Math.min(62, t.root + 12));
+    let time = start, prev: number[] | null = null;
+    for (const c of chords) {
+      const len = bar * (c.bars ?? o.bars);
+      const notes = voiceLead(chordNotes(t, c), prev, center);
+      prev = notes;
+      if (o.tex) { this.texture(o.tex, t, c, notes, time, len, beat, o.dyn, bus); time += len; continue; }
+      if (o.strings) this.orch.strings(time, notes, len, o.strings * o.dyn, bus, { attack: Math.min(2.2, len * 0.4), release: 2.6, bright: t.brightness + (o.tutti ? 0.15 : 0) });
+      if (o.choir) this.orch.choir(time, notes.slice(0, 3), Math.max(0.5, len - 0.9), o.choir * o.dyn, bus, t.vowel, Math.min(2.3, len * 0.45));
+      this.orch.bass(time, this.bassNote(t, c), len, (o.tutti ? 0.055 : 0.045) * o.dyn, bus, Math.min(0.6, len * 0.2));
+      if (o.tutti) {
+        // Timpani at the change, the horns holding the root and fifth under the line
+        this.orch.timpani(time, this.bassNote(t, c), 0.18 * o.dyn, bus);
+        this.orch.horn(time, this.bassNote(t, c) + 12, len * 0.95, 0.07 * o.dyn, bus);
+        this.orch.horn(time, this.bassNote(t, { deg: c.deg + 4 }) + 12, len * 0.95, 0.05 * o.dyn, bus);
+      }
+      if (o.arp && t.arp) {
+        // Rolling arpeggio across the chord, two octaves
+        const up = [...notes, ...notes.map((n) => n + 12)], step = t.meter === 6 ? beat : beat / (t.bpm > 65 ? 2 : 1);
+        let i = 0;
+        for (let k = time; k < time + len - step * 0.5; k += step, i++) {
+          const n = up[i % up.length] + 12;
+          if (t.arp === 'harp') this.orch.harp(k, n, 0.18 * o.dyn, bus); else this.orch.celesta(k, n + 12, 0.065 * o.dyn, bus);
+        }
+      }
+      time += len;
+    }
+    return time;
   }
 
   private scheduleSection(cur: { theme: Theme; bus: GainNode; cursor: number; step: number; motifIx: number }, start: number): number {
     const t = cur.theme;
-    const beat = 60 / t.bpm;
-    const bar = beat * 4;
+    const beat = 60 / t.bpm, meter = t.meter ?? 4, bar = beat * meter;
     // A long piece: the swell, its parts in order, then a long quiet
     if (t.parts) {
       const n = t.parts.length, k = cur.step % (n + 2);
       cur.step++;
-      if (k === n + 1) { const [a, b] = t.rest; const len = a + this.rnd() * (b - a); if (t.drone) this.orch.bass(start + 1, degToMidi(t, 0, -1), len - 2, 0.03, cur.bus, 3); return start + len; }
+      if (k === n + 1) { const [a, b] = t.rest; const len = a + this.rnd() * (b - a); if (t.drone) this.orch.bass(start + 1, this.bassNote(t, { deg: 0 }), len - 2, 0.03, cur.bus, 3); return start + len; }
       if (k > 0) return this.schedulePart(cur, start, t.parts[k - 1]);
     }
     // Section order: swell, statement, interlude, rest, statement, rest ...
@@ -1951,174 +1859,133 @@ export class Score {
     if (sec === 'rest') {
       const [a, b] = t.rest;
       const len = a + this.rnd() * (b - a);
-      if (t.drone) this.orch.bass(start + 1, degToMidi(t, 0, -1), len - 2, 0.035, cur.bus, 3);
+      if (t.drone) this.orch.bass(start + 1, this.bassNote(t, { deg: 0 }), len - 2, 0.035, cur.bus, 3);
       return start + len;
     }
-    const chords = sec === 'swell' ? t.prog.slice(0, 4) : t.prog;
-    const barsPer = sec === 'swell' ? 2 : 2;
-    let time = start;
-    let prev = t.root + 12;
     // A theme with textures takes the next one each section (the swell keeps its pad)
     const tex: Texture | null = t.textures && sec !== 'swell' ? t.textures[cur.step % t.textures.length] : null;
-    if (tex) {
-      for (const c of chords) {
-        const len = bar * (c.bars ?? barsPer);
-        const notes = voice(chordNotes(t, c), prev);
-        prev = notes[1] ?? prev;
-        this.texture(tex, t, c, notes, time, len, beat, 1, cur.bus);
-        time += len;
-      }
-    } else for (const c of chords) {
-      const len = bar * (c.bars ?? barsPer);
-      const notes = voice(chordNotes(t, c), prev);
-      prev = notes[1] ?? prev;
-      const padVel = sec === 'swell' ? 0.1 : 0.13;
-      if (t.pad.includes('strings')) this.orch.strings(time, notes, len, padVel, cur.bus, { attack: Math.min(2.2, len * 0.4), release: 2.6, bright: t.brightness });
-      if (t.pad.includes('choir') && (sec !== 'statement' || this.rnd() < 0.5)) this.orch.choir(time, notes.slice(0, 3).map((n) => n + (t.root < 48 ? 12 : 0)), len - 1, 0.075, cur.bus, t.vowel, 2.4);
-      this.orch.bass(time, degToMidi(t, c.deg, -1), len, 0.045, cur.bus);
-      if (sec === 'interlude' && t.arp) {
-        // Rolling arpeggio across the chord, two octaves
-        const arpNotes = [...notes, ...notes.map((n) => n + 12)];
-        const step = beat / (t.bpm > 65 ? 2 : 1);
-        let i = 0;
-        for (let k = time; k < time + len - step * 0.5; k += step, i++) {
-          const n = arpNotes[i % arpNotes.length] + 12;
-          if (t.arp === 'harp') this.orch.harp(k, n, 0.2, cur.bus);
-          else this.orch.celesta(k, n + 12, 0.07, cur.bus);
-        }
-      }
-      time += len;
+    const strings = t.pad.includes('strings'), choir = t.pad.includes('choir');
+    if (sec !== 'statement') {
+      return this.bed(sec === 'swell' ? t.prog.slice(0, 4) : t.prog, start, t, cur.bus,
+        { tex, bars: 2, strings: strings ? (sec === 'swell' ? 0.1 : 0.13) : 0, choir: choir ? 0.075 : 0, dyn: 1, arp: sec === 'interlude' }) + bar * 0.5;
     }
-    if (sec === 'statement' && t.motifs.length) {
-      // The tune enters a bar in, over the progression
-      const motif = parseMotif(t.motifs[cur.motifIx % t.motifs.length]);
-      const lead = t.lead[cur.motifIx % t.lead.length];
-      cur.motifIx++;
-      let m = start + bar;
-      const shift = cur.motifIx > t.motifs.length && this.rnd() < 0.4 ? 2 : 0; // later statements sometimes rise a third
-      for (const n of motif) {
-        const d = n.beats * beat;
-        if (n.deg !== null && m + d < time) {
-          const midi = degToMidi(t, n.deg + shift, 1);
-          switch (lead) {
-            case 'flute': this.orch.flute(m, midi + 12, d * 0.95, 0.22, cur.bus); break;
-            case 'horn': this.orch.horn(m, midi, d * 0.98, 0.2, cur.bus); break;
-            case 'choir': this.orch.choir(m, [midi + 12], d * 0.9, 0.2, cur.bus, t.vowel, Math.min(0.6, d * 0.3)); break;
-            case 'celesta': this.orch.celesta(m, midi + 12, 0.16, cur.bus); break;
-            case 'strings': this.orch.strings(m, [midi + 12], d, 0.17, cur.bus, { attack: Math.min(0.5, d * 0.3), release: 1.4, bright: t.brightness + 0.15 }); break;
-            default: this.leadNote(lead, m, midi, d, 1, cur.bus);
-          }
-          // Harp doubles the first beat of long notes for definition
-          if (n.beats >= 3 && t.arp === 'harp') this.orch.harp(m, midi + 12, 0.11, cur.bus);
-        }
-        m += d;
-      }
+    // A statement: the tune enters a bar in, over chords chosen for it. A short one comes round again, on the next
+    // instrument with the first playing under it; a long one is told once.
+    const ix = cur.motifIx++, tune = parseMotif(t.motifs[ix % t.motifs.length]), lead = t.lead[ix % t.lead.length];
+    const shift = ix >= t.motifs.length && this.rnd() < 0.3 ? 2 : 0; // later statements sometimes rise a third
+    const tones = shift ? tune.map((n) => (n.deg === null ? n : { ...n, deg: n.deg + shift })) : tune;
+    const fitted = harmonise(t, t.prog, tones, meter), beats = fitted.reduce((a, c) => a + c.bars! * meter, 0);
+    const twice = beats <= 34, last = fitted[fitted.length - 1], home: Chord = { deg: last.deg, q: last.q, bars: 2 };
+    const all: Chord[] = [{ ...fitted[0], bars: 1 }, ...fitted, ...(twice ? fitted : []), home];
+    const end = this.bed(all, start, t, cur.bus, { tex, bars: 2, strings: strings ? 0.13 : 0, choir: choir && this.rnd() < 0.5 ? 0.075 : 0, dyn: 1 });
+    this.line(tones, lead, start + bar, t, 1, cur.bus, { harmony: fitted });
+    if (twice) {
+      const next = t.lead[(ix + 1) % t.lead.length];
+      this.line(tones, next, start + bar + beats * beat, t, 1, cur.bus, { harmony: fitted, second: lead, graces: true });
     }
-    return time + bar * 0.5;
+    return end + bar * 0.5;
   }
 
   /** A part of a long piece: its chords under it, its line over it, the orchestra gathered if it's the climax. */
   private partCount = 0;
   private schedulePart(cur: { theme: Theme; bus: GainNode }, start: number, p: Part): number {
     const t: Theme = { ...cur.theme, root: cur.theme.root + (p.key ?? 0) };
-    const beat = 60 / t.bpm, bar = beat * 4, dyn = p.dyn ?? 1, bus = cur.bus;
-    let time = start, prev = t.root + 12;
-    const tex: Texture | null = !p.tutti && t.textures ? t.textures[this.partCount++ % t.textures.length] : null;
-    for (const c of p.prog) {
-      const len = bar * (c.bars ?? p.bars ?? 2);
-      const notes = voice(chordNotes(t, c), prev);
-      prev = notes[1] ?? prev;
-      if (tex && tex !== 'pad') { this.texture(tex, t, c, notes, time, len, beat, dyn, bus); time += len; continue; }
-      this.orch.strings(time, notes, len, (p.tutti ? 0.15 : 0.12) * dyn, bus, { attack: Math.min(2.2, len * 0.4), release: 2.8, bright: t.brightness + (p.tutti ? 0.15 : 0) });
-      if (t.pad.includes('choir') || p.tutti) this.orch.choir(time, notes.slice(0, 3).map((n) => n + (t.root < 48 ? 12 : 0)), len - 0.8, (p.tutti ? 0.1 : 0.065) * dyn, bus, t.vowel, 2.2);
-      this.orch.bass(time, degToMidi(t, c.deg, -1), len, 0.05 * dyn, bus);
-      if (p.tutti) {
-        // Timpani at the change, the horns holding the root and fifth under the line
-        this.orch.timpani(time, degToMidi(t, c.deg, -2), 0.18 * dyn, bus);
-        this.orch.horn(time, degToMidi(t, c.deg, 0), len * 0.95, 0.07 * dyn, bus);
-        this.orch.horn(time, degToMidi(t, c.deg + 4, 0), len * 0.95, 0.05 * dyn, bus);
-      }
-      if (p.arp && t.arp) {
-        const arpNotes = [...notes, ...notes.map((n) => n + 12)];
-        const step = beat / (t.bpm > 65 ? 2 : 1);
-        let i = 0;
-        for (let k = time; k < time + len - step * 0.5; k += step, i++) {
-          const n = arpNotes[i % arpNotes.length] + 12;
-          if (t.arp === 'harp') this.orch.harp(k, n, 0.18 * dyn, bus); else this.orch.celesta(k, n + 12, 0.065 * dyn, bus);
-        }
-      }
-      time += len;
-    }
+    const meter = t.meter ?? 4, beat = 60 / t.bpm, bar = beat * meter, dyn = p.dyn ?? 1, bus = cur.bus;
+    let tex: Texture | null = p.tex ?? (!p.tutti && t.textures ? t.textures[this.partCount++ % t.textures.length] : null);
+    if (tex === 'pad' && !p.tex) tex = null; // (the part's own pad has the arpeggio in it)
+    const lead = p.lead ?? t.lead[0], tune = p.motif ? parseMotif(p.motif) : [];
+    let beneath: Chord[] = p.prog, enter = start;
+    if (tune.length && !p.written) {
+      // The line enters a bar in, over chords chosen for it, and the last is held a while after it
+      const fitted = harmonise(t, p.prog.map((c) => ({ ...c, bars: c.bars ?? p.bars ?? 2 })), tune, meter), last = fitted[fitted.length - 1];
+      beneath = [{ ...fitted[0], bars: 1 }, ...fitted, { deg: last.deg, q: last.q, bars: 2 }];
+      enter = start + bar;
+      this.line(tune, lead, enter, t, dyn * 1.05, bus, { harmony: fitted, double: p.tutti });
+    } else if (tune.length) this.line(tune, lead, enter, t, dyn * 1.05, bus, { double: p.tutti, graces: !!p.counter });
+    if (p.counter && p.counterLead) this.line(parseMotif(p.counter), p.counterLead, enter, t, dyn * 0.62, bus);
+    const end = this.bed(beneath, start, t, bus,
+      { tex, bars: p.bars ?? 2, strings: p.tutti ? 0.15 : 0.12, choir: t.pad.includes('choir') || p.tutti ? (p.tutti ? 0.1 : 0.065) : 0, dyn, arp: p.arp, tutti: p.tutti });
     // (a cymbal swell into the climax)
     if (p.tutti) this.orch.swell(Math.max(0, start - bar), bar, 0.05 * dyn, bus);
-    if (p.motif) {
-      // The line enters a bar in; in the climax the horns double it an octave down
-      let m = start + bar;
-      const lead = p.lead ?? t.lead[0];
-      for (const n of parseMotif(p.motif)) {
-        const d = n.beats * beat;
-        if (n.deg !== null && m + d < time) {
-          const midi = degToMidi(t, n.deg, 1);
-          switch (lead) {
-            case 'flute': this.orch.flute(m, midi + 12, d * 0.95, 0.22 * dyn, bus); break;
-            case 'horn': this.orch.horn(m, midi, d * 0.98, 0.21 * dyn, bus); break;
-            case 'choir': this.orch.choir(m, [midi + 12], d * 0.9, 0.2 * dyn, bus, t.vowel, Math.min(0.6, d * 0.3)); break;
-            case 'celesta': this.orch.celesta(m, midi + 12, 0.16 * dyn, bus); break;
-            case 'strings': this.orch.strings(m, [midi + 12], d, 0.18 * dyn, bus, { attack: Math.min(0.5, d * 0.3), release: 1.4, bright: t.brightness + 0.2 }); break;
-            default: this.leadNote(lead, m, midi, d, dyn, bus);
-          }
-          if (p.tutti) this.orch.horn(m, midi, d * 0.95, 0.09 * dyn, bus);
-          if (n.beats >= 3 && t.arp === 'harp') this.orch.harp(m, midi + 12, 0.1 * dyn, bus);
-        }
-        m += d;
-      }
-    }
-    return time + bar * 0.5;
+    return end + (p.written ? 0 : bar * 0.5);
   }
 
-  /** Against something big, in each land its own way (see BOSS): choir hits and timpani on every bar. */
+  /** The fight's tune, a phrase of it (eight beats) at a time: strings in octaves, the horns with them. */
+  private battleLine(tune: string, phrase: number, key: number, start: number, beat: number, dyn: number): void {
+    let at = 0;
+    for (const n of parseMotif(tune)) {
+      if (n.deg !== null && at >= phrase * 8 && at < phrase * 8 + 8) {
+        const t = start + (at - phrase * 8) * beat, d = n.beats * beat, m = key + n.deg;
+        this.orch.strings(t, [m + 24], d * 0.9, 0.17 * dyn, this.combatBus, { attack: Math.min(0.09, d * 0.25), release: 0.35, bright: 0.85 });
+        this.orch.strings(t, [m + 12], d * 0.9, 0.12 * dyn, this.combatBus, { attack: Math.min(0.09, d * 0.25), release: 0.35, bright: 0.7 });
+        this.orch.horn(t, m + (key >= 48 ? 0 : 12), d * 0.95, 0.17 * dyn, this.combatBus);
+      }
+      at += n.beats;
+    }
+  }
+
+  /** The drums' run into the next round: quavers, then semiquavers, growing. */
+  private drumFill(start: number, beat: number): void {
+    for (const [i, at] of [0, 0.5, 1, 1.5, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75].entries()) this.orch.taiko(start + at * beat, 0.12 + i * 0.028, this.combatBus);
+  }
+
+  /**
+   * Against something big, in each land its own way (see BOSS): choir hits and timpani on every bar, and its tune over
+   * them every other time round the four phrases.
+   */
   private scheduleBoss(start: number): number {
     const s = BOSS[this.wanted.land ?? 'counties'];
-    const beat = 60 / s.bpm, bar = beat * 4;
-    const r = s.roots[this.combatBar % s.roots.length];
-    const fig = s.fig;
+    const beat = 60 / s.bpm, bar = beat * 4, phrase = this.combatBar % s.roots.length, sung = Math.floor(this.combatBar / s.roots.length) % 2 === 1;
+    const r = s.roots[phrase], fig = s.fig, last = phrase === s.roots.length - 1;
     for (let b = 0; b < 2; b++) {
       const t0 = start + b * bar;
       for (let i = 0; i < 8; i++) {
-        this.orch.spiccato(t0 + i * beat * 0.5, r - 12 + fig[i], i % 2 === 0 ? 0.26 : 0.17, this.combatBus);
-        this.orch.spiccato(t0 + i * beat * 0.5, r + fig[i], i % 4 === 0 ? 0.14 : 0.09, this.combatBus);
-        if (i % 2 === 0) this.orch.taiko(t0 + i * beat * 0.5, i === 0 ? 0.55 : 0.28, this.combatBus);
+        // (the figure turned about in the second bar, so it isn't the same eight notes for ever)
+        const n = fig[b === 1 && i >= 4 ? 11 - i : i];
+        this.orch.spiccato(t0 + i * beat * 0.5, r - 12 + n, i % 2 === 0 ? 0.26 : 0.17, this.combatBus);
+        this.orch.spiccato(t0 + i * beat * 0.5, r + n, i % 4 === 0 ? 0.14 : 0.09, this.combatBus);
+        if (i % 2 === 0 && !(last && b === 1)) this.orch.taiko(t0 + i * beat * 0.5, i === 0 ? 0.55 : 0.28, this.combatBus);
       }
       this.orch.timpani(t0, r - 24, 0.36, this.combatBus);
       this.orch.timpani(t0 + beat * 2.5, r - 24, 0.22, this.combatBus);
     }
-    // A choir stab and the horns every phrase, a step higher each time round
+    if (last) this.drumFill(start + bar, beat);
+    // A choir stab every phrase; then either the horns' call or the tune
     this.orch.choir(start, s.choir.map((k) => r + k), beat * 3, 0.16, this.combatBus, s.vowel, 0.08);
-    this.orch.horn(start + beat * 4, r + s.horns[0], beat * 2, 0.22, this.combatBus);
-    this.orch.horn(start + beat * 6, r + s.horns[1], beat * 2, 0.2, this.combatBus);
-    this.orch.strings(start, s.strings.map((k) => r + k), bar * 2, 0.14, this.combatBus, { attack: 0.2, release: 0.8, bright: 0.8 });
+    if (sung) this.battleLine(s.tune, phrase, s.roots[0], start, beat, 1.1);
+    else {
+      this.orch.horn(start + beat * 4, r + s.horns[0], beat * 2, 0.22, this.combatBus);
+      this.orch.horn(start + beat * 6, r + s.horns[1], beat * 2, 0.2, this.combatBus);
+    }
+    this.orch.strings(start, s.strings.map((k) => r + k), bar * 2, sung ? 0.09 : 0.14, this.combatBus, { attack: 0.2, release: 0.8, bright: 0.8 });
     this.combatBar++;
     return start + bar * 2;
   }
 
-  /** A fight, in each land its own way (see FIGHT): a spiccato ostinato, drums, timpani, horn stabs every other phrase. */
+  /**
+   * A fight, in each land its own way (see FIGHT): a spiccato ostinato, drums and timpani. The first time round the four
+   * phrases the horns stab every other one; the second, the strings and horns have the tune.
+   */
   private scheduleCombat(start: number): number {
     const s = FIGHT[this.wanted.land ?? 'counties'];
-    const beat = 60 / s.bpm, bar = beat * 4;
-    const r = s.roots[this.combatBar % s.roots.length];
-    const fig = s.fig;
+    const beat = 60 / s.bpm, bar = beat * 4, phrase = this.combatBar % s.roots.length, sung = Math.floor(this.combatBar / s.roots.length) % 2 === 1;
+    const r = s.roots[phrase], fig = s.fig, last = phrase === s.roots.length - 1;
     for (let b = 0; b < 2; b++) {
       const t0 = start + b * bar;
       for (let i = 0; i < 8; i++) {
-        const acc = s.accents.includes(i);
-        this.orch.spiccato(t0 + i * beat * 0.5, r - 12 + fig[i], acc ? 0.24 : 0.16, this.combatBus);
-        this.orch.spiccato(t0 + i * beat * 0.5, r + fig[i], acc ? 0.12 : 0.08, this.combatBus);
+        const acc = s.accents.includes(i), n = fig[b === 1 && i >= 4 ? 11 - i : i];
+        this.orch.spiccato(t0 + i * beat * 0.5, r - 12 + n, acc ? 0.24 : 0.16, this.combatBus);
+        this.orch.spiccato(t0 + i * beat * 0.5, r + n, acc ? 0.12 : 0.08, this.combatBus);
         if (s.slaps && !acc && i % 2 === 1) this.orch.frameDrum(t0 + i * beat * 0.5, 0.2, this.combatBus, true);
       }
-      for (const [at, vel] of s.drums) this.orch.taiko(t0 + beat * at, vel, this.combatBus);
+      if (last && sung && b === 1) this.drumFill(t0, beat);
+      else for (const [at, vel] of s.drums) this.orch.taiko(t0 + beat * at, vel, this.combatBus);
       if (b === 0) this.orch.timpani(t0, r - 24, 0.32, this.combatBus);
     }
-    if (this.combatBar % 2 === 0) {
+    if (sung) {
+      this.battleLine(s.tune, phrase, s.roots[0], start, beat, 0.95);
+      if (s.choir && phrase % 2 === 1) this.orch.choir(start + bar, s.choir.map((k) => r + k), beat * 3, 0.1, this.combatBus, 'eh', 0.1);
+    } else if (phrase % 2 === 0) {
       this.orch.horn(start, r + s.horns[0], beat * 1.5, 0.2, this.combatBus);
       this.orch.horn(start, r + s.horns[1], beat * 1.5, 0.16, this.combatBus);
       this.orch.strings(start, s.strings.map((k) => r + k), bar * 2, 0.13, this.combatBus, { attack: 0.3, release: 1, bright: 0.7 });

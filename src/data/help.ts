@@ -350,6 +350,6 @@ export const HELP: [string, [string, string][]][] = [
     ['Is my progress saved?', 'Yes, as you play. Save and quit, under Character in this menu, takes you back to your characters.'],
     ['Can I tell where a sound is coming from?', 'Yes, best with headphones. Foes, animals, people walking, doors, fires, rivers and the sea are heard from the side they’re on, and get quieter and duller further off. Turn your head and they move. A foe’s feet behind you are worth listening for.'],
     ['What is the heartbeat I can hear?', 'Your own: you have less than a quarter of your health left. It stops when you’re healed.'],
-    ['Why does the music change as I travel?', 'Every region has music of its own, and so do the big towns, each land’s nights, Gammer and the open sea. Where a region has more than one piece, they take turns about every eight minutes. Fights have their own music in each land, and a heavier piece when you face something big.'],
+    ['Why does the music change as I travel?', 'Every region has music of its own, and so do the big towns, each land’s nights, Gammer and the open sea. Where a region has more than one piece, they take turns about every eight minutes. Fights have their own music in each land, and a heavier piece when you face something big. The fight’s tune comes in at the start of every other fight, and a little way into the rest.'],
   ]],
 ];
