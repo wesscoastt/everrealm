@@ -124,6 +124,12 @@ export interface GameApi {
   openShop(id?: string): void;
   /** Take on one of the Island Post's rounds, on the wing (game/Skyward.ts). */
   skyRound?(id: string): void;
+  /** Row a basket out for the wash-house (game/NightWash.ts). */
+  nightWash?(id: string): void;
+  /** Down the Pitch on a rope (game/PitchDive.ts). */
+  pitchDive?(): void;
+  /** The hour of the day, 0 to 24. */
+  hour?(): number;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */
   openLookingGlass(keeper: string, words: string): void;
   /** The Endless Tower (game/Tower.ts): start a run from floor 1 or a cleared checkpoint, your best, the starts open to you, and whether you're climbing. */

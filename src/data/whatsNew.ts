@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 91, date: '23 December', title: 'Three White Sheets',
+    items: [
+      ['The night washing.', 'There’s a wash-house on the Cane Coast’s east shore. By day it does tablecloths. After dark, Dorcas Marsh wants a laundry basket rowed out past seven customs galleys to a ship with no lamps lit. Stay out of the lights. If you’ve brought a friend, one of you can go and sit in a light and wave.'],
+      ['Down the Pitch.', 'Kezia Ansah keeps the dive book at Pitch Landing. Go down on a rope, feel about in the tar, and come up while you’ve still got the breath to. There are twenty-four things down there, and the best of them are a long way down.'],
+      ['Two new stories.', 'Three White Sheets, at the wash-house, and One Red Cow, at Pitch Landing. The cow’s ninety years old and she’s in lovely condition.'],
+      ['Waymarks all over Serra.', 'Every town and every isle has one now, and Ambry has three. Walk up to one to light it. If you fall in Serra, you’ll get up at the nearest.'],
+      ['For the house.', 'A washing line, and a shelf of things the Pitch gave back.'],
+    ],
+  },
+  {
     v: 90, date: '23 December', title: 'Guilds and Money',
     items: [
       ['Five guilds, and you can join one.', 'The Dyers on Madder Lane, the Goldsmiths on their bridge, the Glass on Piazza Nova, the Lodge in the Builders’ Yard, and the Printers, who don’t exist. Ask for them on the Far Bank.'],

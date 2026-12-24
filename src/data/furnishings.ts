@@ -36,6 +36,8 @@ export const FURNISHING_ITEMS: ItemDef[] = [
   F('furn_giltglass', 'Gilt glass', 'f_giltglass', 220, 'epic', '#d8b04a', '#b8d0d8', 'As tall as you are, in a gilt frame with a fish at the top. It’s a very honest mirror. Some people move it to the spare room.'),
   F('furn_paneslamp', 'Lamp of many panes', 'f_paneslamp', 220, 'epic', '#5ab0b8', '#e0822a', 'A standing lamp with forty-eight little panes, and no two of them quite the same. It puts a different colour on each wall.'),
   F('furn_stoneseat', 'Lodge seat', 'f_stoneseat', 180, 'epic', '#c8bca0', '#a89c80', 'White stone, with a back to it. There’s a dip worn in the seat before you’ve ever sat there, and a hare on the arm, where your hand goes.'),
+  F('furn_tarshelf', 'What the Pitch gave back', 'f_tarshelf', 300, 'epic', '#4a3420', '#1a1410', 'A shelf of things nobody claimed: a kettle, a white bishop that isn’t, a boot. They’ve been washed. They’ll always be a bit like that.'),
+  F('furn_washing', 'Washing line', 'f_washing', 120, 'rare', '#8a6a44', '#f2eee2', 'Somebody’s week. You’ll have to work out whose. The drawers aren’t Dorcas’s, she’s asked me to say.'),
   F('furn_press', 'Small press', 'f_press', 240, 'epic', '#6a4a2c', '#1e1a18', 'A press that’ll go down a cellar stair. There’s a sheet in it already. It says CONGRATULATIONS.'),
 ];
 

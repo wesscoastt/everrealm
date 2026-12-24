@@ -31,6 +31,9 @@ import { buildSerraDelve, SERRA_DELVES } from './serraDelves';
 import { buildLid, LID_R0, LID_R1 } from './lids';
 import { BROOD_BOSSES } from '../data/serraBrood';
 import { EYRIE } from '../data/flight';
+import { WASH } from '../data/washing';
+import { SERRA_WAYMARKS } from '../data/serraWaymarks';
+import { buildWashHouse } from './washHouse';
 import { buildEyrie, buildPostStand, postStands } from './eyrie';
 import { buildBroodPerch } from './serraBrood';
 import { buildWayside, SERRA_WAYSIDE } from './serraWayside';
@@ -176,6 +179,8 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
    *  a harbour's chain (len along x, sagging r), and a little ship hung up in a chapel by somebody who came home (ship, color, len its length). */
   /** Corrie's Horn (world/corrieProps.ts). */
   | 'longHorn'
+  /** The wash-house's (world/washProps.ts): washing on a line (len along x, tint which week's), and a basket of it. */
+  | 'washing' | 'laundryBasket'
   /** A lighthouse's lens (h), its two arms of light going round (len), and a cold fire basket (world/seaLights.ts). */
   | 'lens' | 'lightBeam' | 'cresset'
   /** Murra's glass (world/glassworks.ts): a bed of flowers (len, tint), a tree (h, tint), the great chandelier (r), and one real poppy. */
@@ -1547,6 +1552,8 @@ function* planBody(): Generator<string, Plan> {
       // The standing stones (data/lids.ts, world/lids.ts)
       ...LIDS.map((l): Named => ({ id: 'lid-' + l.id, name: l.name, x: l.x, z: l.z, r0: LID_R0, r1: LID_R1, h: l.y, build: (st, b) => { st.r = 40; buildLid(O, st, b, heightAt); } })),
       // The eyrie above Stair, and the Island Post's stands (data/flight.ts, world/eyrie.ts)
+      // The wash-house on the Cane Coast's east shore, and its jetty (data/washing.ts, world/washHouse.ts)
+      { id: 'wash-house', name: 'The Wash-house', x: WASH.x, z: WASH.z, r0: 17, r1: 27, h: WASH.y, build: (st) => { st.r = 110; rect(st, WASH.x - 17, WASH.z - 22, WASH.x + 50, WASH.z + 16); buildWashHouse((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => st.props.push(p as PropDesc)); } },
       { id: 'eyrie', name: 'The Eyrie', x: EYRIE.x, z: EYRIE.z, r0: 9, r1: 14, h: EYRIE.ground, build: (st) => buildEyrie(O, st, heightAt) },
       ...postStands().map((p): Named => ({ id: 'skypost-' + p.id, name: 'Post stand', x: p.at[0], z: p.at[1], r0: 6, r1: 12, build: (st, G) => buildPostStand(O, st, G) })),
       // The brood's perches (data/serraBrood.ts, world/serraBrood.ts)
@@ -17474,6 +17481,8 @@ function placeWaymarks(O: Overrides, sites: Site[]): WaymarkSpot[] {
     const lair = sites.find((s) => s.id === 'lair-' + b.id);
     put('wm-' + b.id, lair?.name ?? b.where, lair, b.x + 0.5, b.z + 22.5);
   }
+  // Serra's towns and isles (data/serraWaymarks.ts)
+  for (const [id, name, site, x, z] of SERRA_WAYMARKS) put('wm-' + id, name, sites.find((q) => q.id === site), x, z);
   // Amberwold Downs: by the stand's west end
   put('wm-downs', 'Amberwold Downs', sites.find((x) => x.id === 'downs'), DOWNS.x - DOWNS_A - 6, DOWNS.z + DOWNS_R + 14);
   return out;

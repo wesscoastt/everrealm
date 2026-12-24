@@ -37,7 +37,7 @@ import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
-import { realmNow } from '../world/clock';
+import { realmNow, worldHour } from '../world/clock';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
@@ -235,6 +235,8 @@ import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
 import { WORLD_BOSSES } from '../data/activities';
 import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
+import { NightWash } from './NightWash';
+import { PitchDive } from './PitchDive';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
 import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
@@ -471,6 +473,31 @@ export class Game implements GameApi {
       addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), now: () => realmNow() / 1000,
     }));
   }
+  /** The wash-house's skiff, and the customs' lights (game/NightWash.ts). */
+  private washT: NightWash | null = null;
+  private get wash(): NightWash {
+    return (this.washT ??= new NightWash({
+      scene: this.scene, M: () => this.world.props, voxels: this.world.voxels, at: () => this.player.position, aboard: () => this.boat.aboard,
+      launch: (x, z, yaw) => { if (this.dead || this.boat.aboard || this.inInstance()) return false; if (this.horse) this.dismount(true); const s = this.boat.surface(x, z, 17); if (s === null) return false; this.setFlag('boatHire', Date.now() + 20 * 60000); this.boat.launch(x, z, s, yaw, true); this.boardBoat(); return true; },
+      putAshore: (x, z) => { const P = this.player; this.boat.aboard = false; this.boat.stow(); P.teleport(x, this.world.voxels.groundBelow(x, 24, z), z); P.velocity.set(0, 0, 0); P.fallStartY = P.position.y; },
+      stow: () => this.boat.stow(),
+      rowers: () => [...this.online.remotes.values()].filter((r) => r.mount === 'boat_row').map((r) => ({ x: r.model.root.position.x, z: r.model.root.position.z })),
+      now: () => realmNow() / 1000, hour: () => this.hour(), flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), stage: (q) => this.stage(q), setStage: (q, s) => this.setStage(q, s),
+      system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n, v) => this.sfx(n, v ?? 0.7), marks: () => this.save.marks, addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n),
+      pin: (x, z, label) => { this.hud.pin = { x, z }; this.hud.system(`${label}: pinned on your map (M).`); },
+    }));
+  }
+  nightWash(id: string): void { this.wash.begin(id); }
+  /** Down the Pitch on a rope (game/PitchDive.ts). */
+  private diveT: PitchDive | null = null;
+  pitchDive(): void {
+    (this.diveT ??= new PitchDive({
+      mates: () => { const p = this.player.position; return this.social.inGroup ? this.social.group!.members.filter((m) => m.id !== this.online.myId && Math.hypot(m.x - p.x, m.z - p.z) < 16).map((m) => m.name) : []; },
+      now: () => realmNow() / 1000, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n) => this.sfx(n),
+      addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), persist: () => this.persist(),
+    })).begin();
+  }
+  hour(): number { return worldHour(); }
   /** Take on one of the Island Post's rounds (data/skyRounds.ts). */
   skyRound(id: string): void { this.sky.begin(id); }
   /** Up onto one of your own where you are, in the air or out of it. */
@@ -1125,7 +1152,7 @@ export class Game implements GameApi {
     this.input = new Input(canvas);
     this.pad = new Gamepad(this.input, {
       rotate: (dx, dy) => { this.input.dragX += dx; this.input.dragY += dy; },
-      windowOpen: () => this.hud?.anyOpen() || !!this.tavernT?.open || !!this.racesT?.bookOpen || this.homePicker.open || !!this.quartersT?.open,
+      windowOpen: () => this.hud?.anyOpen() || !!this.tavernT?.open || !!this.racesT?.bookOpen || !!this.diveT?.open || this.homePicker.open || !!this.quartersT?.open,
       inDialogue: () => !!this.dialogue,
       steering: () => (this.cocky?.active ? 'cocky' : this.sailing?.mine && this.sailing.atHelm ? 'helm' : this.boat?.aboard ? 'row' : null),
       building: () => !!this.lotBuild?.active || !!this.home?.active || !!this.cabin?.active,
@@ -10600,7 +10627,7 @@ export class Game implements GameApi {
     const fell = this.player.position.clone();
     const start = this.dungeons.respawnAt() ?? this.activities.fellIn(fell)?.door ?? null;
     const land = landAt(fell.x);
-    const near = start ? null : waymarks().filter((w) => landAt(w.x) === land).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z))[0] ?? null;
+    const near = start ? null : waymarks().filter((w) => landAt(w.x) === land && (w.z >= 4096) === (fell.z >= 4096)).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z))[0] ?? null;
     // (or at the infirmary you asked to keep a bed for you, in this land: there, mended)
     const bed = INFIRMARY_BY_ID.get(String(this.flag('bind') ?? ''));
     if (!start && bed && landAt(bed.bed[0]) === land && (!near || Math.hypot(bed.bed[0] - fell.x, bed.bed[2] - fell.z) < Math.hypot(near.x - fell.x, near.z - fell.z))) {
@@ -11186,6 +11213,7 @@ export class Game implements GameApi {
     if (this.hud.picking) return; // the lock has your hands
     if (this.homePicker.open && this.input.pressedOnce('Escape')) this.homePicker.close();
     if (this.racesT?.bookOpen) { if (this.input.pressedOnce('Escape')) this.racesT.closeBook(); }
+    if (this.diveT?.open) { if (this.input.pressedOnce('Escape')) this.diveT.escape(); }
     if (this.tavernT?.open) { if (this.input.pressedOnce('Escape')) this.tavernT.close(); return; } // at a tavern table
     if (this.quartersT?.open) { if (this.input.pressedOnce('Escape')) this.quartersT.close(); return; } // at the Quarters table
     if (I.pressedOnce('KeyN')) this.hud.toggle('music');
@@ -11598,6 +11626,7 @@ export class Game implements GameApi {
       }
     }
     if (P.position.z >= 4096) this.sky.after(dt);
+    if (P.position.z >= 8000 || this.washT) this.wash.update(dt);
     if (P.swimming && !wasSwimming && P.velocity.y < -3) {
       this.particles.splash(tmpV.set(P.position.x, P.waterTop, P.position.z), 22);
       this.sfx('splash', 0.8);
@@ -11731,7 +11760,7 @@ export class Game implements GameApi {
     this.fish.update(dt, this.player.position);
 
     // Interaction candidate
-    this.candidate = this.dialogue || this.fair.playing || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.voyage.active || this.justice.busy ? null : this.findCandidate();
+    this.candidate = this.dialogue || this.fair.playing || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.diveT?.open || this.voyage.active || this.justice.busy ? null : this.findCandidate();
     if (this.candidate?.kind === 'ore') {
       this.outline.visible = true;
       this.outline.position.set(this.candidate.ore!.x + 0.5, this.candidate.ore!.y + 0.5, this.candidate.ore!.z + 0.5);

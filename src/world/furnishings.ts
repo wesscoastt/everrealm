@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { box, cyl, flat, type PropMaterials } from './props';
+import { washing } from './washProps';
 
 // The household furniture (owner 2026-11-07: "make more furniture props to use in the MMO"): twenty pieces for a
 // house of your own and for the realm's interiors, made at a joiner's bench or an anvil, or bought (data/furnishings.ts).
@@ -290,6 +291,24 @@ export function furnishing(M: PropMaterials, kind: string, tint = 0): THREE.Grou
       add(box(1.46, 0.66, 0.16), st, 0, 0.76, -0.3, 0, -0.07); add(box(1.5, 0.08, 0.2), dk, 0, 1.1, -0.325);
       for (const x of [-0.66, 0.66]) { add(box(0.16, 0.3, 0.62), st, x, 0.56, 0.04); add(box(0.2, 0.06, 0.66), dk, x, 0.73, 0.04); }
       add(new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.15, 0.8), dk, 0.66, 0.81, 0.2); add(new THREE.SphereGeometry(0.036, 8, 6), dk, 0.66, 0.89, 0.235); for (const x of [0.645, 0.675]) add(box(0.014, 0.08, 0.02), dk, x, 0.95, 0.215, 0, -0.2);
+      break;
+    }
+    case 'f_tarshelf': { // three driftwood shelves: a kettle, a boot, the bishop, a clock at ten to four, a doll, plates, the brass hand
+      const drift = flat('#7a6a54'), tar = flat('#1e1814'), pale = flat('#d8ccb4');
+      for (const x of [-0.6, 0.6]) add(box(0.08, 1.7, 0.34), drift, x, 0.85, 0);
+      for (const y of [0.12, 0.66, 1.18, 1.68]) add(box(1.28, 0.06, 0.38), drift, 0, y, 0);
+      add(cyl(0.13, 0.15, 0.2, 10), ironDark, -0.36, 0.25, 0); add(cyl(0.02, 0.03, 0.2, 6), ironDark, -0.18, 0.28, 0, 0, 0, -0.9); add(cyl(0.05, 0.05, 0.04, 8), ironDark, -0.36, 0.37, 0);
+      add(box(0.13, 0.3, 0.14), tar, 0.24, 0.3, -0.03); add(box(0.13, 0.1, 0.27), tar, 0.24, 0.2, 0.04); // the boot
+      for (let i = 0; i < 6; i++) add(cyl(0.15, 0.13, 0.018, 14), pale, 0.32, 0.705 + i * 0.02, 0);
+      add(cyl(0.05, 0.07, 0.05, 10), tar, -0.04, 0.72, 0.05); add(cyl(0.025, 0.045, 0.14, 8), tar, -0.04, 0.81, 0.05); add(cyl(0.006, 0.04, 0.08, 8), tar, -0.04, 0.92, 0.05); // the bishop
+      add(box(0.12, 0.2, 0.08), flat('#a85a4a'), -0.38, 0.79, 0.02); add(box(0.1, 0.1, 0.09), pale, -0.38, 0.94, 0.02); // the doll
+      add(box(0.34, 0.36, 0.18), flat('#5a3820'), -0.28, 1.39, 0); add(cyl(0.11, 0.11, 0.02, 16), pale, -0.28, 1.42, 0.1, 0, Math.PI / 2); add(box(0.012, 0.09, 0.01), tar, -0.31, 1.44, 0.115, 0, 0, 1.0); add(box(0.012, 0.06, 0.01), tar, -0.3, 1.43, 0.115, 0, 0, 2.1);
+      add(box(0.1, 0.16, 0.05), brass, 0.28, 1.33, 0.02); for (let i = 0; i < 4; i++) add(box(0.02, 0.11, 0.03), brass, 0.243 + i * 0.026, 1.46, 0.02); add(box(0.03, 0.08, 0.03), brass, 0.21, 1.37, 0.03, 0, 0, 0.6); // the hand
+      break;
+    }
+    case 'f_washing': { // two short props and a line of somebody's week (world/washProps.ts)
+      for (const x of [-1.62, 1.62]) { add(box(0.09, 2.3, 0.09), flat('#8a6a44'), x, 1.15, 0); add(box(0.5, 0.07, 0.5), flat('#6a4a2c'), x, 0.035, 0); }
+      const w = washing(3.6, false, 3); w.scale.setScalar(0.88); g.add(w);
       break;
     }
     case 'f_press': { // a small screw press: two posts, a head, the screw and its bar, the bed with a sheet half pulled

@@ -1,0 +1,26 @@
+// Serra's waymarks: one at each town and isle, where its people are, and two more at Ambry's gates because it's a long way across
+// (placed on clear ground near these by world/sites.ts placeWaymarks). Id, the name on the map, the site it belongs to, and about where.
+export const SERRA_WAYMARKS: [id: string, name: string, site: string, x: number, z: number][] = [
+  ['stair', 'Stair', 'stair', 739, 4938],
+  ['long-quiet', 'The Long Quiet', 'long-quiet', 917, 4978],
+  ['ambry', 'Ambry', 'ambry', 920, 7608],
+  ['ambry-north', 'Ambry, the North Gate', 'ambry', 914, 7050],
+  ['ambry-south', 'Ambry, the South Gate', 'ambry', 914, 7976],
+  ['ostra', 'Ostra', 'ostra', 2929, 6055],
+  ['verrum', 'Verrum', 'verrum', 1896, 8000],
+  ['sallow-door', 'The Door Trees', 'sallow-door', -305, 7215],
+  ['perch', 'Perch', 'perch', -691, 6838],
+  ['kleft', 'Kleft', 'kleft', 2229, 6612],
+  ['ambry-mouth', 'Ambry Mouth', 'ambry-mouth', 3099, 7408],
+  ['long-row', 'The Long Row', 'long-row', 1168, 8792],
+  ['pitch-landing', 'Pitch Landing', 'pitch-landing', 1874, 9321],
+  ['wash-house', 'The Wash-house', 'wash-house', 2885, 9396],
+  ['cullet', 'Cullet', 'cullet', 1039, 10912],
+  ['corrie', 'Corrie', 'corrie', 3612, 6396],
+  ['brothers', 'The Brother’s Isle', 'brothers', 3598, 7012],
+  ['lazaret', 'The Lazaret', 'lazaret', 3554, 7665],
+  ['murra', 'Murra', 'murra', 3619, 8277],
+  ['bellrocks', 'The Bell Rocks', 'bellrocks', 3630, 8921],
+  ['saltholm', 'Salt Holm', 'saltholm', 3597, 9544],
+  ['torama', 'Tor Ama', 'torama', 3624, 10170],
+];

@@ -62,7 +62,7 @@ export class Doubloons {
     this.shown.clear();
     const r = rng(week * 2654435761 + 77);
     // (out in the land, not in a town: no stone within a hundred blocks of a Charter Post, none at a ferry, none on the Rock)
-    const pool = waymarks().filter((w) => w.x < 4096 && w.x > -3600 && !/ferry|supply boat|Skua|^(Verandah|Kestle|Awschitz)$/i.test(w.name) && !POSTS.some((p) => Math.hypot(p.x - w.x, p.z - w.z) < 100));
+    const pool = waymarks().filter((w) => w.x < 4096 && w.x > -3600 && w.z < 4096 && !/ferry|supply boat|Skua|^(Verandah|Kestle|Awschitz)$/i.test(w.name) && !POSTS.some((p) => Math.hypot(p.x - w.x, p.z - w.z) < 100));
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     this.spots = pool.slice(0, DOUBLOONS_A_WEEK).map((w, i) => {
       const a = r() * Math.PI * 2, d = 24 + r() * 22;
