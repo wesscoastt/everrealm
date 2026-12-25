@@ -30,7 +30,7 @@ self.onmessage = (e: MessageEvent) => {
     const a = meshPadded(m.pad, SPAN, m.ox, m.oz, m.tint, MINY, m.shp ?? null);
     self.postMessage({ type: 'mesh', id: m.id, key: m.key, arrays: a, ms: performance.now() - t0 }, [
       a.pos.buffer, a.nor.buffer, a.uv.buffer, a.col.buffer, a.meta.buffer, a.idx.buffer,
-      a.wPos.buffer, a.wNor.buffer, a.wUv.buffer, a.wExtra.buffer, a.wIdx.buffer,
+      a.wPos.buffer, a.wNor.buffer, a.wUv.buffer, a.wExtra.buffer, a.wIdx.buffer, a.lPos.buffer, a.lCol.buffer, a.lOut.buffer,
     ]);
   } else if (m.type === 'lod') {
     const r = generateLod(m.step, m.x0, m.z0);

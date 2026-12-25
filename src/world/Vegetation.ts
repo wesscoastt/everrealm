@@ -26,7 +26,7 @@ function paintAtlas(): THREE.Texture {
     x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round';
     x.beginPath(); x.moveTo(ox + bx, 32); x.quadraticCurveTo(ox + bx + lean * 0.3, 32 - h * 0.6, ox + bx + lean, 32 - h); x.stroke();
   };
-  const grassCols = ['#4f8f2c', '#62a636', '#78bb44', '#8ccf52'];
+  const grassCols = ['#5f873a', '#739a48', '#8bb05a', '#a4c470'];
   // Short grass
   for (let i = 0; i < 14; i++) blade(0, 4 + i * 1.8, 10 + (i * 7) % 9, ((i * 5) % 7) - 3, grassCols[i % 4]);
   // Tall grass

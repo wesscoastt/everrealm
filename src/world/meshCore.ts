@@ -21,6 +21,10 @@ export interface MeshArrays {
   wUv: Float32Array;
   wExtra: Float32Array;
   wIdx: Uint32Array;
+  /** Leaf blocks the air reaches, for the sprays that stand out of them (world/leafCards.ts): where, their colour and kind, which way is out and a turn. */
+  lPos: Float32Array;
+  lCol: Uint8Array;
+  lOut: Int8Array;
 }
 
 // Faces: normal, tangent U, bitangent V (U x V = N), kind (0 top, 1 side, 2 bottom)
@@ -48,6 +52,8 @@ for (let id = 0; id < N_BLOCKS; id++) {
   EXPOSES[id] = id === B.Air || id === B.Water || id === B.Barrier ? 1 : 0;
   LEAF[id] = isLeaves(id) ? 1 : 0;
 }
+/** The kinds of leaf, as world/leafCards.ts paints them. */
+const LEAF_KIND: Record<number, number> = { [B.OakLeaves]: 0, [B.BirchLeaves]: 1, [B.PineLeaves]: 2, [B.WillowLeaves]: 3 };
 const ROTATE = new Uint8Array(256);
 for (const id of [B.Grass, B.Sand, B.Snow, B.Dirt, B.Path, B.Stone, B.Gravel, B.RedSand, B.Loam]) ROTATE[id] = 1;
 
@@ -86,6 +92,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
   const pos = new F32(cap * 12), uv = new F32(cap * 8), col = new F32(cap * 12), meta = new F32(cap * 8);
   const nor = new I8(cap * 12), idx = new U32(cap * 6);
   const wPos = new F32(2000), wUv = new F32(1400), wExtra = new F32(2000), wNor = new I8(2000), wIdx = new U32(1000);
+  const lPos = new F32(600), lCol: number[] = [], lOut: number[] = [];
   let quads = 0, wQuads = 0;
   const ao = [0, 0, 0, 0];
 
@@ -191,6 +198,24 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
           }
           continue;
         }
+        // A leaf block with air on any side: which way is out of the crown from here, by where the air is all round it
+        let ex = 0, ey = 0, ez = 0;
+        if (leaves) {
+          let open = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+            if (OCC[get(x + dx, y + dy, z + dz)]) continue;
+            ex += dx; ey += dy; ez += dz;
+            if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) === 1) open++;
+          }
+          const el = Math.hypot(ex, ey, ez) || 1; ex /= el; ey /= el; ez /= el;
+          if (open) {
+            const h = hash3(wx, y + y0, wz), k = jitter * (0.80 + 0.16 * ey + open * 0.02);
+            lPos.ensure(3); lPos.a[lPos.n++] = wx + 0.5; lPos.a[lPos.n++] = y + y0 + 0.5; lPos.a[lPos.n++] = wz + 0.5;
+            const q = (v: number) => Math.max(0, Math.min(255, Math.round(v * k * 127.5)));
+            lCol.push(q(tr), q(tg), q(tb), LEAF_KIND[id] ?? 0);
+            lOut.push(Math.round(ex * 127), Math.round(ey * 127), Math.round(ez * 127), Math.round((h * 2 - 1) * 127));
+          }
+        }
         for (let f = 0; f < 6; f++) {
           const n = FN[f];
           const nid = get(x + n[0], y + n[1], z + n[2]);
@@ -214,7 +239,9 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
             pos.a[pos.n++] = wx + 0.5 + n[0] * 0.5 + (su * u[0] + sv * v[0]) * 0.5;
             pos.a[pos.n++] = y + 0.5 + n[1] * 0.5 + (su * u[1] + sv * v[1]) * 0.5;
             pos.a[pos.n++] = wz + 0.5 + n[2] * 0.5 + (su * u[2] + sv * v[2]) * 0.5;
-            nor.a[nor.n++] = n[0]; nor.a[nor.n++] = n[1]; nor.a[nor.n++] = n[2];
+            // (a leaf's face leans out of the crown with the rest of it, so the block under the sprays is lit as they are)
+            if (leaves) { const lx = n[0] * 0.5 + ex, ly = n[1] * 0.5 + ey, lz = n[2] * 0.5 + ez, ll = (Math.hypot(lx, ly, lz) || 1) / 127; nor.a[nor.n++] = Math.round(lx / ll); nor.a[nor.n++] = Math.round(ly / ll); nor.a[nor.n++] = Math.round(lz / ll); }
+            else { nor.a[nor.n++] = n[0]; nor.a[nor.n++] = n[1]; nor.a[nor.n++] = n[2]; }
             let tu = (su + 1) / 2, tv = (sv + 1) / 2;
             for (let k = 0; k < rot; k++) { const t = tu; tu = tv; tv = 1 - t; }
             uv.a[uv.n++] = tu; uv.a[uv.n++] = tv;
@@ -233,5 +260,6 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
   return {
     pos: pos.done(), nor: nor.done(), uv: uv.done(), col: col.done(), meta: meta.done(), idx: idx.done(),
     wPos: wPos.done(), wNor: wNor.done(), wUv: wUv.done(), wExtra: wExtra.done(), wIdx: wIdx.done(),
+    lPos: lPos.done(), lCol: new Uint8Array(lCol), lOut: new Int8Array(lOut),
   };
 }

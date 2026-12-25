@@ -40,7 +40,8 @@ float snowDrift(vec2 xz, float lies, float thin) {
   float n = snN(q * 0.21) * 0.45 + snN(q * 0.83 + 9.0) * 0.35 + snH(q * 16.0) * 0.2;
   return smoothstep(1.02 - lies * 0.98 + thin * 0.5, 1.12 - lies * 0.98 + thin * 0.5, n + 0.1);
 }
-vec3 snowCol(vec2 xz) { return mix(vec3(0.80, 0.87, 0.97), vec3(0.97, 0.985, 1.0), snN(xz * 0.37 + 4.0) * 0.55 + snH(floor(xz * 16.0)) * 0.12 + 0.33); }
+// (brighter than white paint and a little blue: it came out a dull grey under a fair sky, and cream in the sun)
+vec3 snowCol(vec2 xz) { return vec3(1.12, 1.16, 1.24) * mix(vec3(0.80, 0.87, 0.97), vec3(0.97, 0.985, 1.0), snN(xz * 0.37 + 4.0) * 0.55 + snH(floor(xz * 16.0)) * 0.12 + 0.33); }
 `;
 
 /** Give a roof's material snow: on every slope that faces up, with the tiles showing through at the edges of the drifts. */

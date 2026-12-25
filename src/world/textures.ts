@@ -232,7 +232,7 @@ function ore(p: Px, seed: number, c1: string, c2: string, hi: string, clusters: 
 
 const painters: Record<number, (p: Px) => void> = {
   [T.GrassTop]: (p) => {
-    base(p, '#4a7e2b', '#5e9634', '#76ad42', 11, 0.18);
+    base(p, '#5c8038', '#719648', '#8aad5c', 11, 0.18);
     for (let i = 0; i < 90; i++) {
       const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE);
       set(p, x, y, mul(get(p, x, y), 1.18));
@@ -241,7 +241,7 @@ const painters: Record<number, (p: Px) => void> = {
   },
   [T.GrassSide]: (p) => {
     painters[T.Dirt](p);
-    const g = [hex('#4f8a2e'), hex('#609a36'), hex('#77ae44')];
+    const g = [hex('#5e863a'), hex('#73984a'), hex('#8cb05e')];
     for (let x = 0; x < TILE; x++) {
       const depth = 5 + Math.floor(vnoise(x, 0, 4, 7) * 5) + (p.rnd() < 0.2 ? 2 : 0);
       for (let y = 0; y < depth; y++) {
@@ -300,9 +300,9 @@ const painters: Record<number, (p: Px) => void> = {
       set(p, x, y, c);
     }
   },
-  [T.OakLeaves]: (p) => leaves(p, '#2f6a22', '#47902f', '#69b23e', 91, 6),
+  [T.OakLeaves]: (p) => leaves(p, '#3a6430', '#50803c', '#73a350', 91, 6),
   [T.Planks]: (p) => planks(p, '#7d5532', '#9c6d40', '#b9884f', 101),
-  [T.DarkPlanks]: (p) => planks(p, '#3c2718', '#523621', '#66452b', 111),
+  [T.DarkPlanks]: (p) => planks(p, '#4a3120', '#62422a', '#775336', 111),
   [T.Bamboo]: (p) => planks(p, '#a8903a', '#c8ac4e', '#dcc46a', 131),
   [T.Plaster]: (p) => {
     base(p, '#d6c9a8', '#e6dbbd', '#f2e9d0', 121, 0.06);
@@ -332,8 +332,8 @@ const painters: Record<number, (p: Px) => void> = {
       for (let k = 0; k < w; k++) set(p, x + k, y, hex('#2c2a28'));
     }
   },
-  [T.BirchLeaves]: (p) => leaves(p, '#5d8a2a', '#7aa83a', '#a2c858', 201, 7),
-  [T.PineLeaves]: (p) => leaves(p, '#1d4630', '#2b5e3e', '#3f7a50', 211, 5),
+  [T.BirchLeaves]: (p) => leaves(p, '#628438', '#7e9f4a', '#a6c46a', 201, 7),
+  [T.PineLeaves]: (p) => leaves(p, '#264c3c', '#34614a', '#4a7a5c', 211, 5),
   [T.Clay]: (p) => {
     base(p, '#8f4a2e', '#a85a36', '#bf6e44', 221, 0.08);
     for (let y = 0; y < TILE; y += 8) for (let x = 0; x < TILE; x++) set(p, x, y + Math.floor(vnoise(x, y, 8, 5) * 2), hex('#c98a5a'));
@@ -387,8 +387,8 @@ const painters: Record<number, (p: Px) => void> = {
   [T.DeepStone]: (p) => stoneBase(p, 301, '#3a3c44', '#4b4e57', '#5d606a'),
   [T.PineLog]: (p) => bark(p, '#33201a', '#4c2f24', '#633f30', 311),
   [T.Timber]: (p) => {
-    bark(p, '#2c1d12', '#3d2918', '#4e3521', 321);
-    for (let y = 0; y < TILE; y++) { set(p, 0, y, hex('#20150c')); set(p, 31, y, hex('#20150c')); }
+    bark(p, '#3f2b1c', '#593e28', '#6f4f33', 321); // (oak that's weathered brown; it was painted so near black that a framed house read as bars)
+    for (let y = 0; y < TILE; y++) { set(p, 0, y, hex('#2f2014')); set(p, 31, y, hex('#2f2014')); }
   },
   [T.Glowcap]: (p) => {
     base(p, '#2a2622', '#3a342e', '#4a423a', 331, 0.1);

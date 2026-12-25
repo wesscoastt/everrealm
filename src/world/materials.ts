@@ -125,6 +125,8 @@ float nightK = clamp((uGlow - 0.22) / 1.25, 0.0, 1.0);
 float lum = dot(texel.rgb, vec3(0.3, 0.5, 0.2));
 vec3 dayGlass = vec3(0.42, 0.55, 0.64) * (0.75 + lum * 0.35);
 diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);
+// The land's own broad change of colour, warmer here and greener there, so no field is one flat green
+if (vFaceUp > 0.5 && vSway < 0.5 && glassMask < 0.5) { float bn = gn(vClipXZ * 0.045) * 0.65 + gn(vClipXZ * 0.19 + 9.0) * 0.35 - 0.5; diffuseColor.rgb *= 1.0 + bn * vec3(0.26, 0.17, 0.10); }
 // Rain darkens what it soaks into, the ground most
 float wetK = uWet > 0.004 ? soaked() * (vFaceUp > 0.5 ? 1.0 : 0.45) * (1.0 - glassMask) * (1.0 - emitMask) : 0.0;
 diffuseColor.rgb *= 1.0 - wetK * 0.34;
@@ -138,12 +140,14 @@ if (uSnow > 0.01 && glassMask < 0.5 && emitMask < 0.5) {
     if (vFaceUp > 0.5) {
       float thin = L == ${T.Ice}.0 ? 3.0 : ${TRODDEN.map((l) => `L == ${l}.0`).join(' || ')} ? 0.98 : vSway > 0.5 ? 0.12 : 0.0;
       snowK = snowDrift(vClipXZ, lies, thin) * (vSway > 0.5 ? 0.94 : 1.0);
-    } else if (vSway > 0.5) snowK = step(1.18 - lies * 0.45, snH(floor(vec2(vClipXZ.x + vClipXZ.y, vWorldY) * 16.0)) + fract(vWorldY) * 0.55) * 0.9;
+    } else if (vSway > 0.5) snowK = step(1.18 - lies * 0.45, snH(floor(vec2(vClipXZ.x + vClipXZ.y, vWorldY) * 16.0)) + fract(vWorldY) * 0.55) * mix(0.22, 0.9, smoothstep(34.0, 80.0, vViewPosition.z)); // (near by, the sprays over it carry the snow: world/leafCards.ts)
     else if (vFaceUp > -0.5 && L == ${T.GrassSide}.0) { float s = floor((vClipXZ.x + vClipXZ.y) * 16.0); snowK = step(1.0 - lies * (0.16 + 0.17 * snH(vec2(s, 3.0)) + 0.08 * snN(vec2(s * 0.2, 1.0))), fract(vWorldY)); }
     if (snowK > 0.01) {
       snowK *= snowOpen(vec3(vClipXZ, vWorldY));
       float shade = 0.62 + 0.38 * smoothstep(0.15, 0.8, max(vColor.r, max(vColor.g, vColor.b)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, snowCol(vClipXZ) * shade, snowK);
+      // (the land's own tint is multiplied in after this, and it turned snow on a field yellow: taken out here, its shade left in)
+      vec3 tint = vColor.rgb / max(max(vColor.r, max(vColor.g, vColor.b)), 0.01);
+      diffuseColor.rgb = mix(diffuseColor.rgb, snowCol(vClipXZ) * shade / max(tint, vec3(0.3)), snowK);
     }
   }
 }`)
@@ -176,7 +180,7 @@ if (uSnow > 0.01 && glassMask < 0.5 && emitMask < 0.5) {
 }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += texel.rgb * emitMask * uGlow;
-totalEmissiveRadiance += texel.rgb * glassMask * nightK * 1.3;
+totalEmissiveRadiance += texel.rgb * vec3(1.55, 0.86, 0.34) * glassMask * nightK * 1.05; // (lamplight: amber, not white)
 vec3 eyeW = normalize((vec4(-vViewPosition, 0.0) * viewMatrix).xyz); // (from the eye to here, in the world)
 // Leaves with the sun behind them: lit through, green-gold
 if (vSway > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uKeyColor * vec3(1.05, 1.0, 0.5) * pow(max(dot(eyeW, uKeyDir), 0.0), 5.0) * uClear * 0.55;
@@ -203,6 +207,6 @@ if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vL
   totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
 }`);
   };
-  mat.customProgramCacheKey = () => 'everrealm-voxel-3';
+  mat.customProgramCacheKey = () => 'everrealm-voxel-4';
   return mat;
 }

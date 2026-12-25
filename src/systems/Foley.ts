@@ -10,7 +10,7 @@ export type FoleySfx =
   // Bows, guards, sheaths
   | 'bowDraw' | 'bowLoose' | 'xbowLoose' | 'guardUp' | 'block' | 'perfect' | 'guardBreak' | 'sheathe' | 'unsheathe'
   // The body
-  | 'gasp' | 'pant' | 'heart' | 'dive' | 'rung' | 'saddle' | 'jingle' | 'stepLeaves' | 'stepHeavy' | 'stepClaw'
+  | 'gasp' | 'pant' | 'heart' | 'dive' | 'rung' | 'saddle' | 'jingle' | 'stepLeaves' | 'stepTile' | 'stepGlass' | 'stepSoft' | 'hoofSoft' | 'stepHeavy' | 'stepClaw'
   // The world
   | 'whaleSong' | 'dolphinClicks' | 'breathOut' | 'castLine' | 'reelLine' | 'pick' | 'rooster' | 'dogFar' | 'uiTab';
 
@@ -60,6 +60,26 @@ export function foley(name: string, v: number, p: Parts): boolean {
       p.tone(170 * r, 'sine', 0.045, 0.16 * k, at, 85);
       p.burst(4800, 1, 0.035, 0.028 * k, 'bandpass', at + 0.008, 3000);               // grit under it
     }); return true;
+    // Marble, mosaic, polished shell: a clean light tap, and the room's own answer to it
+    case 'stepTile': step(v, (at, k, r) => {
+      p.burst(3000 * r, 2.4, 0.012, 0.26 * k, 'bandpass', at);
+      p.tone(880 * r, 'sine', 0.032, 0.05 * k, at, 760);
+      p.tone(210 * r, 'sine', 0.04, 0.11 * k, at, 120);
+      p.burst(1500 * r, 1.2, 0.09, 0.022 * k, 'bandpass', at + 0.03, 900);
+    }); return true;
+    // Glass, ice, crystal: harder and higher, with a faint ring in it
+    case 'stepGlass': step(v, (at, k, r) => {
+      p.burst(4200 * r, 2.6, 0.012, 0.2 * k, 'bandpass', at);
+      p.tone(1960 * r, 'sine', 0.13, 0.022 * k, at, 1930 * r); p.tone(2890 * r, 'sine', 0.08, 0.011 * k, at);
+      p.tone(240 * r, 'sine', 0.035, 0.08 * k, at, 150);
+    }); return true;
+    // Wool, thatch, hay, a mushroom's cap: nearly nothing
+    case 'stepSoft': step(v, (at, k, r) => {
+      p.burst(330 * r, 0.7, 0.085, 0.24 * k, 'lowpass', at, 130);
+      p.burst(2100 * r, 0.6, 0.07, 0.02 * k, 'bandpass', at + 0.01, 1200);
+    }); return true;
+    // A hoof where the ground gives
+    case 'hoofSoft': for (let i = 0; i < 2; i++) { const at = i * 0.11, r = 0.92 + R() * 0.16, k = v * (i ? 0.8 : 1); p.tone(92 * r, 'sine', 0.075, 0.3 * k, at, 52); p.burst(420 * r, 0.8, 0.07, 0.24 * k, 'lowpass', at, 150); p.burst(2300 * r, 0.7, 0.06, 0.02 * k, 'bandpass', at + 0.015, 1300); } return true;
     case 'stepWood': step(v, (at, k, r) => {
       p.tone(178 * r, 'triangle', 0.085, 0.2 * k, at, 104);                           // the hollow under the board
       p.tone(392 * r, 'sine', 0.05, 0.05 * k, at, 330);

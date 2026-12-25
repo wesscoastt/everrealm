@@ -355,7 +355,7 @@ export const HELP: [string, [string, string][]][] = [
   ]],
   ['Trouble', [
     ['The music is too loud, or I can’t hear it.', 'The Sound tab in this menu has a slider each for the master volume, effects, ambience and music; the main menu’s song follows the music slider too. The music is mixed to sit behind the world, and it drops back further while someone is speaking; turn the music slider up if you want more of it. Sound starts after your first click or key, as browsers ask.'],
-    ['The game is slow. What can I do?', 'Open the Picture tab in this menu and lower the view distance or the quality, or turn off the shadows and light shafts. Busy cities are the hardest work for a computer, so check it there. People far down a street are already drawn more simply to help.'],
+    ['The game is slow. What can I do?', 'Open the Picture tab in this menu and lower the view distance or the quality, or turn off the shadows and light shafts (that also keeps the loose leaves to the trees nearest you). Busy cities are the hardest work for a computer, so check it there. People far down a street are already drawn more simply to help.'],
     ['I\'m stuck in a wall or a hole.', 'Travel to a waymark or home from the map (M). That always gets you out.'],
     ['Is my progress saved?', 'Yes, as you play. Save and quit, under Character in this menu, takes you back to your characters.'],
     ['Can I tell where a sound is coming from?', 'Yes, best with headphones. Foes, animals, people walking, doors, fires, rivers and the sea are heard from the side they’re on, and get quieter and duller further off. Turn your head and they move. A foe’s feet behind you are worth listening for.'],

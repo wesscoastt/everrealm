@@ -19,6 +19,7 @@
     "dungeonbot": "rolldown scripts/dungeonbot.ts --platform node --format esm --file .walker/dungeonbot.mjs --logLevel warn && node .walker/dungeonbot.mjs",
     "survivalbot": "rolldown scripts/survivalbot.ts --platform node --format esm --file .walker/survivalbot.mjs --logLevel warn && node .walker/survivalbot.mjs",
     "pathscan": "rolldown scripts/pathscan.ts --platform node --format esm --file .walker/pathscan.mjs --logLevel warn && node .walker/pathscan.mjs",
+    "ground": "rolldown scripts/groundcheck.ts --platform node --format esm --file .walker/groundcheck.mjs --logLevel warn && node .walker/groundcheck.mjs",
     "sites": "rolldown scripts/sitecheck.ts --platform node --format esm --file .walker/sitecheck.mjs --logLevel warn && node .walker/sitecheck.mjs",
     "paths": "rolldown scripts/pathcheck.ts --platform node --format esm --file .walker/pathcheck.mjs --logLevel warn && node .walker/pathcheck.mjs",
     "balance": "rolldown scripts/classbalance.ts --platform node --format esm --file .walker/classbalance.mjs --logLevel warn && node .walker/classbalance.mjs",

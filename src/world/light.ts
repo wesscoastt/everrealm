@@ -35,3 +35,5 @@ export const LIGHT = {
 export const HAZE = { x: 0, y: 1, z: 0, w: 0 };
 /** The haze's tint toward the sun, as a multiple of the fog's own colour. */
 export const HAZE_TINT = { x: 1, y: 1, z: 1 };
+/** The shadows of drifting clouds over the land (world/mist.ts lays them on every lit thing): x, y: how far the wind's carried them; z: how dark; w: how much of the sky is clear between them. */
+export const CLOUD_SHADE = { x: 0, y: 0, z: 0, w: 0.6 };

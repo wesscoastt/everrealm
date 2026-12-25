@@ -7,7 +7,8 @@ import { SharedUniforms } from './materials';
 import { createSeededRandom } from '../utils/random';
 import { regionAt, SEA, type RegionId } from './terrain';
 import { MIST } from './mist';
-import { HAZE, HAZE_TINT, LIGHT } from './light';
+import { CLOUD_SHADE, HAZE, HAZE_TINT, LIGHT } from './light';
+import { Clouds } from './clouds';
 
 /** The lands where the northern lights show on a clear night (owner 2026-11-05: "northern lights over the northern lands"). */
 const AURORA_LANDS = new Set<RegionId>(['starfall', 'tolmen', 'sickle']);
@@ -27,22 +28,17 @@ interface Key {
 // Colour keys across the day. Hours 0-24.
 // Night keeps a cool moonlit ambient strong enough to read walls and streets by; lamps do the rest.
 const KEYS: Key[] = [
-  { t: 0, zenith: '#070d22', horizon: '#18264a', sun: '#9fb4ec', sunI: 0.6, hemiSky: '#3e5694', hemiGround: '#1c1e2c', hemiI: 0.95, fog: '#16213e' },
-  { t: 4.6, zenith: '#0b1530', horizon: '#26365e', sun: '#9fb4ec', sunI: 0.55, hemiSky: '#3e5694', hemiGround: '#1c1e2c', hemiI: 0.9, fog: '#1d2a4c' },
-  { t: 6.0, zenith: '#3a5a9a', horizon: '#f2a273', sun: '#ffb27a', sunI: 1.1, hemiSky: '#8a9ccc', hemiGround: '#5a4434', hemiI: 0.8, fog: '#d8a88c' },
-  { t: 8.0, zenith: '#4a8ad6', horizon: '#d6e6ee', sun: '#fff0d6', sunI: 2.5, hemiSky: '#bcd8f2', hemiGround: '#6a5a3a', hemiI: 1.05, fog: '#c4dcea' },
-  { t: 12.0, zenith: '#3b80da', horizon: '#c4e2f4', sun: '#fffaf0', sunI: 2.9, hemiSky: '#c8e0f6', hemiGround: '#6d5c3c', hemiI: 1.1, fog: '#bcd9ee' },
-  { t: 16.5, zenith: '#4479c4', horizon: '#f2d6aa', sun: '#ffd49a', sunI: 2.5, hemiSky: '#c4d6ec', hemiGround: '#6f5534', hemiI: 1.0, fog: '#e2d0b0' },
-  { t: 18.6, zenith: '#2e3f80', horizon: '#f39060', sun: '#ff9a5e', sunI: 1.3, hemiSky: '#9a8ab8', hemiGround: '#5a3a2a', hemiI: 0.8, fog: '#d48a70' },
-  { t: 20.2, zenith: '#0f1838', horizon: '#3a3a66', sun: '#9fb4ec', sunI: 0.55, hemiSky: '#45568e', hemiGround: '#1e2030', hemiI: 0.95, fog: '#2a2c50' },
-  { t: 24, zenith: '#070d22', horizon: '#18264a', sun: '#9fb4ec', sunI: 0.6, hemiSky: '#3e5694', hemiGround: '#1c1e2c', hemiI: 0.95, fog: '#16213e' },
+  { t: 0, zenith: '#0b1330', horizon: '#26365c', sun: '#b4c4ee', sunI: 0.62, hemiSky: '#647ab0', hemiGround: '#3a3742', hemiI: 1.12, fog: '#202c4a' },
+  { t: 4.6, zenith: '#111c3c', horizon: '#34446c', sun: '#b4c4ee', sunI: 0.55, hemiSky: '#5a6c9c', hemiGround: '#2c2a34', hemiI: 0.92, fog: '#2a3656' },
+  { t: 6.0, zenith: '#4a6cac', horizon: '#f6b48a', sun: '#ffb882', sunI: 1.5, hemiSky: '#a2aed2', hemiGround: '#7a6048', hemiI: 0.95, fog: '#dcb49a' },
+  { t: 8.0, zenith: '#4f96de', horizon: '#d8e9f2', sun: '#ffecc8', sunI: 2.7, hemiSky: '#c4daf0', hemiGround: '#94805a', hemiI: 1.05, fog: '#c8dfec' },
+  { t: 12.0, zenith: '#3f8ee0', horizon: '#c2e4f4', sun: '#fff5de', sunI: 2.9, hemiSky: '#c8def4', hemiGround: '#988660', hemiI: 1.05, fog: '#bfdcec' },
+  { t: 16.0, zenith: '#4a8ad4', horizon: '#eedcb8', sun: '#ffe0ae', sunI: 2.75, hemiSky: '#c4d6ea', hemiGround: '#987e56', hemiI: 1.02, fog: '#dcd6c0' },
+  { t: 17.6, zenith: '#5076bc', horizon: '#f8c48c', sun: '#ffc07c', sunI: 2.3, hemiSky: '#bcc0dc', hemiGround: '#8c6a4a', hemiI: 0.98, fog: '#e6c2a0' },
+  { t: 18.8, zenith: '#3e5096', horizon: '#f49a74', sun: '#ffa26a', sunI: 1.4, hemiSky: '#a69ac4', hemiGround: '#6e4e3e', hemiI: 0.92, fog: '#cf9484' },
+  { t: 20.2, zenith: '#17224a', horizon: '#4a4a78', sun: '#b4c4ee', sunI: 0.55, hemiSky: '#626e9e', hemiGround: '#32303a', hemiI: 0.95, fog: '#3a3c60' },
+  { t: 24, zenith: '#0b1330', horizon: '#26365c', sun: '#b4c4ee', sunI: 0.62, hemiSky: '#647ab0', hemiGround: '#3a3742', hemiI: 1.12, fog: '#202c4a' },
 ];
-
-/** Side of the square of sky the clouds wrap around the player in. */
-const CLOUD_SPAN = 1500;
-interface CloudPart { dx: number; dy: number; dz: number; w: number; h: number; d: number; ph: number }
-interface Cloud { x: number; z: number; y: number; drift: number; parts: CloudPart[] }
-const cloudPos = new THREE.Vector3(), cloudScale = new THREE.Vector3(), cloudQ = new THREE.Quaternion(), cloudM = new THREE.Matrix4();
 
 const c1 = new THREE.Color(), c2 = new THREE.Color();
 function lerpColor(a: string, b: string, t: number, out: THREE.Color): THREE.Color {
@@ -63,14 +59,9 @@ export class Sky {
   readonly fog: THREE.Fog;
   private dome: THREE.Mesh;
   private domeMat: THREE.ShaderMaterial;
-  private clouds: THREE.InstancedMesh;
+  private clouds: Clouds;
   /** Rock overhead (a cave, a dungeon): no clouds, which would otherwise show through it. */
   underground = false;
-  private cloudMat: THREE.MeshBasicMaterial;
-  private cloudSet: Cloud[] = [];
-  private cloudTime = 0;
-  /** How far the wind has carried the clouds so far (x, z). */
-  private wind = new THREE.Vector2();
   private stars: THREE.Points;
   private farMats: THREE.MeshBasicMaterial[] = [];
   readonly sunDir = new THREE.Vector3();
@@ -80,8 +71,6 @@ export class Sky {
   set hour(h: number) { setHourShift(h - realmHour()); }
   /** 0 at midday, 1 at full night. */
   night = 0;
-  /** (the clouds' own copy of the night, for their lighting) */
-  private readonly cloudNight = { value: 0 };
   /** How strongly the northern lights show (0..1), eased. */
   aurora = 0;
   /** The camera is under water: a close blue-green fog closes in. */
@@ -218,6 +207,13 @@ export class Sky {
             }
           }
         }
+        // Thin high cloud, combed out by the wind
+        if (D.y > 0.03 && uCloudy < 0.9) {
+          vec2 q = D.xz / (D.y + 0.22) * 1.5 + vec2(uClock * 0.0016, uClock * 0.0007);
+          float a = n3(vec3(q.x * 0.9 + q.y * 0.5, q.y * 2.6 - q.x * 0.4, 1.7)), b = n3(vec3(q.x * 2.3 + a * 1.4, q.y * 7.5 - q.x, 5.1)), c = n3(vec3(q.x * 6.0, q.y * 17.0 - q.x * 2.0, 9.3));
+          float wisp = smoothstep(0.44, 0.86, a * 0.6 + b * 0.32 + c * 0.16) * smoothstep(0.03, 0.22, D.y) * (1.0 - uCloudy);
+          col = mix(col, mix(uHorizon, uSunColor, 0.35) * mix(1.05, 0.5, uNight), wisp * mix(0.42, 0.12, uNight));
+        }
         if (uAurora > 0.001) col += aurora(normalize(vDir)) * uAurora * uNight * 0.9;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -230,65 +226,10 @@ export class Sky {
     this.dome.renderOrder = -10;
     this.group.add(this.dome);
 
-    // Chunky drifting clouds: clusters of flattened boxes in two layers. Each cluster has a fixed
-    // place in the world and drifts with the wind; positions wrap around the player inside
-    // CLOUD_SPAN, and the shader fades clusters out toward the wrap edge so none pop in.
-    // Flat, painted shading (bright tops, pale sides, soft grey undersides) rather than lit:
-    // seen from below, lit boxes go dark and muddy.
-    this.cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, opacity: 0.85, fog: false, depthWrite: false });
-    this.cloudMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uSunDir = this.shared.uSunDir;
-      sh.uniforms.uSunColor = this.shared.uSunColor;
-      sh.uniforms.uCloudNight = this.cloudNight;
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vCloudFade;\nvarying vec3 vCN;')
-        .replace('#include <project_vertex>', `#include <project_vertex>
-          vec4 cloudWorld = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
-          vCN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-          vCloudFade = 1.0 - smoothstep(${(CLOUD_SPAN * 0.3).toFixed(1)}, ${(CLOUD_SPAN * 0.47).toFixed(1)}, length(cloudWorld.xz - cameraPosition.xz));`);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCloudFade;\nvarying vec3 vCN;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform float uCloudNight;')
-        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-          // (the graphics overhaul) lit as a cumulus is: the undersides a cool grey, the tops white, the faces
-          // toward the sun warm with its colour, strongest with the sun low, a silver edge where it shines past
-          vec3 n = normalize(vCN);
-          float toSun = dot(n, normalize(uSunDir));
-          float day = 1.0 - uCloudNight;
-          gl_FragColor.rgb *= mix(vec3(0.72, 0.76, 0.86), vec3(1.04), smoothstep(-0.9, 0.9, n.y));
-          float low = 1.0 - clamp(uSunDir.y * 2.0, 0.0, 1.0);
-          gl_FragColor.rgb += uSunColor * pow(max(toSun, 0.0), 1.5) * (0.12 + low * 0.35) * day;
-          gl_FragColor.a *= vCloudFade;`);
-    };
+    // The clouds (world/clouds.ts)
+    this.clouds = new Clouds(shared.uSunDir, shared.uSunColor);
+    scene.add(this.clouds.mesh);
     const rnd = createSeededRandom(77);
-    let count = 0;
-    for (let c = 0; c < 70; c++) {
-      const high = c >= 52;
-      const cluster: Cloud = { x: rnd() * CLOUD_SPAN, z: rnd() * CLOUD_SPAN, y: high ? 150 + rnd() * 14 : 94 + rnd() * 26, drift: high ? 1.6 : 0.85 + rnd() * 0.3, parts: [] };
-      const n = high ? 2 + Math.floor(rnd() * 3) : 6 + Math.floor(rnd() * 7);
-      // (low ones heaped as cumulus are: a broad flat foot, puffs piled on it, the tallest near the middle)
-      const footW = 30 + rnd() * 26, footD = 22 + rnd() * 16;
-      for (let k = 0; k < n; k++) {
-        if (high) { cluster.parts.push({ dx: (rnd() - 0.5) * 60, dy: (rnd() - 0.5) * 2, dz: (rnd() - 0.5) * 26, w: 30 + rnd() * 40, h: 1.5 + rnd() * 1.5, d: 10 + rnd() * 14, ph: rnd() * 6.28 }); continue; }
-        if (k === 0) { cluster.parts.push({ dx: 0, dy: 0, dz: 0, w: footW, h: 3 + rnd() * 2, d: footD, ph: rnd() * 6.28 }); continue; }
-        const ox = (rnd() - 0.5) * footW * 0.7, oz = (rnd() - 0.5) * footD * 0.6, mid = 1 - Math.min(1, Math.hypot(ox / footW, oz / footD) * 2);
-        const hh = 4 + rnd() * 5 + mid * 8;
-        cluster.parts.push({ dx: ox, dy: hh / 2 + 1, dz: oz, w: 9 + rnd() * 12 + mid * 6, h: hh, d: 8 + rnd() * 10 + mid * 5, ph: rnd() * 6.28 });
-      }
-      count += n;
-      this.cloudSet.push(cluster);
-    }
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const normals = box.getAttribute('normal');
-    const shade: number[] = [];
-    for (let v = 0; v < normals.count; v++) {
-      const y = normals.getY(v), k = y > 0.5 ? 1 : y < -0.5 ? 0.8 : 0.9;
-      shade.push(k, k, k * 1.02);
-    }
-    box.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
-    this.clouds = new THREE.InstancedMesh(box, this.cloudMat, count);
-    this.clouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.clouds.frustumCulled = false;
-    this.group.add(this.clouds);
 
     // Stars: a few bright and coloured, most faint, crowding along the Milky Way, each with its own slow twinkle
     const starPos: number[] = [], starCol: number[] = [], starSize: number[] = [];
@@ -388,31 +329,6 @@ export class Sky {
     this.flash = Math.max(0, this.flash - dt * 4);
   }
 
-  /** Drift every cluster with the wind and lay it out around the player. */
-  private updateClouds(dt: number, center: THREE.Vector3): void {
-    this.cloudTime += dt;
-    // The wind veers slowly over a few minutes and gusts a little.
-    const heading = 0.5 + Math.sin(this.cloudTime * 0.004) * 0.6;
-    const speed = 4.2 + Math.sin(this.cloudTime * 0.031) * 1.1;
-    this.wind.x += Math.cos(heading) * speed * dt;
-    this.wind.y += Math.sin(heading) * speed * dt;
-    const half = CLOUD_SPAN / 2;
-    const wrap = (v: number) => ((v % CLOUD_SPAN) + CLOUD_SPAN) % CLOUD_SPAN - half;
-    let i = 0;
-    for (const c of this.cloudSet) {
-      const rx = wrap(c.x + this.wind.x * c.drift - center.x);
-      const rz = wrap(c.z + this.wind.y * c.drift - center.z);
-      for (const p of c.parts) {
-        // Each puff swells and thins slowly so the shapes change as they travel.
-        const b = 1 + Math.sin(this.cloudTime * 0.05 + p.ph) * 0.08;
-        cloudPos.set(rx + p.dx, c.y + p.dy, rz + p.dz);
-        cloudScale.set(p.w * b, p.h * (2 - b), p.d * b);
-        this.clouds.setMatrixAt(i++, cloudM.compose(cloudPos, cloudQ, cloudScale));
-      }
-    }
-    this.clouds.instanceMatrix.needsUpdate = true;
-  }
-
   registerFarMaterial(m: THREE.MeshBasicMaterial): void {
     this.farMats.push(m);
   }
@@ -480,7 +396,6 @@ export class Sky {
 
     this.night = THREE.MathUtils.clamp(1 - (elev + 0.15) / 0.35, 0, 1);
     this.domeMat.uniforms.uNight.value = this.night;
-    this.cloudNight.value = this.night;
     // The mist lying low (world/mist.ts): heavy in the early morning, lifting by mid-morning, back a little at dusk and
     // in the night, thick in rain or a mist; none under the water or underground
     {
@@ -517,14 +432,10 @@ export class Sky {
     this.domeMat.uniforms.uCloudy.value = Math.min(1, this.weather.cloud * 1.3);
     // (mixed in after the output conversion, as the fog is: the fine picture converts at the end, the plain one here)
     this.domeMat.uniforms.uFog.value.copy(this.fog.color); if (LIGHT.uFine.value < 0.5 && !this.underwater) this.domeMat.uniforms.uFog.value.convertLinearToSRGB();
-    this.clouds.visible = !this.underwater && !this.underground;
+    this.clouds.mesh.visible = !this.underwater && !this.underground;
     this.stars.visible = !this.underwater;
     this.shared.uGlow.value = 0.22 + this.night * 1.25;
     (this.stars.material as THREE.PointsMaterial).opacity = this.night * this.night * (1 - Math.min(1, this.weather.cloud * 1.2));
-    // White by day, warmed by a low sun, blue-grey and dim at night
-    this.cloudMat.color.set('#ffffff').lerp(this.sun.color, 0.3 * (1 - this.night)).lerp(this.fog.color, 0.12).lerp(GREY, this.weather.cloud * 0.55).multiplyScalar(1 - this.night * 0.78);
-    this.cloudMat.opacity = 0.85 + this.weather.cloud * 0.12;
-
     // Shadow frustum follows the player, snapped to whole shadow-map texels in the light's own frame
     // (its x and y as the shadow camera sees them), so walking never slides the shadows by part of
     // a texel: that slide is what makes shadow edges shimmer
@@ -540,7 +451,11 @@ export class Sky {
     this.sun.target.updateMatrixWorld();
 
     this.group.position.set(center.x, 0, center.z);
-    this.updateClouds(dt, center);
+    this.clouds.update(dt, center, this.night, this.weather.cloud);
+    CLOUD_SHADE.x = this.clouds.wind.x; CLOUD_SHADE.y = this.clouds.wind.y;
+    // (how dark the drifting shadows lie: none at night, underground or under an even grey sky)
+    CLOUD_SHADE.z = this.underground || this.underwater ? 0 : (0.30 + 0.25 * Math.min(1, this.weather.cloud * 3)) * LIGHT.uClear.value * (1 - this.night);
+    CLOUD_SHADE.w = 0.60 - Math.min(0.25, this.weather.cloud * 0.5);
 
     for (const m of this.farMats) {
       const base = (m.userData.base as THREE.Color) ?? m.color.clone();

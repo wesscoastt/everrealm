@@ -144,6 +144,7 @@ import { coastX, heightAt, regionAt, REGION_INFO, RegionId, riverDist, SEA } fro
 import { hash2 } from '../world/noise';
 import { weatherAt } from '../world/weather';
 import { snowUnder } from '../world/snow';
+import { gives, stepOn } from '../world/ground';
 import type { ChunkResult } from '../world/chunkgen';
 import { chunkKey } from '../world/VoxelWorld';
 import { filterLanguage, fixSave, Inventory, newSave, SaveData, writeSave, INV_SIZE } from './state';
@@ -11206,7 +11207,7 @@ export class Game implements GameApi {
     }
     if (fine && this.world) {
       const sky = this.world.sky;
-      this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.snow ? 0 : sky.weather.precip);
+      this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.precip, sky.weather.snow);
       this.picture.render(dt);
     } else this.renderer.render(this.scene, this.camera);
     this.drawHands(dt);
@@ -11777,12 +11778,12 @@ export class Game implements GameApi {
       this.rig.addShake(0.2);
       if (this.hp <= 0) this.die();
     }
-    if (fall > 1.5) { this.particles.dust(P.position, 6); this.sfx('land', Math.min(1, fall / 4)); }
+    if (fall > 1.5) { this.particles.dust(P.position, 6); this.sfx('land', Math.min(1, fall / 4) * 0.7); this.sfx(this.stepSound(), 0.4); }
 
     // Footsteps
     if (P.onGround && P.speed > 1) {
       this.stepTimer -= dt * (P.speed / 5);
-      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; if (this.horse) this.audio.mount(this.mountLook?.breed, 'step', 0.6); else this.sfx(this.stepSound(), this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
+      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; if (this.horse) this.audio.mount(this.mountLook?.breed, 'step', 0.6, gives(this.stepSound())); else this.sfx(this.stepSound(), this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
     } else if (P.onLadder && Math.abs(P.velocity.y) > 0.5) {
       if ((this.stepTimer -= dt) <= 0) { this.stepTimer = 0.34; this.sfx('rung', 0.6); }
     }
@@ -12068,23 +12069,9 @@ export class Game implements GameApi {
     const ix = Math.floor(P.x), iz = Math.floor(P.z);
     let under = V.get(ix, Math.floor(P.y - 0.1), iz);
     if (under === B.Air) under = V.get(ix, Math.floor(P.y - 1.1), iz);
-    switch (under) {
-      case B.Stone: case B.Cobble: case B.StoneBrick: case B.MossyCobble: case B.MossyStone: case B.DeepStone: case B.Basalt: case B.Ice: case B.Crystal:
-      case B.TerraOrange: case B.TerraCream: case B.TerraBrown: case B.CopperOre: case B.TinOre: case B.SilverOre: case B.IronOre: case B.Depleted:
-      case B.Whitestone: case B.Blackstone: case B.RedBrick: case B.Sandstone: case B.Flagstone: case B.BrickPave: case B.CarvedStone: case B.Granite: case B.GraniteWall: case B.LimeRubble: case B.Emberstone:
-        return 'stepStone';
-      case B.Brass: case B.Copper: return 'stepMetal';
-      case B.Dirt: case B.Farmland: case B.Loam: case B.Ash: case B.Mycelium: case B.CapBrown: case B.CapInk: case B.CapRed: case B.CapGlow: case B.Thatch: return 'stepDirt';
-      case B.Peat: return 'stepMud';
-      case B.Planks: case B.DarkPlanks: case B.Timber: case B.OakLog: case B.BirchLog: case B.PineLog: case B.LogWall: case B.TarBoard: case B.Hay: case B.Barrier:
-        return 'stepWood';
-      case B.Gravel: case B.Path: return 'stepGravel';
-      case B.Sand: case B.RedSand: case B.Clay: return 'stepSand';
-      case B.Snow: case B.SnowGrass: return 'stepSnow';
-      case B.OakLeaves: case B.BirchLeaves: case B.PineLeaves: return 'stepLeaves';
-      // (the Amberwold's grass is under a season of leaves)
-      default: return this.scape.bed === 'autumn' ? 'stepLeaves' : 'stepGrass';
-    }
+    // (the Amberwold's grass is under a season of leaves; every other block's in world/ground.ts)
+    if (under === B.Air || under === B.Grass) return this.scape.bed === 'autumn' ? 'stepLeaves' : 'stepGrass';
+    return stepOn(under);
   }
 
   /** What's round the listener, for the ambience, looked at once a second: sea, woods, falls, a crowd. */

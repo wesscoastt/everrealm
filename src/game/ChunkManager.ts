@@ -4,7 +4,9 @@ import type { ChunkResult } from '../world/chunkgen';
 import type { MeshArrays } from '../world/meshCore';
 import { PAD } from '../world/meshCore';
 import { buildVegMesh } from '../world/Vegetation';
+import { buildLeafCards, leafReach } from '../world/leafCards';
 import { kelpAt } from '../world/seaModels';
+import { LIGHT } from '../world/light';
 import { CHUNK, chunkInWorld, chunkKey, keyChunk, MINY, SPAN, SY, VoxelWorld } from '../world/VoxelWorld';
 
 /**
@@ -29,6 +31,8 @@ interface Entry {
   solid?: THREE.Mesh;
   water?: THREE.Mesh;
   veg?: THREE.InstancedMesh | null;
+  /** The sprays of leaf over its trees (world/leafCards.ts). */
+  leaf?: THREE.Mesh | null;
   /** The grass's positions, x y z every nine floats, kept to hide it later (tilled ground). */
   vegData?: Float32Array;
   /** Stone treads on the roads' steep runs. */
@@ -208,6 +212,10 @@ export class ChunkManager {
     // Grass only matters close up
     for (const e of this.entries.values()) if (e.veg) { const away = Math.hypot(e.cx - pcx, e.cz - pcz); e.veg.visible = away < 3.3; kelpAt(e.veg.children, away); }
 
+    // The leaves' sprays, near by (nearer still with the fine picture off)
+    const leafy = leafReach(LIGHT.uFine.value > 0.5) / CHUNK + 0.75;
+    for (const e of this.entries.values()) if (e.leaf) e.leaf.visible = Math.hypot(e.cx - pcx, e.cz - pcz) < leafy;
+
     // Drop chunks well outside the view: a ring one chunk past what's generated (R + 1.5), so stepping back and
     // forth over a chunk's edge doesn't load it again, and round as the view is (the old square kept its corners,
     // a third as many chunks again, voxels and meshes both)
@@ -310,7 +318,10 @@ export class ChunkManager {
 
   private applyMesh(e: Entry, a: MeshArrays): void {
     for (const m of [e.solid, e.water]) if (m) { this.group.remove(m); m.geometry.dispose(); }
+    if (e.leaf) { this.group.remove(e.leaf); e.leaf.geometry.dispose(); }
     e.solid = e.water = undefined;
+    e.leaf = buildLeafCards(a, this.time);
+    if (e.leaf) this.group.add(e.leaf);
     if (a.idx.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3));
@@ -349,6 +360,7 @@ export class ChunkManager {
   private unload(key: number, e: Entry): void {
     for (const m of [e.solid, e.water]) if (m) { this.group.remove(m); m.geometry.dispose(); }
     if (e.veg) { this.group.remove(e.veg); for (const k of e.veg.children) (k as THREE.InstancedMesh).dispose(); e.veg.geometry.dispose(); e.veg.dispose(); }
+    if (e.leaf) { this.group.remove(e.leaf); e.leaf.geometry.dispose(); }
     if (e.steps) { this.group.remove(e.steps); e.steps.dispose(); }
     this.entries.delete(key);
     this.voxels.chunks.delete(key);

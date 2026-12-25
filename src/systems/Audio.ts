@@ -32,7 +32,11 @@ const REC_LEVEL = 0.17;
 const REC_TRIM: Partial<Record<Sfx, number>> = { page: 0.3, card: 0.4, shuffle: 0.35, cloth: 0.25, coin: 0.45, flint: 0.35, unlock: 0.5, pickSnap: 0.55, eat: 0.4, drink: 0.4, chest: 0.6, doorOpen: 0.55, doorShut: 0.75, anvil: 0.7, skitter: 0.6, clink: 0.8, chop: 0.9, oreBreak: 1.1, treeFall: 1.3, thunder: 1.6, hitHeavy: 1.25, crit: 1.2, swing: 0.7, growl: 1.1, quack: 0.6, baa: 0.7, moo: 0.8, oink: 0.6, meow: 0.5 };
 /** The live sounds brought to where they can be heard (measured the same way). */
 const LIVE_TRIM: Partial<Record<Sfx, number>> = {
-  stepGrass: 2.7, stepLeaves: 2.5, stepGravel: 4, stepSnow: 4, stepSand: 1.8, stepWater: 1.6, stepMud: 1.2, stepMetal: 0.8, stepClaw: 3.6, jingle: 4,
+  // (feet: hard ground at about one level, soft ground a little under it, all of it well back; it ran over eleven decibels
+  // from dirt to boards before, and boards were as loud as a blow)
+  stepStone: 0.58, stepTile: 0.75, stepWood: 0.43, stepMetal: 0.62, stepGlass: 0.9, stepGravel: 2.3, stepSnow: 2.2, stepWater: 1,
+  stepGrass: 2, stepLeaves: 2.8, stepDirt: 1.12, step: 1.12, stepSand: 1.65, stepMud: 0.73, stepSoft: 0.83, hoof: 0.7, hoofSoft: 0.38, land: 0.48,
+  stepClaw: 2.8, jingle: 2.6,
   swingFist: 6, swingStaff: 4, bowDraw: 4, pant: 4, gasp: 2.6, reelLine: 30, castLine: 3, pick: 2.2, saddle: 2.4, jump: 2, guardUp: 1.7, uiTab: 2, swim: 1.6, roll: 1.3, rooster: 1.6, dogFar: 2.4,
   clapHands: 4.5, laughEmote: 3, cheer: 1.6, seat: 3, snuff: 2.4, sizzle: 2.2, purr: 1.8, thrash: 1.8, equip: 2, click: 1.6, open: 1.3, close: 1.3, bell: 0.5, whistle: 0.7,
 };
@@ -1024,10 +1028,10 @@ export class AudioSystem {
     }
   }
 
-  /** What you ride, in its own voice (systems/mountVoice.ts); on hooves it steps as a horse does. */
-  mount(breed: Breed | undefined, what: MountSound, vol = 1): void {
+  /** What you ride, in its own voice (systems/mountVoice.ts); on hooves it steps as a horse does, ringing on a road and thudding where the ground's soft. */
+  mount(breed: Breed | undefined, what: MountSound, vol = 1, soft = false): void {
     if (!this.ctx) return;
-    if (what === 'step' && !mountVoice(breed, 'step', vol, this.parts)) { this.play('hoof', vol); return; }
+    if (what === 'step' && !mountVoice(breed, 'step', vol, this.parts)) { this.play(soft ? 'hoofSoft' : 'hoof', vol); return; }
     if (what !== 'step') { this.busy = Math.min(1, this.busy + vol * 0.1); mountVoice(breed, what, vol, this.parts); }
   }
 

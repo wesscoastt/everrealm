@@ -73,12 +73,14 @@ const GRADE = {
       vec3 c = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       // warm in the light, cool in the shade
-      c *= mix(uCool, uWarm, smoothstep(0.1, 0.75, l));
+      // (what's nearly white already stays white: snow and limewash went the colour of sand)
+      float grey = 1.0 - smoothstep(0.04, 0.3, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)));
+      c *= mix(mix(uCool, uWarm, smoothstep(0.1, 0.75, l)), vec3(0.99, 1.0, 1.015), smoothstep(0.5, 0.85, l) * grey * 0.85);
       // a little more colour, and depth about the middle grey
       c = mix(vec3(l), c, uSat);
       // (a curve that keeps what's in the shade: taking a fixed amount off everything left dark timber and trees solid black)
       c = clamp(c, 0.0, 1.0);
-      c = pow(c, vec3(mix(0.8, 1.0, smoothstep(0.0, 0.42, l))));
+      c = pow(c, vec3(mix(0.94, 1.0, smoothstep(0.0, 0.42, l))));
       c = mix(c, c * c * (3.0 - 2.0 * c), clamp((uContrast - 1.0) * 2.4, 0.0, 0.6));
       // the frame's edges a shade darker, as a lens sees it
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
@@ -125,7 +127,8 @@ export class PostFX {
    * The light this frame: the sun's direction and colour, how far into night it is, the cloud, and whether
    * you're under water (no shafts there, a cooler, flatter grade).
    */
-  setLight(sunDir: THREE.Vector3, sunColor: THREE.Color, night: number, cloud: number, under: boolean, cave: boolean, rain = 0): void {
+  setLight(sunDir: THREE.Vector3, sunColor: THREE.Color, night: number, cloud: number, under: boolean, cave: boolean, wet = 0, snowing = false): void {
+    const rain = snowing ? 0 : wet;
     // Where the sun is on the screen, and how squarely you face it
     const cam = this.camera;
     const look = cam.getWorldDirection(this.tmp.set(0, 0, 0)).clone();
@@ -139,14 +142,17 @@ export class PostFX {
     this.shafts.enabled = u.uStrength.value > 0.02 && Math.abs(p.x) < 1.6 && Math.abs(p.y) < 1.6 && p.z < 1;
     u.uColor.value.copy(sunColor).lerp(new THREE.Color(1, 0.9, 0.7), 0.4);
     // Bloom a little stronger at night, when lamps and fires are the light; less under grey skies
-    this.bloom.strength = under ? 0.16 + night * 0.12 : 0.17 + night * 0.1 - cloud * 0.05;
+    this.bloom.strength = under ? 0.16 + night * 0.12 : 0.17 + night * 0.16 - cloud * 0.05;
+    this.bloom.threshold = 1.8 - night * (cave ? 0 : 0.85); // (after dark a lit window or a lamp has a glow round it)
     const g = this.grade.uniforms;
     // Golden hour warmer, night bluer, the deep a cold green
     const gold = day * low;
-    g.uWarm.value.setRGB(1.03 + gold * 0.05, 1.0 + gold * 0.01, 0.95 - gold * 0.06);
+    g.uWarm.value.setRGB(1.02 + gold * 0.05, 1.0 + gold * 0.01, 0.97 - gold * 0.06);
     g.uCool.value.setRGB(0.94 - night * 0.06, 0.98 - night * 0.02, 1.05 + night * 0.08);
     // Rain: the light goes to a muted brown haze (the reference shot 6-rain-haze), the colour drained out of it
     if (rain > 0.01 && !under) { const k = Math.min(1, rain * 1.3); g.uWarm.value.lerp(new THREE.Color(1.03, 0.97, 0.86), k); g.uCool.value.lerp(new THREE.Color(0.97, 0.94, 0.88), k); }
+    // Snow: the light goes flat and blue-white
+    if (snowing && wet > 0.01 && !under) { const k = Math.min(1, wet * 1.3); g.uWarm.value.lerp(new THREE.Color(0.99, 1.0, 1.02), k); g.uCool.value.lerp(new THREE.Color(0.93, 0.98, 1.07), k); }
     if (this.wasUnder && !under) this.drip = 1;
     this.wasUnder = under; g.uUnder.value = under ? 1 : 0;
     if (under) { g.uWarm.value.setRGB(1.0, 1.01, 1.0); g.uCool.value.setRGB(0.95, 1.0, 1.04); }
@@ -156,9 +162,9 @@ export class PostFX {
       g.uWarm.value.multiply(this.tmpC.setRGB(1 + (w.r - 1) * k, 1 + (w.g - 1) * k, 1 + (w.b - 1) * k));
       g.uCool.value.multiply(this.tmpC.setRGB(1 + (c.r - 1) * k, 1 + (c.g - 1) * k, 1 + (c.b - 1) * k));
     }
-    g.uSat.value = under ? 1.12 : 1.08 + day * 0.04 - cloud * 0.1 - Math.min(1, rain * 1.3) * 0.22;
-    g.uContrast.value = under ? 1.06 : 1.06 + day * 0.03;
-    g.uVignette.value = cave ? 0.42 : 0.3;
+    g.uSat.value = under ? 1.12 : 1.06 + day * 0.02 - cloud * 0.1 - Math.min(1, rain * 1.3) * 0.22;
+    g.uContrast.value = under ? 1.06 : 1.05 + day * 0.02;
+    g.uVignette.value = cave ? 0.40 : 0.2;
   }
 
   private wasUnder = false;

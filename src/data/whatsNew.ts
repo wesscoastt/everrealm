@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 99, date: '25 December', title: 'A softer light',
+    items: [
+      ['The trees have leaves.', 'Every tree, hedge and bush has a crown of loose leaves over its blocks now, and the wind moves them.'],
+      ['Real clouds.', 'They’re heaped up white by day, go gold at sunset and silver under the moon, and their shadows drift over the hills.'],
+      ['The sea looks wetter.', 'Waves run before the wind, the shallows go from pale to deep blue as the bed drops, foam washes in along the banks, and the clouds show in the surface.'],
+      ['Warmer colours.', 'The greens are softer, you can see into the shade, and dawn and dusk take their time. After dark there’s lamplight in the windows.'],
+      ['Your feet know what they’re on.', 'Marble, glass, boards, brick, wool, salt, snow and mud each have their own step, all of them quieter than they were. A horse rings on a road and thuds on grass.'],
+    ],
+  },
+  {
     v: 98, date: '24 December', title: 'Christmas at the Frostfair',
     items: [
       ['There’s snow down.', 'It’s lying on the fields, the trees and the roofs from the Greenwake to the Grey Waste, and it’s snowing more often than it’s raining. It’s here until 6 January.'],
