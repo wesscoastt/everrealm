@@ -92,6 +92,7 @@ import { Roadfolk } from './Roadfolk';
 import { PrisonCart } from './PrisonCart';
 import { Justice } from './Justice';
 import { HorseTheft, HORSE_PRICE } from './HorseTheft';
+import { mountWord } from '../systems/mountVoice';
 import { BOND_LEVELS, DAILY_BOND, DOWN_MS, FEEDS, SADDLES, bagsOf, bondLevel, coatWord, coreWord, forHorse, horseFx, hurtShare, muddy, newHorse, settle as settleHorse, traitsOf, type HorseState } from '../data/horseCare';
 import { Voyage, type Harbour } from './Voyage';
 import { ISLAND_COURSES } from '../data/islandCourses';
@@ -5137,9 +5138,9 @@ export class Game implements GameApi {
       const h = this.horse;
       this.dismount(true);
       h.setAnim('sit');
-      this.hud.banner(`${st.name ?? 'Your horse'} is down`, forHorse('A tonic gets her up, or rest', this.horseMale(mid)), true);
+      this.hud.banner(this.asIts(mid, `${st.name ?? 'Your horse'} is down`), forHorse('A tonic gets her up, or rest', this.horseMale(mid)), true);
       this.horseSay(mid, `${st.name ?? 'Your horse'} goes down under you and throws you clear. She's hurt: give her a horse tonic from any stable, or let her rest (${Math.round(DOWN_MS / 60000)} minutes) and she'll get up on her own.`);
-      this.sfx('neigh', 0.8);
+      this.audio.mount(ITEMS[mid]?.mount?.breed, 'call', 0.8);
       return;
     }
     if (st.health < 25 && Math.random() < 0.3) this.horseSay(mid, `${st.name ?? 'Your horse'} is hurt and stumbling. Get her out of this.`);
@@ -5181,7 +5182,9 @@ export class Game implements GameApi {
   /** A stallion (or stag, ram, bull) rather than a mare: as you chose at the stable, or as the halter falls. */
   horseMale(id: string): boolean { return !!sexesOf(id) && parseMountKey(this.mountKeyOf(id)).male; }
   /** A line about this horse, he or she as the horse is (data/horseCare.ts forHorse). */
-  private horseSay(id: string, text: string): void { this.hud.system(forHorse(text, this.horseMale(id))); }
+  private horseSay(id: string, text: string): void { this.hud.system(forHorse(this.asIts(id, text), this.horseMale(id))); }
+  /** "Your horse" is a griffin, if that's what it is. */
+  private asIts(id: string, text: string): string { const w = mountWord(ITEMS[id]?.mount?.breed); return w === 'horse' ? text : text.replace(/\b([Yy]our) horse\b/g, `$1 ${w}`); }
   /** Pat, brush or feed your horse where she stands. */
   private tendHorse(how: 'pat' | 'brush' | 'feed', feed?: string): void {
     const pk = this.parked;
@@ -5219,7 +5222,7 @@ export class Game implements GameApi {
       this.hud.refresh('inv');
     }
     this.saveHorse(pk.id, st);
-    this.sfx('snort', 0.5);
+    this.audio.mount(ITEMS[pk.id]?.mount?.breed, 'rest', 0.5);
     if (line) this.horseSay(pk.id, line);
   }
   horseInfo() {
@@ -5267,7 +5270,7 @@ export class Game implements GameApi {
       const n = cleanPetName(filterLanguage(raw));
       if (!n) { this.hud.system('A name of two letters or more, please: letters, spaces, an apostrophe or a hyphen.'); return; }
       const st = this.horseState(pk.id); st.name = n; this.saveHorse(pk.id, st);
-      this.sfx('neigh', 0.6);
+      this.audio.mount(ITEMS[pk.id]?.mount?.breed, 'call', 0.6);
       this.horseSay(pk.id, `${n} it is. She flicks an ear at it, which you decide is a yes.`);
     });
   }
@@ -5292,8 +5295,8 @@ export class Game implements GameApi {
     this.coming = { id, model, t: 0 };
     this.setFlag('mount', id);
     this.sfx('whistle', 0.7);
-    setTimeout(() => this.sfx('neigh', 0.6), 700);
-    this.hud.system(`You whistle for ${st.name ?? 'your horse'}.`);
+    setTimeout(() => this.audio.mount(ITEMS[id]?.mount?.breed, 'call', 0.6), 700);
+    this.hud.system(this.asIts(id, `You whistle for ${st.name ?? 'your horse'}.`));
   }
   /** Her run in to your whistle: at a canter, quicker the better she knows you, and she stops at your shoulder. */
   private updateComing(dt: number): void {
@@ -5307,7 +5310,7 @@ export class Game implements GameApi {
       c.model.setAnim('idle');
       this.parked = { id: c.id, model: c.model };
       this.coming = null;
-      this.sfx('snort', 0.6);
+      this.audio.mount(ITEMS[c.id]?.mount?.breed, 'rest', 0.6);
       this.horseSay(c.id, `${this.horseName(c.id)} is here. G to ride, or E to see to her.`);
       return;
     }
@@ -7939,7 +7942,7 @@ export class Game implements GameApi {
     if (this.parked && !this.horse && this.isSteed(this.parked.id)) {
       const pk = this.parked, at = pk.model.root.position, d = Math.hypot(at.x - p.x, at.z - p.z);
       if (d < 3.6) {
-        const st = this.horseState(pk.id), nm = st.name ?? 'your horse', top = new THREE.Vector3(at.x, at.y + 1.8, at.z);
+        const st = this.horseState(pk.id), nm = st.name ?? this.asIts(pk.id, 'your horse'), top = new THREE.Vector3(at.x, at.y + 1.8, at.z);
         consider({ kind: 'act', label: `See to ${nm}`, sub: st.downAt ? 'Down and hurt: a tonic, or rest' : `Bond ${bondLevel(st.bond)}, ${coreWord(st.health, 'health')}, ${coatWord(st.dirt)} · G to ride`, pos: top, act: () => this.talkToHorse() }, d - 0.3);
       }
       // ...and the cart behind her, if she's in the shafts of one: its bed, from the tail
@@ -9074,7 +9077,7 @@ export class Game implements GameApi {
     if (P.swimming) { this.hud.system('Not in the water.'); return; }
     // Fighting means a hit given or taken lately, or something hostile after you: not a swing at the air
     if (this.inCombat()) { this.hud.system('Not while you\'re fighting.'); return; }
-    if (!this.roomForHorse()) { this.hud.system('There\'s no room for a horse here.'); return; }
+    if (!this.roomForHorse()) { this.hud.system('There\'s no room to ride here.'); return; }
     // Down and hurt: she won't carry you, and can't come to your whistle
     if (this.isSteed(id) && this.horseState(id).downAt) { this.horseSay(id, `${this.horseName(id)} is down and hurt where you left her. Give her a horse tonic (any stable has them), or let her rest.`); return; }
     // A horse of yours not at your shoulder: you whistle, and she comes (wagons still come round at once)
@@ -9108,7 +9111,7 @@ export class Game implements GameApi {
     this.setFlag('mount', id);
     this.particles.dust(P.position, 14);
     this.sfx('whistle', 0.6);
-    setTimeout(() => { this.sfx('neigh', 0.7); this.sfx('saddle', 0.8); }, 450);
+    setTimeout(() => { this.audio.mount(ITEMS[id]?.mount?.breed, 'call', 0.7); this.sfx('saddle', 0.8); }, 450);
   }
 
   /** Up into the saddle of a horse pulled out from under its rider (game/HorseTheft.ts): yours until you get down. */
@@ -9121,7 +9124,7 @@ export class Game implements GameApi {
     this.horse = horse;
     this.stolen = { look, key: HorseTheft.keyOf(look) };
     P.seat = riderLift(look);
-    this.sfx('neigh', 0.7);
+    this.audio.mount(look.breed, 'call', 0.7);
     this.hud.system('You\'re up and away on a stolen horse. The watch knows the horse as well as your face: get down somewhere out of sight and change your clothes, your hat or your hair (Outfits, in your pack), and they\'ll walk past you.');
   }
 
@@ -9156,7 +9159,7 @@ export class Game implements GameApi {
       const P = this.player.position, yaw = this.parked.model.root.rotation.y;
       const x = P.x - Math.cos(yaw) * 1.3, z = P.z + Math.sin(yaw) * 1.3;
       this.player.teleport(x, this.world.voxels.groundBelow(x, P.y + 2.5, z), z);
-      if (!quiet) { this.sfx('snort', 0.5); this.hud.system('The wagon stands where you left it. Load its bed beside it; G drives it on.'); }
+      if (!quiet) { this.audio.mount(ITEMS[id]?.mount?.breed, 'rest', 0.5); this.hud.system('The wagon stands where you left it. Load its bed beside it; G drives it on.'); }
       return;
     }
     // Your own horse stands where you leave her (and grazes), and comes to your whistle (data/horseCare.ts)
@@ -9168,7 +9171,7 @@ export class Game implements GameApi {
     this.player.seat = 0;
     const P = this.player.position, x = P.x - Math.cos(yaw) * 1.3, z = P.z + Math.sin(yaw) * 1.3;
     this.player.teleport(x, this.world.voxels.groundBelow(x, P.y + 2.5, z), z);
-    if (!quiet) { this.particles.dust(this.player.position, 8); this.sfx('snort', 0.5); }
+    if (!quiet) { this.particles.dust(this.player.position, 8); this.audio.mount(ITEMS[id]?.mount?.breed, 'rest', 0.5); }
   }
 
   /** Up behind a friend on their two-seat mount: you go where they ride until you jump down (Space or G). */
@@ -11779,7 +11782,7 @@ export class Game implements GameApi {
     // Footsteps
     if (P.onGround && P.speed > 1) {
       this.stepTimer -= dt * (P.speed / 5);
-      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; const s = this.horse ? 'hoof' : this.stepSound(); this.sfx(s, this.horse ? 0.6 : this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
+      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; if (this.horse) this.audio.mount(this.mountLook?.breed, 'step', 0.6); else this.sfx(this.stepSound(), this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
     } else if (P.onLadder && Math.abs(P.velocity.y) > 0.5) {
       if ((this.stepTimer -= dt) <= 0) { this.stepTimer = 0.34; this.sfx('rung', 0.6); }
     }
@@ -12541,7 +12544,7 @@ export class Game implements GameApi {
     const e = emoteById(id);
     if (!e || this.mode !== 'play') return;
     if (this.dead) { this.hud.system('Not while you are down.'); return; }
-    if (this.horse || this.player.swimming) { this.hud.system(this.horse ? 'Get down from your horse first (G).' : 'Not while swimming.'); return; }
+    if (this.horse || this.player.swimming) { this.hud.system(this.horse ? 'Get down from your mount first (G).' : 'Not while swimming.'); return; }
     this.cancelActions();
     this.attack = null;
     this.emote = { id: e.id, left: e.secs };

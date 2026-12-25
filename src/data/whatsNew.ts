@@ -15,6 +15,7 @@ export const UPDATES: Update[] = [
       ['The Toys That Came Back.', 'Lubin Trundle’s wind-up toys keep getting out of a latched box, and they’re all going the same way. Follow them.'],
       ['Build the snowman.', 'There’s one to make in every town with a Charter Post, a different one each day. It’s quicker with help, and it pays better too.'],
       ['The stall’s full.', 'Four costumes, eight things for your house, mince pies, gingerbread and hot posset, all for frost pennies. And if somebody’s wound up all the soldiers, there’s a sledge of presents east of the fair that wants defending.'],
+      ['Every mount has its own voice.', 'Griffins neighed. So did the drakes, the great cats and the turtles. Now a griffin screams like an eagle, a stag bugles, a clockwork strider winds itself up, and each of them has its own footfall too. Horses still neigh.'],
       ['Wreaths hung straight.', 'The wreaths sit in the middle of their doors now, and garden gates go without.'],
       ['A fairer Twentieth Turn.', 'The big toy soldier who leads the attack on the sledge had far more health than he was meant to, and fought like a world boss. He’s been wound back down.'],
       ['Wet ground and quicker loading.', 'Rain darkens the ground properly now and stands in puddles, which it never did before. The land also takes less time to lay out when you come into the world.'],

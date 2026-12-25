@@ -1,6 +1,8 @@
 import { MusicContext, Score, Sting } from './music/Score';
 import { Instruments } from './music/Instruments';
 import { foley, type FoleySfx, type Parts } from './Foley';
+import { mountVoice, type MountSound } from './mountVoice';
+import type { Breed } from '../entities/creatures';
 import { lineHash, type AmbLayer, type SoundIndex } from '../data/soundBank';
 
 // Procedural Web Audio: every sound is synthesised live. On top of that, recorded sound (data/soundBank.ts, made
@@ -1020,6 +1022,13 @@ export class AudioSystem {
       case 'manDie': this.cry(180, 82, 0.75, 0.16 * v, [620, 1050], 0, 0.3); break;
       case 'creatureDie': this.cry(300, 120, 0.55, 0.14 * v, [520, 1150], 0, 0.3); break;
     }
+  }
+
+  /** What you ride, in its own voice (systems/mountVoice.ts); on hooves it steps as a horse does. */
+  mount(breed: Breed | undefined, what: MountSound, vol = 1): void {
+    if (!this.ctx) return;
+    if (what === 'step' && !mountVoice(breed, 'step', vol, this.parts)) { this.play('hoof', vol); return; }
+    if (what !== 'step') { this.busy = Math.min(1, this.busy + vol * 0.1); mountVoice(breed, what, vol, this.parts); }
   }
 
   /** A sound some way off, with nowhere in particular to it. */
