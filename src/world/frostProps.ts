@@ -300,9 +300,9 @@ export function dressRoof(k: Kit, o: { L: number; S: number; up: number; apex: n
     if (!o.hipped && fh(seed, s, 54) < 0.35) k.put(s * (L + 0.12), apex * 0.52, 0, s * Math.PI / 2, (q) => { if (fh(seed, 55) < 0.5) wreath(q, seed + s, 0.42); else { for (let i = 0; i < 5; i++) { const a2 = (i / 5) * 6.283; q.geo(new THREE.ConeGeometry(0.13, 0.42, 4), '#ffd870', Math.sin(a2) * 0.2, Math.cos(a2) * 0.2, 0, 0, 0, -a2, true, 1, 1, 0.4); } } });
   }
 }
-/** A door's own: a wreath on the leaf, both faces (Doors.makeDoor: the leaf hangs along -z, a block wide). */
+/** A door's own: a wreath on the leaf, both faces (props.doorLeaf: a block wide across z with its middle at 0; Doors.makeDoor hangs leaf and wreath from the hinge together). */
 export function dressLeaf(k: Kit, seed: number): void {
-  k.put(0.1, 1.42, -0.45, Math.PI / 2, (q) => wreath(q, seed)); k.put(-0.1, 1.42, -0.45, -Math.PI / 2, (q) => wreath(q, seed));
+  k.put(0.1, 1.42, 0, Math.PI / 2, (q) => wreath(q, seed)); k.put(-0.1, 1.42, 0, -Math.PI / 2, (q) => wreath(q, seed));
 }
 
 // ---------------------------------------------------------------- For a house of your own

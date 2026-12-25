@@ -35,7 +35,8 @@ export function makeDoor(M: P.PropMaterials, x: number, y: number, z: number, ry
   // (one mesh per material: a studded or a panelled door is many small pieces)
   const b = new P.Batcher();
   b.addGroup(P.openDoor(M, 2, kind, paint), new THREE.Matrix4());
-  if (frostOn()) b.addGroup(model((k) => dressLeaf(k, x * 3.1 + z * 7.7)), new THREE.Matrix4());
+  // (not a garden gate: it's only waist high)
+  if (frostOn() && kind !== 'gate') b.addGroup(model((k) => dressLeaf(k, x * 3.1 + z * 7.7)), new THREE.Matrix4());
   const leaf = b.build(false);
   leaf.position.z = -0.45;
   pivot.add(leaf);
