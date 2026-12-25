@@ -513,7 +513,7 @@ export class Activities {
       const k = w.hp / w.max;
       if (def.call && w.said < 1 && k < 0.5) { w.said = 1; this.host.say?.(def.call.who, `They're at ${def.ward!.label.toLowerCase()}! Get them off it!`); }
       if (def.call && w.said < 2 && k < 0.2) { w.said = 2; this.host.say?.(def.call.who, 'It won\'t hold much longer!'); }
-      if (w.hp <= 0) this.lose(ev, `${def.ward!.label} has gone.`);
+      if (w.hp <= 0) this.lose(ev, `${def.ward!.label} ${/[^s]s$/.test(def.ward!.label) ? 'have' : 'has'} gone.`);
     }
   }
 
