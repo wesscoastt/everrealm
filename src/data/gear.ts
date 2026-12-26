@@ -427,19 +427,19 @@ export const NAMED_ITEMS: ItemDef[] = [
   N({
     id: 'u_taxman_tenth', name: 'The Taxman’s tenth', kind: 'weapon', value: 560, icon: { shape: 'sword', a: '#c89a4a', b: '#6a1e1a' },
     desc: 'One claw out of ten. That’s only fair.',
-    weapon: { damage: 7, speed: 1.1, held: 'sword', reach: 0.4, crit: 0.04 },
+    weapon: { damage: 6, speed: 1.1, held: 'sword', reach: 0.25, crit: 0.03 },
     named: { fx: 'fortune', text: 'Creatures you kill drop a third more marks.', cap: 5, from: ['br_taxman'], chance: 0.06, where: 'The Taxman, the Hill Country' },
   }),
   N({
     id: 'u_lamplighter_hood', name: 'The Lamplighter’s hood', kind: 'armor', value: 560, icon: { shape: 'helm', a: '#e8d8a8', b: '#fff0a0' },
     desc: 'Made from the skin under her chin, which is the bit that glows. You won’t need a lamp. You also won’t be sneaking up on anybody.',
-    armor: { slot: 'head', defense: 4, weight: 'light', look: { hat: 'hood', hatColor: '#e8d8a8' } },
+    armor: { slot: 'head', defense: 4, wind: 0.2, weight: 'light', look: { hat: 'hood', hatColor: '#e8d8a8' } },
     named: { fx: 'glassward', text: 'When you fall below half your health, a ward takes the next fifth of it in blows. Once a minute.', cap: 4, from: ['br_lamplighter'], chance: 0.06, where: 'The Lamplighter, the Shelves' },
   }),
   N({
     id: 'u_sweet_tooth', name: 'Sweet Tooth’s tooth', kind: 'weapon', value: 560, icon: { shape: 'sword', a: '#f0e4c8', b: '#8a4a1e' },
     desc: 'It’s got a hole in it. You’d have been in a bad mood too.',
-    weapon: { damage: 9, speed: 0.92, held: 'sword', reach: 0.6 },
+    weapon: { damage: 10, speed: 0.9, held: 'sword', reach: 0.5 },
     named: { fx: 'bleed', text: 'Opens a wound: each blow hurts a third as much again over four seconds.', cap: 5, from: ['br_sweettooth'], chance: 0.06, where: 'Sweet Tooth, the Cane Coast' },
   }),
   N({
@@ -476,7 +476,7 @@ export const NAMED_ITEMS: ItemDef[] = [
   N({
     id: 'u_dogger_bell', name: 'The Dogger’s bell-guard', kind: 'armor', value: 360, icon: { shape: 'gloves', a: '#4a5a6a', b: '#c8a050' },
     desc: 'Beaten out of the ship’s bell it had stuck in its claw. If you punch somebody hard enough in it, it still tells the time.',
-    armor: { slot: 'hands', defense: 4, weight: 'heavy', look: { gloves: '#4a5a6a' } },
+    armor: { slot: 'hands', defense: 5, weight: 'heavy', look: { gloves: '#4a5a6a' } },
     named: { fx: 'glassward', text: 'When you fall below half your health, a ward takes the next fifth of it in blows. Once a minute.', cap: 3, from: ['r_dogger'], chance: 0.06, where: 'The Dogger, the Shingle Coast' },
   }),
   N({

@@ -6,6 +6,13 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 103, date: '28 December', title: 'Seventeen things nobody could find',
+    items: [
+      ['Serra’s named pieces drop now.', 'The six dragons, and Serra’s great beasts and rare ones, were each meant to carry a piece of gear that exists only a few times in the whole realm. The realm had never been told about them, so when one dropped you got nothing. That’s mended, and every one of them is still out there: nobody has a No. 1 yet.'],
+      ['Four of them evened up.', 'The Lamplighter’s hood now gives you energy back faster, and the Dogger’s bell-guard is a point tougher. Sweet Tooth’s tooth hits harder and swings slower. The Taxman’s tenth comes down a little, to match the other named weapons.'],
+    ],
+  },
+  {
     v: 102, date: '28 December', title: 'A proper look at things',
     items: [
       ['New pictures for every item.', 'All of them, well over a thousand. A pie looks like the pie it is, a bag of oats like a bag of oats, and every fish like the one you landed. Furniture, pets, building blocks and costumes are pictures of the real thing.'],

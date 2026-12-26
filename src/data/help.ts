@@ -91,6 +91,7 @@ export const HELP: [string, [string, string][]][] = [
     ['What is the beam of light?', 'A good drop: a rare, epic or legendary weapon or piece of armour.'],
     ['How is loot shared in a group?', 'It isn\'t shared: it\'s yours. Everyone near a kill gets their own drops, so nobody rolls and nobody takes anything from anyone. Dungeon chests are your own too.'],
     ['Can others see my summons?', 'Yes. Your raised dead and your hound show up for everyone near you, and they see them follow you and attack what you attack.'],
+    ['What are named pieces?', 'Gear with a story and a number: there are only two to five of each in the whole realm. Certain bosses, dragons and rare beasts carry one, and very seldom drop it. When you find one, the realm gives you the next number and tells everybody. Once they’ve all been found, that piece stops dropping. You have to be online, and have a space in your pack.'],
     ['What does bound mean?', 'Epic, legendary and named things are bound when you pick them up, and rare ones when you wear them. Something bound to you can’t be traded, mailed or sold on the Exchange.'],
   ]],
   ['Stealing and the law', [

@@ -36,6 +36,25 @@ export const NAMED = {
   u_crane_rapier: [5, 'Bettany Crane\'s rapier'],
   u_mardle_scythe: [3, 'Agnes Mardle\'s scythe'],
   u_pascoe_crossbow: [3, 'Kit Pascoe\'s crossbow'],
+  // The Old Mother’s brood, in Serra
+  u_whistler_gloves: [4, 'Whistler-hide gloves'],
+  u_bracken_boots: [4, 'Old Bracken’s dewclaws'],
+  u_taxman_tenth: [5, 'The Taxman’s tenth'],
+  u_lamplighter_hood: [4, 'The Lamplighter’s hood'],
+  u_sweet_tooth: [5, 'Sweet Tooth’s tooth'],
+  u_sorrow_greaves: [5, 'Little Sorrow’s greaves'],
+  // Serra’s great beasts and rare ones
+  u_tarry_hook: [5, 'Jack Tarry’s hook'],
+  u_verderer_tine: [5, 'The Verderer’s tine'],
+  u_bellows_mail: [5, 'Old Bellows’ belly-plates'],
+  u_twelfth_iron: [5, 'The twelfth boat’s iron'],
+  u_dogger_bell: [3, 'The Dogger’s bell-guard'],
+  u_barred_hood: [3, 'Old Barred’s hood'],
+  u_alderman_boots: [3, 'The Alderman’s boots'],
+  u_nan_breeches: [3, 'Black Nan’s breeches'],
+  u_lordship_pin: [3, 'His Lordship’s hatpin'],
+  u_sunday_mitts: [3, 'Sunday gloves'],
+  u_kiln_cowl: [3, 'The Kiln-man’s cowl'],
 };
 const GAP_MS = 60_000;
 
