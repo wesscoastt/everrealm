@@ -406,7 +406,7 @@ async function api(req, res) {
   const url = new URL(req.url, 'http://x');
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
   if (req.method === 'OPTIONS') return reply(res, 204, {});
-  if (url.pathname === '/' || url.pathname === '/health') return reply(res, 200, { ok: true, name: 'Everrealm', online: players.size, hub: 1 });
+  if (url.pathname === '/' || url.pathname === '/health') return reply(res, 200, { ok: true, name: 'Everrealm', online: players.size, hub: 2 });
 
   if (req.method === 'POST' && (url.pathname === '/api/register' || url.pathname === '/api/login')) {
     if (limited(ip)) return reply(res, 429, { error: 'Too many tries. Wait a minute.' });
