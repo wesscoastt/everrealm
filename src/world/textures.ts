@@ -1328,6 +1328,15 @@ export function buildBlockTextureArray(): THREE.DataArrayTexture {
   return tex;
 }
 
+/** One block's face on its own, for a picture of the block (ui/iconModels.ts). */
+export function tileTexture(layer: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = TILE;
+  const ctx = canvas.getContext('2d')!, img = ctx.createImageData(TILE, TILE), px: Px = { data: img.data, rnd: createSeededRandom(layer * 977 + 13) }, paint = painters[layer];
+  if (paint) paint(px); else base(px, '#a09888', '#a09888', '#a09888', 1);
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; return tex;
+}
+
 /**
  * Thatch for roof meshes, whose V runs up the slope: straw strands lie down the slope in two
  * overlapping courses per tile, each shadowed under the butt ends of the course above.

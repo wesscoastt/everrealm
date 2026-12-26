@@ -209,7 +209,7 @@
 /* ------------------------------------------------------------- Loot, XP, banners */
 #loot { position: absolute; left: 18px; bottom: 132px; display: flex; flex-direction: column-reverse; gap: 5px; width: 320px; }
 .loot-line { display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; width: max-content; max-width: 320px; font: 500 14px var(--body); background: rgba(13, 10, 6, 0.82); border: 2px solid var(--ink); box-shadow: inset 0 0 0 1px #5a4129; text-shadow: var(--hard1); animation: slideIn 0.18s steps(3), fadeOut 0.6s ease-in 4.2s forwards; }
-.loot-line img { width: 26px; height: 26px; image-rendering: pixelated; background: #0b0907; }
+.loot-line img { width: 26px; height: 26px; image-rendering: auto; background: #0b0907; }
 .loot-line.chat { padding: 4px 12px; color: #f2ead8; white-space: normal; animation: slideIn 0.18s steps(3), fadeOut 0.8s ease-in 12s forwards; box-shadow: inset 3px 0 0 var(--gold), inset 0 0 0 1px #5a4129; }
 .loot-line.chat b { color: var(--gold); font-weight: 700; margin-right: 6px; }
 .plate.player { color: #9fe0ff; }
@@ -222,7 +222,7 @@
 @keyframes fadeOut { to { opacity: 0; transform: translateY(-6px); } }
 #xpdrops { position: absolute; right: 236px; top: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .xpdrop { font: 600 16px var(--px); text-shadow: var(--hard); animation: rise 1.8s ease-out forwards; display: flex; align-items: center; gap: 6px; }
-.xpdrop img { width: 22px; height: 22px; image-rendering: pixelated; }
+.xpdrop img { width: 22px; height: 22px; image-rendering: auto; }
 @keyframes rise { 0% { transform: translateY(10px); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
 
 /* Main story: chapter card and letterbox */
@@ -289,7 +289,7 @@
 #inv-panel { right: 16px; bottom: 136px; width: 348px; }
 .inv-grid { display: grid; grid-template-columns: repeat(7, 42px); gap: 3px; justify-content: center; padding: 6px; background: rgba(0,0,0,0.3); border: 2px solid var(--ink); }
 .slot { position: relative; width: 42px; height: 42px; background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.55)), var(--tex-stone); background-size: auto, 42px; border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 rgba(0,0,0,0.55), inset -1px -1px 0 rgba(255,255,255,0.07); cursor: pointer; }
-.slot img { position: absolute; inset: 3px; width: 32px; height: 32px; image-rendering: pixelated; }
+.slot img { position: absolute; inset: 3px; width: 32px; height: 32px; image-rendering: auto; }
 .slot .n { position: absolute; bottom: 0; right: 2px; font: 600 12px var(--px); color: #fff; text-shadow: var(--hard1), -1px -1px 0 #000; }
 .slot.r-uncommon { border-color: #1d4a14; box-shadow: inset 0 0 0 2px var(--r-uncommon), inset 2px 2px 0 2px rgba(0,0,0,0.4); }
 .slot.r-rare { border-color: #4e3620; box-shadow: inset 0 0 0 2px var(--r-rare), inset 2px 2px 0 2px rgba(0,0,0,0.4), 0 0 6px rgba(90,168,255,0.5); }
@@ -670,8 +670,8 @@ body.touch #loot { bottom: auto; top: 360px; }
 @media (max-height: 620px) { body:not(.touch) #chatbox .cb-log { height: 80px; } }
 
 .coin.token { display: inline-flex; align-items: center; gap: 3px; }
-.coin.token img { width: 18px; height: 18px; image-rendering: pixelated; }
-.jbody img.tok { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -4px; }
+.coin.token img { width: 18px; height: 18px; image-rendering: auto; }
+.jbody img.tok { width: 18px; height: 18px; image-rendering: auto; vertical-align: -4px; }
 .coin.token::before { display: none !important; }
 @media (max-width: 480px) { .logo p { font-size: 12px; letter-spacing: 3px; white-space: nowrap; } .logo p i { margin: 0 7px 2px; width: 5px; height: 5px; } }
 
@@ -792,7 +792,7 @@ body.touch #loot { bottom: auto; top: 360px; }
 #trade-panel h5 span { font: 600 11px var(--px); color: var(--cream-d); text-transform: uppercase; letter-spacing: 1px; }
 #trade-panel .tslots, #trade-panel .tpack { display: flex; flex-wrap: wrap; gap: 4px; min-height: 44px; }
 #trade-panel .tslot { position: relative; width: 40px; height: 40px; background: #21160d; border: 1px solid var(--ink); border-radius: 5px; cursor: pointer; }
-#trade-panel .tslot img { width: 100%; height: 100%; image-rendering: pixelated; }
+#trade-panel .tslot img { width: 100%; height: 100%; image-rendering: auto; }
 #trade-panel .tslot .n { position: absolute; right: 2px; bottom: 0; font: 600 11px var(--px); color: #fff; text-shadow: var(--hard1); }
 #trade-panel .tmarks { margin-top: 6px; font: 500 13px var(--body); color: var(--cream-d); }
 #trade-panel .tmarks input { width: 90px; margin-left: 6px; padding: 2px 6px; background: #21160d; color: #fff; border: 1px solid var(--ink); border-radius: 4px; }
@@ -840,8 +840,8 @@ body.touch #loot { bottom: auto; top: 360px; }
 @media (max-width: 600px) { #hometray { left: 16px; right: 16px; width: auto; bottom: 150px; } }
 
 /* Item icons beside item names in text: rewards, writs, recipes */
-img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; image-rendering: pixelated; }
-.lday img.lico { width: 28px; height: 28px; display: block; margin: 4px auto 2px; image-rendering: pixelated; }
+img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; image-rendering: auto; }
+.lday img.lico { width: 28px; height: 28px; display: block; margin: 4px auto 2px; image-rendering: auto; }
 .lday { text-align: center; }
 
 /* The house plans at a lot (game/Planner.ts) */
@@ -880,7 +880,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 #bankpanel .bk-grid em { grid-column: 1 / -1; opacity: 0.6; }
 #bankpanel .bslot { position: relative; height: 40px; padding: 0; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px; cursor: pointer; }
 #bankpanel .bslot:hover { border-color: var(--gold); }
-#bankpanel .bslot img { width: 30px; height: 30px; image-rendering: pixelated; margin-top: 4px; }
+#bankpanel .bslot img { width: 30px; height: 30px; image-rendering: auto; margin-top: 4px; }
 #bankpanel .bslot .n { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--px); text-shadow: 1px 1px 0 #000; }
 #bankpanel button { font: 500 12.5px var(--body); color: var(--cream-d); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
 #bankpanel .bk-all { margin-top: 8px; }
@@ -976,7 +976,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 #leave-btn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 8px 18px; font-size: 15px; pointer-events: auto; animation: gaugepulse 1.2s ease-in-out infinite alternate; }
 .mm-mail { display: none; position: absolute; left: -14px; top: 44px; width: 40px; height: 40px; z-index: 3; cursor: default; }
 .mm-mail.show { display: block; animation: gaugepulse 1.2s ease-in-out infinite alternate; }
-.mm-mail img { width: 40px; height: 40px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.6)); }
+.mm-mail img { width: 40px; height: 40px; image-rendering: auto; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.6)); }
 .mm-mail b { position: absolute; right: -2px; top: -4px; font: 700 12px var(--px); color: #fff; text-shadow: var(--hard1); }
 @media (max-width: 640px) { #mail-panel { width: calc(100vw - 32px); } }
 
@@ -1066,7 +1066,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 #music-panel { left: 50%; top: 92px; transform: translateX(-50%); width: 520px; }
 #music-panel .body { max-height: min(64vh, 600px); overflow-y: auto; }
 #music-panel .mu-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
-#music-panel .mu-inst img { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -4px; margin-right: 2px; }
+#music-panel .mu-inst img { width: 18px; height: 18px; image-rendering: auto; vertical-align: -4px; margin-right: 2px; }
 #music-panel .mu-now { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 10px; margin: 8px 0; border: 1px solid var(--gold); border-radius: 4px; background: rgba(243, 213, 138, 0.06); }
 #music-panel .mu-now b { font: 600 14px var(--body); color: var(--cream); }
 #music-panel .mu-now span { grid-column: 1; font: 500 12px var(--body); color: var(--cream-d); }
@@ -1479,7 +1479,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 #guild-panel .hall-proj p i, #guild-panel .hall-pick p i { color: var(--gold); }
 #guild-panel .hall-need { display: grid; grid-template-columns: 130px 1fr auto auto; align-items: center; gap: 6px; margin: 4px 0; }
 #guild-panel .hall-need .nm { display: flex; align-items: center; gap: 5px; font: 600 12px var(--body); color: var(--cream); }
-#guild-panel .hall-need .nm img { width: 20px; height: 20px; image-rendering: pixelated; }
+#guild-panel .hall-need .nm img { width: 20px; height: 20px; image-rendering: auto; }
 #guild-panel .hall-need .bar { position: relative; height: 16px; background: #21160d; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
 #guild-panel .hall-need .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a6a20, #d8b04a); }
 #guild-panel .hall-need .bar span { position: relative; display: block; text-align: center; font: 600 10.5px var(--px); color: #fff; line-height: 16px; text-shadow: 0 1px 1px #000; }
@@ -1552,7 +1552,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 #sv-ui .sv-item { display: flex; gap: 10px; align-items: center; padding: 5px 8px; text-align: left; border: 1px solid var(--ink); border-radius: 6px; background: rgba(0, 0, 0, 0.28); cursor: pointer; }
 #sv-ui .sv-item:hover { background: rgba(243, 213, 138, 0.12); }
 #sv-ui .sv-item.taken { opacity: 0.4; cursor: default; }
-#sv-ui .sv-item img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+#sv-ui .sv-item img { width: 32px; height: 32px; image-rendering: auto; flex: none; }
 #sv-ui .sv-item b { display: block; font: 600 14px var(--px); }
 #sv-ui .sv-item small { display: block; font: 500 12px var(--body); color: var(--muted); }
 #sv-ui .sv-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 10px 0; }

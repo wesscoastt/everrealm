@@ -70,7 +70,7 @@ import { Companions } from './Companions';
 import { DYE_COST, DYE_SLOTS, STARTER_DYES, dyeLook, type DyeChannel, type DyeSlot } from '../data/gearDyes';
 import { COMPANIONS, compShort, type CompanionId, type CompanionRole } from '../data/companions';
 import { Appearance, HeldItem, Humanoid, heldObject, offhandObject, setGearModels, type AnimState } from '../entities/humanoid';
-import { shapeIcon } from '../ui/icons';
+import { shapeIcon, warmIcons } from '../ui/icons';
 /** How long each skill move holds the body before walking takes it back (seconds). */
 const SKILL_ANIM: Partial<Record<AnimState, number>> = { attack: 0.4, cleave: 0.55, shoot: 0.5, cast: 0.5, stomp: 0.6, dash: 0.42, throw: 0.5, whistle: 0.85, crouch: 0.65 };
 import { Npc } from '../entities/Npc';
@@ -6586,6 +6586,7 @@ export class Game implements GameApi {
   private finishStart(fresh: boolean): void {
     this.startPending = null;
     this.mode = 'play';
+    warmIcons(this.inv.slots.flatMap((s) => (s ? [s.id] : []))); // (the pack's pictures, ready for when it's opened)
     this.moralCache = null;
     this.bookFromChoices();
     this.hud.hideTitle();

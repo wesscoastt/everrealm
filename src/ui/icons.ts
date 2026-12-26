@@ -1,5 +1,5 @@
 import { IconSpec, ITEMS } from '../data/items';
-import { armourIcon, offhandIcon, weaponIcon } from './icons3d';
+import { armourIcon, offhandIcon, takeLater, thingIcon, weaponIcon } from './icons3d';
 
 // Pixel-art icons painted at 32x32 and shown with image-rendering: pixelated.
 
@@ -649,18 +649,53 @@ function refine(def: { id: string; name: string; icon: IconSpec }): IconSpec {
   return def.icon;
 }
 
-export function itemIcon(id: string): string {
-  let url = cache.get(id);
-  if (!url) {
-    const def = ITEMS[id];
-    // Gear is drawn from its own model; everything else is painted
-    const real = def?.weapon?.model ? weaponIcon(def.weapon.model) : def?.trinket?.model ? offhandIcon(def.trinket.model) : def?.armor?.look && def.armor.slot !== 'hands' ? armourIcon(def.armor.slot, def.armor.look) : null; // (gloves are a speck on a figure: painted)
-    // (a horse is drawn as its own head, in its coat, with its halter's cloth)
-    url = real ?? paint(def?.mount ? { shape: 'horse', a: def.mount.coat, b: def.mount.cloth ?? def.icon.b } : def ? refine(def) : { shape: 'coin', a: '#888888' });
-    cache.set(id, url);
-  }
-  return url;
+/** The picture of an item, taken now: from a model of it, or painted where a browser can't draw one. */
+type Def = (typeof ITEMS)[string];
+const model = (def: Def): string | null => (def.weapon?.model ? weaponIcon(def.weapon.model) : def.trinket?.model ? offhandIcon(def.trinket.model) : def.armor?.look && def.armor.slot !== 'hands' ? armourIcon(def.armor.slot, def.armor.look) : thingIcon(def));
+// (a horse is drawn as its own head, in its coat, with its halter's cloth)
+const painted = (def?: Def): string => paint(def?.mount ? { shape: 'horse', a: def.mount.coat, b: def.mount.cloth ?? def.icon.b } : def ? refine(def) : { shape: 'coin', a: '#888888' });
+
+// A list can ask for two hundred pictures at once, and each is some milliseconds' work: the ones not taken yet are handed out blank,
+// with the item's name on the end, and filled in a moment later, one or two a frame, wherever they've been put.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#item:';
+const queue: string[] = [], queued = new Set<string>();
+let asked = 0;
+let half: { id: string; done: () => string | null } | null = null, ticking = false;
+function deliver(id: string, url: string): void {
+  cache.set(id, url); queued.delete(id);
+  for (const im of document.querySelectorAll<HTMLImageElement>(`img[src$="#item:${CSS.escape(id)}"]`)) im.src = url;
 }
+function tick(): void {
+  const end = performance.now() + 7;
+  do {
+    if (half) { const h = half; half = null; const url = h.done(); if (url) deliver(h.id, url); else if (!cache.has(h.id)) queue.unshift(h.id); if (performance.now() > end) break; }
+    const id = queue.shift(); if (!id) break;
+    asked = Math.max(0, asked - 1);
+    if (cache.has(id)) continue;
+    const def = ITEMS[id], r = takeLater(() => model(def));
+    if (typeof r === 'function') { half = { id, done: r }; break; }
+    deliver(id, r ?? painted(def));
+  } while (performance.now() < end);
+  ticking = !!(half || queue.length);
+  if (ticking) (document.hidden ? setTimeout : requestAnimationFrame)(tick);
+}
+/** Has pictures of these ready for when they're wanted. */
+export function warmIcons(ids: Iterable<string>): void {
+  for (const id of ids) if (!cache.has(id) && !queued.has(id) && ITEMS[id] && !ITEMS[id].mount) { queued.add(id); queue.push(id); }
+  if (!ticking && queue.length) { ticking = true; setTimeout(tick, 0); }
+}
+export function itemIcon(id: string): string {
+  const url = cache.get(id); if (url) return url;
+  const def = ITEMS[id];
+  if (!def || def.mount || typeof document === 'undefined') { const p = painted(def); cache.set(id, p); return p; }
+  // (what's being looked at now goes before what's only being got ready)
+  const i = queued.has(id) ? queue.indexOf(id) : -1; if (i >= asked) { queue.splice(i, 1); queued.delete(id); }
+  if (!queued.has(id)) { queued.add(id); queue.splice(asked++, 0, id); }
+  if (!ticking) { ticking = true; setTimeout(tick, 0); }
+  return BLANK + id;
+}
+/** The picture itself, at once, for whatever can't wait to be handed it. */
+export function itemIconNow(id: string): string { const have = cache.get(id); if (have) return have; const def = ITEMS[id], url = (def && !def.mount ? model(def) : null) ?? painted(def); cache.set(id, url); return url; }
 
 export function shapeIcon(shape: IconSpec['shape'], a: string, b?: string): string {
   const key = `shape:${shape}:${a}:${b ?? ''}`;

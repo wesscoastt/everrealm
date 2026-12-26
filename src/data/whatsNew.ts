@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 102, date: '28 December', title: 'A proper look at things',
+    items: [
+      ['New pictures for every item.', 'All of them, well over a thousand. A pie looks like the pie it is, a bag of oats like a bag of oats, and every fish like the one you landed. Furniture, pets, building blocks and costumes are pictures of the real thing.'],
+      ['Easier to tell apart.', 'Seeds come in packets with the crop on the front, a dye shows its colour in the pot and on the cloth, and each treasure map has its own island. Every bill has a face on it, so you know who you’re after.'],
+      ['Fine and prize crops.', 'The best of your garden wears a rosette: silver for fine, gold for prize.'],
+    ],
+  },
+  {
     v: 101, date: '27 December', title: 'Shall we dance?',
     items: [
       ['The emote wheel.', 'Hold Z, flick the mouse toward the one you want and let go. A tap leaves it open to click at. On a controller hold LB and LT and pick with the stick, and on a phone tap the ☺ by the chat. Every one shows you doing it before you pick.'],

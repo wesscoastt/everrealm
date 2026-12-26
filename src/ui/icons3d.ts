@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Humanoid, offhandMesh, weaponMesh, type Appearance, type OffhandModel, type WeaponModel } from '../entities/humanoid';
 import type { ArmourSlot } from '../data/armour';
+import type { ItemDef } from '../data/items';
+import { itemModel } from './iconModels';
 
 // Item icons rendered from the item's own model (ui/icons.ts asks for them): a weapon or an off-hand
 // thing from the mesh the hand holds, laid on the diagonal; a piece of armour on a plain mannequin,
@@ -10,6 +12,9 @@ import type { ArmourSlot } from '../data/armour';
 const SIZE = 96;
 let R: THREE.WebGLRenderer | null = null, failed = false;
 let scene: THREE.Scene, cam: THREE.OrthographicCamera;
+
+const sheets: CanvasRenderingContext2D[] = [];
+const sheet = (): CanvasRenderingContext2D => { const c = document.createElement('canvas'); c.width = c.height = SIZE; return c.getContext('2d', { willReadFrequently: true })!; };
 
 function setup(): boolean {
   if (R) return true;
@@ -33,40 +38,84 @@ function setup(): boolean {
 }
 
 /** Frame box b (in the object's world frame) in the camera, from the front-left, a little above. */
-function shoot(obj: THREE.Object3D, frame?: THREE.Box3, outline = true): string | null {
+function shoot(obj: THREE.Object3D, frame?: THREE.Box3, outline = true, best?: 'fine' | 'prize', close = false): string | null {
   if (!setup()) return null;
   scene.add(obj);
   obj.updateMatrixWorld(true);
-  const b = frame ?? new THREE.Box3().setFromObject(obj);
+  const b = frame ?? new THREE.Box3().setFromObject(obj, close);
   const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
-  const half = Math.max(s.x, s.y, s.z) * 0.58;
+  const half = (close ? Math.max(s.x, s.y) * 0.545 : Math.max(s.x, s.y, s.z) * 0.58);
   cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
   cam.position.set(c.x, c.y, c.z + 10);
   cam.lookAt(c);
   cam.updateProjectionMatrix();
   R!.render(scene, cam);
   scene.remove(obj);
+  const mine = ++taken;
+  // (asked for later: the card's left to get on with it, and nobody waits)
+  if (later) { waiting = () => (mine === taken ? develop(outline, best, close) : null); return LATER; }
+  return develop(outline, best, close);
+}
+let taken = 0, later = false, waiting: (() => string | null) | null = null;
+const LATER = 'later';
+/** Takes a picture without waiting for it: what to call a moment later for the picture itself (null: another was taken over it). */
+export function takeLater(f: () => string | null): string | null | (() => string | null) { later = true; waiting = null; let r: string | null; try { r = f(); } finally { later = false; } return r === LATER ? waiting! : r; }
+
+function develop(outline: boolean, best: 'fine' | 'prize' | undefined, close: boolean): string {
+  // (copied off the graphics card once, and finished here: every copy waits for it)
+  const raw = (sheets[0] ??= sheet()), x = (sheets[1] ??= sheet()), still = raw.canvas;
+  raw.clearRect(0, 0, SIZE, SIZE); raw.drawImage(R!.domElement, 0, 0);
+  x.clearRect(0, 0, SIZE, SIZE); x.shadowOffsetX = x.shadowOffsetY = 0;
+  // (a little light behind it first, so a black glove shows on a dark slot)
+  if (close) { x.shadowColor = 'rgba(255, 224, 176, 0.5)'; x.shadowBlur = 7; x.drawImage(still, 0, 0); }
   // A dark edge round the shape, like the painted icons' outline
-  const out = document.createElement('canvas');
-  out.width = out.height = SIZE;
-  const x = out.getContext('2d')!;
   x.shadowColor = 'rgba(16, 10, 6, 0.95)';
   x.shadowBlur = 3;
-  if (outline) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.shadowOffsetX = dx; x.shadowOffsetY = dy; x.drawImage(R!.domElement, 0, 0); }
+  if (outline) for (const [dx, dy] of [[1, 0.6], [-0.6, -1], [-1, 0.6]]) { x.shadowOffsetX = dx; x.shadowOffsetY = dy; x.drawImage(still, 0, 0); }
   x.shadowColor = 'transparent';
-  x.drawImage(R!.domElement, 0, 0);
-  return out.toDataURL();
+  x.drawImage(still, 0, 0);
+  if (best) ribbon(x, best === 'prize' ? '#f0b82c' : '#c8d2dc', best === 'prize' ? '#b0281e' : '#4a6a8a');
+  return x.canvas.toDataURL();
 }
 
+/** The best of the garden wears a rosette in the corner: silver for fine, gold for a prize one. */
+function ribbon(x: CanvasRenderingContext2D, face: string, cloth: string): void {
+  const X = SIZE - 17, Y = SIZE - 24;
+  x.fillStyle = 'rgba(16, 10, 6, 0.9)'; x.beginPath(); x.arc(X, Y, 15, 0, 7); x.fill();
+  x.fillStyle = cloth; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(X, Y + 4); x.lineTo(X + s * 11, Y + 20); x.lineTo(X + s * 5, Y + 18); x.lineTo(X + s * 1, Y + 22); x.closePath(); x.fill(); }
+  for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; x.beginPath(); x.arc(X + Math.cos(t) * 10, Y + Math.sin(t) * 10, 3.6, 0, 7); x.fill(); }
+  x.fillStyle = face; x.beginPath(); x.arc(X, Y, 8.5, 0, 7); x.fill(); x.fillStyle = 'rgba(255, 255, 255, 0.55)'; x.beginPath(); x.arc(X - 2.5, Y - 2.5, 3.4, 0, 7); x.fill();
+}
+
+/** Anything else, from the model of it (ui/iconModels.ts): the world's own where there is one, else one built for the picture. */
+export function thingIcon(d: ItemDef): string | null {
+  if (!setup()) return null;
+  try {
+    const t = itemModel(d);
+    if (!t) return null;
+    if ('weapon' in t) return weaponIcon(t.weapon);
+    if ('hat' in t) return armourIcon('head', t.hat);
+    const url = shoot(t.obj, t.frame, true, /^prize /i.test(d.name) ? 'prize' : /^fine /i.test(d.name) ? 'fine' : undefined, true);
+    t.done?.();
+    return url;
+  } catch (e) {
+    console.warn('no picture for', d.id, e);
+    return null;
+  }
+}
+
+const LONG: Partial<Record<WeaponModel['family'], number>> = { staff: 1.7, spear: 1.6, bow: 1.35 };
 /** A weapon, on the diagonal: grip at the bottom left, the point or the head at the top right. */
 export function weaponIcon(w: WeaponModel): string | null {
   const g = new THREE.Group(), m = weaponMesh(w);
   // (a crossbow lies along +Z: seen from above, the prod across it)
   if (w.family === 'crossbow') m.rotation.x = -Math.PI / 2;
   else m.rotation.y = Math.PI / 2;
+  // (a staff or a spear is as long as its bearer and as thick as a thumb: drawn true, it's a scratch across the slot)
+  const thin = LONG[w.family] ?? 1; m.scale.set(thin, 1, thin);
   g.add(m);
   g.rotation.z = -Math.PI / 4;
-  return shoot(g);
+  return shoot(g, undefined, true, undefined, true);
 }
 
 /** A shield, lantern, tome, horn or focus, face on and turned a little. */
@@ -74,7 +123,7 @@ export function offhandIcon(o: OffhandModel): string | null {
   const g = new THREE.Group(), m = offhandMesh(o);
   m.rotation.set(0.15, -0.5, 0);
   g.add(m);
-  return shoot(g);
+  return shoot(g, undefined, true, undefined, true);
 }
 
 // The mannequin the armour is shown on: plain undyed cloth, so the piece is what you see
