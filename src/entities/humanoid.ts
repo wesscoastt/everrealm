@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { wearing } from '../data/costumes';
 import { capeTexture } from './capes';
 import type { EmoteAnim } from '../data/emotes';
+import { EMOTE_FISTS, EMOTE_POSES, beatNow, type PoseParts } from './emotePoses';
 import type { Voice as InstrumentVoice } from '../data/tunes';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { handMeshes } from './hands';
@@ -254,7 +255,7 @@ function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
 /** Hair: one vertex-coloured mesh per head (buildHair). */
 /** The hands, a little larger than life as the heads are; what closes both of them, what brings the free one to the weapon, and what's done with the palms. */
 const HAND_SIZE = 1.12;
-const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'shoot']);
+const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'shoot', ...EMOTE_FISTS]);
 const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait']);
 const PALMS_OUT = new Set<AnimState>(['cast', 'heal']);
 const HAIR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -3335,7 +3336,7 @@ export class Humanoid {
         break;
       }
       case 'dance': {
-        const b = t * 6.5;
+        const b = beatNow() * Math.PI; // (on the realm's beat, with everyone else's)
         P.body.position.y = Math.abs(Math.sin(b)) * 0.08;
         P.body.rotation.y = Math.sin(b * 0.5) * 0.35;
         P.hips.rotation.z = Math.sin(b) * 0.12;
@@ -3528,6 +3529,7 @@ export class Humanoid {
         break;
       }
     }
+    EMOTE_POSES[this.state as EmoteAnim]?.(this as unknown as PoseParts, t, breathe);
     if (airborne && this.state !== 'roll' && this.state !== 'attack' && this.state !== 'cleave') {
       P.legL.rotation.x = -0.5; P.shinL.rotation.x = 0.9; P.legR.rotation.x = 0.2; P.shinR.rotation.x = 0.4;
     }

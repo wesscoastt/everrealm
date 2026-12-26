@@ -25,6 +25,8 @@ export const HEARING = 55;
 export class Bard {
   private live = new Map<string, Live>();
   private freeCh = new Map<string, { gain: GainNode; pan: StereoPannerNode }>();
+  /** How loud the dancers' own music is (game/DanceBand.ts): the score gives way to that too. */
+  also = 0;
   private due: { at: number; who: string; m: number; voice: Voice }[] = [];
 
   constructor(
@@ -135,7 +137,7 @@ export class Bard {
       for (const d of this.due) (d.at <= now ? this.onNote(d.who, d.m, d.voice) : keep.push(d));
       this.due = keep;
     }
-    this.audio.duck(loud * 0.85);
+    this.audio.duck(Math.max(loud, this.also) * 0.85);
   }
 
   private mix(pos: THREE.Vector3): { gain: number; pan: number } {

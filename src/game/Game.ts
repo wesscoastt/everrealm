@@ -255,7 +255,9 @@ import { NightWash } from './NightWash';
 import { PitchDive } from './PitchDive';
 import type { GroupRow } from './Social';
 import { FESTIVALS } from '../data/festivals';
-import { EMOTES, EmoteAnim, emoteById } from '../data/emotes';
+import { DANCE_TUNES, EMOTES, EmoteAnim, WHEEL_START, emoteById } from '../data/emotes';
+import { DanceBand } from './DanceBand';
+import { EmoteWheel } from '../ui/emoteWheel';
 import { shieldStats, type ShieldStats } from '../data/shields';
 import { BOTH_HANDS, CallingDef, CallingId, callingById, CASTERS, crossUtilities, elitesOf, LIGHT_ATTACK, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
 import { DUMMY_SPOTS, MASTER_OF } from '../data/content/masters';
@@ -1173,6 +1175,9 @@ export class Game implements GameApi {
   }
   /** The emote being played (until it ends, or you move). */
   private emote: { id: EmoteAnim; left: number } | null = null;
+  private emoteWheel!: EmoteWheel;
+  private danceBand: DanceBand | null = null;
+  private danceT = 0;
   /** Speech bubbles over heads: -1 is you, otherwise a player's id on the server. */
   private bubbles: { el: HTMLElement; who: number; until: number }[] = [];
   /** A leap or a shadowstep under way. */
@@ -1309,7 +1314,9 @@ export class Game implements GameApi {
       meet: () => this.meetPlayer(innerWidth / 2, innerHeight / 2) || this.meetNear(),
       map: () => (this.hud?.isOpen('map') ? this.hud.mapPad : null),
       zoom: (step) => { if (this.mode === 'play') this.rig.zoom(step); },
-      emotes: () => EMOTES.map((e) => ({ label: `${e.icon} ${e.id[0].toUpperCase()}${e.id.slice(1)}`, text: `/${e.id}` })),
+      emotes: () => EMOTES.map((e) => ({ label: `${e.icon} ${e.name}`, text: `/${e.id}` })),
+      wheel: () => this.emoteWheel ?? null,
+      openWheel: () => this.openWheel(true),
       label: (b) => this.hud?.padButton(b) ?? b,
       toggleView: () => { if (this.mode === 'play' && !this.dialogue) this.rig.toggleView(); },
       hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target). LB and A opens the chat. In a window the D-pad moves a gold ring and A presses what it’s on. The rest is in the menu, under Controls.'),
@@ -1326,6 +1333,16 @@ export class Game implements GameApi {
     // (and a few held only by people in the world, with no item behind them: Dave's gaff, the Reckoner's hook)
     setGearModels((id) => ITEMS[id]?.weapon?.model ?? OLD_WEAPON_MODELS[id] ?? null, (id) => ITEMS[id]?.trinket?.model ?? null, (id) => ITEMS[id]?.instrument ?? null);
     this.hud = new Hud(this.uiCtx());
+    this.emoteWheel = new EmoteWheel(this.hud.root, {
+      look: () => this.wornLook(),
+      page: () => (typeof this.flag('wheel') === 'string' ? (this.flag('wheel') as string).split(',') as EmoteAnim[] : WHEEL_START),
+      setPage: (p) => { this.setFlag('wheel', p.join(',')); this.persist(); },
+      play: (id) => this.doEmote(id),
+      sfx: (w) => this.sfx(w === 'over' ? 'card' : w === 'page' ? 'page' : w === 'put' ? 'pickup' : 'cloth', w === 'over' ? 0.22 : 0.5),
+      pad: () => (this.hud.padIn ? (b) => this.hud.padButton(b) : null),
+      key: () => this.hud.keyLabel('Z'),
+      touch: () => document.body.classList.contains('touch'),
+    });
     new TouchControls(this.input, this.hud.root);
     this.front = new Frontend(this.frontCtx(), this.hud.root);
     this.devPanel = new DevPanel(this.hud.root, this.devHost(), isDevAccount);
@@ -1356,15 +1373,16 @@ export class Game implements GameApi {
     setTimeout(() => void this.buildWorld(), 60);
     let last = performance.now();
     const loop = (now: number) => {
+      // (the next frame's asked for first, so one that goes wrong is one lost and not the end of the game)
+      requestAnimationFrame(loop);
       // (a frame cap from the options: frames skipped until it's time)
       const cap = this.save.settings.fpsCap ?? 0;
-      if (cap > 0 && now - last < 1000 / cap - 1.5) { requestAnimationFrame(loop); return; }
+      if (cap > 0 && now - last < 1000 / cap - 1.5) return;
       this.fpsTick(now);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       // (held while the trailer steps the frames itself: src/dev/trailer.ts)
       if (!(window as unknown as { __erHold?: boolean }).__erHold) this.frame(dt);
-      requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
     (window as unknown as { __EVERREALM__: unknown }).__EVERREALM__ = this.debugApi();
@@ -5922,7 +5940,7 @@ export class Game implements GameApi {
       resetSave: () => { if (g.charId) deleteCharacter(g.charId); location.reload(); },
       ability: (i: number) => g.useAbility(i),
       companions: () => g.openCompanions(),
-      emote: (id: string) => g.doEmote(id),
+      emoteWheel: () => { g.openWheel(false); },
       say: (t: string) => g.say(t),
       mapMarkers: () => g.mapMarkers(true),
       waymarkFare: (id: string) => g.waymarkFareTo(id),
@@ -7795,6 +7813,8 @@ export class Game implements GameApi {
       x = cx + dx * k; y = cy + dy * k;
       angle = Math.atan2(dy, dx);
     }
+    // (at the helm the ship's display has the foot of the screen: ui/shipPanel.ts)
+    if (this.sailing.atHelm && y > H - 200 && Math.abs(x - W / 2) < 420) y = H - 200;
     this.hud.objectivePin({ x, y, edge: off, angle, label: m.sub ?? m.label ?? '', dist });
   }
   /** What kind of water this is, for the fish (data/fish.ts): sea at sea level away from rivers and lakes,
@@ -7997,6 +8017,11 @@ export class Game implements GameApi {
       if (r.anim !== 'dead') continue;
       const at = r.model.root.position, d = Math.hypot(at.x - p.x, at.z - p.z);
       if (d < 2.6 && Math.abs(at.y - p.y) < 2) consider({ kind: 'act', label: `Help ${r.name} up`, pos: at.clone().setY(at.y + 0.6), act: () => this.startRevive(r.id, r.name) }, d);
+    }
+    // Somebody dancing: join in, and it's one more in the band
+    if (!this.horse && this.player.speed < 0.3) for (const r of this.online.remotes.values()) {
+      const e = emoteById(r.anim), at = r.model.root.position, d = Math.hypot(at.x - p.x, at.z - p.z);
+      if (e?.group === 'dance' && this.emote?.id !== e.id && d < 4 && Math.abs(at.y - p.y) < 2) consider({ kind: 'act', label: `Dance with ${r.name}`, sub: e.name, pos: at.clone().setY(at.y + 1.2), act: () => this.doEmote(e.id) }, d);
     }
     // Someone in your group on a mount with a seat free: behind the saddle, or in the back of the wagon
     // (and anyone at all on the Post: the carter doesn't mind company, and a bench is a bench)
@@ -11245,7 +11270,7 @@ export class Game implements GameApi {
       if (c.t >= DUR) { this.cine = null; this.player.locked = false; this.hud.setHudHidden(false); c.then(); }
     }
     // Out among the waves the camera keeps its head above them, unless you're under yourself
-    if (!this.player.underwater && !this.cine) { const c = this.camera.position; if (c.y < 24 && swellSize(c.x, c.z) > 0.3) { const low = 15.86 + swellAt(c.x, c.z) + 0.55; if (c.y < low && c.y > 9) c.y = low; } }
+    if (!this.player.underwater && !this.cine) { const c = this.camera.position; if (c.y < 24 && swellSize(c.x, c.z) > 0.3) { const low = 15.86 + swellAt(c.x, c.z) + (sh && !fp ? 2.6 : 0.55); if (c.y < low && c.y > 9) c.y = low; } }
     this.updateEye(dt);
     this.justice.update(dt);
     // (the water's drawn a little lower than its block's top: an eye in the gap between is out of it)
@@ -11269,6 +11294,7 @@ export class Game implements GameApi {
     this.autosave += dt;
     if (this.autosave > 20) { this.autosave = 0; this.persist(); }
     this.input.endFrame();
+    this.emoteWheel.draw(this.renderer, dt);
     // Your character in the pack, while it's open (drawn first; the frame goes over it)
     const dc = this.hud.dollCanvas;
     if (dc?.isConnected && dc.clientWidth) {
@@ -11380,6 +11406,12 @@ export class Game implements GameApi {
     }
     if (I.pressedOnce('F8')) this.devPanel.toggle();
     if (this.planner.lot && I.pressedOnce('Escape')) this.planner.close();
+    if (this.emoteWheel.open) {
+      if (I.pressedOnce('Escape')) this.emoteWheel.back();
+      if (this.emoteWheel.held && !this.hud.padIn && !I.held('KeyZ')) this.emoteWheel.letGo();
+      else if (!this.emoteWheel.held && I.pressedOnce('KeyZ')) this.emoteWheel.close();
+      if (this.dead || this.hud.anyOpen()) this.emoteWheel.close();
+    } else if (!(this.sailing.atHelm && this.sailing.mine) && I.pressedOnce('KeyZ')) this.openWheel(true);
     if (this.bank.open && I.pressedOnce('Escape')) this.bank.close();
     if (this._mountPick?.open && I.pressedOnce('Escape')) this._mountPick.close();
     if (this.lotBuild.active) {
@@ -11910,7 +11942,7 @@ export class Game implements GameApi {
     // (never while you're on the move: a pick at a run stays a run. Owner 2026-12-18, "if you pick a plant it makes you glide")
     else if (this.doAnim && !this.horse && P.speed <= 0.6) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' || this.doAnim.st === 'mine' ? 'pickaxe' : 'none'; }
     else if (this.music.out && !this.horse) { M.setState('perform'); held = this.music.out.item; }
-    else if (this.emote && !this.horse) M.setState(this.emote.id);
+    else if (this.emote && !this.horse) { M.setState(this.emote.id); }
     else if (this.action) {
       held = ITEMS[this.action.tool].tool!.held;
       if (this.action.kind === 'fish') M.setState(this.action.phase === 'cast' ? 'fishCast' : 'fishWait');
@@ -11932,7 +11964,8 @@ export class Game implements GameApi {
     // Sheathed (H): the weapon across the back until you strike or use a skill, which draws it (ESO's)
     if ((this.attack || this.skillAnim) && this.sheathed) { this.sheathed = false; this.sfx('unsheathe', 0.7); }
     const weaponOut = !!wid && held === (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none');
-    if (this.sheathed && weaponOut) { M.setSlung(held); held = 'none'; } else M.setSlung('none');
+    // (an emote's done with empty hands: the weapon goes on your back for it)
+    if ((this.sheathed || (this.emote && !this.horse)) && weaponOut) { M.setSlung(held); held = 'none'; } else M.setSlung('none');
     M.setHeld(P.swimming && (M.state === 'swim' || M.state === 'tread') ? 'none' : held);
     // The shield on your arm, beside a one-handed weapon that's out (not with a torch in that hand, or in the water)
     M.setOffhand(this.shieldHeld && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? this.save.equip.offhand! : null);
@@ -11945,6 +11978,7 @@ export class Game implements GameApi {
     else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, off: M.offhandKind, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
     this.sendComp();
     this.music.update();
+    this.danceUpdate(dt);
     this.chests.update();
     this.posts.update(dt, P.position);
     this.swimTraining(dt);
@@ -12496,7 +12530,7 @@ export class Game implements GameApi {
           this.hud.system(rows.length ? 'Your catch book, ' + rows.length + ' kinds: ' + rows.join(', ') + '.' : 'Your catch book is empty. Go and fish.');
           return;
         }
-        case 'emotes': this.hud.system('Emotes: ' + EMOTES.map((e) => `/${e.id}`).join(', ') + '. Or click the ☺ on the chat box.'); return;
+        case 'emotes': this.hud.system('Emotes: ' + EMOTES.map((e) => `/${e.id}`).join(', ') + '. Or hold Z for the wheel.'); return;
         case 'me': case 'e': case 'em':
           if (!arg) { this.hud.system('Try /me looks out over the valley.'); return; }
           this.sendEmoteLine(arg.slice(0, 120));
@@ -12636,6 +12670,41 @@ export class Game implements GameApi {
     this.player.model.setState(e.id);
     this.sfx(({ clap: 'clapHands', cheer: 'cheer', laugh: 'laughEmote', sit: 'seat', dance: 'clapHands' } as Record<string, Sfx>)[e.id] ?? 'cloth', e.id === 'dance' ? 0.5 : 1);
     this.sendEmoteLine(e.text);
+    this.setFlag('emo:' + e.id, true);
+    this.townJoins(e.id);
+  }
+
+  /** The emote wheel: up while its key's held, or left open to click at. */
+  private openWheel(held: boolean): boolean {
+    if (this.mode !== 'play' || this.dead || this.dialogue || this.hud.anyOpen() || this.lotBuild.active || this.home.active || this.cabin?.active || this.cocky?.active || this.boat.aboard) return false;
+    if (this.horse || this.player.swimming) { this.hud.system(this.horse ? 'Get down from your mount first (G).' : 'Not while swimming.'); return false; }
+    this.emoteWheel.show(held);
+    return true;
+  }
+
+  /** Townsfolk with nothing to do answer you: a wave for a wave, and they'll clap along to a dance. */
+  private townJoins(id: EmoteAnim): void {
+    const dance = emoteById(id)?.group === 'dance', P = this.player.position;
+    const back = dance ? 'clap' : ({ wave: 'wave', bow: 'bow', salute: 'salute', cheer: 'cheer', laugh: 'laugh', flex: 'clap', clap: 'clap' } as Partial<Record<EmoteAnim, EmoteAnim>>)[id];
+    if (!back) return;
+    this.npcs.filter((n) => (n.idle || n.react) && n.pos.distanceTo(P) < (dance ? 11 : 8)).sort((a, b) => a.pos.distanceToSquared(P) - b.pos.distanceToSquared(P)).slice(0, dance ? 5 : 3)
+      .forEach((n, i) => { n.react = { anim: back, wait: n.react ? 0 : 0.45 + i * 0.35, left: dance ? 6 : emoteById(back)!.secs, to: { x: P.x, z: P.z } }; });
+  }
+
+  /** Everybody dancing near you: the band they make between them, and the town clapping along. */
+  private danceUpdate(dt: number): void {
+    this.danceBand ??= new DanceBand(this.audio, () => ({ pos: this.player.position, right: tmpV2.set(1, 0, 0).applyQuaternion(this.camera.quaternion).clone() }));
+    const all: { emote: EmoteAnim; pos: THREE.Vector3 }[] = [];
+    if (this.emote && DANCE_TUNES[this.emote.id]) all.push({ emote: this.emote.id, pos: this.player.position });
+    for (const r of this.online.remotes.values()) if (DANCE_TUNES[r.anim as EmoteAnim]) all.push({ emote: r.anim as EmoteAnim, pos: r.model.root.position });
+    this.danceBand.update(all);
+    this.music.bard.also = this.danceBand.loud;
+    if (!this.emote || !DANCE_TUNES[this.emote.id]) { this.danceT = 0; return; }
+    if ((this.danceT += dt) < 4) return;
+    this.danceT = 0;
+    this.townJoins(this.emote.id);
+    const kinds = new Set(all.filter((a) => a.pos.distanceTo(this.player.position) < 16).map((a) => a.emote)).size;
+    if (kinds > Number(this.flag('n:danceBand') ?? 0)) this.setFlag('n:danceBand', kinds);
   }
 
   private addBubble(who: number, text: string, emote: boolean): void {
@@ -13049,7 +13118,7 @@ export class Game implements GameApi {
       calling: (id: CallingId) => this.setCalling(id),
       skill: (i: number) => this.useAbility(3 + i),
       say: (t: string) => this.say(t),
-      emote: (id: string) => this.doEmote(id),
+      emoteWheel: () => { this.openWheel(false); },
     };
   }
 }

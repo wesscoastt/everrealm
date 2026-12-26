@@ -218,7 +218,6 @@ const COIN_ICON = () => shapeIcon('coin', '#e8c050', '#a87a20');
 import { CALLINGS, CallingDef, CallingId, callingById, LIGHT_ATTACK, type SkillDef } from '../data/classes';
 import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
-import { EMOTES } from '../data/emotes';
 import { applySkin, drawFace } from './skin';
 import type { StorySoFar } from '../data/storySoFar';
 
@@ -457,8 +456,8 @@ export interface UiCtx {
   ability(i: number): void;
   /** Open the companions window (U). */
   companions(): void;
-  /** Play an emote (from the chat box's menu). */
-  emote(id: string): void;
+  /** The emote wheel (ui/emoteWheel.ts), left open to click at. */
+  emoteWheel(): void;
   /** Send what was typed in the chat box (lines and /commands). */
   say(text: string): void;
   /** True on the menus (character select, creator), false in the world. */
@@ -544,7 +543,7 @@ export interface ShopView {
 const PAD_HELP: [string, string][] = [
   ['Left stick', 'Move; click it to sprint'], ['Right stick', 'Look; click it for first person, hold it for the next target'], ['LB + right stick', 'Bring the camera in or out'],
   ['RT', 'Strike'], ['LT', 'Hold to block; with A, dodge. In the water or the air, down'], ['X Y B RB', 'Skills 2 to 5; with LB held, 6 to 9'], ['A', 'Talk, use, gather, or jump; hold it to reel in a fish'],
-  ['LB + A', 'Answer an invite or a roll for loot; the player in front of you; or the chat, with the emotes'], ['LB + RT', 'Songbook'],
+  ['LB + A', 'Answer an invite or a roll for loot; the player in front of you; or the chat, with the emotes'], ['LB + RT', 'Songbook'], ['LB + LT', 'Hold for the emote wheel: the right stick picks, let go to do it'],
   ['▲ ▼ ◀ ▶', 'Food, horse, light, weapon away'], ['LB + ▲ ▼ ◀ ▶', 'Skills, group finder, companions, social'], ['LB + left stick', 'Click it for talents'], ['LB + right stick', 'Click it to sneak'],
   ['⧉', 'Map; with LB, the journal'], ['Start', 'This menu; with LB, your pack'], ['In a window', 'The D-pad or left stick picks, A presses, B goes back, LB and RB change tab, the right stick scrolls'],
   ['In your pack', 'X locks a thing, Y marks it junk, LT + A drops it'], ['On the map', 'The right stick moves it, LT and RT zoom, X sets a waypoint or picks a waymark, Y comes back to you'], ['At the helm', 'The stick sets the sails and steers; X fires to port, B to starboard, RT where you look, Y the chasers, A over the side'], ['Building', 'A lays, X digs or picks up, Y turns, LB and RB change what you hold, B stops'],
@@ -590,7 +589,7 @@ const KEY_ACTIONS: [string, string][] = [
   ['KeyW', 'Forward'], ['KeyS', 'Back'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['Space', 'Jump'], ['ShiftLeft', 'Sprint'],
   ['KeyQ', 'Dodge roll'], ['KeyV', 'Block'], ['Tab', 'Target the nearest'], ['KeyE', 'Talk, use, gather'],
   ['Digit1', 'Skill 1'], ['Digit2', 'Skill 2'], ['Digit3', 'Skill 3'], ['Digit4', 'Skill 4'], ['Digit5', 'Skill 5'], ['Digit6', 'Skill 6'], ['Digit7', 'Skill 7'], ['Digit8', 'Skill 8'],
-  ['KeyF', 'Eat'], ['KeyG', 'Mount'], ['KeyH', 'Sheathe your weapon'], ['KeyL', 'Your light'],
+  ['KeyF', 'Eat'], ['KeyG', 'Mount'], ['KeyH', 'Sheathe your weapon'], ['KeyL', 'Your light'], ['KeyZ', 'Emote wheel'],
   ['KeyB', 'Pack'], ['KeyK', 'Skills'], ['KeyT', 'Talents'], ['KeyJ', 'Journal'], ['KeyM', 'Map'], ['KeyP', 'Group finder'], ['KeyO', 'Social'], ['KeyU', 'Companions'], ['KeyN', 'Songbook'],
 ];
 /** A key's name as it's written on it. */
@@ -656,7 +655,7 @@ export class Hud {
     // (after the press is handled, so a button that opens a window or plays its own sound isn't doubled)
     document.addEventListener('click', (e) => {
       const t = e.target as HTMLElement | null;
-      if (!t?.closest('button, .opt, .slot, .ab-slot, .menu-btn, .tab, .gm, [data-st], [data-ch], [data-emote], [data-pick], [data-add]')) return;
+      if (!t?.closest('button, .opt, .slot, .ab-slot, .menu-btn, .tab, .gm, [data-st], [data-ch], [data-pick], [data-add]')) return;
       if (performance.now() - lastSfx.at < 80) return;
       ctx.sfx('click');
     });
@@ -1016,6 +1015,8 @@ export class Hud {
   /** The controller's name for a key (systems/Gamepad.ts lays them out as ESO does). */
   static readonly PAD_LABEL: Record<string, string> = { E: 'A', F: '▲', G: '▼', L: '◀', H: '▶', Q: 'LT+A', V: 'LT', Tab: 'R3', '1': 'RT', '2': 'X', '3': 'Y', '4': 'B', '5': 'RB', '6': 'LB+X', '7': 'LB+Y', '8': 'LB+B', '9': 'LB+RB', '0': '▲', Space: 'A', Esc: 'B', M: '⧉', B: 'LB ≡', K: 'LB ▲', T: 'LB L3', J: 'LB ⧉', P: 'LB ▼', O: 'LB ▶', U: 'LB ◀', '☰': '≡' };
   private padOn = false;
+  /** A controller is what you're playing with. */
+  get padIn(): boolean { return this.padOn; }
   /** Which maker's buttons: Xbox's names, PlayStation's shapes, Nintendo's letters (their A and B, X and Y swapped about). */
   private padStyle: 'xbox' | 'ps' | 'nintendo' = 'xbox';
   private padDetected: 'xbox' | 'ps' | 'nintendo' = 'xbox';
@@ -1768,7 +1769,6 @@ export class Hud {
     box.innerHTML = `<div class="cb-tabs">${(['all', 'chat', 'world', 'combat'] as const).map((c) => `<button data-ch="${c}" class="${c === 'all' ? 'sel' : ''}"${c === 'combat' ? ' title="Every blow you deal and take, by name"' : ''}>${c === 'all' ? 'All' : c === 'chat' ? 'Chat' : c === 'world' ? 'World' : 'Combat'}</button>`).join('')}<button class="cb-post" title="Leave a message post here">✎</button><button class="cb-emo" title="Emotes">☺</button></div>
       <div class="cb-log"></div>
       <div class="cb-log cb-combat" hidden></div>
-      <div class="cb-emotes">${EMOTES.map((e) => `<button data-emote="${e.id}" title="/${e.id}"><span>${e.icon}</span>${e.id[0].toUpperCase() + e.id.slice(1)}</button>`).join('')}</div>
       <input class="cb-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Say something · /help for commands">`;
     this.root.append(box);
     box.querySelectorAll<HTMLElement>('[data-ch]').forEach((b) => b.addEventListener('click', () => {
@@ -1781,9 +1781,8 @@ export class Hud {
       box.querySelector<HTMLElement>('.cb-combat')!.hidden = !combat;
       const log = box.querySelector(combat ? '.cb-combat' : '.cb-log:not(.cb-combat)')!; log.scrollTop = log.scrollHeight;
     }));
-    box.querySelector('.cb-emo')!.addEventListener('click', () => box.classList.toggle('emoting'));
+    box.querySelector('.cb-emo')!.addEventListener('click', () => this.ctx.emoteWheel());
     box.querySelector('.cb-post')!.addEventListener('click', () => this.ctx.writePost());
-    box.querySelectorAll<HTMLElement>('[data-emote]').forEach((b) => b.addEventListener('click', () => { box.classList.remove('emoting'); this.ctx.emote(b.dataset.emote!); }));
     box.addEventListener('mouseenter', () => this.chatWake());
     // Tapping the log opens the line on phones
     box.querySelector('.cb-log')!.addEventListener('click', () => { if (document.body.classList.contains('touch')) this.openChat((t) => this.ctx.say(t)); });

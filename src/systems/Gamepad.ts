@@ -1,6 +1,7 @@
 import type { Input } from './Input';
 import { PadKeyboard, typable } from './PadKeyboard';
 import { PadMenu } from './PadMenu';
+import type { EmoteWheel } from '../ui/emoteWheel';
 
 // A controller, laid out the way ESO's console controls are (owner 2026-11-12: "improve controller support where needed to
 // match ESO controls"). It drives the game through the same keys the keyboard does (Input.hold / tap), so everything the
@@ -27,6 +28,8 @@ import { PadMenu } from './PadMenu';
 //   In the pack, X locks a thing so it can't be sold, Y marks it junk, LT + A drops it. On the map the right stick moves
 //   it, LT and RT zoom, X sets a waypoint (or picks the waymark) in the middle, Y goes back to you.
 //   With a player close in front of you, LB + A is what you'd say or do to them. LB + RT: the songbook.
+//   LB + LT held: the emote wheel. Either stick picks, letting LT go does it; RB and the D-pad change page, X puts one on
+//   your own page. Let go without picking and it stays, for A.
 //   LB with the right stick up and down: the camera in and out. Building: LB and RB go through what you've got to lay.
 //   Festival games, picking a lock: A is the throw, the cut or the pin; the carol bells' four are the D-pad or X, A, Y, B.
 //   While the pad is what you're using, the prompts, the bar and the menu buttons show its buttons (Hud.setPadMode);
@@ -63,6 +66,9 @@ export interface PadHost {
   map?(): { pan(dx: number, dy: number): void; zoom(k: number): void; pick(): void; home(): void } | null;
   /** The camera a step in or out. */
   zoom?(step: number): void;
+  /** The emote wheel (LB + LT). */
+  wheel?(): EmoteWheel | null;
+  openWheel?(): boolean;
   /** The emotes, for the chat's keyboard. */
   emotes?(): { label: string; text: string }[];
   /** A button's name on this maker's pad. */
@@ -166,6 +172,23 @@ export class Gamepad {
       if (down(RB)) this.kb.sign();
       if (down(START)) this.kb.done();
       if (down(B)) { this.noKb = box; this.kb.close(); }
+      this.remember(pad);
+      return;
+    }
+
+    // The emote wheel
+    const W = this.host.wheel?.();
+    if (W?.open && this.using) {
+      I.moveX = I.moveY = 0;
+      this.letGo();
+      const lx = ax(0), ly = ax(1), wx = ax(2), wy = ax(3);
+      if (Math.hypot(wx, wy) > Math.hypot(lx, ly)) W.tilt(wx, wy); else W.tilt(lx, ly);
+      if (W.held && !btn(LT)) W.letGo();
+      else if (down(A)) W.choose();
+      else if (down(X)) W.put();
+      else if (down(B) || down(START)) W.back();
+      else if (down(RB) || down(RIGHT)) W.turn(1);
+      else if (down(LB) || down(LEFT)) W.turn(-1);
       this.remember(pad);
       return;
     }
@@ -298,6 +321,7 @@ export class Gamepad {
     // Attack, block, dodge
     if (down(RT)) { if (lb) I.tap('KeyN'); else if (this.host.snowballs?.()) press('KeyE'); else I.tap('Digit1'); }
     const swim = !!this.host.swimming?.() || !!this.host.flying?.();
+    if (lb && down(LT) && !swim && this.host.openWheel?.()) { this.letGo(); this.remember(pad); return; }
     this.hold(LT, 'KeyV', btn(LT) && !swim);
     this.hold(LT + 100, 'KeyC', btn(LT) && swim); // (in the water, LT dives)
     if (down(A) && lb) { this.reach = popup(); if (!this.reach && !this.host.meet?.()) I.tap('Enter'); } // (what's been asked of you, the player in front of you, or the chat)

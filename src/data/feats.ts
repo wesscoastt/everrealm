@@ -7,6 +7,7 @@ import { SERRA_DELVE_ROOMS } from './serraDelves';
 import { SERRA_EVENTS, SERRA_TASKS } from './serraEvents';
 import { EVENTS, TASKS, WORLD_BOSSES } from './activities';
 import { ITEMS } from './items';
+import { EMOTES } from './emotes';
 import { RANKS, REVERED_TITLE } from './standing';
 import { FACTIONS, factionRank } from './factions';
 import { TRADES, TRADE_RANK_AT } from './jobs';
@@ -182,6 +183,8 @@ export const FEATS: FeatDef[] = [
   { id: 'tables10', name: 'Luck Be a Lady', group: 'The tables', desc: 'Come out ahead at a tavern table ten times: the dice, the Lady, or the cards.', need: 10, have: (g) => n(g, 'tableWins'), marks: 80, title: 'the Lucky', dye: ['#1e5a32', 'Baize green'] },
   { id: 'tables100', name: 'The House Remembers You', group: 'The tables', desc: 'Come out ahead at the tables a hundred times.', need: 100, have: (g) => n(g, 'tableWins'), marks: 250, title: 'Card Sharp of the Counties' },
   { id: 'chess10', name: 'Mate in the Taproom', group: 'The tables', desc: 'Win ten games of chess at the tavern tables, against the regulars or another player.', need: 10, have: (g) => n(g, 'chessWins'), marks: 120, title: 'the Tactician', dye: ['#e2c99a', 'Boxwood'] },
+  { id: 'emotesAll', name: 'Life and Soul', group: 'The tables', desc: 'Do every emote on the wheel at least once.', need: EMOTES.length, have: (g) => EMOTES.filter((e) => g.flag('emo:' + e.id)).length, marks: 80, title: 'the Life and Soul' },
+  { id: 'danceBand', name: 'A Band of Feet', group: 'The tables', desc: 'Dance in company, with three different dances going at once.', need: 3, have: (g) => n(g, 'danceBand'), marks: 100, title: 'the Light-Footed' },
   { id: 'looted25', name: 'Finders Keepers', group: 'The tables', desc: 'Search twenty-five barrels, crates and chests out in the country.', need: 25, have: (g) => n(g, 'looted'), marks: 60, title: 'the Rummager' },
   { id: 'pockets20', name: 'Light Fingers', group: 'The tables', desc: 'Pick twenty pockets without a hand on your wrist.', need: 20, have: (g) => n(g, 'pockets'), marks: 120, title: 'Light-Fingered', dye: ['#2a2a32', 'Cellar black'], hidden: true },
   { id: 'stolen50', name: 'Abe Rowse\'s Best Customer', group: 'The tables', desc: 'Steal fifty times in the towns of the Counties.', need: 50, have: (g) => n(g, 'stolen'), marks: 150, title: 'of the Ropewalk Cellar', hidden: true },

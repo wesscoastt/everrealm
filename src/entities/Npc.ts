@@ -20,6 +20,10 @@ export class Npc {
   placed = false;
   /** Extra animation override while something special is happening (casting the bell). */
   override: { anim: AnimState; held?: string } | null = null;
+  /** Joining in with somebody's emote for a moment: facing them, once `wait` is up (game/Game.ts townJoins). */
+  react: { anim: AnimState; wait: number; left: number; to: { x: number; z: number } } | null = null;
+  /** Standing about with nothing in hand, so there's nothing to stop them. */
+  get idle(): boolean { return this.placed && !this.talking && !this.stage && !this.override && !this.route.length && this.model.root.visible && ['idle', 'talk'].includes(this.model.state); }
   /** A staged scene's direction (game/Scenes.ts): where to stand, which way to face and what to do there; null to go back to the day. */
   stage: { at: [number, number]; face?: [number, number]; anim?: AnimState } | null = null;
   private staged: Npc['stage'] = null;
@@ -134,7 +138,7 @@ export class Npc {
         this.yaw = a;
         speed = 2.1;
       }
-    } else if (this.def.wander && !this.talking && !st) {
+    } else if (this.def.wander && !this.talking && !st && !this.react) {
       this.wanderT -= dt;
       if (this.wanderT <= 0) {
         this.wanderT = 3 + Math.random() * 5;
@@ -164,7 +168,15 @@ export class Npc {
       this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
       this.model.setState('talk');
       this.model.setHeld(isRod(this.model.heldKind) ? this.model.heldKind : 'none');
+    } else if (this.react && speed === 0 && !st) {
+      const r = this.react;
+      if ((r.wait -= dt) <= 0) {
+        this.yaw = Math.atan2(r.to.x - this.pos.x, r.to.z - this.pos.z);
+        this.model.setState(r.anim); this.model.setHeld('none');
+        if ((r.left -= dt) <= 0) this.react = null;
+      }
     } else if (speed > 0) {
+      this.react = null;
       this.model.setState('walk');
       this.model.setHeld('none');
     } else if (atPost) {

@@ -135,7 +135,8 @@ export const HELP: [string, [string, string][]][] = [
   ['Keys worth knowing', [
     ['What else is on the keyboard?', 'U opens your companions, N the songbook, I or B your pack. F eats, H puts your weapon away, L lights or puts away your light. / opens the chat with a slash ready. Esc closes windows, then clears your target, then opens this menu.'],
     ['What slash commands are there?', 'Type /help in chat for the full list. The useful ones: /w name to whisper and /r to reply, /p for your group, /gu for your guild, /trade for the trade channel, /roll, /who, /played, /home, /goto name, /joinrun, /costume, /catches, /friend and /ignore, and /report name to report someone.'],
-    ['How do I emote?', '/wave, /bow, /cheer, /clap, /laugh, /salute, /point, /shrug, /dance, /sit, /kneel and /sleep. /emotes lists them. Moving ends one, and you can’t while riding or swimming.'],
+    ['How do I emote?', 'Hold Z for the emote wheel, flick the mouse toward one and let go, or tap Z and click. Scroll for the other pages. The first page is your own: right-click an emote on any other page to put it there. On a controller hold LB and LT, pick with the stick, and let LT go. The ☺ by the chat opens it too, and each one has a command, like /wave or /hornpipe (/emotes lists them). Moving ends one, and you can’t while riding or swimming.'],
+    ['Why does dancing make music?', 'Every dance has an instrument, and they all play the same tune at the same time. Dance something different from your friends and you’ll add to the band. Press E next to a dancer to do what they’re doing.'],
   ]],
   ['Alignment and reputation', [
     ['What is alignment?', 'How your deeds have shaped you, from Evil through Bad, Neutral and Good to Heroic. Your journal’s Character page (J) shows where you stand. Nothing is fixed: a hero can fall, and anyone can come back.'],

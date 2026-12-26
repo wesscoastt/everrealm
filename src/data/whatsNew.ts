@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 101, date: '27 December', title: 'Shall we dance?',
+    items: [
+      ['The emote wheel.', 'Hold Z, flick the mouse toward the one you want and let go. A tap leaves it open to click at. On a controller hold LB and LT and pick with the stick, and on a phone tap the ☺ by the chat. Every one shows you doing it before you pick.'],
+      ['Twelve new emotes.', 'A jig, the hornpipe, clockwork, a twirl, a stamping dance, a sway and a cockerel’s strut, and you can think, show off, despair, weep and wave everyone over. That makes twenty-four. The first page is your own: right-click any emote to put it there.'],
+      ['Dances make a band.', 'Each dance has its own instrument playing the same tune. A jig brings the fiddle, a hornpipe the whistle, stamping the drum. Dance different ones side by side and you’re a band, all on the beat.'],
+      ['Join in.', 'Walk up to someone dancing and press E to dance it with them. Townsfolk who aren’t busy will clap along, and if you wave at them, they’ll wave back. There are two new feats in it.'],
+      ['Ships.', 'The display at the helm is smaller on small screens, so you can see your hands on the wheel, and the camera stays up out of the big waves.'],
+    ],
+  },
+  {
     v: 100, date: '26 December', title: 'Heavy weather',
     items: [
       ['Big seas.', 'Well off the land the sea runs in long waves now, and ships, rowing boats and swimmers go up and down with them. Harbours and beaches are as quiet as they were.'],
