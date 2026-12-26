@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LIGHT } from './light';
+import { SWELL, SWELL_GLSL } from './swell';
 import { NET_GLSL } from './deep';
 
 // The shapes of what lives under the water (December 2026): fish as rounded bodies with their own markings and fins,
@@ -234,9 +235,9 @@ export function seaMaterial(kind: 'swim' | 'sway' | 'kelp', time: { value: numbe
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: opts.glass !== undefined, opacity: opts.glass ?? 1, depthWrite: opts.glass === undefined, side: opts.glass !== undefined ? THREE.DoubleSide : THREE.FrontSide });
   const freq = { value: opts.freq ?? 9 };
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTime: time, uFreq: freq, uClear: LIGHT.uClear, uFine: LIGHT.uFine });
+    Object.assign(s.uniforms, { uTime: time, uFreq: freq, uClear: LIGHT.uClear, uFine: LIGHT.uFine }, kind === 'kelp' ? SWELL : null);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aMove;\nattribute float aSeed;\nuniform float uTime, uFreq;\nvarying vec3 vSea;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aMove;\nattribute float aSeed;\nuniform float uTime, uFreq;\nvarying vec3 vSea;' + (kind === 'kelp' ? '\n' + SWELL_GLSL : ''))
       .replace('#include <begin_vertex>', kind === 'swim'
         ? `vec3 transformed = position;
 transformed.x += sin(uTime * uFreq * (0.85 + fract(aSeed * 3.7) * 0.3) + aSeed + position.z * 3.0) * aMove.x;
@@ -245,7 +246,10 @@ transformed.y += sin(uTime * uFreq * (0.85 + fract(aSeed * 3.7) * 0.3) + aSeed -
 // (a stalk is stacked from lengths of itself; aSeed is how far up this one starts, so the whole plant bends as one)
 { vec3 ip = instanceMatrix[3].xyz; float hgt = aSeed + position.y * instanceMatrix[1].y, w = uTime * 0.75 + ip.x * 0.22 + ip.z * 0.17 - hgt * 0.42;
   vec3 push = vec3(sin(w) + 0.35, 0.0, cos(w * 0.83 + 0.7) * 0.7) * 0.05 * pow(hgt, 1.15) + vec3(sin(uTime * 1.9 + hgt * 2.0 + ip.x), 0.0, cos(uTime * 1.6 + hgt * 2.3)) * aMove.x;
-  transformed += push * mat3(instanceMatrix); }`
+  transformed += push * mat3(instanceMatrix);
+  // (it floats, so out at sea the plant draws down in a trough and up under a crest, and never stands clear of the water)
+  float root = ip.y - aSeed, deep = max(15.4 - root, 0.5);
+  transformed.y += hgt * (clamp((deep + swell(ip.xz).x) / deep, 0.08, 1.35) - 1.0) / max(instanceMatrix[1].y, 0.01); }`
         : `vec3 transformed = position;
 { vec3 ip = instanceMatrix[3].xyz; float w = uTime * 0.9 + ip.x * 0.35 + ip.z * 0.28 - position.y * 1.1;
   vec3 push = vec3(sin(w) + sin(uTime * 2.3 + aSeed) * 0.22, 0.0, cos(w * 0.8 + 1.0) * 0.6) * aMove.x;

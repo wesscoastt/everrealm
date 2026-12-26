@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { VoxelWorld } from '../world/VoxelWorld';
 import { BIG, FISH, fishGeo, jellyGeo, seaMaterial, seaMesh } from '../world/seaModels';
+import { swellAt, swellSize } from '../world/swell';
 import { SEA_TOP, climateAt, depthAt, type Climate, type SeaBed } from './SeaBed';
 
 // The sea alive (owner 2026-11-13: "add more sea life and sea variation in aesthetic etc"; rebuilt 2026-12-23: "improve
@@ -171,7 +172,7 @@ export class SeaLife {
         }
         s.head += s.turn * dt; s.x += Math.sin(s.head) * pace * dt; s.z += Math.cos(s.head) * pace * dt; s.y += (s.want - s.y) * Math.min(1, dt * 0.5);
       }
-      const sh = Math.sin(s.head), ch = Math.cos(s.head), P = s.pos, W = s.vel;
+      const sh = Math.sin(s.head), ch = Math.cos(s.head), P = s.pos, W = s.vel, trough = swellSize(s.x, s.z) * 0.85; // (under the lowest of the waves)
       for (let i = 0; i < s.n; i++) {
         const a = i * 3, b = i * 4, w = this.t * 0.6 + s.slot[b + 3] * 40;
         const sx = s.slot[b] + Math.sin(w) * 0.14, sy = s.slot[b + 1] + Math.sin(w * 1.3 + 2) * 0.1, sz = s.slot[b + 2] + Math.cos(w * 0.8) * 0.16;
@@ -182,7 +183,7 @@ export class SeaLife {
         if (d2 < fear * fear) { const d = Math.sqrt(d2) || 0.01, k = (fear - d) / d * (s.home ? 12 : 26); ax += dx * k; ay += dy * k * 0.5; az += dz * k; }
         W[a] += ax * step; W[a + 1] += ay * step; W[a + 2] += az * step;
         const v = Math.hypot(W[a], W[a + 1], W[a + 2]), most = 5.5; if (v > most) { const k = most / v; W[a] *= k; W[a + 1] *= k; W[a + 2] *= k; }
-        P[a] += W[a] * step; P[a + 1] = Math.min(TOP - 0.3, P[a + 1] + W[a + 1] * step); P[a + 2] += W[a + 2] * step;
+        P[a] += W[a] * step; P[a + 1] = Math.min(TOP - 0.3 - trough, P[a + 1] + W[a + 1] * step); P[a + 2] += W[a + 2] * step;
         // (a rise in the bed: over it, not through it)
         if ((i + this.frame) % 6 === 0 && !this.voxels.isWater(P[a], P[a + 1] - 0.12, P[a + 2])) { P[a + 1] += 0.16; W[a + 1] = Math.max(W[a + 1], 0.8); }
         const flat = Math.hypot(W[a], W[a + 2]), yaw = flat > 0.12 ? Math.atan2(W[a], W[a + 2]) : s.head + Math.sin(w) * 0.8;
@@ -211,7 +212,7 @@ export class SeaLife {
       }
       // (up for a breath now and then)
       if ((b.kind === 'seal' || b.kind === 'turtle') && (this.t + b.t0) % 38 < 6) wantY = TOP - 0.18;
-      wantY = Math.min(TOP - 0.15, Math.max(floor + 0.4, wantY));
+      wantY = Math.min(TOP - 0.15 + swellAt(b.x, b.z), Math.max(floor + 0.4, wantY));
       const pace = k.pace * (b.kind === 'turtle' ? 0.8 + 0.35 * Math.sin(this.t * b.beat) : 1), vy = Math.max(-0.8, Math.min(0.8, (wantY - b.y) * 0.7));
       b.head += turn * dt; b.x += Math.sin(b.head) * pace * dt; b.z += Math.cos(b.head) * pace * dt; b.y += vy * dt;
       b.pitch += (-Math.atan2(vy, pace) * 0.8 - b.pitch) * Math.min(1, dt * 2); b.roll += (-turn * 0.45 - b.roll) * Math.min(1, dt * 2);
@@ -234,7 +235,7 @@ export class SeaLife {
       for (let j = 0; j < p.n && i < 5; j++, i++) {
         const off = (j - 1) * 2.2, cycle = ((k + j * 0.9) % 5.2) / 5.2, up = cycle < 0.26, leap = up ? Math.sin((cycle / 0.26) * Math.PI) : 0, dip = up ? 0 : Math.sin(((cycle - 0.26) / 0.74) * Math.PI);
         const slope = up ? Math.cos((cycle / 0.26) * Math.PI) * 0.75 : -Math.cos(((cycle - 0.26) / 0.74) * Math.PI) * 0.4;
-        this.put(m, i, p.x + Math.cos(p.heading) * off - Math.sin(p.heading) * j * 1.5, SEA_TOP + 0.3 + leap * 1.9 - dip * 1.9, p.z - Math.sin(p.heading) * off - Math.cos(p.heading) * j * 1.5, p.heading, -slope, 0, 1);
+        this.put(m, i, p.x + Math.cos(p.heading) * off - Math.sin(p.heading) * j * 1.5, SEA_TOP + 0.3 + leap * 1.9 - dip * 1.9 + swellAt(p.x, p.z), p.z - Math.sin(p.heading) * off - Math.cos(p.heading) * j * 1.5, p.heading, -slope, 0, 1);
       }
     }
     m.count = i; m.visible = i > 0; m.instanceMatrix.needsUpdate = true;
@@ -247,7 +248,7 @@ export class SeaLife {
     const m = this.beastMesh('whale', 1, 0.9), k = this.t - w.t0;
     w.x += Math.sin(w.heading) * dt * 1.6; w.z += Math.cos(w.heading) * dt * 1.6;
     if (depthAt(this.voxels, w.x + Math.sin(w.heading) * 20, w.z + Math.cos(w.heading) * 20) < 6) w.heading += dt * 0.3;
-    const cyc = (k % 28) / 28, rise = cyc < 0.25 ? Math.sin((cyc / 0.25) * Math.PI) : 0, y = SEA_TOP - 3.4 + rise * 2.6;
+    const cyc = (k % 28) / 28, rise = cyc < 0.25 ? Math.sin((cyc / 0.25) * Math.PI) : 0, y = SEA_TOP - 3.4 + rise * 2.6 + swellAt(w.x, w.z);
     this.put(m, 0, w.x, y, w.z, w.heading, cyc < 0.25 ? -Math.cos((cyc / 0.25) * Math.PI) * 0.16 : 0, 0, 1);
     m.count = 1; m.visible = true; m.instanceMatrix.needsUpdate = true;
     (w.spout.material as THREE.PointsMaterial).opacity = cyc > 0.06 && cyc < 0.16 ? 0.75 * Math.sin(((cyc - 0.06) / 0.1) * Math.PI) : 0;

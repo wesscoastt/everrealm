@@ -196,7 +196,17 @@ export class VoxelWorld {
     return 0;
   }
 
+  /** How far the deep sea stands off its level here (world/swell.ts); the game hands it in. */
+  seaLift: ((x: number, z: number) => number) | null = null;
+
   isWater(x: number, y: number, z: number): boolean {
+    if (this.seaLift && y > 8 && y < 25) {
+      const h = this.seaLift(x, z);
+      if (h && this.get(Math.floor(x), 15, Math.floor(z)) === B.Water) {
+        if (y >= 16 + h) return false;                                                  // (over a trough)
+        if (y >= 16) return this.get(Math.floor(x), Math.floor(y), Math.floor(z)) === B.Air; // (in a wave's back)
+      }
+    }
     return this.get(Math.floor(x), Math.floor(y), Math.floor(z)) === B.Water;
   }
 

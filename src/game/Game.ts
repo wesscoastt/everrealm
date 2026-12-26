@@ -38,6 +38,8 @@ import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
 import { realmNow, worldHour } from '../world/clock';
+import { swellAt, swellSize } from '../world/swell';
+import { SeaStorms } from './SeaStorms';
 import { GammerIsle } from '../world/GammerIsle';
 import { GAMMER_CALLS } from '../data/gammerCourse';
 import { GAMMER_QUAYS } from '../data/gammerQuays';
@@ -220,6 +222,9 @@ import { Clues } from './Clues';
 import { Races } from './Races';
 import { Doubloons } from './Doubloons';
 import { Gamepad } from '../systems/Gamepad';
+import type { BuiltShip } from '../data/shipParts';
+import { ShipPanel } from '../ui/shipPanel';
+import { HelmHands } from './HelmHands';
 import { HomePicker } from '../ui/HomePicker';
 import { FEST_HATS, HATS } from '../ui/Frontend';
 /** A home held besides the one you live in (Game.held): its furniture, and a lot's plans, blocks and stall, or a room's tenancy. */
@@ -617,6 +622,54 @@ export class Game implements GameApi {
       persist: () => this.persist(),
     }));
   }
+  /** The storms at sea (world/swell.ts, game/SeaStorms.ts). */
+  private stormsT: SeaStorms | null = null;
+  private get storms(): SeaStorms {
+    return (this.stormsT ??= new SeaStorms({
+      scene: this.scene, player: this.player, boat: this.boat, wood: this.world.props.wood,
+      sailing: () => this.sailing,
+      night: () => this.world.sky.night,
+      dead: () => this.dead,
+      loose: () => !this.horse && !this.voyage.active && !this.player.locked && !this.dialogue,
+      overboard: () => this.leaveBoat(null),
+      hurt: (share, at) => this.hurtByGround(share, at, 'A waterspout'),
+      banner: (t, sub) => this.hud.banner(t, sub, true),
+      system: (t) => this.hud.system(t),
+      sfx: (n, v) => this.sfx(n as Sfx, v),
+      flash: (k) => { this.world.sky.flash = Math.max(this.world.sky.flash, k); },
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v),
+      cask: () => this.stormCask(),
+      rodeOut: (name) => {
+        const m = 60;
+        this.addMarks(m);
+        this.addXp('melee', Math.round(killXp(this.level('melee')) * 6));
+        this.setFlag('stormsRode', Number(this.flag('stormsRode') ?? 0) + 1);
+        this.hud.banner('Still afloat', `Three minutes in ${name}. Not many can say it`, true);
+        this.hud.system(`You’ve been out in ${name} and you’re still here: ${m} marks’ worth of story in any harbour.`);
+        this.sfx('quest');
+        this.persist();
+      },
+      spoutBroken: (mine) => {
+        if (mine) this.setFlag('spoutsBroken', Number(this.flag('spoutsBroken') ?? 0) + 1);
+        const m = mine ? 35 : 20;
+        this.addMarks(m);
+        this.addXp('melee', Math.round(killXp(this.level('melee')) * 3));
+        this.hud.system(`The spout drops fish, weed and somebody’s sea chest: ${m} marks in it.`);
+      },
+      tellGroup: (data) => { if (this.social.inGroup) this.online.table(null, data); },
+    }));
+  }
+  /** What's in a cask off a storm's wreck. */
+  private stormCask(): string {
+    const m = 14 + Math.floor(Math.random() * 16), got = [`${m} marks`];
+    this.addMarks(m);
+    const kinds = [['ship_cable', 1, 3], ['sailcloth', 1, 2], ['iron_fittings', 1, 3], ['pine_tar', 2, 4], ['rum_ration', 2, 4], ['salt_cod', 3, 6]] as [string, number, number][], [it, a, b] = kinds[Math.floor(Math.random() * kinds.length)];
+    const n = a + Math.floor(Math.random() * (b - a + 1));
+    if (ITEMS[it] && this.give(it, n)) got.push(`${n} ${ITEMS[it].name}`);
+    this.setFlag('stormCasksN', Number(this.flag('stormCasksN') ?? 0) + 1);
+    this.persist();
+    return got.join(' and ');
+  }
   /** Barnabas Quick's book at the Downs. */
   openBook(): void {
     this.hud.closeAll();
@@ -692,7 +745,23 @@ export class Game implements GameApi {
   private fpSkill: { id?: string; name: string; desc: string; at: number; move: string | null } | null = null;
   /** The camera's distance before you took a ship's helm, to go back to. */
   private rigBeforeHelm = 0;
-  private shipPanel: HTMLDivElement | null = null;
+  private readonly helmHands = new HelmHands();
+  /** The field of view the settings ask for, and what it's eased to now: wider at a ship's helm and at the oars. */
+  private fovSet = 58;
+  private fovNow = 58;
+  private easeFov(dt: number): void {
+    const sh = this.sailing.atHelm ? this.sailing.mine : null, out = !this.cine && !this.dialogue && this.mode === 'play';
+    const wide = !out ? 0 : sh ? 14 + Math.min(1, Math.max(0, sh.speed) / sh.hull.speed) * 4 : this.boat.aboard ? 8 : 0, want = Math.min(96, this.fovSet + wide);
+    if (Math.abs(want - this.fovNow) < 0.02) { if (this.fovNow === want) return; this.fovNow = want; } else this.fovNow += (want - this.fovNow) * Math.min(1, dt * 2.5);
+    this.camera.fov = this.fovNow; this.camera.updateProjectionMatrix();
+  }
+  /** Off the helm, however it came about: the camera back where you had it. */
+  private offHelm(): void {
+    this.sailing.atHelm = false;
+    this.rig.far = 18;
+    if (this.rigBeforeHelm) { if (!this.rig.firstPerson) this.rig.targetDistance = this.rigBeforeHelm; this.rigBeforeHelm = 0; }
+  }
+  private readonly shipPanel = new ShipPanel();
   private shipPanelT = 0;
   /** A pose the law holds you in (on the wagon's bench, picking oakum, lying in a cell). */
   private lawPose: AnimState | null = null;
@@ -1234,8 +1303,16 @@ export class Game implements GameApi {
       swimming: () => !!this.player?.swimming,
       padMode: (on, id) => this.hud?.padUsed(on, id),
       canInteract: () => !!this.candidate,
+      snowballs: () => !!this.frost?.snowballs,
+      flying: () => !!this.player?.flying,
+      spin: (by) => { if (this.mode === 'play') this.hud?.spinDoll(by); else this.previewSpin += by; },
+      meet: () => this.meetPlayer(innerWidth / 2, innerHeight / 2) || this.meetNear(),
+      map: () => (this.hud?.isOpen('map') ? this.hud.mapPad : null),
+      zoom: (step) => { if (this.mode === 'play') this.rig.zoom(step); },
+      emotes: () => EMOTES.map((e) => ({ label: `${e.icon} ${e.id[0].toUpperCase()}${e.id.slice(1)}`, text: `/${e.id}` })),
+      label: (b) => this.hud?.padButton(b) ?? b,
       toggleView: () => { if (this.mode === 'play' && !this.dialogue) this.rig.toggleView(); },
-      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target). In a window, the left stick moves a pointer and A clicks.'),
+      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target). LB and A opens the chat. In a window the D-pad moves a gold ring and A presses what it’s on. The rest is in the menu, under Controls.'),
     });
     // The last character played, so the menus start on them and their settings apply
     const chars = listCharacters();
@@ -1371,6 +1448,7 @@ export class Game implements GameApi {
       sendState: (st) => { if (this.online.online) this.online.shipState(st); },
       sendHit: (name, dmg) => { if (this.online.online) this.online.shipHit(name, dmg); },
       sendSunk: (by) => { if (this.online.online) this.online.shipSunk(by); },
+      spoutShot: (at, mine) => this.storms.shot(at, mine),
     });
     this.justice = new Justice({
       confiscate: () => { const n = this.thief.confiscate((id, k) => this.inv.remove(id, k), (id) => this.inv.count(id)); if (n) { this.hud.system(`The watch goes through your pack and takes back ${n} stolen thing${n === 1 ? '' : 's'}.`); this.hud.refresh('inv'); } },
@@ -2128,7 +2206,7 @@ export class Game implements GameApi {
       guildWithdrawn: (item, n) => this.bank.guildOut(item, n),
       halls: (list) => { this.halls.book = list; },
       hall: (v) => { this.hallView = v?.guild ? v : null; this.hud.refresh('guild'); },
-      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
+      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
       aid: (from, heal, ward, secs) => {
         if (this.dead) return;
         // (capped here, by your own health: the realm passes it on, it doesn't keep anyone's)
@@ -4685,7 +4763,7 @@ export class Game implements GameApi {
   /** Down the companion ladder into her cabin; you come up again where she lies (or ashore by her berth, if she's gone back to the yard). */
   private goBelow(hull: HullId, ashore: THREE.Vector3): void {
     if (this.horse) this.dismount(true);
-    if (this.sailing.atHelm) { this.sailing.atHelm = false; if (this.rigBeforeHelm) { this.rig.distance = this.rigBeforeHelm; this.rigBeforeHelm = 0; } }
+    if (this.sailing.atHelm) this.offHelm();
     this.cancelActions();
     this.setFlag('cabinHull', hull);
     this.setFlag('cabinBack', [Math.round(ashore.x * 10) / 10, Math.round(ashore.y * 10) / 10, Math.round(ashore.z * 10) / 10]);
@@ -4726,8 +4804,10 @@ export class Game implements GameApi {
     this.seated = null;
     this.emote = null;
     this.sailing.atHelm = true;
-    if (!this.rigBeforeHelm) this.rigBeforeHelm = this.rig.distance;
-    this.rig.distance = Math.max(this.rig.distance, 10 + sh.hull.len * 0.9);
+    // (the camera out to see all of her, and as far again on the wheel; it used to be set and then eased straight back in)
+    if (!this.rigBeforeHelm) this.rigBeforeHelm = Math.min(18, this.rig.firstPerson ? 8 : this.rig.targetDistance);
+    this.rig.far = 16 + sh.hull.len * 1.4;
+    if (!this.rig.firstPerson) this.rig.targetDistance = Math.max(this.rig.targetDistance, 7 + sh.hull.len * 0.8);
     sh.helm(this.player.position);
     this.player.velocity.set(0, 0, 0);
   }
@@ -4735,8 +4815,7 @@ export class Game implements GameApi {
   /** Off the helm: onto the shore beside her (she's left moored there), or over the side into the sea. */
   private leaveHelm(to: THREE.Vector3 | null): void {
     const sh = this.sailing.mine;
-    this.sailing.atHelm = false;
-    if (this.rigBeforeHelm) { this.rig.distance = this.rigBeforeHelm; this.rigBeforeHelm = 0; }
+    this.offHelm();
     const P = this.player;
     if (to) P.teleport(to.x, to.y, to.z);
     else if (sh) { const side = sh.side(1); P.teleport(sh.pos.x + side.x * (sh.hull.beam * 0.5 + 1.5), SEA - 0.5, sh.pos.z + side.z * (sh.hull.beam * 0.5 + 1.5)); }
@@ -4786,8 +4865,7 @@ export class Game implements GameApi {
 
   /** Your ship went down under you: you're in the sea where she was; your own goes on the yard's books to be raised. */
   private shipLost(): void {
-    this.sailing.atHelm = false;
-    if (this.rigBeforeHelm) { this.rig.distance = this.rigBeforeHelm; this.rigBeforeHelm = 0; }
+    this.offHelm();
     const out = Number(this.flag('shipOut') ?? -1), ships = this.myShips();
     if (out >= 0 && ships[out]) this.setFlag('ships', ships.map((x, k) => (k === out ? { ...x, sunk: true, hp: 0 } : x)));
     this.setFlag('shipOut', null);
@@ -4797,27 +4875,21 @@ export class Game implements GameApi {
     this.persist();
   }
 
-  /** The panel over the hotbar while you've the helm: wind, sail, speed, hull, and the guns either side. */
+  /** The helm's display (ui/shipPanel.ts), in the bar's place while you've the wheel. */
   private updateShipPanel(dt: number): void {
-    const sh = this.sailing.mine, on = !!sh && this.sailing.atHelm;
-    if (!on) { if (this.shipPanel) { this.shipPanel.remove(); this.shipPanel = null; } return; }
+    const sh = this.sailing.mine;
+    if (!sh || !this.sailing.atHelm || sh.sinking >= 0) { this.shipPanel.hide(); return; }
     this.shipPanelT -= dt;
-    if (this.shipPanelT > 0 && this.shipPanel) return;
-    this.shipPanelT = 0.2;
-    if (!this.shipPanel) {
-      const el = document.createElement('div');
-      el.id = 'shippanel';
-      el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(18,20,26,.72);color:#f2ead8;font:600 13px/1.45 Alegreya,serif;pointer-events:none;text-align:center;min-width:300px;box-shadow:0 2px 10px rgba(0,0,0,.4)';
-      document.body.appendChild(el);
-      this.shipPanel = el;
-    }
-    const w = this.sailing.wind(), from = (w.dir + Math.PI) % (Math.PI * 2);
-    const pts = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-    // (north is -z, east +x: the wind comes from the opposite of where it blows)
-    const comp = pts[Math.round(((Math.atan2(Math.sin(from), -Math.cos(from)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8];
-    const gun = (i: number) => (sh!.reload[i] > 0 ? `${sh!.reload[i].toFixed(1)}s` : 'ready');
-    const foe = this.sailing.nearestFoe();
-    this.shipPanel.innerHTML = `<b>${sh!.livery.name}</b> &nbsp;·&nbsp; hull ${Math.max(0, Math.round(sh!.hp))}/${sh!.hull.hp} &nbsp;·&nbsp; ${['sails furled', 'fighting sail', 'all plain sail'][sh!.sails]} &nbsp;·&nbsp; ${(sh!.speed * 0.9).toFixed(1)} knots<br>wind from the ${comp}, ${w.strength > 0.85 ? 'fresh' : w.strength > 0.65 ? 'steady' : 'light'} &nbsp;·&nbsp; port guns ${gun(0)} &nbsp;·&nbsp; starboard guns ${gun(1)}${foe && foe.d < 300 ? ` &nbsp;·&nbsp; <span style="color:#ff9a7a">${foe.ship.npc?.name ?? foe.ship.remote ?? 'a ship'} ${Math.round(foe.d)} off</span>` : ''}`;
+    if (this.shipPanelT > 0) return;
+    this.shipPanelT = 0.1;
+    const w = this.sailing.wind(sh), load = sh.loading(), foe = this.sailing.nearestFoe(), h = sh.hull as Partial<BuiltShip>;
+    const to = foe && foe.d < 300 ? Math.atan2(foe.ship.pos.x - sh.pos.x, foe.ship.pos.z - sh.pos.z) : 0;
+    // (yaw goes round to port, the dial to starboard)
+    this.shipPanel.show({
+      name: sh.livery.name, hp: sh.hp, max: sh.hull.hp, rig: sh.rig, sails: sh.sails, knots: Math.max(0, sh.speed * 0.9), wind: sh.yaw - w.dir, force: Math.min(1, w.strength),
+      guns: load, chase: h.bowChaser || h.sternChaser ? sh.chaserReload : null,
+      foe: foe && foe.d < 300 ? { name: foe.ship.npc?.name ?? foe.ship.remote ?? 'A ship', off: foe.d, bearing: sh.yaw - to } : null, gale: this.storms.k, label: (key) => this.hud.keyLabel(key),
+    });
   }
 
   arrangeHome(): void { this.hud.closeAll(); const H = this.cabin.active ? this.cabin : this.homeHere; if (H.active) H.stop(); else H.start(); }
@@ -5595,7 +5667,7 @@ export class Game implements GameApi {
     applyColourVision(s.colourVision);
     this.renderer.shadowMap.enabled = s.shadows;
     // The usual PC options: field of view, keys moved, the frame counter
-    this.camera.fov = Math.min(90, Math.max(50, s.fov ?? 58)); this.camera.updateProjectionMatrix();
+    this.fovSet = this.fovNow = Math.min(90, Math.max(50, s.fov ?? 58)); this.camera.fov = this.fovNow; this.camera.updateProjectionMatrix();
     Input.remap = {};
     for (const [from, to] of Object.entries(s.keys ?? {})) if (to && to !== from) { Input.remap[to] = from; if (!Input.remap[from]) Input.remap[from] = to; }
     this.fpsEl.style.display = s.showFps ? '' : 'none';
@@ -6847,12 +6919,12 @@ export class Game implements GameApi {
     this.hud.refresh();
   }
 
-  private dropSlot(i: number): void {
+  private dropSlot(i: number, sure = false): void {
     const st = this.save.inv[i];
     if (!st) return;
     const def = ITEMS[st.id];
     if (def.kind === 'quest' || def.kind === 'collectible' || def.kind === 'trophy' || def.rarity === 'rare') {
-      if (!confirm(`Drop ${def.name}? It will be gone for good.`)) return;
+      if (!sure) { this.hud.ask(`Drop ${def.name}? It will be gone for good.`, () => this.dropSlot(i, true), () => {}, 20); return; }
     }
     this.inv.removeAt(i, st.n);
     this.hud.system(`Dropped ${def.name}.`);
@@ -7651,7 +7723,7 @@ export class Game implements GameApi {
    */
   private drawHands(dt: number): void {
     const show = this.rig.firstPerson && this.mode === 'play' && !this.horse && !this.seated && !this.dialogue && !this.dead
-      && !this.cocky?.active && !this.cine && !this.eyeLook && !this.justice.busy && !this.boat.aboard;
+      && !this.cocky?.active && !this.cine && !this.eyeLook && !this.justice.busy && !this.boat.aboard && !this.sailing.atHelm;
     const dYaw = this.rig.yaw - this.fpLook.yaw, dPitch = this.rig.pitch - this.fpLook.pitch;
     this.fpLook.yaw = this.rig.yaw; this.fpLook.pitch = this.rig.pitch;
     if (!show) { this.fp.visible = false; return; }
@@ -9965,7 +10037,9 @@ export class Game implements GameApi {
   private aimPoint(range: number): THREE.Vector3 {
     const P = this.player.position;
     let at: THREE.Vector3 | null = null;
-    if (!document.body.classList.contains('touch')) {
+    // (on a controller it falls on your target, if you've one in reach; else where you're looking)
+    if (document.body.classList.contains('pad') && this.target?.alive && this.target.pos.distanceTo(P) <= range) at = this.target.pos.clone();
+    else if (!document.body.classList.contains('touch')) {
       const ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2((this.input.mouseX / innerWidth) * 2 - 1, -(this.input.mouseY / innerHeight) * 2 + 1), this.camera);
       const o = ray.ray.origin, d = ray.ray.direction;
@@ -11148,12 +11222,18 @@ export class Game implements GameApi {
     this.othersHeard();
     this.voyage.update(dt);
     this.sailing.update(dt, P);
+    this.storms.update(dt);
+    this.world.sky.gloom = this.storms.k;
     if (this.horse && !this.dead) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
     this.updateShipPanel(dt);
     this.rig.ceiling = this.player.underwater ? this.player.waterTop - 0.3 : Infinity; // follow a diver down
     // Walking off from the looking glass closes it
     if (this.mirrorAt && Math.hypot(P.x - this.mirrorAt.at.x, P.z - this.mirrorAt.at.z) > 4) this.glass.shut();
-    this.rig.update(dt, this.horse ? tmpV.set(P.x, P.y + 0.9, P.z) : P);
+    // (at the helm your eyes are a step back from the wheel and over it; from outside, it's her you look at, not your own head)
+    const sh = this.sailing.atHelm ? this.sailing.mine : null, fp = this.rig.firstPerson;
+    this.rig.update(dt, sh ? tmpV.copy(P).addScaledVector(sh.fwd, fp ? -0.34 : sh.hull.len * 0.12).setY(P.y + (fp ? 0.16 : 1.4)) : this.horse ? tmpV.set(P.x, P.y + 0.9, P.z) : P);
+    this.easeFov(dt);
+    this.helmHands.update(!!sh && fp, sh?.wheeled ? sh.wheel : null, -(sh?.rudder ?? 0), () => this.wornLook());
     const ind = this.world.shared.uIndoor;
     ind.value += ((this.rig.indoor ? 1 : 0) - ind.value) * Math.min(1, dt * 4);
     if (this.cine) {
@@ -11164,6 +11244,8 @@ export class Game implements GameApi {
       this.camera.lookAt(lx, ly, lz);
       if (c.t >= DUR) { this.cine = null; this.player.locked = false; this.hud.setHudHidden(false); c.then(); }
     }
+    // Out among the waves the camera keeps its head above them, unless you're under yourself
+    if (!this.player.underwater && !this.cine) { const c = this.camera.position; if (c.y < 24 && swellSize(c.x, c.z) > 0.3) { const low = 15.86 + swellAt(c.x, c.z) + 0.55; if (c.y < low && c.y > 9) c.y = low; } }
     this.updateEye(dt);
     this.justice.update(dt);
     // (the water's drawn a little lower than its block's top: an eye in the gap between is out of it)
@@ -11172,6 +11254,7 @@ export class Game implements GameApi {
       const c = this.camera.position, V = this.world.voxels, sky = this.world.sky, d = depthAt(V, c.x, c.z);
       let top = Math.floor(c.y); while (top < c.y + 40 && V.isWater(c.x, top + 1, c.z)) top++;
       sky.waterTop = top + 0.86;
+      if (top === 15 || top === 16) { const lift = swellAt(c.x, c.z); if (lift) sky.waterTop = 15.86 + lift; }
       const now = d ? climateAt(c.x, c.z) : 'fresh';
       if (now !== sky.waters) sky.waters = now;
     }
@@ -11380,23 +11463,7 @@ export class Game implements GameApi {
     if (I.click && (this.rig.firstPerson ? this.frost.click(innerWidth / 2, innerHeight / 2) : this.frost.click(I.click.x, I.click.y))) { /* a snowball */ }
     else if (I.click) {
       if (this.action?.kind === 'fish' && this.pullLine()) return;
-      const other = this.pickPlayer(I.click.x, I.click.y);
-      if (other) {
-        const name = other.name;
-        this.hud.playerMenu(name, I.click.x, I.click.y, [
-          ...(this.social.isAlly(other.id) ? [] : [{ label: 'Invite to group', act: () => this.social.invite(name) }]),
-          ...(this.social.canInviteToGuild && !this.online.remotes.get(other.id)?.guild ? [{ label: 'Invite to guild', act: () => this.social.guildInvite(name) }] : []),
-          ...((r) => (r ? this.bouts.challenges(other.id, r.model.root.position.x, r.model.root.position.z) : []))(this.online.remotes.get(other.id)),
-          { label: 'Trade', act: () => this.social.ask(name) },
-          { label: 'Whisper', act: () => this.hud.openChat((t) => this.say(t), `/w ${name} `) },
-          ...(this.social.isFriend(name) ? [] : [{ label: 'Add friend', act: () => this.social.addFriend(name) }]),
-          { label: 'Visit their home', act: () => this.online.homeAsk(name) },
-          { label: 'Wave', act: () => this.doEmote('wave') },
-          this.isIgnored(name) ? { label: 'Stop ignoring', act: () => this.say('/unignore ' + name) } : { label: 'Ignore', act: () => this.say('/ignore ' + name) },
-          { label: 'Report…', act: () => this.hud.openChat((t) => this.say(t), `/report ${name} `) },
-        ]);
-        return;
-      }
+      if (this.meetPlayer(I.click.x, I.click.y)) return;
       // (docs/COMBAT.md stage I) A click on a foe targets it; a second click on your target, a tap on a touch screen
       // or a right click attacks it. Nothing else in the world swings: key 1 does. In first person what's under the
       // crosshair is what you click, and a click is a blow, ESO's way.
@@ -11452,6 +11519,35 @@ export class Game implements GameApi {
   }
 
   /** Another player under the cursor, nearer than anything else in the way. */
+  /** What you'd say or do to the player at a point on the screen, in a little menu; false if there's nobody there. */
+  private meetPlayer(x: number, y: number, other = this.pickPlayer(x, y)): boolean {
+    if (!other) return false;
+    const name = other.name;
+    this.hud.playerMenu(name, x, y, [
+      ...(this.social.isAlly(other.id) ? [] : [{ label: 'Invite to group', act: () => this.social.invite(name) }]),
+      ...(this.social.canInviteToGuild && !this.online.remotes.get(other.id)?.guild ? [{ label: 'Invite to guild', act: () => this.social.guildInvite(name) }] : []),
+      ...((r) => (r ? this.bouts.challenges(other.id, r.model.root.position.x, r.model.root.position.z) : []))(this.online.remotes.get(other.id)),
+      { label: 'Trade', act: () => this.social.ask(name) },
+      { label: 'Whisper', act: () => this.hud.openChat((t) => this.say(t), `/w ${name} `) },
+      ...(this.social.isFriend(name) ? [] : [{ label: 'Add friend', act: () => this.social.addFriend(name) }]),
+      { label: 'Visit their home', act: () => this.online.homeAsk(name) },
+      { label: 'Wave', act: () => this.doEmote('wave') },
+      this.isIgnored(name) ? { label: 'Stop ignoring', act: () => this.say('/unignore ' + name) } : { label: 'Ignore', act: () => this.say('/ignore ' + name) },
+      { label: 'Report…', act: () => this.hud.openChat((t) => this.say(t), `/report ${name} `) },
+    ]);
+    return true;
+  }
+  /** On a controller: the player nearest you, if one's within a few steps and ahead of the camera. */
+  private meetNear(): boolean {
+    const P = this.player.position, d = this.camera.getWorldDirection(new THREE.Vector3());
+    let best: { id: number; name: string } | null = null, bd = 7;
+    for (const r of this.online.remotes.values()) {
+      const c = r.model.root.position, dx = c.x - P.x, dz = c.z - P.z, far = Math.hypot(dx, dz);
+      if (far < bd && Math.abs(c.y - P.y) < 4 && dx * d.x + dz * d.z > -0.5) { bd = far; best = { id: r.id, name: r.name }; }
+    }
+    return !!best && this.meetPlayer(innerWidth / 2, innerHeight / 2, best);
+  }
+
   private pickPlayer(x: number, y: number): { id: number; name: string } | null {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera);
@@ -11611,7 +11707,7 @@ export class Game implements GameApi {
     // Out of the boat if you've died, or been carried off elsewhere (a waymark, a summons)
     if (this.boat.aboard && (this.dead || P.position.distanceTo(this.boat.seat(new THREE.Vector3())) > 3)) this.boat.aboard = false;
     // ...and off a ship's helm the same way
-    if (this.sailing.atHelm && this.sailing.mine && (this.dead || P.position.distanceTo(this.sailing.mine.helm(new THREE.Vector3())) > 4)) { this.sailing.atHelm = false; if (this.rigBeforeHelm) { this.rig.distance = this.rigBeforeHelm; this.rigBeforeHelm = 0; } }
+    if (this.sailing.atHelm && this.sailing.mine && (this.dead || P.position.distanceTo(this.sailing.mine.helm(new THREE.Vector3())) > 4)) this.offHelm();
     if (this.post.active) {
       // On the post cart: she goes where she's going; you look about
       const done = this.post.update(dt), st = this.post.seat();
@@ -11825,6 +11921,7 @@ export class Game implements GameApi {
       held = st === 'anvil' ? 'hammer' : st === 'furnace' ? 'tongs' : 'none';
     } else if (this.horse || this.pillion !== null) { M.setState(this.horse ? riderPose(this.mountLook) : this.pillionPose); held = 'none'; }
     else if (this.trying?.mount) { M.setState(riderPose(ITEMS[this.trying.id]?.mount)); held = 'none'; }
+    else if (this.sailing.atHelm && this.sailing.mine) { M.setState(this.sailing.mine.wheeled ? 'helm' : 'tiller'); M.rudder = this.sailing.mine.rudder; held = 'none'; } // (both hands on her: owner 2026-12-25)
     else if (this.seated || this.boat.aboard || this.post.active) { M.setState('seated'); held = 'none'; }
     else if (this.reviving) { M.setState('kneel'); held = 'none'; }
     else if (this.hitAnim > 0) M.setState('hit');
@@ -11944,7 +12041,7 @@ export class Game implements GameApi {
     this.weatherT -= dt;
     if (this.weatherT <= 0) {
       this.weatherT = 1;
-      const w = weatherAt(regionAt(P.x, P.z).a, sky.hour);
+      const w = this.storms.weather(weatherAt(regionAt(P.x, P.z).a, sky.hour), P.x, P.z);
       sky.setWeather(w);
       this.hud.setWeather(w.name);
     }
@@ -11961,13 +12058,13 @@ export class Game implements GameApi {
       };
     }
     const wet = sky.weather.snow ? 0 : sky.weather.precip;
-    if (wet > 0.75 && !underground && Math.random() < dt / 25) {
+    if (wet > 0.75 && !underground && this.storms.k < 0.2 && Math.random() < dt / 25) {
       sky.flash = 1;
       setTimeout(() => this.sfx('thunder', 0.8), 600 + Math.random() * 2200);
     }
     this.listenT -= dt;
     if (this.listenT <= 0) { this.listenT = 1; this.listen(P, sky.night, sky.sheltered); }
-    this.audio.ambience(dt, { night: sky.night, river, fire, underground, inTown: this.currentRegion === 'hollin' || (this.scape.crowd ?? 0) > 0, rain: underground ? 0 : wet * (sky.sheltered ? 0.6 : 1), ...this.scape, underwater: this.waterAbove() });
+    this.audio.ambience(dt, { night: sky.night, river, fire, underground, inTown: this.currentRegion === 'hollin' || (this.scape.crowd ?? 0) > 0, rain: underground ? 0 : wet * (sky.sheltered ? 0.6 : 1), ...this.scape, seas: P.y < 60 ? Math.min(1, swellSize(P.x, P.z) * 0.7) : 0, gale: this.storms.k, spout: this.storms.roar, underwater: this.waterAbove() });
     this.audio.musicContext({ theme: this.musicTheme(underground), combat: this.inCombat(), boss: this.bossFight(), land: landAt(this.player.position.x, this.player.position.z) });
   }
 
@@ -12286,6 +12383,7 @@ export class Game implements GameApi {
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
     // Gammer, the island that swims: wherever the realm clock has her (world/gammer.ts)
+    for (const s of this.storms.markers()) out.push({ x: s.x, z: s.z, kind: 'storm', label: s.name, r: s.r, left: s.left });
     { const gp = gammerPose(); out.push({ x: gp.x, z: gp.z, kind: 'gammer', label: 'Gammer', yaw: gp.yaw }); }
     out.push(...this.festivals.markers());
     out.push(...this.serviceMarkers().filter((m) => full || Math.hypot(m.x - this.player.position.x, m.z - this.player.position.z) < 160));

@@ -1,3 +1,4 @@
+import { padWords } from '../ui/padWords';
 import * as THREE from 'three';
 import type { FestivalDef } from '../data/festivals';
 import { utcDay } from '../data/calendar';
@@ -83,6 +84,8 @@ export class FrostGround {
   get on(): boolean { return this.host.fest()?.id === 'frostfair'; }
   /** A game that holds you where you stand (skating doesn't). */
   get playing(): boolean { return !!this.run && (this.run.over || this.run.game !== 'skate'); }
+  /** A snowball fight, out in the open: you've your feet, and a throw. */
+  get snowballs(): boolean { return !!this.fight; }
   get busy(): boolean { return !!this.run || !!this.fight; }
   near(p: THREE.Vector3): boolean { return !!this.group && p.x > GROUND.x0 - 6 && p.x < GROUND.x1 + 6 && p.z > GROUND.z0 - 6 && p.z < GROUND.z1 + 6; }
 
@@ -438,7 +441,7 @@ export class FrostGround {
   private overlay(title: string, how: string, keys: string, button?: string): HTMLElement {
     const el = document.createElement('div');
     el.className = 'fg fr';
-    el.innerHTML = `<div class="fg-card"><div class="fg-h"><b>${title}</b><span class="fg-score"></span></div><div class="fg-play"></div><div class="fg-how">${how}</div><div class="fg-keys">${keys}</div>${button ? `<button class="fr-throw">${button}</button>` : ''}</div>`;
+    el.innerHTML = `<div class="fg-card"><div class="fg-h"><b>${title}</b><span class="fg-score"></span></div><div class="fg-play"></div><div class="fg-how">${padWords(how)}</div><div class="fg-keys">${padWords(keys)}</div>${button ? `<button class="fr-throw">${button}</button>` : ''}</div>`;
     el.querySelector('.fr-throw')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.toss(innerWidth / 2, innerHeight / 2); });
     document.body.append(el);
     return el;

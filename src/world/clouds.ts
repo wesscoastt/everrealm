@@ -58,6 +58,11 @@ function model(): THREE.DataTexture {
   return t;
 }
 
+let made: THREE.DataTexture | null = null;
+/** The six shapes, modelled once for whoever draws clouds (a storm at sea heaps its own: world/seaStormView.ts). */
+export const cloudShapes = (): THREE.DataTexture => (made ??= model());
+export const CLOUD_SHEET = { kinds: KINDS, cols: COLS, rows: ROWS, tall: H / W };
+
 export class Clouds {
   readonly mesh: THREE.Mesh;
   private readonly at: { x: number; z: number; y: number; w: number; kind: number; flip: number; rank: number; drift: number }[] = [];
@@ -86,7 +91,7 @@ export class Clouds {
     g.instanceCount = COUNT;
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
-      uniforms: { uModel: { value: model() }, uSunDir: sunDir, uSunColor: sunColor, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uNight: { value: 0 }, uGrey: { value: 0 }, uAt: { value: new THREE.Vector3() } },
+      uniforms: { uModel: { value: cloudShapes() }, uSunDir: sunDir, uSunColor: sunColor, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uNight: { value: 0 }, uGrey: { value: 0 }, uAt: { value: new THREE.Vector3() } },
       vertexShader: `attribute vec4 iPlace; attribute vec2 iLook; varying vec2 vUv; varying vec3 vSun; varying vec3 vRay; varying float vFade; varying float vUpCard; uniform vec3 uSunDir; uniform vec3 uAt;
         void main(){
           vec3 c = vec3(iPlace.x, iPlace.y, iPlace.z), back = normalize(uAt - c);
@@ -136,7 +141,7 @@ export class Clouds {
   }
 
   /** Drift them on, and lay them out round the eye, the farthest first. */
-  update(dt: number, eye: THREE.Vector3, night: number, cloud: number): void {
+  update(dt: number, eye: THREE.Vector3, night: number, cloud: number, gloom = 0): void {
     this.time += dt;
     // The wind veers slowly over a few minutes and gusts a little
     const heading = 0.5 + Math.sin(this.time * 0.004) * 0.6, speed = 5.2 + Math.sin(this.time * 0.031) * 1.3;
@@ -155,6 +160,7 @@ export class Clouds {
     });
     this.place.needsUpdate = this.look.needsUpdate = true;
     const u = this.mat.uniforms;
-    u.uNight.value = night; u.uGrey.value = Math.min(1, cloud * 1.15); (u.uAt.value as THREE.Vector3).copy(eye);
+    u.uNight.value = night; u.uGrey.value = Math.min(1, cloud * 1.15) + gloom * 0.75; // (under a storm at sea they're near black)
+    (u.uAt.value as THREE.Vector3).copy(eye);
   }
 }

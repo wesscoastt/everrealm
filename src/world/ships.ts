@@ -297,16 +297,30 @@ export function shipModel(M: PropMaterials, kind: ShipKind, o: ShipOpts = {}): T
       for (const [x, z] of [[L * 0.32, -1.0], [-L * 0.12, 1.3]] as const) for (let k = 0; k < 3; k++) add(new THREE.TorusGeometry(0.28 - k * 0.04, 0.035, 5, 14), M.rope, x, Y + 0.04 + k * 0.06, z, 0, Math.PI / 2);
     }
   }
-  const helmX = kind === 'carrack' ? sternX + 4.6 : kind === 'galleon' ? sternX + 6.4 : kind === 'clipper' ? sternX + 4.4 : kind === 'cog' ? sternX + 4.2 : sternX + 0.9;
-  const helmY = kind === 'carrack' ? Y + 2.1 : kind === 'galleon' ? Y + 2.3 : kind === 'clipper' ? Y + 1.25 : Y;
+  // The helm. The big ships' wheel stands on the quarterdeck, its own piece so that it turns (game/Sailing.ts); the captain's
+  // place is behind it (userData.helm). The little ones have a tiller, over the top of whatever's in the stern.
   if (kind === 'carrack' || kind === 'galleon' || kind === 'clipper') {
-    // The wheel, spoked, on its stand
-    piece(0.3, 0.9, 0.3, M.darkWood, helmX, helmY + 0.45, 0);
-    add(new THREE.TorusGeometry(0.45, 0.05, 6, 16), M.darkWood, helmX + 0.2, helmY + 1.0, 0, Math.PI / 2);
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; piece(0.05, 1.1, 0.05, M.darkWood, helmX + 0.2, helmY + 1.0 + Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0, a); }
+    const [hx, hy] = kind === 'carrack' ? [sternX + 4.6, Y + 2.12] : kind === 'galleon' ? [sternX + 6.2, Y + 2.32] : [sternX + 3.3, Y + 1.32], brass = flat('#c8a04a');
+    piece(0.5, 0.1, 0.62, M.darkWood, hx - 0.02, hy + 0.05, 0);
+    piece(0.24, 0.86, 0.3, M.darkWood, hx - 0.02, hy + 0.5, 0); piece(0.34, 0.09, 0.4, M.wood, hx - 0.02, hy + 0.98, 0);
+    const wheel = new THREE.Group(), bit = (geo: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.Mesh(geo, mat); wheel.add(m); return m; };
+    wheel.name = 'wheel'; wheel.position.set(hx - 0.24, hy + 0.98, 0);
+    bit(new THREE.TorusGeometry(0.5, 0.042, 6, 24), M.darkWood).rotation.y = Math.PI / 2;
+    bit(new THREE.TorusGeometry(0.5, 0.016, 4, 24), brass).rotation.y = Math.PI / 2; wheel.children[1].position.x = -0.038;
+    bit(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 10), M.darkWood).rotation.z = Math.PI / 2;
+    bit(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 8), brass).rotation.z = Math.PI / 2;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2, spoke = bit(new THREE.CylinderGeometry(0.02, 0.027, 0.42, 6), M.wood), grip = bit(new THREE.CylinderGeometry(0.034, 0.022, 0.17, 7), k ? M.wood : brass); // (the king spoke, brass: top when the rudder's straight)
+      spoke.position.set(0, Math.cos(a) * 0.29, Math.sin(a) * 0.29); grip.position.set(0, Math.cos(a) * 0.625, Math.sin(a) * 0.625);
+      spoke.rotation.x = grip.rotation.x = a;
+    }
+    g.add(wheel);
+    g.userData.helm = { x: hx - 1.06, y: hy, z: 0, wheel: true };
   } else {
-    // A tiller over the stern
-    piece(1.6, 0.1, 0.12, M.darkWood, sternX + 1.0, helmY + 0.9, 0, 0, 0, -0.2);
+    const long = kind === 'smack', ty = long ? Y + 1.3 : Y + 0.9, len = long ? 3.4 : 1.6, tiller = new THREE.Group(), bar = new THREE.Mesh(box(len, 0.09, 0.11), M.darkWood);
+    tiller.name = 'tiller'; tiller.position.set(sternX + 0.2, ty, 0); tiller.rotation.z = long ? -0.03 : -0.2; bar.position.x = len / 2; tiller.add(bar); g.add(tiller);
+    if (long) { const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), M.wood); knob.position.x = len; tiller.add(knob); piece(0.12, 1.4, 0.2, M.darkWood, sternX + 0.15, ty - 0.6, 0); }
+    g.userData.helm = { x: sternX + (long ? 3.75 : 2.1), y: Y + 0.17, z: long ? 0.42 : 0.5, wheel: false };
   }
 
   // ---- Bowsprit and figurehead
@@ -357,11 +371,11 @@ export function shipModel(M: PropMaterials, kind: ShipKind, o: ShipOpts = {}): T
       }
     }
     if (m.gaff) {
-      // A gaff sail: a boom low, a gaff high, the sail between, abaft the mast
-      line(new THREE.Vector3(m.x, Y + 1.2, 0), new THREE.Vector3(m.x - 4.2, Y + 1.0, 0), 0.07, M.wood);
+      // A gaff sail: a boom over the helmsman's head, a gaff high, the sail between, abaft the mast
+      line(new THREE.Vector3(m.x, Y + 2.35, 0), new THREE.Vector3(m.x - 4.2, Y + 2.5, 0), 0.07, M.wood);
       line(new THREE.Vector3(m.x, Y + 6.8, 0), new THREE.Vector3(m.x - 3.8, Y + 7.6, 0), 0.06, M.wood);
-      if (sails === 'set') { const sl = add(sailGeometry(4.0, 5.8, 0.5), cloth, m.x - 2.0, Y + 7.0, 0, Math.PI / 2); sl.rotation.z = 0.04; }
-      else add(cyl(0.18, 0.18, 4.0, 6), cloth, m.x - 2.1, Y + 1.35, 0, 0, 0, Math.PI / 2);
+      if (sails === 'set') { const sl = add(sailGeometry(4.0, 4.6, 0.5), cloth, m.x - 2.0, Y + 7.05, 0, Math.PI / 2); sl.rotation.z = 0.04; }
+      else add(cyl(0.18, 0.18, 4.0, 6), cloth, m.x - 2.1, Y + 2.6, 0, 0, 0, Math.PI / 2);
       continue;
     }
     if (m.lateen) {

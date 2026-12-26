@@ -1,3 +1,4 @@
+import { padWords } from '../ui/padWords';
 import * as THREE from 'three';
 import type { FestivalDef } from '../data/festivals';
 import { utcDay } from '../data/calendar';
@@ -421,7 +422,7 @@ export class WakeFair {
   private overlay(title: string, how: string): HTMLElement {
     const el = document.createElement('div');
     el.className = 'fg';
-    el.innerHTML = `<div class="fg-card"><div class="fg-h"><b>${title}</b><span class="fg-score"></span></div><div class="fg-play"></div><div class="fg-how">${how}</div><div class="fg-keys">Space, E or click to throw · Esc to stop</div></div>`;
+    el.innerHTML = `<div class="fg-card"><div class="fg-h"><b>${title}</b><span class="fg-score"></span></div><div class="fg-play"></div><div class="fg-how">${padWords(how)}</div><div class="fg-keys">${padWords('Space, E or click to throw · Esc to stop')}</div></div>`;
     el.querySelector('.fg-play')!.addEventListener('pointerdown', (e) => { e.preventDefault(); this.act(); });
     document.body.append(el);
     return el;
@@ -584,7 +585,7 @@ export class WakeFair {
   private openGuess(): void {
     if (this.guessedToday()) { this.host.system('You\'ve had your guess today. Ida has a new one on the cart every morning.'); return; }
     const el = this.overlay('The Giant Pumpkin', FAIR_GAMES.guess.how);
-    el.querySelector('.fg-keys')!.textContent = 'Enter to guess · Esc to leave it';
+    el.querySelector('.fg-keys')!.textContent = padWords('Enter to guess · Esc to leave it');
     const play = el.querySelector('.fg-play') as HTMLElement;
     play.innerHTML = `<div class="fg-guess"><input type="number" min="1" max="5000" placeholder="Pounds"><button>Guess</button></div>`;
     const input = play.querySelector('input') as HTMLInputElement;
@@ -611,7 +612,7 @@ export class WakeFair {
     const n = this.host.count('pumpkin');
     if (!n) { this.host.system('Gil needs a pumpkin to carve. There are some in the patch you can pick.'); return; }
     const el = this.overlay('Carving', FAIR_GAMES.carve.how);
-    el.querySelector('.fg-keys')!.textContent = 'Click a face · Esc to leave it';
+    el.querySelector('.fg-keys')!.textContent = padWords('Click a face · Esc to leave it');
     const play = el.querySelector('.fg-play') as HTMLElement;
     play.innerHTML = `<div class="fg-faces">${FACES.map((f, i) => `<button data-f="${i}">${faceSvg(i)}<span>${f}</span></button>`).join('')}</div><div class="fg-how">Pumpkins in your pack: ${n}</div>`;
     const run: Run = { game: 'carve', paid: false, score: 0, left: 0, phase: 0, wait: 0, over: false, el };

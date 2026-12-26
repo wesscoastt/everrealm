@@ -1,3 +1,4 @@
+import { padWords } from '../ui/padWords';
 import * as THREE from 'three';
 import { ITEMS } from '../data/items';
 import type { HomeShape } from '../data/housing';
@@ -323,7 +324,7 @@ export class Home {
     const h = this.where()!;
     this.tray.innerHTML = `<div class="ht-head"><b>${h.name.replace(/^your house on /, '')}</b><span>${placed}/${maxPieces(h)} placed</span></div>
       <div class="ht-list">${mine.length ? mine.map((d) => `<button data-it="${d.id}" class="${d.id === this.holding ? 'on' : ''}">${d.name} <i>×${this.host.count(d.id)}</i></button>`).join('') : '<p>No furniture in your pack. Perrin at the Charter Market and Tamsin in Hollin Ford sell it.</p>'}</div>
-      <div class="ht-keys"><span><kbd>E</kbd> set down</span><span><kbd>R</kbd> turn</span><span><kbd>X</kbd> pick up</span><button data-done>Done</button></div>`;
+      <div class="ht-keys">${padWords('<span><kbd>E</kbd> set down</span><span><kbd>R</kbd> turn</span><span><kbd>X</kbd> pick up</span>')}<button data-done>Done</button></div>`;
     this.tray.querySelectorAll<HTMLElement>('[data-it]').forEach((b) => b.addEventListener('click', () => { this.hold(b.dataset.it === this.holding ? null : b.dataset.it!); }));
     this.tray.querySelector('[data-done]')?.addEventListener('click', () => this.stop());
   }

@@ -6,6 +6,19 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 100, date: '26 December', title: 'Heavy weather',
+    items: [
+      ['Big seas.', 'Well off the land the sea runs in long waves now, and ships, rowing boats and swimmers go up and down with them. Harbours and beaches are as quiet as they were.'],
+      ['Storms at sea.', 'There are always a few blowing somewhere round the coasts. You can see one coming from a long way off: a black tower of cloud with rain under it and lightning in it. They’re on your map (M), with how long each has left to blow.'],
+      ['Waterspouts.', 'Every storm has them, and they walk about. One will drag a ship in, spin her round and strip her rigging, and it’ll throw a rower or a swimmer into the air. Six cannon shot will break one.'],
+      ['Reasons to go in.', 'Each storm has five lots of casks adrift in it, flying a red rag, and you find your own even in company. Stay out in the thick of it for three minutes and you’ve something to tell them in harbour. There are three new feats.'],
+      ['Everybody’s on the same sea.', 'Your friends see the same waves, the same storm and the same spouts that you do, and if one of your group breaks a spout it’s broken for all of you.'],
+      ['A better view from the helm.', 'Take a ship’s wheel and the camera pulls back to show the whole of her, with a wider view. Your weapon’s put away, and your hands are on the wheel, which turns. A dial at the foot of the screen shows the wind, your guns loading either side, her hull and rigging, your speed and your sail.'],
+      ['Everyone has hands.', 'You used to see fingers only in first person, and everybody else’s arms ended in a block. Now you, your friends, the townsfolk and the bandits all have proper hands. They close round a sword, a bow or the reins, and they’re open the rest of the time.'],
+      ['Play the whole game on a controller.', 'You can type on one now: a keyboard comes up on the screen for your name, the chat, a price or a search. Picking locks, the fair’s games, the bank, planning a house, being arrested, a group invite, a roll for loot and the player in front of you all work from the pad too. The right stick moves the map, and spells you place land where you’re looking. Hints name your controller’s buttons, and the full list is in the menu under Controls.'],
+    ],
+  },
+  {
     v: 99, date: '25 December', title: 'A softer light',
     items: [
       ['The trees have leaves.', 'Every tree, hedge and bush has a crown of loose leaves over its blocks now, and the wind moves them.'],

@@ -1,3 +1,4 @@
+import { padWords } from './padWords';
 import { COMMON_STYLES, hairChoices } from '../data/hairStyles';
 import { OPT, DYEABLE, FACIAL, BROWS, EYE_SHAPES, TOPS, LEGS, SHOES, AGES } from '../data/lookOptions';
 import { RACES, raceOf, raceOpen, suitRace, type Race } from '../data/peoples';
@@ -893,7 +894,7 @@ ${pets.length > 1 ? `<label>PET</label>${chips('pet', pets, L.pet ?? null)}` : '
     };
     this.prologueNext = next;
     this.prologueSkip = finish;
-    this.root.innerHTML = `<div class="fe fe-prologue"><div class="fe-book"></div><button class="fe-skip">Skip <kbd>Esc</kbd></button><div class="fe-turn">Click or <kbd>Space</kbd> to turn the page</div></div>`;
+    this.root.innerHTML = padWords(`<div class="fe fe-prologue"><div class="fe-book"></div><button class="fe-skip">Skip <kbd>Esc</kbd></button><div class="fe-turn">Click or <kbd>Space</kbd> to turn the page</div></div>`);
     this.root.querySelector('.fe-skip')!.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
     this.root.querySelector('.fe-prologue')!.addEventListener('click', () => next());
     next();
@@ -903,7 +904,7 @@ ${pets.length > 1 ? `<label>PET</label>${chips('pet', pets, L.pet ?? null)}` : '
 
   showIntro(): void {
     this.screen = 'intro';
-    this.root.innerHTML = `<div class="fe fe-intro"><div class="fe-fade"></div><button class="fe-skip">Skip <kbd>Space</kbd></button><div class="fe-cap"><div class="k"></div><p></p></div></div>`;
+    this.root.innerHTML = padWords(`<div class="fe fe-intro"><div class="fe-fade"></div><button class="fe-skip">Skip <kbd>Space</kbd></button><div class="fe-cap"><div class="k"></div><p></p></div></div>`);
     this.root.querySelector('.fe-skip')!.addEventListener('click', () => this.ctx.skipIntro());
   }
 

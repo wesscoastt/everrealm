@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SharedUniforms } from './materials';
 import { LIGHT } from './light';
 import { SCREEN } from '../core/ScreenCopy';
+import { SWELL, SWELL_GLSL } from './swell';
 
 // The water (rebuilt December 2026). Every river, lake, harbour and the sea to the horizon is this one shader:
 //   the surface: trains of real waves running before the wind, each with its own length and pace, sharp at the crest
@@ -11,6 +12,8 @@ import { SCREEN } from '../core/ScreenCopy';
 //     through, so a ford shows its stones and a harbour goes down to blue;
 //   over it: what stands above, mirrored by marching along the reflected ray through the picture already on the screen
 //     (core/ScreenCopy.ts), and the sky where nothing does;
+//   under it all, well off the land, the deep sea's own swell and its storms (world/swell.ts), which ships and swimmers
+//     ride: the same sum here as there;
 //   on it: the sun or the moon broken up on the ripples, and foam where the water meets anything standing in it.
 // With the fine picture off there's no screen to read, and the water keeps its own body colour and the sky's.
 
@@ -41,14 +44,30 @@ const NOISE = /* glsl */ `
     return vec3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * (vec2(k1, k2) + k4 * u.yx));
   }`;
 
-/** far: the open sea past the loaded land, one flat sheet to the horizon, drawn only outside the ring the chunks fill. */
-export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.ShaderMaterial {
+/** How far out the big waves are drawn as waves: past it they're too small to see, and the sea's a flat sheet. */
+const SHEET = 760;
+/** The sea between the loaded land and SHEET: a wheel of points round the player, close together near and wider out. */
+export function seaSheet(shared: SharedUniforms): THREE.Mesh {
+  const SPOKES = 288, rings: number[] = [0, 40];
+  for (let d = 48; d < SHEET + 20; d += d < 260 ? 4.5 : 4.5 + (d - 260) * 0.035) rings.push(d);
+  const pos = new Float32Array(rings.length * SPOKES * 3), idx = new Uint32Array((rings.length - 1) * SPOKES * 6); let n = 0, q = 0;
+  rings.forEach((d, i) => { for (let j = 0; j < SPOKES; j++) { const a = ((j + (i % 2) * 0.5) / SPOKES) * Math.PI * 2; pos[n++] = Math.cos(a) * d; pos[n++] = 0; pos[n++] = Math.sin(a) * d; } });
+  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < SPOKES; j++) { const k = (j + 1) % SPOKES, a = i * SPOKES + j, b = i * SPOKES + k, c = a + SPOKES, d = b + SPOKES; idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const m = new THREE.Mesh(g, createWaterMaterial(shared, true, true));
+  m.frustumCulled = false;
+  return m;
+}
+
+/** far: the open sea past the loaded land, one flat sheet to the horizon, drawn only outside the ring the chunks fill. sheet: the part of it near enough to show its waves. */
+export function createWaterMaterial(shared: SharedUniforms, far = false, sheet = false): THREE.ShaderMaterial {
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: far,
     side: far ? THREE.FrontSide : THREE.DoubleSide,
     fog: true,
-    defines: far ? { FAR: 1 } : {},
+    defines: sheet ? { FAR: 1, SHEET: 1 } : far ? { FAR: 1 } : {},
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       {
@@ -67,10 +86,19 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
       varying vec3 vWater;
       varying vec3 vWorld;
       varying float vViewZ;
+      varying vec4 vSea;
+      uniform vec3 uClip;
       #include <fog_pars_vertex>
+      ${SWELL_GLSL}
       void main() {
         vec3 p = position;
-        #ifdef FAR
+        vSea = vec4(0.0);
+        #ifdef SHEET
+          p.xz += uClip.xy;
+          vUv = p.xz; vWater = vec3(8.0, 0.0, 0.0);
+          vSea = swell(p.xz) * (1.0 - smoothstep(${(SHEET * 0.5).toFixed(1)}, ${(SHEET - 20).toFixed(1)}, length(position.xz)));
+          p.y += vSea.x;
+        #elif defined(FAR)
           vUv = position.xz; vWater = vec3(8.0, 0.0, 0.0);
         #else
           vUv = aUv; vWater = aWater;
@@ -78,6 +106,7 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
             // the swell lifts it, more the deeper it is; the shallows only stir
             float deepK = clamp((aWater.x - 1.0) / 6.0, 0.0, 1.0);
             p.y += (sin(dot(position.xz, vec2(0.86, 0.51)) * 0.2732 - uTime * 1.014) * 0.055 + sin(dot(position.xz, vec2(0.62, 0.78)) * 0.4654 - uTime * 1.324) * 0.035) * deepK + sin(uTime * 1.1 + position.x * 0.7 + position.z * 0.5) * 0.018;
+            if (aWater.x > 1.5) { vSea = swell(position.xz); p.y += vSea.x; }
           }
         #endif
         vec4 world = modelMatrix * vec4(p, 1.0);
@@ -103,6 +132,7 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
       varying vec3 vWater;
       varying vec3 vWorld;
       varying float vViewZ;
+      varying vec4 vSea;
       #include <fog_pars_fragment>
       ${NOISE}
       float eyeDepth(vec2 uv) {
@@ -130,6 +160,11 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         float ring = distance(vWorld.xz, uClip.xy);
         #ifdef FAR
           if (ring < uClip.z - 1.0) discard;
+          #ifdef SHEET
+            if (ring > ${SHEET.toFixed(1)}) discard;
+          #else
+            if (ring < ${SHEET.toFixed(1)}) discard;
+          #endif
         #else
           if (ring > uClip.z) discard;
         #endif
@@ -174,8 +209,14 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         slope = slope * (0.55 + 0.45 * paw) + (w3.yz * 0.040 + w4.yz * 0.022) * fine * (0.35 + 0.65 * paw);
         if (uRain > 0.02 && fine > 0.0) slope += rings(p) * 0.35 * fine;
         slope *= mix(0.4, 1.0, still);
+        // the big seas under it all: their own slope, and how near this is to one's crest
+        vec2 rip = slope;
+        slope += vSea.yz;
+        float seaK = smoothstep(1.7, 4.2, vSea.w), crest = vSea.w > 0.05 ? vSea.x / vSea.w : 0.0;
+        high += max(crest, 0.0) * 0.22 * seaK;
         vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
-        float under = V.y < 0.0 ? 1.0 : 0.0;
+        // (seen from underneath? On the big seas that's by which side of the wave the eye is: a wave can stand higher than you)
+        float under = vSea.w > 0.05 ? (dot(V, normalize(vec3(-vSea.y, 1.0, -vSea.z))) < -0.03 ? 1.0 : 0.0) : V.y < 0.0 ? 1.0 : 0.0;
         if (under > 0.5) N = -N;
 
         // ---- Through it
@@ -187,12 +228,12 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         float thick = vWater.x, near = 1.0, alpha = mix(0.62, 0.9, depthK);
         if (uHasScene > 0.5) {
           float z0 = eyeDepth(uv);
-          vec2 bend = slope * clamp((z0 - away) * 0.25, 0.0, 1.0) * vec2(uScreen.y / uScreen.x, 1.0) * 1.1 / (1.0 + away * 0.06);
+          vec2 bend = rip * clamp((z0 - away) * 0.25, 0.0, 1.0) * vec2(uScreen.y / uScreen.x, 1.0) * 1.1 / (1.0 + away * 0.06);
           vec2 ruv = clamp(uv + bend, vec2(0.001), vec2(0.999));
           float z1 = eyeDepth(ruv);
           if (z1 < away) { ruv = uv; z1 = z0; } // (never pull what stands in front of the water into it)
           thick = min(max(0.0, z1 - away) * dist / away, 4000.0);
-          near = min(max(0.0, z0 - away) * dist / away * abs(V.y), 4000.0); // (straight down to what's under this point)
+          near = min(max(0.0, z0 - away) * dist / away * max(abs(V.y), vSea.w > 0.05 ? 0.2 : 0.0), 4000.0); // (straight down to what's under this point)
           vec3 behind = texture2D(uScene, ruv).rgb;
           // The colour by the depth that's really under it, not the block's, so it deepens smoothly from the sand out;
           // red goes first, then green, and the light the water itself gives back comes in as they go
@@ -276,6 +317,19 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
         float collar = (1.0 - smoothstep(0.02, 0.14, thick + (v2.x - 0.5) * 0.1)) * uHasScene;
         float shore = max(max(edge * (0.5 + 0.5 * grain), trail) * step(0.02, vWater.y), collar * (0.55 + 0.45 * grain));
         float cap = smoothstep(0.30, 0.46, high * (0.7 + paw * 0.6)) * open * (0.35 + 0.65 * max(lace, grain)) * (1.0 - smoothstep(80.0, 260.0, dist)) * smoothstep(0.4, 0.62, w2.x);
+        // a storm's crests break, and the wind draws the foam out in long streaks down their backs
+        if (seaK > 0.0) {
+          vec2 w = vec2(dot(p, vec2(0.86, 0.51)), dot(p, vec2(-0.51, 0.86)));
+          // (long thin streaks, bent about and broken up, so no two run side by side for long)
+          vec2 wander = nd(p * 0.011 + 3.0).xy - 0.5; float gap = nd(p * 0.023 + 9.0).x;
+          float streak = nd(vec2(w.x * 0.05 - uTime * 0.12 + wander.x * 2.0, w.y * 0.23 + wander.y * 9.0)).x * 0.62 + nd(vec2(w.x * 0.11 - uTime * 0.2, w.y * 0.71 + wander.x * 14.0)).x * 0.38;
+          // (churned white: three sizes of noise over each other, thick along the crest and torn to rags behind it)
+          vec2 blow = p - vec2(0.86, 0.51) * uTime * 1.6;
+          float churn = nd(blow * 0.42).x * 0.45 + nd(blow * 1.13 + 7.0).x * 0.33 + nd(blow * 2.9 + 3.0).x * 0.22;
+          float thickF = smoothstep(0.45, 1.05, crest + (w2.x - 0.5) * 0.7), breaking = smoothstep(0.62 - thickF * 0.42, 0.82 - thickF * 0.36, churn) * smoothstep(0.02, 0.4, thickF);
+          cap *= 1.0 - seaK * 0.8;
+          cap = max(cap, seaK * (breaking * 1.15 + smoothstep(0.6, 0.8, streak) * smoothstep(0.38, 0.66, gap) * (0.16 + 0.34 * grain)));
+        }
         float foam = clamp(shore + cap * 0.75, 0.0, 1.0);
         col = mix(col, foamC * (0.82 + 0.18 * grain), foam * 0.86);
         gl_FragColor = vec4(col, clamp(alpha + foam * 0.2 + fres * 0.2, 0.0, 1.0));
@@ -288,7 +342,7 @@ export function createWaterMaterial(shared: SharedUniforms, far = false): THREE.
   Object.assign(mat.uniforms, {
     uTime: shared.uTime, uGlow: shared.uGlow, uClip: shared.uClip,
     uKeyDir: LIGHT.uKeyDir, uKeyColor: LIGHT.uKeyColor, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uClear: LIGHT.uClear, uRain: LIGHT.uRain,
-    ...SCREEN,
+    ...SCREEN, ...SWELL,
   });
   return mat;
 }

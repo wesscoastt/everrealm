@@ -8,7 +8,9 @@ import { ChunkResult, MAP_COLORS } from '../world/chunkgen';
 import { EX, fellTree, FishSpot, generateTerrain, growTree, Layout, OreNode, placeTrees, TreeNode } from '../world/generate';
 import { Grid, SX as GSX, SY as GSY, SZ as GSZ } from '../world/grid';
 import { createSharedUniforms, createVoxelMaterial, SharedUniforms } from '../world/materials';
-import { createWaterMaterial } from '../world/water';
+import { createWaterMaterial, seaSheet } from '../world/water';
+import { calmSpots, moveSea, seaBuilt, swellAt, swellSize } from '../world/swell';
+import { GAMMER_REACH } from '../world/gammer';
 import { takeScreen } from '../core/ScreenCopy';
 import { realmNow } from '../world/clock';
 import { Boardable, Ferry, ScheduledShip } from '../world/Ferry';
@@ -79,6 +81,7 @@ export class GameWorld {
   private voxelMat!: THREE.MeshLambertMaterial;
   private waterMat!: THREE.ShaderMaterial;
   private farWater: THREE.ShaderMaterial | null = null;
+  private seaSheet: THREE.Mesh | null = null;
   private vegetation!: Vegetation;
   glowMat!: THREE.SpriteMaterial;
   private lanternGlows: THREE.Sprite[] = [];
@@ -130,6 +133,9 @@ export class GameWorld {
     placeTrees(this.grid, this.layout, rnd);
     yield 'Charting the continent';
     this.sites = (yield* planInSteps()).sites;
+    // The deep sea (world/swell.ts) keeps clear of whatever's built out on the water
+    seaBuilt(this.sites.map((s): [number, number, number] => [s.x, s.z, Math.min(90, s.r)]));
+    this.voxels.seaLift = swellAt;
     this.ferry = new Ferry(this.props);
     this.scene.add(this.ferry.root);
     for (const r of FERRIES) {
@@ -468,6 +474,12 @@ export class GameWorld {
         m.renderOrder = 1.9; m.onBeforeRender = takeScreen;
         group.add(m);
       }
+      if (!this.seaSheet) {
+        // ...and the nearer part of it, with its waves
+        const m = this.seaSheet = seaSheet(this.shared);
+        m.position.y = y; m.renderOrder = 1.9; m.onBeforeRender = takeScreen;
+        group.add(m);
+      }
     }
     mat.onBeforeCompile = (s) => {
       s.uniforms.uCenter = this.lodUniforms.uCenter;
@@ -580,6 +592,14 @@ export class GameWorld {
     if (this.plantsIn <= 0 || this.plantsDirty) { this.plantsIn = 0.5; this.plantsDirty = false; this.plants.sync(this.forageSpots(), elapsed); }
     if (center.x > WMAX - 2600) this.wantLod(1);
     if (center.z > WMAX - 2600) this.wantLod(2);
+    // The deep sea: its waves, and the still water round whatever people walk about on
+    {
+      const g = this.gammer.root.position, near = (o: THREE.Object3D) => Math.hypot(o.position.x - center.x, o.position.z - center.z);
+      calmSpots([{ x: g.x, z: g.z, r: GAMMER_REACH + 20 }, ...[this.ferry, ...this.ferries].map((f) => f.root).filter((o) => near(o) < 900).sort((a, b) => near(a) - near(b)).slice(0, 3).map((o) => ({ x: o.position.x, z: o.position.z, r: 22 }))]);
+    }
+    moveSea(dt, center.x, center.z);
+    // (waves standing up in front of each other have to hide each other; a flat sea needn't)
+    this.waterMat.depthWrite = swellSize(center.x, center.z) > 0.25;
     this.lodUniforms.uCenter.value.set(center.x, center.z);
     this.lodUniforms.uRadius.value = this.chunks.coveredRadius;
     // The chunks stop a block past where the far terrain starts; the far terrain is pushed back in

@@ -21,6 +21,7 @@ export class Player {
   yaw = 0;
   private visualYaw = 0;
   onGround = false;
+  private lastLift = 0;
   inWater = false;
   swimming = false;
   /** How much faster than the untrained you swim (the Swimming skill: 0 at level 1, a third faster at the top). */
@@ -207,7 +208,17 @@ export class Player {
     if (this.swimming) {
       let top = Math.floor(this.position.y + 1.2);
       while (top < SY - 1 && this.world.isWater(this.position.x, top, this.position.z)) top++;
-      this.waterTop = top;
+      // (out on the deep sea the surface goes up and down with the waves, and you with it)
+      const lift = top > 8 && top < 26 ? this.world.seaLift?.(this.position.x, this.position.z) ?? 0 : 0;
+      this.waterTop = lift ? 16 + lift : top;
+      if (lift && this.lastLift) {
+        // (the water itself takes you up and down, less and less the deeper you are, and never into the sea bed)
+        const by = THREE.MathUtils.clamp(lift - this.lastLift, -2, 2) * Math.exp(-Math.max(0, this.waterTop - 1.35 - this.position.y) * 0.1);
+        if (by > 0 || this.world.isWater(this.position.x, this.position.y + by - 0.2, this.position.z)) this.position.y += by;
+      }
+      this.lastLift = lift;
+    } else {
+      this.lastLift = 0;
     }
     this.underwater = this.swimming && this.world.isWater(this.position.x, this.position.y + 1.75, this.position.z);
     // Float with the shoulders at the surface; below that, swimming holds its depth

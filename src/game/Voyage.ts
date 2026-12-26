@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { swellAt } from '../world/swell';
 import * as P from '../world/props';
 import { shipModel, SHIPS, type ShipKind } from '../world/ships';
 import { SEA } from '../world/terrain';
@@ -122,7 +123,7 @@ export class Voyage {
     }
     // The swell: a slow pitch and roll, and a rise and fall
     const now = performance.now() / 1000;
-    S.position.y = l.from.y + Math.sin(now * 0.9) * 0.18;
+    S.position.y = l.from.y + Math.sin(now * 0.9) * 0.18 + swellAt(S.position.x, S.position.z);
     S.rotation.x = Math.sin(now * 0.7) * 0.035;
     S.rotation.z = Math.sin(now * 0.55 + 1) * 0.025;
     // You, on her deck by the rail

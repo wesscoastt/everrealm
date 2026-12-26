@@ -6,13 +6,15 @@
 // get it without each one being taught.
 
 /** Things that can be pressed even without a pointer cursor over them. */
-const PRESSABLE = 'button, a[href], input, select, summary, [role="button"], [data-p], [tabindex]:not([tabindex="-1"])';
+const PRESSABLE = 'button, a[href], input, textarea, select, summary, [role="button"], [data-p], [tabindex]:not([tabindex="-1"])';
 /** Other things that are pressable only by their pointer cursor (the journal's entries, a bag's slots...). */
 const MAYBE = 'div, li, span, label, img, td';
 /** The play screen's own pieces, always up: with a window open the ring stays out of them. */
 const HUD = '.hud-only, .ab-plate, .menu-btns, .minimap, #player-frame, #target-frame, #xpbar, #skillxp';
 /** Tabs along the top of a window. */
 const TABS = '.bag-tab, [data-sett], .tab, .tabs > *, [role="tab"]';
+
+import { typable } from './PadKeyboard';
 
 type Dir = [number, number];
 
@@ -22,9 +24,12 @@ export class PadMenu {
   private last: { x: number; y: number } | null = null;
   /** A window is open over the play screen: the ring keeps to it (its panels), never the chat or the bar. */
   windowed = false;
+  /** Keep to this one thing (a pop-up, a festival game's card, the bank): nothing outside it can be picked out. */
+  scope: HTMLElement | null = null;
 
   /** The ring, put back if the window redrew under it; none picked yet, the first thing in the window. */
   keep(): HTMLElement | null {
+    if (this.scope && this.focus && !this.scope.contains(this.focus)) { this.set(null); this.last = null; } // (a pop-up over the window it was in)
     if (this.focus && this.focus.isConnected && this.reachable(this.focus) && !(this.windowed && this.focus.closest(HUD))) return this.focus;
     const all = this.candidates();
     if (!all.length) { this.set(null); return null; }
@@ -32,7 +37,7 @@ export class PadMenu {
     if (this.last) {
       let bd = Infinity;
       for (const el of all) { const c = mid(el); const d = Math.hypot(c.x - this.last.x, c.y - this.last.y); if (d < bd) { bd = d; best = el; } }
-    } else best = all.find((el) => el.matches('.sel, .active, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
+    } else best = all.find((el) => el.matches('.slot[data-slot="0"]')) ?? all.find((el) => el.matches('.sel, .active, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
     this.set(best);
     return best;
   }
@@ -59,16 +64,23 @@ export class PadMenu {
   }
 
   /** A: press what's picked out. */
-  press(): void {
+  press(held: { altKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean } = {}): void {
     const el = this.keep();
     if (!el) return;
     if (el instanceof HTMLInputElement && el.type === 'range') return;
     if (el instanceof HTMLSelectElement) { this.adjust(el, 1); return; }
-    if (el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'search' || el.type === 'number')) { el.focus(); return; }
+    if (typable(el)) { el.focus(); return; } // (the keyboard on the screen comes up for it: PadKeyboard)
     const c = mid(el);
     this.last = c;
-    el.click();
+    // (the festival games' buttons go by the finger or the mouse button going down)
+    if (el.closest('.fg')) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: c.x, clientY: c.y }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: c.x, clientY: c.y, ...held }));
   }
+
+  /** Is the ring on something in your pack? (X and Y do a pack's own things there.) */
+  onSlot(): boolean { return !!this.focus?.matches('.slot[data-slot]'); }
+  /** Put the ring on the first of these there is. */
+  prefer(sel: string): void { const el = this.candidates().find((e) => e.matches(sel)); if (el) this.set(el); }
 
   /** LB / RB: the window's tab to the left or right of the one showing. */
   tab(step: number): void {
@@ -95,16 +107,19 @@ export class PadMenu {
   }
 
   /** The pad put down, or no window open: the ring goes. */
-  clear(): void { this.set(null); this.last = null; }
+  clear(): void { this.set(null); this.last = null; this.scope = null; }
 
   private set(el: HTMLElement | null): void {
     if (this.focus === el) return;
     this.focus?.classList.remove('pad-focus');
+    // (what a thing is and does shows as it would under the mouse)
+    if (this.focus?.isConnected) hover(this.focus, false);
     this.focus = el;
     if (!el) return;
     el.classList.add('pad-focus');
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.last = mid(el);
+    hover(el, true);
   }
 
   /** Left and right on a slider or a list of choices. */
@@ -144,8 +159,9 @@ export class PadMenu {
       if (!this.reachable(el)) continue;
       out.push(el); seen.add(el);
     }
+    if (this.scope) { const sc = this.scope, inIt = out.filter((el) => sc.contains(el)); out.length = 0; out.push(...inIt); }
     // (with a window open: only what's in its panels, or failing those, anything but the play screen's own pieces)
-    if (this.windowed) {
+    else if (this.windowed) {
       const panels = [...document.querySelectorAll<HTMLElement>('.panel')].filter((p) => p.offsetParent !== null || getComputedStyle(p).display !== 'none');
       const inPanel = out.filter((el) => panels.some((p) => p.contains(el)));
       const rest = inPanel.length ? inPanel : out.filter((el) => !el.closest(HUD));
@@ -179,6 +195,11 @@ export class PadMenu {
   }
 }
 
+/** Tell something the pointer's come over it, or gone: its tooltip, and nothing else, listens. */
+function hover(el: HTMLElement, on: boolean): void {
+  const b = el.getBoundingClientRect(), at = { clientX: b.right - 4, clientY: b.top + b.height / 2, bubbles: false };
+  for (const k of on ? ['mouseenter', 'mousemove'] : ['mouseleave']) el.dispatchEvent(new MouseEvent(k, at));
+}
 function mid(el: HTMLElement): { x: number; y: number } {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };

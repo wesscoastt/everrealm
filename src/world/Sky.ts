@@ -85,6 +85,9 @@ export class Sky {
   private weatherTo: WeatherState = { ...this.weather };
   /** A roof overhead: no rain drawn (it would fall through it). */
   sheltered = false;
+  /** How black it is under a storm at sea (game/SeaStorms.ts), 0 to 1, and how far the light's gone that way. */
+  gloom = 0;
+  private gloomNow = 0;
   /** Lightning: a white flash that fades. */
   flash = 0;
   /** The height below which no rain or snow falls at (x, z): set by the game (ground, floors, roofs). */
@@ -375,6 +378,14 @@ export class Sky {
     this.hemi.intensity *= (1 - c * 0.3) * 1.35; // (enough of the sky in the shade to see what's standing in it)
     this.hemi.color.lerp(GREY, c * 0.45);
     this.hemi.groundColor.multiplyScalar(1 - c * 0.3);
+    // The dark under a storm at sea: everything goes down together, the colour out of it last
+    this.gloomNow += (this.gloom - this.gloomNow) * Math.min(1, dt / 2.5);
+    if (this.gloomNow > 0.01) {
+      const g = this.gloomNow;
+      this.sun.intensity *= 1 - g * 0.6; this.hemi.intensity *= 1 - g * 0.42;
+      zen.multiplyScalar(1 - g * 0.5); this.domeMat.uniforms.uHorizon.value.multiplyScalar(1 - g * 0.36);
+      if (!this.underwater) this.fog.color.multiplyScalar(1 - g * 0.36);
+    }
     tmpC.copy(GREY).multiplyScalar(1 - this.night * 0.8);
     if (this.flash > 0) { this.hemi.intensity += this.flash * 2.5; zen.lerp(tmpC.set('#dfe6ff'), this.flash * 0.6); }
 
@@ -451,7 +462,7 @@ export class Sky {
     this.sun.target.updateMatrixWorld();
 
     this.group.position.set(center.x, 0, center.z);
-    this.clouds.update(dt, center, this.night, this.weather.cloud);
+    this.clouds.update(dt, center, this.night, this.weather.cloud, this.gloomNow);
     CLOUD_SHADE.x = this.clouds.wind.x; CLOUD_SHADE.y = this.clouds.wind.y;
     // (how dark the drifting shadows lie: none at night, underground or under an even grey sky)
     CLOUD_SHADE.z = this.underground || this.underwater ? 0 : (0.30 + 0.25 * Math.min(1, this.weather.cloud * 3)) * LIGHT.uClear.value * (1 - this.night);

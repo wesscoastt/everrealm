@@ -6,6 +6,7 @@ import type { PropMaterials } from '../world/props';
 import { shipModel, SHIPS } from '../world/ships';
 import { baseDesign, buildShip, decodeDesign, type Battery, type BuiltShip, type Gun } from '../data/shipParts';
 import { SEA } from '../world/terrain';
+import { stormAt, swellAt, swellSize } from '../world/swell';
 import type { VoxelWorld } from '../world/VoxelWorld';
 
 // Ships under sail, and fighting them (the ships and the sea lanes: data/naval.ts). You take the helm of
@@ -42,6 +43,8 @@ export interface SailingHost {
   sendState?(s: ShipState | null): void;
   sendHit?(name: string, dmg: number): void;
   sendSunk?(by: string | null): void;
+  /** Does a ball strike a waterspout here (game/SeaStorms.ts)? */
+  spoutShot?(at: THREE.Vector3, mine: boolean): boolean;
 }
 
 /** A ship as the realm passes it between players. */
@@ -88,6 +91,9 @@ export class Ship {
   hp: number;
   /** Seconds to each broadside: [port, starboard]. */
   readonly reload: [number, number] = [0, 0];
+  /** How she lies on the sea: rolled over to one side, and her bow up. */
+  private roll = 0;
+  private pitch = 0;
   /** Going down: seconds since she started, or -1 afloat. */
   sinking = -1;
   /** A raider's mind; a remote captain's name. */
@@ -104,6 +110,13 @@ export class Ship {
   ramCd = 0;
   /** Her gun decks as built; a ship with no design fires her hull's broadside as one. */
   batteries(): Battery[] { const b = this.hull as BuiltShip; return Array.isArray(b.batteries) ? b.batteries : this.hull.guns ? [{ gun: oldGun(this.hull), n: this.hull.guns }] : []; }
+  /** Each broadside's loading, for the helm's display: how much is done, and the seconds left. Null: she carries none. */
+  loading(): [{ u: number; s: number }, { u: number; s: number }] | null {
+    const b = this.batteries();
+    if (!b.length) return null;
+    const all = Math.max(...b.map((x) => x.gun.reload)) * this.reloadMul(), one = (i: 0 | 1) => ({ u: 1 - Math.min(1, this.reload[i] / all), s: this.reload[i] });
+    return [one(0), one(1)];
+  }
   reloadMul(): number { return (this.hull as BuiltShip).reloadMul ?? 1; }
   /** Where a remote ship is heading, for smoothing. */
   readonly goal = V();
@@ -167,7 +180,8 @@ export class Ship {
     const want = h.speed * SAIL_SET[this.sails] * pointOfSail(off - Math.sign(off || 1) * (b.upwind ?? 0)) * running * (0.55 + 0.45 * wind.strength) * (0.35 + 0.65 * this.rig);
     this.speed += (want - this.speed) * Math.min(1, dt * (want > this.speed ? 0.3 : 0.6));
     this.yaw += turn * h.turn * dt * (0.3 + 0.7 * Math.min(1, this.speed / h.speed));
-    const f = this.fwd, step = this.speed * dt;
+    // (slower up the face of a big wave, and away down its back)
+    const f = this.fwd, step = this.speed * dt * (1 - Math.max(-0.5, Math.min(0.5, this.pitch * 1.6)));
     const nx = this.pos.x + f.x * step, nz = this.pos.z + f.z * step;
     const bow = h.len * 0.5 + 0.5, beam = h.beam * 0.5;
     const sx = f.z * beam, sz = -f.x * beam;
@@ -181,6 +195,14 @@ export class Ship {
     const t = performance.now() / 1000 + this.pos.x * 0.01;
     const heel = this.sails ? Math.sin(wind.dir - this.yaw) * 0.06 * SAIL_SET[this.sails] * wind.strength : 0;
     let y = SEA - 0.14 + Math.sin(t * 0.9) * 0.16, pitch = Math.sin(t * 0.7) * 0.03, roll = Math.sin(t * 0.55 + 1) * 0.025 + heel;
+    // Out on the big waves she lies as they lie under her: her bow, her stern and her two sides each on the water there
+    if (swellSize(this.pos.x, this.pos.z) > 0.02) {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), a = this.hull.len * 0.38, b = this.hull.beam * 0.5, { x, z } = this.pos;
+      const mid = swellAt(x, z), bow = swellAt(x + fx * a, z + fz * a), aft = swellAt(x - fx * a, z - fz * a), stb = swellAt(x - fz * b, z + fx * b), port = swellAt(x + fz * b, z - fx * b);
+      const lie = Math.max((mid * 2 + bow + aft) / 4, mid - this.deck * 0.45);
+      y += lie; pitch += Math.atan2(bow - aft, a * 2) * 0.9; roll += Math.max(-0.4, Math.min(0.4, Math.atan2(port - stb, b * 2) * 0.7));
+    }
+    this.roll = roll; this.pitch = pitch;
     if (this.sinking >= 0) { const k = Math.min(1, this.sinking / 6); y -= k * k * (this.deck + 6); pitch -= k * 0.35; roll += k * 0.3; }
     this.root.position.set(this.pos.x, y, this.pos.z);
     this.root.rotation.set(0, this.yaw - Math.PI / 2, 0, 'YXZ');
@@ -191,8 +213,23 @@ export class Ship {
 
   /** Where someone stands at her helm, on her quarterdeck aft. */
   helm(out = V()): THREE.Vector3 {
-    const f = this.fwd, aft = this.hull.len * 0.33;
-    return out.set(this.pos.x - f.x * aft, this.root.position.y + this.deck + (this.hull.kind === 'galleon' ? 1.6 : this.hull.kind === 'clipper' ? 0.6 : 0), this.pos.z - f.z * aft);
+    // (her deck tips with her, and whoever's standing on it goes with it)
+    const h = this.set.userData.helm as { x: number; y: number; z: number };
+    return out.set(h.x, h.y, h.z).applyEuler(this.set.rotation).applyEuler(this.root.rotation).add(this.root.position);
+  }
+  /** Has she a wheel, or a tiller? */
+  get wheeled(): boolean { return !!(this.set.userData.helm as { wheel: boolean }).wheel; }
+  /** The wheel (or tiller) of whichever of her two models is showing. */
+  get wheel(): THREE.Object3D | null { return (this.set.visible ? this.set : this.furled).getObjectByName(this.wheeled ? 'wheel' : 'tiller') ?? null; }
+  /** The rudder: -1 hard to starboard, 1 to port, and the wheel turned to match. */
+  rudder = 0;
+  turnWheel(dt: number, turn: number): void {
+    this.rudder += (turn - this.rudder) * Math.min(1, dt * 3.2);
+    for (const m of [this.set, this.furled]) {
+      const w = m.getObjectByName('wheel'), t = m.getObjectByName('tiller');
+      if (w) w.rotation.x = -this.rudder * 2.4;
+      if (t) t.rotation.y = -this.rudder * 0.16;
+    }
   }
 
   /** Is a point inside her hull (or near enough above it to strike her rigging and deck)? */
@@ -200,7 +237,7 @@ export class Ship {
     if (this.sinking >= 0) return false;
     const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
     const along = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw), across = -dx * Math.cos(this.yaw) + dz * Math.sin(this.yaw);
-    return Math.abs(along) < this.hull.len * 0.5 && Math.abs(across) < this.hull.beam * 0.5 + 0.25 && p.y > SEA - 1.2 && p.y < SEA + this.deck + 3;
+    return Math.abs(along) < this.hull.len * 0.5 && Math.abs(across) < this.hull.beam * 0.5 + 0.25 && p.y > this.root.position.y - 1.1 && p.y < this.root.position.y + this.deck + 3.2;
   }
 }
 
@@ -273,7 +310,8 @@ export class Sailing {
 
   constructor(private host: SailingHost) {}
 
-  wind(): { dir: number; strength: number } { return windAt(realmNow()); }
+  /** The wind, and where a storm's blowing (at a ship, or yours), a gale of it. */
+  wind(s: Ship | null = this.mine): { dir: number; strength: number } { const w = windAt(realmNow()); if (s) w.strength += stormAt(s.pos.x, s.pos.z) * 0.9; return w; }
 
   // ------------------------------------------------------------------------------- your ship
 
@@ -307,7 +345,8 @@ export class Sailing {
     const s = this.mine;
     if (!s || s.sinking >= 0) return;
     if (sails) { const was = s.sails; s.setSails(s.sails + sails); if (s.sails !== was) this.host.sfx(s.sails > was ? 'open' : 'close', 0.6); }
-    s.sail(dt, turn, this.host.voxels, this.wind());
+    s.turnWheel(dt, turn);
+    s.sail(dt, turn, this.host.voxels, this.wind(s));
     if (fire) this.broadside(s, fire);
     if (chase) this.chase(s);
   }
@@ -389,7 +428,7 @@ export class Sailing {
   }
   private splash(at: THREE.Vector3): void {
     const mesh = new THREE.Mesh(this.splashGeo, new THREE.MeshBasicMaterial({ color: '#eef4f6', transparent: true, opacity: 0.8, depthWrite: false }));
-    mesh.position.set(at.x, SEA + 0.4, at.z); mesh.scale.set(1, 0.4, 1);
+    mesh.position.set(at.x, SEA + 0.4 + swellAt(at.x, at.z), at.z); mesh.scale.set(1, 0.4, 1);
     this.host.scene.add(mesh);
     this.fx.push({ mesh, vel: V().set(0, 4.5, 0), grow: 1.8, life: 0.9, max: 0.9, fall: 9 });
   }
@@ -409,11 +448,21 @@ export class Sailing {
   /** Damage to a ship: yours (and the realm's word on it), a raider's, or a remote captain's (sent on). */
   private hit(target: Ship, dmg: number, by: Ship): void {
     const n = Math.round(target === this.mine ? dmg / (this.host.hullMul?.() ?? 1) : dmg);
-    if (target.remote) { if (by === this.mine) this.host.sendHit?.(target.remote, n); this.host.floatAt(target.pos.clone().setY(SEA + target.deck + 2), 1, `-${n}`, 'enemy'); return; }
+    if (target.remote) { if (by === this.mine) this.host.sendHit?.(target.remote, n); this.host.floatAt(target.pos.clone().setY(target.root.position.y + target.deck + 2), 1, `-${n}`, 'enemy'); return; }
     target.hp -= n;
-    while (target.fires.length < target.firesFor()) { target.burn(); this.puff(target.pos.clone().setY(SEA + target.deck + 1), tmp2.set(0, 1, 0), '#ff8a2a', 1.6, 0.4); }
-    this.host.floatAt(target.pos.clone().setY(SEA + target.deck + 2), 1, `-${n}`, target === this.mine ? 'player' : 'enemy');
+    while (target.fires.length < target.firesFor()) { target.burn(); this.puff(target.pos.clone().setY(target.root.position.y + target.deck + 1), tmp2.set(0, 1, 0), '#ff8a2a', 1.6, 0.4); }
+    this.host.floatAt(target.pos.clone().setY(target.root.position.y + target.deck + 2), 1, `-${n}`, target === this.mine ? 'player' : 'enemy');
     if (target.hp <= 0) this.sink(target, by);
+  }
+
+  /** The sea's own blows on your ship (a waterspout: game/SeaStorms.ts). */
+  battered(dmg: number): void {
+    const s = this.mine;
+    if (!s || s.sinking >= 0) return;
+    s.hp -= dmg;
+    this.splinters(s.pos.clone().setY(s.root.position.y + s.deck + 1));
+    this.host.floatAt(s.pos.clone().setY(s.root.position.y + s.deck + 2), 1, `-${Math.round(dmg)}`, 'player');
+    if (s.hp <= 0) this.sink(s, null);
   }
 
   /** A remote captain's ball struck your ship (the realm says so). */
@@ -421,10 +470,10 @@ export class Sailing {
     const s = this.mine;
     if (!s || s.sinking >= 0) return;
     s.hp -= dmg;
-    this.splinters(s.pos.clone().setY(SEA + s.deck));
-    s.scar(s.pos.clone().setY(SEA + s.deck * 0.5).addScaledVector(s.side(Math.random() < 0.5 ? 1 : -1), s.hull.beam * 0.5));
+    this.splinters(s.pos.clone().setY(s.root.position.y + s.deck));
+    s.scar(s.pos.clone().setY(s.root.position.y + s.deck * 0.5).addScaledVector(s.side(Math.random() < 0.5 ? 1 : -1), s.hull.beam * 0.5));
     while (s.fires.length < s.firesFor()) s.burn();
-    this.host.floatAt(s.pos.clone().setY(SEA + s.deck + 2), 1, `-${dmg}`, 'player');
+    this.host.floatAt(s.pos.clone().setY(s.root.position.y + s.deck + 2), 1, `-${dmg}`, 'player');
     if (s.hp <= 0) { this.host.sendSunk?.(from); this.sink(s, null); }
   }
 
@@ -437,7 +486,7 @@ export class Sailing {
     // the magazine or the galley fire: a burst of flame along her, her whole deck alight, and her timbers thrown wide
     const f = s.fwd.clone();
     for (let i = -2; i <= 2; i++) {
-      const at = s.pos.clone().addScaledVector(f, i * s.hull.len * 0.18).setY(SEA + s.deck + 0.6);
+      const at = s.pos.clone().addScaledVector(f, i * s.hull.len * 0.18).setY(s.root.position.y + s.deck + 0.6);
       this.puff(at, tmp2.set(0, 1, 0), '#ffb040', 2.6, 0.5); this.puff(at, tmp2.set(0, 1, 0), '#ff6a1a', 2, 0.8); this.puff(at, tmp2.set(0, 0.6, 0), '#2a2622', 3, 4);
       this.splinters(at);
     }
@@ -519,7 +568,8 @@ export class Sailing {
       const l = s.side(-1), clearL = openSea(this.host.voxels, s.pos.x + (f.x + l.x) * look, s.pos.z + (f.z + l.z) * look);
       turn = clearL ? 1 : -1;
     }
-    s.sail(dt, turn, this.host.voxels, this.wind());
+    if (stormAt(s.pos.x, s.pos.z) > 0.4) s.setSails(Math.min(1, s.sails)); // (they know better than to carry everything in this)
+    s.sail(dt, turn, this.host.voxels, this.wind(s));
   }
 
   // ------------------------------------------------------------------------------- remote ships
@@ -572,7 +622,7 @@ export class Sailing {
       // A ram: her bow into another ship's side at speed does the work of a broadside, and costs her a little
       const rh = me.hull as BuiltShip;
       if (me.sinking < 0 && rh.ram && me.speed > 2.5 && me.ramCd <= 0) {
-        const f = me.fwd, L = me.hull.len * 0.5 + 0.4, bow = V().set(me.pos.x + f.x * L, SEA + 0.5, me.pos.z + f.z * L);
+        const f = me.fwd, L = me.hull.len * 0.5 + 0.4, bow = V().set(me.pos.x + f.x * L, me.root.position.y + 0.6, me.pos.z + f.z * L);
         for (const s of this.ships) {
           if (s.sinking >= 0 || !s.struck(bow)) continue;
           if (s.remote && !inFreewater(s.pos.x, s.pos.z)) continue;
@@ -622,7 +672,8 @@ export class Sailing {
           done = true;
           break;
         }
-        if (!done && b.pos.y < SEA) { this.splash(b.pos); done = true; }
+        if (!done && this.host.spoutShot?.(b.pos, b.from === this.mine)) { this.splash(b.pos); done = true; }
+        if (!done && b.pos.y < SEA + swellAt(b.pos.x, b.pos.z)) { this.splash(b.pos); done = true; }
         if (!done) { const id = this.host.voxels.get(Math.floor(b.pos.x), Math.floor(b.pos.y), Math.floor(b.pos.z)); if (isSolid(id)) { this.puff(b.pos, tmp2.set(0, 1, 0), '#9a9080', 1, 0.8); done = true; } }
       }
       b.mesh.position.copy(b.pos);
@@ -635,7 +686,7 @@ export class Sailing {
     for (const s of targets) for (const fi of s.fires) {
       fi.flame.children.forEach((m, i) => { m.scale.y = (1 - i * 0.25) * (0.8 + 0.5 * Math.abs(Math.sin(t * (7 + i * 3) + fi.at.x))); m.position.y = m.scale.y * 0.5; });
       const w = fi.flame.getWorldPosition(V());
-      fi.flame.visible = w.y > SEA;
+      fi.flame.visible = w.y > SEA + swellAt(w.x, w.z);
       if ((fi.smoke -= dt) <= 0 && fi.flame.visible && this.fx.length < 260) {
         fi.smoke = 0.22 + Math.random() * 0.15;
         this.puff(w.setY(w.y + 1), V().set(0, 1, 0), Math.random() < 0.25 ? '#ff8a2a' : '#2e2a26', 1.4 + Math.random(), 2.6);
@@ -646,7 +697,7 @@ export class Sailing {
       w.life -= dt;
       w.mesh.position.x += (w.vel.x + wx * 0.15) * dt; w.mesh.position.z += (w.vel.z + wz * 0.15) * dt;
       w.vel.multiplyScalar(Math.exp(-dt * 0.3));
-      w.mesh.position.y = SEA - 0.05 + Math.sin(t * 1.1 + w.mesh.position.x) * 0.1 - (w.life < 4 ? (4 - w.life) * 0.25 : 0);
+      w.mesh.position.y = SEA - 0.05 + swellAt(w.mesh.position.x, w.mesh.position.z) + Math.sin(t * 1.1 + w.mesh.position.x) * 0.1 - (w.life < 4 ? (4 - w.life) * 0.25 : 0);
       w.mesh.rotation.z = Math.sin(t * 0.8 + w.mesh.position.z) * 0.08;
       if (w.life <= 0) { this.host.scene.remove(w.mesh); this.wreck.splice(this.wreck.indexOf(w), 1); }
     }

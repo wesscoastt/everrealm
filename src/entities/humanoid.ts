@@ -4,6 +4,7 @@ import { capeTexture } from './capes';
 import type { EmoteAnim } from '../data/emotes';
 import type { Voice as InstrumentVoice } from '../data/tunes';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { handMeshes } from './hands';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade as voxShade, Vox } from './vox';
 
@@ -237,7 +238,7 @@ const ROLL_KEYS: RollPose[] = [
   { at: 1, leg: 0, shin: 0, split: 0, curl: 0.1, nod: 0, arm: 0, wide: 0.08, fore: -0.15, lift: 1.0 },
 ];
 
-export type AnimState = 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'open' | 'water' | 'read' | 'cards' | 'petting' | EmoteAnim;
+export type AnimState = 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
@@ -251,6 +252,11 @@ function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
 }
 
 /** Hair: one vertex-coloured mesh per head (buildHair). */
+/** The hands, a little larger than life as the heads are; what closes both of them, what brings the free one to the weapon, and what's done with the palms. */
+const HAND_SIZE = 1.12;
+const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'shoot']);
+const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait']);
+const PALMS_OUT = new Set<AnimState>(['cast', 'heal']);
 const HAIR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const matCache = new Map<string, THREE.MeshLambertMaterial>();
 function lam(color: string): THREE.MeshLambertMaterial {
@@ -1236,6 +1242,7 @@ export class Humanoid {
   private legR = new THREE.Group();
   private shinL = new THREE.Group();
   private shinR = new THREE.Group();
+  private readonly hands: ({ closed: THREE.Mesh; open: THREE.Mesh; fist: boolean } | null)[] = [null, null];
   private handR = new THREE.Group();
   private handL = new THREE.Group();
   private cape: THREE.Mesh | null = null;
@@ -1314,6 +1321,7 @@ export class Humanoid {
       if (shoes === 1) part(shin, rbox(0.25, 0.42, 0.27, 0.05), look.boots, 0, -0.18, 0.01); // tall boots to the knee
       if (shoes === 2) {
         part(shin, rbox(0.22, 0.12, 0.31, 0.04), look.boots, 0, -0.37, 0.04);
+        part(shin, rbox(0.17, 0.16, 0.18, 0.04), legs === 4 ? bare : hose, 0, -0.27, 0); // the ankle, in its stocking, between the shoe and the leg of the trousers
       } else {
         part(shin, rbox(0.25, 0.22, 0.32, 0.06), look.boots, 0, -0.32, 0.03);
       }
@@ -1489,7 +1497,10 @@ export class Humanoid {
         part(fore, rbox(fem ? 0.15 : 0.17, 0.26, fem ? 0.17 : 0.19, 0.05), shade(sleeve, 0.95), 0, -0.1, 0);
         part(fore, rbox(0.19, 0.07, 0.21, 0.02), cuff, 0, -0.2, 0);
       }
-      part(fore, rbox(0.16, 0.15, 0.17, 0.05), look.gloves ?? look.skin, 0, -0.3, 0);
+      // A hand on the end of it (entities/hands.ts): round what it holds, or open
+      const h = handMeshes(side === 1 ? -1 : 1, look.bracers?.style === 'plate' ? 'plate' : look.bracers?.style === 'leather' ? 'leather' : 'cloth', look.skin, look.gloves ?? null, look.bracers?.color ?? null, HAND_SIZE * (fem ? 0.93 : 1));
+      for (const m of [h.closed, h.open]) { m.position.set(0, side === 1 ? -0.3 : -0.32, m === h.closed ? 0.02 : 0); fore.add(m); }
+      this.hands[side === 1 ? 0 : 1] = { ...h, fist: false };
     }
     this.handR.position.set(0, -0.32, 0.02);
     this.buildArmour(part, build, fem, chestW, waistW);
@@ -2888,6 +2899,8 @@ export class Humanoid {
   /** Stroke phase, and the swimmer's body pitch (set by the player; 0 is level, positive head-up). */
   private swimPhase = 0;
   swimPitch = 0;
+  /** How far the wheel or the tiller under these hands is over: -1 to starboard, 1 to port (game/Sailing.ts). */
+  rudder = 0;
 
   /** The half-width of what you're riding, so the legs go round it rather than into it (CreatureModel.girth). */
   straddle = 0.38;
@@ -3334,6 +3347,25 @@ export class Humanoid {
         P.head.rotation.z = Math.sin(b) * 0.1;
         break;
       }
+      case 'helm': {
+        // At a ship's wheel: feet apart, both hands on the rim, one going up and the other down as it turns
+        const k = this.rudder, sway = Math.sin(performance.now() * 0.0011) * 0.03;
+        P.legL.rotation.z = 0.12; P.legR.rotation.z = -0.12; P.body.position.y = -0.01;
+        P.torso.rotation.set(0.12, k * 0.1, k * 0.07 + sway);
+        P.armL.rotation.set(-1.2 + k * 0.24, 0, 0.02); P.armR.rotation.set(-1.2 - k * 0.24, 0, -0.02);
+        P.foreL.rotation.x = -0.12 + k * 0.1; P.foreR.rotation.x = -0.12 - k * 0.1;
+        P.head.rotation.y = k * 0.28;
+        break;
+      }
+      case 'tiller': {
+        // In a small boat's stern: the tiller behind you under one hand, the other on your belt
+        const k = this.rudder;
+        P.legL.rotation.z = 0.12; P.legR.rotation.z = -0.12;
+        P.torso.rotation.y = -0.3; P.head.rotation.y = 0.3 + k * 0.25;
+        P.armR.rotation.set(0.62, 0, 0.12 - k * 0.2); P.foreR.rotation.x = -0.5;
+        P.armL.rotation.set(0.1, 0, 0.5); P.foreL.rotation.set(-0.5, 0, -1.1);
+        break;
+      }
       case 'seated': {
         // On a bench (at a table or not): thighs level, shins down, hands resting on the knees; now and then
         // a lean forward onto them and a look round (owner 2026-11-01: on a ward's bench, with no table, the old
@@ -3522,6 +3554,7 @@ export class Humanoid {
     if (this.torch) this.torch.rotation.set(-(P.torso.rotation.x + P.armL.rotation.x + P.foreL.rotation.x) + 0.1, 0, -P.armL.rotation.z);
     // A belt lantern swings a little as you go
     if (this.lantern) this.lantern.rotation.x = Math.sin(performance.now() * 0.008 + this.phase) * Math.min(1, speed / 4) * 0.35;
+    this.poseHands();
     if (this.skirtF || this.skirtB) {
       // the front goes out with whichever thigh is furthest forward, the back with whichever leg (and its kicked-back
       // shin) is furthest back
@@ -3534,6 +3567,27 @@ export class Humanoid {
       this.capeSwing += (target - this.capeSwing) * Math.min(1, dt * 5);
       this.cape.rotation.x = this.capeSwing + Math.sin(performance.now() * 0.006 + this.phase) * 0.05;
     }
+  }
+
+  /** Fingers shut on what's held (a weapon, a shield, the reins, an oar) or made into fists for a blow, and open otherwise. */
+  private poseHands(): void {
+    const st = this.state, both = FISTS.has(st), off = this.offhand?.visible && this.offhandKind !== null;
+    this.hands.forEach((h, i) => {
+      if (!h) return;
+      const fist = both || (i === 1 ? !!this.held || !!this.instr?.hand : !!this.torch || !!off || (!!this.held && TWO_HANDS.has(st)));
+      if (fist !== h.fist) {
+        h.fist = fist;
+        // (the one that's put away is shrunk to nothing, not hidden: far off the two are part of one joined figure, entities/lod.ts)
+        const size = Math.max(h.closed.scale.x, h.open.scale.x);
+        h.closed.scale.setScalar(fist ? size : 1e-4); h.open.scale.setScalar(fist ? 1e-4 : size);
+      }
+      if (fist) return;
+      const sd = i ? 1 : -1;
+      // A spell or a push goes out from the palm, bent back at the wrist; a wave shows its palm; otherwise it hangs by the thigh
+      if (PALMS_OUT.has(st)) h.open.rotation.set(-1.25, Math.PI, 0);
+      else if (st === 'wave' && i === 1) h.open.rotation.set(0, Math.PI, 0);
+      else h.open.rotation.set(0, (sd * Math.PI) / 2, 0);
+    });
   }
 
   /**

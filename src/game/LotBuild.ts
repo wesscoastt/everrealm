@@ -1,3 +1,4 @@
+import { padWords } from '../ui/padWords';
 import * as THREE from 'three';
 import { BUILD_BLOCKS, DUG_AS } from '../data/content/buildyard';
 import { LOT_D, LOT_W, type Lot } from '../data/housing';
@@ -158,7 +159,7 @@ export class LotBuild {
     const name = (item: string) => ITEMS[item].name.replace(/ \(block\)$/, '');
     this.tray.innerHTML = `<div class="ht-head"><b>${l.name}</b><span>${this.host.laid().length}/${MAX_LAID} changed</span></div>
       <div class="ht-list"><button data-it="" class="${this.holding ? '' : 'on'}">Spade</button>${have.map((b) => `<button data-it="${b.item}" class="${b.item === this.holding ? 'on' : ''}">${name(b.item)} <i>×${this.host.count(b.item)}</i></button>`).join('')}${have.length ? '' : '<p>No blocks in your pack. Dig some out with the spade, saw planks from logs at a bench, or buy stone, brick and glass from a land clerk.</p>'}</div>
-      <div class="ht-keys"><span><kbd>E</kbd> lay</span><span><kbd>X</kbd> dig</span><button data-done>Done</button></div>`;
+      <div class="ht-keys">${padWords('<span><kbd>E</kbd> lay</span><span><kbd>X</kbd> dig</span>')}<button data-done>Done</button></div>`;
     this.tray.querySelectorAll<HTMLElement>('[data-it]').forEach((btn) => btn.addEventListener('click', () => { this.holding = btn.dataset.it || null; this.buildTray(); }));
     this.tray.querySelector('[data-done]')?.addEventListener('click', () => this.stop());
   }

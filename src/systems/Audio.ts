@@ -82,7 +82,7 @@ export function voiceOf(model: string, what: 'aggro' | 'hurt' | 'die' | 'attack'
 }
 
 /** Where the listener is, for the ambience: each 0 (not at all) to 1. */
-export interface Soundscape { night: number; river: number; fire: number; underground: boolean; inTown: boolean; rain?: number; coast?: number; forest?: number; falls?: number; crowd?: number; indoors?: boolean; /** Which way the river, the sea, the nearest fire and the falls lie: a bearing, as Math.atan2(dx, dz). */ riverAt?: number; dawn?: boolean; seaAt?: number; fireAt?: number; fallsAt?: number; bed?: Bed; /** How deep under the water you are, in blocks (0 above it). */ underwater?: number }
+export interface Soundscape { /** How big the open sea's waves run here, how hard a storm blows, and how near a waterspout is: each 0 to 1. */ seas?: number; gale?: number; spout?: number; night: number; river: number; fire: number; underground: boolean; inTown: boolean; rain?: number; coast?: number; forest?: number; falls?: number; crowd?: number; indoors?: boolean; /** Which way the river, the sea, the nearest fire and the falls lie: a bearing, as Math.atan2(dx, dz). */ riverAt?: number; dawn?: boolean; seaAt?: number; fireAt?: number; fallsAt?: number; bed?: Bed; /** How deep under the water you are, in blocks (0 above it). */ underwater?: number }
 
 /** A land's own sound, under everything else there: what hangs in the air, and what calls now and then. */
 export type Bed = 'vale' | 'farm' | 'wood' | 'autumn' | 'moor' | 'barrens' | 'glass' | 'cliffs' | 'marsh' | 'works' | 'ice' | 'isles' | 'rift' | 'waste';
@@ -229,6 +229,11 @@ export class AudioSystem {
   private gather: { gain: GainNode; tones: OscillatorNode[]; filter: BiquadFilterNode; hiss: GainNode } | null = null;
   private gatherAt = 0;
   private waterBed!: GainNode;
+  /** A storm at sea: the gale in the rigging, the big seas breaking, and a waterspout's roar. */
+  private galeBed!: GainNode;
+  private seasBed!: GainNode;
+  private spoutBed!: GainNode;
+  private spoutHiss!: GainNode;
   private nextTown = 20;
   private readonly parts: Parts = {
     tone: (...a) => this.tone(...a), burst: (f, q, d, p, ty, w, s) => this.burst(f, q, d, p, ty, w, s),
@@ -516,6 +521,10 @@ export class AudioSystem {
     this.riverGain = this.loopNoise(900, 0.8, 'bandpass', this.pink, 'river');
     // Under the water: a dull slow weight all round you
     this.waterBed = this.loopNoise(190, 0.7, 'lowpass', this.brown);
+    this.galeBed = this.loopNoise(620, 3.2, 'bandpass', this.pink);
+    this.seasBed = this.loopNoise(260, 0.6, 'lowpass', this.brown);
+    this.spoutBed = this.loopNoise(130, 0.9, 'lowpass', this.brown);
+    this.spoutHiss = this.loopNoise(1500, 0.6, 'bandpass', this.pink);
     {
       // (the rain through a high-pass, then a low-pass left wide open in the open air and closed down indoors and under water)
       const hp = this.ctx!.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200; hp.Q.value = 0.5;
@@ -1086,6 +1095,14 @@ export class AudioSystem {
     this.spaces.open.gain.setTargetAtTime(opts.underground || opts.indoors ? 0 : 0.045 + 0.05 * forest, t, 0.8);
     this.world.frequency.setTargetAtTime(wetIn ? 520 : 20000, t, wetIn ? 0.05 : 0.12);
     this.waterBed.gain.setTargetAtTime(wetIn ? 0.13 : 0, t, 0.2);
+    {
+      // Out on the open sea: the waves heave slowly under it all, a storm howls in gusts, and a spout growls louder the nearer it is
+      const dry = wetIn ? 0.15 : 1, sw = opts.seas ?? 0, gale = opts.gale ?? 0, sp = opts.spout ?? 0, beat = 0.75 + 0.25 * Math.sin(this.swell * 1.4), throb = 0.8 + 0.2 * Math.sin(this.swell * 7);
+      this.seasBed.gain.setTargetAtTime((sw * 0.1 + gale * 0.16) * beat * dry, t, 0.5);
+      this.galeBed.gain.setTargetAtTime(gale * (0.05 + 0.09 * this.gust) * dry, t, 0.7);
+      this.spoutBed.gain.setTargetAtTime(sp * sp * 0.62 * throb * (wetIn ? 0.6 : 1), t, 0.2);
+      this.spoutHiss.gain.setTargetAtTime(sp * sp * sp * 0.13 * dry, t, 0.2);
+    }
     // Which side the river, the sea, a fire and the falls are on
     for (const [k, at, w] of [['river', opts.riverAt, 0.75], ['sea', opts.seaAt, 0.6], ['fire', opts.fireAt, 0.7], ['falls', opts.fallsAt, 0.7]] as const) if (at !== undefined) this.pan(k).pan.setTargetAtTime(this.side(at) * w, t, 0.18);
     // The score steps back while someone's speaking, and a little while there's a lot going on

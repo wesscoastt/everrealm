@@ -347,6 +347,7 @@ export class ChunkManager {
       g.setAttribute('aWater', new THREE.BufferAttribute(a.wExtra, 3));
       g.setIndex(new THREE.BufferAttribute(a.wIdx, 1));
       g.computeBoundingSphere();
+      g.boundingSphere!.radius += 6; // (the deep sea's waves lift it: world/swell.ts)
       freeOnUpload(g);
       const w = new THREE.Mesh(g, this.waterMat);
       w.renderOrder = 2;

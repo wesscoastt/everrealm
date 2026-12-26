@@ -1,3 +1,4 @@
+import { padWords, setPadWords } from './padWords';
 import { hairChoices } from '../data/hairStyles';
 import type { Race } from '../data/peoples';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
@@ -16,7 +17,7 @@ import { baseOf, ENCHANTS, QUALITY } from '../data/gear';
 import { levelForXp, MAX_LEVEL, RECIPES, SHOP_STOCK, SKILLS, Station, STATION_NAMES, UNLOCKS, xpForLevel } from '../data/gameplay';
 import { places } from '../data/places';
 import { continentChart } from '../world/atlas';
-import { drawWorldMap, GAMMER_ROUTE, gammerNote, turtleGlyph } from './worldMap';
+import { drawWorldMap, GAMMER_ROUTE, gammerNote, stormGlyph, turtleGlyph } from './worldMap';
 import { MAP_SCALE, SQUARES, type SquareId, WMAX, WMAX_X, WMAX_Z, WMIN, WSIZE } from '../world/VoxelWorld';
 import type { Interior } from './interiorMap';
 import { POSTS } from '../data/travel';
@@ -243,7 +244,7 @@ const SERVICE_LOOK: Record<NonNullable<MapMarker['svc']>, { bg: string; fg: stri
   tavern: { bg: '#c8602a', fg: '#2a0e04', letter: 'T', name: 'Tavern: dice, cards and the Lady' },
 };
 
-export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service' | 'gammer'; label?: string; yaw?: number; id?: string;
+export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service' | 'gammer' | 'storm'; /** A storm at sea: how far it reaches, and the seconds left in it. */ r?: number; left?: number; label?: string; yaw?: number; id?: string;
   /** A service (kind 'service'): a bank, a place to craft, a merchant, a stable. */
   svc?: 'bank' | 'craft' | 'shop' | 'stable' | 'temple' | 'tavern';
   /** An objective's line under its quest's name, and whether it's the focused quest's. */
@@ -539,6 +540,15 @@ export interface ShopView {
   currency?: { id: string; name: string; have: number };
 }
 
+/** The controller's buttons, for the Controls page while you're using one (systems/Gamepad.ts). */
+const PAD_HELP: [string, string][] = [
+  ['Left stick', 'Move; click it to sprint'], ['Right stick', 'Look; click it for first person, hold it for the next target'], ['LB + right stick', 'Bring the camera in or out'],
+  ['RT', 'Strike'], ['LT', 'Hold to block; with A, dodge. In the water or the air, down'], ['X Y B RB', 'Skills 2 to 5; with LB held, 6 to 9'], ['A', 'Talk, use, gather, or jump; hold it to reel in a fish'],
+  ['LB + A', 'Answer an invite or a roll for loot; the player in front of you; or the chat, with the emotes'], ['LB + RT', 'Songbook'],
+  ['▲ ▼ ◀ ▶', 'Food, horse, light, weapon away'], ['LB + ▲ ▼ ◀ ▶', 'Skills, group finder, companions, social'], ['LB + left stick', 'Click it for talents'], ['LB + right stick', 'Click it to sneak'],
+  ['⧉', 'Map; with LB, the journal'], ['Start', 'This menu; with LB, your pack'], ['In a window', 'The D-pad or left stick picks, A presses, B goes back, LB and RB change tab, the right stick scrolls'],
+  ['In your pack', 'X locks a thing, Y marks it junk, LT + A drops it'], ['On the map', 'The right stick moves it, LT and RT zoom, X sets a waypoint or picks a waymark, Y comes back to you'], ['At the helm', 'The stick sets the sails and steers; X fires to port, B to starboard, RT where you look, Y the chasers, A over the side'], ['Building', 'A lays, X digs or picks up, Y turns, LB and RB change what you hold, B stops'],
+];
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -608,6 +618,10 @@ export class Hud {
   /** Attuned waymarks where they were last drawn on the world map (canvas pixels), for clicks. */
   private wmHits: { x: number; y: number; id: string; name: string }[] = [];
   /** The world map's view (centre, canvas pixels per block, zoom limits), hover point and hidden icon kinds. */
+  /** Turn the figure in your pack window (the right stick). */
+  spinDoll(by: number): void { this.dollYaw += by; }
+  /** The open map in a controller's hands (buildMap). */
+  mapPad: { pan(dx: number, dy: number): void; zoom(k: number): void; pick(): void; home(): void } | null = null;
   private mapView = { cx: 1024, cz: 1024, k: 1, kMin: 0.2, kMax: 7, dpr: 1, fresh: true, world: false, hover: null as { x: number; y: number } | null, hits: [] as { x: number; y: number; name: string; sub: string }[], hidden: new Set<string>(['people']) };
   /** A waypoint the player dropped on the map; it shows on the minimap too. */
   pin: { x: number; z: number } | null = null;
@@ -1016,6 +1030,14 @@ export class Hud {
     const m = Hud.PAD_STYLES[this.padStyle];
     return x.replace(/\b(RT|LT|RB|LB|A|B|X|Y)\b/g, (t) => m[t] ?? t);
   }
+  /** A button by its Xbox name, as this maker writes it. */
+  padButton(b: string): string { return this.padStyle === 'xbox' ? b : Hud.PAD_STYLES[this.padStyle][b] ?? (b === 'Start' ? (this.padStyle === 'ps' ? 'Options' : '+') : b); }
+  /** What to press at a ship's helm: the key, or the controller's button for it there (systems/Gamepad.ts, steering). */
+  keyLabel(key: string): string {
+    if (!this.padOn) return key;
+    const b = ({ Z: 'X', C: 'B', R: 'Y', F: 'RT', W: '▲', S: '▼' } as Record<string, string>)[key] ?? key;
+    return this.padStyle === 'xbox' ? b : Hud.PAD_STYLES[this.padStyle][b] ?? b;
+  }
   /** The pad used, or a key or the mouse: what the settings say the prompts should show then. */
   padUsed(on: boolean, id = ''): void {
     if (id) this.padDetected = /dualsense|dualshock|playstation|054c/i.test(id) ? 'ps' : /nintendo|pro controller|057e|joy-con/i.test(id) ? 'nintendo' : 'xbox';
@@ -1032,7 +1054,11 @@ export class Hud {
   /** Show the controller's buttons on the prompts, the bar and the menu buttons, or the keys again. */
   setPadMode(on: boolean): void {
     this.padOn = on;
+    setPadWords(on, (b) => this.padButton(b));
     document.body.classList.toggle('pad', on);
+    document.body.style.setProperty('--pad-reach', JSON.stringify(`${this.padButton('LB')} + ${this.padButton('A')} to answer`));
+    document.body.style.setProperty('--pad-map', JSON.stringify(`${this.padButton('X')} waypoint or waymark · ${this.padButton('Y')} back to you · ${this.padButton('LT')} ${this.padButton('RT')} zoom · right stick moves the map`));
+    document.body.style.setProperty('--pad-pack', JSON.stringify(`${this.padButton('A')} use · ${this.padButton('X')} lock · ${this.padButton('Y')} junk · ${this.padButton('LT')} + ${this.padButton('A')} drop`));
     this.root.querySelectorAll<HTMLElement>('.ab-slot .key, .menu-btn').forEach((e) => {
       const t = e.firstChild;
       if (!t || t.nodeType !== 3) return;
@@ -1073,6 +1099,8 @@ export class Hud {
     }
     const e = this.reelEl;
     e.style.display = '';
+    const sm = e.querySelector('small') as HTMLElement, say = padWords(sm.dataset.say ??= sm.textContent ?? '');
+    if (sm.textContent !== say) sm.textContent = say;
     (e.querySelector('.rl-head span') as HTMLElement).textContent = r.name;
     const band = e.querySelector('.rl-band') as HTMLElement, mark = e.querySelector('.rl-mark') as HTMLElement;
     band.style.left = (r.lo * 100).toFixed(1) + '%'; band.style.width = ((r.hi - r.lo) * 100).toFixed(1) + '%';
@@ -1798,7 +1826,7 @@ export class Hud {
 
   /** The game's own messages: they go to the chat box's World channel. */
   system(text: string): void {
-    this.chatLine('world', withItemIcons(esc(text)));
+    this.chatLine('world', withItemIcons(esc(padWords(text))));
   }
 
   /** A speech bubble that follows a head: the game moves it each frame with placeBubble. */
@@ -1843,6 +1871,7 @@ export class Hud {
   }
 
   banner(title: string, sub = '', small = false): void {
+    sub = padWords(sub);
     const key = title + sub;
     if (key === this.lastBanner && small) return;
     this.lastBanner = key;
@@ -2180,7 +2209,7 @@ export class Hud {
         continue;
       }
       const [x, y] = at(m.x, m.z);
-      if (Math.hypot(x, y) > inside) continue;
+      if (Math.hypot(x, y) > inside || m.kind === 'storm') continue;
       const big = m.kind === 'elite';
       c.fillStyle = m.kind === 'ally' ? '#7fe05a' : m.kind === 'other' ? '#5fc6ff' : m.kind === 'npc' ? '#f4e6a0' : big ? '#ffb020' : m.kind === 'enemy' ? '#e8402e' : '#ffffff';
       c.strokeStyle = '#21160d'; c.lineWidth = 2.5;
@@ -2550,7 +2579,7 @@ export class Hud {
 
   showTooltip(html: string, x: number, y: number): void {
     const t = this.q('#tooltip');
-    t.innerHTML = html;
+    t.innerHTML = padWords(html);
     t.classList.add('show');
     const w = 280;
     t.style.left = Math.min(window.innerWidth - w - 10, x + 16) + 'px';
@@ -4218,6 +4247,12 @@ export class Hud {
           label: m.label && (big || m.kind === 'treasure' || m.kind === 'bossSoon' ? z > 0.35 : z > 1.2) ? { text: m.label, dy: px(21), font: `700 ${px(13)}px "Alegreya", serif`, fill: ACT_COLOR[m.kind] === '#ffd23a' ? '#5a3a00' : '#4a1208' } : undefined,
           hit: { name: m.label ?? '', sub: m.kind === 'treasure' ? 'Dig a few strides from the landmark here' : m.kind === 'task' ? 'Parish task: the locals want a hand' : m.kind === 'taskDone' ? 'Parish task: done' : m.kind === 'event' ? 'Event under way' : m.kind === 'boss' ? 'World boss: up now' : m.kind === 'bossSoon' ? 'World boss: rising soon' : 'A Shardfall: a star has come down' },
         });
+      } else if (m.kind === 'storm' && !I) {
+        // A storm at sea: its cloud drawn at its true size, arms winding in, and its name
+        const R = Math.max(px(13), (m.r ?? 300) * k);
+        add({ pri: 71, X, Y, r: Math.max(px(14), R * 0.5), keep: true, draw: () => stormGlyph(x, X, Y, R),
+          label: z > 0.25 ? { text: m.label ?? 'Storm', dy: R + px(12), font: `700 ${px(14)}px "Alegreya", serif`, fill: '#1f2c44' } : undefined,
+          hit: { name: m.label ?? 'Storm', sub: `Storm at sea, with waterspouts. Blows out in about ${Math.max(1, Math.round((m.left ?? 60) / 60))} minutes` } });
       } else if (m.kind === 'gammer' && !I) {
         // Gammer: a turtle heading the way she swims, sized to be found from far out, and where she's bound
         const s = Math.max(1.3, Math.min(3.2, z * 1.6));
@@ -4278,7 +4313,7 @@ export class Hud {
     if (this.pin) {
       const X = sx(this.pin.x), Y = sy(this.pin.z);
       mapPin(x, X, Y, dpr);
-      hits.push({ x: X, y: Y - px(14), name: 'Your waypoint', sub: `${Math.round(this.pin.x)}, ${Math.round(this.pin.z)} · right-click to clear` });
+      hits.push({ x: X, y: Y - px(14), name: 'Your waypoint', sub: `${Math.round(this.pin.x)}, ${Math.round(this.pin.z)} · ${padWords('right-click to clear')}` });
     }
     if (me) {
       x.save(); x.translate(sx(me.x), sy(me.z)); x.rotate(-(me.yaw ?? 0) + Math.PI); x.scale(dpr, dpr);
@@ -4349,6 +4384,23 @@ export class Hud {
     wb.addEventListener('click', () => { V.world = !V.world; wb.textContent = V.world ? 'Here' : 'World'; wb.title = V.world ? 'Back to the land you are in' : 'The whole known world, and the ships between its lands'; this.ctx.sfx('click'); this.renderMap(); });
     c.addEventListener('wheel', (e) => { e.preventDefault(); const r = c.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     // Pointer events, so a finger drags the map and two fingers pinch it, as a mouse drags and wheels it
+    const pick = (mx: number, my: number): void => {
+      if (V.world) return;
+      const wx = V.cx + (mx * V.dpr - c.width / 2) / V.k, wz = V.cz + (my * V.dpr - c.height / 2) / V.k;
+      // A waymark there: offer the trip instead of setting a waypoint
+      const wm = this.wmHits.find((h) => Math.hypot(h.x - mx * V.dpr, h.y - my * V.dpr) < 16 * V.dpr);
+      if (wm) { this.offerWaymark(wm.id, wm.name); return; }
+      // Tapping the waypoint again takes it away (a finger has no right button)
+      if (this.pin && Math.hypot(this.pin.x - wx, this.pin.z - wz) * V.k / V.dpr < 16) { this.pin = null; this.ctx.sfx('click'); return; }
+      if (wx >= WMIN && wz >= WMIN && (wz < WMAX ? wx < WMAX_X : wx < WMAX && wz < WMAX_Z)) { this.pin = { x: wx, z: wz }; this.ctx.sfx('click'); }
+    };
+    // A controller's hold on it: a mark in the middle, and the map moved about under it (systems/Gamepad.ts)
+    body.append(el('div', 'map-cross'));
+    this.mapPad = {
+      pan: (dx, dy) => { V.cx += (dx * V.dpr) / V.k; V.cz += (dy * V.dpr) / V.k; V.hover = { x: c.clientWidth / 2, y: c.clientHeight / 2 }; },
+      zoom: (k) => zoomAt(k, c.clientWidth / 2, c.clientHeight / 2), pick: () => pick(c.clientWidth / 2, c.clientHeight / 2),
+      home: () => { V.fresh = true; V.world = false; this.renderMap(); },
+    };
     let drag: { x: number; y: number; moved: number } | null = null;
     const fingers = new Map<number, { x: number; y: number }>();
     let pinch = 0;
@@ -4383,16 +4435,9 @@ export class Hud {
       if (!drag) return;
       const click = drag.moved < 5;
       drag = null; c.style.cursor = '';
-      if (!click || V.world) return;
+      if (!click) return;
       const r = c.getBoundingClientRect();
-      const wx = V.cx + ((e.clientX - r.left) * V.dpr - c.width / 2) / V.k, wz = V.cz + ((e.clientY - r.top) * V.dpr - c.height / 2) / V.k;
-      // A waymark under the click: offer the trip instead of setting a waypoint
-      const cxp = (e.clientX - r.left) * V.dpr, cyp = (e.clientY - r.top) * V.dpr;
-      const wm = this.wmHits.find((h) => Math.hypot(h.x - cxp, h.y - cyp) < 16 * V.dpr);
-      if (wm) { this.offerWaymark(wm.id, wm.name); return; }
-      // Tapping the waypoint again takes it away (a finger has no right button)
-      if (this.pin && Math.hypot(this.pin.x - wx, this.pin.z - wz) * V.k / V.dpr < 16) { this.pin = null; this.ctx.sfx('click'); return; }
-      if (wx >= WMIN && wz >= WMIN && (wz < WMAX ? wx < WMAX_X : wx < WMAX && wz < WMAX_Z)) { this.pin = { x: wx, z: wz }; this.ctx.sfx('click'); }
+      pick(e.clientX - r.left, e.clientY - r.top);
     });
     c.addEventListener('contextmenu', (e) => { e.preventDefault(); this.pin = null; });
     return c;
@@ -4444,7 +4489,8 @@ export class Hud {
       // Full screen on a computer (phones and tablets go full screen their own way, or can't)
       + (document.fullscreenEnabled && !document.body.classList.contains('touch') ? `<div class="setting"><span>Full screen</span><input type="checkbox" ${document.fullscreenElement ? 'checked' : ''} data-fs><span></span></div>` : '')
       ;
-    const keys = `<div class="help-grid">
+    const padB = (b: string) => b.replace(/\b(RT|LT|RB|LB|A|B|X|Y|Start)\b/g, (t) => this.padButton(t));
+    const keys = this.padOn ? `<div class="help-grid">${PAD_HELP.map(([b, t]) => `<kbd>${padB(b)}</kbd><span>${t}</span>`).join('')}</div>` : `<div class="help-grid">
         <kbd>W A S D</kbd><span>Move (relative to the camera)</span>
         <kbd>Mouse drag</kbd><span>Turn the camera · wheel zooms</span>
         <kbd>Shift</kbd><span>Sprint (uses energy)</span>
@@ -4481,7 +4527,7 @@ export class Hud {
       news: ['What\'s new', `<div class="set-news">${newsHtml(3)}</div>`],
       video: ['Picture', presets + S('viewDist') + S('renderScale') + S('fov') + cap + row('Shadows') + row('Light shafts') + tick('showFps', 'Show the frame rate') + row('Full screen') + colourVision],
       sound: ['Sound', S('master') + S('sfx') + S('ambience') + S('music')],
-      controls: ['Controls', padP + S('mouseSens') + row('Invert mouse look') + row('Auto-attack') + tick('shake', 'Camera shake') + `<h4 class="sec">Keys <small>click one, then press the key you want; Esc leaves it</small></h4><div class="key-list">${bindRows}</div><button class="btn sm ghost" data-keyreset>Put every key back</button>`],
+      controls: ['Controls', (this.padOn ? '<h4 class="sec">Controller</h4>' + keys : '') + padP + S('mouseSens') + row('Invert mouse look') + row('Auto-attack') + tick('shake', 'Camera shake') + `<h4 class="sec">Keys <small>click one, then press the key you want; Esc leaves it</small></h4><div class="key-list">${bindRows}</div><button class="btn sm ghost" data-keyreset>Put every key back</button>`],
       help: ['Help', `<div class="set-help">${HELP.map(([sec, qs]) => `<h4 class="sec">${esc(sec)}</h4>` + qs.map(([q, a]) => `<details class="help-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')).join('')}</div>`],
       ui: ['Interface and chat', S('uiScale') + tick('playerNames', 'Names over players') + tick('npcNames', 'Names over people') + tick('combatText', 'Numbers in a fight') + row('Show the Trade channel') + row('Filter strong language') + row('Ignoring')],
     };
@@ -4539,7 +4585,7 @@ export class Hud {
     });
     body.querySelector('[data-act="title"]')?.addEventListener('click', () => location.reload());
     body.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
-      if (confirm(`Delete ${this.ctx.save.name} and all their progress? This cannot be undone.`)) this.ctx.resetSave();
+      this.ask(`Delete ${this.ctx.save.name} and all their progress? This cannot be undone.`, () => this.ctx.resetSave(), () => {}, 30);
     });
     this.q('#settings-panel .footer').innerHTML = '<span>Progress saves to this browser automatically</span>';
   }
@@ -4563,7 +4609,7 @@ export class Hud {
     const help = box.querySelector<HTMLElement>('.lp-help')!;
     let i = 0, t0 = performance.now(), raf = 0, done = false, y = 0;
     const touch = document.body.classList.contains('touch');
-    const say = () => { help.textContent = `Lockpicks: ${picks()} · ${touch ? 'Tap' : 'E, Space or click'} as the pin crosses the line · ${touch ? 'Back' : 'Esc'} to stop`; };
+    const say = () => { help.textContent = padWords(`Lockpicks: ${picks()} · ${touch ? 'Tap' : 'E, Space or click'} as the pin crosses the line · ${touch ? 'Back' : 'Esc'} to stop`); };
     say();
     return new Promise<boolean>((resolve) => {
       const finish = (ok: boolean) => {

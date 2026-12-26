@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { B, isSolid } from '../world/blocks';
 import * as P from '../world/props';
 import { VoxelWorld } from '../world/VoxelWorld';
+import { swellAt, swellSize } from '../world/swell';
 
 // A rowing boat of your own, or one hired by the hour from a boatman (data/content/boats.ts). Launch it
 // from the water's edge, row it with W and S (pull and back the oars) and A and D (turn her), and step
@@ -182,8 +183,17 @@ export class Rowboat {
   /** Sets her model where she is, rocking a little on the water; the oars pull when she's rowed. */
   place(dt: number, rowing = false): void {
     const t = performance.now() * 0.001;
-    this.root.position.set(this.pos.x, this.surf - 0.27 + Math.sin(t * 1.3) * 0.02, this.pos.z);
-    this.root.rotation.set(Math.sin(t * 1.1) * 0.02, this.yaw, Math.sin(t * 0.9) * 0.025, 'YXZ');
+    // (out on the deep sea she goes up and over the waves, bow and stern and side to side)
+    let lift = 0, pitch = 0, roll = 0;
+    if (this.surf === 16 && swellSize(this.pos.x, this.pos.z) > 0.02) {
+      const { x, z } = this.pos, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+      lift = swellAt(x, z);
+      pitch = Math.atan2(swellAt(x + fx * 1.6, z + fz * 1.6) - swellAt(x - fx * 1.6, z - fz * 1.6), 3.2);
+      roll = Math.atan2(swellAt(x + fz, z - fx) - swellAt(x - fz, z + fx), 2);
+    }
+    this.pos.y = this.surf + lift;
+    this.root.position.set(this.pos.x, this.surf + lift - 0.27 + Math.sin(t * 1.3) * 0.02, this.pos.z);
+    this.root.rotation.set(Math.sin(t * 1.1) * 0.02 - pitch, this.yaw, Math.sin(t * 0.9) * 0.025 + roll, 'YXZ');
     for (const oar of this.oars) {
       const sd = oar.userData.sd as number;
       const k = rowing ? this.stroke : 0;

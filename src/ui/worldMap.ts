@@ -216,3 +216,18 @@ export function turtleGlyph(x: CanvasRenderingContext2D, X: number, Y: number, k
   x.fillStyle = '#8a4a32'; x.fillRect(-2.2, -2.2, 2.4, 1); x.fillRect(1, -0.3, 2, 0.9);
   x.restore();
 }
+
+/** A storm at sea on the map: a dark round of cloud as wide as it is, its arms winding in to the middle. */
+export function stormGlyph(x: CanvasRenderingContext2D, X: number, Y: number, R: number): void {
+  x.save(); x.translate(X, Y);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, R);
+  g.addColorStop(0, 'rgba(38, 48, 66, 0.72)'); g.addColorStop(0.65, 'rgba(46, 58, 78, 0.55)'); g.addColorStop(1, 'rgba(46, 58, 78, 0)');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = 'rgba(228, 236, 244, 0.85)'; x.lineCap = 'round'; x.lineWidth = Math.max(1.5, R * 0.07);
+  for (let a = 0; a < 3; a++) {
+    x.beginPath();
+    for (let i = 0; i <= 18; i++) { const t = i / 18, th = (a / 3) * Math.PI * 2 + t * 3.1, r = R * (0.12 + 0.6 * t); if (i) x.lineTo(Math.cos(th) * r, Math.sin(th) * r); else x.moveTo(Math.cos(th) * r, Math.sin(th) * r); }
+    x.stroke();
+  }
+  x.restore();
+}

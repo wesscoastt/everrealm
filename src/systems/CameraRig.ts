@@ -11,6 +11,8 @@ export class CameraRig {
   ceiling = Infinity;
   distance = 8;
   targetDistance = 8;
+  /** The furthest back it goes (further from a ship's helm, to see all of her). */
+  far = 18;
   private focus = new THREE.Vector3();
   private shake = 0;
   private tmp = new THREE.Vector3();
@@ -52,7 +54,7 @@ export class CameraRig {
     if (this.firstPerson) { if (steps > 0) this.targetDistance = 2.5; return; }
     const next = this.targetDistance + steps * 1.1;
     if (next < 2.5) { if (this.targetDistance <= 2.5 + 0.01) { this.targetDistance = 0; this.distance = 0; } else this.targetDistance = 2.5; return; }
-    this.targetDistance = Math.min(18, next);
+    this.targetDistance = Math.min(this.far, next);
     if (this.pitch < -0.55) this.pitch = -0.55;
   }
 
