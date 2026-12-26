@@ -41,6 +41,7 @@
 // character, which the browser already owns (see above), so nothing here trusts the flag further.
 //   PUT  /api/characters/<name> {save}   -> {ok}
 //   DELETE /api/characters/<name>        -> {ok}
+//   /api/hub...                          the games site's friends, presence and cloud saves (server/hub.mjs)
 //   GET  /api/vault                      -> {vault, ver}   (the bank vault all the account's characters share)
 //   PUT  /api/vault {vault, ver}         -> {ok, ver}, or 409 {vault, ver} when ver is stale
 //
@@ -72,6 +73,7 @@ import { gardensInit } from './gardens.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
 import { warInit } from './war.mjs';
+import { hubInit } from './hub.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Local only by default; a host (or a PORT given by a hosting service) listens on every interface.
@@ -299,11 +301,14 @@ function sessionUser(token) {
   if (s.exp - now < (SESSION_DAYS - 1) * 864e5) { s.exp = now + SESSION_DAYS * 864e5; saveSessions(); }
   return s.user;
 }
+/** The games site's side of an account (server/hub.mjs), set up once everything it leans on is ready. */
+let hub = null;
 /** Ends every session of an account's but the one kept (by its token's hash): how many went. */
 function endSessions(user, keep = null) {
   let n = 0;
   for (const [k, s] of sessions) if (accKey(s.user) === accKey(user) && k !== keep) { sessions.delete(k); n++; }
   if (n) saveSessions();
+  hub?.endPasses(user);
   return n;
 }
 
@@ -401,7 +406,7 @@ async function api(req, res) {
   const url = new URL(req.url, 'http://x');
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
   if (req.method === 'OPTIONS') return reply(res, 204, {});
-  if (url.pathname === '/' || url.pathname === '/health') return reply(res, 200, { ok: true, name: 'Everrealm', online: players.size });
+  if (url.pathname === '/' || url.pathname === '/health') return reply(res, 200, { ok: true, name: 'Everrealm', online: players.size, hub: 1 });
 
   if (req.method === 'POST' && (url.pathname === '/api/register' || url.pathname === '/api/login')) {
     if (limited(ip)) return reply(res, 429, { error: 'Too many tries. Wait a minute.' });
@@ -477,6 +482,11 @@ async function api(req, res) {
     return reply(res, 200, { renames: out });
   }
   const user = sessionUser(bearer(req));
+  // The games site, wesscoastt.win: gamertag, friends, what they're playing and cloud saves (server/hub.mjs)
+  if (hub && (url.pathname === '/api/hub' || url.pathname.startsWith('/api/hub/'))) {
+    const r = await hub.handle(req.method, url.pathname, user, bearer(req), () => readBody(req));
+    return reply(res, r.status, r.body);
+  }
   if (url.pathname.startsWith('/api/') && !user) return reply(res, 401, { error: 'Sign in again.' });
   const acc = user && loadAccount(user);
   if (user && !acc) return reply(res, 401, { error: 'Sign in again.' });
@@ -735,6 +745,7 @@ function oneTimeReleases() { for (const r of RELEASES) {
 // Every character has its player id (the ones made before ids are given theirs now)
 try { for (const f of fs.readdirSync(CHAR_DIR).filter((f) => f.endsWith('.json'))) { const rec = readJson(path.join(CHAR_DIR, f)); if (rec && !rec.pid) storeChar(f.slice(0, -5), rec); } } catch { /* no characters yet */ }
 
+hub = hubInit({ DATA, accKey, keyFor, hash, loadAccount, storeAccount, loadChar, readJson, writeJson, redis: MIRROR ? redis : null, players, log });
 server.listen(PORT, HOST, () => { try { oneTimeReleases(); } catch (e) { log("one-time releases failed:", e.message); } log(`Everrealm server listening on http://${HOST}:${PORT} and ws://${HOST}:${PORT}  (data in ${DATA})`); });
 
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -838,6 +849,8 @@ wss.on('connection', (ws, req) => {
         x: 0, y: 0, z: 0, yaw: 0, anim: 'idle', held: 'none', mount: null, lastChat: 0, dirty: true,
         // The keeper's own accounts may read reports; what each player said lately goes with a report about them
         dev: !!user && DEV_ACCOUNTS.has(accKey(user)), recent: [], lastReport: 0,
+        // For friends on the games site (server/hub.mjs); never sent to other players
+        account: user || null, since: Date.now(),
       };
       players.set(me.id, me);
       me.guildName = null;

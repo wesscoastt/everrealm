@@ -1,0 +1,179 @@
+// The games site (wesscoastt.win): one Everrealm account for all of Wesscoastt's games. A signed-in player keeps a
+// gamertag, a friends list, what they are playing now, and a cloud copy of each game's save.
+//
+//   GET  /api/hub                      -> {tag, hide, chars, friends, in, out, suggest, saves}
+//   POST /api/hub/tag    {tag}         -> {tag}     one of the account's characters, or any free name
+//   POST /api/hub/pic    {pic}         -> {pic}     one of the site's profile pictures, by its short name
+//   POST /api/hub/hide   {hide}        -> {hide}    look offline to friends
+//   POST /api/hub/friend {name} | {id, do: 'add' | 'accept' | 'decline' | 'remove'}  -> the lists again
+//   POST /api/hub/play   {game, join}  -> {ok}      sent about once a minute while a game is open; game '' for leaving
+//   GET | PUT | DELETE /api/hub/save/<game>         {data, ver} (text, up to MAX_DATA); PUT with an old ver -> 409
+//   POST /api/hub/ticket {game}        -> {ticket}  one use, two minutes: carries a sign-in to a game on another site
+//   POST /api/hub/redeem {ticket}      -> {token, tag}  a pass for that one game's saves and presence, nothing else
+//
+// Everrealm friends count here by themselves when both have the other on a character's friends list. Account names are
+// never shown: friends see a gamertag, and the lists carry opaque ids. Presence is only ever sent to accepted friends.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const MAX_DATA = 560_000;        // characters; the site sends saves gzipped, so a few MB of game data fits
+const MAX_GAMES = 24;            // saves kept for one account
+const FRESH_MS = 100_000;        // presence lapses this long after the last word
+const TICKET_MS = 120_000;
+const PASS_DAYS = 60;
+const MAX_FRIENDS = 200;
+
+export function hubInit({ DATA, accKey, keyFor, hash, loadAccount, storeAccount, loadChar, readJson, writeJson, redis, players, log }) {
+  const DIR = path.join(DATA, 'cloud'), PASSES = path.join(DATA, 'hubpasses.json'), TAGS = path.join(DATA, 'hubtags.json');
+  fs.mkdirSync(DIR, { recursive: true });
+  const passes = new Map(Object.entries(readJson(PASSES) ?? {}));   // token hash -> {user, game, exp}
+  const tags = readJson(TAGS) ?? {};                                // tag key -> account key
+  const tickets = new Map(), now = new Map(), seen = new Map(), slow = new Map(), graph = new Map();
+  const savePasses = () => writeJson(PASSES, Object.fromEntries(passes));
+  const idOf = (k) => hash('hub:' + k).slice(0, 20);
+  const ids = new Map();                                            // id -> account key, for ids this server has handed out
+  const id = (k) => { const i = idOf(k); ids.set(i, k); return i; };
+  const validGame = (g) => typeof g === 'string' && /^[a-z0-9-]{1,32}$/.test(g);
+
+  /** So many calls a minute from one account. */
+  function busy(k, kind, max) { const key = kind + ':' + k, t = Date.now(), a = (slow.get(key) ?? []).filter((x) => t - x < 60_000); a.push(t); slow.set(key, a); return a.length > max; }
+
+  // ---------------------------------------------------------------- Saves
+  // Kept out of the realm's own mirror ('er:*', read back whole on start): these are bigger, and fetched one at a time.
+  const cloudKey = (k, game) => `cloud:${k}/${game}`, cloudFile = (k, game) => path.join(DIR, `${k}__${game}.json`);
+  async function getCloud(k, game, prev = false) {
+    const f = cloudFile(k, game + (prev ? '.prev' : '')), have = readJson(f); if (have) return have;
+    if (!redis) return null;
+    const text = await redis(['GET', cloudKey(k, game + (prev ? '.prev' : ''))]); if (!text) return null;
+    fs.writeFileSync(f, text); return JSON.parse(text);
+  }
+  async function putCloud(k, game, rec, prev = false) {
+    const name = game + (prev ? '.prev' : ''), text = JSON.stringify(rec);
+    if (redis) await redis(['SET', cloudKey(k, name), text]);
+    fs.writeFileSync(cloudFile(k, name), text);
+  }
+  async function dropCloud(k, game) { for (const n of [game, game + '.prev']) { if (redis) await redis(['DEL', cloudKey(k, n)]); fs.rmSync(cloudFile(k, n), { force: true }); } }
+
+  // ---------------------------------------------------------------- Who knows whom
+  const hubOf = (acc) => (acc.hub ??= { tag: '', friends: [], in: [], out: [], saves: {} });
+  const charsOf = (acc) => (acc.chars ?? []).map((c) => loadChar(c)).filter((r) => r && r.owner === acc.user);
+  function tagOf(acc) { const h = hubOf(acc); return h.tag || charsOf(acc)[0]?.name || ''; }
+  /** Names on the friends lists of an account's characters, and the characters' own names; kept five minutes. */
+  function circle(k) {
+    const g = graph.get(k); if (g && Date.now() - g.at < 300_000) return g;
+    const acc = loadAccount(k), recs = acc ? charsOf(acc) : [], out = { at: Date.now(), mine: new Set(recs.map((r) => keyFor(r.name))), likes: new Map() };
+    for (const r of recs) { const f = r.save?.flags?.friends; if (Array.isArray(f)) for (const n of f.slice(0, 100)) if (typeof n === 'string') out.likes.set(keyFor(n), n); }
+    graph.set(k, out); return out;
+  }
+  const owner = (charKey) => { const r = charKey && loadChar(charKey); return r?.owner ? accKey(r.owner) : null; };
+  /** An account's Everrealm friends: both ways, and one way (theirs to add). */
+  function fromRealm(k) {
+    const g = circle(k); if (g.both) return g; g.both = new Set(); g.one = new Map();
+    for (const [c, name] of g.likes) { const o = owner(c); if (!o || o === k) continue; const back = circle(o); if ([...g.mine].some((m) => back.likes.has(m))) g.both.add(o); else g.one.set(o, name); }
+    return g;
+  }
+  function friendsOf(k, h) { const dropped = new Set(h.gone ?? []); return [...new Set([...h.friends, ...[...fromRealm(k).both].filter((o) => !dropped.has(o) && !(loadAccount(o)?.hub?.gone ?? []).includes(k))])]; }
+  function find(name) { const k = keyFor(String(name ?? '').slice(0, 24)); if (!k) return null; return tags[k] ?? owner(k); }
+
+  // ---------------------------------------------------------------- What everyone is playing
+  function status(k, acc) {
+    if (acc?.hub?.hide) return null;
+    for (const p of players.values()) if (p.account && accKey(p.account) === k) return { game: 'everrealm', as: p.name, since: p.since ?? null };
+    const s = now.get(k); if (!s || Date.now() - s.at > FRESH_MS) return null;
+    return { game: s.game, since: s.since, ...(s.join ? { join: s.join } : {}) };
+  }
+  const card = (k) => { const acc = loadAccount(k); if (!acc) return null; const st = status(k, acc); return { id: id(k), tag: tagOf(acc) || 'New player', pic: acc.hub?.pic ?? '', now: st, seen: acc.hub?.hide ? null : seen.get(k) ?? acc.hub?.seen ?? null }; };
+  function lists(k, acc) {
+    const h = hubOf(acc), fr = friendsOf(k, h), known = new Set([...fr, ...h.in, ...h.out, k]);
+    return { friends: fr.map(card).filter(Boolean), in: h.in.map(card).filter(Boolean).map((c) => ({ id: c.id, tag: c.tag, pic: c.pic })), out: h.out.map(card).filter(Boolean).map((c) => ({ id: c.id, tag: c.tag, pic: c.pic })), suggest: [...fromRealm(k).one].filter(([o]) => !known.has(o)).slice(0, 20).map(([o, name]) => ({ id: id(o), tag: name, pic: loadAccount(o)?.hub?.pic ?? '' })) };
+  }
+  const without = (a, x) => (a ?? []).filter((y) => y !== x);
+  function join(aK, bK) { for (const [x, y] of [[aK, bK], [bK, aK]]) { const acc = loadAccount(x), h = hubOf(acc); h.in = without(h.in, y); h.out = without(h.out, y); h.gone = without(h.gone, y); if (!h.friends.includes(y)) h.friends.push(y); storeAccount(acc); } }
+  function part(aK, bK) { for (const [x, y] of [[aK, bK], [bK, aK]]) { const acc = loadAccount(x); if (!acc) continue; const h = hubOf(acc); h.in = without(h.in, y); h.out = without(h.out, y); h.friends = without(h.friends, y); if (x === aK) h.gone = [...without(h.gone, y), y].slice(-200); storeAccount(acc); } }
+
+  // ---------------------------------------------------------------- Passes for games on other sites
+  function passFor(token) { const p = typeof token === 'string' && token.length >= 32 ? passes.get(hash(token)) : null; if (!p) return null; if (p.exp < Date.now()) { passes.delete(hash(token)); savePasses(); return null; } return p; }
+  /** The password changed or the account signed out everywhere: every game's pass goes too. */
+  function endPasses(user) { let n = 0; for (const [k, p] of passes) if (accKey(p.user) === accKey(user)) { passes.delete(k); n++; } if (n) savePasses(); }
+
+  /** One request: {status, body}. `user` is the signed-in account, if the token was a full session. */
+  async function handle(method, pathname, user, token, readBody) {
+    const op = pathname.slice('/api/hub'.length).replace(/^\//, ''), R = (s, b) => ({ status: s, body: b });
+    if (method === 'POST' && op === 'redeem') {
+      const b = await readBody(), t = tickets.get(String(b?.ticket ?? '')); tickets.delete(String(b?.ticket ?? ''));
+      if (!t || t.exp < Date.now()) return R(401, { error: 'That sign-in link has run out. Open the game from the site again.' });
+      const tok = crypto.randomBytes(32).toString('hex'); passes.set(hash(tok), { user: t.user, game: t.game, exp: Date.now() + PASS_DAYS * 864e5 }); savePasses();
+      const acc = loadAccount(t.user); return R(200, { token: tok, tag: acc ? tagOf(acc) : '', game: t.game });
+    }
+    const pass = user ? null : passFor(token), who = user ?? pass?.user; if (!who) return R(401, { error: 'Sign in again.' });
+    const k = accKey(who); let acc = loadAccount(who); if (!acc) return R(401, { error: 'Sign in again.' });
+    const save = op.match(/^save\/([a-z0-9-]{1,32})$/);
+    if (pass && !(save && save[1] === pass.game) && op !== 'play') return R(403, { error: 'This pass is for one game.' });
+    if (busy(k, 'any', 90)) return R(429, { error: 'Too many requests. Wait a minute.' });
+
+    if (save) {
+      const game = save[1];
+      if (method === 'GET') { const rec = await getCloud(k, game); return rec ? R(200, rec) : R(404, { error: 'No save here yet.' }); }
+      if (method === 'PUT') {
+        const b = await readBody(); if (!b || typeof b.data !== 'string' || !b.data) return R(400, { error: 'That save could not be read.' });
+        if (b.data.length > MAX_DATA) return R(413, { error: 'This save is too big for the cloud.' });
+        if (busy(k + game, 'save', 6)) return R(429, { error: 'Saved a moment ago. Try again in a minute.' });
+        const old = await getCloud(k, game), ver = old?.ver ?? 0;
+        if (Number(b.ver ?? 0) !== ver) return R(409, { error: 'The cloud has a different save.', ver, at: old?.at ?? null });
+        acc = loadAccount(who); const h = hubOf(acc); if (!h.saves[game] && Object.keys(h.saves).length >= MAX_GAMES) return R(403, { error: 'Your cloud is full. Delete a save first.' });
+        // The copy it replaces is kept, once an hour at most, so one bad save never costs a player everything
+        if (old && (!h.saves[game]?.kept || Date.now() - h.saves[game].kept > 3_600_000)) { await putCloud(k, game, old, true); (h.saves[game] ??= {}).kept = Date.now(); }
+        const rec = { data: b.data, ver: ver + 1, at: Date.now(), from: String(b.from ?? '').replace(/[^\w ,.'()-]/g, '').slice(0, 40) };
+        await putCloud(k, game, rec); acc = loadAccount(who); const s = hubOf(acc).saves; s[game] = { ...s[game], ...(h.saves[game] ?? {}), at: rec.at, ver: rec.ver, size: b.data.length, from: rec.from }; storeAccount(acc);
+        return R(200, { ok: true, ver: rec.ver, at: rec.at });
+      }
+      if (method === 'DELETE') { await dropCloud(k, game); acc = loadAccount(who); delete hubOf(acc).saves[game]; storeAccount(acc); return R(200, { ok: true }); }
+    }
+    if (method === 'GET' && op.match(/^save\/[a-z0-9-]{1,32}\/previous$/)) { const rec = await getCloud(k, op.split('/')[1], true); return rec ? R(200, rec) : R(404, { error: 'No earlier copy.' }); }
+    if (method === 'GET' && op === '') return R(200, { tag: tagOf(acc), chosen: !!acc.hub?.tag, pic: acc.hub?.pic ?? '', hide: !!acc.hub?.hide, chars: charsOf(acc).map((r) => r.name), saves: acc.hub?.saves ?? {}, ...lists(k, acc) });
+    if (method !== 'POST') return R(404, { error: 'Not found.' });
+    const b = (await readBody()) ?? {}; acc = loadAccount(who); const h = hubOf(acc);
+    if (op === 'play') {
+      const game = b.game === '' ? '' : pass ? pass.game : b.game; if (game !== '' && !validGame(game)) return R(400, { error: 'Unknown game.' });
+      const t = Date.now(), was = now.get(k);
+      if (!game) { if (!b.of || was?.game === b.of) now.delete(k); return R(200, { ok: true }); }
+      // A join link is a room code only; the site turns it into an address on the game's own page
+      const code = typeof b.join === 'string' && /^[A-Za-z0-9_-]{3,64}$/.test(b.join) ? b.join : '';
+      now.set(k, { game, join: code, at: t, since: was && was.game === game && t - was.at < FRESH_MS ? was.since : t }); seen.set(k, t);
+      if (!h.seen || t - h.seen > 3_600_000) { h.seen = t; storeAccount(acc); }
+      return R(200, { ok: true });
+    }
+    if (op === 'ticket') { if (!validGame(b.game)) return R(400, { error: 'Unknown game.' }); if (busy(k, 'ticket', 12)) return R(429, { error: 'Wait a minute.' }); for (const [x, t] of tickets) if (t.exp < Date.now()) tickets.delete(x); const t = crypto.randomBytes(24).toString('hex'); tickets.set(t, { user: acc.user, game: b.game, exp: Date.now() + TICKET_MS }); return R(200, { ticket: t }); }
+    if (op === 'hide') { h.hide = b.hide === true; storeAccount(acc); return R(200, { hide: h.hide }); }
+    if (op === 'pic') { const pic = String(b.pic ?? ''); if (!/^[a-z0-9-]{0,24}$/.test(pic)) return R(400, { error: 'Unknown picture.' }); h.pic = pic; storeAccount(acc); return R(200, { pic }); }
+    if (op === 'tag') {
+      const tag = String(b.tag ?? '').trim().replace(/\s+/g, ' '), key = keyFor(tag);
+      if (!/^[A-Za-z0-9][A-Za-z0-9' -]{1,18}[A-Za-z0-9]$/.test(tag) || !key) return R(400, { error: 'A gamertag is 3 to 20 letters and digits.' });
+      const has = tags[key], ch = owner(key), taken = loadChar(key); if ((has && has !== k) || (ch && ch !== k) || (taken && !ch)) return R(409, { error: `${tag} is taken.` });
+      for (const [x, o] of Object.entries(tags)) if (o === k) delete tags[x]; tags[key] = k; writeJson(TAGS, tags); h.tag = tag; storeAccount(acc); return R(200, { tag });
+    }
+    if (op === 'friend') {
+      if (busy(k, 'friend', 20)) return R(429, { error: 'That is a lot of requests. Wait a minute.' });
+      const other = b.id ? ids.get(String(b.id)) : find(b.name), act = b.do ?? 'add';
+      if (!other || !loadAccount(other)) return R(404, { error: b.name ? `Nobody goes by ${String(b.name).slice(0, 24)}. Use their gamertag or the name of their Everrealm character.` : 'That player could not be found.' });
+      if (other === k) return R(400, { error: 'That is you.' });
+      if (act === 'remove') part(k, other);
+      else if (act === 'decline') { h.in = without(h.in, other); h.out = without(h.out, other); storeAccount(acc); const o = loadAccount(other), oh = hubOf(o); oh.out = without(oh.out, k); oh.in = without(oh.in, k); storeAccount(o); }
+      else if (friendsOf(k, h).includes(other)) { /* already */ }
+      else if (h.in.includes(other) || (act === 'add' && (loadAccount(other).hub?.out ?? []).includes(k))) join(k, other);
+      else if (act === 'accept') return R(409, { error: 'That request is gone.' });
+      else {
+        if (h.friends.length >= MAX_FRIENDS || h.out.length >= 50) return R(403, { error: 'Your friends list is full.' });
+        const o = loadAccount(other), oh = hubOf(o); h.gone = without(h.gone, other);
+        // Someone who took this player off their list isn't asked again; to the one asking it looks the same
+        if (!(oh.gone ?? []).includes(k) && !oh.in.includes(k)) { oh.in = [...oh.in, k].slice(-100); storeAccount(o); }
+        if (!h.out.includes(other)) h.out.push(other); storeAccount(acc);
+      }
+      log(`hub: ${act} between two accounts`); return R(200, lists(k, loadAccount(who)));
+    }
+    return R(404, { error: 'Not found.' });
+  }
+  setInterval(() => { const t = Date.now(); for (const [k, a] of slow) if (t - a[a.length - 1] > 60_000) slow.delete(k); for (const [k, s] of now) if (t - s.at > FRESH_MS) now.delete(k); for (const [k, g] of graph) if (t - g.at > 300_000) graph.delete(k); }, 60_000).unref();
+  return { handle, endPasses };
+}
