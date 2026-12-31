@@ -74,6 +74,7 @@ import { EFFECTS, inflictionOf, type EffectId, type Infliction } from '../data/e
 import { Companions } from './Companions';
 import { DYE_COST, DYE_SLOTS, STARTER_DYES, dyeLook, type DyeChannel, type DyeSlot } from '../data/gearDyes';
 import { COMPANIONS, compShort, type CompanionId, type CompanionRole } from '../data/companions';
+import { SlashTrail } from '../entities/slash';
 import { Appearance, HeldItem, Humanoid, heldObject, offhandObject, setGearModels, type AnimState } from '../entities/humanoid';
 import { shapeIcon, warmIcons } from '../ui/icons';
 /** How long each skill move holds the body before walking takes it back (seconds). */
@@ -756,6 +757,8 @@ export class Game implements GameApi {
   private readonly fp = new FirstPerson();
   /** A blow landing holds the world still a moment: seconds left (resolveAttack, dealDamage; frame slows the clock). */
   private hitstop = 0;
+  private slash = new SlashTrail(this.scene);
+  private slashAt = { a: new THREE.Vector3(), b: new THREE.Vector3() };
   private fpLook = { yaw: 0, pitch: 0 };
   /** The skill just used, for its first-person move: what it is, when, and (once it asks the body for one) its move. */
   private fpSkill: { id?: string; name: string; desc: string; at: number; move: string | null } | null = null;
@@ -1821,6 +1824,7 @@ export class Game implements GameApi {
         if (st === 'heal') { this.healAnim = 0.6; return; }
         // (held for its own length, so walking doesn't take the pose back the next frame)
         this.skillAnim = { st, left: SKILL_ANIM[st] ?? 0.45 };
+        this.player.model.swingDur = 0; if (st === 'attack') this.player.model.comboIndex = 3; // (a skill's own blow: up and through)
         this.player.model.setState(st); this.player.model.stateTime = 0; this.healAnim = 0;
       },
       muzzle: (out) => {
@@ -7642,6 +7646,19 @@ export class Game implements GameApi {
     this.enterNode(first);
   }
 
+  /**
+   * Which way to face in a fight, whichever way your feet go: at your target while a blow, a shot or a spell is on its
+   * way, and between blows while you're trading them. Turn and run out of reach and you face where you're running.
+   */
+  private fightYaw(): number | null {
+    const e = this.target, p = this.player.position;
+    if (!e?.alive || this.horse || this.player.swimming) return null;
+    const dx = e.pos.x - p.x, dz = e.pos.z - p.z, d = Math.hypot(dx, dz), far = this.bowInHand || this.staffCaster;
+    if (d < 0.2) return null;
+    const busy = !!this.attack || !!this.spell || (!!this.skillAnim && this.skillAnim.st !== 'dash');
+    if (busy ? d < (far ? 30 : 9) : this.autoFoe === e && this.elapsed - this.lastCombat < 2 && d < (far ? 22 : this.attackReach + 1.2)) return Math.atan2(dx, dz);
+    return null;
+  }
   /** Which way to face behind the guard. */
   private guardYaw(): number {
     const p = this.player.position, ahead = this.camera.getWorldDirection(tmpV2), cam = Math.atan2(ahead.x, ahead.z);
@@ -10009,7 +10026,7 @@ export class Game implements GameApi {
     if (!this.canPay(cost)) { this.why(`Not enough ${cost!.pool} for that.`); return; }
     // (cooling down: the sweep on the key says so; nothing to say in the chat)
     if (sk && (i > 2 ? this.kit.cds[i - 3] > 0 : i === 2 ? this.kit.wcd > 0 : this.kit.w2cd > 0)) return;
-    // A spell with a cast time: you stand and gather it (moving stops it, at no cost); it goes off when the bar fills
+    // A spell with a cast time: you gather it, walking if you like (a jump or a dodge stops it, at no cost); it goes off when the bar fills
     const cast = sk && (i > 2 || i === 1) ? CAST_TIME[sk.id] ?? 0 : 0;
     if (sk && cast) {
       const range = this.skillRange(sk.id);
@@ -10091,9 +10108,10 @@ export class Game implements GameApi {
     this.bashCd = Math.max(0, this.bashCd - dt);
     const c = this.spell;
     if (c) {
-      const moved = this.moveVector().lengthSq() > 0.01 || this.input.held('Space') || !!this.dash;
+      // (you can walk as you cast, slower; a jump, a dodge or a dash stops it. Owner 2026-12-31: "the combat needs to feel fluid")
+      const moved = this.input.held('Space') || !!this.dash;
       if (this.dead || this.horse || this.dialogue) { this.spell = null; }
-      else if (moved) this.breakCast('you moved');
+      else if (moved) this.breakCast('you jumped');
       else {
         c.t += dt;
         if (c.t >= c.dur) { this.spell = null; this.fireSkill(c.i, c.dur); }
@@ -10612,9 +10630,13 @@ export class Game implements GameApi {
     return dmg;
   }
 
+  private rollNext = false;
   private roll(): void {
     const cost = this.armour.rollCost;
-    if (this.cds.roll > 0 || this.energy < cost) return;
+    if (this.energy < cost) return;
+    // (pressed a moment early, it goes the moment it can)
+    if (this.cds.roll > 0) { if (this.cds.roll < 0.25) this.rollNext = true; return; }
+    this.rollNext = false;
     this.cancelActions();
     this.breakCast('you rolled');
     this.energy -= cost;
@@ -11841,6 +11863,7 @@ export class Game implements GameApi {
     const P = this.player;
     for (const k of Object.keys(this.cds) as (keyof typeof this.cds)[]) this.cds[k] = Math.max(0, this.cds[k] - dt);
     this.comboWindow = Math.max(0, this.comboWindow - dt);
+    if (this.rollNext && this.cds.roll <= 0) this.roll();
     this.iframes = Math.max(0, this.iframes - dt);
     this.hitAnim = Math.max(0, this.hitAnim - dt);
     this.healAnim = Math.max(0, this.healAnim - dt);
@@ -11934,7 +11957,9 @@ export class Game implements GameApi {
     else this.energy = Math.min(100, this.energy + dt * (this.elapsed - this.lastCombat > 3 ? 22 : 12) * (1 + this.armour.wind + this.buffSum('regen') + this.mastery('wind')) * (this.winded ? 0.5 : 1));
     this.tickBuffs(dt);
     this.hud.setBuffs(this.buffList());
-    if (this.attack) speed *= this.attack.kind === 'cleave' ? 0.6 : 0.85;
+    // (a swing doesn't slow your feet; a spell gathering does, and you can't run with one)
+    if (this.attack?.kind === 'cleave') speed *= 0.85;
+    if (this.spell) speed = Math.min(speed, 5.4) * 0.62;
     speed *= 1 - this.harmed('slow');
     this.tickHarms(dt);
     if (this.horse) this.sky.before(dt, this.input.held('Space'), !this.dialogue && !this.atFair); else this.skyT?.before(dt, false, false);
@@ -12073,7 +12098,7 @@ export class Game implements GameApi {
       const grounded = P.onGround;
       // Behind your guard you face what you're guarding against, whichever way you step: your target, else the nearest
       // foe in front of the camera, else straight ahead (owner 2026-12-26: it turned its back as you backed away)
-      P.facingHeld = this.guarding && !this.rig.firstPerson ? this.guardYaw() : null;
+      P.facingHeld = this.rig.firstPerson ? null : this.guarding ? this.guardYaw() : this.fightYaw();
       fall = P.update(dt, mv, speed, jump);
       if (jump && grounded && !P.onGround && !P.swimming && !this.horse) this.sfx('jump', 0.6);
     }
@@ -12169,6 +12194,7 @@ export class Game implements GameApi {
     if (this.lawPose) { M.setState(this.lawPose); held = 'none'; }
     else if (P.rolling > 0) M.setState('roll');
     else if (this.attack) { if (M.state !== 'attack' && M.state !== 'cleave') M.setState(this.attack.kind === 'cleave' ? 'cleave' : 'attack'); }
+    else if (this.spell) M.setState('cast');
     else if (this.healAnim > 0) M.setState('heal');
     else if (this.skillAnim) M.setState(this.skillAnim.st);
     // at a tavern table, with the cards in hand (dice and all: the keeper's games are played sat over a hand)
@@ -12192,7 +12218,6 @@ export class Game implements GameApi {
     else if (this.sailing.atHelm && this.sailing.mine) { M.setState(this.sailing.mine.wheeled ? 'helm' : 'tiller'); M.rudder = this.sailing.mine.rudder; held = 'none'; } // (both hands on her: owner 2026-12-25)
     else if (this.seated || this.boat.aboard || this.post.active) { M.setState('seated'); held = 'none'; }
     else if (this.reviving) { M.setState('kneel'); held = 'none'; }
-    else if (this.hitAnim > 0) M.setState('hit');
     else if (P.swimming) M.setState(P.speed > 0.6 || Math.abs(P.velocity.y) > 1.2 ? 'swim' : 'tread');
     else if (aloft) M.setState('jump');
     else if (P.speed > 0.4) M.setState(P.speed > 6.5 ? 'run' : 'walk');
@@ -12208,7 +12233,19 @@ export class Game implements GameApi {
     M.swimPitch = P.swimPitch;
     M.straddle = this.horse?.girth ?? 0.38;
     if (this.guarding) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), v = Math.max(0.1, P.speed); M.guardStep.on = (P.velocity.x * s + P.velocity.z * c) / v; M.guardStep.side = (P.velocity.x * c - P.velocity.z * s) / v; }
+    if (this.hitAnim > 0.29) M.flinch = 1;
+    M.ready = (this.elapsed - this.lastCombat < 5 || !!this.autoFoe) && !this.sheathed && !this.horse && !P.swimming;
+    { const w = Math.atan2(P.velocity.x, P.velocity.z) - M.root.rotation.y; M.heading = P.speed > 0.6 && !P.swimming ? Math.atan2(Math.sin(w), Math.cos(w)) : 0; }
+    M.swingDur = this.attack?.dur ?? 0;
+    M.charge = this.spell ? Math.max(0.01, this.spell.t / this.spell.dur) : 0;
     M.update(dt, P.speed, aloft);
+    // The light the edge leaves as a blow goes through
+    {
+      const a = this.attack, u = a ? a.t / a.dur : this.skillAnim?.st === 'attack' ? M.stateTime / 0.44 : this.skillAnim?.st === 'cleave' ? M.stateTime / 0.58 : -1;
+      const spin = a ? a.kind === 'cleave' : this.skillAnim?.st === 'cleave', cutting = !this.rig.firstPerson && (spin ? u > 0.24 && u < 0.84 : u > 0.32 && u < 0.7);
+      const el = cutting ? this.weaponElement() : null;
+      this.slash.update(dt, cutting && M.edge(this.slashAt.a, this.slashAt.b) ? this.slashAt : null, cutting ? (el ? ELEMENTS[el].color : null) : undefined, spin || a?.combo === 2 || !a ? 1 : 0);
+    }
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
     if (this.post.active) { const w = this.post.where; this.online.update(dt, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, anim: 'seated', held: 'none', mount: POST_CART_KEY, pillion: null }); }

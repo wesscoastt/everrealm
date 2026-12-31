@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { handMeshes } from './hands';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade as voxShade, Vox } from './vox';
+import { moment, readSwing, readyOf, styleOf, type Moment } from './swings';
 
 // ---------------------------------------------------------------------------------------------
 // A torch's fire, in cubes half the world's pixel: three tongues of flame one inside another (deep
@@ -1227,8 +1228,16 @@ function heldMesh(kind: HeldItem): THREE.Group {
   return g;
 }
 
+const RIGHT = new THREE.Vector3(1, 0, 0);
+const BQ = new THREE.Quaternion(), BV = new THREE.Vector3();
 /** How far the thighs open (radians) for each metre a mount is wider than a horse. */
 const SPREAD = 2.6;
+
+/** How long a figure takes to go from the pose it's in to the next one (seconds): a blow or a dodge at once, the rest at ease. */
+const FADE: Partial<Record<string, number>> = { attack: 0.07, cleave: 0.08, roll: 0.05, dash: 0.05, cast: 0.08, shoot: 0.08, stomp: 0.07, throw: 0.07, guard: 0.1, jump: 0.1, hit: 0.05, dead: 0.1, crouch: 0.08, sleep: 0.3, sit: 0.3, seated: 0.25 };
+/** Poses in which the legs go the way you're moving whichever way you face. */
+const STRAFES = new Set(['walk', 'run', 'attack', 'cleave', 'cast', 'shoot', 'throw', 'heal']);
+const MO = moment(), QM = new THREE.Matrix4(), QX = new THREE.Vector3(), QY = new THREE.Vector3(), QZ = new THREE.Vector3();
 
 export class Humanoid {
   readonly root = new THREE.Group();
@@ -1277,6 +1286,27 @@ export class Humanoid {
   guardHit = 0;
   bashLeft = 0;
   private guardK = 0;
+  /** In a fight, weapon up between blows; a blow just taken (1, dying away); and which way you're moving against the way you face (radians). */
+  ready = false;
+  private readyK = 0;
+  flinch = 0;
+  heading = 0;
+  private hipTurn = 0;
+  /** How long this swing takes (0: the family's usual), and a blow held drawn back ('hold') or let go from there ('go'): a foe's wind-up. */
+  swingDur = 0;
+  hold: 'hold' | 'go' | null = null;
+  /** A spell gathering (0 not, to 1 ready): held up and building till it goes. */
+  charge = 0;
+  /** The pose being left (each joint's turn, the body's and the chest's place), and how far on from it. */
+  private fromQ: THREE.Quaternion[] = [];
+  private fromHeld: THREE.Quaternion | null = null;
+  private fromBody = new THREE.Vector3();
+  private fromChest = 0;
+  private fade = 1;
+  private fadeFor = 0;
+  private wasState: AnimState | null = null;
+  private wasTime = 0;
+  private wasHeld: THREE.Group | null = null;
   /** 0..1 progress hint for one-shot actions (attack, mine, chop). */
   actionSpeed = 1;
   comboIndex = 0;
@@ -2968,6 +2998,14 @@ export class Humanoid {
 
   /** speed is horizontal speed in m/s; used to drive the stride. */
   update(dt: number, speed: number, airborne = false): void {
+    // A new pose, or the same one from the start again: ease into it out of whatever shows now, so nothing snaps
+    if (this.wasState !== null && (this.state !== this.wasState || this.stateTime < this.wasTime - 1e-4)) {
+      const J = this.joints();
+      for (let i = 0; i < J.length; i++) (this.fromQ[i] ??= new THREE.Quaternion()).copy(J[i].quaternion);
+      this.fromBody.copy(this.body.position); this.fromChest = this.torso.position.y;
+      if (this.held && this.held === this.wasHeld) (this.fromHeld ??= new THREE.Quaternion()).copy(this.held.quaternion); else this.fromHeld = null;
+      this.fade = 0; this.fadeFor = FADE[this.state] ?? 0.16;
+    }
     if (this.torchFlame) this.burn(dt);
     if (this.ghostMotes.length) {
       // she floats, bobbing, and the motes drift up off her and fade
@@ -3016,7 +3054,11 @@ export class Humanoid {
     this.pulse = Math.max(0, this.pulse - dt * 6);
 
     const stride = Math.min(1, speed / 6);
-    if (speed > 0.2) this.phase += dt * (4.5 + speed * 1.15);
+    // Which way the hips go: with your feet, up to a quarter turn from your chest; past that you're stepping backwards
+    const away = STRAFES.has(this.state) && speed > 0.6 ? this.heading : 0, back = Math.abs(away) > 1.9;
+    const hip = back ? away - Math.sign(away) * Math.PI : away;
+    this.hipTurn += (hip - this.hipTurn) * Math.min(1, dt * 14);
+    if (speed > 0.2) this.phase += dt * (4.5 + speed * 1.15) * (back ? -1 : 1);
     const sw = Math.sin(this.phase);
     const breathe = Math.sin(performance.now() * 0.0022) * 0.015;
 
@@ -3122,39 +3164,23 @@ export class Humanoid {
         break;
       }
       case 'attack': {
-        // Three-step combo: right slash, backhand, overhead.
-        const d = 0.42 / this.actionSpeed;
-        const k = Math.min(1, t / d);
-        const wind = k < 0.35 ? k / 0.35 : 1;
-        const strike = k < 0.35 ? 0 : Math.min(1, (k - 0.35) / 0.3);
-        if (this.comboIndex === 0) {
-          P.armR.rotation.x = -1.6 * wind + 1.9 * strike;
-          P.armR.rotation.z = -0.9 * wind + 0.9 * strike;
-          P.torso.rotation.y = 0.5 * wind - 1.0 * strike;
-        } else if (this.comboIndex === 1) {
-          P.armR.rotation.x = -1.3;
-          P.armR.rotation.y = -0.8 * wind + 1.6 * strike;
-          P.armR.rotation.z = -1.2;
-          P.torso.rotation.y = -0.5 * wind + 1.0 * strike;
-        } else {
-          P.armR.rotation.x = -2.8 * wind + 2.6 * strike;
-          P.armL.rotation.x = -2.4 * wind + 2.2 * strike;
-          P.torso.rotation.x = -0.2 * wind + 0.45 * strike;
-        }
-        P.foreR.rotation.x = -0.4;
-        // On the move the legs keep their stride under the swing (GW2's and ESO's way); standing, a lunge
-        if (speed > 0.6) legs(0.55 + stride * 0.25);
-        else { P.legL.rotation.x = -0.35; P.legR.rotation.x = 0.3; P.shinR.rotation.x = 0.3; }
+        const st = styleOf(this.heldFamily, !!P.held), s = st.set[Math.min(st.set.length - 1, this.comboIndex)];
+        const d = this.swingDur || (this.comboIndex === 2 ? 0.55 : 0.44) / this.actionSpeed;
+        // (a foe gathering a blow holds it drawn back; let go, it comes on from there)
+        const u = this.hold === 'hold' ? s.wind * (1 - (1 - Math.min(1, t / 0.35)) ** 2) : this.hold === 'go' ? s.wind + (1 - s.wind) * Math.min(1, t / 0.4) : Math.min(1, t / d);
+        this.poseSwing(readSwing(s, u, MO), st.grip, !!s.off, speed, airborne, legs, stride);
         break;
       }
       case 'cleave': {
-        const k = Math.min(1, t / 0.55);
-        P.body.rotation.y = k * Math.PI * 2;
-        P.armR.rotation.x = -1.5;
-        P.armR.rotation.z = -1.3;
-        P.armL.rotation.z = 1.2;
-        if (speed > 0.6) legs(0.5); else { P.legL.rotation.x = -0.4; P.legR.rotation.x = 0.4; }
-        P.body.position.y += Math.sin(k * Math.PI) * 0.15;
+        // Wound up low, then once round with the weapon at full stretch, and settled
+        const u = Math.min(1, t / (this.swingDur || 0.58)), st = styleOf(this.heldFamily, !!P.held), two = st.grip !== undefined;
+        const wind = Math.sin(Math.min(1, u / 0.24) * Math.PI * 0.5) * (1 - THREE.MathUtils.smoothstep(u, 0.24, 0.4)), out = 1 - THREE.MathUtils.smoothstep(u, 0.8, 1);
+        P.body.rotation.y = -0.7 * wind + Math.PI * 2 * THREE.MathUtils.smootherstep(u, 0.2, 0.84);
+        MO.h.set(two ? -0.2 : -0.5, 0.42 - 0.08 * wind, two ? 0.38 : 0.24); MO.d.set(-0.92, 0.04 - 0.2 * wind, 0.36).normalize();
+        MO.e.set(0, 1, 0).cross(MO.d).normalize(); MO.off.set(0.52, 0.5, 0.06);
+        MO.turn = -0.35 * out; MO.lean = 0.16 * out; MO.on = 0; MO.dip = 0.1 * out;
+        this.poseSwing(MO, st.grip, true, speed, airborne, legs, stride);
+        P.body.position.y += Math.sin(Math.min(1, u / 0.84) * Math.PI) * 0.1;
         break;
       }
       case 'mine':
@@ -3242,10 +3268,23 @@ export class Humanoid {
         P.armL.rotation.x = -2.2 * k; P.armR.rotation.x = -2.2 * k;
         P.armL.rotation.z = 0.5; P.armR.rotation.z = -0.5;
         P.head.rotation.x = -0.3 * k;
+        if (speed > 0.6) legs(0.5);
         break;
       }
       // Skills' own moves (game/ClassKit.ts): each eases in, holds, and lets go
       case 'cast': {
+        if (this.charge > 0) {
+          // Gathering: the staff brought up before you in both hands and lifting as it fills, or the light held between the palms
+          const c = this.charge, hum = Math.sin(t * 13) * 0.008 * c;
+          P.torso.rotation.set(-0.02 - 0.1 * c, -0.3, 0); P.head.rotation.set(0.04, 0.26, 0);
+          if (P.held && !this.bow) {
+            const h = MO.h.set(-0.22, 0.34 + 0.2 * c + hum, 0.42), d = MO.d.set(0.12, 0.96, 0.24 - 0.4 * c).normalize();
+            this.reachTo(-1, h, 1); this.aim(P.held, -1, this.point(d, MO.e.set(0, -0.2, 1)), 1);
+            if (styleOf(this.heldFamily, true).grip !== undefined) this.reachTo(1, RD.copy(h).addScaledVector(d, 0.34), 1); else this.reachTo(1, RD.set(0.12, 0.56 + 0.14 * c + hum, 0.48), 1);
+          } else { this.reachTo(-1, RD.set(-0.13 - 0.05 * c, 0.5 + 0.12 * c + hum, 0.42), 1); this.reachTo(1, RD.set(0.13 + 0.05 * c, 0.54 + 0.12 * c - hum, 0.42), 1); }
+          if (speed > 0.6) legs(0.5); else { P.legL.rotation.x = -0.34; P.shinL.rotation.x = 0.36; P.legR.rotation.x = 0.2; P.shinR.rotation.x = 0.3; this.plant(); }
+          break;
+        }
         const k = Math.min(1, t / 0.14), back = Math.min(1, Math.max(0, (0.5 - t) / 0.2));
         if (P.held && heldFamily(this.heldKind) === 'staff') {
           // A staff: both hands on it, its head drawn back and then thrown at the mark; the spell leaves from there
@@ -3608,6 +3647,16 @@ export class Humanoid {
       }
     }
     EMOTE_POSES[this.state as EmoteAnim]?.(this as unknown as PoseParts, t, breathe);
+    // Between blows: weapon up, knees soft, side on, by what's in your hands
+    this.readyK += ((this.ready && (this.state === 'idle' || this.state === 'walk') && !this.bow && !airborne ? 1 : 0) - this.readyK) * Math.min(1, dt * 9);
+    if (this.readyK > 0.02 && (this.state === 'idle' || this.state === 'walk') && !this.bow) this.poseReady(this.readyK, breathe, speed);
+    // A blow taken rocks you back without stopping what you were doing
+    if (this.flinch > 0) {
+      this.flinch = Math.max(0, this.flinch - dt * 4.2);
+      const f = this.flinch * this.flinch;
+      P.torso.rotation.x -= 0.3 * f; P.torso.rotation.y += 0.22 * f; P.head.rotation.x -= 0.24 * f; P.body.position.z -= 0.07 * f;
+    }
+    if (Math.abs(this.hipTurn) > 0.02 && STRAFES.has(this.state)) P.hips.rotation.y = this.hipTurn * 0.9;
     if (airborne && this.state !== 'roll' && this.state !== 'attack' && this.state !== 'cleave') {
       P.legL.rotation.x = -0.5; P.shinL.rotation.x = 0.9; P.legR.rotation.x = 0.2; P.shinR.rotation.x = 0.4;
     }
@@ -3655,6 +3704,19 @@ export class Humanoid {
       }
       P.body.position.z += (b * 0.18 - hit * 0.1) * g;
     }
+    // ...and out of the last pose into this one
+    if (this.fade < 1) {
+      this.fade = Math.min(1, this.fade + dt / this.fadeFor);
+      const k = 1 - (1 - this.fade) ** 2;
+      if (k < 1) {
+        const J = this.joints();
+        for (let i = 0; i < J.length; i++) J[i].quaternion.slerpQuaternions(this.fromQ[i], BQ.copy(J[i].quaternion), k);
+        P.body.position.lerpVectors(this.fromBody, BV.copy(P.body.position), k);
+        P.torso.position.y = this.fromChest + (P.torso.position.y - this.fromChest) * k;
+        if (this.fromHeld && P.held) P.held.quaternion.slerpQuaternions(this.fromHeld, BQ.copy(P.held.quaternion), k);
+      }
+    }
+    this.wasState = this.state; this.wasTime = this.stateTime; this.wasHeld = P.held;
     // The torch stands upright whatever the arm is doing (it hangs from the hand, which tips forward
     // as the arm lifts): turn it back by the arm's lift and spread, and the body's lean, flame on top
     if (this.torch) this.torch.rotation.set(-(P.torso.rotation.x + P.armL.rotation.x + P.foreL.rotation.x) + 0.1, 0, -P.armL.rotation.z);
@@ -3673,6 +3735,62 @@ export class Humanoid {
       this.capeSwing += (target - this.capeSwing) * Math.min(1, dt * 5);
       this.cape.rotation.x = this.capeSwing + Math.sin(performance.now() * 0.006 + this.phase) * 0.05;
     }
+  }
+
+  private jointList: THREE.Group[] | null = null;
+  private joints(): THREE.Group[] {
+    return this.jointList ??= [this.body, this.hips, this.torso, this.head, this.armL, this.armR, this.foreL, this.foreR, this.legL, this.legR, this.shinL, this.shinR];
+  }
+
+  /** The weapon pointing one way with its edge another (both in the torso's space, at right angles). */
+  private point(d: THREE.Vector3, e: THREE.Vector3): THREE.Quaternion {
+    QY.copy(d).normalize(); QZ.copy(e).addScaledVector(QY, -e.dot(QY)).normalize(); QX.crossVectors(QY, QZ);
+    return RQ3.setFromRotationMatrix(QM.makeBasis(QX, QY, QZ));
+  }
+
+  /** A moment of a swing (entities/swings.ts) put on the figure: the weapon hand to its place, the other hand with it, the body behind it, and the feet. */
+  private poseSwing(m: Moment, grip: number | undefined, off: boolean, speed: number, airborne: boolean, legs: (amp: number) => void, stride: number): void {
+    const P = this, go = speed > 0.6;
+    P.torso.rotation.set(m.lean, m.turn, 0);
+    // (the body bows into it, the weapon doesn't dip with it)
+    m.d.applyAxisAngle(RIGHT, -m.lean * 0.85); m.e.applyAxisAngle(RIGHT, -m.lean * 0.85);
+    P.head.rotation.set(-m.lean * 0.7, -m.turn * 0.75, 0);
+    this.reachTo(-1, m.h, 1);
+    if (P.held) this.aim(P.held, -1, this.point(m.d, m.e), 1);
+    if (!this.torch) {
+      if (grip !== undefined && !this.offhand) this.reachTo(1, RD.copy(m.h).addScaledVector(m.d, grip), 1);
+      else if (this.offhand && SHIELDS.has(this.offhandFamily)) this.reachTo(1, RD.set(0.3, 0.42, 0.3 - m.turn * 0.12), 1);
+      else if (off) this.reachTo(1, m.off, 1);
+      else this.reachTo(1, RD.set(0.44, 0.38 + Math.abs(m.turn) * 0.12, 0.12 - m.turn * 0.22), 1);
+    }
+    if (airborne) { P.legL.rotation.x = -0.5; P.shinL.rotation.x = 0.9; P.legR.rotation.x = 0.2; P.shinR.rotation.x = 0.4; return; }
+    // On the move the legs keep their stride under the blow; standing, the front foot goes in with it
+    if (go) { legs(0.6 + stride * 0.3); P.body.position.y -= m.dip * 0.3; P.body.position.z += m.on * 0.4; return; }
+    P.legL.rotation.x = -0.3 - m.on * 1.5 - m.dip * 1.6; P.shinL.rotation.x = 0.28 + m.on * 0.9 + m.dip * 2.6;
+    P.legR.rotation.x = 0.26 + m.on * 1.1 - m.dip * 0.6; P.shinR.rotation.x = 0.24 + m.on * 0.5 + m.dip * 2.2;
+    P.legL.rotation.z = 0.07; P.legR.rotation.z = -0.09;
+    this.plant();
+    P.body.position.z += m.on;
+  }
+
+  /** Standing ready: how each kind of weapon is held between blows, k of the way from however the figure stands. */
+  private poseReady(k: number, breathe: number, speed: number): void {
+    const P = this, r = readyOf(this.heldFamily, !!P.held), st = styleOf(this.heldFamily, !!P.held);
+    const mix = (o: THREE.Object3D, x: number, y: number) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; };
+    const sway = breathe * 1.6 + Math.sin(this.phase * 2) * 0.012 * Math.min(1, speed / 3);
+    mix(P.torso, r.lean, r.turn); mix(P.head, -r.lean * 0.6, -r.turn * 0.9);
+    const h = MO.h.set(r.h[0], r.h[1] + sway, r.h[2]), d = MO.d.set(...r.d).normalize();
+    this.reachTo(-1, h, k);
+    if (P.held) this.aim(P.held, -1, this.point(d, MO.e.set(0, -1, 0.001)), k);
+    if (!this.torch) {
+      if (this.offhand && SHIELDS.has(this.offhandFamily)) this.reachTo(1, RD.set(0.28, 0.4 + sway, 0.34), k);
+      else if (st.grip !== undefined && !this.offhand) this.reachTo(1, RD.copy(h).addScaledVector(d, st.grip), k);
+      else this.reachTo(1, RD.set(r.off[0], r.off[1] + sway, r.off[2]), k);
+    }
+    if (speed > 0.3) return;
+    P.legL.rotation.x = -0.42 * k; P.shinL.rotation.x = 0.5 * k; P.legR.rotation.x = 0.16 * k; P.shinR.rotation.x = 0.42 * k;
+    P.legL.rotation.z = 0.08 * k; P.legR.rotation.z = -0.1 * k;
+    this.plant();
   }
 
   /** Lower the body till the lower foot is on the ground, however the legs are bent. */
@@ -3711,7 +3829,7 @@ export class Humanoid {
     const st = this.state, both = FISTS.has(st), off = this.offhand?.visible && this.offhandKind !== null;
     this.hands.forEach((h, i) => {
       if (!h) return;
-      const fist = both || (i === 1 ? !!this.held || !!this.instr?.hand : !!this.torch || !!off || (!!this.held && TWO_HANDS.has(st)));
+      const fist = both || (!this.held && (st === 'attack' || st === 'cleave' || this.readyK > 0.5 || this.guardK > 0.5)) || (i === 1 ? !!this.held || !!this.instr?.hand : !!this.torch || !!off || (!!this.held && TWO_HANDS.has(st)));
       if (fist !== h.fist) {
         h.fist = fist;
         // (the one that's put away is shrunk to nothing, not hidden: far off the two are part of one joined figure, entities/lod.ts)
@@ -3782,6 +3900,25 @@ export class Humanoid {
     }
     const f = this.rollFloor, x = k * (f.length - 1), i = Math.min(f.length - 2, Math.floor(x));
     return f[i] + (f[i + 1] - f[i]) * (x - i);
+  }
+
+  private edgeTop = 0;
+  private edgeOf: THREE.Group | null = null;
+  /** Where the edge of what's in hand is, in the world: from a third of the way along to its point (for the light a swing leaves, entities/slash.ts). */
+  edge(a: THREE.Vector3, b: THREE.Vector3): boolean {
+    if (!this.held || this.bow) return false;
+    if (this.edgeOf !== this.held) {
+      this.edgeOf = this.held; this.edgeTop = 0.4;
+      const box = new THREE.Box3(), m = new THREE.Matrix4(), walk = (o: THREE.Object3D, at: THREE.Matrix4) => {
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        if (g) { if (!g.boundingBox) g.computeBoundingBox(); this.edgeTop = Math.max(this.edgeTop, box.copy(g.boundingBox!).applyMatrix4(at).max.y); }
+        for (const c of o.children) { c.updateMatrix(); walk(c, new THREE.Matrix4().multiplyMatrices(at, c.matrix)); }
+      };
+      walk(this.held, m);
+    }
+    this.root.updateWorldMatrix(true, true);
+    this.held.localToWorld(a.set(0, this.edgeTop * 0.38, 0)); this.held.localToWorld(b.set(0, this.edgeTop, 0));
+    return true;
   }
 
   /** Approximate world position of the held item tip (used for sparks, fishing line origin). */

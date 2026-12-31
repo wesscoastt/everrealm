@@ -797,6 +797,7 @@ export class Online {
       let dy = r.yaw - r.model.root.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       r.model.root.rotation.y += dy * Math.min(1, dt * 12);
+      if (r.anim === 'attack' && r.model.state !== 'attack') r.model.comboIndex = (r.model.comboIndex + 1) % 3;
       r.model.setState(r.anim);
       r.model.setHeld(r.held);
       r.model.setOffhand(r.held !== 'none' && r.off ? r.off : null);

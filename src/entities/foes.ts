@@ -45,10 +45,14 @@ export class FoeModel {
   get root(): THREE.Group { return this.body.root; }
 
   setAnim(a: CreatureAnim): void {
-    if (a !== this.anim) { this.anim = a; this.animTime = 0; }
+    // (each blow it gathers is the next of its three)
+    if (a !== this.anim) { if (a === 'windup') { this.blow = (this.blow + 1) % 3; this.fight = 6; } this.anim = a; this.animTime = 0; }
   }
 
-  flashHit(): void { this.flash = 0.12; }
+  flashHit(): void { this.flash = 0.12; this.body.flinch = 1; this.fight = 6; }
+  /** Seconds since it was last in a fight, counting down: its weapon stays up. */
+  private fight = 0;
+  private blow = 0;
 
   update(dt: number, speed: number): void {
     this.animTime += dt;
@@ -63,16 +67,18 @@ export class FoeModel {
     const B = this.body;
     switch (this.anim) {
       case 'windup':
-        // The swing's first moment, held: the blade drawn back
-        B.setState('attack'); B.stateTime = 0;
+        // The swing's first moment, held: the weapon drawn back, up where you can see it
+        if (B.hold !== 'hold') { B.hold = 'hold'; B.comboIndex = this.blow; B.setState('attack'); B.stateTime = 0; }
         break;
-      case 'attack': B.setState('attack'); break;
+      case 'attack': if (B.hold !== 'go') { B.hold = 'go'; B.setState('attack'); B.stateTime = 0; } break;
       case 'hit': B.setState('hit'); break;
       case 'dead': B.setState('dead'); break;
       case 'run': B.setState('run'); break;
       case 'walk': B.setState('walk'); break;
       default: B.setState('idle');
     }
+    if (this.anim !== 'windup' && this.anim !== 'attack') B.hold = null;
+    this.fight = Math.max(0, this.fight - dt); B.ready = this.fight > 0;
     B.update(dt, speed);
   }
 }

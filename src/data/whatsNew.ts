@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 113, date: '31 December', title: 'Better with a blade',
+    items: [
+      ['Fighting moves the way it should.', 'Every kind of weapon has its own swings now: three blows that run into each other, with your whole body behind them. A spear thrusts, a dagger darts, a greatsword comes round from the shoulder.'],
+      ['Your feet keep up.', 'You face whatever you’re fighting while you circle it, and your legs go the way you’re walking. A swing doesn’t slow you down any more.'],
+      ['Spells gather on the move.', 'You can walk while you cast, at about two thirds of your pace. Jumping or rolling still stops the spell.'],
+      ['Foes show you what’s coming.', 'They draw the weapon back and hold it there before a heavy blow, so watch their arms. They flinch when you land one, too.'],
+      ['Rolls don’t get lost.', 'Press it a moment early and it goes as soon as it can.'],
+    ],
+  },
+  {
     v: 112, date: '31 December', title: 'An open book',
     items: [
       ['The journal is a book now.', 'It has five sections: Quests, Today, You, Atlas and Deeds. Pick an entry at the side and it’s on the pages in front of you. The pages turn, so there’s nothing to scroll.'],

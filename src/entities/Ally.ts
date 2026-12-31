@@ -144,6 +144,8 @@ export class Ally {
     return null;
   }
 
+  private lastActTime = 9;
+  private fight = 0;
   /** Gravity, the animation, and the body where the henchman is. */
   update(dt: number, moving: number): void {
     this.quiet += dt;
@@ -154,6 +156,9 @@ export class Ally {
       else { this.vy = 0; this.pos.y = ground; }
     }
     const M = this.model;
+    // (a new blow before the last has settled runs straight on from it)
+    if (this.act === 'attack' && this.actTime < this.lastActTime) { M.comboIndex = (M.comboIndex + 1) % 3; M.stateTime = 0; this.fight = 5; }
+    this.lastActTime = this.actTime; this.fight = Math.max(0, this.fight - dt); M.ready = this.fight > 0;
     if (this.down) M.setState('dead');
     else if ((this.act === 'attack' || this.act === 'cleave') && this.actTime < 0.45) M.setState(this.act);
     else if (this.act === 'heal' && this.actTime < 0.8) M.setState('heal');

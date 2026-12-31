@@ -71,7 +71,7 @@ skills are paid in health. Each key shows its price in its corner. (Unchanged fr
 the global cooldown makes each skill a choice.)
 
 **Casting.** The casters' main spells take time to cast: Ember Bolt, Frost Bolt, Lantern Light and Siphon a second,
-Mend a second and a half (`CAST_TIME`). You stand to cast; moving or jumping stops it, and so does a dodge. A
+Mend a second and a half (`CAST_TIME`). You can walk while it gathers, at 62% of your pace; jumping stops it, and so does a dodge. A
 stopped cast costs nothing and goes on no cooldown; only the global cooldown is spent. A blow that lands sets
 it back a quarter second, twice at most (pushback). Your cast bar sits over the keys in blue with the spell's
 name, and the key being cast is rimmed blue. The cooldown runs from the start of the cast, so a caster's rhythm is

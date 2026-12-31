@@ -60,7 +60,7 @@ export const GCD = 1.0;
 export const QUEUE_WINDOW = 0.4;
 
 /**
- * Spells with a cast time, in seconds: you stand to cast them (moving or jumping stops the cast, at no cost), a
+ * Spells with a cast time, in seconds: you can walk while they gather, slowed (jumping stops the cast, at no cost), a
  * blow that lands pushes the cast back a little, and a dodge breaks it. The cooldown runs from when the cast
  * starts, so a caster's rhythm is the same as before, only now it can be seen, and broken.
  */
