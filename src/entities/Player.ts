@@ -19,6 +19,8 @@ export class Player {
   readonly position = new THREE.Vector3();
   readonly velocity = new THREE.Vector3();
   yaw = 0;
+  /** A way to face whichever way you step (behind a guard), or null to face where you're going. */
+  facingHeld: number | null = null;
   private visualYaw = 0;
   onGround = false;
   private lastLift = 0;
@@ -241,7 +243,8 @@ export class Player {
       const sp = wantSpeed * (this.swimming ? 0.62 * (1 + this.swimSkill) : this.inWater ? 0.8 : 1 + this.slick * 0.3) * (diving ? Math.cos(aim) : 1);
       vx = move.x * sp;
       vz = move.z * sp;
-      if (move.lengthSq() > 0.01) this.yaw = Math.atan2(move.x, move.z);
+      if (this.facingHeld !== null) this.yaw = this.facingHeld;
+      else if (move.lengthSq() > 0.01) this.yaw = Math.atan2(move.x, move.z);
     }
     // Ease horizontal velocity for weight
     const accel = this.flying ? 2.6 : this.onGround ? 18 - this.slick * 16.6 : 6 - this.slick * 5;

@@ -143,7 +143,7 @@ if (uSnow > 0.01 && glassMask < 0.5 && emitMask < 0.5) {
     } else if (vSway > 0.5) snowK = step(1.18 - lies * 0.45, snH(floor(vec2(vClipXZ.x + vClipXZ.y, vWorldY) * 16.0)) + fract(vWorldY) * 0.55) * mix(0.22, 0.9, smoothstep(34.0, 80.0, vViewPosition.z)); // (near by, the sprays over it carry the snow: world/leafCards.ts)
     else if (vFaceUp > -0.5 && L == ${T.GrassSide}.0) { float s = floor((vClipXZ.x + vClipXZ.y) * 16.0); snowK = step(1.0 - lies * (0.16 + 0.17 * snH(vec2(s, 3.0)) + 0.08 * snN(vec2(s * 0.2, 1.0))), fract(vWorldY)); }
     if (snowK > 0.01) {
-      snowK *= snowOpen(vec3(vClipXZ, vWorldY));
+      snowK *= snowOpen(vec3(vClipXZ.x, vWorldY, vClipXZ.y));
       float shade = 0.62 + 0.38 * smoothstep(0.15, 0.8, max(vColor.r, max(vColor.g, vColor.b)));
       // (the land's own tint is multiplied in after this, and it turned snow on a field yellow: taken out here, its shade left in)
       vec3 tint = vColor.rgb / max(max(vColor.r, max(vColor.g, vColor.b)), 0.01);

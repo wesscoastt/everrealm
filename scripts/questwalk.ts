@@ -332,6 +332,16 @@ const STRUCTURE_KEYS = (() => {
 })();
 const markerOk = (k: string) => /^at:-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(k) || k.startsWith('ore:') || k.startsWith('tree:') || NPCS.some((n) => n.id === k) || WORLD_THINGS.some((w) => w.id === k) || STRUCTURE_KEYS.has(k) || BOARDS.some((b) => 'board:' + b.id === k);
 
+/** Where each quest needs somebody (and what else each says while it's on), for the shared-people check below. */
+interface Claim { who: string; quest: string; stage: string; open: string; moves: boolean; s: State }
+const claims = new Map<string, Claim>();
+function claim(s: State, def: QuestDef, who: string, moves: boolean): void {
+  const tree = DIALOGUE[who]; if (!tree) return;
+  let open: string; try { open = tree.start(new Mock(clone(s), `claim ${who}`)); } catch { return; }
+  const stage = s.quests[def.id] ?? '-', key = [who, def.id, stage, open, moves].join('|');
+  if (!claims.has(key)) claims.set(key, { who, quest: def.id, stage, open, moves, s: clone(s) });
+}
+
 interface Ending { signature: string; path: string[]; notes: string }
 interface Line { tree: string; node: string; order: number; speaker: string; who: string; text: string; options: string[] }
 interface QuestReport {
@@ -392,6 +402,7 @@ function walk(def: QuestDef, limit = 15000): QuestReport {
     }
     if (st === 'done') {
       // An ending is what the finished journal entry depends on.
+      for (const id of sticky) claim(s, def, id, false);
       const m = new Mock(clone(s), `${def.id} ending`);
       m.reads = new Set();
       def.notes(m, 'done');
@@ -405,7 +416,11 @@ function walk(def: QuestDef, limit = 15000): QuestReport {
       continue;
     }
     const steps: Step[] = [];
-    for (const id of castFor(s, def, sticky)) steps.push(...converse(s, id));
+    for (const id of castFor(s, def, sticky)) {
+      const said = converse(s, id);
+      steps.push(...said);
+      claim(s, def, id, said.some((x) => x.state.quests[def.id] !== st || JSON.stringify(x.state.flags) !== JSON.stringify(s.flags) || JSON.stringify(x.state.inv) !== JSON.stringify(s.inv)));
+    }
     steps.push(...useThings(s), ...kill(s), ...hinted(s, def));
     let moved = false;
     for (const x of steps) {
@@ -496,9 +511,14 @@ staticChecks();
 const reports: QuestReport[] = [];
 // Greet everyone once from a fresh game, so opening and ambient lines are checked too.
 if (!only) for (const id of Object.keys(DIALOGUE)) converse({ quests: {}, flags: {}, inv: {}, marks: 500 }, id);
-for (const def of Object.values(QUESTS)) {
+// (--part=2/4 walks every fourth quest from the second: four at once finish in a quarter of the time)
+const part = process.argv.find((a) => a.startsWith('--part='))?.slice(7).split('/').map(Number);
+for (const [i, def] of Object.values(QUESTS).entries()) {
   if (only && def.id !== only) continue;
+  if (part && i % part[1] !== part[0] - 1) continue;
+  const t0 = Date.now();
   reports.push(walk(def));
+  if (Date.now() - t0 > 5000) console.error(`  (${def.id}: ${Math.round((Date.now() - t0) / 1000)} s)`);
 }
 stylePass();
 // Gear is horizontal: past the starter pieces, every weapon and helm spends the same budget.
@@ -525,7 +545,8 @@ if (!only) {
 }
 
 fs.mkdirSync('.walker', { recursive: true });
-fs.writeFileSync('.walker/report.json', JSON.stringify({ when: new Date().toISOString(), reports, errors: [...errors.values()], warnings: [...warnings.values()] }, null, 1));
+fs.writeFileSync(`.walker/claims${part ? part[0] : ''}.json`, JSON.stringify([...claims.values()]));
+fs.writeFileSync(`.walker/report${part ? part[0] : ''}.json`, JSON.stringify({ when: new Date().toISOString(), reports, errors: [...errors.values()], warnings: [...warnings.values()] }, null, 1));
 
 for (const r of reports) {
   const mark = r.endings.length ? 'ok ' : 'ERR';

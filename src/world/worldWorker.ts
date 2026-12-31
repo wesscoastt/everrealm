@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { generateChunk, generateLod } from './chunkgen';
+import { generateChunk, generateFarTrees, generateLod } from './chunkgen';
 import { meshPadded } from './meshCore';
 import { plan } from './sites';
 import { MINY, SPAN } from './VoxelWorld';
@@ -8,6 +8,7 @@ import { mcChunk, mcLoad } from './mcland';
 // Generation and meshing off the main thread. Messages:
 //   { type: 'gen', id, cx, cz }            -> ChunkResult
 //   { type: 'mesh', id, key, pad, tint, ox, oz } -> MeshArrays
+//   { type: 'woods', id, x0, z0 }         -> the trees of a square of the world, summed up for drawing far off
 //   { type: 'lod', id, step, x0 }          -> heights + colours (one square of the world, from x0)
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -32,6 +33,9 @@ self.onmessage = (e: MessageEvent) => {
       a.pos.buffer, a.nor.buffer, a.uv.buffer, a.col.buffer, a.meta.buffer, a.idx.buffer,
       a.wPos.buffer, a.wNor.buffer, a.wUv.buffer, a.wExtra.buffer, a.wIdx.buffer, a.lPos.buffer, a.lCol.buffer, a.lOut.buffer,
     ]);
+  } else if (m.type === 'woods') {
+    const r = generateFarTrees(m.x0, m.z0);
+    self.postMessage({ type: 'woods', id: m.id, result: r }, [r.buffer]);
   } else if (m.type === 'lod') {
     const r = generateLod(m.step, m.x0, m.z0);
     self.postMessage({ type: 'lod', id: m.id, result: r }, [r.heights.buffer, r.colors.buffer]);

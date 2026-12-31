@@ -294,6 +294,9 @@ export interface UiCtx {
   useSlot(i: number): void;
   /** Tidy the pack: stacks together, in order. */
   sortPack(): void;
+  /** Send every crafting material in the pack to the bank's material storage, and how many of a thing are there. */
+  bankMats(): void;
+  stored(id: string): number;
   /** Put on the best gear you carry. */
   equipBest(): void;
   daily(): DailyView;
@@ -2718,9 +2721,10 @@ export class Hud {
     const kinds: [BagFilter, string][] = [['all', 'All'], ['gear', 'Gear'], ['food', 'Food'], ['mat', 'Materials'], ['tool', 'Tools'], ['other', 'Other']];
     const bar = el('div', 'bag-bar');
     bar.innerHTML = `<div class="bag-tabs">${kinds.map(([k, n]) => `<button class="bag-tab${this.bagFilter === k ? ' sel' : ''}" data-bf="${k}">${n}</button>`).join('')}</div>
-      <div class="bag-tools"><input class="bag-search" type="search" placeholder="Search the pack" value="${esc(this.bagSearch)}" aria-label="Search the pack"><button class="btn ghost sm" data-bestgear title="Put on the best weapon, armour and jewellery you carry">Equip best</button><button class="btn ghost sm" data-sortpack title="Sort the pack by kind and worth">Sort</button></div>`;
+      <div class="bag-tools"><input class="bag-search" type="search" placeholder="Search the pack" value="${esc(this.bagSearch)}" aria-label="Search the pack"><button class="btn ghost sm" data-bestgear title="Put on the best weapon, armour and jewellery you carry">Equip best</button><button class="btn ghost sm" data-bankmats title="Send every crafting material to your bank from here. Locked ones stay, and so does anything a quest wants">Bank materials</button><button class="btn ghost sm" data-sortpack title="Sort the pack by kind and worth">Sort</button></div>`;
     bar.querySelectorAll<HTMLElement>('[data-bf]').forEach((b) => b.addEventListener('click', () => { this.ctx.sfx('click'); this.bagFilter = b.dataset.bf as BagFilter; this.renderInventory(); }));
     bar.querySelector('[data-sortpack]')!.addEventListener('click', () => { this.ctx.sfx('click'); this.hideTooltip(); this.ctx.sortPack(); });
+    bar.querySelector('[data-bankmats]')!.addEventListener('click', () => { this.hideTooltip(); this.ctx.bankMats(); });
     bar.querySelector('[data-bestgear]')!.addEventListener('click', () => { this.hideTooltip(); this.ctx.equipBest(); });
     const search = bar.querySelector<HTMLInputElement>('.bag-search')!;
     search.addEventListener('input', () => { this.bagSearch = search.value; this.markBag(grid); });
@@ -3343,7 +3347,7 @@ export class Hud {
     if (st === 'glyph') body.append(el('div', 'research', '<h5>Glyphs</h5><p>A blank and a rubbing cut together make a glyph: the blank sets how strong, the rubbing what it does. Use a glyph from your pack to set it in your weapon or armour. Take one apart here for its blank back, and sometimes its rubbing. Rubbings come from the standing stones out in the wild, and from creatures.</p>'));
     let shownAny = false;
     for (const r of RECIPES.filter((x) => x.station === st)) {
-      if (st === 'glyph' && !Object.keys(r.inputs).every((k) => k.startsWith('blank_') || this.ctx.inv.count(k) > 0)) continue;
+      if (st === 'glyph' && !Object.keys(r.inputs).every((k) => k.startsWith('blank_') || this.ctx.inv.count(k) + this.ctx.stored(k) > 0)) continue;
       shownAny = true;
       const info = cv.recipes[r.id];
       const lv = this.ctx.level(r.skill);
@@ -3360,11 +3364,11 @@ export class Hud {
       const pick = (this.craftPick[r.id] ??= {});
       const okLevel = lv >= r.level;
       const cost = gear ? this.ctx.craftCost(r.id, pick) : r.inputs;
-      const maxMake = Math.min(...Object.entries(cost).map(([id, n]) => Math.floor(this.ctx.inv.count(id) / n)));
+      const maxMake = Math.min(...Object.entries(cost).map(([id, n]) => Math.floor((this.ctx.inv.count(id) + this.ctx.stored(id)) / n)));
       const row = el('div', 'recipe' + (okLevel && !info.block ? '' : ' locked'));
       const reqs = Object.entries(cost).map(([id, n]) => {
-        const have = this.ctx.inv.count(id);
-        return `<span class="${have >= n ? 'ok' : 'no'}"><img class="ric" src="${itemIcon(id)}" alt="">${n}× ${esc(ITEMS[id].name)} (${have})</span>`;
+        const have = this.ctx.inv.count(id), kept = this.ctx.stored(id);
+        return `<span class="${have + kept >= n ? 'ok' : 'no'}"${kept ? ` title="${have} with you, ${kept} in the bank"` : ''}><img class="ric" src="${itemIcon(id)}" alt="">${n}× ${esc(ITEMS[id].name)} (${have}${kept ? ` + ${kept} banked` : ''})</span>`;
       }).join('');
       // A gear recipe's choices: a researched leaning that fits, and how fine to make it
       const kind = out.weapon ? 'w' : 'a';

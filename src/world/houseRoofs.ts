@@ -4,7 +4,7 @@ import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { addGableVolume } from './roofVolumes';
 import { paintCanvasTexture, type RoofSkin } from './textures';
 import { snowRoof } from './snow';
-import { dressRoof, frostOn, model } from './frostProps';
+import { dressHood, dressRoof, frostOn, model } from './frostProps';
 
 // The roofs of houses, and what's under them at the ends. One gable in four colours did for the first towns; a land
 // is told by its roofs, so there are more now: ends clipped back, hipped all round, a barn's double pitch; straw, reed,
@@ -211,6 +211,45 @@ function atticShape(p: Profile, span: number, drop: number): THREE.Shape {
 }
 
 /**
+ * The hood over a house's front door: one slope of the house's own tiles off the wall, boards under it, two brackets.
+ * (x, y, z) is on the wall's face, ry the way the door looks. It was a whole house roof made two and a half blocks long,
+ * attic, gable walls and all, half of it inside the wall, and its faces fought for the same planes (owner 2026-12-26:
+ * "z fighting ... under the roof of the porch things"). Every face here has a plane to itself.
+ */
+export function addDoorHood(batch: Batcher, M: PropMaterials, d: { x: number; y: number; z: number; ry: number; mat: RoofMat }): void {
+  const base = mat4(d.x, d.y, d.z, d.ry), soft = isThatch(d.mat) || d.mat === 'turf', thick = soft ? 0.2 : 0.11, W = 1.2;
+  const put = (g: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0) => batch.add(g, mat, new THREE.Matrix4().multiplyMatrices(base, mat4(x, y, z, 0, rx, 0)));
+  // (out from the wall, and how high: steep at the wall, kicked out at the eave)
+  const line: [number, number][] = [[-0.12, 0.72], [0.42, 0.36], [0.98, 0.12]];
+  const slab = (w: number, top: number, th: number, z1: number): THREE.BufferGeometry => {
+    const m = new Mesher(), P = line.map(([z, y], i) => [i === line.length - 1 ? z1 : z, y - top] as [number, number]); let v = 0;
+    for (let i = 1; i < P.length; i++) {
+      const [za, ya] = P[i - 1], [zb, yb] = P[i], l = Math.hypot(zb - za, yb - ya), k0 = 1.02 - v * 0.12, k1 = 1.02 - (v + l) * 0.12;
+      m.quad([-w, yb, zb], [w, yb, zb], [w, ya, za], [-w, ya, za], [-w, -v - l], [w, -v - l], [w, -v], [-w, -v], [k1, k1, k0, k0]);
+      m.quad([-w, ya - th, za], [w, ya - th, za], [w, yb - th, zb], [-w, yb - th, zb], [-w, v], [w, v], [w, v + l], [-w, v + l], [0.6, 0.6, 0.6, 0.6]);
+      m.quad([w, yb - th, zb], [w, ya - th, za], [w, ya, za], [w, yb, zb], [0, 0], [l, 0], [l, th], [0, th], [0.85, 0.85, 0.85, 0.85]);
+      m.quad([-w, ya - th, za], [-w, yb - th, zb], [-w, yb, zb], [-w, ya, za], [0, 0], [l, 0], [l, th], [0, th], [0.85, 0.85, 0.85, 0.85]);
+      v += l;
+    }
+    const [ze, ye] = P[P.length - 1]; m.quad([-w, ye - th, ze], [w, ye - th, ze], [w, ye, ze], [-w, ye, ze], [0, 0], [w * 2, 0], [w * 2, th], [0, th], [0.8, 0.8, 0.8, 0.8]);
+    return m.geo();
+  };
+  put(slab(W, 0, thick, 0.98), roofSkin(d.mat), 0, 0, 0);
+  put(slab(W - 0.07, thick + 0.012, 0.055, 0.9), M.darkWood, 0, 0, 0);
+  put(box(W * 2 - 0.02, 0.09, 0.1), M.darkWood, 0, 0.71, 0.025);
+  for (const s of [-1, 1]) {
+    // The bracket: a post on the wall, an arm under the boards, a brace between
+    const x = s * (W - 0.24), arm = 0.12 - thick - 0.067 - 0.035;
+    put(box(0.11, 0.86, 0.1), M.darkWood, x, arm - 0.33, 0.025);
+    put(box(0.095, 0.09, 0.8), M.darkWood, x, arm - 0.03, 0.46);
+    put(box(0.07, 0.07, 0.82), M.darkWood, x, arm - 0.33, 0.36, -0.86);
+  }
+  // The Frostfair's lights along its edge
+  const seed = Math.abs(Math.round(d.x * 7.13 + d.z * 13.7)) + 1;
+  if (frostOn()) batch.addGroup(model((q) => dressHood(q, W, 0.08 - thick, 1.0, seed)), base);
+}
+
+/**
  * A finished house roof: the covering, a dark trim that shows along the eaves and up the gables, a ridge, the gable
  * ends in the wall's own stuff with an attic light, dormers, a tall front gable, and what the weather has laid on it.
  * Proportions come from roofShape.ts so voxel chimneys meet the same roofline.
@@ -276,7 +315,7 @@ export function addHouseRoof(batch: Batcher, M: PropMaterials, r: HouseRoof): vo
       put(end, solid, s * (len / 2 - 0.45), 0, 0, Math.PI / 2);
       const fx = s * (len / 2 + 0.03), light = gh > (shape === 'halfhip' ? 1.5 : 2.2);
       if (timber) {
-        put(box(0.12, 0.24, span), M.darkWood, fx, 0.12, 0);
+        put(box(0.12, 0.24, span + 0.03), M.darkWood, fx, 0.12, 0); // (a hair past the wall's corners: flush, the two flickered)
         if (shape === 'gable') put(box(0.12, gh * 0.82, 0.22), M.darkWood, fx, gh * 0.41, 0);
         else for (const z of [-0.95, 0.95]) put(box(0.12, gh * 0.8, 0.2), M.darkWood, fx, gh * 0.4, z);
         const bz = span * 0.3, by = Math.min(gh * 0.6, roofRise(span) * 0.42), bl = Math.hypot(bz * 0.8, by), ang = Math.atan2(bz * 0.8, by);

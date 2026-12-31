@@ -215,7 +215,7 @@ export function caveKit(O: Setter, props: PropDesc[], OX: number, OZ: number, F:
       // Rope rails along both sides
       for (const side of [-1, 1]) {
         const ox = nx * ((b.w + 1) / 2) * side, oz = nz * ((b.w + 1) / 2) * side;
-        props.push({ t: 'rope', x: b.ax + ox + 0.5, y: b.f + 1.1, z: b.az + oz + 0.5, ry: Math.atan2(-(b.bz - b.az), b.bx - b.ax), len, h: 0, r: 0.35 });
+        props.push({ t: 'rope', x: b.ax + ox + 0.5, y: b.f + 1.4, z: b.az + oz + 0.5, ry: Math.atan2(-(b.bz - b.az), b.bx - b.ax), len, h: 0, r: 0.2 });
       }
     }
     for (const p of pools) for (let X = Math.floor(p.x - p.r); X <= Math.ceil(p.x + p.r); X++) for (let Z = Math.floor(p.z - p.r); Z <= Math.ceil(p.z + p.r); Z++) {

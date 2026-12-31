@@ -1,5 +1,6 @@
 import type { CompanionId } from '../companions';
 import type { DialogueTree, DNode, DOption, GameApi } from '../../game/api';
+import { addOpening } from './opening';
 import { addDeed, derive, meets, readBook, type Band, type DeedInput, type Moral, type Need } from '../morality';
 
 // Small helpers for writing content modules. Type-only imports keep this free of cycles.
@@ -8,7 +9,7 @@ import { addDeed, derive, meets, readBook, type Band, type DeedInput, type Moral
 export const HOOK_CLASHES: string[] = [];
 
 /**
- * Adds nodes to an existing tree and lets `pick` choose the opening node first (undefined: the tree's own start).
+ * Adds nodes to an existing tree and lets `pick` choose the opening node (undefined: nothing to say; when several quests have a say, opening.ts picks the one with business).
  * A node with the same name as one already there replaces it; list it in `replace` when that's meant, or it's
  * reported as a clash (a story chapter once replaced the node Act IV needed, and nothing said so).
  */
@@ -16,8 +17,7 @@ export function hook(D: Record<string, DialogueTree>, id: string, pick: (g: Game
   const t = D[id];
   if (!t) throw new Error(`hook: no dialogue tree "${id}"`);
   for (const k of Object.keys(nodes)) if (t.nodes[k] && t.nodes[k] !== nodes[k] && !replace.includes(k)) HOOK_CLASHES.push(`${id}.${k}`);
-  const base = t.start;
-  t.start = (g) => pick(g) ?? base(g);
+  addOpening(t, pick);
   Object.assign(t.nodes, nodes);
 }
 

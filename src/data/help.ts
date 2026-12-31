@@ -51,11 +51,13 @@ export const HELP: [string, [string, string][]][] = [
   ['Money and things', [
     ['What are marks?', 'Marks are the money of the realm. You earn them from quests, selling what you find, crafting, and the day\'s writs on the notice boards.'],
     ['Where do I sell things?', 'To any shopkeeper: talk to them and choose to trade. The Exchange in the big towns lets you sell to other players at your own price.'],
-    ['My pack is full. What now?', 'Sell or drop what you don\'t need, put things in the bank in any town, or buy a bigger bag. Anything that overflows waits for you at the nearest post box.'],
+    ['My pack is full. What now?', 'Press Bank materials in your pack: it sends every crafting material to your bank from wherever you are, and it never fills. Then sell or drop what you don\'t need, put things in the bank in any town, or buy a bigger bag. Anything that overflows waits for you at the nearest post box.'],
     ['Where is my mail?', 'At any post box. Parcels, letters and what didn\'t fit in your pack all wait there.'],
   ]],
   ['Crafting, farming and fishing', [
     ['How do I craft?', 'Gather as you go (ore, wood, herbs, fish), then use a crafting station in a town: the forge, the bench, the range and the rest. Each craft levels as you use it, and new recipes come with it.'],
+    ['Where do banked materials go?', 'To the material storage in your bank, which all your characters share and which has no limit. Crafting stations count what\'s in it with what\'s in your pack, and fetch it as you make things. To take something out by hand, visit a bank counter and click it. Lock a material in your pack to keep it with you.'],
+    ['How do I identify a piece?', 'Use it in your pack with a jeweller\'s loupe. Pedlars and most town traders sell loupes for 25 marks, and if you haven\'t one, the nearest seller is marked on your map.'],
     ['How do I farm?', 'Your own garden comes with a home. Till the ground, plant seeds from the seed sellers, water them, and come back when they\'re grown. There are public fields too, for anyone.'],
     ['Can my friends help on my farm?', 'Yes. Type /farmhands friends to open your garden to the people on your friends list, or /farmhands group for your group. They can water, plant and compost it; /farmhands pick on lets them harvest too. /farmhands off closes it again.'],
     ['What is there to see under the water?', 'Swim, then hold C to go down, or look down and swim forward; Space brings you up. You can stay under as long as you like. The Keys and the other warm seas have coral reefs with clownfish, parrotfish and turtles. Temperate and cold seas have kelp forests, seals and bigger shoals, and rivers have trout, perch and pike. Jellyfish glow at night. A creature you can target, such as a blue shark, will fight; the rest are harmless. Shafts of sunlight show with Light shafts on, in the Picture tab of Settings.'],

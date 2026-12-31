@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createSeededRandom } from '../utils/random';
 import { B } from '../world/blocks';
 import { ChunkResult, MAP_COLORS } from '../world/chunkgen';
+import { FarWoods, farTown, planBlocks } from '../world/farLand';
 import { EX, fellTree, FishSpot, generateTerrain, growTree, Layout, OreNode, placeTrees, TreeNode } from '../world/generate';
 import { Grid, SX as GSX, SY as GSY, SZ as GSZ } from '../world/grid';
 import { createSharedUniforms, createVoxelMaterial, SharedUniforms } from '../world/materials';
@@ -25,9 +26,10 @@ import { plan, planInSteps, Site } from '../world/sites';
 import { Sky } from '../world/Sky';
 import { LIGHT } from '../world/light';
 import { FROST_NIGHT, FROST_TIME } from '../world/frostProps';
+import { WATER_LEVEL } from '../world/grid';
 import { SNOW_GLSL, SNOW_UNIFORMS, updateSnow } from '../world/snow';
 import { buildStructures, StructureResult } from '../world/structures';
-import { GW, heightAt, landDist, SEA } from '../world/terrain';
+import { GW, heightAt, landDist, SEA, tintAt } from '../world/terrain';
 import { buildBlockTextureArray } from '../world/textures';
 import { Vegetation } from '../world/Vegetation';
 import { BASEMENT, CHUNK, CHUNK_VOL, chunkKey, localIdx, MAP_SCALE, SQUARES, squareAt, type SquareId, SY, VoxelWorld, WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
@@ -35,7 +37,7 @@ import { ChunkManager } from './ChunkManager';
 import { inZone, type LightZone, ZONE_GRADE } from '../world/zones';
 
 /** Blocks between the far terrain's samples: it's only seen past the near chunks, in the haze. */
-const LOD_STEP = 12;
+const LOD_STEP = 8;
 
 /** How many lamps light the world at once, how far each reaches, and how bright they are. */
 // (reach and fall-off eased out: owner 2026-11-12, "lights need to light up farther away, it looks dark in the distance even though there's light")
@@ -96,7 +98,10 @@ export class GameWorld {
   private activeSites = new Map<string, BuiltSite>();
   private impostors = new Map<string, THREE.Group>();
   private siteReach = new Map<string, number>();
-  private lod: THREE.Group | null = null;
+  /** The woods past the chunks (world/farLand.ts), and each far town's roofs, drawn until its own come in. */
+  farWoods!: FarWoods;
+  private farRoofs = new Map<string, THREE.Mesh>();
+  private farReach = new Map<string, number>();
   ferry!: Ferry;
   /** The scheduled ferries (data/ferries.ts), a ship each (two on the long runs, half a round apart). */
   readonly ferries: ScheduledShip[] = [];
@@ -108,7 +113,7 @@ export class GameWorld {
   /** Fired when a streamed chunk arrives with creatures to place. */
   onChunk: ((cx: number, cz: number, r: ChunkResult | null) => void) | null = null;
   onChunkGone: ((cx: number, cz: number) => void) | null = null;
-  stats = { genMs: 0 };
+  stats = { genMs: 0, farMs: 0 };
 
   constructor(readonly scene: THREE.Scene) {}
 
@@ -209,18 +214,43 @@ export class GameWorld {
       this.structures.group.add(s);
       this.lanternGlows.push(s);
     }
+    IMPOSTOR_MAT.onBeforeCompile = this.farWear;
+    IMPOSTOR_MAT.customProgramCacheKey = () => 'everrealm-far-town';
     for (const s of this.sites) {
-      if (!s.impostor.length) continue;
       // How far the site reaches from its middle: its props are built once any of it is in the chunks
-      this.siteReach.set(s.id, Math.max(0, ...s.impostor.map((b) => Math.hypot(b.x - s.x, b.z - s.z) + Math.max(b.w, b.d) / 2)));
-      const g = buildImpostor(s.impostor);
-      // Its lights, seen from far off while the town itself isn't loaded
-      const far = farLights(s, this.glowMat);
-      if (far) g.add(far);
-      this.impostors.set(s.id, g);
-      scene.add(g);
+      if (s.impostor.length) this.siteReach.set(s.id, Math.max(0, ...s.impostor.map((b) => Math.hypot(b.x - s.x, b.z - s.z) + Math.max(b.w, b.d) / 2)));
+      if (s.impostor.length || s.props.some((d) => d.t === 'roof')) this.farWaiting.push(s);
     }
     this.wantLod(0);
+    this.farWoods = new FarWoods((x, z) => this.chunks.requestWoods(x, z), this.farWear, (x, z) => SQUARES.some(([a, b]) => x + 256 > a && z + 256 > b && x < a + WSIZE && z < b + WSIZE));
+    this.farWoods.vale(this.layout.trees, (x, z) => tintAt(x, z, true));
+    scene.add(this.farWoods.group);
+  }
+
+  /** Places not yet built as they look from far off: done one at a time as you play, the nearest first, so loading doesn't wait for the whole world's. */
+  private farWaiting: Site[] = [];
+  private farBlocks: ((x: number, y: number, z: number) => number) | null = null;
+  private farWait = 0;
+  private nextFarTown(dt: number, center: THREE.Vector3): void {
+    if (!this.farWaiting.length || (this.farWait -= dt) > 0) return;
+    this.farWait = 0.05;
+    let at = -1, near = 1900;
+    this.farWaiting.forEach((s, i) => { const d = Math.hypot(s.x - center.x, s.z - center.z); if (d < near) { near = d; at = i; } });
+    // (nothing left in sight: ask again in a while, and let go of the blocks)
+    if (at < 0) { this.farWait = 2; this.farBlocks = null; return; }
+    const s = this.farWaiting.splice(at, 1)[0], t0 = performance.now();
+    this.farBlocks ??= planBlocks(plan().overrides.map);
+    const town = farTown(s, this.farBlocks, (x, z) => (x >= 0 && z >= 0 && x < GW && z < GW ? this.grid.topSolid(x, z) + 1 : heightAt(x, z)));
+    const g = buildImpostor(town.boxes);
+    this.farReach.set(s.id, town.reach);
+    if (town.walls) g.add(new THREE.Mesh(town.walls, IMPOSTOR_MAT));
+    if (town.roofs) { const r = new THREE.Mesh(town.roofs, IMPOSTOR_MAT); this.farRoofs.set(s.id, r); g.add(r); }
+    // Its lights, seen from far off while the town itself isn't loaded
+    const far = farLights(s, this.glowMat);
+    if (far) g.add(far);
+    this.impostors.set(s.id, g);
+    this.scene.add(g);
+    this.stats.farMs = Math.max(this.stats.farMs, performance.now() - t0);
   }
 
   // ---------------------------------------------------------------- Nodes
@@ -407,7 +437,7 @@ export class GameWorld {
       }
     }
     // A lone sample above the sea with water all round is a sea stack caught by the coarse grid; drawn
-    // eight blocks wide it hangs in the haze like a slab, so the far terrain leaves it out (the real
+    // a square wide it hangs in the haze like a slab, so the far terrain leaves it out (the real
     // stack appears with its chunk).
     for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
       const k = i + j * n;
@@ -415,50 +445,48 @@ export class GameWorld {
       // Out at sea every stack is a stray: the far terrain is open water there
       else if (heights[k] > SEA && landDist(X0 + i * step, Z0 + j * step) < 0) heights[k] = SEA - 1;
     }
+    // How high the ground's drawn at a sample: just under the chunks' own, and the sea bed as it lies, so the shore is
+    // where the ground goes under the water and not the edge of a square
     const H = (i: number, j: number) => {
       const h = heights[Math.min(n - 1, Math.max(0, i)) + Math.min(n - 1, Math.max(0, j)) * n];
-      return h <= SEA ? SEA - 0.3 : Math.round(h) - 1.2;
+      return h <= SEA ? Math.max(SEA - 5, h - 0.8) : Math.max(SEA + 0.35, h - 0.5);
     };
-    // Land in tiles of TILE x TILE samples, so whatever is off screen isn't drawn; all the water,
-    // sea and lakes alike, is one flat sheet underneath
+    // Land in tiles of TILE x TILE samples, so whatever is off screen isn't drawn; all the water, sea and lakes alike, is
+    // one flat sheet over it. The ground runs smoothly from sample to sample: a block's step is a pixel or two out here,
+    // where squares of it standing in terraces read as a staircase (owner 2026-12-26).
     const TILE = 64;
     const group = new THREE.Group();
     // Pushed back in depth: where it meets the chunks (see SharedUniforms.uClip) they win
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
-    const addMesh = (pos: number[], col: number[], nor: number[]) => {
-      if (!pos.length) return;
+    for (let tj = 0; tj < n - 1; tj += TILE) for (let ti = 0; ti < n - 1; ti += TILE) {
+      const w = Math.min(TILE, n - 1 - ti), d = Math.min(TILE, n - 1 - tj), row = w + 1, idx: number[] = [];
+      for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+        const o = ti + i + (tj + j) * n;
+        // (nothing but deep water: the sheet hides it)
+        if (Math.max(heights[o], heights[o + 1], heights[o + n], heights[o + n + 1]) <= SEA - 4) continue;
+        const a = i + j * row, b = a + 1, c = a + row, e = c + 1;
+        // Split along the flatter way across, so a ridge isn't cut into teeth
+        if (Math.abs(heights[o] - heights[o + n + 1]) < Math.abs(heights[o + 1] - heights[o + n])) idx.push(a, c, e, a, e, b); else idx.push(a, c, b, b, c, e);
+      }
+      if (!idx.length) continue;
+      const count = row * (d + 1), pos = new Float32Array(count * 3), nor = new Int8Array(count * 4), col = new Uint8Array(count * 4);
+      for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
+        const k = i + j * row, gi = ti + i, gj = tj + j, o = (gi + gj * n) * 3;
+        pos[k * 3] = X0 + gi * step; pos[k * 3 + 1] = H(gi, gj); pos[k * 3 + 2] = Z0 + gj * step;
+        const nx = H(gi - 1, gj) - H(gi + 1, gj), nz = H(gi, gj - 1) - H(gi, gj + 1), ny = step * 2, l = Math.hypot(nx, ny, nz);
+        nor[k * 4] = Math.round((nx / l) * 127); nor[k * 4 + 1] = Math.round((ny / l) * 127); nor[k * 4 + 2] = Math.round((nz / l) * 127);
+        col[k * 4] = colors[o]; col[k * 4 + 1] = colors[o + 1]; col[k * 4 + 2] = colors[o + 2]; col[k * 4 + 3] = 255;
+      }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       // Colours and normals as bytes: the far terrain is a lot of vertices, and phones have little memory
-      g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor, (v) => Math.round(v * 127)), 3, true));
-      g.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(col, (v) => Math.round(Math.max(0, Math.min(1, v)) * 255)), 3, true));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat);
-      m.receiveShadow = false;
+      m.matrixAutoUpdate = false;
       group.add(m);
-    };
-    for (let tj = 0; tj < n - 1; tj += TILE) for (let ti = 0; ti < n - 1; ti += TILE) {
-      const pos: number[] = [], col: number[] = [], nor: number[] = [];
-      const quad = (a: number[], b: number[], c: number[], d: number[], cr: number, cg: number, cb: number, nx: number, ny: number, nz: number) => {
-        pos.push(...a, ...b, ...c, ...a, ...c, ...d);
-        for (let k = 0; k < 6; k++) { col.push(cr, cg, cb); nor.push(nx, ny, nz); }
-      };
-      for (let j = tj; j < Math.min(n - 1, tj + TILE); j++) for (let i = ti; i < Math.min(n - 1, ti + TILE); i++) {
-        if (heights[i + j * n] <= SEA) continue;
-        const x0 = X0 + i * step, z0 = Z0 + j * step, x1 = x0 + step, z1 = z0 + step;
-        const h = H(i, j);
-        const o = (i + j * n) * 3;
-        const cr = colors[o] / 255, cg = colors[o + 1] / 255, cb = colors[o + 2] / 255;
-        quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], cr, cg, cb, 0, 1, 0);
-        // Stepped walls toward lower neighbours: far terrain keeps the block silhouette
-        const e = H(i + 1, j), s = H(i, j + 1), w = H(i - 1, j), nn = H(i, j - 1);
-        const k = 0.68;
-        if (e < h) quad([x1, e, z1], [x1, e, z0], [x1, h, z0], [x1, h, z1], cr * k, cg * k, cb * k, 1, 0, 0);
-        if (w < h) quad([x0, w, z0], [x0, w, z1], [x0, h, z1], [x0, h, z0], cr * k, cg * k, cb * k, -1, 0, 0);
-        if (s < h) quad([x0, s, z1], [x1, s, z1], [x1, h, z1], [x0, h, z1], cr * 0.8, cg * 0.8, cb * 0.8, 0, 0, 1);
-        if (nn < h) quad([x1, nn, z0], [x0, nn, z0], [x0, h, z0], [x1, h, z0], cr * 0.8, cg * 0.8, cb * 0.8, 0, 0, -1);
-      }
-      addMesh(pos, col, nor);
     }
     {
       // The sea beyond the loaded land: the same water as underfoot (world/water.ts), to the horizon. Laid in squares so
@@ -481,25 +509,37 @@ export class GameWorld {
         group.add(m);
       }
     }
-    mat.onBeforeCompile = (s) => {
+    mat.onBeforeCompile = this.farWear;
+    mat.customProgramCacheKey = () => 'everrealm-far';
+    this.scene.add(group);
+  }
+
+  /** What everything past the chunks is drawn with: the ring where the chunks begin cut out of it, the ground's own mottle, and the Frostfair's snow. */
+  private farWear = (s: THREE.WebGLProgramParametersWithUniforms): void => {
       s.uniforms.uCenter = this.lodUniforms.uCenter;
       s.uniforms.uRadius = this.lodUniforms.uRadius;
       for (const k of SNOW_UNIFORMS) s.uniforms[k] = LIGHT[k];
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLodXZ = (modelMatrix * vec4(position, 1.0)).xz; vLodUp = normal.y;');
+        .replace('#include <common>', '#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp, vLodY;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 lp = (modelMatrix * vec4(position, 1.0)).xyz; vLodXZ = lp.xz; vLodY = lp.y; } vLodUp = normal.y;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp;\nuniform vec2 uCenter;\nuniform float uRadius;\n${SNOW_GLSL}`)
-        // (the same snow as lies underfoot: world/snow.ts)
-        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uSnow > 0.01 && vLodUp > 0.3) { float lies = snowLies(vLodXZ); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.98), smoothstep(0.1, 0.6, lies + (snN(vLodXZ * 0.05) - 0.5) * 0.5) * 0.92); }')
-        .replace('void main() {', 'void main() {\n  if (distance(vLodXZ, uCenter) < uRadius) discard;');
-    };
-    this.lod = group;
-    this.scene.add(group);
-    IMPOSTOR_MAT.onBeforeCompile = mat.onBeforeCompile;
-    IMPOSTOR_MAT.customProgramCacheKey = () => 'everrealm-impostor';
-    IMPOSTOR_MAT.needsUpdate = true; // (it may have been drawn already, before the far terrain was built)
+        .replace('#include <common>', `#include <common>\nvarying vec2 vLodXZ;\nvarying float vLodUp, vLodY;\nuniform vec2 uCenter;\nuniform float uRadius;\n${SNOW_GLSL}`)
+        // Patches and tussocks, so a hill isn't one flat colour; the blocks' own steps along a slope; bare ground where it's
+        // steep; and the same snow as lies underfoot (world/snow.ts), none of it on the bed of the sea
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float off = distance(vLodXZ, uCenter), fine = 1.0 - smoothstep(260.0, 620.0, off), up = clamp(vLodUp, 0.0, 1.0);
+  float patchy = (snN(vLodXZ * 0.021) - 0.5) * 0.16 + (snN(vLodXZ * 0.11) - 0.5) * 0.14;
+  diffuseColor.rgb *= 1.0 + patchy + (snH(floor(vLodXZ)) - 0.5) * 0.16 * fine;
+  float slope = 1.0 - smoothstep(0.72, 0.96, up);
+  diffuseColor.rgb *= 1.0 - 0.30 * slope * smoothstep(0.55, 0.95, fract(vLodY + 0.5)) * fine - 0.10 * slope;
+  if (uSnow > 0.01 && vLodY > ${(WATER_LEVEL - 0.1).toFixed(2)}) {
+    float lies = snowLies(vLodXZ);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.98), smoothstep(0.1, 0.6, lies + (snN(vLodXZ * 0.05) - 0.5) * 0.5) * 0.92 * smoothstep(0.45, 0.8, up));
   }
+}`)
+        .replace('void main() {', 'void main() {\n  if (distance(vLodXZ, uCenter) < uRadius) discard;');
+  };
 
   private makeGlowMaterial(): THREE.SpriteMaterial {
     const c = document.createElement('canvas');
@@ -602,6 +642,8 @@ export class GameWorld {
     this.waterMat.depthWrite = swellSize(center.x, center.z) > 0.25;
     this.lodUniforms.uCenter.value.set(center.x, center.z);
     this.lodUniforms.uRadius.value = this.chunks.coveredRadius;
+    this.nextFarTown(dt, center);
+    this.farWoods.update(dt, center.x, center.z, this.chunks.coveredRadius);
     // The chunks stop a block past where the far terrain starts; the far terrain is pushed back in
     // depth, so in that block the chunks always win
     this.shared.uClip.value.set(center.x, center.z, this.chunks.coveredRadius > 0 ? this.chunks.coveredRadius + 1 : 1e9);
@@ -650,7 +692,12 @@ export class GameWorld {
       // A stand-in draws only beyond the loaded chunks (its material is clipped to the far terrain's
       // circle), so it never overlaps the real town; out past it, all of it shows
       const imp = this.impostors.get(s.id);
-      if (imp) imp.visible = d + (this.siteReach.get(s.id) ?? 0) > this.chunks.coveredRadius;
+      if (imp) {
+        const span = Math.max(this.siteReach.get(s.id) ?? 0, this.farReach.get(s.id) ?? 0);
+        imp.visible = d + span > this.chunks.coveredRadius && d - span < 1700;
+        const roofs = this.farRoofs.get(s.id);
+        if (roofs) roofs.visible = !this.activeSites.has(s.id);
+      }
     }
     for (const s of this.activeSites.values()) {
       for (const f of s.fires) f.scale.set(1, flick, 1);

@@ -6,6 +6,7 @@ import { LONG, TIMES } from '../canopyRun';
 import type { NpcDef } from '../npcs';
 import type { QuestDef } from '../quests';
 import { addOption, at, type Marks } from './kit';
+import { addOpening } from './opening';
 import type { Readable, RegionContent } from './types';
 
 // THE SALLOW TRIALS (docs/CONTINENT3.md "Side activities"): keep your word, find the oldest tree, run the canopy road.
@@ -181,11 +182,11 @@ export const SALLOW_TRIALS: RegionContent = {
   pieces: [{ id: 'saLittleTree', kind: 'littlewillow', x: LITTLE.x, z: LITTLE.z, y: LITTLE.y, ry: 0.6, when: () => true }],
   hooks: (D) => {
     for (const [id, k, add] of [['pr_teal', 'teal', TEAL], ['pr_osier', 'osier', OSIER], ['pr_linnet', 'linnet', LINNET]] as const) {
-      const start = D[id].start; Object.assign(D[id].nodes, add); D[id].start = (g) => (testing(g, k) ? 'sa1' : start(g));
+      Object.assign(D[id].nodes, add); addOpening(D[id], (g) => (testing(g, k) ? 'sa1' : undefined));
     }
-    Object.assign(D.pr_tansy.nodes, TANSY); const start = D.pr_tansy.start;
+    Object.assign(D.pr_tansy.nodes, TANSY);
     D.pr_tansy.nodes.saT0 = { text: 'You’ve got one of Darnel’s tags. I can see the string. Go on, ask me, they all do.', options: [{ text: 'What’s the oldest tree in the wood?', next: 'saT' }] };
-    D.pr_tansy.start = (g) => (at(g, Q) === 'tree' && !f(g, 'saT:tansy') ? 'saT0' : start(g));
+    addOpening(D.pr_tansy, (g) => (at(g, Q) === 'tree' && !f(g, 'saT:tansy') ? 'saT0' : undefined));
     addOption(D, 'pr_osier', 'hi', { text: 'Who’s Darnel?', cond: (g) => !at(g, Q), next: 'saW' });
     D.pr_osier.nodes.saW = { text: 'By the rail, on the Stair Tree. She does the children, when they’re twelve. She’s a funny one. She won’t say what she wants on her bread. She points.' };
   },

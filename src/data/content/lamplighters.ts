@@ -1,3 +1,4 @@
+import { addOpening } from './opening';
 import type { DialogueTree, GameApi } from '../../game/api';
 import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
@@ -378,8 +379,7 @@ export const LAMPLIGHTERS: RegionContent = {
     // Clement Fry, at the Charter Arms, has the copy in his coat
     const c = D.clement;
     if (!c) return;
-    const s0 = c.start;
-    c.start = (g) => (at(g, MEASURE) === 'clement' ? 'lmp1' : typeof s0 === 'function' ? s0(g) : s0);
+    addOpening(c, (g) => (at(g, MEASURE) === 'clement' ? 'lmp1' : undefined));
     Object.assign(c.nodes, clementNodes);
   },
 };

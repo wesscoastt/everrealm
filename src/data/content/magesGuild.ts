@@ -1,3 +1,4 @@
+import { addOpening } from './opening';
 import type { DialogueTree, GameApi } from '../../game/api';
 import { addOption, at, type Marks } from './kit';
 import type { RegionContent } from './types';
@@ -285,18 +286,17 @@ export const MAGES_GUILD: RegionContent = {
   hooks: (D) => {
     const s = D.ver_pendarves;
     if (s) {
-      const s0 = s.start;
-      s.start = (g) => selinaStart(g) ?? (typeof s0 === 'function' ? s0(g) : s0);
+      addOpening(s, (g) => selinaStart(g) ?? undefined);
       Object.assign(s.nodes, selinaNodes);
       addOption(D, 'ver_pendarves', 'hello', { text: 'I want to join the Guild.', cond: (g) => !at(g, HUM), next: 'mj1' });
     }
     D.ver_bunt ??= { start: () => 'idle', nodes: { idle: { text: 'Shh. I\'ve lost my page. Every book in this room disagrees with the one next to it.' } } };
-    const l = D.ver_bunt, l0 = l.start;
-    l.start = (g) => (at(g, SINK) === 'lowdy' ? 'lr1' : typeof l0 === 'function' ? l0(g) : l0);
+    const l = D.ver_bunt;
+    addOpening(l, (g) => (at(g, SINK) === 'lowdy' ? 'lr1' : undefined));
     Object.assign(l.nodes, lowdyNodes);
     D.ver_trembath ??= { start: () => 'idle', nodes: { idle: { text: 'It\'s meant to be blue. It\'s green. Don\'t tell the Warden.' } } };
-    const p = D.ver_trembath, p0 = p.start;
-    p.start = (g) => (at(g, SLOW) === 'floor' ? 'pf1' : typeof p0 === 'function' ? p0(g) : p0);
+    const p = D.ver_trembath;
+    addOpening(p, (g) => (at(g, SLOW) === 'floor' ? 'pf1' : undefined));
     Object.assign(p.nodes, pederNodes);
   },
 };

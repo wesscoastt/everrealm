@@ -1,3 +1,4 @@
+import { addOpening } from './opening';
 import type { DialogueTree, GameApi } from '../../game/api';
 import { addOption, at, hook, type Marks } from './kit';
 import type { RegionContent } from './types';
@@ -392,14 +393,12 @@ export const FIGHTERS_GUILD: RegionContent = {
     D.ver_tresidder ??= { start: () => 'idle', nodes: { idle: { text: 'Feet first. The sword follows the feet. Come back when you\'ve joined, and I\'ll show you.' } } };
     const a = D.ver_treneer, h = D.ver_tresidder;
     if (a) {
-      const s0 = a.start;
-      a.start = (g) => ancrumStart(g) ?? (typeof s0 === 'function' ? s0(g) : s0);
+      addOpening(a, (g) => ancrumStart(g) ?? undefined);
       Object.assign(a.nodes, ancrumNodes);
       addOption(D, 'ver_treneer', 'hello', { text: 'I want to join the Guild.', cond: (g) => !at(g, FEET), next: 'fj1' });
     }
     if (h) {
-      const s0 = h.start;
-      h.start = (g) => (at(g, FEET) === 'floor' ? 'fh1' : typeof s0 === 'function' ? s0(g) : s0);
+      addOpening(h, (g) => (at(g, FEET) === 'floor' ? 'fh1' : undefined));
       Object.assign(h.nodes, hobNodes);
     }
   },

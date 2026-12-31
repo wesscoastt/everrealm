@@ -147,3 +147,11 @@ export function shopBuyPrice(g: GameApi, shop: ShopDef, item: string): number {
 // Side content traders (src/data/content).
 import { CONTENT } from './content';
 for (const c of CONTENT) Object.assign(SHOPS, c.shops ?? {});
+
+// A jeweller's loupe in every town (owner 2026-12-26: "jeweler loupes are hard to find"; nine shops had them, and none
+// of them in Ansbury): the general traders, the pedlars, the Counting Houses, and Agnes Thew, who couldn't cut without one.
+for (const s of Object.values(SHOPS)) {
+  if (!/^(pedlar_|co_)/.test(s.id) && !['tamsin', 'perrin', 'glyph_agnes', 'corran', 'haddow', 'kitto', 'abe_rowse', 'agnes_lusty', 'wenna_rowse', 'jaume_roig', 'dinah_lowry', 'tam_rush', 'mags_briar', 'ada_moss', 'ver_xavier', 'sq_uren',
+    'pn_orsola', 'un_hanne', 'vr_sesta', 'os_ketta', 'kl_melika', 'mo_saskia', 'cu_gerda', 'mu_beppa', 'sh_jeltje', 'kr_fergus', 'pr_sedge'].includes(s.id)) continue;
+  if (!s.stock.some((q) => q.item === 'loupe')) s.stock.push({ item: 'loupe', price: 25 });
+}

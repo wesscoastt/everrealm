@@ -137,6 +137,9 @@ export class ChunkManager {
     return this.post({ type: 'lod', step, x0, z0 }).then((d) => d.result);
   }
 
+  /** The trees of a square of the world, for drawing far off (chunkgen.generateFarTrees). */
+  requestWoods(x0: number, z0: number): Promise<Float32Array> { return this.post({ type: 'woods', x0, z0 }).then((d) => d.result); }
+
   /** Re-paint explored map tiles for chunks that aren't loaded (after loading a save). */
   queueMapTiles(keys: number[]): void {
     this.mapOnlyQueue.push(...keys.filter((k) => !this.entries.has(k)));

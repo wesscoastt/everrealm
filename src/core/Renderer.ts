@@ -11,6 +11,8 @@ export function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.CustomToneMapping; // (core/toneCurve.ts)
   renderer.toneMappingExposure = 1.0;
+  // (asking after each shader's errors makes the browser stop and wait for it: a hitch whenever something new comes into view)
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;

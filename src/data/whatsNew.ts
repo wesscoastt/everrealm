@@ -6,6 +6,20 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 104, date: '30 December', title: 'The long view',
+    items: [
+      ['You can see for miles.', 'Past the land around you, the hills roll properly now, the woods stand where they really stand, and the towns have their roofs, walls and towers. The tree you spotted from the ridge is there when you reach it.'],
+      ['Bank materials.', 'A button in your pack sends every crafting material to your bank from wherever you are. They have their own storage there, with no limit, and it’s shared by all your characters. Crafting stations take what they need from it. Anything you’ve locked stays with you, and so does anything a quest wants.'],
+      ['Stuck quests.', 'Dead Weight can be finished: Joan Harrowgate and the others will talk business again. The same fault could stop other quests, so everybody in the realm was checked for it.'],
+      ['Agnes Thew’s bench.', 'It stays open while you use it, and E talks to the person in front of you before the crate beside them.'],
+      ['Sneaking and blocking.', 'You creep in a proper crouch instead of gliding upright. Blocking from behind your character holds the shield or weapon up, and you keep facing what you’re blocking.'],
+      ['Snow stays outside.', 'It had got into every building and onto the bottom of the sea.'],
+      ['Jeweller’s loupes.', 'Pedlars and most town traders sell them, one often drops with an unidentified piece, and if you haven’t got one your map shows the nearest seller.'],
+      ['Mended.', 'Dolphins leap and dive as they should, and fish are no longer inside out. Open tents have a proper doorway. Ropes and washing lines are tied to something. The hoods over front doors no longer flicker, and names don’t show through floors.'],
+      ['Smoother.', 'Shadows, rain and storms at sea take much less work to draw.'],
+    ],
+  },
+  {
     v: 103, date: '28 December', title: 'Seventeen things nobody could find',
     items: [
       ['Serra’s named pieces drop now.', 'The six dragons, and Serra’s great beasts and rare ones, were each meant to carry a piece of gear that exists only a few times in the whole realm. The realm had never been told about them, so when one dropped you got nothing. That’s mended, and every one of them is still out there: nobody has a No. 1 yet.'],

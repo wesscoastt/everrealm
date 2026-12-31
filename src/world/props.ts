@@ -1560,12 +1560,14 @@ export function stringLights(M: PropMaterials, len: number, sag = 0.4): THREE.Gr
 export function washLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
   const g = new THREE.Group();
   const r = (k: number) => seeded(seed, k);
-  for (const k of [-1, 1]) { g.add(mesh(box(0.1, 2.1, 0.1), M.darkWood, k * len / 2, 1.05, 0)); g.add(mesh(box(0.08, 0.08, 0.4), M.darkWood, k * len / 2, 2.0, 0)); }
+  for (const k of [-1, 1]) { g.add(mesh(box(0.1, 2.9, 0.1), M.darkWood, k * len / 2, 0.65, 0)); g.add(mesh(box(0.08, 0.08, 0.4), M.darkWood, k * len / 2, 2.0, 0)); }
   g.add(mesh(box(len, 0.02, 0.02), M.rope, 0, 1.96, 0));
   const cloths = ['#f4f0e4', '#7a2a24', '#3a5a8a', '#e8dcc0', '#5a7a3a', '#c8a050', '#4a3a5a', '#d8c0b0', '#2a3a4a', '#a8582a'];
+  // (a shirt's arms are counted in, and nothing's pegged on past the post)
   let x = -len / 2 + 0.35 + r(1) * 0.4;
   for (let i = 0; x < len / 2 - 0.4; i++) {
-    const w = 0.3 + r(10 + i) * 0.45, h = 0.35 + r(30 + i) * 0.6;
+    const w = 0.3 + r(10 + i) * 0.45, h = 0.35 + r(30 + i) * 0.6, arms = r(90 + i) < 0.25 ? 0.18 : 0;
+    x += arms; if (x + w + arms > len / 2 - 0.1) break;
     if (r(50 + i) > 0.82) { x += w + 0.3; continue; } // a gap where something's been taken in
     const c = flat(cloths[Math.floor(r(70 + i) * cloths.length)], { side: THREE.DoubleSide });
     if (r(90 + i) < 0.25) { // a shirt, its arms out
@@ -1574,7 +1576,7 @@ export function washLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
     } else g.add(mesh(box(w, h, 0.02), c, x + w / 2, 1.94 - h / 2, 0));
     g.add(mesh(box(0.03, 0.06, 0.04), M.wood, x + 0.05, 1.96, 0)); // pegs
     g.add(mesh(box(0.03, 0.06, 0.04), M.wood, x + w - 0.05, 1.96, 0));
-    x += w + 0.08 + r(110 + i) * 0.2;
+    x += w + arms + 0.08 + r(110 + i) * 0.2;
   }
   return g;
 }
@@ -3468,42 +3470,66 @@ export function waterWheel(M: PropMaterials, axleLen = 5): THREE.Group {
   return g;
 }
 
+/** A straight length of rope or pole between two points. */
+function span(a: [number, number, number], b: [number, number, number], thick: number, mat: THREE.Material): THREE.Mesh {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), m = new THREE.Mesh(box(thick, d.length(), thick), mat);
+  m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+/**
+ * A ridge tent, its door toward +z: canvas over a ridge pole on two pairs of crossed poles, guyed out at both ends.
+ * Open, its door is gathered back to each side like a curtain and tied, so you see in.
+ */
 export function tent(M: PropMaterials, color: string, open = false): THREE.Group {
-  const g = new THREE.Group();
-  if (open) {
-    // Its door flaps tied back, so you see in: a bedroll laid out on a groundsheet, a rolled coat
-    // for a pillow, a fleece thrown over the foot, and a pack by the pole (owner 2026-12-17)
-    const canvas = flat(color, { side: THREE.DoubleSide }), slope = Math.hypot(1.3, 1.8), lean = Math.atan2(1.3, 1.8);
-    for (const s of [-1, 1]) g.add(mesh(box(0.05, slope, 2.6), canvas, s * 0.65, 0.9, 0, 0, 0, s * lean));
-    const back = new THREE.Shape();
-    back.moveTo(-1.3, 0); back.lineTo(1.3, 0); back.lineTo(0, 1.8); back.closePath();
-    g.add(mesh(new THREE.ShapeGeometry(back), canvas, 0, 0, -1.3));
-    for (const s of [-1, 1]) {
-      const flap = new THREE.Shape();
-      flap.moveTo(0, 0); flap.lineTo(0.7, 0); flap.lineTo(0, 0.95); flap.closePath();
-      const f = mesh(new THREE.ShapeGeometry(flap), canvas, s * 1.2, 0, 1.32, s > 0 ? -0.5 : Math.PI + 0.5);
-      g.add(f);
-      g.add(mesh(box(0.05, 0.05, 0.3), M.rope, s * 1.5, 0.9, 1.4, s * 0.4));
-    }
-    g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, 1.35));
-    g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, -1.35));
-    g.add(mesh(box(2.2, 0.02, 2.5), flat('#4a4436'), 0, 0.01, 0)); // the groundsheet
-    g.add(mesh(box(0.85, 0.1, 1.9), flat('#7a3a2e'), -0.35, 0.07, -0.15)); // the blanket, red wool
-    g.add(mesh(box(0.86, 0.04, 0.5), flat('#d8d0bc'), -0.35, 0.13, 0.55)); // turned down at the head
-    g.add(mesh(cyl(0.16, 0.16, 0.8, 8), flat('#5a4a3a'), -0.35, 0.18, -1.0, 0, 0, Math.PI / 2)); // the rolled coat
-    g.add(mesh(box(0.95, 0.12, 0.7), flat('#c8bca0'), -0.32, 0.16, -0.45, 0.2)); // a fleece over his feet
-    g.add(mesh(box(0.5, 0.6, 0.35), flat('#5a4630'), 0.6, 0.3, -0.9, -0.3)); // his pack
-    g.add(mesh(cyl(0.09, 0.09, 0.5, 8), M.iron, 0.75, 0.25, -0.35)); // a tin cup and flask
+  const g = new THREE.Group(), H = 1.8, W = 1.3, Z = 1.3, slope = Math.hypot(W, H), lean = Math.atan2(W, H);
+  const canvas = flat(color, { side: THREE.DoubleSide }), hem = flat('#' + new THREE.Color(color).multiplyScalar(0.72).getHexString(), { side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {
+    g.add(mesh(box(0.05, slope, Z * 2), canvas, s * W / 2, H / 2, 0, 0, 0, s * lean));
+    g.add(mesh(box(0.07, 0.1, Z * 2 + 0.02), hem, s * (W - 0.03), 0.06, 0, 0, 0, s * lean));
+  }
+  const gable = new THREE.Shape(); gable.moveTo(-W, 0); gable.lineTo(W, 0); gable.lineTo(0, H); gable.closePath();
+  g.add(mesh(new THREE.ShapeGeometry(gable), canvas, 0, 0, -Z));
+  // the poles, crossed over the ridge, and the ridge pole lying in them
+  for (const z of [-1, 1]) for (const s of [-1, 1]) g.add(span([s * (W + 0.06), 0, z * (Z + 0.05 + (s > 0 ? 0.03 : -0.03))], [-s * 0.24, H + 0.36, z * (Z + 0.05 + (s > 0 ? 0.03 : -0.03))], 0.07, M.darkWood));
+  g.add(mesh(box(0.07, 0.07, Z * 2 + 0.34), M.darkWood, 0, H + 0.03, 0));
+  // guys from the ridge to a peg either side of each end, clear of the door
+  for (const z of [-1, 1]) for (const s of [-1, 1]) { g.add(span([0, H + 0.05, z * (Z + 0.13)], [s * 1.45, 0.08, z * (Z + 0.72)], 0.022, M.rope)); g.add(mesh(box(0.06, 0.24, 0.06), M.darkWood, s * 1.47, 0.07, z * (Z + 0.74))); }
+  if (!open) {
+    // laced shut, with the two halves of the door not quite meeting at the bottom
+    g.add(mesh(new THREE.ShapeGeometry(gable), canvas, 0, 0, Z));
+    const slit = new THREE.Shape(); slit.moveTo(-0.13, 0); slit.lineTo(0.13, 0); slit.lineTo(0, 0.85); slit.closePath();
+    g.add(mesh(new THREE.ShapeGeometry(slit), flat('#1c1712'), 0, 0, Z + 0.006));
+    for (const s of [-1, 1]) g.add(span([s * 0.15, 0, Z + 0.01], [s * 0.012, 0.88, Z + 0.01], 0.04, hem));
+    g.add(mesh(box(0.05, 0.72, 0.02), hem, 0, 1.24, Z + 0.01));
+    for (let i = 0; i < 4; i++) g.add(mesh(box(0.16, 0.03, 0.03), M.rope, 0, 0.62 + i * 0.26, Z + 0.03, 0, 0, i % 2 ? 0.25 : -0.25));
     return g;
   }
-  const shape = new THREE.Shape();
-  shape.moveTo(-1.3, 0); shape.lineTo(1.3, 0); shape.lineTo(0, 1.8); shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.6, bevelEnabled: false });
-  geo.translate(0, 0, -1.3);
-  g.add(mesh(geo, flat(color, { side: THREE.DoubleSide })));
-  g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, 1.35));
-  g.add(mesh(box(0.08, 2.1, 0.08), M.darkWood, 0, 1.0, -1.35));
-  g.add(mesh(box(0.9, 1.2, 0.02), flat('#2a2018'), 0, 0.55, 1.31));
+  // The door's two halves: hung from the slopes, gathered in at the tie and falling loose below it
+  const wide = [[0, 0.44], [0.2, 0.34], [0.36, 0.17], [0.45, 0.12], [0.56, 0.17], [0.78, 0.2], [0.97, 0.02]], N = 7;
+  for (const s of [-1, 1]) {
+    const pos: number[] = [], at = (r: number, i: number) => { const [t, w] = wide[r], k = i / N; return [s * (W * (1 - t) - 0.02 - w * k), H * t + 0.01, Z - 0.05 + (i % 2 ? 0.05 : -0.035) * Math.min(1, w * 5)]; };
+    for (let r = 0; r < wide.length - 1; r++) for (let i = 0; i < N; i++) { const a = at(r, i), b = at(r, i + 1), c = at(r + 1, i), d = at(r + 1, i + 1); pos.push(...a, ...b, ...c, ...b, ...d, ...c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); geo.computeVertexNormals();
+    g.add(mesh(geo, canvas)); g.add(mesh(box(0.17, 0.05, 0.14), M.rope, s * (W * 0.55 - 0.08), H * 0.45, Z - 0.04));
+  }
+  // inside: a bedroll laid out on a groundsheet, a rolled coat for a pillow, a fleece thrown over the foot, and a pack
+  // against the back (owner 2026-12-17)
+  g.add(mesh(box(2.2, 0.02, 2.5), flat('#4a4436'), 0, 0.012, 0));
+  g.add(mesh(box(0.85, 0.1, 1.9), flat('#7a3a2e'), -0.35, 0.07, -0.05)); // the blanket, red wool
+  g.add(mesh(box(0.86, 0.04, 0.42), flat('#d8d0bc'), -0.35, 0.125, -0.58)); // turned down at the head
+  g.add(mesh(cyl(0.13, 0.13, 0.72, 8), flat('#5a4a3a'), -0.32, 0.15, -1.06, 0, 0, Math.PI / 2)); // the rolled coat
+  g.add(mesh(box(0.93, 0.08, 0.62), flat('#c8bca0'), -0.33, 0.14, 0.52, 0.12)); // a fleece over the foot
+  g.add(mesh(box(0.42, 0.46, 0.3), flat('#5a4630'), 0.5, 0.25, -0.95, -0.25)); g.add(mesh(box(0.44, 0.12, 0.33), flat('#6e573c'), 0.5, 0.5, -0.94, -0.25)); // his pack
+  g.add(mesh(cyl(0.07, 0.07, 0.2, 8), M.iron, 0.62, 0.12, -0.4)); // a flask
+  return g;
+}
+
+/** What a loose end of rope is tied to: a post `high` tall with a turn of rope round it; reaching over by `arm`, a gallows. */
+export function linePost(M: PropMaterials, high: number, arm = 0): THREE.Group {
+  const g = new THREE.Group(), w = high < 0.6 ? 0.08 : 0.12;
+  g.add(mesh(box(w, high + 0.3, w), M.darkWood, -arm, high / 2 - 0.15, 0));
+  if (arm) { g.add(mesh(box(arm + 0.3, 0.1, 0.1), M.darkWood, -arm / 2, high, 0)); g.add(span([-arm, high - 0.6, 0], [-arm + 0.55, high, 0], 0.07, M.darkWood)); }
+  else g.add(mesh(box(w + 0.05, 0.07, w + 0.05), M.rope, 0, high - 0.1, 0));
   return g;
 }
 

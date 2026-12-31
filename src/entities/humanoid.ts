@@ -15,6 +15,9 @@ import { shade as voxShade, Vox } from './vox';
 // sparks that climb off the top and go out, and a soft glow round it all. Unlit, so it shows at
 // night. Built once and shared by every torch.
 const FS = 1 / 32;
+const RV = new THREE.Vector3(), RA = new THREE.Vector3(), RB = new THREE.Vector3(), RC = new THREE.Vector3(), RQ = new THREE.Quaternion(), RQ2 = new THREE.Quaternion(), RQ3 = new THREE.Quaternion(), RE = new THREE.Euler(), RD = new THREE.Vector3(), RB2 = new THREE.Vector3(), RC2 = new THREE.Vector3();
+/** Held across you in both hands to block with, and what counts as a shield. */
+const LONG_ARMS = new Set(['greatsword', 'greataxe', 'hammer', 'spear', 'staff', 'cleaver', 'halberd', 'scythe']), SHIELDS = new Set(['heater', 'kite', 'tower', 'round', 'buckler']);
 /** How long a bash out of the guard takes, start to drawn back (Humanoid.bashLeft). */
 export const BASH_POSE = 0.34;
 let flameKit: { layers: THREE.BufferGeometry[]; spark: THREE.BufferGeometry; glow: THREE.Texture } | null = null;
@@ -239,7 +242,7 @@ const ROLL_KEYS: RollPose[] = [
   { at: 1, leg: 0, shin: 0, split: 0, curl: 0.1, nod: 0, arm: 0, wide: 0.08, fore: -0.15, lift: 1.0 },
 ];
 
-export type AnimState = 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
+export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
@@ -256,7 +259,7 @@ function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
 /** The hands, a little larger than life as the heads are; what closes both of them, what brings the free one to the weapon, and what's done with the palms. */
 const HAND_SIZE = 1.12;
 const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'shoot', ...EMOTE_FISTS]);
-const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait']);
+const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait', 'guard']);
 const PALMS_OUT = new Set<AnimState>(['cast', 'heal']);
 const HAIR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const matCache = new Map<string, THREE.MeshLambertMaterial>();
@@ -1259,12 +1262,17 @@ export class Humanoid {
   /** A note just played, fading: drives a strike or a pluck in the pose. */
   private pulse = 0;
   offhandKind: string | null = null;
+  private heldFamily = '';
+  private offhandFamily = '';
   private phase = 0;
   private blink = 1 + Math.random() * 3;
   state: AnimState = 'idle';
   stateTime = 0;
   /** The guard held up (V), and what's left of a bash out of it (seconds of BASH_POSE): set by the game each frame. */
   guard = false;
+  /** Which way the feet are going while the guard's up, against the way you face (1 on, -1 back, across: left 1), and a blow just taken on it (1, dying away). */
+  guardStep = { on: 0, side: 0 };
+  guardHit = 0;
   bashLeft = 0;
   private guardK = 0;
   /** 0..1 progress hint for one-shot actions (attack, mine, chop). */
@@ -2768,6 +2776,7 @@ export class Humanoid {
     const model = TOOLS.has(kind) ? null : weaponModelOf(kind);
     this.held = kind === 'none' ? null : model ? weaponMesh(model) : heldMesh(TOOLS.has(kind) ? (kind as HeldItem) : 'sword');
     this.bow = model?.family === 'bow' || model?.family === 'crossbow';
+    this.heldFamily = model?.family ?? '';
     if (this.held) {
       this.held.rotation.x = Math.PI / 2;
       this.handR.add(this.held);
@@ -2887,14 +2896,14 @@ export class Humanoid {
     const model = id ? offhandModelOf(id) : null;
     this.offhand = model ? offhandMesh(model) : null;
     if (this.offhand) this.handL.add(this.offhand);
-    this.offhandKind = id;
+    this.offhandKind = id; this.offhandFamily = model?.family ?? '';
   }
   /** Something in the left hand given as a model rather than an item: a foe's shield, lamp or book (data/foeKinds.ts). */
   setOffhandModel(o: OffhandModel | null): void {
     if (this.offhand) this.handL.remove(this.offhand);
     this.offhand = o ? offhandMesh(o) : null;
     if (this.offhand) this.handL.add(this.offhand);
-    this.offhandKind = o ? 'model:' + o.family : null;
+    this.offhandKind = o ? 'model:' + o.family : null; this.offhandFamily = o?.family ?? '';
   }
 
   /** Stroke phase, and the swimmer's body pitch (set by the player; 0 is level, positive head-up). */
@@ -2955,7 +2964,7 @@ export class Humanoid {
       const blade = !TOOLS.has(this.heldKind) || this.heldKind === 'sword' || this.heldKind === 'bronzeSword';
       P.held.rotation.set(blade && resting ? Math.PI / 2 + 0.38 : Math.PI / 2, 0, 0);
       // A bow hangs upright at your side, and comes up level with the eye when it's drawn
-      if (this.bow) P.held.rotation.set(this.state === 'shoot' ? Math.PI / 2 : 0.1, 0, 0);
+      if (this.bow) P.held.rotation.set(this.state === 'shoot' ? Math.PI / 2 : this.state === 'sneak' ? 1.15 : 0.1, 0, 0);
     }
 
     if (this.instr) {
@@ -3260,6 +3269,34 @@ export class Humanoid {
         P.head.rotation.x = -0.25 * k;
         break;
       }
+      case 'sneak': {
+        // Low and careful: knees bent, back over them, head up to see, the arms held in; and the feet really step
+        const k = Math.min(1, t / 0.18), go = Math.min(1, speed / 1.6), a = 0.5 * go;
+        P.legL.rotation.x = (-0.92 + sw * a) * k; P.legR.rotation.x = (-0.92 - sw * a) * k;
+        // (the leg coming through lifts its foot; the one on the ground stays under you)
+        P.shinL.rotation.x = (1.42 - sw * a * 0.55 + Math.max(0, -Math.cos(this.phase)) * 0.55 * go) * k;
+        P.shinR.rotation.x = (1.42 + sw * a * 0.55 + Math.max(0, Math.cos(this.phase)) * 0.55 * go) * k;
+        this.plant();
+        P.torso.rotation.x = 0.55 * k; P.torso.rotation.y = sw * 0.07 * go; P.torso.position.y = 0.06 + breathe;
+        P.head.rotation.x = -0.42 * k; P.head.rotation.y = go > 0.1 ? 0 : Math.sin(performance.now() * 0.0009) * 0.35;
+        P.armL.rotation.x = (-0.5 - sw * 0.22 * go) * k; P.armR.rotation.x = (-0.5 + sw * 0.22 * go) * k;
+        P.armL.rotation.z = 0.24; P.armR.rotation.z = -0.24;
+        P.foreL.rotation.x = -1.0 * k; P.foreR.rotation.x = -0.75 * k;
+        break;
+      }
+      case 'guard': {
+        // Behind the guard (the arms are laid over this, below): one foot forward, knees soft, and short steps that keep
+        // the stance, on, back or to the side
+        const go = Math.min(1, speed / 1.5), on = this.guardStep.on, side = this.guardStep.side, f = sw * (on < -0.3 ? -1 : 1), a = 0.34 * go * Math.min(1, Math.abs(on) + 0.25);
+        P.legL.rotation.x = -0.62 + f * a; P.legR.rotation.x = 0.02 - f * a;
+        P.shinL.rotation.x = 0.72 - f * a * 0.4 + Math.max(0, -Math.cos(this.phase)) * 0.4 * go;
+        P.shinR.rotation.x = 0.66 + f * a * 0.4 + Math.max(0, Math.cos(this.phase)) * 0.4 * go;
+        const wide = 0.1 + Math.abs(side) * go * 0.16 * (0.5 + 0.5 * sw);
+        P.legL.rotation.z = wide; P.legR.rotation.z = -wide;
+        this.plant();
+        P.torso.position.y = 0.06 + breathe;
+        break;
+      }
       case 'crouch': {
         // Down low and wrapped up, arms across the face, gone into the shadow
         const k = Math.min(1, t / 0.15) * Math.min(1, Math.max(0, (0.65 - t) / 0.2));
@@ -3537,19 +3574,45 @@ export class Humanoid {
     if (this.torch && this.state !== 'ride' && this.state !== 'roll' && this.state !== 'swim' && this.state !== 'tread' && this.state !== 'dead') {
       P.armL.rotation.set(-0.95 + Math.sin(this.phase * 0.5) * 0.03, 0, 0.22); P.foreL.rotation.x = -0.55;
     }
-    // The guard: the off arm (and its shield) brought up across the chest, the weapon drawn back ready. A bash
-    // punches the guard out and the body behind it, then draws it back (docs/COMBAT.md, the bash)
-    this.guardK += ((this.guard ? 1 : 0) - this.guardK) * Math.min(1, dt * 14);
+    // The guard, by what's in your hands (owner 2026-12-26, "blocking in 3rd person needs rework"): a shield squared up in
+    // front with the weapon back behind it; a long weapon barred across you in both hands; a blade held up before the face
+    // with the other hand behind it; a bow's stave across; bare forearms. A bash punches it out with the body behind it,
+    // and a blow taken on it knocks it back (docs/COMBAT.md)
+    if (this.offhand) this.offhand.rotation.set(0, 0, 0);
+    this.guardK += ((this.guard || this.state === 'guard' ? 1 : 0) - this.guardK) * Math.min(1, dt * 14);
     if (this.bashLeft > 0) this.bashLeft = Math.max(0, this.bashLeft - dt);
+    if (this.guardHit > 0) this.guardHit = Math.max(0, this.guardHit - dt * 4.5);
     if (this.guardK > 0.02 && this.state !== 'roll' && this.state !== 'swim' && this.state !== 'tread' && this.state !== 'dead' && this.state !== 'ride') {
-      const g = this.guardK, mix = (a: number, b: number) => a + (b - a) * g;
-      const u = this.bashLeft > 0 ? 1 - this.bashLeft / BASH_POSE : 0, b = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI) : 0;
-      P.armL.rotation.set(mix(P.armL.rotation.x, -1.3 - b * 0.3), mix(P.armL.rotation.y, 0), mix(P.armL.rotation.z, -0.5 + b * 0.3));
-      P.foreL.rotation.x = mix(P.foreL.rotation.x, -1.0 + b * 0.85);
-      P.armR.rotation.x = mix(P.armR.rotation.x, -0.45 + b * 0.25); P.armR.rotation.z = mix(P.armR.rotation.z, -0.25);
-      P.foreR.rotation.x = mix(P.foreR.rotation.x, -1.0);
-      P.torso.rotation.x += b * 0.18 * g; P.torso.rotation.y += -b * 0.25 * g;
-      P.body.position.z += b * 0.18 * g;
+      const g = this.guardK, u = this.bashLeft > 0 ? 1 - this.bashLeft / BASH_POSE : 0, b = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI) : 0;
+      const hit = this.guardHit * this.guardHit, sway = Math.sin(this.phase) * 0.012 * Math.min(1, speed / 2), out = b * 0.2 - hit * 0.1;
+      const at = (x: number, y: number, z: number) => RD.set(x, y + sway, z + out), turn = (x: number, y: number, z: number) => RQ3.setFromEuler(RE.set(x, y, z));
+      const shield = this.offhand && SHIELDS.has(this.offhandFamily), long = this.held && LONG_ARMS.has(this.heldFamily);
+      const blend = (o: THREE.Object3D | { rotation: THREE.Euler }, x: number, y: number) => { o.rotation.x += (x - o.rotation.x) * g; o.rotation.y += (y - o.rotation.y) * g; };
+      if (shield) {
+        blend(P.torso, 0.12 + b * 0.16 - hit * 0.16, -0.42 - b * 0.2); blend(P.head, -0.06, 0.38 + b * 0.2);
+        this.reachTo(1, at(0.12, 0.5, 0.42), g); this.aim(this.offhand!, 1, turn(-0.06 - hit * 0.12, -Math.PI / 2 + 0.36, 0), g);
+        this.reachTo(-1, RD.set(-0.44, 0.34, -0.02), g); if (this.held) this.aim(this.held, -1, turn(1.02, 0.34, 0), g);
+      } else if (long) {
+        blend(P.torso, 0.1 + b * 0.16 - hit * 0.18, -0.16 - b * 0.1); blend(P.head, -0.04, 0.14);
+        // (barred across from low on the right to high on the left, gripped wide)
+        turn(0, 0, -1.12); RB2.set(0, 1, 0).applyQuaternion(RQ3); const R0 = RC2.set(-0.24, 0.42, 0.42 + out);
+        this.reachTo(-1, RD.copy(R0), g); this.aim(this.held!, -1, RQ3, g);
+        this.reachTo(1, RD.copy(R0).addScaledVector(RB2, 0.5), g);
+      } else if (this.bow && this.held) {
+        blend(P.torso, 0.1 - hit * 0.16, -0.2); blend(P.head, -0.04, 0.18);
+        turn(0, 0, -0.95); this.reachTo(-1, at(-0.02, 0.5, 0.42), g); this.aim(this.held, -1, RQ3, g);
+        this.reachTo(1, at(0.2, 0.62, 0.36), g);
+      } else if (this.held) {
+        blend(P.torso, 0.1 + b * 0.16 - hit * 0.18, 0.26 + b * 0.2); blend(P.head, -0.04, -0.24);
+        // (the blade up and leaning in across the face, edge out; the free hand flat behind it, or its book or lamp held back)
+        turn(-0.1, 0, -0.42); RB2.set(0, 1, 0).applyQuaternion(RQ3); const R0 = RC2.set(-0.16, 0.46, 0.44 + out);
+        this.reachTo(-1, RD.copy(R0), g); this.aim(this.held, -1, RQ3, g);
+        if (!this.torch) { if (this.offhand) this.reachTo(1, at(0.34, 0.3, 0.2), g); else this.reachTo(1, RD.copy(R0).addScaledVector(RB2, 0.34).setZ(RD.z - 0.07), g); }
+      } else {
+        blend(P.torso, 0.16 + b * 0.16 - hit * 0.18, -0.2 - b * 0.2); blend(P.head, 0.05, 0.18);
+        this.reachTo(1, at(0.02, 0.72, 0.36), g); this.reachTo(-1, at(-0.06, 0.62, 0.3), g);
+      }
+      P.body.position.z += (b * 0.18 - hit * 0.1) * g;
     }
     // The torch stands upright whatever the arm is doing (it hangs from the hand, which tips forward
     // as the arm lifts): turn it back by the arm's lift and spread, and the body's lean, flame on top
@@ -3569,6 +3632,37 @@ export class Humanoid {
       this.capeSwing += (target - this.capeSwing) * Math.min(1, dt * 5);
       this.cape.rotation.x = this.capeSwing + Math.sin(performance.now() * 0.006 + this.phase) * 0.05;
     }
+  }
+
+  /** Lower the body till the lower foot is on the ground, however the legs are bent. */
+  private plant(): void {
+    // (the lower of the boot's heel and toe, 0.44 below the knee)
+    const reach = (leg: THREE.Group, shin: THREE.Group) => { const a = leg.rotation.x + shin.rotation.x; return 0.4 * Math.cos(leg.rotation.x) + 0.44 * Math.cos(a) + Math.max(-0.12 * Math.sin(a), 0.19 * Math.sin(a)); };
+    this.body.position.y = -(0.84 - Math.max(reach(this.legL, this.shinL), reach(this.legR, this.shinR))) * this.body.scale.y;
+  }
+
+  /** Put a hand at a point (in the torso's own space), the elbow bent and hanging down and out: k of the way from where the arm was. */
+  private reachTo(side: 1 | -1, at: THREE.Vector3, k: number): void {
+    const arm = side === 1 ? this.armL : this.armR, fore = side === 1 ? this.foreL : this.foreR, U = 0.3, F = 0.3;
+    const d = RV.copy(at).sub(arm.position), len = THREE.MathUtils.clamp(d.length(), 0.12, U + F - 0.01);
+    d.normalize();
+    const bend = Math.PI - Math.acos(THREE.MathUtils.clamp((U * U + F * F - len * len) / (2 * U * F), -1, 1));
+    RA.set(0, -U - F * Math.cos(bend), F * Math.sin(bend)).normalize();
+    RQ.setFromUnitVectors(RA, d);
+    // (turned about the line from shoulder to hand till the elbow hangs where an elbow does)
+    RA.set(0, -1, 0).applyQuaternion(RQ).projectOnPlane(d).normalize();
+    RB.set(side * 0.75, -1, -0.25).projectOnPlane(d).normalize();
+    const turn = Math.atan2(RC.crossVectors(RA, RB).dot(d), RA.dot(RB));
+    RQ.premultiply(RQ2.setFromAxisAngle(d, turn));
+    arm.quaternion.slerp(RQ, k);
+    fore.rotation.x += (-bend - fore.rotation.x) * k;
+    fore.rotation.y *= 1 - k; fore.rotation.z *= 1 - k;
+  }
+  /** Turn what a hand holds to face a way of its own in the torso's space, whatever the arm is doing. */
+  private aim(o: THREE.Object3D, side: 1 | -1, q: THREE.Quaternion, k: number): void {
+    const arm = side === 1 ? this.armL : this.armR, fore = side === 1 ? this.foreL : this.foreR;
+    RQ.copy(arm.quaternion).multiply(fore.quaternion).invert().multiply(q);
+    o.quaternion.slerp(RQ, k);
   }
 
   /** Fingers shut on what's held (a weapon, a shield, the reins, an oar) or made into fists for a blow, and open otherwise. */

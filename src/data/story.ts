@@ -1,3 +1,4 @@
+import { addOpening } from './content/opening';
 import type { DialogueTree, DNode, DOption, GameApi } from '../game/api';
 
 // The main story: THE CHARTER'S DEBT.
@@ -470,8 +471,7 @@ function opt(text: string, next: string, cond: (g: GameApi) => boolean): DOption
 function hook(D: Record<string, DialogueTree>, id: string, pick: (g: GameApi) => string | undefined, nodes: Record<string, DNode>): void {
   const t = D[id];
   if (!t) return;
-  const base = t.start;
-  t.start = (g) => pick(g) ?? base(g);
+  addOpening(t, pick);
   Object.assign(t.nodes, nodes);
 }
 

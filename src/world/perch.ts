@@ -301,7 +301,7 @@ export function buildPerch(
     for (const [dx, dz] of [[-3, -3], [-3, 3], [3, -3], [3, 3]]) for (let y = g; y < g + (dx > 0 ? 1 : 3); y++) set(X + dx, y, Z + dz, B.Timber);
     for (let dz = -3; dz <= 3; dz++) for (let dx = 3; dx <= 6; dx++) if (Math.hypot(dx - 5, dz) < 2.6) set(X + dx, g, Z + dz, B.Dirt);
     prop({ t: 'crate', x: X - 5.5, y: g, z: Z + 4.5, ry: 0.4 }); prop({ t: 'barrel', x: X - 4.2, y: g, z: Z + 5.2 }); prop({ t: 'tent', x: X + 0.5, y: g, z: Z - 5.4, ry: 0.2 });
-    prop({ t: 'rope', x: X - 3.4, y: g + 1, z: Z + 3.4, len: 2, h: -0.8 });
+    prop({ t: 'rope', x: X - 3.4, y: g + 1.7, z: Z + 3.4, len: 2, h: -0.8, r: 0.1 });
   }
   // light in the air under the crowns, and over the river
   for (const [x, y, z] of [[-722, 50, 6850], [-690, 52, 6836], [-752, 50, 6838], [-706, 20, 6850]]) prop({ t: 'motes', x, y, z, r: 14, h: 10, color: '#e8ffc0' });

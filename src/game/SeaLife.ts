@@ -33,7 +33,7 @@ interface School {
   home?: THREE.Vector3; slot: Float32Array; pos: Float32Array; vel: Float32Array;
 }
 interface Beast { kind: string; x: number; y: number; z: number; head: number; pitch: number; roll: number; turn: number; look: number; depth: number; size: number; grow: number; t0: number; beat: number }
-interface Pod { n: number; x: number; z: number; heading: number; t0: number }
+interface Pod { swim?: { every: number; at: number; pitch: number; out: boolean; size: number }[]; n: number; x: number; z: number; heading: number; t0: number }
 interface Whale { spout: THREE.Points; x: number; z: number; heading: number; t0: number; song: number }
 interface Jelly { x: number; y: number; z: number; seed: number; size: number }
 interface Crab { x: number; y: number; z: number; head: number; go: number; t: number }
@@ -56,6 +56,8 @@ export class SeaLife {
   private readonly jellyMat: THREE.MeshLambertMaterial;
   /** Bubbles let go in the world, and what the great ones say: set by the game. */
   bubble: (x: number, y: number, z: number, n: number) => void = () => {};
+  /** Something breaking the surface, this big. */
+  splash: (x: number, y: number, z: number, n: number) => void = () => {};
   voice: (name: 'whaleSong' | 'dolphinClicks', x: number, y: number, z: number) => void = () => {};
 
   constructor(private readonly scene: THREE.Scene, private readonly voxels: VoxelWorld, private readonly bed: SeaBed) {
@@ -232,10 +234,18 @@ export class SeaLife {
       if (depthAt(this.voxels, p.x + Math.sin(p.heading) * 8, p.z + Math.cos(p.heading) * 8) < 3) p.heading += dt * 1.2; // (round from the shore)
       else if (under && Math.hypot(p.x - me.x, p.z - me.z) > 22) { const g = Math.atan2(me.x - p.x, me.z - p.z) + 0.25, e = Math.atan2(Math.sin(g - p.heading), Math.cos(g - p.heading)); p.heading += Math.max(-0.5, Math.min(0.5, e)) * dt; } // (they come by to see who's swimming)
       if (under && Math.random() < dt * 0.06 && Math.hypot(p.x - me.x, p.z - me.z) < 45) this.voice('dolphinClicks', p.x, SEA_TOP - 1, p.z);
+      const room = Math.min(2.3, Math.max(0.7, depthAt(this.voxels, p.x, p.z) - 1.3)), swim = p.swim ??= [];
       for (let j = 0; j < p.n && i < 5; j++, i++) {
-        const off = (j - 1) * 2.2, cycle = ((k + j * 0.9) % 5.2) / 5.2, up = cycle < 0.26, leap = up ? Math.sin((cycle / 0.26) * Math.PI) : 0, dip = up ? 0 : Math.sin(((cycle - 0.26) / 0.74) * Math.PI);
-        const slope = up ? Math.cos((cycle / 0.26) * Math.PI) * 0.75 : -Math.cos(((cycle - 0.26) / 0.74) * Math.PI) * 0.4;
-        this.put(m, i, p.x + Math.cos(p.heading) * off - Math.sin(p.heading) * j * 1.5, SEA_TOP + 0.3 + leap * 1.9 - dip * 1.9 + swellAt(p.x, p.z), p.z - Math.sin(p.heading) * off - Math.cos(p.heading) * j * 1.5, p.heading, -slope, 0, 1);
+        // Each to its own time: out in a true arc, in again nose first, and along under the surface till the next
+        const d = swim[j] ??= { every: 5 + Math.random() * 2.4, at: j * 0.7 + Math.random(), pitch: 0, out: false, size: 0.92 + Math.random() * 0.2 };
+        const turn = Math.floor((k + d.at) / d.every), c = k + d.at - turn * d.every, high = 0.7 + 1.25 * Math.abs(Math.sin(turn * 12.9 + j * 4.1 + p.t0)), air = 0.62 * Math.sqrt(high) + 0.3, out = c < air;
+        let y: number, vy: number;
+        if (out) { const u = c / air; y = 4 * high * u * (1 - u); vy = (4 * high * (1 - 2 * u)) / air; }
+        else { const w = 1 - (2 * (c - air)) / (d.every - air); y = -room * (1 - w ** 6); vy = (-12 * room * w ** 5) / (d.every - air); }
+        d.pitch += (-Math.atan2(vy, 5.2) - d.pitch) * Math.min(1, dt * 9);
+        const off = (j - (p.n - 1) / 2) * 1.9, back = (j % 2) * 2.2 + j * 0.5, x = p.x + Math.cos(p.heading) * off - Math.sin(p.heading) * back, z = p.z - Math.sin(p.heading) * off - Math.cos(p.heading) * back, top = SEA_TOP + swellAt(x, z);
+        if (out !== d.out) { d.out = out; if (k > 1 && Math.hypot(x - me.x, z - me.z) < 70) this.splash(x + Math.sin(p.heading) * 0.8, top, z + Math.cos(p.heading) * 0.8, out ? 8 : 18); }
+        this.put(m, i, x, top - 0.12 + y, z, p.heading, d.pitch, 0, d.size);
       }
     }
     m.count = i; m.visible = i > 0; m.instanceMatrix.needsUpdate = true;

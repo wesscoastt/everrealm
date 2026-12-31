@@ -300,6 +300,10 @@ export function dressRoof(k: Kit, o: { L: number; S: number; up: number; apex: n
     if (!o.hipped && fh(seed, s, 54) < 0.35) k.put(s * (L + 0.12), apex * 0.52, 0, s * Math.PI / 2, (q) => { if (fh(seed, 55) < 0.5) wreath(q, seed + s, 0.42); else { for (let i = 0; i < 5; i++) { const a2 = (i / 5) * 6.283; q.geo(new THREE.ConeGeometry(0.13, 0.42, 4), '#ffd870', Math.sin(a2) * 0.2, Math.cos(a2) * 0.2, 0, 0, 0, -a2, true, 1, 1, 0.4); } } });
   }
 }
+/** Lights along the edge of the hood over a door (houseRoofs.addDoorHood). */
+export function dressHood(k: Kit, w: number, y: number, z: number, seed: number): void {
+  if (fh(seed, 51) < 0.7) lights(k, new THREE.Vector3(-w + 0.05, y, z), new THREE.Vector3(w - 0.05, y, z), 0.05, PALETTES[Math.floor(fh(seed, 52) * 5)], 0, 0.45);
+}
 /** A door's own: a wreath on the leaf, both faces (props.doorLeaf: a block wide across z with its middle at 0; Doors.makeDoor hangs leaf and wreath from the hinge together). */
 export function dressLeaf(k: Kit, seed: number): void {
   k.put(0.1, 1.42, 0, Math.PI / 2, (q) => wreath(q, seed)); k.put(-0.1, 1.42, 0, -Math.PI / 2, (q) => wreath(q, seed));

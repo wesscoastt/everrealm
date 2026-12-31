@@ -63,6 +63,59 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
   [B.OchrePlaster]: [200, 154, 76], [B.RosePlaster]: [208, 154, 138], [B.Wool]: [232, 226, 214], [B.Glass]: [190, 210, 214], [B.Bars]: [60, 62, 66], [B.Bookshelf]: [120, 80, 50], [B.Glowstone]: [240, 190, 90], [B.Bamboo]: [206, 178, 82], [B.BluePlaster]: [156, 172, 186], [B.FlowerGrass]: [118, 166, 70], [B.Granite]: [148, 138, 134], [B.Peat]: [42, 32, 22],
 };
 
+/** Blocks to a tree's cell: one in each at most. */
+const CELLT = 5;
+interface TreeSpot { x: number; z: number; kind: TreeKind; seed: number }
+/** The tree rooted in a cell of the wood (at x, z, the cell's own spot), or null: the one rule for the chunks and for the woods seen from far off. */
+function treeAt(gx: number, gz: number, x: number, z: number, hAt: (x: number, z: number) => number): TreeSpot | null {
+  if (x < GW + 2 && z < GW + 2) return null;
+  const reg = regionAt(x, z).a;
+  const h = hAt(x, z);
+  if (h <= SEA + 1) return null;
+  const density: Record<RegionId, number> = { greenwake: 0.1, crownroad: 0.07, brambledeep: 0.7, verandah: 0, saltwind: 0.12, redstone: 0.03, starfall: 0.3, gannet: 0.04, wrath: 0.06, tolmen: 0.03, inkholm: 0.62, kell: 0.025, sickle: 0.02, vikings: 0.06, keys: 0.05, glades: 0.08, amberwold: 0.72, bright: 0.07, sunder: 0.06, glassflats: 0, greywaste: 0.05, held: 0.03, shingle: 0.03, sallow: 0.75, hill: 0.08, shelves: 0.03, cane: 0.12, pitch: 0.4, burnt: 0.004, debatable: 0.016 };
+  const forest = hash2(Math.floor(x / 60), Math.floor(z / 60), 712) * 0.18;
+  // The outer lands grow their trees in copses: beech hangers on the downs, willow clumps in the marsh, stands on the moor
+  const copse = reg === 'gannet' || reg === 'wrath' || reg === 'tolmen' ? smoothCopse(x, z) * (reg === 'gannet' ? 0.55 : reg === 'wrath' ? 0.3 : 0.18) : 0;
+  if (hash2(gx, gz, 713) > density[reg] + copse + (reg === 'crownroad' || reg === 'saltwind' ? forest : 0)) return null;
+  let steep = 0;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) steep = Math.max(steep, Math.abs(h - hAt(x + dx, z + dz)));
+  if (steep > 1) return null;
+  if (roadDist(x, z) < 4) return null;
+  if (inRects(chunkRects(x >> 5, z >> 5), x, z, 2)) return null;
+  let kind: TreeKind = 'oak';
+  const k = hash2(gx, gz, 714);
+  // Inkholm grows mushrooms, not trees: broad caps, ink caps in the damp, lantern caps here and there
+  if (reg === 'inkholm') { if (h <= SEA + 3) return null; kind = k < 0.48 ? 'capshroom' : k < 0.8 ? 'inkcap' : 'lanterncap'; }
+  // Kell: a few wind-bent pines on the lower slopes, nothing on the upper cone
+  else if (reg === 'kell') { if (h > SEA + 30) return null; kind = 'pine'; }
+  // The Sickle: a few stunted pines low in the bay's lee, nothing on the fells
+  else if (reg === 'sickle') { if (h > SEA + 16) return null; kind = 'pine'; }
+  // Morrow: the Amberwold's giants (its leaves stay gold all year), birch in the Greywaste, pine up north and on the spine
+  else if (reg === 'amberwold') kind = gx % 4 === 0 && gz % 4 === 0 && k < 0.4 ? 'ancient' : k < 0.35 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.5 ? 'birch' : 'oak';
+  // Serra: the Sallow Wood's trees five times the Counties' height, ancients thick among the giants; olives and oaks
+  // on the Hill's warm ground; pine on the Shelves; nothing much in the Burnt Reach but the odd survivor
+  else if (reg === 'sallow') kind = gx % 3 === 0 && gz % 3 === 0 && k < 0.6 ? 'ancient' : k < 0.55 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.3 ? 'birch' : 'oak';
+  else if (reg === 'shelves' || reg === 'shingle') kind = k < 0.7 ? 'pine' : 'oak';
+  else if (reg === 'burnt') { if (h > SEA + 14) return null; kind = 'pine'; }
+  // The Debatable Land: birch and thin pine down in the sykes, nothing on the backs
+  else if (reg === 'debatable') { if (h > SEA + 10) return null; kind = k < 0.6 ? 'birch' : 'pine'; }
+  else if (reg === 'hill' || reg === 'cane' || reg === 'pitch') kind = k < 0.25 ? 'birch' : 'oak';
+  else if (reg === 'greywaste') kind = 'birch';
+  else if (reg === 'held' || reg === 'sunder') kind = 'pine';
+  else if (reg === 'starfall' || h > 50) kind = h > 62 ? 'pine' : k < 0.85 ? 'pine' : 'birch';
+  // Hagworm Wood: an ancient every twenty blocks or so, giants between, oak and birch under them
+  else if (reg === 'brambledeep') kind = gx % 4 === 0 && gz % 4 === 0 && k < 0.45 ? 'ancient' : k < 0.3 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.45 ? 'birch' : 'oak';
+  else if (reg === 'saltwind') kind = k < 0.6 ? 'pine' : 'oak';
+  else if (reg === 'redstone') kind = 'pine';
+  else if (reg === 'wrath') kind = 'birch';
+  else kind = k < 0.25 ? 'birch' : 'oak';
+  // An ancient needs room for its roots and crown: near a road or a building it grows as a giant
+  if (kind === 'ancient' && (roadDist(x, z) < 10 || inRects(chunkRects(x >> 5, z >> 5), x, z, 8))) kind = 'giant';
+  if (h > 66) return null;
+  return { x, z, kind, seed: Math.floor(hash2(x, z, 715) * 1e9) };
+}
+
+
 const STONEY = new Set<number>([B.Stone, B.DeepStone, B.TerraOrange, B.TerraBrown, B.TerraCream, B.Basalt, B.MossyStone, B.Ash, B.Emberstone]);
 
 export const genProfile: Record<string, number> = {};
@@ -183,62 +236,18 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
       data[localIdx(lx, y, lz)] = id;
     },
   };
-  const CELLT = 5;
   // Trees rooted in the neighbouring chunks reach in with their crowns: grow every tree whose
   // crown can touch this chunk (an ancient's is eleven across from the trunk), keeping what lands here
   const TM = 13;
-  const candidates: { x: number; z: number; kind: TreeKind; seed: number }[] = [];
+  const candidates: TreeSpot[] = [];
   const gx0 = Math.floor((ox - TM) / CELLT), gx1 = Math.floor((ox + CHUNK + TM) / CELLT);
   const gz0 = Math.floor((oz - TM) / CELLT), gz1 = Math.floor((oz + CHUNK + TM) / CELLT);
   for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
     const x = gx * CELLT + Math.floor(hash2(gx, gz, 710) * CELLT);
     const z = gz * CELLT + Math.floor(hash2(gx, gz, 711) * CELLT);
     if (x < ox - TM || x >= ox + CHUNK + TM || z < oz - TM || z >= oz + CHUNK + TM) continue;
-    if (x < GW + 2 && z < GW + 2) continue;
-    const reg = regionAt(x, z).a;
-    const h = hAt(x, z);
-    if (h <= SEA + 1) continue;
-    const density: Record<RegionId, number> = { greenwake: 0.1, crownroad: 0.07, brambledeep: 0.7, verandah: 0, saltwind: 0.12, redstone: 0.03, starfall: 0.3, gannet: 0.04, wrath: 0.06, tolmen: 0.03, inkholm: 0.62, kell: 0.025, sickle: 0.02, vikings: 0.06, keys: 0.05, glades: 0.08, amberwold: 0.72, bright: 0.07, sunder: 0.06, glassflats: 0, greywaste: 0.05, held: 0.03, shingle: 0.03, sallow: 0.75, hill: 0.08, shelves: 0.03, cane: 0.12, pitch: 0.4, burnt: 0.004, debatable: 0.016 };
-    const forest = hash2(Math.floor(x / 60), Math.floor(z / 60), 712) * 0.18;
-    // The outer lands grow their trees in copses: beech hangers on the downs, willow clumps in the marsh, stands on the moor
-    const copse = reg === 'gannet' || reg === 'wrath' || reg === 'tolmen' ? smoothCopse(x, z) * (reg === 'gannet' ? 0.55 : reg === 'wrath' ? 0.3 : 0.18) : 0;
-    if (hash2(gx, gz, 713) > density[reg] + copse + (reg === 'crownroad' || reg === 'saltwind' ? forest : 0)) continue;
-    let steep = 0;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) steep = Math.max(steep, Math.abs(h - hAt(x + dx, z + dz)));
-    if (steep > 1) continue;
-    if (roadDist(x, z) < 4) continue;
-    if (inRects(chunkRects(x >> 5, z >> 5), x, z, 2)) continue;
-    let kind: TreeKind = 'oak';
-    const k = hash2(gx, gz, 714);
-    // Inkholm grows mushrooms, not trees: broad caps, ink caps in the damp, lantern caps here and there
-    if (reg === 'inkholm') { if (h <= SEA + 3) continue; kind = k < 0.48 ? 'capshroom' : k < 0.8 ? 'inkcap' : 'lanterncap'; }
-    // Kell: a few wind-bent pines on the lower slopes, nothing on the upper cone
-    else if (reg === 'kell') { if (h > SEA + 30) continue; kind = 'pine'; }
-    // The Sickle: a few stunted pines low in the bay's lee, nothing on the fells
-    else if (reg === 'sickle') { if (h > SEA + 16) continue; kind = 'pine'; }
-    // Morrow: the Amberwold's giants (its leaves stay gold all year), birch in the Greywaste, pine up north and on the spine
-    else if (reg === 'amberwold') kind = gx % 4 === 0 && gz % 4 === 0 && k < 0.4 ? 'ancient' : k < 0.35 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.5 ? 'birch' : 'oak';
-    // Serra: the Sallow Wood's trees five times the Counties' height, ancients thick among the giants; olives and oaks
-    // on the Hill's warm ground; pine on the Shelves; nothing much in the Burnt Reach but the odd survivor
-    else if (reg === 'sallow') kind = gx % 3 === 0 && gz % 3 === 0 && k < 0.6 ? 'ancient' : k < 0.55 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.3 ? 'birch' : 'oak';
-    else if (reg === 'shelves' || reg === 'shingle') kind = k < 0.7 ? 'pine' : 'oak';
-    else if (reg === 'burnt') { if (h > SEA + 14) continue; kind = 'pine'; }
-    // The Debatable Land: birch and thin pine down in the sykes, nothing on the backs
-    else if (reg === 'debatable') { if (h > SEA + 10) continue; kind = k < 0.6 ? 'birch' : 'pine'; }
-    else if (reg === 'hill' || reg === 'cane' || reg === 'pitch') kind = k < 0.25 ? 'birch' : 'oak';
-    else if (reg === 'greywaste') kind = 'birch';
-    else if (reg === 'held' || reg === 'sunder') kind = 'pine';
-    else if (reg === 'starfall' || h > 50) kind = h > 62 ? 'pine' : k < 0.85 ? 'pine' : 'birch';
-    // Hagworm Wood: an ancient every twenty blocks or so, giants between, oak and birch under them
-    else if (reg === 'brambledeep') kind = gx % 4 === 0 && gz % 4 === 0 && k < 0.45 ? 'ancient' : k < 0.3 && gx % 2 === 0 && gz % 2 === 0 ? 'giant' : k < 0.45 ? 'birch' : 'oak';
-    else if (reg === 'saltwind') kind = k < 0.6 ? 'pine' : 'oak';
-    else if (reg === 'redstone') kind = 'pine';
-    else if (reg === 'wrath') kind = 'birch';
-    else kind = k < 0.25 ? 'birch' : 'oak';
-    // An ancient needs room for its roots and crown: near a road or a building it grows as a giant
-    if (kind === 'ancient' && (roadDist(x, z) < 10 || inRects(chunkRects(x >> 5, z >> 5), x, z, 8))) kind = 'giant';
-    if (h > 66) continue;
-    candidates.push({ x, z, kind, seed: Math.floor(hash2(x, z, 715) * 1e9) });
+    const t = treeAt(gx, gz, x, z, hAt);
+    if (t) candidates.push(t);
   }
   candidates.sort((a, b) => a.x - b.x || a.z - b.z);
   for (const c of candidates) {
@@ -431,7 +440,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
   return res;
 }
 
-/** Coarse heights and colours for the far-terrain mesh: step 8 over one square of the world (from x0: WMIN, or WMAX for Morrow's). */
+/** Coarse heights and colours for the far-terrain mesh: a sample every step blocks over one square of the world (from x0: WMIN, or WMAX for Morrow's). */
 export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Float32Array; colors: Uint8Array; n: number } {
   plan();
   const n = Math.floor(WSIZE / step) + 1;
@@ -443,7 +452,8 @@ export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Floa
     heights[i + j * n] = h;
     const reg = regionAt(x, z).a;
     let c: [number, number, number];
-    if (h <= SEA) c = inPitch(x, z) ? [34, 30, 32] : [60, 120, 170];
+    // (the bed, which shows through the shallows and lines the shore)
+    if (h <= SEA) c = inPitch(x, z) ? [34, 30, 32] : [150, 134, 96];
     else {
       const { top } = columnBlocks(x, z, h, 0, reg, false);
       c = MAP_COLORS[top] ?? [110, 140, 80];
@@ -453,4 +463,45 @@ export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Floa
     colors.set(c.map((v) => Math.max(0, Math.min(255, v))), (i + j * n) * 3);
   }
   return { heights, colors, n };
+}
+
+// ---------------------------------------------------------------- The woods from far off (world/farLand.ts)
+/** Blocks a side of a square of far woodland, and how many numbers a tree is (see sumUp). */
+export const WOOD = 256;
+export const TREE_NUMS = 12;
+/** The leaves' own colours, as the paint averages out (linear). */
+const LEAF: Record<number, [number, number, number]> = { [B.OakLeaves]: [0.08, 0.216, 0.045], [B.BirchLeaves]: [0.209, 0.347, 0.069], [B.PineLeaves]: [0.034, 0.119, 0.069] };
+/**
+ * A grown tree, summed up: x, y, z, half the trunk's width, the foot of the crown and its height, the crown's half
+ * width in its lower, middle and upper third, and its colour. Null for a tree with no crown.
+ */
+export function sumUp(t: { x: number; y: number; z: number; leaves: ArrayLike<number> }, tint: [number, number, number]): number[] | null {
+  const L = t.leaves;
+  if (!L.length) return null;
+  let lo = Infinity, hi = -Infinity;
+  const kinds = new Map<number, number>();
+  for (let i = 0; i < L.length; i += 4) { lo = Math.min(lo, L[i + 1]); hi = Math.max(hi, L[i + 1] + 1); kinds.set(L[i + 3], (kinds.get(L[i + 3]) ?? 0) + 1); }
+  const n = [0, 0, 0], H = hi - lo;
+  for (let i = 0; i < L.length; i += 4) n[Math.min(2, Math.floor(((L[i + 1] + 0.5 - lo) / H) * 3))]++;
+  // (by how much leaf there is in each third, so a ragged crown isn't drawn as wide as its longest twig)
+  const w = n.map((k) => Math.max(0.5, Math.sqrt((k / Math.max(1, H / 3)) * 1.12) / 2));
+  const id = [...kinds].sort((a, b) => b[1] - a[1])[0][0], c = LEAF[id], m = MAP_COLORS[id] ?? [110, 120, 80];
+  const col = c ? [c[0] * tint[0], c[1] * tint[1], c[2] * tint[2]] : m.map((v) => (v / 255) ** 2.2);
+  return [t.x + 0.5, t.y, t.z + 0.5, H > 14 ? 1.2 : 0.42, lo - t.y, H, w[0], w[1], w[2], col[0], col[1], col[2]];
+}
+/** Every tree in a square of the world as it will stand when its chunk is made, TREE_NUMS numbers each. */
+export function generateFarTrees(x0: number, z0: number): Float32Array {
+  plan();
+  const out: number[] = [], put = new Map<number, number>(), key = (x: number, y: number, z: number) => ((x + 8192) * 32768 + z + 8192) * 512 + y + 64;
+  const sink = { get: (x: number, y: number, z: number) => put.get(key(x, y, z)) ?? B.Air, put: (x: number, y: number, z: number, id: number) => { put.set(key(x, y, z), id); } };
+  for (let gz = Math.floor(z0 / CELLT); gz * CELLT < z0 + WOOD; gz++) for (let gx = Math.floor(x0 / CELLT); gx * CELLT < x0 + WOOD; gx++) {
+    const x = gx * CELLT + Math.floor(hash2(gx, gz, 710) * CELLT), z = gz * CELLT + Math.floor(hash2(gx, gz, 711) * CELLT);
+    if (x < x0 || x >= x0 + WOOD || z < z0 || z >= z0 + WOOD) continue;
+    const c = treeAt(gx, gz, x, z, heightAt);
+    if (!c) continue;
+    put.clear();
+    const t = growTree(sink, c.kind, x, heightAt(x, z), z, createSeededRandom(c.seed)), s = sumUp({ x, y: t.y, z, leaves: t.leaves.flat() }, tintAt(x, z, true));
+    if (s) out.push(...s);
+  }
+  return Float32Array.from(out);
 }

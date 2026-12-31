@@ -96,6 +96,7 @@ export class Sky {
   private coverOrigin = new THREE.Vector2(1e9, 1e9);
   /** When the cover map was last filled (real milliseconds: the weather's own step is scaled). */
   private coverAtMs = 0;
+  private coverRow = 0;
   private rain = precipitation('rain', this.cover, this.coverOrigin);
   private snow = precipitation('snow', this.cover, this.coverOrigin);
   private precipTime = 0;
@@ -310,13 +311,21 @@ export class Sky {
     if ((W.precip > 0.02 || wet.value > 0.01) && this.coverAt) {
       const ox = Math.floor(cam.x) - COVER_N / 2, oz = Math.floor(cam.z) - COVER_N / 2;
       const now = performance.now();
-      if (now - this.coverAtMs > 1000 || ox !== this.coverOrigin.x || oz !== this.coverOrigin.y) {
-        this.coverAtMs = now;
-        const a = this.cover.image.data as Float32Array;
-        for (let j = 0; j < COVER_N; j++) for (let i = 0; i < COVER_N; i++) a[i + j * COVER_N] = this.coverAt(ox + i + 0.5, oz + j + 0.5);
-        this.cover.needsUpdate = true;
-        this.coverOrigin.set(ox, oz);
+      const a = this.cover.image.data as Float32Array, N = COVER_N, dx = ox - this.coverOrigin.x, dz = oz - this.coverOrigin.y;
+      const look = (i: number, j: number) => { const v = this.coverAt!(ox + i + 0.5, oz + j + 0.5), k = i + j * N; if (a[k] !== v) { a[k] = v; this.cover.needsUpdate = true; } };
+      if (Math.max(Math.abs(dx), Math.abs(dz)) >= N) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) look(i, j);
+      else {
+        // Moved a little: what's known slides along, and only the new edge is looked at (all of it again for every block
+        // sailed was a jolt on every wave). Then round again a few rows at a time, all of it in a second or so.
+        if (dx || dz) {
+          for (let jj = 0; jj < N; jj++) { const j = dz >= 0 ? jj : N - 1 - jj; for (let ii = 0; ii < N; ii++) { const i = dx >= 0 ? ii : N - 1 - ii, si = i + dx, sj = j + dz; if (si >= 0 && sj >= 0 && si < N && sj < N) a[i + j * N] = a[si + sj * N]; else look(i, j); } }
+          this.cover.needsUpdate = true;
+        }
+        const rows = Math.min(4, Math.max(1, Math.round((now - this.coverAtMs) * (N / 1200))));
+        for (let n = 0; n < rows; n++) { this.coverRow = (this.coverRow + 1) % N; for (let i = 0; i < N; i++) look(i, this.coverRow); }
       }
+      this.coverAtMs = now;
+      this.coverOrigin.set(ox, oz);
     }
     for (const [p, on] of [[this.rain, !W.snow], [this.snow, W.snow]] as const) {
       const show = on && W.precip > 0.02 && !this.underwater;

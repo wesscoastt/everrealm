@@ -114,6 +114,7 @@ import { Doll } from '../ui/Doll';
 import { Dailies } from './Dailies';
 import { Waymarks, waymarks, waymarkFare } from './Waymarks';
 import { FEATS, FeatApi, featPoints } from '../data/feats';
+import { elsewhere } from '../data/content/opening';
 import { TRADE_ASK, TRADE_MASTERS } from '../data/content/tradeMasters';
 import { PITCHES, PITCH_BY_ID, PITCH_RENT, PITCH_WEEKS } from '../data/pitches';
 import { TRADES, TRADE_BY_ID, jobDay, jobNeed, jobPay, tradeRank, type JobBoard, type TradeId } from '../data/jobs';
@@ -420,6 +421,7 @@ const handL = new THREE.Vector3(), handR = new THREE.Vector3();
 export class Game implements GameApi {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  private shadowTurn = 0;
   readonly camera = new THREE.PerspectiveCamera(58, 1, 0.1, 2600);
   /** The picture after it's drawn: light shafts, bloom and the grade (core/PostFX.ts). */
   private picture!: PostFX;
@@ -948,6 +950,14 @@ export class Game implements GameApi {
     pack: () => this.social['host'].pack(),
     count: (id) => this.inv.count(id), canAdd: (id, n) => this.inv.canAdd(id, n),
     give: (id, n) => this.inv.add(id, n), take: (id, n) => this.inv.remove(id, n),
+    drop: (id, n) => { for (let i = this.save.inv.length - 1; i >= 0 && n > 0; i--) { const s = this.save.inv[i]; if (s?.id === id) { const k = Math.min(n, s.n); this.inv.removeAt(i, k); n -= k; } } },
+    freeSlots: () => this.inv.freeSlots(),
+    staysWith: () => {
+      // (what the quests you're on count, found by asking them; a lock you set yourself, not the ones epics have of themselves)
+      const mine = this.flag('keep') as Record<string, boolean> | undefined, asked = (this.counted = new Set<string>());
+      try { this.questEntries(); } finally { this.counted = null; }
+      return (id) => (mine && typeof mine === 'object' && mine[id] === true ? 'locked' : asked.has(id) || [...asked].some((a) => BETTER[a]?.includes(id)) ? 'quest' : null);
+    },
     marks: () => this.save.marks, addMarks: (n) => { this.save.marks = Math.max(0, this.save.marks + n); },
     sound: (n) => this.sfx(n as Sfx), system: (t) => this.hud.system(t),
     persist: () => this.persist(), refresh: () => this.hud.refresh(),
@@ -1247,7 +1257,8 @@ export class Game implements GameApi {
   private questSpawned = new Map<string, Enemy[]>();
   /** Ground height under each regional world thing, found once its chunk has loaded. */
   private thingY = new Map<string, number>();
-  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string; /** The node it opened on. */ first?: string } | null = null;
+  private readonly plateHid = new Map<string, { t: number; hid: boolean }>();
+  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string; /** The node it opened on. */ first?: string; /** Everything said so far. */ said?: Set<string> } | null = null;
   private casting: { t: number; dur: number } | null = null;
   private candidate: Candidate | null = null;
   private outline: THREE.LineSegments;
@@ -1552,6 +1563,7 @@ export class Game implements GameApi {
     this.deep = new Deep(); this.scene.add(this.deep.group);
     this.seaBed = new SeaBed(this.scene, this.world.voxels);
     this.seaLife = new SeaLife(this.scene, this.world.voxels, this.seaBed);
+    this.seaLife.splash = (x, y, z, n) => { this.particles.splash(new THREE.Vector3(x, y, z), n); if (n > 10) this.audio.playFrom('splash', x, y, z, 0.35, 5); };
     this.seaLife.bubble = (x, y, z, n) => this.deep.let(x, y, z, n, 0.15, 0.8);
     this.seaLife.voice = (name, x, y, z) => this.audio.playFrom(name, x, y, z, 0.8, 4);
     this.clues = new Clues({
@@ -2587,6 +2599,8 @@ export class Game implements GameApi {
     // kill gets their own drops, so there's nothing to roll for. (LootRolls.ts still answers a roll another player's older
     // client opens.)
     this.give(item, 1);
+    // (and now and then the glass to look it over with)
+    if (d?.unid && Math.random() < 0.3) this.give('loupe', 1);
   }
   private beams: { m: THREE.Mesh; t: number }[] = [];
   private lootBeam(at: THREE.Vector3, rarity: string): void {
@@ -2709,7 +2723,9 @@ export class Game implements GameApi {
       say: (at, t) => this.floatAt(at, 2.3, t, 'chatter'), sfx: (n) => this.sfx(n), bump: (k) => this.bump(k),
     }));
   }
-  count(item: string): number { return this.inv.count(item); }
+  /** Everything asked after while the quests are being read (the bank leaves those in your pack). */
+  private counted: Set<string> | null = null;
+  count(item: string): number { this.counted?.add(item); return this.inv.count(item); }
   has(item: string, n = 1): boolean { return this.inv.count(item) >= n; }
   give(item: string, n = 1): boolean {
     const ok = this.inv.add(item, n);
@@ -3697,7 +3713,17 @@ export class Game implements GameApi {
   private stationPos: { x: number; y: number; z: number } | null = null;
   /** Every station anyone can use out in the world. */
   private worldStations: { station: Station; x: number; y: number; z: number }[] = [];
-  openCrafting(st: Station, at?: { x: number; y: number; z: number }): void { this.currentStation = st; this.stationPos = at ?? null; this.hud.show('craft'); this.showPackBeside(); }
+  /** How far you can step from it before the window shuts: a little over where you opened it from. (Four blocks flat shut
+   *  Agnes Thew's bench as it opened, from the front of her counter: owner 2026-12-26.) */
+  private stationReach = 4;
+  openCrafting(st: Station, at?: { x: number; y: number; z: number }): void {
+    this.currentStation = st; this.stationPos = at ?? null;
+    const s = this.stationAt(st), P = this.player.position;
+    this.stationReach = Math.max(4, Math.min(8, Math.hypot(s.x - P.x, s.z - P.z) + 1.5));
+    this.hud.show('craft'); this.showPackBeside();
+    // (what's in the material storage counts here too)
+    void this.bank.lookIn().then(() => { if (this.hud.isOpen('craft')) this.hud.refresh('craft'); });
+  }
   startCasting(): void { this.casting = { t: 0, dur: 30 }; }
   get playerName(): string { return this.save.name; }
   /** Human or elf (data/peoples.ts): the story speaks to an elf differently in places (Act VII). */
@@ -5690,6 +5716,7 @@ export class Game implements GameApi {
     for (const [from, to] of Object.entries(s.keys ?? {})) if (to && to !== from) { Input.remap[to] = from; if (!Input.remap[from]) Input.remap[from] = to; }
     this.fpsEl.style.display = s.showFps ? '' : 'none';
     if (this.world) this.world.chunks.viewRadius = s.viewDist;
+    if (this.world) this.world.farWoods.reach = s.viewDist <= 5 ? 400 : s.viewDist <= 7 ? 650 : 850;
     if (this.world) this.world.sky.sun.castShadow = s.shadows;
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && 'needsUpdate' in m) m.needsUpdate = true; });
   }
@@ -5728,6 +5755,8 @@ export class Game implements GameApi {
       level: (s: SkillId) => g.level(s),
       useSlot: (i: number) => g.useSlot(i),
       panelShown: (p: string) => g.first('panel:' + p),
+      bankMats: () => { void g.bank.bankMats(); },
+      stored: (id: string) => g.bank.stored(id),
       sortPack: () => { g.inv.sort(); g.hud.refresh(); g.persist(); },
       equipBest: () => g.equipBest(),
       daily: () => g.dailies.view(),
@@ -6673,7 +6702,12 @@ export class Game implements GameApi {
     const st = this.save.inv[i], def = st && ITEMS[st.id];
     if (!st || !def?.unid) return;
     if (this.count('loupe') < 1) {
-      this.hud.system(`${def.name}: you'll need a jeweller's loupe to see what it is. General merchants and the pedlars sell them.`);
+      // (and whoever's nearest that sells one, pinned on the map)
+      const P = this.player.position, sells = new Set(Object.values(SHOPS).filter((s) => s.stock.some((q) => q.item === 'loupe')).map((s) => s.owner));
+      let near: Npc | null = null, best = Infinity;
+      for (const n of this.npcs) { if (!sells.has(n.def.id)) continue; const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z); if (d < best) { best = d; near = n; } }
+      this.hud.system(`${def.name}: you'll need a jeweller's loupe to see what it is. ${near ? `The nearest for sale is with ${near.def.name}, ${best < 1000 ? `${Math.max(10, Math.round(best / 10) * 10)} m` : `${(best / 1000).toFixed(1)} km`} away.` : 'General merchants and the pedlars sell them.'}`);
+      if (near) this.markOnMap(near.pos.x, near.pos.z, near.def.name);
       this.sfx('fail');
       return;
     }
@@ -7355,13 +7389,26 @@ export class Game implements GameApi {
     if (lv < r.level + step.over) return `${step.word} needs ${SKILLS.find((k) => k.id === r.skill)!.name} ${r.level + step.over}.`;
     return null;
   }
-  private startCraft(id: string, count: number, o: CraftOpts = {}): void {
+  private startCraft(id: string, count: number, o: CraftOpts = {}, fetched = false): void {
     const r = RECIPES.find((x) => x.id === id);
     if (!r) return;
     const why = this.craftBlock(id, o);
     if (why) { this.hud.system(why); return; }
     const cost = this.craftCost(r, o);
-    const can = Math.min(...Object.entries(cost).map(([k, n]) => Math.floor(this.inv.count(k) / n)));
+    let can = Math.min(...Object.entries(cost).map(([k, n]) => Math.floor(this.inv.count(k) / n)));
+    // Short of something that's in the material storage: it's brought from there first, then the work starts
+    if (can < count) {
+      const all = Math.min(count, ...Object.entries(cost).map(([k, n]) => Math.floor((this.inv.count(k) + this.bank.stored(k)) / n)));
+      if (all > can && !fetched) {
+        const at = this.currentStation;
+        void this.bank.fetchMats(Object.fromEntries(Object.entries(cost).map(([k, n]) => [k, n * all]))).then((ok) => {
+          if (this.currentStation !== at) return;
+          if (!ok && can < 1) { this.hud.system('Your materials wouldn\'t come from the bank: is there room in your pack?'); this.sfx('fail'); return; }
+          this.startCraft(id, count, o, true);
+        });
+        return;
+      }
+    }
     if (can < 1) return;
     const q = o.q ?? 1, step = QUALITY_STEPS.find((x) => x.q === q)!;
     // (made at your level, as anything worn is: data/gear.ts)
@@ -7531,6 +7578,15 @@ export class Game implements GameApi {
     this.enterNode(first);
   }
 
+  /** Which way to face behind the guard. */
+  private guardYaw(): number {
+    const p = this.player.position, ahead = this.camera.getWorldDirection(tmpV2), cam = Math.atan2(ahead.x, ahead.z);
+    const off = (e: Enemy) => { const a = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - cam; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+    let foe: Enemy | null = this.target instanceof Enemy && this.target.alive && this.target.pos.distanceTo(p) < 16 ? this.target : null;
+    if (!foe) { let best = 9; for (const e of this.enemies) { if (!e.alive) continue; const d = e.pos.distanceTo(p); if (d < best && off(e) < 1.3) { best = d; foe = e; } } }
+    return foe ? Math.atan2(foe.pos.x - p.x, foe.pos.z - p.z) : cam;
+  }
+
   /** Out of the dungeon or the Endless Tower you're in, ESO's way (owner 2026-11-13: "add a way to leave dungeons like ESO"); false when you're in neither. */
   leaveInstance(): boolean {
     if (this.survival.active) { this.survival.leave(true); return true; }
@@ -7559,6 +7615,7 @@ export class Game implements GameApi {
   private enterNode(id: string): void {
     if (!this.dialogue) return;
     this.dialogue.node = id;
+    (this.dialogue.said ??= new Set()).add(id);
     const node = this.dialogue.tree.nodes[id];
     if (!node) { this.endDialogue(); return; }
     // A companion's line in a scene, and they aren't with you: they don't say it (owner: companions speak only when with you)
@@ -7591,6 +7648,8 @@ export class Game implements GameApi {
       tone: o.quiet || (o.moral && this.moral().done.has(o.moral.id)) ? undefined : tone(o.moral?.a) ?? undefined,
     }));
     if (!opts.length) opts.push(node.next ? { text: 'Continue', next: node.next, effect: undefined, leave: false } : { text: 'Leave', next: undefined, effect: undefined, leave: true });
+    // Where you could say goodbye and they've something else to do with you, you can turn to that instead
+    if (this.dialogue && opts[opts.length - 1].leave) { const more = elsewhere(this.dialogue.tree, this, this.dialogue.said ?? new Set()); if (more) opts.splice(opts.length - 1, 0, { text: 'There\'s something else.', next: more, effect: undefined, leave: false }); }
     // A master of a trade takes on hands (data/content/tradeMasters.ts): asked when they first turn to you, unless they're mid-speech
     const d = this.dialogue, trade = d ? TRADE_MASTERS[d.npc.id] : undefined;
     if (d && trade && d.node === d.first && d.tree.nodes[TRADE_ASK] && !(node.options?.length === 0 && node.next) && !(!node.options && node.next) && !this.isStoryScene(d.npc.id)) {
@@ -8178,7 +8237,9 @@ export class Game implements GameApi {
     for (const c of [...this.fair.candidates(p), ...this.frost.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
-    if (!this.horse) for (const c of this.thief.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.2);
+    // (with someone in front of you to talk to, that comes before the crates they're stood behind, unless you're sneaking)
+    const facing = !this.sneaking && this.npcs.some((n) => { const x = n.pos.x - p.x, z = n.pos.z - p.z, l = Math.hypot(x, z); return l < 3.6 && Math.abs(n.pos.y - p.y) < 2 && n.model.root.visible && (x * face.x + z * face.z) / (l || 1) > 0.7; });
+    if (!this.horse) for (const c of this.thief.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + (facing ? 3.6 : 0.2));
     for (const c of this.garden.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) - 0.6);
     for (const c of this.farming.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) - 0.5);
     // On the post cart: get off whenever you like
@@ -10678,7 +10739,11 @@ export class Game implements GameApi {
       if (off < GUARD.arc) {
         this.energy = Math.max(0, this.energy - GUARD.cost);
         this.lastCombat = this.elapsed;
-        if (this.elapsed - this.guardAt < GUARD.perfect) {
+        // (the blow lands on it: it's knocked back, and sparks off whatever took it)
+        const clean = this.elapsed - this.guardAt < GUARD.perfect, yaw = this.player.yaw;
+        this.player.model.guardHit = clean ? 0.55 : 1;
+        this.particles.sparks(tmpV2.set(this.player.position.x + Math.sin(yaw) * 0.55, this.player.position.y + 1.25, this.player.position.z + Math.cos(yaw) * 0.55), clean ? 18 : 8, clean ? '#fff0b8' : '#ffc860');
+        if (clean) {
           from.stun = GUARD.stagger;
           this.floatAt(this.player.position, 2.4, 'Perfect block!', 'dodge');
           this.hud.combatLog(`A perfect block: ${from.name}'s blow comes to nothing and it reels.`, 'good');
@@ -11315,11 +11380,14 @@ export class Game implements GameApi {
       const e = this.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1;
       this.world.sky.look.set(-e[8] / l, -e[10] / l);
     }
+    // Shadows are drawn on every other frame: they're half the work of a town, and the sun's in no hurry
+    { const sm = this.renderer.shadowMap; sm.autoUpdate = false; if ((this.shadowTurn = (this.shadowTurn + 1) % (this.storms.k > 0.5 ? 4 : 2)) === 0) sm.needsUpdate = true; }
     if (fine && this.world) {
       const sky = this.world.sky;
       this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.precip, sky.weather.snow);
       this.picture.render(dt);
     } else this.renderer.render(this.scene, this.camera);
+    this.renderer.shadowMap.autoUpdate = true; // (for whatever else is drawn: the hands, a portrait)
     this.drawHands(dt);
     if (this.debug) {
       this.fpsAcc.t += dt; this.fpsAcc.n++;
@@ -11526,7 +11594,7 @@ export class Game implements GameApi {
     if (mv.lengthSq() > 0.01 && (this.action || this.craftAction)) this.cancelActions();
     if (this.currentStation && this.hud.isOpen('craft')) {
       const st = this.stationAt(this.currentStation);
-      if (Math.hypot(st.x - this.player.position.x, st.z - this.player.position.z) > 4) { this.hud.close('craft'); this.currentStation = null; }
+      if (Math.hypot(st.x - this.player.position.x, st.z - this.player.position.z) > this.stationReach) { this.hud.close('craft'); this.currentStation = null; }
     } else if (!this.hud.isOpen('craft')) this.currentStation = null;
     if (this.hud.isOpen('travel')) {
       // (from where you opened it: the carter in the yard, the boatman, the map room; not the stop's old sign, which
@@ -11840,6 +11908,9 @@ export class Game implements GameApi {
       P.fallStartY = P.position.y;
     } else {
       const grounded = P.onGround;
+      // Behind your guard you face what you're guarding against, whichever way you step: your target, else the nearest
+      // foe in front of the camera, else straight ahead (owner 2026-12-26: it turned its back as you backed away)
+      P.facingHeld = this.guarding && !this.rig.firstPerson ? this.guardYaw() : null;
       fall = P.update(dt, mv, speed, jump);
       if (jump && grounded && !P.onGround && !P.swimming && !this.horse) this.sfx('jump', 0.6);
     }
@@ -11939,7 +12010,8 @@ export class Game implements GameApi {
     else if (this.skillAnim) M.setState(this.skillAnim.st);
     // at a tavern table, with the cards in hand (dice and all: the keeper's games are played sat over a hand)
     else if (this.tavernT?.open && !this.horse && P.speed < 0.6) { M.setState('cards'); if (this.tavernT.handsFull) held = 'cards'; }
-    else if (this.sneaking && !this.horse && !P.swimming && !this.attack) M.setState('crouch');
+    else if (this.guarding && !this.horse && !P.swimming && !aloft) M.setState('guard');
+    else if (this.sneaking && !this.horse && !P.swimming && !this.attack && !aloft && !this.action && !this.craftAction) M.setState('sneak');
     // (never while you're on the move: a pick at a run stays a run. Owner 2026-12-18, "if you pick a plant it makes you glide")
     else if (this.doAnim && !this.horse && P.speed <= 0.6) { M.setState(this.doAnim.st); held = this.doAnim.st === 'dig' || this.doAnim.st === 'chop' || this.doAnim.st === 'mine' ? 'pickaxe' : 'none'; }
     else if (this.music.out && !this.horse) { M.setState('perform'); held = this.music.out.item; }
@@ -11972,6 +12044,7 @@ export class Game implements GameApi {
     M.setOffhand(this.shieldHeld && weaponOut && held !== 'none' && !M.torchLit && !P.swimming ? this.save.equip.offhand! : null);
     M.swimPitch = P.swimPitch;
     M.straddle = this.horse?.girth ?? 0.38;
+    if (this.guarding) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), v = Math.max(0.1, P.speed); M.guardStep.on = (P.velocity.x * s + P.velocity.z * c) / v; M.guardStep.side = (P.velocity.x * c - P.velocity.z * s) / v; }
     M.update(dt, P.speed, aloft);
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
@@ -12089,6 +12162,9 @@ export class Game implements GameApi {
         let y = V.topSolid(x, z);
         if (y < 0) return -1e4;
         while (y > 0 && isLeaves(V.get(Math.floor(x), y, Math.floor(z)))) y--;
+        // (and at the top of any water: snow lay on the beds of lakes and rivers)
+        // (by the blocks, not the waves on them: that was most of what a storm cost the processor)
+        while (V.get(Math.floor(x), y + 1, Math.floor(z)) === B.Water) y++;
         return Math.max(y + 1, roofOver(x, z));
       };
     }
@@ -12884,9 +12960,20 @@ export class Game implements GameApi {
       if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) return null;
       return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
     };
+    // Somebody on another floor, with a floor between: their name isn't drawn through it (the gaol under Ansbury's street
+    // put its prisoners' names on the paving: owner 2026-12-26). Looked at twice a second for each.
+    const cam = this.camera.position, buried = (id: string, x: number, y: number, z: number): boolean => {
+      if (Math.abs(y - P.y) < 2.6) return false;
+      const was = this.plateHid.get(id);
+      if (was && this.elapsed - was.t < 0.5) return was.hid;
+      const dx = x - cam.x, dy = y + 1.6 - cam.y, dz = z - cam.z, far = Math.hypot(dx, dy, dz), hit = this.world.voxels.raycast(cam.x, cam.y, cam.z, dx / far, dy / far, dz / far, Math.max(0.1, far - 0.5));
+      if (this.plateHid.size > 400) this.plateHid.clear();
+      this.plateHid.set(id, { t: this.elapsed, hid: !!hit });
+      return !!hit;
+    };
     for (const n of this.npcs) {
       const d = n.pos.distanceTo(P);
-      if (d > 28 || !n.model.root.visible) continue;
+      if (d > 28 || !n.model.root.visible || buried('n' + n.id, n.pos.x, n.pos.y, n.pos.z)) continue;
       const s = project(n.pos.x, n.pos.y + 2.3 * FIGURE * (n.def.look.height ?? 1), n.pos.z);
       const mark = this.npcMark(n);
       // (names over people off in the options: a quest's mark still shows)
@@ -12913,7 +13000,7 @@ export class Game implements GameApi {
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const d = e.pos.distanceTo(P);
-      if (d > 26) continue;
+      if (d > 26 || (e !== this.target && buried('e' + e.id, e.pos.x, e.pos.y, e.pos.z))) continue;
       const s = project(e.pos.x, e.pos.y + e.model.plateHeight + 0.3, e.pos.z);
       const showHp = e === this.target || e.hp < e.def.hp;
       const fel = foeElement(e.def.type);
@@ -12921,7 +13008,7 @@ export class Game implements GameApi {
     }
     for (const r of this.online.remotes.values()) {
       const rp = r.model.root.position;
-      if (rp.distanceTo(P) > 40) continue;
+      if (rp.distanceTo(P) > 40 || buried('p' + r.id, rp.x, rp.y, rp.z)) continue;
       const s = project(rp.x, rp.y + 2.3 * FIGURE * (r.model.look.height ?? 1), rp.z);
       if (s && this.save.settings.playerNames !== false) plates.push({ key: 'p' + r.id, x: s.x, y: s.y, name: r.name, sub: r.guild ? `<${r.guild}>` : undefined, kind: 'player' });
     }

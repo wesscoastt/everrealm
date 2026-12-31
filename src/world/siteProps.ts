@@ -3,7 +3,7 @@ import { lightShaft, motes, waterfall } from './underProps';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as P from './props';
-import { addHouseRoof, roofSkin } from './houseRoofs';
+import { addDoorHood, addHouseRoof, roofSkin } from './houseRoofs';
 import { MONUMENTS } from '../data/monuments';
 import { addConeVolume } from './roofVolumes';
 import { waymarkShrine } from './shrines';
@@ -188,6 +188,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         addHouseRoof(batch, M, { x: d.x, y: d.y, z: d.z, len: d.len!, span: d.span!, ry: d.ry ?? 0, mat: d.mat ?? 'red', dormers: d.dormers ?? 0, plain: d.plain, open: d.open, ...d.roof });
         break;
       }
+      case 'doorHood': addDoorHood(batch, M, { x: d.x, y: d.y, z: d.z, ry: d.ry ?? 0, mat: d.mat ?? 'red' }); break;
       case 'door': place(P.door(M, 2, d.doorKind, d.color), d.x, d.y, d.z, d.ry); break;
       case 'lantern':
         place(P.lanternPost(M), d.x, d.y, d.z, d.ry);
@@ -417,6 +418,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         addConeVolume(d.x, d.y, d.z, d.r ?? 4, d.h ?? 6);
         break;
       }
+      case 'linePost': place(P.linePost(M, d.h ?? 1, d.len ?? 0), d.x, d.y, d.z, d.ry); break;
       case 'rope': place(P.strand(M.rope, d.len ?? 4, d.h ?? 0, d.r ?? 0.4, 0.035), d.x, d.y, d.z, d.ry); break;
       case 'root': place(P.strand(M.bark, d.len ?? 0.5, d.h ?? 3, d.r ?? 0.3, 0.13, 0.03, 6), d.x, d.y, d.z, d.ry); break;
       case 'glow': {

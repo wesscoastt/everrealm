@@ -35,15 +35,19 @@ const join = (list: Geo[]): Geo => { const g = mergeGeometries(list, false)!; fo
 type Ring = [z: number, y: number, w: number, h: number];
 type Move = (x: number, y: number, z: number) => [number, number];
 
-/** A body drawn through its rings, nose to tail. */
+/** A body drawn through its rings, nose to tail or tail to nose, and closed at both ends. */
 function loft(rings: Ring[], paint: Paint, move: Move, sides = 8): Geo {
   const pos: number[] = [], up: number[] = [];
   const at = (r: Ring, k: number): [number, number, number, number] => { const a = (k / sides) * Math.PI * 2 + Math.PI / sides, s = Math.sin(a), c = Math.cos(a); return [s * r[2], r[1] + c * r[3], r[0], c]; };
   const tri = (a: number[], b: number[], c: number[]) => { for (const v of [a, b, c]) { pos.push(v[0], v[1], v[2]); up.push(v[3]); } };
+  // (wound so that the outside is the side you see: it was the other way about, and every fish in the sea was drawn from
+  // the inside, its near flank gone and its far one showing through: owner 2026-12-26)
+  const nose = rings[0][0] > rings[rings.length - 1][0], face = (a: number[], b: number[], c: number[]) => (nose ? tri(a, b, c) : tri(a, c, b));
   for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < sides; k++) {
     const a = at(rings[i], k), b = at(rings[i], k + 1), c = at(rings[i + 1], k), d = at(rings[i + 1], k + 1);
-    tri(a, c, b); tri(b, c, d);
+    face(a, b, c); face(b, d, c);
   }
+  for (const [r, lead] of [[rings[0], true], [rings[rings.length - 1], false]] as const) { const mid = [0, r[1], r[0], 0]; for (let k = 0; k < sides; k++) { const a = at(r, k), b = at(r, k + 1); if (lead) face(mid, b, a); else face(mid, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   let i = 0;
   return finish(g, (x, _y, z) => paint(x, up[i++], z), move);
@@ -115,12 +119,18 @@ export const BIG: Record<string, () => Geo> = {
     fin([[0.24, -0.12, 0.42], [0.95, -0.3, -0.05], [0.86, -0.29, -0.1], [0.24, -0.14, 0.08]], fc, m), fin([[-0.24, -0.12, 0.42], [-0.95, -0.3, -0.05], [-0.86, -0.29, -0.1], [-0.24, -0.14, 0.08]], fc, m),
     ...[-1, 1].flatMap((s) => [ball(0.028, s * 0.17, 0.06, 1.04, '#0c0e10', m), ...[0, 1, 2].map((k) => fin([[s * 0.285, 0.1, 0.58 - k * 0.07], [s * 0.295, -0.1, 0.56 - k * 0.07], [s * 0.285, -0.1, 0.545 - k * 0.07]], '#2e3a42', m))]),
   ]); },
-  dolphin: () => { const m = porpoise(2.2), top = '#56687a'; return join([
-    loft([[1.22, -0.07, 0.03, 0.02], [1.0, -0.06, 0.07, 0.05], [0.92, 0, 0.16, 0.15], [0.7, 0.02, 0.24, 0.24], [0.25, 0, 0.29, 0.3], [-0.3, 0, 0.23, 0.25], [-0.75, 0.01, 0.1, 0.13], [-1.02, 0.02, 0.04, 0.06]], (_x, u, z) => u > 0.1 + (z < -0.2 ? 0.2 : 0) ? top : u > -0.45 ? '#8d9caa' : '#e4eaec', m, 9),
-    fin([[0, 0.28, 0.12], [0, 0.6, -0.22], [0, 0.52, -0.24], [0, 0.24, -0.2]], '#4a5b6c', m),
-    fin([[0, 0.02, -0.92], [0.42, 0.02, -1.24], [0, 0.02, -1.12], [-0.42, 0.02, -1.24]], '#4a5b6c', m),
-    fin([[0.2, -0.16, 0.5], [0.52, -0.42, 0.18], [0.2, -0.2, 0.26]], '#4a5b6c', m), fin([[-0.2, -0.16, 0.5], [-0.52, -0.42, 0.18], [-0.2, -0.2, 0.26]], '#4a5b6c', m),
-    ball(0.03, 0.17, 0.02, 0.84, '#0c0e10', m), ball(0.03, -0.17, 0.02, 0.84, '#0c0e10', m),
+  // A bottlenose: a dark cape over the back that dips under the fin, grey flanks, a pale belly, a short beak with its
+  // mouth turned up at the corner, a fin hooked back, and flukes that lie flat
+  dolphin: () => { const m = porpoise(2.4, 0.2), cape = '#43566a', side = '#8195a6', pale = '#e9eeee', fc = '#3c4d60'; return join([
+    loft([[1.34, -0.075, 0.03, 0.022], [1.26, -0.075, 0.055, 0.04], [1.1, -0.06, 0.075, 0.06], [1.02, -0.035, 0.105, 0.1], [0.95, 0.0, 0.16, 0.165], [0.8, 0.015, 0.215, 0.225], [0.55, 0.01, 0.265, 0.275], [0.2, 0, 0.29, 0.305], [-0.15, 0, 0.265, 0.285], [-0.5, 0.01, 0.195, 0.225], [-0.82, 0.025, 0.115, 0.155], [-1.06, 0.035, 0.055, 0.095], [-1.2, 0.04, 0.035, 0.05]],
+      (_x, u, z) => u > 0.42 - Math.max(0, 0.34 - Math.abs(z - 0.1)) * 1.1 ? cape : u > (z > 0.98 ? -0.3 : -0.52 - Math.max(0, -z) * 0.35) ? side : pale, m, 14),
+    ...[-1, 1].flatMap((s) => [
+      fin([[s * 0.004, 0.24, 0.24], [s * 0.004, 0.42, 0.07], [s * 0.004, 0.56, -0.1], [s * 0.004, 0.6, -0.2], [s * 0.004, 0.5, -0.19], [s * 0.004, 0.38, -0.15], [s * 0.004, 0.22, -0.18]], fc, m),
+      fin([[s * 0.02, 0.05, -1.06], [s * 0.2, 0.05, -1.17], [s * 0.4, 0.05, -1.36], [s * 0.43, 0.05, -1.43], [s * 0.26, 0.05, -1.37], [s * 0.1, 0.05, -1.31], [0, 0.05, -1.25]], fc, m),
+      fin([[s * 0.22, -0.13, 0.56], [s * 0.36, -0.27, 0.4], [s * 0.5, -0.42, 0.15], [s * 0.42, -0.38, 0.17], [s * 0.23, -0.2, 0.32]], fc, m),
+      ball(0.024, s * 0.172, 0.0, 0.88, '#0c0e10', m),
+      fin([[s * 0.062, -0.082, 1.24], [s * 0.112, -0.07, 1.02], [s * 0.176, -0.035, 0.93], [s * 0.116, -0.085, 1.02]], '#2c3a48', m), // the mouth
+    ]),
   ]); },
   whale: () => { const m = porpoise(12, 0.12), top = '#34424e'; return join([
     loft([[7.6, -0.1, 0.25, 0.18], [7.0, -0.1, 0.9, 0.65], [5.4, -0.1, 1.35, 1.15], [2.8, 0, 1.6, 1.5], [-0.5, 0, 1.4, 1.35], [-3.4, 0.05, 0.8, 0.85], [-5.8, 0.1, 0.3, 0.42]], (x, u, z) => u < -0.35 && z > -1 ? (Math.abs(Math.sin(x * 13)) > 0.55 ? '#c4ccd0' : '#98a4ac') : top, m, 12),

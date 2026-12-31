@@ -98,7 +98,7 @@ const CART_SEATS = new Map([['cart_open', 3], ['cart_candy', 3], ['cart_tilt', 5
 const DEV_ACCOUNTS = new Set((process.env.DEV_ACCOUNTS ?? 'wesscoastt').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 // The world's edges (src/world/VoxelWorld.ts): the Counties' square, and Morrow's east of it along x
 const WORLD = [-3584, 4096], WORLD_X = [-3584, 11776], WORLD_Z = [-3584, 11776]; // (world/VoxelWorld.ts WMIN, WMAX and WMAX_X: the west grew for Verandah, 2026-11-05)
-const ANIMS = new Set(['idle', 'ride', 'walk', 'run', 'swim', 'tread', 'attack', 'cleave', 'mine', 'chop', 'fishCast', 'fishWait', 'hit', 'dead', 'roll', 'talk', 'hammer', 'bellows', 'jump', 'heal', 'cook', 'wave', 'bow', 'cheer', 'dance', 'sit', 'clap', 'point', 'kneel', 'laugh', 'salute', 'shrug', 'sleep', 'perform', 'seated', 'shoot', 'cast', 'stomp', 'dash', 'throw', 'whistle', 'crouch', 'gather', 'dig', 'open', 'water', 'read', 'cards', 'petting', 'helm', 'tiller', 'jig', 'hornpipe', 'clockwork', 'twirl', 'stamp', 'sway', 'cockerel', 'think', 'flex', 'facepalm', 'weep', 'beckon']);
+const ANIMS = new Set(['sneak', 'guard', 'idle', 'ride', 'walk', 'run', 'swim', 'tread', 'attack', 'cleave', 'mine', 'chop', 'fishCast', 'fishWait', 'hit', 'dead', 'roll', 'talk', 'hammer', 'bellows', 'jump', 'heal', 'cook', 'wave', 'bow', 'cheer', 'dance', 'sit', 'clap', 'point', 'kneel', 'laugh', 'salute', 'shrug', 'sleep', 'perform', 'seated', 'shoot', 'cast', 'stomp', 'dash', 'throw', 'whistle', 'crouch', 'gather', 'dig', 'open', 'water', 'read', 'cards', 'petting', 'helm', 'tiller', 'jig', 'hornpipe', 'clockwork', 'twirl', 'stamp', 'sway', 'cockerel', 'think', 'flex', 'facepalm', 'weep', 'beckon']);
 const HELD = new Set(['none', 'sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'hammer', 'tongs', 'cards']);
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -604,19 +604,30 @@ async function api(req, res) {
     return reply(res, 200, { user: acc.user, dev: DEV_ACCOUNTS.has(accKey(acc.user)), characters, safety });
   }
   if (url.pathname === '/api/vault') {
-    if (req.method === 'GET') return reply(res, 200, { vault: acc.vault ?? { items: {}, marks: 0 }, ver: acc.vaultVer ?? 0 });
+    // (mats: the crafting materials, kept apart from the rest and taking none of its room; always in the answer, which
+    // is how the game knows this server keeps them)
+    const now = () => ({ vault: { ...(acc.vault ?? { items: {}, marks: 0 }), mats: acc.vault?.mats ?? {} }, ver: acc.vaultVer ?? 0 });
+    if (req.method === 'GET') return reply(res, 200, now());
     if (req.method === 'PUT') {
       const body = await readBody(req);
       const v = body?.vault;
       // A change made against an older copy (another of the account's characters got there first)
-      if (Number(body?.ver) !== (acc.vaultVer ?? 0)) return reply(res, 409, { vault: acc.vault ?? { items: {}, marks: 0 }, ver: acc.vaultVer ?? 0 });
+      if (Number(body?.ver) !== (acc.vaultVer ?? 0)) return reply(res, 409, now());
       const items = {};
       const entries = v && typeof v.items === 'object' && v.items ? Object.entries(v.items) : [];
       const room = Number.isInteger(v?.room) && v.room >= 0 && v.room <= 120 ? v.room : (acc.vault?.room ?? 0);
       if (entries.length > 80 + room) return reply(res, 400, { error: `The vault holds ${80 + room} kinds of things.` });
       for (const [k, n] of entries) if (/^[a-z0-9_]{1,64}$/.test(k) && Number.isInteger(n) && n > 0 && n <= 1e6) items[k] = n;
       const marks = Number.isInteger(v?.marks) && v.marks >= 0 && v.marks <= 1e9 ? v.marks : 0;
-      acc.vault = { items, marks, room: Math.max(room, acc.vault?.room ?? 0) };
+      // (a game from before there were any sends none: what's there stays)
+      let mats = acc.vault?.mats ?? {};
+      if (v && typeof v.mats === 'object' && v.mats && !Array.isArray(v.mats)) {
+        const kinds = Object.entries(v.mats);
+        if (kinds.length > 1200) return reply(res, 400, { error: 'That\'s more kinds of material than there are.' });
+        mats = {};
+        for (const [k, n] of kinds) if (/^[a-z0-9_]{1,64}$/.test(k) && Number.isInteger(n) && n > 0) mats[k] = Math.min(n, 1e9);
+      }
+      acc.vault = { items, marks, room: Math.max(room, acc.vault?.room ?? 0), mats };
       acc.vaultVer = (acc.vaultVer ?? 0) + 1;
       storeAccount(acc);
       return reply(res, 200, { ok: true, ver: acc.vaultVer });

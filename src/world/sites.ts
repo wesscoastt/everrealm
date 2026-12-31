@@ -79,6 +79,7 @@ import { MIRADOR_GATE, MIRADOR_LANE, MIRADOR_LOOKOUT, VILLAS, villaBack, villaDo
 import { HALL_CLERK, HALL_LANE, HALLS, hallAt, hallFacing, type Hall } from '../data/guildhalls';
 import type { BannerKind } from './props';
 import type { RoofLook, RoofMat } from './houseRoofs';
+import { ropeFrom, tieRopes, type V3 } from './ropes';
 import { forgeFor, vernacular } from './vernacular';
 import { FERRIES, FERRY_PLAN, type FerryRoute } from '../data/ferries';
 import { POST_STATIONS, yardAt, yardYaw, type PostYard } from '../data/postStations';
@@ -137,6 +138,10 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   /** Under the ground (world/siteProps.ts): a shaft of daylight down from a crack in the roof (y its top, h how far it falls, r its width at
    *  the floor, color); a waterfall (y its lip, h its drop, len wide, facing ry); dust turning in the air (r round, h high, color). */
   | 'shaft' | 'falls' | 'motes' | 'clockHands'
+  /** What a rope's end is tied to (world/ropes.ts): a post h high; with len, a gallows that reaches over it. */
+  | 'linePost'
+  /** The hood over a house's front door, off the wall's face (houseRoofs.addDoorHood): mat, the house's own roof. */
+  | 'doorHood'
   /** Iron bars across a cell (len wide, rise high); a cellar hatch set in the street. */
   | 'bars' | 'hatch'
   /** The street kit (world/props.ts): a trade's hanging sign (color, tint = emblem), a striped awning (color, len), a planter of flowers, a washing line (len), a woodpile (len), a statue on its plinth. */
@@ -1504,6 +1509,7 @@ function* planBody(): Generator<string, Plan> {
   }
   settleBanners(sites, O);
   settleProps(sites, O);
+  { const c = planCells(O); tieRopes(sites, (x, y, z) => { const b = c.at(Math.floor(x), Math.floor(y), Math.floor(z)); return b !== B.Air && b !== B.Water && b !== B.Barrier; }); }
   cached = { sites, chests, overrides: O, rectsByChunk, waymarks, monuments: monumentSpots };
   return cached;
 
@@ -8886,8 +8892,8 @@ function* planBody(): Generator<string, Plan> {
     s.props.push({ t: 'furn', item: 'shelves', x: cx + 2, y: F, z: cz + 12.4, ry: Math.PI });
     s.props.push({ t: 'furn', item: 'chest', x: cx - 2, y: F, z: cz + 12.4, ry: Math.PI });
     // Coils of the ropewalk's rope, hung along the beams
-    s.props.push({ t: 'rope', x: cx - 7.5, y: F + 4.4, z: cz - 5.5, ry: Math.PI / 2, len: 11, h: 0.5, r: 0.04 } as PropDesc);
-    s.props.push({ t: 'rope', x: cx + 7.5, y: F + 4.4, z: cz - 5.5, ry: Math.PI / 2, len: 11, h: 0.5, r: 0.04 } as PropDesc);
+    s.props.push({ t: 'rope', x: cx - 7.5, y: F + 4.4, z: cz - 4.6, ry: -Math.PI / 2, len: 9, h: 0, r: 0.3 } as PropDesc);
+    s.props.push({ t: 'rope', x: cx + 7.5, y: F + 4.4, z: cz - 4.6, ry: -Math.PI / 2, len: 9, h: 0, r: 0.3 } as PropDesc);
   }
 
   function buildUnderworks(s: Site, G: number, theme: keyof typeof UNDERWORKS) {
@@ -9812,9 +9818,11 @@ function* planBody(): Generator<string, Plan> {
         const x = alongX ? x0 + i : x0 + k, z = alongX ? z0 + k : z0 + i;
         O.set(x, DECK, z, B.Planks);
         for (let y = DECK + 1; y <= DECK + 3; y++) O.set(x, y, z, B.Air);
-        if (k !== 0) O.set(x, DECK + 1, z, i % 6 === 0 ? B.OakLog : B.Barrier);
+        if (k !== 0) O.set(x, DECK + 1, z, i % 6 === 0 || i === n ? B.OakLog : B.Barrier);
       }
-      for (const k of [-1, 1]) s.props.push({ t: 'rope', x: (alongX ? x0 : x0 + k) + 0.5, y: DECK + 1.9, z: (alongX ? z0 + k : z0) + 0.5, ry: alongX ? 0 : -Math.PI / 2, len: n, h: 0, r: Math.min(1.2, n / 30) });
+      // (from post to post: one rope the length of the bridge hung through its planks and missed the last post)
+      const post = (i: number, k: number): V3 => [(alongX ? x0 + i : x0 + k) + 0.5, DECK + 1.9, (alongX ? z0 + k : z0 + i) + 0.5];
+      for (const k of [-1, 1]) for (let i = 0; i < n; i += 6) s.props.push(ropeFrom(post(i, k), post(Math.min(n, i + 6), k), 0.24));
     };
     bridge(HL.mercy.x + HL.mercy.len - 4, HL.lowtide.z + 1, HL.lowtide.x + 3, HL.lowtide.z + 1);
     bridge(HL.mercy.x + 31, HL.mercy.z + 4, HL.mercy.x + 31, HL.table.z - 2);
@@ -9864,6 +9872,8 @@ function* planBody(): Generator<string, Plan> {
     // the Long Walk, Gale's compass where the walks cross; their ground kept clear of shacks
     for (const m of MONUMENTS) if (m.town === 'saltpenny' && m.at) claim(cx + m.at[0] - 4, cz + m.at[1] - 3, cx + m.at[0] + 4, cz + m.at[1] + 3);
     placeMonuments(s, 'saltpenny', cx, () => base, cz);
+    // (and the way under the rope bridge: shacks went up through it, and took a third of its planks with them)
+    claim(HL.mercy.x + HL.mercy.len - 6, HL.lowtide.z - 1, HL.lowtide.x + 4, HL.lowtide.z + 3);
     // ---- Shacks of salvaged timber, each facing a boardwalk, closed up on most
     const onWalk = (x: number, z: number) => mine.some((r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]);
     const roofs: PropDesc['mat'][] = ['thatch', 'slate', 'thatch', 'red'];
@@ -11120,14 +11130,11 @@ function* planBody(): Generator<string, Plan> {
           const bx = alongX ? x : x + k, bz = alongX ? z + k : z;
           O.set(bx, y, bz, (i + k) % 5 === 0 ? B.DarkPlanks : B.Planks);
           for (let yy = y + 1; yy <= y + 4; yy++) O.set(bx, yy, bz, B.Air);
-          if (k !== 0) O.set(bx, y + 1, bz, i % 6 === 0 ? B.OakLog : B.Barrier);
+          if (k !== 0) O.set(bx, y + 1, bz, i % 6 === 0 || i === n ? B.OakLog : B.Barrier);
         }
       }
-      const ry = Math.atan2(-(z1 - z0), x1 - x0), len = Math.hypot(x1 - x0, z1 - z0);
-      for (const k of [-1, 1]) {
-        const ox = alongX ? 0 : k, oz = alongX ? k : 0;
-        s.props.push({ t: 'rope', x: x0 + ox + 0.5, y: y0 + 1.9, z: z0 + oz + 0.5, ry, len, h: y0 - y1, r: Math.min(1, len / 40) });
-      }
+      const post = (i: number, k: number): V3 => { const t = i / n; return [Math.round(x0 + (x1 - x0) * t) + (alongX ? 0 : k) + 0.5, Math.round(y0 + (y1 - y0) * t) + 1.9, Math.round(z0 + (z1 - z0) * t) + (alongX ? k : 0) + 0.5]; };
+      for (const k of [-1, 1]) for (let i = 0; i < n; i += 6) s.props.push(ropeFrom(post(i, k), post(Math.min(n, i + 6), k), 0.24));
     };
     const [a, b, c, d] = SLABS;
     const rimZ = 290, rimY = heightAt(MORROW_OX + 1470, rimZ) - 1;
@@ -13435,7 +13442,7 @@ function* planBody(): Generator<string, Plan> {
       const post = (k - 3) % 2 === 0;
       O.set(x, top, z, post ? B.Timber : B.Barrier);
       O.set(x, top + 1, z, post ? B.Timber : B.Barrier);
-      if (post && k < 9) { const [rx, rz] = side(k, w); s.props.push({ t: 'rope', x: rx, y: top + 1.85, z: rz, ry: along, len: 2, h: 0.25, r: 0.05 }); }
+      if (post && k < 9) { const [rx, rz] = side(k, w); s.props.push({ t: 'rope', x: rx, y: top + 1.85, z: rz, ry: Math.atan2(-H.dz, H.dx), len: 2, h: 0, r: 0.12 }); }
     }
     for (const k of [2.6, 9]) { const [lx, lz] = side(k, 2); s.props.push({ t: 'lantern', x: lx, y: top, z: lz, ry: along }); }
     s.props.push({ t: 'crate', x: x0 + 0.5, y: top, z: z0 + 0.5, ry: 0.1 }); // the basket, at the top
@@ -13593,7 +13600,11 @@ function* planBody(): Generator<string, Plan> {
       const y = heightAt(Math.floor(f.x), Math.floor(f.z));
       const n = l.name.match(/^Lot (\d+)/)![1];
       // (a strand runs along +x before it's turned: ry 0 lays it along x, -PI/2 along z)
-      s.props.push(across ? { t: 'rope', x: l.x0 + 0.5, y: y + 0.9, z: f.z, ry: 0, len: LOT_W - 1, h: 0, r: 0.25 } : { t: 'rope', x: f.x, y: y + 0.9, z: l.z0 + 0.5, ry: -Math.PI / 2, len: LOT_D - 1, h: 0, r: 0.25 });
+      // (stake to stake by way of two posts between, each as high as its own ground: it was level, over ground that isn't)
+      const row = across ? (Math.abs(f.z - l.z0) < LOT_D / 2 ? l.z0 : l.z0 + LOT_D - 1) : (Math.abs(f.x - l.x0) < LOT_W / 2 ? l.x0 : l.x0 + LOT_W - 1), last = (across ? LOT_W : LOT_D) - 1;
+      const stake = (k: number): V3 => { const cx = across ? l.x0 + k : row, cz = across ? row : l.z0 + k; return [cx + 0.5, heightAt(cx, cz) + 0.9, cz + 0.5]; };
+      const third = Math.round(last / 3), at4 = [0, third, last - third, last].map(stake);
+      for (let k = 0; k < 3; k++) s.props.push(ropeFrom(at4[k], at4[k + 1], 0.1));
       const out = 0.6;
       s.props.push({ t: 'sign', x: f.x + (across ? 0.5 : Math.sin(f.ry) * out), y, z: f.z + (across ? Math.cos(f.ry) * out : 0.5), ry: f.ry, text: `LOT ${n}` });
     }
@@ -13650,6 +13661,8 @@ function* planBody(): Generator<string, Plan> {
     // The jack at the head: two posts and a crossbeam, its three hooks the strands start from
     for (const v of [1, 5]) for (let y = base; y < base + 3; y++) { const [x, z] = at(2, v); O.set(x, y, z, B.Timber); }
     for (let v = 1; v <= 5; v++) { const [x, z] = at(2, v); O.set(x, base + 3, z, B.DarkPlanks); }
+    // (and the board the hooks are in, at the height of the strands; the tail post they run to at the far end)
+    for (let v = 1; v <= 5; v++) { const [x, z] = at(2, v), [ex, ez] = at(len - 7, v); O.set(x, base + 1, z, B.DarkPlanks); if (v === 1 || v === 5) { O.set(ex, base, ez, B.Timber); } O.set(ex, base + 1, ez, B.DarkPlanks); }
     // The strands, stretched down the walk over a stake every eight
     for (const v of [2, 3, 4]) { const a = P(2.6, v); s.props.push({ t: 'rope', x: a.x, y: base + 1.7, z: a.z, ry: ryU, len: len - 9, h: 0, r: 0.12 }); }
     for (let u = 10; u < len - 7; u += 8) { const [x, z] = at(u, 3); O.set(x, base, z, B.OakLog); }
@@ -15198,7 +15211,7 @@ function* planBody(): Generator<string, Plan> {
         s.props.push({ t: 'fishBox', x: L, y: base, z: z1, ry: 0 }, { t: 'fishBox', x: L, y: base, z: z2, ry: 0 }, { t: 'fishBox', x: L, y: base + 0.5, z: z1 + 0.5, ry: 0.2 });
         for (const zz of [z1, z2]) s.props.push({ t: 'barrel', x: Rx, y: base, z: zz });
       } else if (name === 'Rope Loft') {
-        for (const zz of [wz + 2.5, wz + 5.5]) s.props.push({ t: 'rope', x: wx + 1.4, y: base + 3.6, z: zz, ry: Math.PI / 2, len: 7.2, h: 0.7, r: 0.07 } as PropDesc);
+        for (const dx of [1.4, 2.1]) s.props.push({ t: 'rope', x: wx + dx, y: base + 2.8, z: wz + 0.9, ry: -Math.PI / 2, len: 6.2, h: 0, r: 0.12 } as PropDesc); // (wall to wall: they ran out through the front of the shop)
         for (const [xx, zz] of [[L, z1], [L, z2], [Rx, z1]]) s.props.push({ t: 'furn', item: 'chest', x: xx, y: base, z: zz, ry: 0 });
       } else if (name === 'Wine Store') {
         s.props.push({ t: 'barrelRack', x: L, y: base, z: zr, ry: Math.PI / 2, len: 2.5 }, { t: 'barrelRack', x: Rx, y: base, z: zr, ry: Math.PI / 2, len: 2.5 });
@@ -17742,7 +17755,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
   const faceAt = (x: number, z: number): [number, number] => [x + 0.5 + out[0] * 0.53, z + 0.5 + out[1] * 0.53];
   if (trim.includes('hood') && !jet) {
     const [hx, hz] = faceAt(doorX, doorZ);
-    s.props.push({ t: 'roof', x: hx + out[0] * 0.45, y: base + 2.95, z: hz + out[1] * 0.45, len: 2.6, span: 1.3, rise: 0.55, ry: out[0] ? Math.PI / 2 : 0, mat: roof });
+    s.props.push({ t: 'doorHood', x: hx, y: base + 2.95, z: hz, ry, mat: roof });
   }
   const shutterTone = ['#3a5a7a', '#4a6a3a', '#7a3a2a', '#2a4a4a', '#5a4a6a'][Math.floor(hash2(x0, z0, 85) * 5)];
   for (const [fx, fz, f] of fronts) {

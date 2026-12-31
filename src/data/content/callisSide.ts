@@ -1,3 +1,4 @@
+import { addOpening } from './opening';
 import type { DialogueTree, GameApi } from '../../game/api';
 import { at, type Marks } from './kit';
 import type { RegionContent } from './types';
@@ -221,8 +222,7 @@ export const CALLIS_SIDE: RegionContent = {
   hooks: (D) => {
     const t = D['pere_coll'];
     if (!t) return;
-    const base = t.start;
-    t.start = (g) => (at(g, NET) === 'needle' ? 'pn1' : base(g));
+    addOpening(t, (g) => (at(g, NET) === 'needle' ? 'pn1' : undefined));
     Object.assign(t.nodes, pereNodes);
   },
 };

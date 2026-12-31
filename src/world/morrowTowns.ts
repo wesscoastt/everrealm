@@ -19,7 +19,7 @@ const pick = <T,>(a: readonly T[], x: number, z: number, s: number): T => a[Math
 function roofless(k: TownKit, x: number, z: number, w: number, d: number, floors: number, base: number, door: Side, o: HouseOpts, hood: boolean): void {
   const from = k.s.props.length;
   k.house(x, z, w, d, floors, base, 'thatch', door, { chimney: false, ...o });
-  for (let i = k.s.props.length - 1; i >= from; i--) if (k.s.props[i].t === 'roof' && (!hood || Math.abs(k.s.props[i].x - (x + w / 2)) < 0.6 && Math.abs(k.s.props[i].z - (z + d / 2)) < 0.6)) k.s.props.splice(i, 1);
+  for (let i = k.s.props.length - 1; i >= from; i--) if (!hood && k.s.props[i].t === 'doorHood' || k.s.props[i].t === 'roof' && (!hood || Math.abs(k.s.props[i].x - (x + w / 2)) < 0.6 && Math.abs(k.s.props[i].z - (z + d / 2)) < 0.6)) k.s.props.splice(i, 1);
 }
 
 // ---------------------------------------------------------------------------------------------------- Conch Key

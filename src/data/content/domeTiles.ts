@@ -5,6 +5,7 @@ import { COURSES, coursesUp, domeClosed, STAGE } from '../dome';
 import type { QuestDef } from '../quests';
 import type { Appearance } from '../../entities/humanoid';
 import { addOption, at, type Marks } from './kit';
+import { addOpening } from './opening';
 import type { RegionContent } from './types';
 
 // THE DOME, A TILE AT A TIME (docs/CONTINENT3.md "The cathedral builders"; how much of it's up is data/dome.ts).
@@ -128,8 +129,8 @@ export const DOME_TILES: RegionContent = {
     { land: 'serra', id: 'dmGap', x: GAP.x, z: GAP.z, y: GAP.y, label: 'Lay your tile', radius: 1.8, look: 'gap', when: canLay, use: (g: GameApi) => g.playScene('dm_tile', { name: 'The dome', title: 'Course ' + Math.min(COURSES, coursesUp()), look: DIRK_LOOK }) },
   ],
   hooks: (D) => {
-    const n = D.tp_dirk.nodes, start = D.tp_dirk.start; Object.assign(n, nodes);
-    D.tp_dirk.start = (g) => { const s = at(g, Q); return at(g, 'tpCurve') === 'ribs' ? start(g) : s === 'ask' ? (asked(g) === 3 ? 'dc1' : 'dw') : s === 'lay' ? 'dl' : s === 'back' ? 'dk1' : s === 'done' ? 'dv0' : start(g); };
+    const n = D.tp_dirk.nodes; Object.assign(n, nodes);
+    addOpening(D.tp_dirk, (g) => { const s = at(g, Q); return s === 'ask' ? (asked(g) === 3 ? 'dc1' : 'dw') : s === 'lay' ? 'dl' : s === 'back' ? 'dk1' : s === 'done' ? 'dv0' : undefined; });
     for (const id of ['dsHi', 'dsAfter']) n[id] = { ...n[id], options: [{ text: 'How do you lay a dome?', next: 'dt1', cond: (g) => !at(g, Q) }, { text: 'Mind the pigeons.' }] };
     for (const [npc, k, ask, next, add] of LINES) {
       Object.assign(D[npc].nodes, add); const opt = { text: ask, next: next as string, cond: (g: GameApi) => at(g, Q) === 'ask' && !f(g, 'dmA:' + k) }, N = D[npc].nodes;

@@ -10,9 +10,18 @@ import { SEA } from './terrain';
 // to the sea and a whirl of white water at its foot.
 
 const HIGH = 175, LID = STORM_R * 1.35;
-const NOISE = /* glsl */`
-float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
+// The noise it's all made of comes off a square of random bytes, blended by the texture unit: worked out four hashes to
+// the sample, a storm overhead was a good part of the frame on its own
+let grain: THREE.DataTexture | null = null;
+const GRAIN = { get value(): THREE.DataTexture {
+  if (!grain) {
+    const rnd = createSeededRandom(4177), a = new Uint8Array(256 * 256); for (let i = 0; i < a.length; i++) a[i] = Math.floor(rnd() * 256);
+    grain = new THREE.DataTexture(a, 256, 256, THREE.RedFormat); grain.magFilter = grain.minFilter = THREE.LinearFilter; grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.needsUpdate = true;
+  }
+  return grain;
+} };
+const NOISE = /* glsl */`uniform sampler2D uGrain;
+float n1(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return texture2D(uGrain, (i + f + 0.5) / 256.0).r; }
 float fb(vec2 p) { return n1(p) * 0.5 + n1(p * 2.1 + 5.2) * 0.3 + n1(p * 4.3 + 1.7) * 0.2; }`;
 const SKY = /* glsl */`uniform vec3 uZenith, uHorizon, uKeyColor; uniform float uTime, uNight, uK, uBolt, uFar;`;
 const TAIL = `#include <tonemapping_fragment>
@@ -33,13 +42,14 @@ function boltGeometry(): THREE.BufferGeometry {
 
 class StormMesh {
   readonly root = new THREE.Group();
-  private readonly u = { uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uKeyColor: LIGHT.uKeyColor, uKeyDir: LIGHT.uKeyDir, uModel: { value: cloudShapes() }, uTime: { value: 0 }, uNight: { value: 0 }, uK: { value: 0 }, uBolt: { value: 0 }, uFar: { value: 1 }, uIn: { value: 0 } };
+  private readonly u = { uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uKeyColor: LIGHT.uKeyColor, uKeyDir: LIGHT.uKeyDir, uModel: { value: cloudShapes() }, uGrain: GRAIN, uTime: { value: 0 }, uNight: { value: 0 }, uK: { value: 0 }, uBolt: { value: 0 }, uFar: { value: 1 }, uIn: { value: 0 } };
   private readonly bolt = new THREE.Mesh(boltGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.4, 6.5), side: THREE.DoubleSide, fog: false }));
   /** Each puff of the heap: x, height, z, width, and how far up it is (0 the shelf, 1 the top). */
   private readonly heap: [number, number, number, number, number][] = [];
   private readonly order: number[] = [];
   private readonly iAt: THREE.InstancedBufferAttribute;
   private readonly iHow: THREE.InstancedBufferAttribute;
+  private readonly heapGeo: THREE.InstancedBufferGeometry;
   private next = 4;
   private lit = 0;
   constructor() {
@@ -71,6 +81,7 @@ class StormMesh {
     for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, r = STORM_R * (0.25 + rnd() * 0.75); this.heap.push([Math.cos(a) * r + 120, HIGH + 455 + rnd() * 40, Math.sin(a) * r, 420 + rnd() * 160, 1]); }
     const N = this.heap.length, g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.heapGeo = g;
     this.iAt = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.iHow = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     g.setAttribute('iAt', this.iAt); g.setAttribute('iHow', this.iHow); g.instanceCount = N;
@@ -87,9 +98,9 @@ class StormMesh {
           vUp = position.y; vHigh = iHow.z; vNear = smoothstep(90.0, 260.0, distance(cameraPosition, c));
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);
         }`,
-      fragmentShader: `uniform sampler2D uModel; ${SKY} varying vec2 vUv; varying vec3 vSun; varying float vUp, vHigh, vNear;
+      fragmentShader: `uniform sampler2D uModel; ${SKY} varying vec2 vUv; varying vec3 vSun; varying float vUp, vHigh, vNear; uniform float uIn;
         void main(){
-          vec4 m = texture2D(uModel, vUv); float al = m.a * uK * uFar * vNear;
+          vec4 m = texture2D(uModel, vUv); float al = m.a * uK * uFar * vNear * (1.0 - smoothstep(0.55, 0.95, uIn) * step(0.3, vHigh));
           if (al < 0.004) discard;
           vec2 f = m.rg * 2.0 - 1.0; vec3 n = normalize(vec3(f, sqrt(max(0.05, 1.0 - dot(f, f)))) + vec3(0.0, 0.25, 0.0));
           float lit = smoothstep(-0.4, 0.95, dot(n, vSun) + (vUp - 0.45) * 0.7), high = clamp(vHigh * 0.8 + (vUp - 0.4) * 0.35, 0.0, 1.0);
@@ -132,7 +143,10 @@ class StormMesh {
     u.uIn.value = 1 - Math.max(0, Math.min(1, (d - STORM_R * 0.7) / (STORM_R * 0.4)));
     // The heap turns slowly, the shelf faster than the top; the farthest of it drawn first
     const A = this.iAt.array as Float32Array, B = this.iHow.array as Float32Array, ex = eye.x - s.x, ez = eye.z - s.z, D = this.heap.map(([x, y, z, , up]) => { const a = u.uTime.value * 0.012 * (1.2 - up), c = Math.cos(a), n = Math.sin(a), X = x * c - z * n, Z = x * n + z * c; return { X, Z, d: Math.hypot(X - ex, y - eye.y, Z - ez) }; });
-    this.order.sort((a, b) => D[b].d - D[a].d);
+    // (from under it the lid's between you and all but the shelf: those aren't drawn)
+    const under = u.uIn.value > 0.98, shown = under ? this.heap.reduce((n, h) => n + (h[4] < 0.3 ? 1 : 0), 0) : this.heap.length;
+    this.order.sort((a, b) => (under ? Number(this.heap[a][4] >= 0.3) - Number(this.heap[b][4] >= 0.3) : 0) || D[b].d - D[a].d);
+    this.heapGeo.instanceCount = shown;
     this.order.forEach((k, i) => { const h = this.heap[k]; A[i * 4] = D[k].X; A[i * 4 + 1] = h[1]; A[i * 4 + 2] = D[k].Z; A[i * 4 + 3] = h[3]; B[i * 3] = k % CLOUD_SHEET.kinds; B[i * 3 + 1] = k % 2 ? 1 : -1; B[i * 3 + 2] = h[4]; });
     this.iAt.needsUpdate = this.iHow.needsUpdate = true;
     u.uBolt.value *= Math.exp(-dt * 6);
@@ -151,7 +165,7 @@ class StormMesh {
 
 class SpoutMesh {
   readonly root = new THREE.Group();
-  readonly u = { uTime: { value: 0 }, uK: { value: 0 }, uSeed: { value: 0 }, uNight: { value: 0 }, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uKeyColor: LIGHT.uKeyColor, uKeyDir: LIGHT.uKeyDir, uAt: { value: new THREE.Vector3() }, ...SWELL };
+  readonly u = { uGrain: GRAIN, uTime: { value: 0 }, uK: { value: 0 }, uSeed: { value: 0 }, uNight: { value: 0 }, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uKeyColor: LIGHT.uKeyColor, uKeyDir: LIGHT.uKeyDir, uAt: { value: new THREE.Vector3() }, ...SWELL };
   constructor(geo: { tube: THREE.BufferGeometry; whirl: THREE.BufferGeometry; spray: THREE.BufferGeometry }) {
     const shape = `uniform float uTime, uK, uSeed; uniform vec3 uAt;
       // Where the middle of it is at a height (0 the sea, 1 the cloud), and how wide: it hangs from the cloud and trails behind

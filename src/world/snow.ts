@@ -103,7 +103,8 @@ export function updateSnow(dt: number, x: number, z: number, overhead: ((x: numb
   }
   if (!overhead) return;
   const a = cover.image.data as Float32Array, cx = Math.floor(x), cz = Math.floor(z), h = N / 2, wrap = (v: number) => ((v % N) + N) % N;
-  const set = (ix: number, iz: number) => { a[wrap(ix) + wrap(iz) * N] = overhead(ix + 0.5, iz + 0.5); };
+  let changed = false;
+  const set = (ix: number, iz: number) => { const v = overhead(ix + 0.5, iz + 0.5), k = wrap(ix) + wrap(iz) * N; if (a[k] !== v) { a[k] = v; changed = true; } };
   if (!at || Math.max(Math.abs(cx - at[0]), Math.abs(cz - at[1])) > 24) {
     for (let j = -h; j < h; j++) for (let i = -h; i < h; i++) set(cx + i, cz + j);
   } else {
@@ -113,9 +114,9 @@ export function updateSnow(dt: number, x: number, z: number, overhead: ((x: numb
     for (let j = at[1] + 1; j <= cz; j++) for (let i = -h; i < h; i++) set(cx + i, j + h - 1);
     for (let j = at[1] - 1; j >= cz; j--) for (let i = -h; i < h; i++) set(cx + i, j - h);
     // And round again, a few rows at a time, as the land loads and things are built
-    for (let n = 0; n < 3; n++) { roll = (roll + 1) % N; for (let i = -h; i < h; i++) set(cx + i, cz - h + roll); }
+    for (let n = 0; n < 2; n++) { roll = (roll + 1) % N; for (let i = -h; i < h; i++) set(cx + i, cz - h + roll); }
   }
   at = [cx, cz];
   LIGHT.uSnowAt.value.set(cx + 0.5, cz + 0.5);
-  cover.needsUpdate = true;
+  if (changed) cover.needsUpdate = true;
 }
