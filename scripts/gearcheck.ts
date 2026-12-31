@@ -9,7 +9,7 @@
 
 import { ENEMIES } from '../src/data/gameplay';
 import { gearPoints, GEAR_BUDGET, ITEMS } from '../src/data/items';
-import { AFFIXES, affixFits, NAMED_ITEMS, QUALITY, rollable, rollGear } from '../src/data/gear';
+import { AFFIXES, affixFits, JEWEL_QUALITY, jewelPoints, NAMED_ITEMS, QUALITY, rollable, rollGear } from '../src/data/gear';
 import { WEIGHTS } from '../src/data/armour';
 // @ts-expect-error: the server is plain JavaScript
 import { NAMED as SERVER_NAMED } from '../server/uniques.mjs';
@@ -27,6 +27,13 @@ for (const b of bases) {
     if (!d) { problems.push(`${id}: doesn't resolve`); continue; }
     if (!ID.test(id)) problems.push(`${id}: not an id the realm server takes`);
     if (id === b.id) continue;
+    // (jewellery has points of its own, half as many in play; health is whole numbers)
+    if (b.jewel) {
+      const want = Math.max(0, jewelPoints(b.jewel) + JEWEL_QUALITY[q]);
+      if (!d.jewel || Math.abs(jewelPoints(d.jewel) - want) > 0.06) problems.push(`${id}: jewellery worth ${d.jewel ? jewelPoints(d.jewel).toFixed(2) : 'nothing'}, should be ${want.toFixed(2)}`);
+      if (!ID.test('unid__' + id)) problems.push(`${id}: too long unidentified`);
+      continue;
+    }
     // (wear comes off a trait it has: a piece with nothing left to lose loses nothing)
     const want = Math.max(b.weapon ? -Infinity : 0, gearPoints(b) + (b.weapon ? QUALITY[q].weapon : QUALITY[q].armour));
     if (Math.abs(gearPoints(d) - want) > 0.05) problems.push(`${id}: spends ${gearPoints(d).toFixed(2)}, should be ${want}`);

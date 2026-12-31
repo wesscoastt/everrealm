@@ -4,6 +4,7 @@ import { CreatureModel } from '../entities/creatures';
 import { CALLINGS, CallingDef, CallingId, chosenUtilities, elitesOf, SECOND_SKILLS, SkillDef, SPARK, TUNE, WEAPON_SKILLS, type WeaponKit } from '../data/classes';
 import { tuned, type Tune } from '../data/talents';
 import { lineSkill, type Fx, type LineSkill } from '../data/skillLines';
+import { LIT_SECS, MOMENT, type Cue, type Proc } from '../data/rhythm';
 
 /** The calling's numbers with the player's talents applied (data/talents.ts); one kit, one player. */
 let T: Tune = TUNE;
@@ -73,12 +74,20 @@ export interface KitHost {
   voxels(): VoxelWorld;
   /** A skill went off: it counts towards its rank (data/skillpoints.ts). */
   used?(id: string): void;
+  /** Your target, if you have one (it isn't faced or changed by asking). */
+  target?(): Enemy | null;
+  /** Stamina and magicka back. */
+  restore?(stamina: number, magicka: number): void;
+  /** Whether a skill's been learned: one that hasn't never lights up. */
+  knows?(id: string): boolean;
+  /** The calling's moment, or a talent's (data/rhythm.ts): the words over your head, and its sound. lit: a key's just lit up. */
+  moment?(name: string, color: string, lit: boolean): void;
 }
 
 /** A body of yours foes can turn on: a raised one, the hound. */
 export interface Body { pos: THREE.Vector3; down: boolean; hurt(dmg: number): boolean }
 
-interface Flying { label?: string; mesh: THREE.Object3D; to: Enemy; speed: number; dmg: number; burst?: number; stun?: number; chill?: boolean; lance?: boolean; crit?: boolean; bounce?: number; wither?: boolean }
+interface Flying { label?: string; mesh: THREE.Object3D; to: Enemy; speed: number; dmg: number; burst?: number; stun?: number; chill?: boolean; lance?: boolean; crit?: boolean; bounce?: number; wither?: boolean; moment?: boolean }
 interface Pending { at: THREE.Vector3; t: number; ring: THREE.Mesh; r: number; dmg: number; stun?: number }
 interface Dot { e: Enemy; perSec: number; left: number; tick: number }
 /** Ground that hurts for a while (a ring of fire, a rain of arrows, cinders), or a snare waiting for a foot. */
@@ -93,6 +102,10 @@ export const THRALL: Henchman = {
   barks: { pull: [], low: [], kill: [], down: '', up: '' },
 };
 
+/** An icicle, point down. */
+const ICE_GEO = new THREE.ConeGeometry(0.07, 0.52, 5).rotateX(Math.PI);
+const ICE_FLY = new THREE.ConeGeometry(0.08, 0.6, 5).rotateX(Math.PI / 2);
+const TO = new THREE.Vector3();
 const RING_GEO = new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2);
 const HEART_GEO = new THREE.BoxGeometry(0.15, 0.15, 0.15), SHELL_GEO = new THREE.OctahedronGeometry(0.21, 0);
 /** A bolt of magic: a white-hot heart, a shell of its colour turning round it, and a soft glow (its colour kept for the sparks it sheds and strikes). */
@@ -188,6 +201,114 @@ export class ClassKit {
     this.evadeUntil = 0;
     this.grace = 0; this.sanct = null; this.hots = [];
     this.blood = 0; this.wither.clear(); this.dismissThralls();
+    this.lit.clear(); this.procAt.clear(); this.frenzyUntil = this.wick = 0; this.stringAt = -99;
+    this.meltIce();
+  }
+
+  // ---------------------------------------------------------------- Rhythm (data/rhythm.ts)
+  /** Skills made ready: off their cooldown, free and with no cast, until then. */
+  private lit = new Map<string, number>();
+  private procAt = new Map<Proc, number>();
+  /** The Reaver's Frenzy, until then; the Mender's wick; when a dodge last readied Volley. */
+  private frenzyUntil = 0; private wick = 0; private stringAt = -99;
+  /** The Wizard's icicles, turning in the air over its shoulders, and when the last was made. */
+  private ice: THREE.Mesh[] = []; private iceAt = 0;
+
+  isLit(id: string): boolean { return (this.lit.get(id) ?? 0) > this.clock; }
+  /** Nothing to gather: it's lit, or it's a Siphon on something ripe. */
+  quick(id: string): boolean { return this.isLit(id) || (id === 'siphon' && this.ripe(this.host.target?.() ?? null)); }
+  /** Whether a foe's withered through (a Gravecaller's to harvest). */
+  private ripe(e: Enemy | null): boolean { const w = e && e.alive ? this.wither.get(e) : null; return this.calling.id === 'gravecaller' && this.host.knows?.('siphon') !== false && !!w && w.until > this.clock && w.n >= 3; }
+  /** Make a skill ready, if it's on the bar. Whether it was. */
+  private light(id: string, name = '', secs = LIT_SECS): boolean {
+    if (!this.bar.some((s) => s.id === id)) return false;
+    const was = this.isLit(id);
+    if (this.host.knows?.(id) === false) return false;
+    this.lit.set(id, this.clock + secs);
+    if (this.casting === id) this.relit = true;
+    if (!was && name) this.host.moment?.(name, this.calling.mechanic.color, true);
+    return true;
+  }
+  /** The calling's own payoff has come: said, and whatever the talents hang on it. */
+  private moment(e: Enemy | null = null, say = true): void {
+    const m = MOMENT[this.calling.id];
+    if (m.light) this.light(m.light, say ? m.name : '');
+    else if (say) this.host.moment?.(m.name, this.calling.mechanic.color, false);
+    this.cue('moment', e);
+  }
+  /** Something a talent may be waiting for. */
+  private cue(on: Cue, e: Enemy | null = null): void {
+    const H = this.host;
+    for (const p of T.procs) {
+      if (p.on !== on || (p.icd && this.clock - (this.procAt.get(p) ?? -99) < p.icd)) continue;
+      // (a skill to light that isn't on the bar: it waits, its time not spent)
+      if (p.light && !this.light(p.light, p.name)) continue;
+      this.procAt.set(p, this.clock);
+      if (!p.light && p.name) H.moment?.(p.name, this.calling.mechanic.color, false);
+      if (p.heal) H.heal(H.maxHp() * p.heal);
+      if (p.shield) { const kind = this.shield > 0 && this.shieldUntil > this.clock ? this.shieldKind : 'other'; this.addShield(H.maxHp() * p.shield[0], p.shield[1]); this.shieldKind = kind; }
+      if (p.stamina || p.magicka) H.restore?.(p.stamina ?? 0, p.magicka ?? 0);
+      if (p.gauge) this.fillGauge(p.gauge);
+      if (p.dealt && !(this.lineDealtUntil > this.clock && this.lineDealt > p.dealt[0])) { this.lineDealt = p.dealt[0]; this.lineDealtUntil = this.clock + p.dealt[1]; }
+      if (p.cool) { const i = this.bar.findIndex((s) => s.id === p.cool![0]); if (i >= 0) this.cds[i] = Math.max(0, this.cds[i] - p.cool[1]); }
+      if (p.ring && e) {
+        const at = e.pos.clone();
+        this.ring(at, p.ring[0], this.calling.mechanic.color, 0.4);
+        H.particles.burst(at.clone().setY(at.y + 0.9), this.calling.mechanic.color, 18);
+        for (const o of H.enemies()) if (o !== e && o.alive && o.pos.distanceTo(at) < p.ring[0]) H.hit(o, H.power() * p.ring[1], { quiet: true });
+      }
+    }
+  }
+  /** Points on the calling's own gauge. */
+  private fillGauge(n: number): void {
+    if (this.calling.id === 'reaver') this.fury = Math.min(100, this.fury + n);
+    else if (this.calling.id === 'prowler') this.openings = Math.min(T.openings.max, this.openings + n);
+    else if (this.calling.id === 'warden') { this.resolve = Math.min(T.resolve.max, this.resolve + n); this.resolveAt = this.clock; this.answerReady(); }
+  }
+  /** Resolve full: Shield Bash is the Answer. */
+  private answerReady(): void { if (this.resolve >= T.resolve.max && !this.isLit('bash')) this.light('bash', MOMENT.warden.name); }
+
+  /** What the game tells it: a blow blocked clean, a dodge in a fight, a foe brought down, the third blow of a chain, a critical hit. */
+  perfectBlock(): void { if (this.calling.id === 'warden') this.fillGauge(T.answer.clean); this.cue('perfect'); }
+  dodged(): void {
+    if (this.calling.id === 'pathfinder' && this.clock - this.stringAt > T.string.every) { this.stringAt = this.clock; this.moment(); }
+    this.cue('dodge');
+  }
+  killed(e: Enemy): void {
+    if (this.calling.id === 'reaver' && !e.def.anchored) this.light('leap', 'Next!', T.frenzy.leap);
+    this.cue('kill', e);
+  }
+  thirdBlow(): void { this.cue('third'); }
+
+  /** Another icicle, up to what will hang there. */
+  private addIce(): void {
+    this.iceAt = this.clock;
+    if (this.ice.length >= T.icicles.max) return;
+    const m = new THREE.Mesh(ICE_GEO, new THREE.MeshBasicMaterial({ color: '#bfeaff', transparent: true, opacity: 0.9 }));
+    m.scale.setScalar(0.01);
+    this.ice.push(m); this.host.scene.add(m);
+  }
+  private meltIce(): void { for (const m of this.ice) this.host.scene.remove(m); this.ice = []; }
+  /** They hang in a fan behind the head, turning slowly, points down. */
+  private updateIce(dt: number): void {
+    if (!this.ice.length) return;
+    if (this.clock - this.iceAt > 20) { this.meltIce(); return; }
+    const P = this.host.player(), yaw = this.host.yaw(), n = this.ice.length;
+    this.ice.forEach((m, k) => {
+      const a = (k - (n - 1) / 2) * 0.46, bob = Math.sin(this.clock * 2 + k * 1.3) * 0.05;
+      const side = Math.sin(a) * 1.05, up = 1.55 + Math.cos(a) * 0.85 + bob, back = -0.42;
+      TO.set(P.x + Math.cos(yaw) * side + Math.sin(yaw) * back, P.y + up, P.z - Math.sin(yaw) * side + Math.cos(yaw) * back);
+      if (m.scale.x < 0.05) m.position.copy(TO); else m.position.lerp(TO, Math.min(1, dt * 14));
+      m.scale.setScalar(Math.min(1, m.scale.x + dt * 4));
+      m.rotation.set(0, yaw + this.clock * 0.8, 0); m.rotateZ(-a * 0.9);
+    });
+  }
+  /** Something's frozen: every icicle goes at it, one after another. */
+  private iceFall(e: Enemy): void {
+    const pw = this.host.power(), n = this.ice.length;
+    this.ice.forEach((m, k) => { m.scale.setScalar(1); m.geometry = ICE_FLY; m.lookAt(e.pos.x, e.pos.y + 1, e.pos.z); m.userData.ice = true; this.flying.push({ mesh: m, to: e, speed: 30, dmg: pw * T.icicles.dmg, burst: -0.05 - k * 0.07, label: 'Icicle' }); });
+    this.ice = [];
+    this.moment(e, n > 0);
   }
 
   /** Put these utilities on the bar (the calling's own, and one of a master's for an apprentice). */
@@ -268,7 +389,8 @@ export class ClassKit {
   }
 
   /** A blow of the player's landed (any source): mechanics that feed on hits. */
-  landed(quiet = false): void {
+  landed(quiet = false, crit = false, e: Enemy | null = null): void {
+    if (crit && !quiet) this.cue('crit', e);
     if (this.calling.id === 'reaver') this.fury = Math.min(100, this.fury + T.fury.perHit * (this.redUntil > this.clock ? T.fury.red : 1));
     // Blood Up: blows give a little back
     if (!quiet && this.bloodUpUntil > this.clock) this.host.heal(this.host.maxHp() * T.bloodup.leech);
@@ -307,6 +429,7 @@ export class ClassKit {
       d *= 1 - this.resolve * T.resolve.per;
       this.resolve = Math.min(T.resolve.max, this.resolve + 1);
       this.resolveAt = this.clock;
+      this.answerReady();
       if (this.oathUntil > this.clock) d *= T.oath.taken;
     }
     if (this.redUntil > this.clock) d *= T.redhour.taken;
@@ -360,7 +483,7 @@ export class ClassKit {
   deadeye(): boolean { return this.deadeyeUntil > this.clock; }
 
   /** Blood Rush: how much faster you swing. */
-  attackSpeed(): number { return this.rushUntil > this.clock ? T.rush.speed : 1; }
+  attackSpeed(): number { return (this.rushUntil > this.clock ? T.rush.speed : 1) * (this.frenzyUntil > this.clock ? T.frenzy.speed : 1); }
   /** A wound from outside the calling (a named piece's): it ticks with the calling's own. */
   addDot(e: Enemy, perSec: number, secs: number): void { this.dots.push({ e, perSec, left: secs, tick: 1 }); }
   /** A ward from outside the calling (a named piece's): it takes blows until it's spent or runs out. */
@@ -373,24 +496,26 @@ export class ClassKit {
   }
 
   /** The gauge under the action bar. */
-  gauge(): { label: string; value: number; max: number; color: string } {
+  gauge(): { label: string; value: number; max: number; color: string; pips?: boolean; hot?: boolean } {
     const m = this.calling.mechanic;
     switch (this.calling.id) {
-      case 'warden': return { label: `${m.name} ${this.resolve}`, value: this.resolve, max: T.resolve.max, color: m.color };
-      case 'reaver': return { label: this.fury >= 100 ? 'Fury: full' : m.name, value: this.fury, max: 100, color: m.color };
-      case 'ashcaller': return { label: `${m.name} ${this.kindling}/3`, value: this.kindling, max: 3, color: m.color };
-      case 'gravecaller': return { label: `${m.name} ${Math.round(this.blood * 100)}%`, value: this.blood, max: T.lifeblood.max, color: m.color };
-      case 'prowler': return { label: this.hidden() ? 'Hidden' : `${m.name} ${this.openings}/${T.openings.max}`, value: this.openings, max: T.openings.max, color: m.color };
-      case 'mender': return { label: this.grace >= T.grace.max ? 'Grace: full' : `${m.name} ${this.grace}/${T.grace.max}`, value: this.grace, max: T.grace.max, color: m.color };
+      case 'warden': return { label: this.isLit('bash') ? 'The Answer' : m.name, value: this.resolve, max: T.resolve.max, color: m.color, pips: true, hot: this.isLit('bash') };
+      case 'reaver': if (this.frenzyUntil > this.clock) return { label: 'Frenzy', value: this.frenzyUntil - this.clock, max: T.frenzy.secs, color: m.color, hot: true };
+        return { label: this.fury >= 100 ? 'Fury: full' : m.name, value: this.fury, max: 100, color: m.color };
+      case 'ashcaller': return { label: this.isLit('bolt') ? 'Hot Hands' : m.name, value: this.isLit('bolt') ? T.bolt.every : this.kindling, max: T.bolt.every, color: m.color, pips: true, hot: this.isLit('bolt') };
+      case 'gravecaller': if (this.ripe(this.host.target?.() ?? null)) return { label: 'Ripe: Siphon it', value: this.blood, max: T.lifeblood.max, color: '#b8d060', hot: true };
+        return { label: `${m.name} ${Math.round(this.blood * 100)}%`, value: this.blood, max: T.lifeblood.max, color: m.color };
+      case 'prowler': return { label: this.hidden() ? 'Hidden' : m.name, value: this.openings, max: T.openings.max, color: m.color, pips: true, hot: this.openings >= T.openings.max };
+      case 'mender': return { label: this.isLit('mend') ? 'Bright Wick' : `${m.name} · wick ${this.wick}/${T.wick.every}`, value: this.grace, max: T.grace.max, color: m.color, pips: true, hot: this.grace >= T.grace.max || this.isLit('mend') };
       case 'wizard': {
         let n = 0;
         for (const [e, c] of this.chill) if (e.alive && c.until > this.clock) n = Math.max(n, c.n);
-        return { label: `${m.name} ${n}/${T.chill.max}`, value: n, max: T.chill.max, color: m.color };
+        return { label: this.storm ? 'Storm' : `Chill ${n}/${T.chill.max}`, value: this.ice.length, max: T.icicles.max, color: m.color, pips: true, hot: n === T.chill.max - 1 && this.ice.length > 1 };
       }
       default: {
         let left = 0;
         for (const [e, until] of this.marks) if (e.alive && until > this.clock) left = Math.max(left, until - this.clock);
-        return { label: left > 0 ? `${m.name}: ${Math.ceil(left)}s` : m.name, value: left, max: T.volley.mark, color: m.color };
+        return { label: this.isLit('volley') ? 'On the String' : left > 0 ? `${m.name}: ${Math.ceil(left)}s` : m.name, value: left, max: T.volley.mark, color: m.color, hot: this.isLit('volley') };
       }
     }
   }
@@ -398,8 +523,8 @@ export class ClassKit {
   /** Apply the talents learned for this calling. */
   setTalents(learned: string[], extra?: (t: Tune) => void): void { T = tuned(learned); extra?.(T); }
 
-  slots(): { left: number; total: number }[] {
-    return this.bar.map((s, i) => ({ left: this.cds[i], total: this.cdOf(s, i) }));
+  slots(): { left: number; total: number; lit?: boolean }[] {
+    return this.bar.map((s, i) => { const lit = this.isLit(s.id); return { left: lit ? 0 : this.cds[i], total: this.cdOf(s, i), lit: lit || (s.id === 'siphon' && this.cds[i] <= 0 && this.quick(s.id)) || (s.id === 'twist' && this.cds[i] <= 0 && this.openings >= 5) }; });
   }
 
   weaponSlot(): { left: number; total: number } { return { left: this.wcd, total: this.weaponSkill.cd }; }
@@ -433,23 +558,31 @@ export class ClassKit {
   // ---------------------------------------------------------------- The skills
   /** Use bar slot i (0 the heal, 1 to 3 the utilities, 4 the elite). Returns false if it couldn't be used (cooling, no target). */
   use(i: number): boolean {
-    if (this.cds[i] > 0) return false;
     const P = this.host.player();
     const s = this.bar[i];
     if (!s) return false;
+    // (a skill that's lit goes whatever its cooldown says, and leaves the cooldown as it was)
+    const lit = this.isLit(s.id);
+    if (this.cds[i] > 0 && !lit) return false;
     const fury = this.calling.id === 'reaver' && this.fury >= 100 && s.id !== 'redhour' && s.id !== 'bloodup' ? T.fury.mult : 1;
     const pw = this.host.power() * fury;
+    this.casting = s.id;
     const ok = this.cast(s.id, P, pw);
+    this.casting = '';
     if (!ok) return false;
     this.host.used?.(s.id);
-    if (fury > 1) { this.fury = 0; this.host.particles.burst(P.clone().setY(P.y + 1), '#ff5a3a', 20); }
-    this.cds[i] = this.cdOf(s, i);
+    if (fury > 1) { this.fury = 0; this.host.particles.burst(P.clone().setY(P.y + 1), '#ff5a3a', 20); this.frenzyUntil = this.clock + T.frenzy.secs; this.moment(); }
+    if (lit) { if (!this.relit) this.lit.delete(s.id); } else this.cds[i] = this.cdOf(s, i);
+    this.relit = false;
+    this.cue(`use:${s.id}`);
     // Your calling's heal takes off the newest harm on you (data/effects.ts)
     if (i === 0) this.host.cleanse?.(1);
     if (i > 0) this.host.inCombat();
     return true;
   }
 
+  /** The skill in hand lit itself again as it went off (it isn't put out after). */
+  private relit = false; private casting = '';
   private cast(id: string, P: THREE.Vector3, pw: number): boolean {
     const H = this.host;
     switch (id) {
@@ -461,6 +594,16 @@ export class ClassKit {
       case 'bash': {
         const e = H.faceTarget(T.bash.range);
         if (!e) return false;
+        // The Answer: every blow you've stood, given back in one sweep, to everything round you
+        if (this.isLit('bash') && this.resolve >= T.answer.cost) {
+          this.resolve -= T.answer.cost;
+          H.anim('cleave'); H.sfx('hitHeavy');
+          this.ring(P, T.answer.r + 1, '#cfe6ff', 0.5);
+          H.particles.burst(P.clone().setY(P.y + 1), '#cfe6ff', 34);
+          for (const o of H.enemies()) if (o.alive && (o === e || o.pos.distanceTo(P) < T.answer.r + 1)) { H.hit(o, pw * T.bash.dmg * T.answer.mult); o.stun = Math.max(o.stun, T.bash.stun); }
+          this.cue('moment', e);
+          return true;
+        }
         H.anim('attack'); H.sfx('hitHeavy');
         H.hit(e, pw * T.bash.dmg);
         e.stun = Math.max(e.stun, T.bash.stun);
@@ -503,7 +646,16 @@ export class ClassKit {
         const e = H.faceTarget(T.siphon.range);
         if (!e) return false;
         H.anim('heal'); H.sfx('growl');
-        H.hit(e, pw * T.siphon.dmg);
+        const w = this.wither.get(e), ripe = this.ripe(e);
+        H.hit(e, pw * T.siphon.dmg * (ripe ? T.harvest.mult : 1));
+        // The Harvest: the curse is drawn out of it, and gets into the nearest two
+        if (ripe && w) {
+          w.n -= T.harvest.eats; if (w.n <= 0) this.wither.delete(e);
+          const next = H.enemies().filter((o) => o !== e && o.alive && o.pos.distanceTo(e.pos) < T.harvest.r).sort((a, b) => a.pos.distanceTo(e.pos) - b.pos.distanceTo(e.pos)).slice(0, T.harvest.spread);
+          for (const o of next) { this.addWither(o, 2); H.particles.sparks(o.pos.clone().setY(o.pos.y + 1), 10, '#8aa040'); }
+          H.particles.burst(e.pos.clone().setY(e.pos.y + 1.2), '#b8d060', 26);
+          this.moment(e);
+        }
         H.particles.burst(e.pos.clone().setY(e.pos.y + 1.2), '#a8303a', 20);
         H.particles.sparks(P.clone().setY(P.y + 1.2), 12, '#c84048');
         // Whatever heals past full goes into Lifeblood
@@ -573,7 +725,11 @@ export class ClassKit {
         const who = full ? fr.filter((f) => f.pos.distanceTo(P) < T.grace.r) : [fr[0], this.mostHurt(T.mend.r, true)].filter((f): f is Friend => !!f);
         for (const f of who) this.mendFriend(f, T.mend.heal * (full ? T.grace.mult : 1) * (f.me ? T.mend.self : 1));
         this.grace = full ? 0 : Math.min(T.grace.max, this.grace + 2);
-        if (full) { this.ring(P, T.grace.r, '#f8e8a8', 0.8); H.particles.burst(P.clone().setY(P.y + 1.2), '#fff0c0', 40); }
+        if (full) {
+          this.ring(P, T.grace.r, '#f8e8a8', 0.8); H.particles.burst(P.clone().setY(P.y + 1.2), '#fff0c0', 40);
+          // (and the light's no kindness to what's fighting you)
+          for (const e of H.enemies()) if (e.alive && e.pos.distanceTo(P) < T.wick.r) H.hit(e, pw * T.wick.burn);
+        }
         H.anim('heal'); H.sfx('heal');
         return true;
       }
@@ -583,7 +739,8 @@ export class ClassKit {
         H.anim('attack');
         const m = boltMesh('#fff0b8');
         this.launch(m);
-        this.flying.push({ mesh: m, to: e, speed: 28, dmg: pw * T.lanternlight.dmg, bounce: T.lanternlight.bounce });
+        this.flying.push({ mesh: m, to: e, speed: 28, dmg: pw * T.lanternlight.dmg, bounce: T.lanternlight.bounce, moment: ++this.wick >= T.wick.every });
+        if (this.wick >= T.wick.every) this.wick = 0;
         // Its glow: the most hurt of you and yours, a little, and Grace
         const f = this.mostHurt(T.lanternlight.r, false);
         if (f && f.hp < f.max) this.mendFriend(f, T.lanternlight.heal);
@@ -635,7 +792,7 @@ export class ClassKit {
         const m = boltMesh(burst ? '#ffd060' : k > 1 ? '#fff0a0' : '#ff8a3a');
         if (burst || k > 1) m.scale.setScalar(1.6);
         this.launch(m);
-        this.flying.push({ mesh: m, to: e, speed: 26, dmg: pw * T.bolt.dmg * k, burst: burst ? pw * T.bolt.burst : undefined });
+        this.flying.push({ mesh: m, to: e, speed: 26, dmg: pw * T.bolt.dmg * k, burst: burst ? pw * T.bolt.burst : undefined, moment: burst });
         return true;
       }
       case 'starfall': {
@@ -662,6 +819,7 @@ export class ClassKit {
         const m = new THREE.Mesh(lance ? new THREE.ConeGeometry(0.12, 1.1, 6).rotateX(Math.PI / 2) : new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: lance ? '#bfefff' : '#8ad8f0' }));
         this.launch(m);
         this.flying.push({ mesh: m, to: e, speed: lance ? 34 : 24, dmg: pw * (lance ? T.icelance.dmg : T.frostbolt.dmg), chill: !lance, lance });
+        if (!lance) this.addIce();
         return true;
       }
       case 'blizzard': {
@@ -1021,6 +1179,12 @@ export class ClassKit {
         H.anim('attack'); H.sfx(n >= 3 ? 'hitHeavy' : 'swing');
         H.hit(e, pw * (T.twist.dmg + T.twist.per * n));
         if (n >= 3) H.particles.sparks(e.pos.clone().setY(e.pos.y + 1), 6 + n * 3, '#c8b8ff');
+        // All five: in, out, and nobody's sure where you went
+        if (n >= 5) {
+          this.hiddenUntil = Math.max(this.hiddenUntil, this.clock + T.slip.hide); this.fromHiding = Math.max(this.fromHiding, T.slip.mult);
+          H.restore?.(T.slip.stamina, 0); H.particles.dust(P.clone().setY(P.y + 0.6), 10);
+          this.moment(e);
+        }
         return true;
       }
       case 'thousand': {
@@ -1430,6 +1594,7 @@ export class ClassKit {
     this.host.particles.burst(e.pos.clone().setY(e.pos.y + 1), '#dff6ff', 30);
     this.host.sfx('hitHeavy');
     this.host.hit(e, this.host.power() * T.chill.shatter);
+    this.iceFall(e);
   }
 
   /** Lifeblood, up to what it holds. */
@@ -1553,6 +1718,7 @@ export class ClassKit {
     }
     for (const z of this.zones) if (z.left <= 0) { z.ring.userData.age = z.ring.userData.life; }
     this.zones = this.zones.filter((z) => z.left > 0);
+    this.updateIce(dt);
     for (const [e, until] of this.marks) if (until <= this.clock || !e.alive) this.marks.delete(e);
     for (const [e, c] of this.chill) if (c.until <= this.clock || !e.alive) this.chill.delete(e);
     if (this.calling.id === 'warden' && this.resolve > 0 && this.clock - this.resolveAt > T.resolve.fade) this.resolve = 0;
@@ -1728,6 +1894,9 @@ export class ClassKit {
             for (const e of H.enemies()) if (e !== f.to && e.alive && e.pos.distanceTo(f.to.pos) < T.bolt.r) H.hit(e, f.burst);
           }
         }
+        // (what the third of them sets off, whether or not there was anything left standing for it to hit)
+        if (f.moment) this.moment(f.to);
+        if (f.mesh.userData.ice) H.particles.sparks(f.mesh.position, 7, '#dff6ff');
         H.scene.remove(f.mesh);
         f.mesh.userData.done = true;
         continue;

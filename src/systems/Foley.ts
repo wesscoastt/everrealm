@@ -9,6 +9,8 @@ export type FoleySfx =
   | 'hitBlade' | 'hitBlunt' | 'hitFist' | 'hitPierce' | 'arrowHit'
   // Bows, guards, sheaths
   | 'bowDraw' | 'bowLoose' | 'xbowLoose' | 'guardUp' | 'block' | 'perfect' | 'guardBreak' | 'sheathe' | 'unsheathe'
+  // A key lights up, and each calling's own moment (data/rhythm.ts)
+  | 'lit' | 'mWarden' | 'mReaver' | 'mKindler' | 'mWizard' | 'mPathfinder' | 'mMender' | 'mGrave' | 'mProwler'
   // The body
   | 'gasp' | 'pant' | 'heart' | 'dive' | 'rung' | 'saddle' | 'jingle' | 'stepLeaves' | 'stepTile' | 'stepGlass' | 'stepSoft' | 'hoofSoft' | 'stepHeavy' | 'stepClaw'
   // The world
@@ -143,6 +145,15 @@ export function foley(name: string, v: number, p: Parts): boolean {
     case 'guardUp': p.burst(1400, 0.9, 0.09, 0.09 * v, 'bandpass', 0, 700); p.burst(2700, 3, 0.02, 0.08 * v, 'bandpass', 0.06); p.tone(150, 'sine', 0.05, 0.08 * v, 0.06, 100); return true;
     case 'block': p.rec('clink', v * 0.7, 0.66); p.tone(118, 'sine', 0.14, 0.42 * v, 0, 58); p.burst(1500, 1.1, 0.05, 0.34 * v, 'bandpass', 0, 700); ring(p, 900 + R() * 120, 0.04 * v, 0.22); return true;
     case 'perfect': p.rec('clink', v * 0.9, 0.9); p.tone(130, 'sine', 0.16, 0.4 * v, 0, 62); p.burst(3100, 1.2, 0.04, 0.32 * v, 'bandpass'); ring(p, 1480, 0.1 * v, 0.95); p.tone(2960, 'sine', 0.7, 0.03 * v, 0.03); return true;
+    case 'lit': ring(p, 1175, 0.045 * v, 0.5); ring(p, 1760, 0.05 * v, 0.7, 0.07); return true;
+    case 'mWarden': ring(p, 392, 0.14 * v, 1.1); p.tone(98, 'sine', 0.35, 0.3 * v, 0, 60); return true;
+    case 'mReaver': p.tone(92, 'sawtooth', 0.4, 0.1 * v, 0, 150); p.burst(420, 1.2, 0.35, 0.22 * v, 'bandpass', 0, 1100); p.tone(62, 'sine', 0.3, 0.36 * v, 0.02, 44); return true;
+    case 'mKindler': p.burst(900, 0.7, 0.4, 0.2 * v, 'bandpass', 0, 3200); p.tone(330, 'triangle', 0.25, 0.09 * v, 0, 660); return true;
+    case 'mWizard': for (let i = 0; i < 5; i++) ring(p, 2100 + i * 260, 0.028 * v, 0.4, i * 0.055); p.burst(5200, 2, 0.2, 0.07 * v, 'bandpass', 0, 2600); return true;
+    case 'mPathfinder': p.cry(150, 210, 0.16, 0.04 * v, [560, 1400], 0, 0.3, 21); p.tone(784, 'sine', 0.12, 0.06 * v, 0.12); return true;
+    case 'mMender': ring(p, 1047, 0.05 * v, 0.9); ring(p, 1319, 0.045 * v, 0.9, 0.08); ring(p, 1568, 0.045 * v, 1.1, 0.16); return true;
+    case 'mGrave': p.tone(196, 'sine', 0.6, 0.13 * v, 0, 98); p.burst(700, 2, 0.5, 0.13 * v, 'bandpass', 0, 240); p.tone(233, 'triangle', 0.5, 0.05 * v, 0.08, 116); return true;
+    case 'mProwler': p.burst(3000, 0.8, 0.22, 0.13 * v, 'bandpass', 0, 700); p.tone(440, 'sine', 0.1, 0.05 * v, 0.05, 220); return true;
     case 'guardBreak': p.impact(v * 1.2, 1.5); for (let i = 0; i < 5; i++) p.burst(1100 + R() * 1900, 3, 0.04, 0.12 * v, 'bandpass', 0.03 + i * 0.035); return true;
     case 'unsheathe': p.burst(2600, 2.2, 0.2, 0.13 * v, 'bandpass', 0, 6200); ring(p, 2350, 0.028 * v, 0.7, 0.13); return true;
     case 'sheathe': p.burst(5600, 2.2, 0.17, 0.09 * v, 'bandpass', 0, 2300); p.tone(190, 'triangle', 0.05, 0.14 * v, 0.17, 120); p.burst(1900, 2, 0.02, 0.1 * v, 'bandpass', 0.17); return true;

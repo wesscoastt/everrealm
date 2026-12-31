@@ -12,7 +12,7 @@ const MAYBE = 'div, li, span, label, img, td';
 /** The play screen's own pieces, always up: with a window open the ring stays out of them. */
 const HUD = '.hud-only, .ab-plate, .menu-btns, .minimap, #player-frame, #target-frame, #xpbar, #skillxp';
 /** Tabs along the top of a window. */
-const TABS = '.bag-tab, [data-sett], .tab, .tabs > *, [role="tab"]';
+const TABS = '.cr-trail > button, .tl-tab, .bag-tab, [data-sett], .tab, .tabs > *, [role="tab"]';
 
 import { typable } from './PadKeyboard';
 
@@ -41,7 +41,7 @@ export class PadMenu {
     else if (this.last) {
       let bd = Infinity;
       for (const el of all) { const c = mid(el); const d = Math.hypot(c.x - this.last.x, c.y - this.last.y); if (d < bd) { bd = d; best = el; } }
-    } else best = all.find((el) => el.matches('.ji.sel')) ?? all.find((el) => el.matches('.slot[data-slot="0"]')) ?? all.find((el) => el.matches('.sel, .active, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
+    } else best = all.find((el) => el.matches('.ji.sel')) ?? all.find((el) => el.matches('.slot[data-slot="0"]')) ?? all.find((el) => el.matches('.sel, .active, .tl-tab.on, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
     this.set(best);
     return best;
   }
@@ -105,7 +105,7 @@ export class PadMenu {
     // (the row of tabs nearest the ring: the window it's in)
     const near = cur ? closestRow(tabs, mid(cur)) : tabs;
     near.sort((a, b) => mid(a).x - mid(b).x);
-    const on = Math.max(0, near.findIndex((el) => el.matches('.sel, .active, [aria-selected="true"]')));
+    const on = Math.max(0, near.findIndex((el) => el.matches('.sel, .active, .tl-tab.on, [aria-selected="true"]')));
     const next = near[(on + step + near.length) % near.length];
     this.last = mid(next);
     next.click();

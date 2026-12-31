@@ -149,6 +149,32 @@ export function armourIcon(slot: ArmourSlot, look: Partial<Appearance>): string 
  * in the world. Painted once for each look, and kept.
  */
 const portraits = new Map<string, string | null>();
+/** A part of a figure to picture: the head to the shoulders (or to the belt), the face close and square on, the body above the knee, from the waist down, or all of it. */
+export type FigurePart = 'head' | 'bust' | 'face' | 'body' | 'legs' | 'whole';
+const figures = new Map<string, string>();
+/** A picture of part of a figure, for choosing a look from (ui/Creator.ts). The last couple of hundred are kept. */
+export function figureIcon(look: Appearance, part: FigurePart): string | null {
+  const key = part + JSON.stringify(look), have = figures.get(key);
+  if (have) return have;
+  if (!setup()) return null;
+  const h = new Humanoid(look);
+  h.setHeld('none');
+  const g = h.root;
+  g.rotation.y = part === 'face' ? 0 : -0.42;
+  g.updateMatrixWorld(true);
+  const all = new THREE.Box3().setFromObject(g), head = new THREE.Box3().setFromObject(h.head), H = 1.5 * (look.height ?? 1);
+  let y: number, half: number;
+  if (part === 'head' || part === 'face') {
+    const mid = h.head.getWorldPosition(new THREE.Vector3()).y;
+    half = part === 'face' ? 0.21 : 0.33; y = mid + (part === 'face' ? 0.17 : 0.13);
+    if (part === 'head' && head.max.y > y + half) { const top = head.max.y + 0.02, low = y - half; y = (top + low) / 2; half = (top - low) / 2; }
+  } else if (part === 'bust') { half = 0.42; y = h.head.getWorldPosition(new THREE.Vector3()).y - 0.05; } else if (part === 'body') { y = H * 0.47; half = H * 0.33; } else if (part === 'legs') { y = H * 0.25; half = H * 0.27; } else { y = (all.min.y + all.max.y) / 2; half = (all.max.y - all.min.y) / 2 * 1.02; }
+  const x = part === 'head' || part === 'bust' || part === 'face' ? h.head.getWorldPosition(new THREE.Vector3()).x : 0;
+  const url = shoot(g, new THREE.Box3(new THREE.Vector3(x - half, y - half, -half), new THREE.Vector3(x + half, y + half, half)), false);
+  if (url) { figures.set(key, url); if (figures.size > 220) figures.delete(figures.keys().next().value!); }
+  return url;
+}
+
 export function portraitIcon(look: Appearance): string | null {
   const key = JSON.stringify(look);
   if (portraits.has(key)) return portraits.get(key)!;

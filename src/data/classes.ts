@@ -45,7 +45,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'warden', name: 'Warden', role: 'Shield and steadiness',
     blurb: 'Stands in front and lets the blows come. The charter wardens kept the tolls and the peace on the old roads, and they still hold a line when the wolves come down.',
-    mechanic: { name: 'Resolve', desc: 'Every blow you take adds Resolve (up to five), and each takes 5% off the damage you take. It fades if nothing hits you for six seconds.', color: '#7fb0e0' },
+    mechanic: { name: 'Resolve', desc: 'Every blow you take adds Resolve (up to five), and a perfect block adds two. Each takes 5% off the damage you take. When it\'s full, your next Shield Bash is the Answer: free, harder, and it strikes everything round you. Nothing hitting you for six seconds lets it fade.', color: '#7fb0e0' },
     skills: [
       { id: 'bulwark', name: 'Bulwark', icon: 'shield', cd: 18, desc: 'A ward that soaks up damage equal to almost a third of your health, for eight seconds.' },
       { id: 'bash', name: 'Shield Bash', icon: 'bash', cd: 8, desc: 'Strike your target hard and stun it for a second and a half.' },
@@ -66,7 +66,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'reaver', name: 'Reaver', role: 'Close-in fury',
     blurb: 'Fights up close and fast, and heals by bleeding what it fights. Harrowgate breaks them from slag-yard brawlers and drovers who outlasted the road wolves.',
-    mechanic: { name: 'Fury', desc: 'Every blow you land builds Fury. At full Fury your next skill hits half again as hard.', color: '#e0583a' },
+    mechanic: { name: 'Fury', desc: 'Every blow you land builds Fury. At full Fury your next skill hits half again as hard and puts you in a Frenzy: a fifth faster for three seconds. Kill something and Leaping Cut is ready again, free.', color: '#e0583a' },
     skills: [
       { id: 'bleed', name: 'Bloodletting', icon: 'bleed', cd: 10, desc: 'Open a wound that bleeds for six seconds. The cut and every second of bleeding heal you a little.' },
       { id: 'leap', name: 'Leaping Cut', icon: 'leap', cd: 12, aim: 10, desc: 'Leap to where you aim, up to ten blocks, and strike everything where you land.' },
@@ -87,7 +87,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'ashcaller', name: 'Kindler', role: 'Fire from a distance',
     blurb: 'Calls fire and falling stars from a distance. The Glass Kirk teaches it to anyone who can sit still long enough to listen to a star.',
-    mechanic: { name: 'Kindling', desc: 'Each Ember Bolt adds Kindling. The third bursts in a ball of fire that scorches everything near the target.', color: '#f0a040' },
+    mechanic: { name: 'Kindling', desc: 'Each Ember Bolt adds Kindling. The third bursts and scorches everything near the target, and leaves you with Hot Hands: your next Ember Bolt is instant and free.', color: '#f0a040' },
     skills: [
       { id: 'ward', name: 'Cinder Ward', icon: 'ward', cd: 22, desc: 'Wrap yourself in embers: heal a third of your health over five seconds while foes beside you burn.' },
       { id: 'bolt', name: 'Ember Bolt', icon: 'bolt', cd: 1.6, desc: 'Throw a bolt of fire at your target from up to twenty-two blocks.' },
@@ -108,7 +108,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'pathfinder', name: 'Pathfinder', role: 'Arrows and quick feet',
     blurb: 'Marks its quarry with arrows and is behind it before it turns. The Hagworm fellers and the coast trackers trade the craft in both directions.',
-    mechanic: { name: 'Mark', desc: 'Volley marks its target, and anything close by, for six seconds: everything you do to a marked foe hits 15% harder.', color: '#8ad06a' },
+    mechanic: { name: 'Mark', desc: 'Volley marks its target, and anything close by, for six seconds: everything you do to a marked foe hits 15% harder. Dodge in a fight and you come up with Volley ready, free, once every nine seconds.', color: '#8ad06a' },
     skills: [
       { id: 'dressing', name: 'Field Dressing', icon: 'dressing', cd: 20, desc: 'Bind your wounds: heal nearly half your health at once.' },
       { id: 'volley', name: 'Volley', icon: 'volley', cd: 5, desc: 'Loose three arrows at your target from up to twenty-two blocks, and mark it and everything within four blocks of it.' },
@@ -130,7 +130,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'wizard', name: 'Wizard', role: 'Frost and the old words',
     blurb: 'Speaks the cold into things until they freeze. The keepers at Scarth Watch learned it from the winters on the high pasture, and write every word of it down.',
-    mechanic: { name: 'Chill', desc: 'Frost Bolt, Blizzard and Frost Nova chill what they hit. At three Chill a foe freezes solid for a moment and cracks for extra damage.', color: '#8ad8f0' },
+    mechanic: { name: 'Chill', desc: 'Frost Bolt, Blizzard and Frostbite chill what they hit, and at three Chill a foe freezes solid for a moment. Every Frost Bolt also leaves an icicle turning in the air round you, up to five. When something freezes, they all go at it.', color: '#8ad8f0' },
     skills: [
       { id: 'icebarrier', name: 'Ice Barrier', icon: 'icebarrier', cd: 22, desc: 'A shell of ice that soaks up damage equal to a little over a third of your health, for ten seconds.' },
       { id: 'frostbolt', name: 'Frost Bolt', icon: 'frostbolt', cd: 1.6, desc: 'Throw a shard of ice at your target from up to twenty-two blocks. It chills what it hits.' },
@@ -152,7 +152,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'mender', name: 'Mender', role: 'Healing and wards',
     blurb: 'Keeps people standing. The Minster in Ansbury trains its menders for the road and the bad winters, and gives each a lamp: the first of them did their work at night.',
-    mechanic: { name: 'Grace', desc: 'Each Mend builds two Grace, each Restoration one. At five, your next Mend heals twice as much and reaches everyone near you.', color: '#f0d890' },
+    mechanic: { name: 'Grace', desc: 'Each Mend builds two Grace, each Restoration one. At five, your next Mend heals twice as much, reaches everyone near you, and burns every foe within eight blocks. Every third Lantern Light brightens the wick: your next Mend is ready, instant and free.', color: '#f0d890' },
     skills: [
       { id: 'mend', name: 'Mend', icon: 'mend', cd: 12, desc: 'Heal the most hurt of your companions within fifteen blocks for three tenths of their health, and yourself for a third as much.' },
       { id: 'lanternlight', name: 'Lantern Light', icon: 'lanternlight', cd: 1.6, desc: 'A bolt of lamplight at your target from up to twenty-two blocks. Its glow heals the most hurt of you and yours a little.' },
@@ -173,7 +173,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'gravecaller', name: 'Gravecaller', role: 'Curses and the raised dead',
     blurb: 'Borrows from the dead: their last breath, their bones, the cold they lie in. The barrow-keepers of Tolmen Moor learned it to keep the old barrows quiet, and they say the dead only lend.',
-    mechanic: { name: 'Lifeblood', desc: 'Wither stores life as it eats at a foe, and a foe that dies withered gives up the rest; Siphon stores whatever it heals past full. Skills paid in health take it from your Lifeblood first.', color: '#b0383a' },
+    mechanic: { name: 'Lifeblood', desc: 'Wither stores life as it eats at a foe, and a foe that dies withered gives up the rest; Siphon stores whatever it heals past full. A foe with three Wither is ripe: Siphon it and you Harvest, instantly, for half as much again, and the curse gets into the two nearest. Skills paid in health take it from your Lifeblood first.', color: '#b0383a' },
     skills: [
       { id: 'siphon', name: 'Siphon', icon: 'siphon', cd: 10, desc: 'Draw the life out of your target from up to eighteen blocks: it takes a heavy blow and you heal a tenth of your health. Whatever heals past full goes into your Lifeblood.' },
       { id: 'wither', name: 'Wither', icon: 'wither', cd: 1.6, desc: 'A bolt of grave-cold at your target from up to twenty-two blocks. It leaves Wither on them, eating at them for six seconds, up to three deep.' },
@@ -194,7 +194,7 @@ export const CALLINGS: CallingDef[] = [
   {
     id: 'prowler', name: 'Prowler', role: 'Openings and the knife',
     blurb: 'Fights where it can\'t be seen and strikes where it isn\'t expected. The Fleet coast\'s smugglers and the Ansbury yards turn out more of them than either would like.',
-    mechanic: { name: 'Openings', desc: 'Every blow you land is an Opening (up to five); a blow from behind, on a stunned foe or from hiding makes two. Twist the Knife spends them all. Light on your feet, a third of the blows at you miss.', color: '#8a7ab8' },
+    mechanic: { name: 'Openings', desc: 'Every blow you land is an Opening (up to five); a blow from behind, on a stunned foe or from hiding makes two. Twist the Knife spends them all. Spend five at once and you slip out of sight for a moment, with some of your stamina back. Light on your feet, a third of the blows at you miss.', color: '#8a7ab8' },
     skills: [
       { id: 'slipaway', name: 'Slip Away', icon: 'slipaway', cd: 20, desc: 'Back into the shadows: a fifth of your health back, out of sight for three seconds, and your first blow from hiding lands more than twice as hard.' },
       { id: 'twist', name: 'Twist the Knife', icon: 'twist', cd: 6, desc: 'Spend every Opening on one blow: a fair cut, and most of a cut again for each Opening.' },
@@ -226,6 +226,23 @@ export const TUNE = {
   skillLock: 0.5,
   /** Skills recharging faster (talents): a multiplier on the cooldown, by skill id. */
   cd: {} as Record<string, number>,
+  /** What the talents set off, and when (data/rhythm.ts). */
+  procs: [] as import('./rhythm').Proc[],
+  // Each calling's own moment (data/rhythm.ts says what they're for)
+  /** The Warden's Answer: the Resolve a Shield Bash takes when it's full, how much harder it lands, how wide; clean: Resolve for a perfect block. */
+  answer: { cost: 4, mult: 1.35, r: 3, clean: 2 },
+  /** The Reaver's Frenzy after a full Fury's spent: how long, how much faster; leap: seconds a Leaping Cut stays ready after a kill. */
+  frenzy: { secs: 3, speed: 1.2, leap: 5 },
+  /** The Wizard's icicles: how many gather, and what each does to a foe that freezes. */
+  icicles: { max: 5, dmg: 0.3 },
+  /** The Pathfinder's dodge: seconds before another one readies Volley. */
+  string: { every: 9 },
+  /** The Mender's wick: Lantern Lights to brighten it; burn: what a Mend at full Grace does to foes within r of you. */
+  wick: { every: 3, burn: 1.0, r: 8 },
+  /** The Gravecaller's Harvest: Siphon on a foe withered through: how much harder, the depths it eats, and how far the curse gets. */
+  harvest: { mult: 1.5, eats: 2, r: 6, spread: 2 },
+  /** The Prowler's slip after a Twist of five: seconds out of sight, stamina back, and how much harder the next blow lands. */
+  slip: { hide: 1.4, stamina: 20, mult: 1.25 },
   /** The realm's line skills (data/skillLines.ts): how much stronger each is with its rank and morph. */
   lines: {} as Record<string, number>,
   /** A morphed line skill's effects, in place of its own (data/lineMorphs.ts). */
@@ -241,7 +258,7 @@ export const TUNE = {
   /** red: Fury gained in the Red Hour, as a multiple. */
   fury: { perHit: 8, mult: 1.5, red: 1 },
   /** heal: a second of bleeding; cutHeal: the cut itself; spread: how far a bleed jumps from the dead (0 not). */
-  bleed: { dmg: 1.4, dot: 0.33, secs: 6, heal: 0.03, cutHeal: 0.03, range: 3.2, spread: 0 },
+  bleed: { dmg: 1.4, dot: 0.3, secs: 6, heal: 0.03, cutHeal: 0.03, range: 3.2, spread: 0 },
   leap: { dmg: 2.4, r: 2.8, range: 10, stun: 0 },
   redhour: { secs: 10, dealt: 1.4, taken: 1.2 },
   ward: { heal: 0.33, secs: 5, burn: 0.35, r: 4 },
@@ -307,7 +324,7 @@ export const TUNE = {
   /** Reaver's Finishing Cut: a blow, mult times over on a foe under below of its health; a kill with it heals kill of yours. */
   finisher: { dmg: 2.05, below: 0.33, mult: 2.5, range: 3, kill: 0.05 },
   /** Reaver's Blood Up: Fury for the health it costs (data/combat.ts), and for secs every blow you land mends leech of your health. */
-  bloodup: { fury: 60, secs: 8, leech: 0.009 },
+  bloodup: { fury: 60, secs: 8, leech: 0.0075 },
   /** Kindler: Smoulder (a long burn on one foe) and Flashfire (a burst round you that stuns). */
   smoulder: { dot: 0.42, secs: 8, range: 18 },
   flashfire: { r: 4, dmg: 1.2, stun: 1.0 },

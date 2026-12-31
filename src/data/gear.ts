@@ -27,7 +27,15 @@ type ATrait = 'defense' | 'vigor' | 'wind' | 'roll';
 const W_PER: Record<WTrait, number> = { damage: 1, speed: 0.05, reach: 0.25, crit: 0.03, leech: 0.02 };
 const A_PER: Record<ATrait, number> = { defense: 1, vigor: 10, wind: 0.1, roll: 0.04 };
 
-export const AFFIXES: Record<string, { word: string; weapon?: WTrait; armour?: ATrait }> = {
+/** What a ring, a chain or an earring does (data/jewellery.ts), and what a point of it is worth: Hud and Game compare by the same. */
+type JTrait = 'vigor' | 'crit' | 'wind' | 'haste';
+const J_PER: Record<JTrait, number> = { vigor: 10, crit: 0.01, wind: 0.02, haste: 0.01 };
+const J_TRAITS = ['vigor', 'crit', 'wind', 'haste'] as const;
+/** What each quality adds to a piece of jewellery, in those points. */
+export const JEWEL_QUALITY = [-0.5, 0, 1, 1.5];
+export const jewelPoints = (j: NonNullable<ItemDef['jewel']>) => J_TRAITS.reduce((a, t) => a + (j[t] ?? 0) / J_PER[t], 0);
+
+export const AFFIXES: Record<string, { word: string; weapon?: WTrait; armour?: ATrait; jewel?: JTrait }> = {
   keen: { word: 'Keen', weapon: 'crit' },
   quick: { word: 'Quick', weapon: 'speed' },
   long: { word: 'Reaching', weapon: 'reach' },
@@ -37,6 +45,10 @@ export const AFFIXES: Record<string, { word: string; weapon?: WTrait; armour?: A
   hale: { word: 'Hale', armour: 'vigor' },
   tireless: { word: 'Tireless', armour: 'wind' },
   nimble: { word: 'Nimble', armour: 'roll' },
+  hearty: { word: 'Hearty', jewel: 'vigor' },
+  sharp: { word: 'Sharp', jewel: 'crit' },
+  airy: { word: 'Airy', jewel: 'wind' },
+  brisk: { word: 'Brisk', jewel: 'haste' },
 };
 
 // ------------------------------------------------------------------ Enchantments
@@ -77,7 +89,7 @@ export function enchantedId(id: string, ench: string, tier: number): string {
 
 /** Can this piece drop rolled? Weapons and armour, not the starter sword, not a named piece. */
 export function rollable(d: ItemDef | undefined): boolean {
-  return !!d && !d.stack && !!(d.weapon || d.armor) && !d.named && d.id !== 'worn_sword' && !d.id.includes('__');
+  return !!d && !d.stack && !!(d.weapon || d.armor || d.jewel) && !d.named && d.id !== 'worn_sword' && !d.id.includes('__');
 }
 
 function weaponPts(w: NonNullable<ItemDef['weapon']>): Record<WTrait, number> {
@@ -97,6 +109,7 @@ export function affixFits(d: ItemDef, affix: string): boolean {
     const p = weaponPts(d.weapon);
     return A.weapon === 'damage' ? p.speed >= -2 : d.weapon.damage >= 2 && (A.weapon !== 'speed' || p.speed <= 4);
   }
+  if (d.jewel) return !!A.jewel;
   if (d.armor) return !!A.armour && (A.armour === 'defense' || d.armor.defense >= 1);
   return false;
 }
@@ -114,6 +127,12 @@ function rolledName(base: ItemDef, q: number, affix: string): string {
 }
 
 const pct = (v: number) => Math.round(v * 100);
+/** What a piece of jewellery says it does. */
+export function jewelLine(j: NonNullable<ItemDef['jewel']>): string {
+  const p = (v: number) => Math.round(v * 1000) / 10;
+  const bits = [j.vigor ? `+${j.vigor} health` : '', j.crit ? `+${p(j.crit)}% critical chance` : '', j.wind ? `+${p(j.wind)}% energy back` : '', j.haste ? `${p(j.haste)}% quicker skills` : ''].filter(Boolean);
+  return `${{ ring: 'Ring', neck: 'Worn at the neck', ear: 'Earring' }[j.slot]}. ${bits.join(', ')}.`;
+}
 function weaponStats(w: NonNullable<ItemDef['weapon']>, lead: string): string {
   const parts = [`Damage +${w.damage}`];
   if (Math.abs(w.speed - 1) > 0.001) parts.push(`attacks ${pct(Math.abs(w.speed - 1))}% ${w.speed > 1 ? 'faster' : 'slower'}`);
@@ -156,6 +175,21 @@ function rolled(base: ItemDef, q: number, affix: string, ench = '', tier = 0): I
     d.armor = { ...base.armor, defense: p.defense };
     for (const t of ['vigor', 'wind', 'roll'] as const) { const v = Math.round(p[t] * A_PER[t] * 100) / 100; if (v) d.armor[t] = v; else delete d.armor[t]; }
     d.stats = armourStats(d.armor);
+  }
+  else if (base.jewel) {
+    // Half as much is in play as on armour, so quality is a point at most either way: Superior adds one and Masterwork
+    // a point and a half, to the leaning's trait or the piece's best; a leaning moves half a point into its trait.
+    const j = { ...base.jewel }, pts = Object.fromEntries(J_TRAITS.map((t) => [t, (j[t] ?? 0) / J_PER[t]])) as Record<JTrait, number>;
+    const best = J_TRAITS.reduce((a, b) => (pts[b] > pts[a] ? b : a)), into = A?.jewel ?? best;
+    if (A?.jewel && into !== best) { pts[best] -= 0.5; pts[into] += 0.5; }
+    pts[q === 0 ? best : into] += JEWEL_QUALITY[q];
+    // (what a cheap ring hasn't got to lose from its own trait comes off the other)
+    if (pts[best] < 0) { pts[into] += pts[best]; pts[best] = 0; }
+    for (const t of J_TRAITS) { const v = Math.round(Math.max(0, pts[t]) * J_PER[t] * 1000) / 1000; if (v) j[t] = t === 'vigor' ? Math.round(v) : v; else delete j[t]; }
+    d.jewel = j; d.stats = jewelLine(j);
+    // (it has no level to say how good it is, so it never reads below the piece it came from)
+    const order: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    if (q > 0 && order.indexOf(base.rarity) > order.indexOf(d.rarity)) d.rarity = base.rarity;
   }
   // An enchantment: a rarity higher, its name after the piece's, and what it does under the stats
   if (ench && ENCHANTS[ench]) {

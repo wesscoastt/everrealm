@@ -1,12 +1,15 @@
 import { CallingId, TUNE } from './classes';
+import { TURNS } from './rhythm';
 
 // Talents: three trees for each calling, in the manner of the older WoW trees. Each tree is one way
 // of playing the calling (what it leans on, and the two utilities it wants beside the signature),
 // in six tiers: two talents a tier, each with ranks bought a point at a time, and a capstone at the
 // foot that changes how the calling plays rather than only its numbers. A tier opens once five
-// points are spent in that tree for each tier above it, so the foot needs twenty-five.
+// points are spent in that tree for each tier above it, so the foot needs twenty-five. Between the two
+// talents of the third tier is the tree's turning point (data/rhythm.ts): one rank that changes the rhythm
+// of the calling rather than its numbers.
 //
-// Points come at three for every five levels (59 by level 100), and a full tree is 29. By the cap a
+// Points come at three for every five levels (59 by level 100), and a full tree is 30. By the cap a
 // character fills one tree and most of a second, and can hold only one capstone, so a build is a
 // choice made over the whole climb, not by level 30. Talents change the numbers the calling's skills
 // use (data/classes.ts TUNE), which is how the balance check (npm run balance) plays every tree and
@@ -23,6 +26,9 @@ export interface TalentDef {
   /** 0 to 5: tier k opens at 5k points spent in the tree. */
   tier: number;
   capstone?: boolean;
+  /** A turning point (data/rhythm.ts): one rank, halfway down, that changes how you play. Its own picture. */
+  turn?: boolean;
+  icon?: string;
   /** What one rank changes in the calling's numbers (applied to a copy, once per rank). */
   mod: (t: Tune) => void;
 }
@@ -43,6 +49,8 @@ type Row = [string, string, number, string, (t: Tune) => void];
 /** A tree from its rows: four tiers of two three-rank talents, a tier of two two-rank ones, and the capstone. */
 function tree(id: string, name: string, desc: string, bar: [string, string], rows: Row[], cap: [string, string, string, (t: Tune) => void]): TreeDef {
   const talents: TalentDef[] = rows.map(([tid, tname, ranks, tdesc, mod], i) => ({ id: tid, name: tname, ranks, desc: tdesc, mod, tier: Math.floor(i / 2) }));
+  const turn = TURNS[id];
+  if (turn) talents.push({ id: turn.id, name: turn.name, desc: turn.desc, icon: turn.icon, ranks: 1, tier: 2, turn: true, mod: (t) => { t.procs.push(...turn.procs); } });
   talents.push({ id: cap[0], name: cap[1], desc: cap[2], ranks: 1, tier: 5, capstone: true, mod: cap[3] });
   return { id, name, desc, bar, talents };
 }
@@ -90,16 +98,16 @@ export const TREES: Record<CallingId, TreeDef[]> = {
   ],
   reaver: [
     tree('r_blood', 'Blood', 'Bleeding them dry. Bloodletting, Rend and Hamstring, healing on every wound.', ['rend', 'hamstring'], [
-      ['r_deep', 'Deep Cuts', 3, 'Bloodletting bleeds 6% harder.', (t) => { t.bleed.dot *= 1.06; }],
-      ['r_jagged', 'Jagged Edge', 3, 'Rend and its bleed hit 4% harder.', (t) => { t.rend.dmg *= 1.04; t.rend.dot *= 1.04; }],
-      ['r_long', 'Long Wound', 3, 'Bloodletting\'s bleed runs 0.7 seconds longer.', (t) => { t.bleed.secs += 0.7; }],
+      ['r_deep', 'Deep Cuts', 3, 'Bloodletting bleeds 3% harder.', (t) => { t.bleed.dot *= 1.03; }],
+      ['r_jagged', 'Jagged Edge', 3, 'Rend and its bleed hit 2% harder.', (t) => { t.rend.dmg *= 1.02; t.rend.dot *= 1.02; }],
+      ['r_long', 'Long Wound', 3, 'Bloodletting\'s bleed runs half a second longer.', (t) => { t.bleed.secs += 0.5; }],
       ['r_drink', 'Drinker', 3, 'Each second of bleeding heals you a further 0.1%.', (t) => { t.bleed.heal += 0.001; }],
-      ['r_vein', 'Open Vein', 3, 'Bloodletting\'s cut hits 4% harder.', (t) => { t.bleed.dmg *= 1.04; }],
-      ['r_quickknife', 'Quick Knife', 3, 'Bloodletting recharges 5% faster.', (t) => cd(t, 'bleed', 0.95)],
-      ['r_tendon', 'Tendon Cut', 3, 'Hamstring holds 0.15 seconds longer and hits 6% harder.', (t) => { t.hamstring.stun += 0.15; t.hamstring.dmg *= 1.06; }],
-      ['r_gore', 'Gore', 3, 'Rend\'s bleed runs a second longer.', (t) => { t.rend.secs += 1; }],
-      ['r_redtide', 'Red Tide', 2, 'Bloodletting bleeds 6% harder.', (t) => { t.bleed.dot *= 1.06; }],
-      ['r_feast', 'Feast', 2, 'Bloodletting\'s cut heals you 1.5% more.', (t) => { t.bleed.cutHeal += 0.015; }],
+      ['r_vein', 'Open Vein', 3, 'Bloodletting\'s cut hits 3% harder.', (t) => { t.bleed.dmg *= 1.03; }],
+      ['r_quickknife', 'Quick Knife', 3, 'Bloodletting recharges 3% faster.', (t) => cd(t, 'bleed', 0.97)],
+      ['r_tendon', 'Tendon Cut', 3, 'Hamstring holds 0.15 seconds longer and hits 4% harder.', (t) => { t.hamstring.stun += 0.15; t.hamstring.dmg *= 1.04; }],
+      ['r_gore', 'Gore', 3, 'Rend\'s bleed runs 0.7 seconds longer.', (t) => { t.rend.secs += 0.7; }],
+      ['r_redtide', 'Red Tide', 2, 'Bloodletting bleeds 3% harder.', (t) => { t.bleed.dot *= 1.03; }],
+      ['r_feast', 'Feast', 2, 'Bloodletting\'s cut heals you 1% more.', (t) => { t.bleed.cutHeal += 0.01; }],
     ], ['r_drain', 'Exsanguinate', 'When something dies bleeding, the bleed jumps to the nearest foe within five blocks with the time it had left.', (t) => { t.bleed.spread = 5; }]),
     tree('r_fury', 'Fury', 'Anger as a weapon. Fury, Blood Rush and the Red Hour, all of it at once.', ['rush', 'rend'], [
       ['r_temper', 'Quick Temper', 3, 'Every blow builds 0.5 more Fury.', (t) => { t.fury.perHit += 0.5; }],
@@ -204,13 +212,13 @@ export const TREES: Record<CallingId, TreeDef[]> = {
   ],
   pathfinder: [
     tree('p_arrows', 'Arrows', 'The volley. Volley, the Mark and Rain of Arrows, from a long way off.', ['rain', 'snare'], [
-      ['p_fletch', 'Fletcher', 3, 'Volley\'s arrows hit 5% harder.', (t) => { t.volley.dmg *= 1.05; }],
+      ['p_fletch', 'Fletcher', 3, 'Volley\'s arrows hit 3% harder.', (t) => { t.volley.dmg *= 1.03; }],
       ['p_longmark', 'Long Mark', 3, 'A mark lasts a second longer.', (t) => { t.volley.mark += 1; }],
-      ['p_eye', 'Sharp Eye', 3, 'Marked foes take a further 1% from you.', (t) => { t.volley.markBonus += 0.01; }],
+      ['p_eye', 'Sharp Eye', 3, 'Marked foes take a further 0.7% from you.', (t) => { t.volley.markBonus += 0.007; }],
       ['p_quickdraw', 'Quick Draw', 3, 'Volley recharges 5% faster.', (t) => cd(t, 'volley', 0.95)],
       ['p_heavyrain', 'Heavy Rain', 3, 'Rain of Arrows hits 6% harder.', (t) => { t.rain.dmg *= 1.06; }],
       ['p_widemark', 'Wide Marks', 3, 'Volley marks everything 0.6 blocks farther out.', (t) => { t.volley.markR += 0.6; }],
-      ['p_barbs', 'Barbed Heads', 3, 'Volley\'s arrows hit 5% harder.', (t) => { t.volley.dmg *= 1.05; }],
+      ['p_barbs', 'Barbed Heads', 3, 'Volley\'s arrows hit 2% harder.', (t) => { t.volley.dmg *= 1.02; }],
       ['p_downpour', 'Downpour', 3, 'Rain of Arrows lasts half a second longer.', (t) => { t.rain.secs += 0.5; }],
       ['p_eagle', 'Eagle Eye', 2, 'Marked foes take a further 2% from you.', (t) => { t.volley.markBonus += 0.02; }],
       ['p_broad', 'Broadheads', 2, 'Volley\'s arrows hit 4% harder.', (t) => { t.volley.dmg *= 1.04; }],
@@ -416,14 +424,14 @@ export const BRIDGES: Record<CallingId, BridgeDef[]> = {
     bridge('mb_spring', 'Leaping Light', ['m_shelter', 'm_rebuke'], 1, 'Lantern Light springs on to strike a second foe.', (t) => { atLeast(t.lanternlight, 'bounce', 1); }),
   ],
   gravecaller: [
-    bridge('gb_draw', 'Deep Draw', ['g_blood', 'g_rot'], 0, 'Siphon heals a further 1.5%.', (t) => { t.siphon.heal += 0.015; }),
+    bridge('gb_draw', 'Bad Blood', ['g_blood', 'g_rot'], 0, 'Siphon heals a further 1.5%.', (t) => { t.siphon.heal += 0.015; }),
     bridge('gb_eat', 'Hungry Rot', ['g_rot', 'g_fallen'], 0, 'Wither eats 6% faster.', (t) => { t.wither.dot *= 1.06; }),
     bridge('gb_vein', 'Open Vein', ['g_blood', 'g_rot'], 1, 'Lifeblood holds a twentieth more of your health.', (t) => { t.lifeblood.max += 0.05; }),
     bridge('gb_call', 'Short Call', ['g_rot', 'g_fallen'], 1, 'Raise the Fallen recharges 12% faster.', (t) => cd(t, 'raise', 0.88)),
   ],
   prowler: [
     bridge('kb_from', 'From Nowhere', ['k_shadow', 'k_knife'], 0, 'A blow from hiding lands a tenth harder.', (t) => { t.slipaway.mult += 0.1; t.ambush.mult += 0.1; }),
-    bridge('kb_grit', 'Grit', ['k_knife', 'k_dirty'], 0, 'Pocket Sand stuns a quarter second longer.', (t) => { t.pocketsand.stun += 0.25; }),
+    bridge('kb_grit', 'Bagful', ['k_knife', 'k_dirty'], 0, 'Pocket Sand stuns a quarter second longer.', (t) => { t.pocketsand.stun += 0.25; }),
     bridge('kb_turn', 'The Turn', ['k_shadow', 'k_knife'], 1, 'Each Opening spent in Twist the Knife adds 6% more.', (t) => { t.twist.per *= 1.06; }),
     bridge('kb_rust', 'Rust', ['k_knife', 'k_dirty'], 1, 'Caltrops cut a tenth deeper.', (t) => { t.caltrops.dmg *= 1.1; }),
   ],

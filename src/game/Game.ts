@@ -78,6 +78,10 @@ import { SlashTrail } from '../entities/slash';
 import { Appearance, HeldItem, Humanoid, heldObject, offhandObject, setGearModels, type AnimState } from '../entities/humanoid';
 import { shapeIcon, warmIcons } from '../ui/icons';
 /** How long each skill move holds the body before walking takes it back (seconds). */
+/** The sound of each calling's moment (data/rhythm.ts, systems/Foley.ts). */
+const MOMENT_SFX: Record<CallingId, Sfx> = { warden: 'mWarden', reaver: 'mReaver', ashcaller: 'mKindler', wizard: 'mWizard', pathfinder: 'mPathfinder', mender: 'mMender', gravecaller: 'mGrave', prowler: 'mProwler' };
+/** What each calling sets out with (startNew gives the same). */
+const START_WEAPON: Partial<Record<CallingId, string>> = { pathfinder: 'w_hollin_bow', prowler: 'w_hollin_dagger', ashcaller: 'w_hollin_staff', wizard: 'w_hollin_staff', mender: 'w_hollin_staff', gravecaller: 'w_hollin_staff' };
 const SKILL_ANIM: Partial<Record<AnimState, number>> = { attack: 0.4, cleave: 0.55, shoot: 0.5, cast: 0.5, stomp: 0.6, dash: 0.42, throw: 0.5, whistle: 0.85, crouch: 0.65 };
 import { Npc } from '../entities/Npc';
 import { Player } from '../entities/Player';
@@ -237,6 +241,8 @@ import { ShipPanel } from '../ui/shipPanel';
 import { HelmHands } from './HelmHands';
 import { HomePicker } from '../ui/HomePicker';
 import { FEST_HATS, HATS } from '../ui/Frontend';
+import { CALLING_SHOW } from '../data/callingShow';
+import { setHourShift } from '../world/clock';
 /** A home held besides the one you live in (Game.held): its furniture, and a lot's plans, blocks and stall, or a room's tenancy. */
 export interface HeldHome { id: string; kind: 'villa' | 'lot' | 'cottage' | 'room'; furn: unknown[]; plot?: unknown; blocks?: unknown; stall?: boolean; tenancy?: unknown }
 import { GAMING_BY_NPC, type TavernGame } from '../data/tavernGames';
@@ -1861,6 +1867,10 @@ export class Game implements GameApi {
       aim: (range) => this.aimPoint(range),
       dash: (dir, dist) => this.springAlong(dir, dist),
       used: (id) => this.skillUsed(id),
+      target: () => this.target,
+      restore: (st, mag) => { this.energy = Math.min(100, this.energy + st); this.magicka = Math.min(this.maxMagicka, this.magicka + mag); },
+      knows: (id) => this.skillUnlocked(id),
+      moment: (name, color, lit) => { this.floatAt(this.player.position, 2.75, name, 'moment', color); this.sfx(lit ? 'lit' : MOMENT_SFX[this.calling], 0.75); },
       clear: (at) => {
         const p = this.player.position;
         if (Math.abs(at.y - p.y) > 3) { this.hud.system(at.y > p.y ? "That's too far above you." : "That's too far below you."); this.sfx('fail'); return false; }
@@ -5122,7 +5132,7 @@ export class Game implements GameApi {
   /** What a skill on the bar costs (slot: 2 the weapon skill, 3 the heal, 4-6 utilities, 7 the elite). */
   skillCost(slot: number): Cost | null {
     const sk = slot === 1 ? this.kit.secondSkill : slot === 2 ? this.kit.weaponSkill : this.kit.bar[slot - 3];
-    if (!sk) return null;
+    if (!sk || (slot > 2 && this.kit.isLit(sk.id))) return null; // (lit: it's free)
     const listed = SKILL_COST[sk.id] ?? lineSkill(sk.id)?.cost;
     if (listed) return listed;
     const pool = slot <= 2 ? 'stamina' : CALLING_POOL[this.kit.calling.id] ?? 'stamina';
@@ -6131,6 +6141,9 @@ export class Game implements GameApi {
         if (look) { g.previewSpin = g.mode === 'creator' ? g.previewSpin : 0; g.previewLook(look, 'creator'); } else g.previewLook(null);
       },
       creatorView: (v) => { g.creatorView = v; },
+      show: (id, armoured) => { g.showing = id ? { id, armoured } : null; g.showAt = { i: -1, left: 0.9 }; },
+      dressed: (look, id) => g.dressedAs(look, id, true),
+      perform: (id) => g.performShown(id),
       spin: (r) => { g.previewSpin += r; },
       realmUrl: serverUrl(),
       account: () => currentAccount()?.user ?? null,
@@ -6219,12 +6232,57 @@ export class Game implements GameApi {
     if (this.previewModel) { this.scene.remove(this.previewModel.root); this.previewModel = null; }
     if (!this.world) return;
     this.mode = look ? mode : 'title';
+    // (the creator's morning is only its own: back to the realm's clock after)
+    if (this.morning && this.mode !== 'creator') { this.morning = false; setHourShift(0); }
     if (!look) return;
-    this.previewModel = new Humanoid(look);
-    // Armed on the select screen; empty-handed in the creator, where the sword hides the face.
-    this.previewModel.setHeld(mode === 'title' ? 'sword' : 'none');
+    const as = mode === 'creator' ? this.showing : null;
+    this.previewModel = new Humanoid(as ? this.dressedAs(look, as.id, as.armoured) : look);
+    // Armed on the select screen, and as a calling in the creator; empty-handed for the rest of it, where a sword hides the face.
+    const S = as ? CALLING_SHOW[as.id] : null, arm = S ? (as!.armoured ? S.weapon : START_WEAPON[as!.id] ?? 'worn_sword') : null;
+    this.previewModel.setHeld(mode === 'title' ? 'sword' : arm && ITEMS[arm] ? arm : 'none');
+    if (S?.offhand && ITEMS[S.offhand]) this.previewModel.setOffhand(S.offhand);
     this.previewModel.root.position.set(STAGE.x, 19, STAGE.z);
     this.scene.add(this.previewModel.root);
+  }
+
+  private morning = false;
+  // ---- Choosing a calling: the figure stands as one of them and goes through its moves (data/callingShow.ts)
+  private showing: { id: CallingId; armoured: boolean } | null = null;
+  private showAt = { i: -1, left: 0.9 };
+  private dressedAs(look: Appearance, id: CallingId, armoured: boolean): Appearance {
+    if (!armoured) return look;
+    const S = CALLING_SHOW[id], out: Appearance = { ...look, cape: null, collar: null, hat: 'none', costume: null };
+    for (const w of ['chest', 'legs', 'hands', 'feet']) Object.assign(out, ITEMS[`${S.armour}_${w}`]?.armor?.look);
+    return out;
+  }
+  private performShown(skill: string): void {
+    if (!this.showing || !this.previewModel) return;
+    const c = callingById(this.showing.id)!, sk = [...c.skills, ...c.utilities, ...(c.elites ?? [])].find((x) => x.id === skill), known = CALLING_SHOW[c.id].moves.find((m) => m.skill === skill);
+    if (!sk) return;
+    const caster = CASTERS.has(c.id), st = known?.st ?? (/heal|lamp|light|mend|breath/i.test(sk.name + sk.desc) ? 'heal' : caster ? 'cast' : c.id === 'pathfinder' ? 'shoot' : 'cleave');
+    this.showAt = { i: -2, left: 0.95 }; this.showMove(st, known?.combo ?? 3, true);
+  }
+  private showMove(st: AnimState, combo: number, big: boolean): void {
+    const m = this.previewModel!;
+    m.comboIndex = combo; m.setState(st); m.stateTime = 0;
+    if (st === 'attack' || st === 'cleave' || st === 'guard') { if (st !== 'guard') this.sfx('swing', big ? 0.35 : 0.16); } else this.audio.skillCast(st === 'shoot' ? 'bow' : CALLING_SCHOOL[this.showing!.id] ?? 'arcane', big ? 0.4 : 0.18);
+    if (big) this.showBurst = 0.22;
+  }
+  private showBurst = 0;
+  /** The figure's turn at each move, a breath between rounds, and its light. */
+  private showFrame(dt: number): void {
+    const m = this.previewModel!, S = this.showing ? CALLING_SHOW[this.showing.id] : null, tint = this.showing ? callingById(this.showing.id)!.mechanic.color : '';
+    if (!S) { m.ready = false; m.guard = false; m.setState('idle'); m.update(dt, 0); this.slash.update(dt, null); return; }
+    const A = this.showAt;
+    if ((A.left -= dt) <= 0) {
+      A.i = A.i < -1 ? S.moves.length : A.i + 1;
+      if (A.i >= S.moves.length) { A.i = -1; A.left = 1.7; m.setState('idle'); } else { const v = S.moves[A.i]; A.left = v.secs; this.showMove(v.st, v.combo ?? 0, !!v.skill); }
+    }
+    m.ready = true; m.guard = m.state === 'guard';
+    m.update(dt, 0);
+    if (this.showBurst > 0 && (this.showBurst -= dt) <= 0) this.particles.burst(m.heldTip(tmpV), tint, 22);
+    const spin = m.state === 'cleave', u = m.state === 'attack' ? m.stateTime / 0.44 : spin ? m.stateTime / 0.58 : -1, on = spin ? u > 0.24 && u < 0.84 : u > 0.32 && u < 0.7;
+    this.slash.update(dt, on && m.edge(this.slashAt.a, this.slashAt.b) ? this.slashAt : null, on ? (spin ? tint : null) : undefined, spin ? 1 : 0);
   }
 
   /** The character's calling (characters made before callings start as Wardens until they choose). */
@@ -6327,7 +6385,7 @@ export class Game implements GameApi {
   }
   /** Every skill of the lines open to you. */
   lineSkills(): LineSkill[] { return this.openLines().flatMap((l) => l.skills); }
-  private weaponSkillIds(): string[] { return [...Object.values(WEAPON_SKILLS), ...Object.values(SECOND_SKILLS)].map((x) => x!.id); }
+  private weaponSkillIds(): string[] { return [...new Set([...Object.values(WEAPON_SKILLS), ...Object.values(SECOND_SKILLS)].map((x) => x!.id))]; } // (two kinds of weapon can share one: once each, or its morph would be paid for twice)
   /** Is a calling skill unlocked (weapon skills come with the weapon)? */
   skillUnlocked(id: string): boolean { if (id === 'spark') id = 'frostbolt'; return this.weaponSkillIds().includes(id) || !!this.flag('skun:' + id); }
   private skillRank(id: string): number { return skillRankFor(Number(this.flag('skuse:' + id) ?? 0)); }
@@ -6464,7 +6522,7 @@ export class Game implements GameApi {
       pool: this.skillPool(), temple: this.atTemple(), respec: (this.skillPool().total - this.skillPool().left) * RESPEC_PER_POINT,
       calling: [one(c.skills[0], UNLOCK_AT[3], 'Heal · key 4'), one(c.skills[1], UNLOCK_AT[4], 'Signature · key 5'), one(c.skills[2], UNLOCK_AT[7], 'Elite · key 8'), ...(c.elites ?? []).map((x) => one(x, UNLOCK_AT[7], 'Elite · key 8, chosen instead'))],
       utilities: [...c.utilities, ...cross].map((u) => one(u, UNLOCK_AT[5], cross.includes(u) ? 'Borrowed from your master' : 'Utility · keys 6 and 7')),
-      weapons: [...Object.values(SECOND_SKILLS).map((w) => one(w!, UNLOCK_AT[1], 'Weapon skill · key 2')), ...Object.values(WEAPON_SKILLS).map((w) => one(w, UNLOCK_AT[2], 'Weapon skill · key 3'))],
+      weapons: [...Object.values(SECOND_SKILLS).map((w) => one(w!, UNLOCK_AT[1], 'Weapon skill · key 2')), ...Object.values(WEAPON_SKILLS).map((w) => one(w, UNLOCK_AT[2], 'Weapon skill · key 3'))].filter((w, i, all) => all.findIndex((o) => o.id === w.id) === i),
       lines: LINES.map((l) => ({ id: l.id, name: l.name, blurb: l.blurb, opensWhen: l.opensWhen, open: this.openLines().includes(l), skills: l.skills.map((s) => one(s, s.need, `${s.cost.pool === 'magicka' ? 'Magicka' : 'Stamina'} ${s.cost.n} · keys 6 and 7`)) })),
     };
   }
@@ -6492,12 +6550,12 @@ export class Game implements GameApi {
     const iconFor = (text: string) => skills.find((sk) => text.includes(sk.name))?.icon ?? c.skills[1].icon;
     return {
       points: this.skillPool().left, total: this.skillPool().total, level: lvl,
-      calling: { name: c.name, role: c.role, color: c.mechanic.color, icon: c.skills[1].icon, mechanic: c.mechanic.name, element: (() => { const el = this.weaponElement() ?? CALLING_ELEMENT[this.calling]; return el ? { ...ELEMENTS[el], weapon: !!this.weaponElement() } : null; })() },
+      calling: { name: c.name, role: c.role, color: c.mechanic.color, icon: c.skills[1].icon, mechanic: c.mechanic.name, plays: c.mechanic.desc, element: (() => { const el = this.weaponElement() ?? CALLING_ELEMENT[this.calling]; return el ? { ...ELEMENTS[el], weapon: !!this.weaponElement() } : null; })() },
       fighting: this.mode === 'play' && this.elapsed - this.lastCombat < 6,
       trees: TREES[this.calling].map((t) => ({
         id: t.id, name: t.name, desc: t.desc, icon: iconFor(t.desc),
         spent: spent(have, t.id), gate: TIER_GATE, bar: t.bar.map((u) => c.utilities.find((s) => s.id === u)?.name ?? u),
-        talents: t.talents.map((d) => ({ id: d.id, name: d.name, desc: d.desc, tier: d.tier, ranks: d.ranks, rank: rankOf(d.id, have), capstone: !!d.capstone, why: canLearn(d.id, have, this.calling, lvl, this.poolExtra()), icon: iconFor(d.name + ' ' + d.desc) })),
+        talents: t.talents.map((d) => ({ id: d.id, name: d.name, desc: d.desc, tier: d.tier, ranks: d.ranks, rank: rankOf(d.id, have), capstone: !!d.capstone, turn: !!d.turn, why: canLearn(d.id, have, this.calling, lvl, this.poolExtra()), icon: d.icon ?? iconFor(d.name + ' ' + d.desc) })),
       })),
       bridges: BRIDGES[this.calling].map((d) => ({ id: d.id, name: d.name, desc: d.desc, between: d.between, row: d.row, need: BRIDGE_NEED[d.row], tier: d.tier, ranks: 1, rank: rankOf(d.id, have), capstone: false, why: canLearn(d.id, have, this.calling, lvl, this.poolExtra()), icon: iconFor(d.name + ' ' + d.desc) })),
       builds: this.builds().map((b) => b && {
@@ -10025,9 +10083,9 @@ export class Game implements GameApi {
     const cost = this.skillCost(i);
     if (!this.canPay(cost)) { this.why(`Not enough ${cost!.pool} for that.`); return; }
     // (cooling down: the sweep on the key says so; nothing to say in the chat)
-    if (sk && (i > 2 ? this.kit.cds[i - 3] > 0 : i === 2 ? this.kit.wcd > 0 : this.kit.w2cd > 0)) return;
+    if (sk && (i > 2 ? this.kit.cds[i - 3] > 0 && !this.kit.isLit(sk.id) : i === 2 ? this.kit.wcd > 0 : this.kit.w2cd > 0)) return;
     // A spell with a cast time: you gather it, walking if you like (a jump or a dodge stops it, at no cost); it goes off when the bar fills
-    const cast = sk && (i > 2 || i === 1) ? CAST_TIME[sk.id] ?? 0 : 0;
+    const cast = sk && (i > 2 || i === 1) && !this.kit.quick(sk.id) ? CAST_TIME[sk.id] ?? 0 : 0;
     if (sk && cast) {
       const range = this.skillRange(sk.id);
       if (range && !this.faceTarget(range)) { this.why(`Nothing in reach for ${sk.name}: it reaches ${range} blocks. Tab picks the next foe ahead.`); return; }
@@ -10586,7 +10644,7 @@ export class Game implements GameApi {
       const h = Math.min(this.maxHp - this.hp, Math.round(dmg * 0.05));
       if (h > 0) this.hp += h;
     }
-    this.kit.landed(quiet);
+    this.kit.landed(quiet, crit, e);
     // (a dummy caught in a sweep isn't made your target)
     if (!this.target?.alive) this.target = e.def.anchored ? null : e;
     this.floatAt(e.pos, e.model.plateHeight + 0.2, String(dmg), crit ? 'crit' : quiet ? 'tick' : '');
@@ -10639,6 +10697,7 @@ export class Game implements GameApi {
     this.rollNext = false;
     this.cancelActions();
     this.breakCast('you rolled');
+    if (this.elapsed - this.lastCombat < 6) this.kit.dodged();
     this.energy -= cost;
     if (this.fx.has('tide')) { this.energy = Math.min(100, this.energy + 10); this.healSelf(this.maxHp * 0.04); }
     this.cds.roll = 0.8;
@@ -10718,6 +10777,7 @@ export class Game implements GameApi {
     }
     if (any) {
       const big = a.kind === 'cleave' || a.combo === 2;
+      if (a.kind === 'strike' && a.combo === 2) this.kit.thirdBlow();
       this.sfx(this.weaponSfx.hit, big ? 1.05 : 0.9);
       if (big) this.sfx('hitHeavy', 0.45); // (the weight behind it)
       this.hitstop = a.combo === 2 || a.kind === 'cleave' ? 0.07 : 0.04;
@@ -10763,7 +10823,7 @@ export class Game implements GameApi {
       if (this.target === e) this.target = null;
       return;
     }
-    if (!byOther) this.first('kill');
+    if (!byOther) { this.first('kill'); this.kit.killed(e); }
     if (!byOther) { this.bump('kills'); if (e.def.elite) this.bump('elites'); }
     // The Long Stair: a step up for every foe you bring down (data/trophies.ts)
     if (!byOther && this.trophy === 'longstair') {
@@ -10837,7 +10897,7 @@ export class Game implements GameApi {
     // A rubbing of one of the old kingdom's marks, now and then (the creatures chew on everything)
     if (!e.questTag && Math.random() < (source === 'boss' ? 0.35 : source === 'elite' ? 0.08 : 0.02)) { const kinds = Object.keys(ENCHANTS); this.give('rubbing_' + kinds[Math.floor(Math.random() * kinds.length)], 1); }
     // Jewellery, now and then: elites and bosses more often
-    if (!e.questTag && Math.random() < (source === 'boss' ? 0.2 : source === 'elite' ? 0.06 : 0.004)) { const j = jewelDrop(e.def.level); if (j) this.dropLoot(j, e.pos); }
+    if (!e.questTag && Math.random() < (source === 'boss' ? 0.2 : source === 'elite' ? 0.06 : 0.004)) { const j = jewelDrop(e.def.level); if (j) this.dropLoot(this.dropped(j, source), e.pos); }
     // The region's own weapons, now and then
     const arms = REGION_WEAPONS[reg];
     if (arms && !e.questTag && Math.random() < (e.def.elite ? 0.15 : 0.02)) this.dropLoot(this.dropped(arms[Math.floor(Math.random() * arms.length)], source), e.pos);
@@ -10916,6 +10976,7 @@ export class Game implements GameApi {
           this.hud.combatLog(`A perfect block: ${from.name}'s blow comes to nothing and it reels.`, 'good');
           this.sfx('perfect', 0.9);
           this.rig.addShake(0.12);
+          this.kit.perfectBlock();
           return;
         }
         dmg *= 1 - this.guardCut;
@@ -11160,17 +11221,20 @@ export class Game implements GameApi {
     const base = m.root.position;
     const face = Math.atan2(d.x, d.z);
     const creator = this.mode === 'creator';
-    m.root.rotation.y = creator ? face + this.previewSpin : face + Math.sin(this.elapsed * 0.35) * 0.18;
-    m.setState('idle');
-    m.update(dt, 0);
+    // (a fair morning, the sun on their face: nobody should have to choose a hair colour at dusk)
+    if (creator) { this.world.sky.hour = 9.5; this.morning = true; }
+    m.root.rotation.y = creator ? face + this.previewSpin - (this.showing ? 0.45 : 0) : face + Math.sin(this.elapsed * 0.35) * 0.18;
+    this.showFrame(dt);
     // (framed for the figure as it stands: everyone is scaled by FIGURE)
     const h = (m.look.height ?? 1) * FIGURE;
     const close = creator && this.creatorView === 'face';
     const right = new THREE.Vector3(d.z, 0, -d.x);
-    const pos = base.clone().addScaledVector(d, close ? 2.2 : creator ? 3.8 : 4.5).add(new THREE.Vector3(0, (close ? 1.8 : 1.35) * h, 0));
+    const pos = base.clone().addScaledVector(d, creator ? (close ? 1.62 : this.showing?.armoured ? 3.9 : 3.4) : 4.5).add(new THREE.Vector3(0, (close ? 1.8 : 1.35) * h, 0));
     const look = base.clone().add(new THREE.Vector3(0, (close ? 1.6 : 1.05) * h, 0));
     // In the creator the options panel covers the left of the screen, so frame the model right of centre.
-    if (creator && innerWidth > 860) look.addScaledVector(right, close ? -0.45 : -0.85);
+    if (creator && innerWidth <= innerHeight && !close) { pos.addScaledVector(d, 1.5); look.y -= 1.35 * h; } // (and upright, the bottom half)
+    if (creator && innerWidth <= 860 && innerWidth > innerHeight) look.addScaledVector(right, (close ? -0.7 : -1.5)); // (a phone on its side: the panel has the left half)
+    if (creator && innerWidth > 860) look.addScaledVector(right, close ? -0.28 : this.showing?.armoured ? -0.1 : -0.54); // (a calling has a card on the right as well)
     // On a narrow screen the character list runs across the top: stand back and aim higher so the model sits below it
     if (!creator && innerWidth <= 860) { pos.addScaledVector(d, 0.4); pos.y += 0.25 * h; look.y += 0.85 * h; }
     if (!this.menuCam) this.menuCam = { pos: pos.clone(), look: look.clone() };
@@ -12612,14 +12676,14 @@ export class Game implements GameApi {
     return this.enemies.some((e) => e.alive && (e.state === 'chase' || e.state === 'windup' || e.state === 'attack') && e.pos.distanceTo(this.player.position) < 22);
   }
 
-  private floatAt(pos: THREE.Vector3, height: number, text: string, cls: string): void {
+  private floatAt(pos: THREE.Vector3, height: number, text: string, cls: string, color?: string): void {
     // (the floating numbers of a fight, off in the options; what people say stays)
     if (this.save.settings.combatText === false && cls !== 'chatter' && /^[-+]?\d/.test(text)) return;
     const fwd = this.camera.getWorldDirection(new THREE.Vector3());
     if (tmpV.set(pos.x, pos.y + height, pos.z).sub(this.camera.position).dot(fwd) < 0.5) return;
     const v = tmpV.set(pos.x, pos.y + height, pos.z).project(this.camera);
     if (v.z > 1) return;
-    this.hud.floater((v.x * 0.5 + 0.5) * window.innerWidth, (-v.y * 0.5 + 0.5) * window.innerHeight, text, cls);
+    this.hud.floater((v.x * 0.5 + 0.5) * window.innerWidth, (-v.y * 0.5 + 0.5) * window.innerHeight, text, cls, color);
   }
 
   /**
@@ -13139,7 +13203,7 @@ export class Game implements GameApi {
     const line = weaponKit(this.blade?.model?.family, this.blade?.speed, this.kit.calling.id);
     if (line !== this.kit.weapon) { this.kit.weapon = line; this.kit.wcd = 0; this.kit.w2cd = 0; this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill); }
     const gauge = this.kit.gauge();
-    this.hud.setGauge(gauge.label, gauge.value, gauge.max);
+    this.hud.setGauge(gauge, this.kit.calling.id);
     // Prompt
     const c = this.candidate;
     if (this.action?.kind === 'fish' && this.action.phase === 'bite') this.hud.setPrompt('E', 'Pull in the line');

@@ -6,6 +6,21 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 114, date: '31 December', title: 'Eight ways to fight',
+    items: [
+      ['Every calling has its own rhythm.', 'Each builds up to something different, and you’ll see it come: the words over your head, a sound, and a key that lights up. A lit skill is ready, instant and free. Press it.'],
+      ['Warden and Reaver.', 'Full Resolve turns your next Shield Bash into the Answer, a sweep that strikes everything round you. Perfect blocks fill it faster. Spend a full Fury and you’re in a Frenzy. Kill something and Leaping Cut is ready for the next one.'],
+      ['Kindler and Wizard.', 'When a Kindler’s third bolt bursts, the next Ember Bolt is instant. A Wizard’s Frost Bolts leave icicles hanging in the air, and when something freezes they all go at it.'],
+      ['Pathfinder and Prowler.', 'Dodge in a fight and a Pathfinder comes up with Volley ready. A Prowler who twists the knife with five Openings is out of sight before it’s noticed.'],
+      ['Mender and Gravecaller.', 'Every third Lantern Light makes the next Mend instant, and a Mend at full Grace burns whatever’s fighting you. A foe with three Wither is ripe: Siphon harvests it, and the curse gets into the next two.'],
+      ['A turning point in every tree.', 'There are 24 new talents, one halfway down each tree. They change what sets things off, not how big the numbers are.'],
+      ['A gauge you can read.', 'Shields, flames, icicles, candles or knives, over your skills.'],
+      ['Talents that grow on trees.', 'Each way of playing is a tree now. Its boughs come into leaf as you learn, with the capstone in the crown and paths slung across to the next tree.'],
+      ['Jewellery like the rest of your gear.', 'Rings, chains and earrings drop from Worn to Masterwork, with leanings of their own: Hearty, Sharp, Airy and Brisk. The good ones come unidentified, so keep a loupe.'],
+      ['Making a character, made again.', 'A trail of steps, one thing to decide at each. Every calling stands there with your face on, in armour you could earn, and shows you what it does. Hair, hats, beards and clothes are pictures of you, not a list of words. There’s an Undo.'],
+    ],
+  },
+  {
     v: 113, date: '31 December', title: 'Better with a blade',
     items: [
       ['Fighting moves the way it should.', 'Every kind of weapon has its own swings now: three blows that run into each other, with your whole body behind them. A spear thrusts, a dagger darts, a greatsword comes round from the shoulder.'],

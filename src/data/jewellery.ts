@@ -1,23 +1,19 @@
+import { jewelLine } from './gear';
 import type { ItemDef } from './items';
 
 // Jewellery: two rings, a neck and an ear, worn with the armour (Game.ts armour adds them up). Each
 // piece is small and does one or two things: health, crits, quicker breath, quicker skills. Made at
 // the anvil from bronze, silver and the shards the land throws up; dropped now and then by elites and
-// bosses (Game.ts onEnemyKilled, JEWEL_DROPS by the creature's level). Plain plaited names, the way
-// a smith would sell them.
+// bosses (Game.ts onEnemyKilled, JEWEL_DROPS by the creature's level). Plain names, the way
+// a smith would sell them. A piece that drops is rolled like any other gear (data/gear.ts): Worn to Masterwork, a
+// leaning of its own (Hearty, Sharp, Airy, Brisk), and unidentified until a loupe's been over it if it's any good.
 
 export type JewelSlot = 'ring' | 'neck' | 'ear';
 
 /** What a piece adds: health, crit chance, energy regained, skill haste. */
 export interface JewelStats { slot: JewelSlot; level: number; vigor?: number; crit?: number; wind?: number; haste?: number }
 
-const J = (d: Omit<ItemDef, 'kind' | 'stack' | 'stats'> & { jewel: JewelStats }): ItemDef => ({ ...d, kind: 'armor', stack: false, stats: statLine(d.jewel) });
-
-function statLine(j: JewelStats): string {
-  const p = (v: number) => Math.round(v * 1000) / 10;
-  const bits = [j.vigor ? `+${j.vigor} health` : '', j.crit ? `+${p(j.crit)}% critical chance` : '', j.wind ? `+${p(j.wind)}% energy back` : '', j.haste ? `${p(j.haste)}% quicker skills` : ''].filter(Boolean);
-  return `${{ ring: 'Ring', neck: 'Worn at the neck', ear: 'Earring' }[j.slot]}. ${bits.join(', ')}.`;
-}
+const J = (d: Omit<ItemDef, 'kind' | 'stack' | 'stats'> & { jewel: JewelStats }): ItemDef => ({ ...d, kind: 'armor', stack: false, stats: jewelLine(d.jewel) });
 
 export const JEWEL_ITEMS: ItemDef[] = [
   J({ id: 'j_bronze_band', name: 'Bronze band', rarity: 'common', value: 18, icon: { shape: 'ring', a: '#c08a42' }, jewel: { slot: 'ring', level: 1, vigor: 8 },

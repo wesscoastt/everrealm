@@ -747,3 +747,32 @@ the other pieces, so a build is a set of the land plus a trophy.
 
 Dungeon helms drop from the last boss on veteran (always on the first veteran clear, half the time
 after); their shoulders are the Lamp Company's, ten Lamp keys each. Annot Crowle sells the tower's.
+
+### Rhythm: each calling its own (2026-12-31)
+
+The owner: "EACH CLASS SHOULD feel unique and fun to play in their own ways like every mmo". `data/rhythm.ts` holds
+the rules, `TUNE` the numbers, `game/ClassKit.ts` plays them and `scripts/classbalance.ts` plays the same ones.
+
+| Calling | Builds | The moment | What it does |
+| --- | --- | --- | --- |
+| Warden | Resolve: blows taken, two for a perfect block | The Answer | Shield Bash lit: free, 1.35 as hard, everything within 4 blocks; costs 4 Resolve |
+| Reaver | Fury: blows landed | Frenzy | the skill at full Fury lands half again as hard, then a fifth faster for 3 s; a kill lights Leaping Cut |
+| Kindler | Kindling: Ember Bolts | Hot Hands | the third bursts, and the next Ember Bolt is lit |
+| Wizard | icicles: a Frost Bolt each, up to 5 | Icefall | a foe that freezes takes all of them |
+| Pathfinder | (its feet) | On the String | a dodge in a fight lights Volley, every 9 s |
+| Mender | the wick: Lantern Lights | Bright Wick | the third lights Mend; a Mend at full Grace burns foes within 8 |
+| Gravecaller | Wither on a foe, to 3 | Harvest | Siphon it: no cast, half as hard again, and Wither on the two nearest |
+| Prowler | Openings, to 5 | Slipped | Twist all five: out of sight 1.4 s, 20 stamina back |
+
+**Lit** means off its cooldown, free and with no cast, for eight seconds, and using it leaves the cooldown as it was.
+The key lifts and its edge runs with light; the words come up over your head; each moment has a sound (Foley `lit`,
+`mWarden` and so on). The gauge over the bar is a shape of the calling's own (`Hud.setGauge`).
+
+**Turning points.** One talent in each of the 24 trees, at the third tier, one rank, made of `Proc`s: a cue (a
+critical hit, a dodge, a perfect block, a kill, the third blow of a chain, a skill used, the calling's moment) and
+what it does (light a skill, heal, ward, pools, gauge, harder blows, a burst, seconds off a cooldown).
+
+**Movement.** `entities/swings.ts` has the swings: keyframes in the body's own space, three chained blows for each
+kind of weapon (blade, point, heavy, shaft, knife, fists) and a fourth for skills. `entities/slash.ts` is the light
+behind the blade. In third person you face what you're fighting (`Game.fightYaw`) and the hips follow the feet. Foes
+hold the weapon drawn back through a wind-up (`Humanoid.hold`).

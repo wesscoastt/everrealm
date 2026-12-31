@@ -1,4 +1,5 @@
 import { padWords, setPadWords } from './padWords';
+import { paintTree, talentSpot, TREE_Y } from './talentTree';
 import { hairChoices } from '../data/hairStyles';
 import type { Race } from '../data/peoples';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
@@ -139,9 +140,9 @@ export interface SkillsView {
 /** The talent screen's view of a calling's trees (game/Game.ts talentView). */
 export interface TalentView {
   points: number; total: number; level: number;
-  calling: { name: string; role: string; color: string; icon: string; mechanic: string; element: { name: string; color: string; glyph: string; weapon: boolean } | null };
+  calling: { name: string; role: string; color: string; icon: string; mechanic: string; plays: string; element: { name: string; color: string; glyph: string; weapon: boolean } | null };
   fighting: boolean;
-  trees: { id: string; name: string; desc: string; icon: string; spent: number; gate: number; bar: string[]; talents: { id: string; name: string; desc: string; tier: number; ranks: number; rank: number; capstone: boolean; why: string | null; icon: string }[] }[];
+  trees: { id: string; name: string; desc: string; icon: string; spent: number; gate: number; bar: string[]; talents: { id: string; name: string; desc: string; tier: number; ranks: number; rank: number; capstone: boolean; turn?: boolean; why: string | null; icon: string }[] }[];
   builds: ({ name: string; sum: string; on: boolean } | null)[];
   /** The paths between the trees (data/talents.ts BRIDGES): each joins two trees, on one of two rows. */
   bridges: { id: string; name: string; desc: string; between: [string, string]; row: number; need: number; tier: number; ranks: number; rank: number; capstone: boolean; why: string | null; icon: string }[];
@@ -814,13 +815,13 @@ export class Hud {
   private skillXpT = 0;
 
   /** locked: the level a key opens at; -1, open but not unlocked with a skill point yet. */
-  setAbilities(cds: { left: number; total: number; disabled?: boolean; count?: number; locked?: number; cost?: { pool: string; n: number } | null; on?: boolean; far?: boolean; casting?: boolean; alert?: boolean }[]): void {
+  setAbilities(cds: { left: number; total: number; disabled?: boolean; count?: number; locked?: number; cost?: { pool: string; n: number } | null; on?: boolean; far?: boolean; casting?: boolean; alert?: boolean; lit?: boolean }[]): void {
     // (by each key's own number, data-ab: the interrupt, 10, sits beside the elite)
     this.root.querySelectorAll<HTMLElement>('.ab-slot').forEach((s) => {
       const c = cds[Number(s.dataset.ab)];
       if (!c) return;
       // Attack on (key 1 lit), out of your target's reach (red), the one being cast, a cast to break (key 9 pulses)
-      s.classList.toggle('on', !!c.on); s.classList.toggle('far', !!c.far && !c.locked); s.classList.toggle('casting', !!c.casting); s.classList.toggle('alert', !!c.alert);
+      s.classList.toggle('on', !!c.on); s.classList.toggle('far', !!c.far && !c.locked); s.classList.toggle('casting', !!c.casting); s.classList.toggle('alert', !!c.alert); s.classList.toggle('lit', !!c.lit && !c.locked);
       // Not yet learned: dark, with the level it comes at
       const lockText = c.locked === -1 ? 'T' : c.locked ? `Lv ${c.locked}` : '';
       if ((s.dataset.lock ?? '') !== lockText) { s.dataset.lock = lockText; s.classList.toggle('locked', !!c.locked); }
@@ -880,12 +881,22 @@ export class Hud {
     (g.querySelector('i') as HTMLElement).style.background = c.mechanic.color;
   }
 
-  setGauge(label: string, value: number, max: number): void {
+  /** The calling's gauge over the keys: a shape of its own for each (shields, flames, icicles, candles, knives), or a bar where it fills smoothly. */
+  setGauge(v: { label: string; value: number; max: number; color: string; pips?: boolean; hot?: boolean }, calling: string): void {
     const g = this.q('#ab-gauge');
-    (g.querySelector('i') as HTMLElement).style.width = Math.min(100, (value / max) * 100) + '%';
+    const key = `${calling}|${v.pips ? v.max : 0}`;
+    if (g.dataset.k !== key) {
+      g.dataset.k = key; g.dataset.c = calling;
+      g.classList.toggle('pipped', !!v.pips);
+      g.querySelector('.gp')?.remove();
+      if (v.pips) { const row = el('div', 'gp'); row.innerHTML = '<b><u></u></b>'.repeat(v.max); g.prepend(row); }
+    }
+    g.style.setProperty('--gc', v.color);
+    if (v.pips) g.querySelectorAll<HTMLElement>('.gp b').forEach((b, i) => { const on = i < Math.floor(v.value + 0.01); if (b.classList.contains('on') !== on) b.classList.toggle('on', on); });
+    else (g.querySelector('i') as HTMLElement).style.width = Math.min(100, (v.value / v.max) * 100) + '%';
     const sp = g.querySelector('span')!;
-    if (sp.textContent !== label) sp.textContent = label;
-    g.classList.toggle('full', value >= max);
+    if (sp.textContent !== v.label) sp.textContent = v.label;
+    g.classList.toggle('full', !!v.hot || (!v.pips && calling === 'reaver' && v.value >= v.max));
   }
 
   pressAbility(i: number): void {
@@ -1883,8 +1894,9 @@ export class Hud {
   /** Recent numbers, so a quick run of hits stacks upward instead of printing over itself. */
   private recentFloats: { x: number; y: number; at: number }[] = [];
 
-  floater(x: number, y: number, text: string, cls = ''): void {
+  floater(x: number, y: number, text: string, cls = '', color?: string): void {
     const f = el('div', 'floater ' + cls, esc(text));
+    if (color) f.style.color = `color-mix(in srgb, ${color} 70%, #fff)`;
     const now = performance.now();
     this.recentFloats = this.recentFloats.filter((r) => now - r.at < 450);
     const crowd = cls === 'chatter' ? 0 : this.recentFloats.filter((r) => Math.abs(r.x - x) < 60 && Math.abs(r.y - y) < 60).length;
@@ -2755,38 +2767,39 @@ export class Hud {
     const pips = (d: TalentView['trees'][number]['talents'][number]) => d.ranks > 1 ? `<span class="tn-pips">${Array.from({ length: d.ranks }, (_, k) => `<i class="${k < d.rank ? 'on' : ''}"></i>`).join('')}</span>` : '';
     const node = (d: TalentView['trees'][number]['talents'][number]) => {
       const full = d.rank >= d.ranks, cls = full ? 'got' : d.why ? (d.rank ? 'part no' : 'no') : d.rank ? 'part can' : 'can';
-      return `<button class="tn ${cls}${d.capstone ? ' cap' : ''}" data-tal="${d.id}" aria-label="${esc(d.name)}"><span class="tn-gem"><img src="${abilityIcon(d.icon)}" alt=""></span>${d.capstone ? '' : `<span class="tn-rank">${d.rank}/${d.ranks}</span>`}${pips(d)}<span class="tn-name">${esc(d.name)}</span></button>`;
+      return `<button class="tn ${cls}${d.capstone ? ' cap' : d.turn ? ' turn' : ''}" data-tal="${d.id}" aria-label="${esc(d.name)}"><span class="tn-gem"><img src="${abilityIcon(d.icon)}" alt=""></span>${pips(d)}<span class="tn-name">${esc(d.name)}</span></button>`;
     };
-    const tree = (t: TalentView['trees'][number]) => {
-      const fill = Math.min(1, t.spent / (5 * t.gate));
-      return `<section class="tl-tree${t.spent ? ' used' : ''}">
+    // Each tree grows up from the ground (ui/talentTree.ts): its first talents on the lowest boughs, the capstone in its crown
+    const spotOf = (t: TalentView['trees'][number], d: TalentView['trees'][number]['talents'][number]) => {
+      const pair = t.talents.filter((o) => o.tier === d.tier && !o.turn);
+      return d.turn || d.capstone ? talentSpot(d.tier, 0, 1) : talentSpot(d.tier, pair.indexOf(d), 2);
+    };
+    const at = ([x, y]: [number, number]) => `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
+    const tree = (t: TalentView['trees'][number], i: number) => `<section class="tl-tree${t.spent ? ' used' : ''}" style="grid-column:${i * 2 + 1}">
         <header class="tl-banner"><img class="tl-sigil" src="${abilityIcon(t.icon)}" alt=""><div><h4>${esc(t.name)}</h4><p>${esc(t.desc)}</p><small>Plays best with ${t.bar.map(esc).join(' and ')}</small></div><b class="tl-spent">${t.spent}</b></header>
-        <div class="tl-grid" style="--fill:${fill}">${[0, 1, 2, 3, 4, 5].map((k) => `<div class="tl-tier${t.spent < k * t.gate ? ' shut' : ''}${k === 5 ? ' tl-captier' : ''}">${k ? `<span class="tl-gate" title="Opens at ${k * t.gate} points in ${esc(t.name)}">${k * t.gate}</span>` : ''}<div class="tl-row">${t.talents.filter((d) => d.tier === k).map(node).join('')}</div></div>`).join('')}</div>
+        <div class="tl-grid"><canvas data-tree="${i}"></canvas>${[1, 2, 3, 4, 5].map((k) => `<span class="tl-gate${t.spent < k * t.gate ? ' shut' : ''}${k === 2 || k === 3 ? ' side' : ''}" style="top:${((TREE_Y[k] + TREE_Y[k - 1]) * 50).toFixed(2)}%" title="The talents above open at ${k * t.gate} points in ${esc(t.name)}">${k * t.gate}</span>`).join('')}${t.talents.map((d) => `<div class="tl-at" style="${at(spotOf(t, d))}">${node(d)}</div>`).join('')}</div>
       </section>`;
-    };
-    // The paths between the trees, Wynncraft's way: two rows, each with a bridge in the gap between the
-    // first and second trees and one between the second and third; on a row, one or the other
-    const bridges = () => `<div class="tl-bridges">${[0, 1].map((row) => {
-      const list = tv.bridges.filter((b) => b.row === row);
-      return `<div class="tl-brow"><span class="tl-brow-h">${row ? 'Lower' : 'Upper'} paths across<small>${list[0]?.need ?? 0} points in both trees it joins · one of the two</small></span>${list.map((b) => {
-        const col = tv.trees.findIndex((t) => t.id === b.between[0]);
-        return `<div class="tl-bridge${b.rank ? ' got' : ''}" style="grid-column: ${col * 2 + 2} / span 2">${node(b)}</div>`;
-      }).join('')}</div>`;
-    }).join('')}</div>`;
+    // The paths across, slung between the trees at the height they open: on a row, one or the other
+    const bridges = () => [0, 1].map((gap) => `<div class="tl-gap" style="grid-column:${gap * 2 + 2}">${tv.bridges.filter((b) => tv.trees.findIndex((t) => t.id === b.between[0]) === gap).map((b) => `<div class="tl-bridge${b.rank ? ' got' : ''}" style="top:${(TREE_Y[b.row ? 4 : 2] * 100).toFixed(2)}%">${node(b)}</div>`).join('')}</div>`).join('');
     const detailOf = (id: string | null) => { const hov = all.find((x) => x.d.id === id) ?? null; return hov ? (() => {
       const { d, t } = hov, full = d.rank >= d.ranks;
-      return `<img src="${abilityIcon(d.icon)}" alt=""><div><h5>${esc(d.name)} <em>${d.capstone ? 'Capstone' : `Rank ${d.rank} of ${d.ranks}`}</em> <small>${esc(t.name)} · tier ${d.tier + 1}</small></h5><p>${d.ranks > 1 ? '<b>Each rank:</b> ' : ''}${esc(d.desc)}</p><p class="tl-why ${full ? 'full' : d.why ? 'no' : 'can'}">${full ? 'Every rank learned.' : d.why ? esc(d.why) : 'Click to learn a rank.'}</p></div>`;
-    })() : `<div><h5>${esc(tv.calling.name)} <em>${esc(tv.calling.role)}</em></h5><p>Point at a talent to read it; click to learn a rank. A tier opens once five points are in that tree for every tier above it, and you can hold one capstone. Three points come every five levels, from level 3. Unlearning is free, out of a fight.</p></div>`; };
+      return `<img src="${abilityIcon(d.icon)}" alt=""><div><h5>${esc(d.name)} <em>${d.capstone ? 'Capstone' : (d as { turn?: boolean }).turn ? 'Turning point' : `Rank ${d.rank} of ${d.ranks}`}</em> <small>${esc(t.name)} · tier ${d.tier + 1}</small></h5><p>${d.ranks > 1 ? '<b>Each rank:</b> ' : ''}${esc(d.desc)}</p><p class="tl-why ${full ? 'full' : d.why ? 'no' : 'can'}">${full ? 'Every rank learned.' : d.why ? esc(d.why) : 'Click to learn a rank.'}</p></div>`;
+    })() : `<div><h5>${esc(tv.calling.name)} <em>${esc(tv.calling.role)}</em></h5><p>Point at a talent to read it; click to learn a rank. Five points in a tree open the next boughs up, and you can hold one capstone. Three points come every five levels, from level 3. Unlearning is free, out of a fight.</p></div>`; };
     body.innerHTML = `<div class="tl-top">
         <div class="tl-calling"><span class="tl-crest"><img src="${abilityIcon(tv.calling.icon)}" alt=""></span><div><b>${esc(tv.calling.name)}</b><small>${esc(tv.calling.role)} · level ${tv.level}${tv.calling.element ? ` · <span style="color:${tv.calling.element.color}" title="${tv.calling.element.weapon ? 'From your weapon’s enchantment' : 'Your calling’s own; an enchanted weapon’s element takes over'}">${tv.calling.element.glyph} ${tv.calling.element.name} skills</span>` : ''}</small></div></div>
         <div class="tl-points${tv.points > 0 ? ' some' : ''}" title="Skill points come with levels, and with Insight: every waymark attuned, vista stood on and wonder found is a shard, and three shards make a point."><b>${tv.points}</b><small>skill ${tv.points === 1 ? 'point' : 'points'} to spend<br>of ${tv.total} · Insight ${sv.pool.insight}</small></div>
         <div class="tl-builds">${tv.builds.map((b, i) => `<div class="tl-build${b?.on ? ' on' : ''}"><span class="tl-bn">${i + 1}</span><div><b>${b ? esc(b.name) : 'Empty'}</b><small>${b ? esc(b.sum) : 'Save what you have here'}</small></div><button class="btn ghost sm" data-bsave="${i}" title="Save your talents and utilities here">Save</button>${b ? `<button class="btn sm" data-bload="${i}"${b.on || tv.fighting || !sv.temple ? ' disabled' : ''} title="${tv.fighting ? 'Not while you are fighting' : !sv.temple ? 'Builds are changed kneeling at a temple\'s altar' : 'Switch to this build'}">${b.on ? 'In use' : 'Use'}</button>` : ''}</div>`).join('')}</div>
       </div>
       <div class="tl-tabs"><button class="tl-tab${this.talTab === 'skills' ? ' on' : ''}" data-ttab="skills">Skills</button><button class="tl-tab${this.talTab === 'talents' ? ' on' : ''}" data-ttab="talents">Talents</button><button class="tl-tab${this.talTab === 'mastery' ? ' on' : ''}" data-ttab="mastery">Mastery</button>${sv.temple ? '<span class="tl-temple">You kneel at the altar: unlearning and builds can be done here</span>' : ''}</div>
-      ${this.talTab === 'talents' ? `<div class="tl-trees">${tv.trees.map(tree).join('')}</div>${bridges()}` : this.talTab === 'mastery' ? this.masteryPage() : this.skillsPage(sv)}
+      ${this.talTab === 'talents' ? `<div class="tl-trees">${tv.trees.map(tree).join('')}${bridges()}</div>` : this.talTab === 'mastery' ? this.masteryPage() : this.skillsPage(sv)}
       <p class="tl-msg"></p>`;
-    foot.innerHTML = `<span>${this.talTab === 'talents' ? 'Click a talent to learn a rank · a tier opens at five points per tier above · one capstone at a time' : this.talTab === 'mastery' ? 'A point for every so much experience past level 100' : 'Skills rank up as you use them; at rank IV they morph one of two ways'} · T to close</span>${sv.temple ? `<button class="btn ghost sm tl-reset"${tv.fighting ? ' disabled' : ''}>Unlearn everything (${sv.respec} marks)</button>` : '<span class="tl-hint">Unlearn at a temple: kneel at any chapel\'s altar</span>'}`;
+    foot.innerHTML = `<span>${this.talTab === 'talents' ? 'Click a talent to learn a rank · five points in a tree open the next boughs up · one capstone at a time' : this.talTab === 'mastery' ? 'A point for every so much experience past level 100' : 'Skills rank up as you use them; at rank IV they morph one of two ways'} · T to close</span>${sv.temple ? `<button class="btn ghost sm tl-reset"${tv.fighting ? ' disabled' : ''}>Unlearn everything (${sv.respec} marks)</button>` : '<span class="tl-hint">Unlearn at a temple: kneel at any chapel\'s altar</span>'}`;
     const msg = (t: string) => { body.querySelector('.tl-msg')!.textContent = t; };
+    body.querySelectorAll<HTMLCanvasElement>('canvas[data-tree]').forEach((cv) => {
+      const t = tv.trees[Number(cv.dataset.tree)], box = cv.parentElement!;
+      paintTree(cv, box.clientWidth, box.clientHeight, tv.calling.color, Number(cv.dataset.tree) + tv.calling.name.length * 3, 1 + Math.min(5, Math.floor(t.spent / t.gate)),
+        t.talents.map((d) => { const pair = t.talents.filter((o) => o.tier === d.tier && !o.turn); return { tier: d.tier, slot: pair.indexOf(d), of: d.turn || d.capstone ? 1 : 2, k: d.rank / d.ranks }; }));
+    });
     body.querySelectorAll<HTMLElement>('[data-tal]').forEach((b) => {
       // The talent's card, floating beside it (to the left of it near the right edge)
       b.addEventListener('pointerenter', () => {
@@ -2839,7 +2852,7 @@ export class Hud {
     // Weapon skills: those of the weapon you carry and any you've used, as ESO shows only the lines you have; the rest folded away
     const near = sv.weapons.filter((k) => k.carried || k.uses > 0 || k.morph), far = sv.weapons.filter((k) => !near.includes(k));
     const weapons = `<section class="sk-col sk-weapons"><h4>Weapon skills</h4>${near.map(card).join('') || '<p class="sk-why">Carry a weapon, and its skills show here.</p>'}${far.length ? `<details class="sk-more"><summary>Every other weapon's skills (${far.length})</summary><div class="sk-weapons">${far.map(card).join('')}</div></details>` : ''}</section>`;
-    return `<div class="sk-page">${col('Your calling', sv.calling)}${col('Utilities', sv.utilities)}${weapons}</div>${lines}`;
+    return `<p class="sk-plays"><b>${esc(this.ctx.talents().calling.mechanic)}</b>${esc(this.ctx.talents().calling.plays)}</p><div class="sk-page">${col('Your calling', sv.calling)}${col('Utilities', sv.utilities)}${weapons}</div>${lines}`;
   }
 
   /**

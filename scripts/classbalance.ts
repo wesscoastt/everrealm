@@ -8,6 +8,7 @@ import { CALLINGS, CallingId, CASTERS, chosenUtilities, elitesOf, type SkillDef,
 import { LINE_SKILLS, lineSkill } from '../src/data/skillLines';
 import { fullTree, TREES, tuned, type Tune } from '../src/data/talents';
 import { PAYBACK_DAYS, shareOwed, STAKE_TIERS } from '../src/data/stakes';
+import { MOMENT, LIT_SECS, type Cue, type Proc } from '../src/data/rhythm';
 import { applyRank, MORPHS } from '../src/data/skillpoints';
 import { CALLING_POOL, CAST_TIME, GCD, OFF_GCD, POOLS, SKILL_COST, SLOT_COST, SPELL_SHOT, ARROW_SHOT, type Cost } from '../src/data/combat';
 
@@ -79,6 +80,33 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
   let resolve = 0, resolveAt = -99, fury = 0, kindling = 0, shield = 0, shieldUntil = 0, oathUntil = 0, oathTick = 0;
   let redUntil = 0, wardUntil = 0, wardTick = 0, stepUntil = 0, pendingStar = -1;
   const live = () => foes.filter((e) => e.hp > 0);
+  // Rhythm (data/rhythm.ts), as game/ClassKit.ts plays it: skills lit, icicles, the wick, the Frenzy, and what the talents hang on them
+  const lit = new Map<string, number>(), procAt = new Map<Proc, number>();
+  let ice = 0, wick = 0, frenzyUntil = 0, dodgeAt = 4, perfectAt = 6, relit = false, casting = '';
+  const isLit = (s: string) => (lit.get(s) ?? 0) > t;
+  const light = (s: string, secs = LIT_SECS) => { if (!bar.some((b) => b.id === s)) return false; lit.set(s, t + secs); if (casting === s) relit = true; return true; };
+  const cue = (on: Cue, e: Foe | null = null) => {
+    for (const p of TUNE.procs) {
+      if (p.on !== on || (p.icd && t - (procAt.get(p) ?? -99) < p.icd)) continue;
+      if (p.light && !light(p.light)) continue;
+      procAt.set(p, t);
+      if (p.heal) heal(p.heal);
+      if (p.shield) { shield = Math.max(shield, p.shield[0]); shieldUntil = Math.max(shieldUntil, t + p.shield[1]); }
+      if (p.stamina) sta = Math.min(STAMINA.max, sta + p.stamina);
+      if (p.magicka) mag = Math.min(POOLS.magicka.max, mag + p.magicka);
+      if (p.gauge) fill(p.gauge);
+      if (p.dealt) { lnDealt = p.dealt[0]; lnDealtUntil = t + p.dealt[1]; }
+      if (p.cool) { const i = bar.findIndex((b) => b.id === p.cool![0]); if (i >= 0) cds[i] = Math.max(0, cds[i] - p.cool[1]); }
+      if (p.ring) live().filter((o) => o !== e).slice(0, 3).forEach((o) => hit(o, p.ring![1], false));
+    }
+  };
+  const fill = (n: number) => {
+    if (id === 'reaver') fury = Math.min(100, fury + n);
+    else if (id === 'prowler') openings = Math.min(TUNE.openings.max, openings + n);
+    else if (id === 'warden') { resolve = Math.min(TUNE.resolve.max, resolve + n); resolveAt = t; answer(); }
+  };
+  const answer = () => { if (resolve >= TUNE.resolve.max && !isLit('bash')) light('bash'); };
+  const moment = (e: Foe | null = null) => { const m = MOMENT[id]; if (m.light) light(m.light); cue('moment', e); };
   // The other elites' clocks: Unbroken, Deadeye, the Vigil, Massacre's turns to come
   let unbrokenUntil = 0, deadeyeUntil = 0, vigilUntil = 0, massacreLeft = 0, massacreNext = 0;
   // The Prowler: Openings, out of sight until, the first blow from hiding, poisoned blows left, A Thousand Cuts to come
@@ -102,6 +130,8 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     if (id === 'warden') d *= 1 + resolve * TUNE.resolve.dmg;
     const was = e.hp;
     e.hp -= d; dealt += d;
+    if (crit && p > 0.3) cue('crit', e);
+    if (was > 0 && e.hp <= 0) { if (id === 'reaver') light('leap', TUNE.frenzy.leap); cue('kill', e); }
     // A foe dying withered gives up the rest of its life
     if (was > 0 && e.hp <= 0 && (e.withered ?? 0) > t) addBlood(TUNE.lifeblood.kill);
     if (id === 'reaver') fury = Math.min(100, fury + TUNE.fury.perHit * (redUntil > t ? TUNE.fury.red : 1));
@@ -139,7 +169,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     return true;
   };
   // The Wizard's Chill: the third freezes the foe and cracks it
-  const chill = (e: Foe) => { if (++e.chill >= TUNE.chill.max) { e.chill = 0; e.stun = Math.max(e.stun, TUNE.chill.freeze); hit(e, TUNE.chill.shatter); } };
+  const chill = (e: Foe) => { if (++e.chill >= TUNE.chill.max) { e.chill = 0; e.stun = Math.max(e.stun, TUNE.chill.freeze); hit(e, TUNE.chill.shatter); const n = ice; ice = 0; for (let k = 0; k < n; k++) hit(e, TUNE.icicles.dmg); moment(e); } };
   // How many foes an area skill catches: a pack bunches up around you; the duel is one.
   const caught = () => Math.min(live().length, 4);
 
@@ -199,7 +229,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       if (houndUntil > t && houndHp > 0 && Math.random() < TUNE.hound.draw) { houndHp -= e.rate * 1.2; continue; }
       let d = e.rate * 1.2;
       if (id === 'warden') {
-        d *= 1 - resolve * TUNE.resolve.per; resolve = Math.min(TUNE.resolve.max, resolve + 1); resolveAt = t;
+        d *= 1 - resolve * TUNE.resolve.per; resolve = Math.min(TUNE.resolve.max, resolve + 1); resolveAt = t; answer();
         if (oathUntil > t) d *= TUNE.oath.taken;
       }
       if (redUntil > t) d *= TUNE.redhour.taken;
@@ -221,17 +251,22 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       hp -= d;
       if (hp <= 0) return { dealt, secs: t, hpLeft: 0, won: false };
     }
+    // A dodge now and then (it's how a Pathfinder shoots), and in a real fight a clean block
+    if ((id === 'pathfinder' || TUNE.procs.some((p) => p.on === 'dodge')) && t > dodgeAt) { dodgeAt = t + Math.max(TUNE.string.every, 7) + 1; if (id === 'pathfinder') moment(L[0]); cue('dodge'); }
+    if (id === 'warden' && !f.dummy && !ranged && t > perfectAt) { perfectAt = t + 10; fill(TUNE.answer.clean); cue('perfect'); }
     if (busy > 0) continue;
 
     // The rotation: elite when it's worth it, signature, sustain when hurt (or on cooldown for damage), then swing
     const use = (i: number): boolean => {
       const s = bar[i];
-      if (cds[i] > 0 || (gcd > 0 && !OFF_GCD.has(s.id))) return false;
-      if (!canPay(costs[i])) { if (shortAt !== t) { shortAt = t; dry += DT; } return false; }
+      const up = isLit(s.id), quick = up || (s.id === 'siphon' && (tgt.wither ?? 0) >= 3 && (tgt.withered ?? 0) > t);
+      if ((cds[i] > 0 && !up) || (gcd > 0 && !OFF_GCD.has(s.id))) return false;
+      casting = s.id; relit = false;
+      if (!up && !canPay(costs[i])) { if (shortAt !== t) { shortAt = t; dry += DT; } return false; }
       const furyK = id === 'reaver' && fury >= 100 && s.id !== 'redhour' && s.id !== 'bloodup' ? TUNE.fury.mult : 1;
       switch (s.id) {
         case 'bulwark': if (f.dummy || hp > 0.85) return false; shield = TUNE.bulwark.shield; shieldUntil = t + TUNE.bulwark.secs; shieldKind = 'bulwark'; break;
-        case 'bash': if (ranged) return false; (TUNE.bash.cleave > 0 ? live().slice(0, caught()) : [tgt]).forEach((o) => { hit(o, TUNE.bash.dmg); o.stun = Math.max(o.stun, TUNE.bash.stun); }); break;
+        case 'bash': if (ranged) return false; if (up && resolve >= TUNE.answer.cost) { resolve -= TUNE.answer.cost; live().slice(0, caught()).forEach((o) => { hit(o, TUNE.bash.dmg * TUNE.answer.mult); o.stun = Math.max(o.stun, TUNE.bash.stun); }); cue('moment', tgt); break; } (TUNE.bash.cleave > 0 ? live().slice(0, caught()) : [tgt]).forEach((o) => { hit(o, TUNE.bash.dmg); o.stun = Math.max(o.stun, TUNE.bash.stun); }); break;
         case 'oath': if (ranged) return false; oathUntil = t + TUNE.oath.secs; oathTick = 0; break;
         case 'bleed': if (ranged) return false; hit(tgt, TUNE.bleed.dmg * furyK); heal(TUNE.bleed.cutHeal); tgt.bleed = TUNE.bleed.secs; tgt.bleedPer = TUNE.bleed.dot * furyK; break;
         case 'leap': aoe(caught(), TUNE.leap.dmg * furyK); if (TUNE.leap.stun) live().slice(0, caught()).forEach((o) => { o.stun = Math.max(o.stun, TUNE.leap.stun); }); break;
@@ -239,7 +274,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         case 'ward': if (!f.dummy && hp > 0.8) return false; wardUntil = t + TUNE.ward.secs; wardTick = 0; break;
         case 'bolt': {
           hit(tgt, TUNE.bolt.dmg * boltMult); boltMult = 1;
-          if (++kindling >= TUNE.bolt.every) { kindling = 0; hit(tgt, TUNE.bolt.burst); aoe(caught(), 0); live().slice(1, caught()).forEach((e) => hit(e, TUNE.bolt.burst)); }
+          if (++kindling >= TUNE.bolt.every) { kindling = 0; hit(tgt, TUNE.bolt.burst); aoe(caught(), 0); live().slice(1, caught()).forEach((e) => hit(e, TUNE.bolt.burst)); moment(tgt); }
           break;
         }
         case 'starfall': pendingStar = TUNE.starfall.delay; break;
@@ -279,7 +314,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         // The Prowler
         case 'hound': houndUntil = t + TUNE.hound.secs; houndBite = 0.5; houndHp = TUNE.hound.hp; break;
         case 'slipaway': if (!f.dummy && hp > 0.7) return false; heal(TUNE.slipaway.heal); hiddenUntil = t + TUNE.slipaway.hide; fromHiding = TUNE.slipaway.mult; break;
-        case 'twist': { if (ranged || openings < 3) return false; const n = openings; openings = 0; hit(tgt, TUNE.twist.dmg + TUNE.twist.per * n); break; }
+        case 'twist': { if (ranged || openings < 5) return false; const n = openings; openings = 0; if (n >= 5) { hiddenUntil = Math.max(hiddenUntil, t + TUNE.slip.hide); fromHiding = Math.max(fromHiding, TUNE.slip.mult); sta = Math.min(STAMINA.max, sta + TUNE.slip.stamina); cue('moment', tgt); } hit(tgt, TUNE.twist.dmg + TUNE.twist.per * n); break; }
         case 'thousand': if (ranged) return false; cutsLeft = TUNE.thousand.hits; cutsNext = t; break;
         case 'vanish': hiddenUntil = t + TUNE.vanish.hide; fromHiding = TUNE.slipaway.mult; break;
         case 'pocketsand': if (f.dummy || ranged) return false; live().slice(0, caught()).forEach((o) => { o.weak = t + TUNE.pocketsand.secs; o.stun = Math.max(o.stun, TUNE.pocketsand.stun); }); break;
@@ -298,7 +333,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         case 'rain': zones.push({ until: t + TUNE.rain.secs, per: TUNE.rain.dmg, tick: 0.2, mark: TUNE.rain.mark > 0 }); break;
         case 'quickstep': stepUntil = t + TUNE.quickstep.window; if (TUNE.quickstep.evade && !f.dummy) evadeUntil = t + TUNE.quickstep.evade; break;
         case 'icebarrier': if (f.dummy || hp > 0.85) return false; shield = TUNE.icebarrier.shield; shieldUntil = t + TUNE.icebarrier.secs; shieldKind = 'ice'; break;
-        case 'frostbolt': if (storm) { hit(tgt, TUNE.spark.dmg); if (L[1]) hit(L[1], TUNE.spark.dmg * TUNE.spark.leap); } else { hit(tgt, TUNE.frostbolt.dmg); chill(tgt); } break;
+        case 'frostbolt': if (storm) { hit(tgt, TUNE.spark.dmg); if (L[1]) hit(L[1], TUNE.spark.dmg * TUNE.spark.leap); } else { hit(tgt, TUNE.frostbolt.dmg); ice = Math.min(TUNE.icicles.max, ice + 1); chill(tgt); } break;
         // Change Element: the storm for a pack, frost for one foe
         case 'attune': { const want = L.length > 1; if (want === storm) return false; storm = want; break; }
         case 'blizzard': zones.push({ until: t + TUNE.blizzard.secs, per: TUNE.blizzard.dmg, tick: 0.2, chill: true }); break;
@@ -306,7 +341,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         case 'blink': if (f.dummy || hp > 0.7) return false; evadeUntil = t + TUNE.blink.evade; for (const e of L) e.hitIn += 1.5; break;
         case 'icelance': hit(tgt, TUNE.icelance.dmg * (tgt.stun > 0 ? TUNE.icelance.frozen : 1)); break;
         // Gravecaller: blood prices come out of Lifeblood first
-        case 'siphon': { hit(tgt, TUNE.siphon.dmg); const room = 1 - hp; heal(TUNE.siphon.heal); if (TUNE.siphon.heal > room) addBlood((TUNE.siphon.heal - room) * TUNE.lifeblood.siphon); break; }
+        case 'siphon': { hit(tgt, TUNE.siphon.dmg * (quick ? TUNE.harvest.mult : 1)); if (quick) { tgt.wither! -= TUNE.harvest.eats; live().filter((o) => o !== tgt).slice(0, Math.min(TUNE.harvest.spread, caught() - 1)).forEach((o) => addWither(o, 2)); moment(tgt); } const room = 1 - hp; heal(TUNE.siphon.heal); if (TUNE.siphon.heal > room) addBlood((TUNE.siphon.heal - room) * TUNE.lifeblood.siphon); break; }
         case 'wither': hit(tgt, TUNE.wither.dmg); addWither(tgt, 1); break;
         case 'raise': if (!payBlood(SKILL_COST.raise.n)) return false; raisedUntil = t + TUNE.raise.secs; raiseTick = 0.6; break;
         case 'boneward': if (f.dummy || hp > 0.85 || !payBlood(SKILL_COST.boneward.n)) return false; shield = TUNE.boneward.shield; shieldUntil = t + TUNE.boneward.secs; shieldKind = 'bone'; break;
@@ -316,12 +351,13 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         case 'mend': {
           if (f.dummy || hp > 0.7) return false;
           const full = grace >= TUNE.grace.max;
-          heal(TUNE.mend.heal * TUNE.mend.self * (full ? TUNE.grace.mult : 1)); grace = full ? 0 : Math.min(TUNE.grace.max, grace + 2);
+          heal(TUNE.mend.heal * TUNE.mend.self * (full ? TUNE.grace.mult : 1)); if (full) aoe(caught(), TUNE.wick.burn); grace = full ? 0 : Math.min(TUNE.grace.max, grace + 2);
           break;
         }
         case 'lanternlight':
           hit(tgt, TUNE.lanternlight.dmg); if (TUNE.lanternlight.bounce && L[1]) hit(L[1], TUNE.lanternlight.dmg);
           heal(TUNE.lanternlight.heal);
+          if (++wick >= TUNE.wick.every) { wick = 0; moment(tgt); }
           break;
         case 'sanctuary': sanctUntil = t + TUNE.sanctuary.secs; sanctTick = 0; break;
         case 'lampward': if (f.dummy || hp > 0.85) return false; shield = TUNE.lampward.shield; shieldUntil = t + TUNE.lampward.secs; shieldKind = 'lamp'; break;
@@ -331,16 +367,19 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
         // A skill of the realm's lines (data/skillLines.ts): its effects, in the sim's terms
         default: if (!lineUse(s.id, tgt)) return false; break;
       }
-      if (furyK > 1) fury = 0;
-      pay(costs[i]);
-      cds[i] = s.cd * (TUNE.cd[s.id] ?? 1);
+      if (furyK > 1) { fury = 0; frenzyUntil = t + TUNE.frenzy.secs; moment(tgt); }
+      casting = '';
+      if (up) { if (!relit) lit.delete(s.id); } else { pay(costs[i]); cds[i] = s.cd * (TUNE.cd[s.id] ?? 1); }
+      cue(`use:${s.id}`, tgt);
       // A spell with a cast time holds you (no swing) while it gathers; its cooldown runs from the start, as in the game
-      const cast = CAST_TIME[s.id] ?? 0;
+      const cast = quick ? 0 : CAST_TIME[s.id] ?? 0;
       if (OFF_GCD.has(s.id)) return true;
       busy = Math.max(TUNE.skillLock, cast);
       gcd = Math.max(GCD, cast);
       return true;
     };
+    if (hp < 0.55 && !f.dummy && use(0)) continue;
+    if (bar.some((s, i) => isLit(s.id) && use(i))) continue;
     if (use(4) || use(3) || use(2) || use(1) || use(0)) continue;
     const light = LIGHT[id];
     // A caster's staff: key 2 is Heavy Bolt (cast, single target, magicka) in place of the cleave
@@ -354,7 +393,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       if (!ranged && !CASTERS.has(id) && cleaveCd <= 0 && gcd <= 0 && L.length > 1 && canPay(WEAPON_COST)) { pay(WEAPON_COST); aoe(Math.min(L.length, 4), CLEAVE.m); cleaveCd = CLEAVE.cd; busy = CLEAVE.d; gcd = GCD; continue; }
       if (stepUntil > t) { hit(tgt, light.m * TUNE.shadowstep.mult, true); stepUntil = 0; }
       else if (critNext) { hit(tgt, light.m, true); critNext = false; } else hit(tgt, light.m);
-      busy = light.d / (rushUntil > t ? TUNE.rush.speed : 1);
+      busy = light.d / ((rushUntil > t ? TUNE.rush.speed : 1) * (frenzyUntil > t ? TUNE.frenzy.speed : 1));
       continue;
     }
     if (cleaveCd <= 0 && gcd <= 0 && L.length > 1 && canPay(WEAPON_COST)) {
@@ -364,14 +403,15 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     if (stepUntil > t) { hit(tgt, sw.m * TUNE.shadowstep.mult, true); stepUntil = 0; }
     else if (critNext) { hit(tgt, sw.m, true); critNext = false; }
     else hit(tgt, sw.m);
-    busy = sw.d / (rushUntil > t ? TUNE.rush.speed : 1);
+    busy = sw.d / ((rushUntil > t ? TUNE.rush.speed : 1) * (frenzyUntil > t ? TUNE.frenzy.speed : 1));
+    if (chain === 2) cue('third', tgt);
     chain = (chain + 1) % 3;
   }
   return { dealt, secs: f.secs, hpLeft: hp, won: live().length === 0 };
 }
 
 // Average many runs; ranged callings fight the way that suits them better
-const RUNS = 300;
+const RUNS = Number(process.env.RUNS ?? 300);
 const rangedCallings = new Set<CallingId>(['ashcaller', 'wizard', 'mender', 'gravecaller', 'pathfinder']);
 const rows: Record<string, number[]> = {};
 /** How long each calling had a skill ready and couldn't pay for it, seconds a minute of fighting. */

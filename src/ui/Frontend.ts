@@ -1,16 +1,10 @@
 import { padWords } from './padWords';
-import { COMMON_STYLES, hairChoices } from '../data/hairStyles';
-import { OPT, DYEABLE, FACIAL, BROWS, EYE_SHAPES, TOPS, LEGS, SHOES, AGES } from '../data/lookOptions';
-import { RACES, raceOf, raceOpen, suitRace, type Race } from '../data/peoples';
 import type { Appearance } from '../entities/humanoid';
 import { StoreShowcase } from './StoreShowcase';
-import { PETS } from '../data/pets';
-import { COSTUMES } from '../data/costumes';
-import { ORIGINS, originById } from '../data/origins';
-import { CAPE_DESIGNS, type CapeDesign } from '../data/capes';
-import { CALLINGS, CallingId } from '../data/classes';
-import { callingCard } from './callingCard';
+import { originById } from '../data/origins';
+import { CallingId } from '../data/classes';
 import { drawFace } from './skin';
+import { Creator, FEST_HATS, HATS, nameProblem } from './Creator';
 import { PROLOGUE } from '../data/prologue';
 import './frontend.css';
 import { accountSafety, changePassword, currentAccount, isDevAccount, makeRecoveryCodes, NEED_CODE, signOutOthers, storeCatalog, storeCheckout, storeClaim, storeOwned, storeTokens, renamesFree, twoStepKey, twoStepOff, twoStepOn, type StoreItem } from '../net/Account';
@@ -66,6 +60,12 @@ export interface FrontCtx {
   /** The creator's model (null removes it). */
   preview(look: Appearance | null): void;
   creatorView(view: 'body' | 'face'): void;
+  /** The creator's figure as one of a calling (null: as itself): with its weapon and moves, and in its armour or not. */
+  show(calling: CallingId | null, armoured: boolean): void;
+  /** A look in a calling's armour (data/callingShow.ts). */
+  dressed(look: Appearance, calling: CallingId): Appearance;
+  /** Have the figure do one of the calling's skills. */
+  perform(skill: string): void;
   spin(radians: number): void;
   realmUrl: string | null;
   /** The signed-in account's name on this realm, if any. */
@@ -109,65 +109,15 @@ const HOME_PAGES: Record<HomeTab, string> = {
     <p>Everrealm is in early access: new regions, dungeons and story chapters are on the way.</p>`,
 };
 
+export { FEST_HATS, HATS };
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]!));
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
-type Tab = 'origin' | 'calling' | 'body' | 'face' | 'hair' | 'outfit' | 'gear';
-const TAB_NAME: Record<Tab, string> = { origin: 'Origin', calling: 'Calling', body: 'Body', face: 'Face', hair: 'Hair', outfit: 'Outfit', gear: 'Gear' };
-export const HATS: [string, Appearance['hat']][] = [['None', 'none'], ['Hood', 'hood'], ['Cap', 'cap'], ['Kerchief', 'kerchief'], ['Wide hat', 'wide'], ['Straw hat', 'straw'], ['Beret', 'beret'], ['Circlet', 'circlet'], ['Mail coif', 'coif'], ['Headband', 'band'], ['Top hat', 'tophat'], ['Mourning veil', 'veil']];
-/** Festival hats: in the list only for a character that has unlocked them. */
-export const FEST_HATS: [string, Appearance['hat']][] = [["Fool's cap", 'fool'], ['Garland', 'garland'], ['Antlers', 'antlers'], ['Harvest crown', 'sheaf'], ['Turnip lantern', 'turnip'], ['Pumpkin head', 'pumpkin'], ['Goose Fair hat', 'feathered'], ['Bobble hat', 'bobble'], ['Corsair’s tricorn', 'tricorn'], ['Regatta helm', 'horned']];
-/**
- * Looks to start from: the clothes, hair and finish of a kind of person, put over the body, skin and eyes
- * you already have (pick one, then change anything). A beard only goes on a broad frame.
- */
-const PRESETS: { name: string; look: Partial<Appearance> }[] = [
-  { name: 'Mourner', look: { top: 7, tunic: '#0c0a0e', shirt: '#4a0e14', trim: '#d8d0c0', legs: 0, trousers: '#0c0a0e', shoes: 1, boots: '#0c0a0e', cape: '#0c0a0e', collar: '#2e1428', choker: '#0c0a0e', gloves: '#0c0a0e', belt: '#0c0a0e', hat: 'veil', hatColor: '#0c0a0e', hair: '#0e0c0c', hairStyle: 1, lips: '#4a0e1e', kohl: true, earring: '#c8ccd2', paint: null, facial: 0 } },
-  { name: 'Raven', look: { top: 6, tunic: '#0c0a0e', shirt: '#2a2e34', trim: '#7a0e18', legs: 0, trousers: '#0c0a0e', shoes: 1, boots: '#0c0a0e', cape: '#4a0e14', collar: '#4a0e14', choker: null, gloves: '#0c0a0e', belt: '#4a0e14', hat: 'none', hair: '#0e0c0c', hairStyle: 10, lips: '#1a1014', kohl: true, earring: '#c8ccd2', paint: null } },
-  { name: 'Night watch', look: { top: 4, tunic: '#141a2e', shirt: '#2a2e34', trim: '#6a6a72', legs: 0, trousers: '#1e1a18', shoes: 0, boots: '#1e1a18', cape: '#0c0a0e', collar: null, choker: null, gloves: '#2a1e14', belt: '#1e1a18', hat: 'hood', hatColor: '#141a2e', lips: null, kohl: false, paint: null } },
-  { name: 'Hedge witch', look: { top: 2, tunic: '#2e1428', shirt: '#3f6a3a', trim: '#8a6a2a', legs: 0, trousers: '#2e3a2a', shoes: 2, boots: '#2a1e14', cape: '#2f5a3a', collar: null, choker: '#2e1428', gloves: null, belt: '#5a4030', hat: 'wide', hatColor: '#1e1a18', hairStyle: 12, lips: '#7a1a2a', kohl: true, earring: '#b87333', paint: null } },
-  { name: 'Courtier', look: { top: 1, tunic: '#5a1a2a', shirt: '#e8dcc0', trim: '#e0bd64', legs: 1, trousers: '#1e1a18', hose: '#e8dcc0', shoes: 2, boots: '#1e1a18', cape: '#5a2f6a', collar: '#e8dcc0', choker: '#d8b04a', gloves: '#c8b890', belt: '#c8a050', hat: 'beret', hatColor: '#5a2f6a', lips: '#a83a3a', kohl: false, earring: '#d8b04a', paint: null } },
-  { name: 'Scholar', look: { top: 2, tunic: '#1e2a4a', shirt: '#c8c0a8', trim: '#e0bd64', legs: 0, trousers: '#2a2a34', shoes: 2, boots: '#3a2a1c', cape: null, collar: '#1e2a4a', choker: null, gloves: null, belt: '#3b2618', hat: 'cap', hatColor: '#1e2a4a', lips: null, kohl: false, paint: null } },
-  { name: 'Harbour hand', look: { top: 3, tunic: '#2e3a5a', shirt: '#e8dcc0', trim: '#a8382c', legs: 3, trousers: '#c8c0a8', shoes: 0, boots: '#2a1e14', cape: null, collar: null, choker: null, gloves: null, belt: '#5a4030', hat: 'kerchief', hatColor: '#a8382c', lips: null, kohl: false, earring: '#d8b04a', paint: null } },
-  { name: 'Shepherd', look: { top: 0, tunic: '#7a5a3a', shirt: '#c8c0a8', trim: '#3f6a3a', legs: 0, trousers: '#4a4034', shoes: 0, boots: '#3a2a1c', cape: '#2f5a3a', collar: null, choker: null, gloves: '#7a5a3a', belt: '#3b2618', hat: 'straw', lips: null, kohl: false, paint: null } },
-  { name: 'Wanderer', look: { top: 7, tunic: '#5a5048', shirt: '#8a4a3a', trim: '#c8b890', legs: 0, trousers: '#3a3430', shoes: 1, boots: '#2a1e14', cape: '#2a2420', collar: null, choker: null, gloves: '#2a1e14', belt: '#3b2618', hat: 'wide', hatColor: '#3a3a32', lips: null, kohl: false, paint: null } },
-  { name: 'Fen poacher', look: { top: 6, tunic: '#2e3a2a', shirt: '#4a5a3a', trim: '#7a8a4a', legs: 0, trousers: '#2e3a2a', shoes: 1, boots: '#2a1e14', cape: '#4a5a3a', collar: null, choker: null, gloves: '#4a3020', belt: '#5a4030', hat: 'hood', hatColor: '#4a5a3a', lips: null, kohl: false, paint: '#3f6a3a' } },
-];
 
-const PADS: [string, string | null][] = [['None', null], ['Iron', '#8c939d'], ['Leather', '#6a4a2a']];
-const NAMES = ['Rowan', 'Merrin', 'Corwen', 'Ysolde', 'Hallam', 'Briony', 'Teague', 'Linden', 'Osgar', 'Wilmot', 'Sabeth', 'Edric', 'Nettle', 'Clement', 'Avice', 'Hesper', 'Tamar', 'Gethin', 'Orla', 'Piran'];
 
-/** Name rules: 2 to 16 characters, letters with single spaces, apostrophes or hyphens between them. */
-export function nameProblem(raw: string, taken: string[]): string | null {
-  const n = raw.trim();
-  if (n.length < 2) return 'At least two letters.';
-  if (n.length > 16) return 'Sixteen characters at most.';
-  if (!/^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(n)) return 'Letters only, with single spaces, hyphens or apostrophes between them.';
-  if (taken.some((t) => t.toLowerCase() === n.toLowerCase())) return 'A character in this browser already has that name.';
-  return null;
-}
 
-function defaultLook(): Appearance {
-  return { skin: '#e0b090', hair: '#5a3a22', hairStyle: 0, eyes: '#3a5a7a', tunic: '#3a5a8a', trim: '#e0bd64', trousers: '#4a3a2c', boots: '#3a2a1c', cape: '#7a2a24', beard: false, lashes: false, build: 1, height: 1, age: 0.35, hat: 'none', hatColor: '#4a5a3a', shoulderPads: null };
-}
 
-function randomLook(): Appearance {
-  const hat = Math.random() < 0.3 ? pick(HATS)[1] : 'none';
-  const frame = Math.random() < 0.5 ? 'f' : 'm';
-  return {
-    frame, facial: frame === 'm' && Math.random() < 0.45 ? 1 + Math.floor(Math.random() * 8) : 0,
-    brows: Math.floor(Math.random() * 4), freckles: Math.random() < 0.2, scar: Math.random() < 0.1,
-    paint: Math.random() < 0.08 ? pick(OPT.paint.slice(1)) : null, earring: Math.random() < 0.25 ? pick(OPT.earring.slice(1)) : null,
-    top: Math.floor(Math.random() * TOPS.length), shirt: pick(OPT.shirt), legs: Math.floor(Math.random() * LEGS.length), hose: pick(OPT.hose),
-    shoes: Math.floor(Math.random() * SHOES.length), gloves: Math.random() < 0.3 ? pick(OPT.gloves.slice(1)) : null, belt: pick(OPT.belt),
-    skin: pick(OPT.skin), hair: pick(OPT.hair), hairStyle: Math.floor(Math.random() * COMMON_STYLES), eyes: pick(OPT.eyes),
-    tunic: pick(OPT.tunic), trim: pick(OPT.trim), trousers: pick(OPT.trousers), boots: pick(OPT.boots),
-    cape: ((c) => (c === 'none' ? null : c))(pick(OPT.cape)),
-    lashes: frame === 'f' ? Math.random() < 0.8 : Math.random() < 0.2,
-    build: Math.round((0.88 + Math.random() * 0.26) * 100) / 100, height: Math.round((0.92 + Math.random() * 0.14) * 100) / 100,
-    age: pick(AGES)[1], hat, hatColor: pick(OPT.hatColor), shoulderPads: Math.random() < 0.2 ? pick(PADS)[1] : null,
-  };
-}
 
 const playTime = (s: number) => {
   const m = Math.floor(s / 60);
@@ -180,14 +130,6 @@ export class Frontend {
   private homeTab: HomeTab = 'start';
   /** Players in the world on the chosen realm (null: not asked yet, or no realm). */
   private realmOnline: number | null = null;
-  private look = defaultLook();
-  private origin = ORIGINS[0].id;
-  private calling: CallingId = 'warden';
-  private tab: Tab = 'origin';
-  /** The character whose look is being changed (null when making a new one). */
-  private editing: CharSummary | null = null;
-  private name = '';
-  private view: 'body' | 'face' = 'body';
   private realmState: 'offline' | 'checking' | 'up' | 'down' = 'offline';
 
   constructor(private ctx: FrontCtx, host: HTMLElement) {
@@ -691,184 +633,12 @@ export class Frontend {
     } catch { finish('down'); }
   }
 
-  // ------------------------------------------------------------------ Character creator
+  // ------------------------------------------------------------------ Character creator (ui/Creator.ts)
+  private creator: Creator | null = null;
   /** Make a character, or (given one) change how an existing character looks. */
   showCreator(edit?: CharSummary): void {
     this.screen = 'creator';
-    this.editing = edit ?? null;
-    this.look = edit ? { ...edit.look } : defaultLook();
-    this.origin = ORIGINS[0].id;
-    this.calling = 'warden';
-    this.tab = edit ? 'body' : 'origin';
-    this.view = 'body';
-    this.name = '';
-    this.ctx.preview(this.look);
-    this.ctx.creatorView('body');
-    this.root.innerHTML = `<div class="fe fe-creator">
-      <aside class="fe-steps frame"><header><h3>${edit ? `Change ${esc(edit.name)}'s look` : 'Create a character'}</h3></header>
-        <div class="tabs">${(edit ? ['body', 'face', 'hair', 'outfit', 'gear'] as const : ['origin', 'calling', 'body', 'face', 'hair', 'outfit', 'gear'] as const).map((t) => `<button data-tab="${t}">${TAB_NAME[t]}</button>`).join('')}</div>
-        <div class="pane"></div>
-      </aside>
-      <div class="fe-drag" title="Drag to turn"></div>
-      <div class="fe-cam">
-        <button class="btn ghost sm" data-v="body">Full</button><button class="btn ghost sm" data-v="face">Face</button><button class="btn ghost sm rand">Randomise</button>
-      </div>
-      <div class="fe-namebar frame">
-        ${edit ? `<label>${esc(edit.name)}</label>` : '<label>NAME</label>'}
-        <div class="nrow"${edit ? ' style="display:none"' : ''}><input type="text" class="nm" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name"><button class="btn ghost sm dice" title="Suggest a name">Suggest</button></div>
-        <div class="err"></div>
-        <div class="actions"><button class="btn ghost back">Back</button><button class="btn go">${edit ? 'Save look' : 'Create character'}</button></div>
-      </div>
-    </div>`;
-    const r = this.root;
-    r.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-      this.ctx.sfx('click');
-      const t = b.dataset.tab as Tab;
-      this.tab = t;
-      // Face and hair are easier to judge close up
-      this.view = t === 'face' || t === 'hair' ? 'face' : 'body';
-      this.ctx.creatorView(this.view);
-      this.markCam();
-      this.renderPane();
-    }));
-    r.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.addEventListener('click', () => { this.view = b.dataset.v as 'body' | 'face'; this.ctx.creatorView(this.view); this.markCam(); }));
-    r.querySelector('.rand')!.addEventListener('click', () => { this.ctx.sfx('click'); const race = raceOf(this.look); this.look = randomLook(); if (race !== 'human') { suitRace(this.look, race); const R = RACES[race], pk = (a: string[]) => a[Math.floor(Math.random() * a.length)]; this.look.skin = pk(R.skins!); this.look.hair = pk(R.hairs!); this.look.eyes = pk(R.eyes!); this.look.marks = Math.random() < 0.85 ? pk(R.marks!) : null; if (Math.random() < 0.4) this.look.hairStyle = R.styles![Math.floor(Math.random() * R.styles!.length)]; } this.ctx.preview(this.look); this.renderPane(); });
-    const nm = r.querySelector<HTMLInputElement>('.nm')!;
-    const err = r.querySelector<HTMLElement>('.err')!;
-    const taken = () => this.ctx.characters().map((c) => c.name);
-    nm.addEventListener('input', () => { this.name = nm.value; err.textContent = ''; nm.classList.remove('bad'); });
-    nm.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') r.querySelector<HTMLElement>('.go')!.click(); });
-    r.querySelector('.dice')!.addEventListener('click', () => {
-      const free = NAMES.filter((n) => !taken().some((t) => t.toLowerCase() === n.toLowerCase()));
-      nm.value = this.name = pick(free.length ? free : NAMES);
-      err.textContent = ''; nm.classList.remove('bad');
-    });
-    r.querySelector('.back')!.addEventListener('click', () => { this.ctx.sfx('click'); this.ctx.preview(null); this.ctx.select(this.ctx.selected()); this.showSelect(); });
-    r.querySelector('.go')!.addEventListener('click', () => {
-      if (this.editing) { this.ctx.sfx('click'); this.ctx.restyle(this.editing.id, { ...this.look }); return; }
-      const problem = nameProblem(this.name, taken());
-      if (problem) { err.textContent = problem; nm.classList.add('bad'); nm.focus(); return; }
-      this.ctx.sfx('click');
-      this.ctx.create(this.name.trim(), { ...this.look }, this.origin, this.calling);
-    });
-    // Drag the empty middle of the screen to turn the model
-    const drag = r.querySelector<HTMLElement>('.fe-drag')!;
-    let lastX: number | null = null;
-    drag.addEventListener('pointerdown', (e) => { lastX = e.clientX; drag.setPointerCapture(e.pointerId); });
-    drag.addEventListener('pointermove', (e) => { if (lastX === null) return; this.ctx.spin((e.clientX - lastX) * 0.012); lastX = e.clientX; });
-    drag.addEventListener('pointerup', () => { lastX = null; });
-    drag.addEventListener('wheel', (e) => { e.preventDefault(); this.view = e.deltaY < 0 ? 'face' : 'body'; this.ctx.creatorView(this.view); this.markCam(); }, { passive: false });
-    this.renderPane();
-    this.markCam();
-  }
-
-  private markCam(): void {
-    this.root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === this.view));
-  }
-
-  private renderPane(): void {
-    const pane = this.root.querySelector<HTMLElement>('.pane');
-    if (!pane) return;
-    this.root.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.classList.toggle('sel', b.dataset.tab === this.tab));
-    const L = this.look;
-    // Festival dyes join every cloth swatch, for the character that owns them
-    const elfOwn = raceOf(L) === 'elf' ? ({ skin: RACES.elf.skins, hair: RACES.elf.hairs, eyes: RACES.elf.eyes } as Partial<Record<keyof typeof OPT, string[]>>) : {};
-    const dyed = (k: keyof typeof OPT) => elfOwn[k] ?? (DYEABLE.has(k) && this.editing?.dyes?.length ? [...OPT[k], ...this.editing.dyes.filter((d) => !OPT[k].includes(d))] : OPT[k]);
-    const sw = (k: keyof typeof OPT, cur: string | null | undefined) => `<div class="swatches">${dyed(k).map((v) => `<button class="sw ${(cur ?? 'none') === v ? 'sel' : ''}" style="background:${v === 'none' ? 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)' : v}" data-k="${k}" data-v="${v}" title="${v === 'none' ? 'None' : ''}"></button>`).join('')}</div>`;
-    const hats = [...HATS, ...FEST_HATS.filter(([, id]) => this.editing?.hats?.includes(id as string))];
-    const costumes: [string, string | null][] = [['None', null], ...Object.values(COSTUMES).filter((c) => this.editing?.costumes?.includes(c.id) && (!c.frame || c.frame === (L.frame ?? 'm'))).map((c): [string, string] => [c.name, c.id])];
-    const pets: [string, string | null][] = [['None', null], ...Object.values(PETS).filter((c) => this.editing?.pets?.includes(c.id)).map((c): [string, string] => [c.name, c.id])];
-    // Cloak designs: plain, and whatever this character has collected
-    const capes: [string, string | null][] = [['Plain', null], ...(Object.keys(CAPE_DESIGNS) as CapeDesign[]).filter((id) => this.editing?.capes?.includes(id)).map((id): [string, string] => [CAPE_DESIGNS[id].name.replace(/ cloak$/, ''), id])];
-    const chips = (attr: string, items: [string, unknown][], cur: unknown) => `<div class="chips">${items.map(([t, v], i) => `<button class="chip ${cur === v ? 'sel' : ''}" data-${attr}="${i}">${t}</button>`).join('')}</div>`;
-    // The race (data/peoples.ts): chosen once, when the character is made (after, only with a race change token)
-    const raceRow = this.editing ? '' : `<label>RACE</label><div class="chips">${(['human', 'elf'] as Race[]).map((r) => `<button class="chip ${raceOf(L) === r ? 'sel' : ''}" data-race="${r}"${raceOpen(r) ? '' : ' disabled title="Elves come with Serra"'}>${RACES[r].name}${raceOpen(r) ? '' : ' · with Serra'}</button>`).join('')}</div><p class="lead">${esc(RACES[raceOf(L)].blurb)}</p>`;
-    const slider = (k: 'build' | 'height', label: string, min: number, max: number, lo: string, hi: string) => `<label>${label}</label><div class="slide"><small>${lo}</small><input type="range" min="${min}" max="${max}" step="0.01" value="${L[k] ?? 1}" data-s="${k}"><small>${hi}</small></div>`;
-    if (this.tab === 'origin') {
-      pane.innerHTML = `${raceRow}<label>MALE OR FEMALE</label>${chips('frame', [['Male', 'm'], ['Female', 'f']], L.frame ?? 'm')}<p class="lead">Everyone in the Charter Counties comes from somewhere. Where did you grow up?</p>${ORIGINS.map((o) => `<button class="origin ${o.id === this.origin ? 'sel' : ''}" data-o="${o.id}"><span class="h"><b>${esc(o.title)}</b><small>${esc(o.place)} · ${esc(o.region)}</small></span><span class="d">${esc(o.blurb)}</span><span class="s">${esc(o.startText)}</span></button>`).join('')}`;
-    } else if (this.tab === 'calling') {
-      pane.innerHTML = `<p class="lead">How do you fight? No calling is stronger than another. It's for life, so choose the one you'd like to be: from level 25 a master of another calling will teach you a few of theirs.</p>${CALLINGS.map((c) => callingCard(c, c.id === this.calling)).join('')}`;
-    } else if (this.tab === 'body') {
-      pane.innerHTML = `<label>START FROM A LOOK</label><div class="chips">${PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${p.name}</button>`).join('')}</div><p class="lead">Clothes, hair and finish to start from, over your own body and face. Change anything after.</p><label>MALE OR FEMALE</label>${chips('frame', [['Male', 'm'], ['Female', 'f']], L.frame ?? 'm')}
-        <label>SKIN</label>${sw('skin', L.skin)}
-        ${slider('build', 'BUILD', 0.86, 1.16, 'Slight', 'Broad')}${slider('height', 'HEIGHT', 0.9, 1.08, 'Short', 'Tall')}
-        <label>AGE</label>${chips('age', AGES, L.age)}`;
-    } else if (this.tab === 'face') {
-      pane.innerHTML = `<label>EYES</label>${sw('eyes', L.eyes)}${raceOf(L) === 'elf' ? `<label>SHIP-MARKS</label><div class="swatches">${['none', ...RACES.elf.marks!].map((v) => `<button class="sw mk ${(L.marks ?? 'none') === v ? 'sel' : ''}" style="background:${v === 'none' ? 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)' : v}" data-mk="${v}"></button>`).join('')}</div>` : ''}
-        <label>EYE SHAPE</label>${chips('eyesh', EYE_SHAPES.map((t, i) => [t, i]), L.eyeShape ?? 0)}
-        <label>BROWS</label>${chips('brows', BROWS.map((t, i) => [t, i]), L.brows ?? 0)}
-        <label>LIPS</label>${sw('lips', L.lips)}
-        <label>DETAILS</label><div class="chips">${(['lashes', 'kohl', 'freckles', 'scar'] as const).map((k) => `<button class="chip ${L[k] ? 'sel' : ''}" data-t="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
-        <label>FACE PAINT</label>${sw('paint', L.paint)}
-        <label>EARRING</label>${sw('earring', L.earring)}
-        <label>CHOKER</label>${sw('choker', L.choker)}`;
-    } else if (this.tab === 'hair') {
-      pane.innerHTML = `<label>STYLE</label>${chips('hs', hairChoices(L.race), L.hairStyle)}<label>COLOUR</label>${sw('hair', L.hair)}${L.hairStyle === 13 ? `<label>ROOTS</label>${sw('hairRoots', L.hairRoots ?? '#7fe05a')}` : ''}
-        <label>FACIAL HAIR</label>${chips('facial', FACIAL.map((t, i) => [t, i]), L.facial ?? (L.beard ? 1 : 0))}`;
-    } else if (this.tab === 'outfit') {
-      pane.innerHTML = `<label>TOP</label>${chips('top', TOPS.map((t, i) => [t, i]), L.top ?? 0)}
-        <label>MAIN CLOTH</label>${sw('tunic', L.tunic)}<label>SHIRT AND SLEEVES</label>${sw('shirt', L.shirt ?? null)}<label>TRIM</label>${sw('trim', L.trim)}
-        <label>CLOAK</label>${sw('cape', L.cape)}${L.cape && capes.length > 1 ? `<label>CLOAK DESIGN</label>${chips('cdes', capes, L.capeDesign ?? null)}` : ''}<label>HIGH COLLAR</label>${sw('collar', L.collar)}<label>SHOULDERS</label>${chips('pad', PADS, L.shoulderPads ?? null)}`;
-    } else {
-      pane.innerHTML = `<label>LEGS</label>${chips('legs', LEGS.map((t, i) => [t, i]), L.legs ?? 0)}<label>TROUSERS</label>${sw('trousers', L.trousers)}
-        ${L.legs === 1 || L.legs === 2 ? `<label>HOSE</label>${sw('hose', L.hose ?? null)}` : ''}
-        <label>FOOTWEAR</label>${chips('shoes', SHOES.map((t, i) => [t, i]), L.shoes ?? 0)}${sw('boots', L.boots)}
-        <label>GLOVES</label>${sw('gloves', L.gloves)}<label>BELT</label>${sw('belt', L.belt ?? '#3b2618')}
-${pets.length > 1 ? `<label>PET</label>${chips('pet', pets, L.pet ?? null)}` : ''}${costumes.length > 1 ? `<label>COSTUME</label>${chips('cos', costumes, L.costume ?? null)}<p class="lead">Worn over your clothes and armour. Looks only.</p>` : ''}
-        <label>HEADWEAR</label>${chips('hat', hats, L.hat ?? 'none')}${L.hat && L.hat !== 'none' && L.hat !== 'straw' && L.hat !== 'turnip' && L.hat !== 'pumpkin' ? sw('hatColor', L.hatColor) : ''}`;
-    }
-    const changed = () => { this.ctx.sfx('click'); this.ctx.preview(this.look); this.renderPane(); };
-    pane.querySelectorAll<HTMLElement>('.sw[data-k]').forEach((b) => b.addEventListener('click', () => {
-      const v = b.dataset.v === 'none' ? null : b.dataset.v!;
-      (this.look as unknown as Record<string, unknown>)[b.dataset.k!] = v;
-      changed();
-    }));
-    pane.querySelectorAll<HTMLElement>('[data-mk]').forEach((b) => b.addEventListener('click', () => { this.look.marks = b.dataset.mk === 'none' ? null : b.dataset.mk!; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-race]').forEach((b) => b.addEventListener('click', () => {
-      const r = b.dataset.race as Race;
-      if (!raceOpen(r) || r === raceOf(this.look)) return;
-      suitRace(this.look, r);
-      changed();
-    }));
-    pane.querySelectorAll<HTMLElement>('[data-calling]').forEach((b) => b.addEventListener('click', () => { this.calling = b.dataset.calling as CallingId; this.ctx.sfx('click'); this.renderPane(); }));
-    pane.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => b.addEventListener('click', () => { this.origin = b.dataset.o!; this.ctx.sfx('click'); this.renderPane(); }));
-    pane.querySelectorAll<HTMLElement>('[data-age]').forEach((b) => b.addEventListener('click', () => { this.look.age = AGES[Number(b.dataset.age)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-hs]').forEach((b) => b.addEventListener('click', () => { this.look.hairStyle = Number(b.dataset.hs); changed(); }));
-    const pickNum = (attr: string, key: 'facial' | 'brows' | 'eyeShape' | 'top' | 'legs' | 'shoes', items: unknown[]) => pane.querySelectorAll<HTMLElement>(`[data-${attr}]`).forEach((b) => b.addEventListener('click', () => {
-      this.look[key] = Number(b.dataset[attr]);
-      if (key === 'facial') this.look.beard = this.look.facial! > 0;
-      void items; changed();
-    }));
-    pickNum('facial', 'facial', FACIAL); pickNum('brows', 'brows', BROWS); pickNum('eyesh', 'eyeShape', EYE_SHAPES); pickNum('top', 'top', TOPS); pickNum('legs', 'legs', LEGS); pickNum('shoes', 'shoes', SHOES);
-    pane.querySelectorAll<HTMLElement>('[data-frame]').forEach((b) => b.addEventListener('click', () => {
-      const f = Number(b.dataset.frame) === 1 ? 'f' : 'm';
-      if (f === this.look.frame) return;
-      this.look.frame = f;
-      // A switch brings the usual look with it (hair, lashes, a beard), which can all be changed after
-      if (f === 'f') { this.look.facial = 0; this.look.beard = false; this.look.lashes = true; if ([0, 2, 3, 9, 10].includes(this.look.hairStyle ?? 0)) this.look.hairStyle = 1; }
-      else { this.look.lashes = false; if ([1, 4, 5, 6, 7, 11].includes(this.look.hairStyle ?? 0)) this.look.hairStyle = 0; }
-      changed();
-    }));
-    pane.querySelectorAll<HTMLElement>('[data-pre]').forEach((b) => b.addEventListener('click', () => {
-      // the preset's clothes and finish over this body and face: frame, skin, eyes, build, height, age,
-      // a pet, a costume and a cloak design are never touched (nor anything worn from the game's armour)
-      const p = { ...PRESETS[Number(b.dataset.pre)].look };
-      if (this.look.frame === 'f') delete p.facial;
-      Object.assign(this.look, p);
-      if (p.facial === 0) this.look.beard = false;
-      if (raceOf(this.look) !== 'human') suitRace(this.look, raceOf(this.look));
-      changed();
-    }));
-    pane.querySelectorAll<HTMLElement>('[data-hat]').forEach((b) => b.addEventListener('click', () => { this.look.hat = hats[Number(b.dataset.hat)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-cdes]').forEach((b) => b.addEventListener('click', () => { this.look.capeDesign = capes[Number(b.dataset.cdes)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-pet]').forEach((b) => b.addEventListener('click', () => { this.look.pet = pets[Number(b.dataset.pet)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-cos]').forEach((b) => b.addEventListener('click', () => { this.look.costume = costumes[Number(b.dataset.cos)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-pad]').forEach((b) => b.addEventListener('click', () => { this.look.shoulderPads = PADS[Number(b.dataset.pad)][1]; changed(); }));
-    pane.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.t as 'lashes' | 'kohl' | 'freckles' | 'scar'; this.look[k] = !this.look[k]; changed(); }));
-    pane.querySelectorAll<HTMLInputElement>('[data-s]').forEach((s) => s.addEventListener('input', () => {
-      this.look[s.dataset.s as 'build' | 'height'] = Number(s.value);
-      this.ctx.preview(this.look);
-    }));
+    this.creator = new Creator(this.root, this.ctx, edit ?? null, () => { this.creator = null; this.ctx.select(this.ctx.selected()); this.showSelect(); });
   }
 
   // ------------------------------------------------------------------ Intro
@@ -942,6 +712,6 @@ ${pets.length > 1 ? `<label>PET</label>${chips('pet', pets, L.pet ?? null)}` : '
       if (e.key === 'ArrowUp') { e.preventDefault(); this.moveSelection(-1); }
       if (e.key === 'Enter') { const b = this.root.querySelector<HTMLElement>('[data-a="enter"]'); if (b) { e.preventDefault(); b.click(); } }
     }
-    if (this.screen === 'creator' && e.key === 'Escape') this.root.querySelector<HTMLElement>('.back')?.click();
+    if (this.screen === 'creator' && e.key === 'Escape') this.creator?.escape();
   }
 }
