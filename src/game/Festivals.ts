@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FestivalDef, FESTIVALS, festivalAt, festivalDates } from '../data/festivals';
@@ -44,7 +45,7 @@ export interface FestivalView {
 
 interface Stall { post: string; x: number; y: number; z: number; ry: number; group: THREE.Group; keeper: Humanoid; lights: THREE.Vector3[] }
 
-const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves].filter((x) => x !== undefined));
+const LEAVES = LEAF_BLOCKS;
 const PAVED = new Set<number>([B.Path, B.Cobble, B.StoneBrick, B.MossyCobble, B.Planks, B.DarkPlanks, B.Farmland, B.Hay, B.Gravel]);
 const WRIT_TOKENS = 8, WRIT_MARKS = 20;
 

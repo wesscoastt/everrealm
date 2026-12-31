@@ -3,6 +3,7 @@ import { FINDS } from './pitchDive';
 import { ribbons } from './isleDays';
 import { FROST_COSTUMES, WAKE_COSTUMES } from './costumes';
 import { LID_FEATS, LIDS } from './lids';
+import { TROPHY_BEASTS } from './hunting';
 import { SERRA_DELVE_ROOMS } from './serraDelves';
 import { SERRA_EVENTS, SERRA_TASKS } from './serraEvents';
 import { EVENTS, TASKS, WORLD_BOSSES } from './activities';
@@ -72,6 +73,13 @@ const SERRA_TASK_IDS = new Set(SERRA_TASKS.map((t) => t.id));
 export const FEATS: FeatDef[] = [
   { id: 'vistas', name: 'Eyes on the Horizon', group: 'Exploration', desc: 'Stand at every vista: the headlands, the summits and the passes.', need: 8, have: (g) => g.countFlags('vista:'), marks: 80, title: 'Horizon-Walker' },
   { id: 'rares', name: 'Rare Hunter', group: 'The open world', desc: 'Kill five different rares: the named creatures that turn up at the landmarks.', need: 5, have: (g) => g.countFlags('rareKill:'), marks: 120, title: 'the Tracker' },
+  { id: 'skinner', name: 'Something for the Pot', group: 'The open world', desc: 'Skin a hundred deer, hares and goats.', need: 100, have: (g) => Number(g.flag('n:skinned') ?? 0), marks: 80, title: 'the Hunter' },
+  { id: 'cleankill', name: 'It Never Knew', group: 'The open world', desc: 'Bring down fifty head of game before it runs.', need: 50, have: (g) => Number(g.flag('n:cleankills') ?? 0), marks: 120, title: 'Softfoot' },
+  { id: 'trophies', name: 'Twelve on the Wall', group: 'The open world', desc: 'Follow the trail of each of the twelve trophy beasts to the end, and bring it down or lay a hand on it.', need: 12, have: (g) => TROPHY_BEASTS.filter((t) => g.flag('tbk:' + t.id) || g.flag('tbt:' + t.id)).length, marks: 300, title: 'Trailmaster' },
+  { id: 'touched', name: 'Let It Go', group: 'The open world', desc: 'Get close enough to a trophy beast to lay a hand on it, and let it go, six times.', need: 6, have: (g) => Number(g.flag('n:touched') ?? 0), marks: 200, title: 'the Gentle' },
+  { id: 'given', name: 'Many Hands', group: 'The open world', desc: 'Give five hundred worth of timber, metal and leather to the towns’ projects.', need: 500, have: (g) => Number(g.flag('n:given') ?? 0), marks: 150, title: 'the Builder' },
+  { id: 'givenall', name: 'A Brick in Every Wall', group: 'The open world', desc: 'Give something to the project in each of the eight towns.', need: 8, have: (g) => g.countFlags('projg:'), marks: 200, title: 'Friend of Eight Towns' },
+  { id: 'finds', name: 'What’s This, Then?', group: 'The open world', desc: 'Find a hundred things in rock and trees that weren’t ore or wood.', need: 100, have: (g) => Number(g.flag('n:finds') ?? 0), marks: 100, title: 'the Lucky' },
   { id: 'treasure', name: 'X Marks It', group: 'Exploration', desc: 'Dig up the treasure from six different maps.', need: 6, have: (g) => g.countFlags('dug:'), marks: 100, title: 'the Digger' },
   { id: 'wonders', name: 'Stumbled Upon', group: 'Exploration', desc: 'Find the six wonders: the Weeping Stair, the Kelpie Arch, the Stone King, the Drowned Bell-tower, the Kingfisher Steps and the Kettle.', need: 6, have: (g) => g.countFlags('found:sc-'), marks: 100, title: 'the Wide-Eyed' },
   { id: 'books', name: 'Well Read', group: 'Exploration', desc: 'Find and read twenty of the books people left across the counties. Your library is in the journal.', need: 20, have: (g) => g.countFlags('book:'), marks: 100, title: 'the Well-Read' },

@@ -88,11 +88,17 @@ export class Building {
     const side = -2.5, out = 0.6;
     site.props.push({ t: 'sign', x: f.x + (across ? side : Math.sin(f.ry) * out), y: lot.base, z: f.z + (across ? Math.cos(f.ry) * out : side), ry: f.ry, text });
     if (h.stall && owner) { const st = stallAt(lot); site.props.push({ t: 'stall', x: st.x, y: lot.base, z: st.z, ry: st.ry, color: '#2f528f' }); }
+    this.put(lot.id, keyOf(h), blocks, site, h.locked);
+  }
+
+  /** Puts something up in the live world: its blocks (by chunk) and its props. What stood there under that id comes down first. */
+  put(id: string, key: string, blocks: Raised['blocks'], site: Site, locked = false): void {
+    this.takeDown(id);
     const built = this.host.buildProps(site);
-    for (const d of built.doors) d.locked = h.locked;
+    for (const d of built.doors) d.locked = locked;
     this.host.scene.add(built.group);
-    const r: Raised = { key: keyOf(h), blocks, built, originals: new Map(), locked: h.locked };
-    this.raised.set(lot.id, r);
+    const r: Raised = { key, blocks, built, originals: new Map(), locked };
+    this.raised.set(id, r);
     for (const k of blocks.keys()) this.apply(r, k);
   }
 
@@ -117,7 +123,7 @@ export class Building {
     }
   }
 
-  private takeDown(id: string): void {
+  takeDown(id: string): void {
     const r = this.raised.get(id);
     if (!r) return;
     this.raised.delete(id);

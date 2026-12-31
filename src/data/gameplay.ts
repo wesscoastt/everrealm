@@ -8,10 +8,14 @@ import { SERRA_FOES, type SerraFoeType } from './serraFoes';
 import { SERRA_BROOD, type SerraBroodType } from './serraBrood';
 import { SERRA_SPAWNS, SERRA_WILDS, type SerraWildType } from './serraWilds';
 import { WAR_FOES, WAR_SPAWNS, type WarFoeType } from './warFoes';
-import { ARMOUR_SMITHING } from './armour';
+import { ARMOUR_SMITHING, HELM_SMITHING } from './armour';
 import { FURNISHING_RECIPES, FURNISHING_STOCK } from './furnishings';
 import { FISH_RECIPES } from './fishCooking';
 import { WEAPON_SMITHING } from './weapons';
+import { WOOD_ORE_RECIPES } from './woodsAndOres';
+import { FIND_RECIPES } from './finds';
+import { HIDE_RECIPES } from './hides';
+import { QUARRY_FOES, type QuarryId, type TrophyBeastId } from './hunting';
 import './shields'; // (its shields join the anvil's list first)
 import { SET_CRAFT } from './crafting';
 import { CROPS, FARM_RECIPES, MORE_FARM_RECIPES } from './farming';
@@ -34,6 +38,7 @@ export const SKILLS: { id: SkillId; name: string; color: string; icon: string }[
   { id: 'farming', name: 'Farming', color: '#a8b83a', icon: 'bread' },
   { id: 'enchanting', name: 'Enchanting', color: '#9a7ae8', icon: 'ore' },
   { id: 'swimming', name: 'Swimming', color: '#4ab8c8', icon: 'gel' },
+  { id: 'hunting', name: 'Hunting', color: '#a8723e', icon: 'pelt' },
 ];
 
 export const MAX_LEVEL = 100;
@@ -64,6 +69,26 @@ export function levelForXp(xp: number, skill: SkillId): number {
 
 /** Unlocks shown in the skills panel. Only list things this build actually has. */
 export const UNLOCKS: Record<SkillId, { level: number; text: string }[]> = {
+  hunting: [
+    { level: 1, text: 'Skin rabbits and roe deer; tan leather at a joiner’s bench' },
+    { level: 4, text: 'Deerskin' },
+    { level: 10, text: 'Fallow deer (the Turnpike)' },
+    { level: 14, text: 'Eelskin; fen deer (the Wrath Levels)' },
+    { level: 18, text: 'Red deer (Hagworm Wood)' },
+    { level: 26, text: 'Hill deer (Scarth, Tolmen Moor), hart leather, bearskin' },
+    { level: 34, text: 'Clinker goats (Kell), whitefell' },
+    { level: 40, text: 'Key deer (the Keys, the Glades), and a hunter’s frame pack' },
+    { level: 43, text: 'Cinder-pelt' },
+    { level: 46, text: 'Quarry ibex (the Bright Coast, the Sunder)' },
+    { level: 52, text: 'Amber elk (the Amberwold), elk leather, basilisk' },
+    { level: 58, text: 'Reindeer (Viking City, the Sunder)' },
+    { level: 63, text: 'Mothsilk' },
+    { level: 68, text: 'Glass gazelles (the Glass Flats), pale leather' },
+    { level: 75, text: 'Grey harts (the Greywaste), trollhide' },
+    { level: 80, text: 'Shag stags (the Held Country)' },
+    { level: 86, text: 'Sallow stags (Serra)' },
+    { level: 90, text: 'Drakescale' },
+  ],
   swimming: [
     { level: 1, text: 'Swimming: experience for every length swum, twice as much under the water' },
     { level: 30, text: 'Swim a tenth faster' },
@@ -90,7 +115,12 @@ export const UNLOCKS: Record<SkillId, { level: number; text: string }[]> = {
     { level: 3, text: 'Bronze pickaxe' },
     { level: 10, text: 'Silver ore (Hagworm Wood, behind Spill Falls)' },
     { level: 15, text: 'Iron ore (Raddle Barrens, Fleet)' },
+    { level: 28, text: 'Steel pickaxe' },
     { level: 30, text: 'Star crystal (Scarth Highlands)' },
+    { level: 40, text: 'Cobalt (Kell, the Sickle, the Keys, the Glades), and the cobalt pickaxe' },
+    { level: 55, text: 'Wolfram (the Amberwold, Viking City, the Bright Coast, the Sunder), and the wolfram pickaxe' },
+    { level: 70, text: 'Sky iron (the Glass Flats, the Greywaste), and the sky-iron pickaxe' },
+    { level: 86, text: 'Blue iron (the Held Country and all of Serra), and the blue-iron pickaxe' },
   ],
   smithing: [
     { level: 1, text: 'Bronze bar' },
@@ -103,6 +133,11 @@ export const UNLOCKS: Record<SkillId, { level: number; text: string }[]> = {
     { level: 17, text: 'Iron hatchet' },
     { level: 18, text: 'Iron pickaxe' },
     { level: 20, text: 'Iron longsword' },
+    { level: 26, text: 'Steel, from iron and charcoal; steel arms and armour from 29' },
+    { level: 40, text: 'Cobalt; its arms and armour from 42' },
+    { level: 55, text: 'Wolfram; its arms and armour from 57' },
+    { level: 70, text: 'Sky iron; its arms and armour from 72' },
+    { level: 86, text: 'Blue iron; its arms and armour from 88' },
   ],
   fishing: [
     { level: 1, text: 'Minnow (Wend)' },
@@ -126,6 +161,15 @@ export const UNLOCKS: Record<SkillId, { level: number; text: string }[]> = {
     { level: 3, text: 'Birch' },
     { level: 7, text: 'Pine' },
     { level: 20, text: 'Elder oak (Hagworm Wood)' },
+    { level: 28, text: 'Ash (Tolmen Moor), and the steel hatchet' },
+    { level: 40, text: 'Cypress (the Keys, the Glades, the Bright Coast), and the cobalt hatchet' },
+    { level: 52, text: 'Amber maple (the Amberwold)' },
+    { level: 55, text: 'Wolfram hatchet' },
+    { level: 62, text: 'Red larch (Viking City, the Sunder, the Debatable Land)' },
+    { level: 70, text: 'Sky-iron hatchet' },
+    { level: 75, text: 'Yew (the Greywaste, the Held Country, the Shelves)' },
+    { level: 86, text: 'Blue-iron hatchet' },
+    { level: 88, text: 'Great sallow (all over Serra)' },
   ],
   // (from data/farming.ts: every crop, at the level it can be planted)
   farming: CROPS.filter((c) => c.shape !== 'flower' || c.id.endsWith('_red')).map((c) => ({ level: c.level, text: c.patch === 'orchard' ? `${c.name} (an orchard patch)` : c.shape === 'flower' ? `${c.name.replace(/^Red /, '')[0].toUpperCase()}${c.name.replace(/^Red /, '').slice(1)}, in red, yellow and white (and crossed, more)` : c.name })),
@@ -141,6 +185,11 @@ export const ORE_INFO = {
   silver: { item: 'silver_ore', level: 10, xp: 60, respawn: 300, name: 'Silver seam' },
   iron: { item: 'iron_ore', level: 15, xp: 75, respawn: 240, name: 'Iron deposit' },
   crystal: { item: 'star_crystal', level: 30, xp: 150, respawn: 480, name: 'Star crystal' },
+  // The far countries' (data/woodsAndOres.ts)
+  cobalt: { item: 'cobalt_ore', level: 40, xp: 165, respawn: 300, name: 'Cobalt seam' },
+  wolfram: { item: 'wolfram_ore', level: 55, xp: 205, respawn: 300, name: 'Wolfram seam' },
+  skyiron: { item: 'sky_iron', level: 70, xp: 245, respawn: 330, name: 'Sky iron' },
+  blueiron: { item: 'blue_iron_ore', level: 86, xp: 285, respawn: 360, name: 'Blue iron seam' },
 } as const;
 
 export const TREE_INFO = {
@@ -155,6 +204,13 @@ export const TREE_INFO = {
   capshroom: { item: 'stemwood', level: 6, xp: 42, respawn: 240, name: 'Giant mushroom' },
   inkcap: { item: 'stemwood', level: 9, xp: 52, respawn: 260, name: 'Ink cap' },
   lanterncap: { item: 'stemwood', level: 99, xp: 0, respawn: 0, name: 'Lantern cap' },
+  // The far countries' (data/woodsAndOres.ts)
+  ash: { item: 'ash_logs', level: 28, xp: 105, respawn: 240, name: 'Ash' },
+  cypress: { item: 'cypress_logs', level: 40, xp: 130, respawn: 260, name: 'Cypress' },
+  maple: { item: 'maple_logs', level: 52, xp: 160, respawn: 280, name: 'Amber maple' },
+  larch: { item: 'larch_logs', level: 62, xp: 190, respawn: 300, name: 'Red larch' },
+  yew: { item: 'yew_logs', level: 75, xp: 225, respawn: 330, name: 'Yew' },
+  sallow: { item: 'sallow_logs', level: 88, xp: 260, respawn: 360, name: 'Great sallow' },
 } as const;
 
 export const FISH_TABLE: Record<'wend' | 'spill' | 'eelpool' | 'lake' | 'sea' | 'highland', { item: string; level: number; xp: number; weight: number }[]> = {
@@ -211,6 +267,9 @@ export interface Recipe {
   research?: number;
 }
 
+/** How much more a piece past iron teaches (a level takes more, the higher it is): 1 up to 24, then a share a level. */
+const madeXp = (level: number): number => (level < 25 ? 1 : 1 + (level - 24) * 0.05);
+
 export const RECIPES: Recipe[] = [
   { id: 'bronze_bar', station: 'furnace', skill: 'smithing', level: 1, xp: 15, inputs: { copper_ore: 1, tin_ore: 1 }, output: 'bronze_bar', count: 1, time: 1.6 },
   { id: 'silver_bar', station: 'furnace', skill: 'smithing', level: 8, xp: 35, inputs: { silver_ore: 1 }, output: 'silver_bar', count: 1, time: 2.0 },
@@ -223,11 +282,14 @@ export const RECIPES: Recipe[] = [
   ...FARM_RECIPES.map((r): Recipe => ({ ...r, inputs: { ...r.inputs } })),
   ...MORE_FARM_RECIPES.map((r): Recipe => ({ ...r, inputs: { ...r.inputs } }) as Recipe),
   ...JEWEL_RECIPES.map((r): Recipe => ({ ...r, inputs: { ...r.inputs } })),
+  ...[...WOOD_ORE_RECIPES, ...FIND_RECIPES, ...HIDE_RECIPES].map((r): Recipe => ({ ...r, inputs: { ...r.inputs } })),
   ...ENCHANT_RECIPES.map((r): Recipe => ({ ...r, inputs: { ...r.inputs } })),
   // A group dungeon's key, for its corrupted run (data/keys.ts): four of its fragments and a corrupted shard
   ...DUNGEON_KEYS.map((k): Recipe => ({ id: k.key, station: 'anvil', skill: 'smithing', level: 1, xp: 60, inputs: { [k.frag]: FRAGS_PER_KEY, [CORRUPT_SHARD]: 1 }, output: k.key, count: 1, time: 3 })),
-  ...WEAPON_SMITHING.map((w): Recipe => ({ id: w.id, station: 'anvil', skill: 'smithing', level: w.level, xp: 30 + w.bars * 22, inputs: { [w.bar]: w.bars }, output: w.id, count: 1, time: 2.4 + w.bars * 0.4 })),
-  ...ARMOUR_SMITHING.flatMap(([line, bar, n, lvl]) => (['chest', 'legs', 'hands', 'feet'] as const).map((slot, k): Recipe => ({ id: `${line}_${slot}`, station: 'anvil', skill: 'smithing', level: lvl + [2, 1, 0, 0][k], xp: 30 + n[k] * 22, inputs: { [bar]: n[k] }, output: `${line}_${slot}`, count: 1, time: 2.4 + n[k] * 0.4 }))),
+  // (what's made of wood is made at the bench, by a woodcutter: bows, staves, spears. A better metal teaches more.)
+  ...WEAPON_SMITHING.map((w): Recipe => ({ id: w.id, station: w.wood ? 'bench' : 'anvil', skill: w.wood ? 'woodcutting' : 'smithing', level: w.level, xp: Math.round((30 + w.bars * 22) * madeXp(w.level)), inputs: { [w.bar]: w.bars, ...w.with }, output: w.id, count: 1, time: 2.4 + w.bars * 0.4 })),
+  ...ARMOUR_SMITHING.flatMap(([line, bar, n, lvl]) => (['chest', 'legs', 'hands', 'feet'] as const).map((slot, k): Recipe => ({ id: `${line}_${slot}`, station: 'anvil', skill: 'smithing', level: lvl + [2, 1, 0, 0][k], xp: Math.round((30 + n[k] * 22) * madeXp(lvl)), inputs: { [bar]: n[k] }, output: `${line}_${slot}`, count: 1, time: 2.4 + n[k] * 0.4 }))),
+  ...HELM_SMITHING.map(([id, bar, bars, level]): Recipe => ({ id, station: 'anvil', skill: 'smithing', level, xp: Math.round((30 + bars * 22) * madeXp(level)), inputs: { [bar]: bars }, output: id, count: 1, time: 2.4 + bars * 0.4 })),
   { id: 'iron_bar', station: 'furnace', skill: 'smithing', level: 15, xp: 50, inputs: { iron_ore: 2 }, output: 'iron_bar', count: 1, time: 2.2 },
   { id: 'iron_pickaxe', station: 'anvil', skill: 'smithing', level: 18, xp: 110, inputs: { iron_bar: 2 }, output: 'iron_pickaxe', count: 1, time: 3.2 },
   { id: 'iron_hatchet', station: 'anvil', skill: 'smithing', level: 17, xp: 80, inputs: { iron_bar: 1 }, output: 'iron_hatchet', count: 1, time: 3 },
@@ -328,7 +390,7 @@ export const SHOP_STOCK: { item: string; price: number }[] = [
 
 // ------------------------------------------------------------- Enemies
 
-export type EnemyType = 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_tunney' | 'dg_oldcrawler' | 'dg_roure' | 'bf_greycrew' | 'bf_sorrel' | 'dummy' | 'wolf' | 'notch' | 'jelly' | 'rustback' | 'boar' | 'roadwolf' | 'thornwolf' | 'sporejelly' | 'crab' | 'brinejelly' | 'dustwolf' | 'redback' | 'frostwolf' | 'shardjelly' | 'rustqueen' | 'oldglass'
+export type EnemyType = QuarryId | TrophyBeastId | 'dg_linkman' | 'dg_linkthrower' | 'dg_crawlerkin' | 'dg_tunney' | 'dg_oldcrawler' | 'dg_roure' | 'bf_greycrew' | 'bf_sorrel' | 'dummy' | 'wolf' | 'notch' | 'jelly' | 'rustback' | 'boar' | 'roadwolf' | 'thornwolf' | 'sporejelly' | 'crab' | 'brinejelly' | 'dustwolf' | 'redback' | 'frostwolf' | 'shardjelly' | 'rustqueen' | 'oldglass'
   | 'bramblemaw' | 'tidewright' | 'cinderhorn' | 'rimeglass' | 'shardwarden' | 'keelglass'
   | 'huss' | 'conger' | 'thornray' | 'lionsmane' | 'porbeagle' | 'blueshark' | 'bellmane' | 'sexton'
   | 'clifffox' | 'cragboar' | 'fenjelly' | 'bogboar' | 'moorwolf' | 'graniteback'
@@ -433,6 +495,8 @@ export interface EnemyDef {
   loot: { item: string; chance: number; min?: number; max?: number }[];
   marks: [number, number];
   respawn: number;
+  /** Game (data/hunting.ts): how far off it hears somebody coming. It grazes, looks up and runs; it doesn't fight. A trophy beast turns at bay when it's badly hurt. */
+  game?: { ear: number; bay?: boolean };
   /** Fixed to the spot, never fights back and never falls: a training dummy (data/dummies.ts). */
   anchored?: boolean;
   /** Another player, in the war (game/War.ts): their number. It stands where they stand, and your blows are passed on to them. */
@@ -738,6 +802,8 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   ...SERRA_WILDS,
   ...WAR_FOES,
   ...SERRA_BROOD,
+  // The realm's game (data/hunting.ts): it runs, it doesn't fight
+  ...QUARRY_FOES,
 };
 
 /** Which creatures turn up where in the streamed regions. */

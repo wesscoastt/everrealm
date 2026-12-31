@@ -404,6 +404,29 @@ const painters: Record<number, (p: Px) => void> = {
   [T.TerraCream]: (p) => { base(p, '#c8a882', '#d8b892', '#e4c8a2', 371, 0.05); speckle(p, '#b89872', 20); },
   [T.TerraBrown]: (p) => { base(p, '#5a3424', '#6a3e2a', '#7a4a32', 381, 0.05); for (let x = 0; x < TILE; x++) set(p, x, 20 + Math.floor(vnoise(x, 0, 8, 4) * 3), hex('#4a2a1c')); },
   [T.IronOre]: (p) => ore(p, 391, '#c88a6a', '#8a5a4a', '#f0c0a0', 7, false),
+  // The far countries' ores: cobalt blue in grey rock; wolfram, black blades with a brown rust to them; sky iron, pale lumps
+  // burnt dark at the skin; and iron ore a dragon breathed on, blue going to violet, with the light still catching it
+  [T.CobaltOre]: (p) => ore(p, 2061, '#3a62c8', '#2a4490', '#a8c8ff', 8, false),
+  [T.WolframOre]: (p) => {
+    ore(p, 2071, '#2e2a2c', '#5a4232', '#8a7a70', 4, false);
+    for (let k = 0; k < 9; k++) { const x = 3 + Math.floor(p.rnd() * 25), y = 3 + Math.floor(p.rnd() * 20), n = 5 + Math.floor(p.rnd() * 6), s = p.rnd() < 0.5 ? 1 : -1; for (let i = 0; i < n; i++) { set(p, x + Math.floor(i / 3) * s, y + i, hex('#221e20')); set(p, x + Math.floor(i / 3) * s + 1, y + i, hex(i % 4 ? '#4a4246' : '#9a8a84')); } }
+  },
+  [T.SkyIronOre]: (p) => { ore(p, 2081, '#c8c0b0', '#8a8278', '#fff8e8', 7, true); for (let i = 0; i < 14; i++) set(p, Math.floor(p.rnd() * TILE), Math.floor(p.rnd() * TILE), hex('#3a3430')); },
+  [T.BlueIronOre]: (p) => ore(p, 2091, '#2e5290', '#6a4ab0', '#b0d0ff', 9, true),
+  // The far countries' woods: the ash's pale furrowed bark, cypress in long red-grey strips, maple in plates, larch red and
+  // flaking, yew the colour of old brick, and the great sallow's green-grey
+  [T.AshLog]: (p) => bark(p, '#6a6758', '#8c8876', '#aaa692', 2003),
+  [T.AshLeaves]: (p) => leaves(p, '#5a7a3a', '#7c9a4a', '#a8c06c', 2001, 8),
+  [T.CypressLog]: (p) => bark(p, '#5a4234', '#7c5c48', '#9c7a60', 2013),
+  [T.CypressLeaves]: (p) => leaves(p, '#24503c', '#35694e', '#558a68', 2011, 5),
+  [T.MapleLog]: (p) => { bark(p, '#4e463e', '#6e6258', '#8c8074', 2023); for (let k = 0; k < 16; k++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); for (let i = 0; i < 4; i++) set(p, (x + i) % TILE, y, mul(hex('#4e463e'), 0.8)); } },
+  [T.MapleLeaves]: (p) => leaves(p, '#9a3c1a', '#c4601f', '#eca044', 2021, 6),
+  [T.LarchLog]: (p) => { bark(p, '#4a2e24', '#744a38', '#9a684e', 2033); for (let k = 0; k < 16; k++) { const x = Math.floor(p.rnd() * TILE), y = Math.floor(p.rnd() * TILE); for (let i = 0; i < 4; i++) set(p, (x + i) % TILE, y, mul(hex('#4a2e24'), 0.8)); } },
+  [T.LarchLeaves]: (p) => leaves(p, '#947224', '#bc9632', '#e4c85e', 2031, 8),
+  [T.YewLog]: (p) => bark(p, '#4e2820', '#7c4032', '#a65e44', 2043),
+  [T.YewLeaves]: (p) => leaves(p, '#1a3428', '#294a34', '#466a48', 2041, 3),
+  [T.SallowLog]: (p) => bark(p, '#4c5444', '#6e7660', '#949c80', 2053),
+  [T.SallowLeaves]: (p) => leaves(p, '#64824c', '#86a462', '#b8cc90', 2051, 9),
   [T.Crystal]: (p) => {
     base(p, '#1a3a5a', '#2a5a8a', '#3a7ab0', 401, 0.1);
     for (let i = 0; i < 9; i++) {

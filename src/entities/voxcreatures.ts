@@ -93,7 +93,7 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
   switch (kind) {
     case 'chicken': hen(h, new Kit(key, 1 / 24), pal); return true;
     case 'duck': if (young) duckling(h, new Kit(key, 1 / 44), pal); else duck(h, new Kit(key, 1 / 24), pal); return true;
-    case 'rabbit': hare(h, new Kit(key, 1 / 24), pal); return true;
+    case 'rabbit': hare(h, new Kit(key, 1 / 24), pal); if (scale !== 1) { h.body.scale.setScalar(scale); h.plateHeight *= scale; } return true;
     case 'cat': if (young) kitten(h, new Kit(key, 1 / 44), pal); else cat(h, new Kit(key, 1 / 24), pal); return true;
     case 'dog': if (young) pup(h, new Kit(key, 1 / 40), pal); else dog(h, new Kit(key, 1 / 20), pal); return true;
     case 'pig': if (young) piglet(h, new Kit(key, 1 / 40), pal); else pig(h, new Kit(key, 1 / 20), pal); return true;
@@ -101,7 +101,7 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
     case 'sheep': sheep(h, new Kit(key, 1 / 16), pal); return true;
     case 'cow': cow(h, new Kit(key, 1 / 16), pal); return true;
     case 'boar': boar(h, new Kit(key + scale, 1 / 16), pal, scale); return true;
-    case 'deer': deer(h, new Kit(key, 1 / 16)); return true;
+    case 'deer': deer(h, new Kit(key, 1 / 16), pal, scale); return true;
     case 'shark': shark(h, new Kit(key + scale, 1 / 16), pal, scale); return true;
     case 'ray': ray(h, new Kit(key + scale, 1 / 16), pal, scale); return true;
     case 'bear': bear(h, new Kit(key, 1 / 16), pal, scale); return true;
@@ -682,11 +682,18 @@ function boar(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal, scale: number): v
   }
 }
 
-/** A red deer stag: slim and long-legged, a pale belly and white rump, a long neck, big ears and branching antlers. */
-function deer(h: VoxCreatureHost, k: Kit): void {
-  h.plateHeight = 1.8;
-  const F = '#a8723e', Bl = '#e8d4b4', Ant = '#6a5038', hoof = '#2a2018';
-  const pelt: Paint = (x, y, z, n) => (y < 0.86 ? coat(Bl, 9)(x, y, z, n) : coat(F, 1.16)(x, y, z, n));
+/**
+ * A deer: slim and long-legged, a pale belly and white rump, a long neck, big ears. a = coat, b = belly, c = antlers; the
+ * breed is what's on its head (data/hunting.ts): a roe's short forks, a fallow's palms (and its spots), a stag's branching
+ * beams and a dark ruff, an elk's broad ones, a gazelle's two straight horns, an ibex's thick ones swept back.
+ */
+function deer(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal, scale: number): void {
+  const horn = String(pal.breed ?? 'red'), ruffed = horn === 'stag' || horn === 'elk';
+  h.plateHeight = (ruffed || horn === 'fallow' ? 2.15 : 1.8) * scale;
+  if (scale !== 1) h.body.scale.setScalar(scale);
+  const F = pal.a ?? '#a8723e', Bl = pal.b ?? '#e8d4b4', Ant = pal.c ?? '#6a5038', hoof = '#2a2018';
+  const spot = (x: number, y: number, z: number) => horn === 'fallow' && y > 0.96 && y < 1.2 && Math.sin(z * 23 + y * 9) > 0.55 && Math.sin(y * 41 + z * 6) > 0.3 && Math.abs(x) > 0.06;
+  const pelt: Paint = (x, y, z, n) => (spot(x, y, z) ? coat(Bl, 9)(x, y, z, n) : y < 0.86 ? coat(Bl, 9)(x, y, z, n) : coat(F, 1.16)(x, y, z, n));
   k.part(h.body, [0, 0, 0], (v) => {
     v.capsule([0, 1.02, 0.36], [0, 1.0, -0.44], 0.21, 0.19, pelt);
     v.ellipsoid([0, 1.06, -0.5], [0.15, 0.15, 0.09], coat(Bl, 9));                              // the white rump
@@ -695,14 +702,24 @@ function deer(h: VoxCreatureHost, k: Kit): void {
   const head = joint(h.body, [0, 1.3, 0.55]);
   k.part(head, [0, 0, 0], (v) => {
     v.capsule([0, -0.14, -0.1], [0, 0.28, 0.1], 0.09, 0.075, coat(F, 9));                      // the neck
+    if (ruffed) v.capsule([0, -0.16, -0.08], [0, 0.16, 0.05], 0.15, 0.1, coat(shade(F, 0.7), 9)); // its winter ruff
     v.capsule([0, 0.34, 0.05], [0, 0.3, 0.34], 0.11, 0.06, coat(F, 9));                         // the head, narrowing to the nose
     v.box([-0.035, 0.28, 0.37], [0.035, 0.33, 0.4], flat('#1a1410', 0.04));
     for (const sd of [1, -1]) {
       v.capsule([sd * 0.08, 0.42, 0.04], [sd * 0.2, 0.47, 0.02], 0.04, 0.03, coat(F, 9));       // ears
-      v.capsule([sd * 0.06, 0.4, 0.04], [sd * 0.16, 0.8, -0.02], 0.048, 0.04, flat(Ant));      // the main beam
-      v.capsule([sd * 0.08, 0.5, 0.05], [sd * 0.09, 0.55, 0.19], 0.04, 0.034, flat(Ant));        // brow tine
-      v.capsule([sd * 0.11, 0.62, 0.02], [sd * 0.07, 0.75, 0.15], 0.04, 0.034, flat(Ant));
-      v.capsule([sd * 0.14, 0.72, 0.0], [sd * 0.25, 0.86, 0.06], 0.038, 0.032, flat(Ant));       // the crown
+      const beam = (pts: [number, number, number][], r = 0.044): void => { for (let i = 0; i + 1 < pts.length; i++) v.capsule([sd * pts[i][0], pts[i][1], pts[i][2]], [sd * pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]], r, r * 0.85, flat(i > 0 && horn !== 'gazelle' && horn !== 'ibex' ? shade(Ant, 1.12) : Ant)); };
+      if (horn === 'gazelle') beam([[0.05, 0.4, 0.04], [0.08, 0.66, -0.06], [0.1, 0.9, 0.0]], 0.036);
+      else if (horn === 'ibex') { beam([[0.06, 0.38, 0.04], [0.1, 0.62, -0.06], [0.15, 0.7, -0.26], [0.2, 0.6, -0.46]], 0.062); }
+      else if (horn === 'roe') { beam([[0.05, 0.4, 0.04], [0.09, 0.64, 0.0], [0.12, 0.74, -0.06]], 0.036); beam([[0.08, 0.56, 0.02], [0.09, 0.66, 0.1]], 0.032); }
+      else if (horn === 'fallow') { beam([[0.06, 0.4, 0.04], [0.18, 0.64, -0.02], [0.24, 0.8, -0.04]]); beam([[0.09, 0.48, 0.05], [0.1, 0.56, 0.18]], 0.036); v.box([Math.min(sd * 0.2, sd * 0.28), 0.76, -0.18], [Math.max(sd * 0.2, sd * 0.28), 1.02, 0.08], flat(Ant)); beam([[0.25, 1.0, 0.05], [0.27, 1.1, 0.1]], 0.032); beam([[0.25, 1.0, -0.12], [0.28, 1.1, -0.18]], 0.032); }
+      else if (horn === 'stag') { beam([[0.06, 0.4, 0.04], [0.2, 0.66, -0.06], [0.28, 0.94, -0.08], [0.22, 1.16, -0.02]]); beam([[0.09, 0.48, 0.05], [0.11, 0.56, 0.22]], 0.036); beam([[0.2, 0.68, -0.04], [0.18, 0.8, 0.14]], 0.036); beam([[0.28, 0.94, -0.08], [0.4, 1.12, -0.04]], 0.036); beam([[0.27, 0.92, -0.08], [0.32, 1.14, -0.2]], 0.034); }
+      else if (horn === 'elk') { beam([[0.06, 0.4, 0.04], [0.26, 0.62, -0.04], [0.42, 0.82, -0.08]], 0.052); beam([[0.12, 0.48, 0.05], [0.16, 0.56, 0.24]], 0.038); beam([[0.28, 0.64, -0.02], [0.32, 0.78, 0.16]], 0.038); v.box([Math.min(sd * 0.36, sd * 0.46), 0.78, -0.24], [Math.max(sd * 0.36, sd * 0.46), 1.06, 0.06], flat(Ant)); for (const [z, y] of [[0.06, 1.18], [-0.06, 1.24], [-0.2, 1.2]] as const) beam([[0.42, 1.02, z * 0.8], [0.5, y, z]], 0.036); }
+      else {
+        v.capsule([sd * 0.06, 0.4, 0.04], [sd * 0.16, 0.8, -0.02], 0.048, 0.04, flat(Ant));      // the main beam
+        v.capsule([sd * 0.08, 0.5, 0.05], [sd * 0.09, 0.55, 0.19], 0.04, 0.034, flat(Ant));        // brow tine
+        v.capsule([sd * 0.11, 0.62, 0.02], [sd * 0.07, 0.75, 0.15], 0.04, 0.034, flat(Ant));
+        v.capsule([sd * 0.14, 0.72, 0.0], [sd * 0.25, 0.86, 0.06], 0.038, 0.032, flat(Ant));       // the crown
+      }
     }
   });
   eyes(head, 0.085, 0.36, 0.2, '#1a1410', 0.036, 0.7);

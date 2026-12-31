@@ -1,3 +1,4 @@
+import { MADE_SETS } from '../data/armour';
 import { festivalAt } from '../data/festivals';
 import { dungeonArmour } from '../data/armour';
 import { DUNGEON_WEAPONS } from '../data/weapons';
@@ -1280,7 +1281,7 @@ export class Activities {
     const lvl = regionLevel(m.region);
     const mats: Record<RegionId, string> = { greenwake: 'copper_ore', crownroad: 'boar_hide', brambledeep: 'elder_logs', verandah: 'crab_shell', saltwind: 'crab_shell', redstone: 'iron_ore', starfall: 'star_crystal', gannet: 'gannet_egg', wrath: 'smoked_eel', tolmen: 'iron_ore', inkholm: 'chanterelles', kell: 'brass_cog', sickle: 'star_crystal', vikings: 'crab_shell', keys: 'lizard_hide', glades: 'lizard_hide', amberwold: 'moth_dust', bright: 'white_chip', sunder: 'white_chip', glassflats: 'black_glass', greywaste: 'grave_iron', held: 'grave_iron', shingle: 'crab_shell', sallow: 'elder_logs', hill: 'white_chip', shelves: 'white_chip', cane: 'lizard_hide', pitch: 'jelly_residue', burnt: 'black_glass', debatable: 'iron_ore' };
     const items = [mats[m.region], mats[m.region]];
-    const gear = Object.values(ITEMS).filter((d) => d.set && d.set !== 'tolley' && !DUNGEON_SETS.has(d.set));
+    const gear = Object.values(ITEMS).filter((d) => d.set && !MADE_SETS.has(d.set) && !DUNGEON_SETS.has(d.set));
     const regional = gear.filter((d) => GEAR_REGION[d.set!] === m.region);
     if (Math.random() < 0.4) items.push((regional.length ? regional : gear)[Math.floor(Math.random() * (regional.length || gear.length))].id);
     this.host.reward(300 + lvl * 30, 20 + lvl * 3, items, `Treasure dug up in ${REGION_INFO[m.region].name}`);
@@ -1314,7 +1315,7 @@ export class Activities {
     this.host.setFlag('chest:' + s.id, Date.now());
     const big = s.act!.kind === 'dungeon' || s.act!.kind === 'fort' || (s.act!.kind === 'outlaw' && s.region !== 'greenwake');
     const reg = s.region;
-    const gear = Object.values(ITEMS).filter((d) => d.set && d.set !== 'tolley' && !DUNGEON_SETS.has(d.set));
+    const gear = Object.values(ITEMS).filter((d) => d.set && !MADE_SETS.has(d.set) && !DUNGEON_SETS.has(d.set));
     const regional = gear.filter((d) => GEAR_REGION[d.set!] === reg);
     const items: string[] = [];
     // a dungeon or delve with a set of its own gives that, more often than the land's

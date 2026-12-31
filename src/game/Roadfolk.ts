@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { Appearance, HeldItem, Humanoid } from '../entities/humanoid';
 import { STREET_JOIN, characterDetail } from '../entities/lod';
@@ -469,7 +470,7 @@ export class Roadfolk {
     const island = ix < -2000 && iz > 1700;
     let y = this.voxels.groundBelow(x, vale ? 40 : island ? 70 : heightAt(ix, iz) + 3, z);
     // (through leaves overhead, and never up onto the barrier round a signpost or a lamp)
-    while (y > 1 && [B.OakLeaves, B.BirchLeaves, B.PineLeaves, B.Barrier].includes(this.voxels.get(ix, y - 1, iz) as never)) y = this.voxels.groundBelow(x, y - 2, z);
+    while (y > 1 && (LEAF_BLOCKS.has(this.voxels.get(ix, y - 1, iz)) || this.voxels.get(ix, y - 1, iz) === B.Barrier)) y = this.voxels.groundBelow(x, y - 2, z);
     if (!vale && !island && (y <= SEA || this.voxels.get(ix, y - 1, iz) === B.Water)) y = this.voxels.groundBelow(x, heightAt(ix, iz) + 8, z);
     return y;
   }
@@ -547,7 +548,7 @@ export class Roadfolk {
       // The watch: anything hostile in reach gets a blade
       f.swing -= dt;
       if (f.kind !== 'traveller' && !f.horse && !paused && f.swing <= 0) {
-        const foe = enemies.find((e) => e.alive && !e.def.anchored && e.pos.distanceTo(f.pos) < 3.2);
+        const foe = enemies.find((e) => e.alive && !e.def.anchored && !e.def.game && e.pos.distanceTo(f.pos) < 3.2);
         if (foe) {
           f.swing = 1.1;
           f.yaw = Math.atan2(foe.pos.x - f.pos.x, foe.pos.z - f.pos.z);

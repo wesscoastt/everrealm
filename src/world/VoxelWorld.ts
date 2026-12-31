@@ -1,4 +1,4 @@
-import { B, isSolid, isLeaves } from './blocks';
+import { B, isSolid, isLeaves, isLog } from './blocks';
 
 // The streamed continent. Chunks are 32 x SY x 32 columns held sparsely: only chunks near the
 // player exist in memory. Unloaded space reads as air above sea level and stone below, which
@@ -180,7 +180,7 @@ export class VoxelWorld {
   landTop(x: number, z: number): number {
     let y = this.topSolid(x, z);
     const ix = Math.floor(x), iz = Math.floor(z);
-    const tree = (id: number) => id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves || id === B.WillowLeaves || id === B.OakLog || id === B.BirchLog || id === B.PineLog;
+    const tree = (id: number) => isLeaves(id) || isLog(id);
     if (y < 0 || !tree(this.get(ix, y, iz))) return y;
     while (y > 1 && (tree(this.get(ix, y, iz)) || !isSolid(this.get(ix, y, iz)))) y--;
     return y;

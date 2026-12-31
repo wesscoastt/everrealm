@@ -57,8 +57,8 @@ function mapPin(c: CanvasRenderingContext2D, x: number, y: number, s: number): v
 }
 
 /** Colours for activity markers. */
-const ACT_COLOR: Record<string, string> = { event: '#ff9a2a', boss: '#e8402e', bossSoon: '#c0786a', shard: '#7fe0f4', task: '#ffd23a', taskDone: '#b8a878', treasure: '#d8402a' };
-const ACT_KINDS = new Set(['event', 'boss', 'bossSoon', 'shard', 'task', 'taskDone', 'treasure']);
+const ACT_COLOR: Record<string, string> = { event: '#ff9a2a', boss: '#e8402e', bossSoon: '#c0786a', shard: '#7fe0f4', task: '#ffd23a', taskDone: '#b8a878', treasure: '#d8402a', hunt: '#e0b070', project: '#d8a860' };
+const ACT_KINDS = new Set(['event', 'boss', 'bossSoon', 'shard', 'task', 'taskDone', 'treasure', 'hunt', 'project']);
 
 /** An activity marker: an event's shield, a world boss's crowned skull, the Shardfall's crystal. */
 function actGlyph(c: CanvasRenderingContext2D, kind: string, x: number, y: number, s: number): void {
@@ -74,6 +74,14 @@ function actGlyph(c: CanvasRenderingContext2D, kind: string, x: number, y: numbe
     if (kind === 'task') { c.fillStyle = '#1e1208'; c.beginPath(); c.moveTo(0, 2.6); c.bezierCurveTo(-3.6, -0.2, -2.8, -3.4, 0, -1.4); c.bezierCurveTo(2.8, -3.4, 3.6, -0.2, 0, 2.6); c.fill(); }
   } else if (kind === 'shard') {
     c.beginPath(); c.moveTo(0, -8); c.lineTo(4, 0); c.lineTo(0, 8); c.lineTo(-4, 0); c.closePath(); c.fill(); c.stroke();
+  } else if (kind === 'hunt') {
+    // Two toes in a round: tracks
+    c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#3a2412'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 2.1, 0, 1.6, 4.4, sx * 0.18, 0, Math.PI * 2); c.fill(); }
+  } else if (kind === 'project') {
+    // A house with a mallet's head over it: something being built
+    c.beginPath(); c.moveTo(0, -8); c.lineTo(8, -1); c.lineTo(5.5, -1); c.lineTo(5.5, 6.5); c.lineTo(-5.5, 6.5); c.lineTo(-5.5, -1); c.lineTo(-8, -1); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#3a2412'; c.fillRect(-3.2, -1.6, 6.4, 2.8); c.fillRect(-0.8, 0, 1.6, 5);
   } else if (kind === 'treasure') {
     // An X on a scrap of parchment
     c.fillStyle = '#e8d8a8'; c.fillRect(-6.5, -6.5, 13, 13); c.strokeRect(-6.5, -6.5, 13, 13);
@@ -243,11 +251,17 @@ const SERVICE_LOOK: Record<NonNullable<MapMarker['svc']>, { bg: string; fg: stri
   tavern: { bg: '#c8602a', fg: '#2a0e04', letter: 'T', name: 'Tavern: dice, cards and the Lady' },
 };
 
-export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service' | 'gammer' | 'storm'; /** A storm at sea: how far it reaches, and the seconds left in it. */ r?: number; left?: number; label?: string; yaw?: number; id?: string;
+export interface MapMarker { x: number; z: number; kind: 'quest' | 'npc' | 'enemy' | 'elite' | 'poi' | 'player' | 'post' | 'other' | 'event' | 'boss' | 'bossSoon' | 'shard' | 'task' | 'taskDone' | 'treasure' | 'waymark' | 'waymarkDim' | 'fair' | 'giver' | 'ally' | 'service' | 'gammer' | 'storm' | 'hunt' | 'project'; /** A storm at sea: how far it reaches, and the seconds left in it. */ r?: number; left?: number; label?: string; yaw?: number; id?: string;
   /** A service (kind 'service'): a bank, a place to craft, a merchant, a stable. */
   svc?: 'bank' | 'craft' | 'shop' | 'stable' | 'temple' | 'tavern';
   /** An objective's line under its quest's name, and whether it's the focused quest's. */
   sub?: string; focus?: boolean }
+
+/** A town's project, as its window shows it. */
+export interface ProjectView {
+  name: string; town: string; blurb: string; stage: number; stages: string[]; what: string; status: string; perk: string; busy: boolean;
+  needs: { item: string; need: number; got: number; have: number }[]; givers: { name: string; n: number; you: boolean }[]; mine: number; /** Your own count: there's no realm to share one with. */ alone: boolean;
+}
 
 /** The tracker for a running event, world boss or Shardfall (see game/Activities.ts). */
 export interface EventPanel { kind: 'event' | 'boss' | 'shard' | 'task' | 'escort'; title: string; goal: string; progress: number; count: string; time?: number }
@@ -497,6 +511,9 @@ export interface UiCtx {
   shop(): ShopView;
   /** The Charter Post stop the player is standing at. */
   travel(): TravelView;
+  /** The town project whose window's open (game/Projects.ts), and giving to it. */
+  project(): ProjectView | null;
+  projectGive(item: string, n: number): void;
   travelTo(id: string): void;
   /** Whether a shop's item can be tried on (worn, or a mount led out beside you), and trying it. */
   canPreview(id: string): boolean;
@@ -585,7 +602,7 @@ export interface MasteryView {
 
 export interface BestiaryEntry { type: string; name: string; level: number; where: string[]; kills: number; how: string; loot: string[]; note?: string }
 
-export type PanelId = 'inv' | 'skills' | 'talents' | 'journal' | 'craft' | 'shop' | 'map' | 'settings' | 'read' | 'travel' | 'trade' | 'guild' | 'exchange' | 'finder' | 'music' | 'mail';
+export type PanelId = 'inv' | 'skills' | 'talents' | 'journal' | 'craft' | 'shop' | 'map' | 'settings' | 'read' | 'travel' | 'trade' | 'guild' | 'exchange' | 'finder' | 'music' | 'mail' | 'project';
 
 /** The keys you can move in the options: the key each starts on, and what it does. */
 const KEY_ACTIONS: [string, string][] = [
@@ -797,6 +814,7 @@ export class Hud {
     panel('exchange-panel', 'The Exchange', 'exchange');
     panel('mail-panel', 'The Charter Post', 'mail');
     panel('finder-panel', 'Group Finder', 'finder');
+    panel('project-panel', 'Town project', 'project');
     panel('music-panel', 'Songbook', 'music');
     const grp = el('div', 'hud-only'); grp.id = 'group'; r.append(grp);
     // A message post: reading one (what it says, who left it, how many it's helped) and writing your own
@@ -2282,7 +2300,7 @@ export class Hud {
   }
 
   show(p: PanelId): void {
-    if (p === 'craft' || p === 'shop' || p === 'travel' || p === 'exchange' || p === 'finder') { this.close('journal'); this.close('map'); this.close('settings'); }
+    if (p === 'craft' || p === 'shop' || p === 'travel' || p === 'exchange' || p === 'finder' || p === 'project') { this.close('journal'); this.close('map'); this.close('settings'); }
     if (p === 'map' || p === 'journal' || p === 'settings' || p === 'talents') for (const o of ['craft', 'shop', 'travel', 'exchange', 'finder', 'map', 'journal', 'settings', 'talents', 'inv', 'skills'] as PanelId[]) if (o !== p) this.close(o);
     this.open.add(p);
     this.ctx.panelShown?.(p);
@@ -2342,6 +2360,7 @@ export class Hud {
         case 'exchange': this.renderExchange(); break;
         case 'mail': this.renderMail(); break;
         case 'finder': this.renderFinder(); break;
+        case 'project': this.renderProject(); break;
         case 'music': this.renderMusic(); break;
         case 'map': this.renderMap(); break;
         case 'settings': this.renderSettings(); break;
@@ -3345,8 +3364,32 @@ export class Hud {
     }
     // The glyph-cutter's bench: what can be cut from the rubbings you carry, and the glyphs you could take apart
     if (st === 'glyph') body.append(el('div', 'research', '<h5>Glyphs</h5><p>A blank and a rubbing cut together make a glyph: the blank sets how strong, the rubbing what it does. Use a glyph from your pack to set it in your weapon or armour. Take one apart here for its blank back, and sometimes its rubbing. Rubbings come from the standing stones out in the wild, and from creatures.</p>'));
+    // The list runs long now: a search, what sort of thing, and whether it can be made this minute; the newest to you first
+    const sortOf = (r: (typeof RECIPES)[number]): string => { const o = ITEMS[r.output]; return o.weapon || o.trinket ? 'arms' : o.jewel ? 'jewels' : o.armor ? 'armour' : o.tool ? 'tools' : 'other'; };
+    const here = RECIPES.filter((x) => x.station === st);
+    const SORTS: [string, string][] = [['arms', 'Weapons'], ['armour', 'Armour'], ['jewels', 'Jewellery'], ['tools', 'Tools'], ['other', 'Materials and the rest']];
+    const canNow = (r: (typeof RECIPES)[number]): boolean => !!cv.recipes[r.id]?.known && !cv.recipes[r.id].block && this.ctx.level(r.skill) >= r.level && Object.entries(r.inputs).every(([id, n]) => this.ctx.inv.count(id) + this.ctx.stored(id) >= n);
+    const F = this.craftFilter, words = F.q.trim().toLowerCase();
+    if (here.length > 14 && st !== 'glyph') {
+      const kinds = SORTS.filter(([k]) => here.some((r) => sortOf(r) === k));
+      if (F.sort && !kinds.some(([k]) => k === F.sort)) F.sort = '';
+      const bar = el('div', 'craft-find', `<input type="search" placeholder="Search by name or material" value="${esc(F.q)}" aria-label="Search what you can make">
+        <div class="cf">${kinds.length > 1 ? [['', 'All'] as [string, string], ...kinds].map(([k, n]) => `<button class="btn ghost sm${F.sort === k ? ' on' : ''}" data-sort="${k}">${n}</button>`).join('') : ''}<label><input type="checkbox"${F.now ? ' checked' : ''}> Only what I can make now</label></div>`);
+      bar.querySelectorAll<HTMLElement>('[data-sort]').forEach((b) => b.addEventListener('click', () => { F.sort = b.dataset.sort!; this.renderCraft(); }));
+      bar.querySelector<HTMLInputElement>('[type=checkbox]')!.addEventListener('change', (e) => { F.now = (e.target as HTMLInputElement).checked; this.renderCraft(); });
+      const q = bar.querySelector<HTMLInputElement>('[type=search]')!;
+      q.addEventListener('keydown', (e) => e.stopPropagation());
+      q.addEventListener('input', () => { F.q = q.value; const at = q.selectionStart; this.renderCraft(); const again = this.q('#craft-panel .craft-find input') as HTMLInputElement | null; again?.focus(); again?.setSelectionRange(at, at); });
+      body.append(bar);
+    }
+    // (in reach first, hardest at the top, then what's still to come, nearest first)
+    const reach = (r: (typeof RECIPES)[number]): number => { const d = this.ctx.level(r.skill) - r.level; return d >= 0 ? d : 1000 - d; };
+    const list = st === 'glyph' || here.length <= 14 ? here : here
+      .filter((r) => (!F.sort || sortOf(r) === F.sort) && (!F.now || canNow(r)) && (!words || ITEMS[r.output].name.toLowerCase().includes(words) || Object.keys(r.inputs).some((k) => ITEMS[k].name.toLowerCase().includes(words))))
+      .sort((a, b) => reach(a) - reach(b));
+    if (!list.length && here.length) body.append(el('p', 'gnote', F.now ? 'Nothing you can make with what you have, here or in the bank.' : 'Nothing by that name here.'));
     let shownAny = false;
-    for (const r of RECIPES.filter((x) => x.station === st)) {
+    for (const r of list) {
       if (st === 'glyph' && !Object.keys(r.inputs).every((k) => k.startsWith('blank_') || this.ctx.inv.count(k) + this.ctx.stored(k) > 0)) continue;
       shownAny = true;
       const info = cv.recipes[r.id];
@@ -3398,6 +3441,8 @@ export class Hud {
     ca.addEventListener('change', () => { const v = Math.floor(Number(ca.value)); this.craftAmount = v > 0 ? v : null; this.renderCraft(); });
   }
 
+  /** What the crafting window is showing: a search, a sort of thing, and only what can be made now. */
+  private craftFilter = { q: '', sort: '', now: false };
   private renderShop(): void {
     const body = this.q('#shop-panel .body');
     body.innerHTML = '';
@@ -4061,6 +4106,28 @@ export class Hud {
     }
   }
 
+  /** A town's project: how far it's got, what's still wanted, what you've got of it, and who's given most. */
+  private renderProject(): void {
+    const v = this.ctx.project(), body = this.q('#project-panel .body');
+    if (!v) return;
+    const done = v.stage >= v.stages.length, title = this.q('#project-panel h3, #project-panel h2, #project-panel .title');
+    if (title && title.textContent !== v.name) title.textContent = v.name;
+    body.innerHTML = `<p class="pj-blurb">${esc(v.blurb)}</p>
+      <ol class="pj-track">${v.stages.map((s, i) => `<li class="${i < v.stage ? 'done' : i === v.stage ? 'now' : ''}"><i></i><span>${esc(s)}</span></li>`).join('')}</ol>
+      <div class="pj-cols"><section><h4>${esc(v.what)}<small>${esc(v.status)}</small></h4><div class="pj-needs"></div></section>
+      <aside><h4>${done ? 'Built by' : 'Given most'}</h4>${v.givers.length ? `<ol class="pj-givers">${v.givers.map((g) => `<li class="${g.you ? 'you' : ''}"><span>${esc(g.name)}</span><b>${g.n.toLocaleString()}</b></li>`).join('')}</ol>` : '<p class="pj-none">Nobody yet. Be the first name on the board.</p>'}</aside></div>
+      <p class="pj-perk">${esc(v.perk)}</p>`;
+    const list = body.querySelector('.pj-needs')!;
+    for (const n of v.needs) {
+      const left = n.need - n.got, can = Math.min(left, n.have), row = el('div', 'pj-need' + (left ? '' : ' full'));
+      row.innerHTML = `<div class="slot"><img src="${itemIcon(n.item)}" alt=""></div><div class="pj-mid"><div class="nm"><b>${esc(ITEMS[n.item]?.name ?? n.item)}</b><span>${n.got} of ${n.need}</span></div><div class="pj-bar"><i style="width:${(n.got / n.need) * 100}%"></i></div><small>${left ? (n.have ? `You’ve ${n.have.toLocaleString()}` : 'You’ve none') : 'That’s all that’s wanted'}</small></div><div class="pj-btns"></div>`;
+      const btns = row.querySelector('.pj-btns')!;
+      if (left) for (const [t, k] of [['Give 10', Math.min(10, can)], ['Give all', can]] as const) { if (t === 'Give 10' && can <= 10) continue; const b = el('button', 'btn', t) as HTMLButtonElement; b.disabled = !k || v.busy; b.addEventListener('click', () => this.ctx.projectGive(n.item, k)); btns.append(b); }
+      list.append(row);
+    }
+    this.q('#project-panel .footer').innerHTML = `<span>${v.alone ? 'You’re on your own here: this is your own count' : 'Everybody’s gifts go to the same building'}</span><span>You’ve given ${v.mine.toLocaleString()}</span>`;
+  }
+
   private renderTravel(): void {
     const v = this.ctx.travel();
     const body = this.q('#travel-panel .body');
@@ -4247,7 +4314,7 @@ export class Hud {
           pri: m.kind === 'boss' ? 80 : m.kind === 'event' || m.kind === 'shard' ? 75 : m.kind === 'treasure' ? 60 : m.kind === 'bossSoon' ? 45 : m.kind === 'task' ? 38 : 15,
           X, Y, r: px(big ? 12 : 10), keep: big || m.kind === 'treasure',
           draw: () => actGlyph(x, m.kind, X, Y, dpr * (big ? 1.45 : 1.25)),
-          label: m.label && (big || m.kind === 'treasure' || m.kind === 'bossSoon' ? z > 0.35 : z > 1.2) ? { text: m.label, dy: px(21), font: `700 ${px(13)}px "Alegreya", serif`, fill: ACT_COLOR[m.kind] === '#ffd23a' ? '#5a3a00' : '#4a1208' } : undefined,
+          label: m.label && (big || m.kind === 'treasure' || m.kind === 'hunt' || m.kind === 'project' || m.kind === 'bossSoon' ? z > 0.35 : z > 1.2) ? { text: m.label, dy: px(21), font: `700 ${px(13)}px "Alegreya", serif`, fill: ACT_COLOR[m.kind] === '#ffd23a' ? '#5a3a00' : '#4a1208' } : undefined,
           hit: { name: m.label ?? '', sub: m.kind === 'treasure' ? 'Dig a few strides from the landmark here' : m.kind === 'task' ? 'Parish task: the locals want a hand' : m.kind === 'taskDone' ? 'Parish task: done' : m.kind === 'event' ? 'Event under way' : m.kind === 'boss' ? 'World boss: up now' : m.kind === 'bossSoon' ? 'World boss: rising soon' : 'A Shardfall: a star has come down' },
         });
       } else if (m.kind === 'storm' && !I) {

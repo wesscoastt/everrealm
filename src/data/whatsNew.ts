@@ -6,6 +6,37 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 110, date: '31 December', title: 'Eight towns, eight buildings',
+    items: [
+      ['The towns are building, and they need your timber.', 'A smokehouse at Hollin Ford, a hall for the carters in Ansbury, baths at Harrowgate, a bell foundry in Callis, and four more. Take logs, bars and leather to the foreman or the board.'],
+      ['It goes up in front of you.', 'First string and stakes, then the footings, the walls in scaffolding, the roof, and the finished thing. Everybody in the realm gives to the same eight, so everybody sees the same ones go up.'],
+      ['Once it’s built, it’s open.', 'A week’s stores keep it running. While it’s open you learn a tenth faster at its trade in that country, and the foreman has something for you every day.'],
+      ['Your name on the board.', 'Whoever’s given most is on it. There are two new achievements for giving, too.'],
+    ],
+  },
+  {
+    v: 109, date: '31 December', title: 'Tracks in the grass',
+    items: [
+      ['Hunting.', 'It’s a skill now, and it goes to 100. There are seventeen kinds of deer, hare and goat, each in its own country. They hear you coming and they run. Sneak up, and make it one clean blow: you’ll get more hide, and sometimes a perfect one.'],
+      ['Follow the prints.', 'A deer that gets away leaves tracks, and blood if you’ve hurt it. Skin it with E when you’ve caught up.'],
+      ['Twelve trophy beasts.', 'Each has a country of its own, from Crooked Tom in Hollindale to Withy Jack in Serra. The start of the trail is on your map, and it moves every day. Read the tracks and follow them from sign to sign. The head goes on your wall. Or sneak close enough to lay a hand on it, and let it go: that’s worth just as much.'],
+      ['Nine suits of leather and hide.', 'Eelskin, bearskin, whitefell, cinder-pelt, basilisk, mothsilk, trollhide, drakescale and plain deerskin. Make them at a joiner’s bench with Hunting. Each has a bonus for wearing two pieces, and nothing drops them.'],
+      ['Everything a creature leaves is good for something.', 'Rustback shells make shields, ray barbs make spears, crab shells make soup, and there’s a clock in all those brass cogs. You can put a jelly in a jar and read by it.'],
+      ['Venison and rabbit.', 'Roast it, stew it or put it in a pie. Hunter’s pot is the best of them.'],
+    ],
+  },
+  {
+    v: 108, date: '31 December', title: 'Woods and seams',
+    items: [
+      ['Six new woods and four new ores.', 'Woodcutting and Mining now go all the way to 100. Ash grows on Tolmen Moor, cypress in the Keys and the Glades, amber maple in the Amberwold, red larch in the Sunder, yew in the Greywaste, and great sallow all over Serra. There’s cobalt on Kell, wolfram in Morrow, sky iron on the Glass Flats and blue iron in Serra.'],
+      ['New things to make from them.', 'Steel, cobalt, wolfram, sky iron and blue iron each make weapons, a full suit of armour with its helm, and a better pickaxe and hatchet. Four of the suits have a bonus of their own. The new woods make bows, staves, spears and crossbows at a joiner’s bench.'],
+      ['Lucky finds.', 'About one time in twenty, something else comes out with the ore or the log: a gem, a lump of amber, a burr, or a magpie’s nest with something shiny in it. The gems make thirteen new rings, pendants and earrings that nobody sells and nothing drops.'],
+      ['Rich seams and fine trees.', 'About one in sixteen glints. It gives you more, and it turns up a find far more often. They’re the same ones for everybody, and they move at midnight, UTC.'],
+      ['Better tools bring home more.', 'If your pickaxe or hatchet is better than the job needs, you’ll sometimes get two.'],
+      ['Find it quicker at the forge.', 'Crafting stations have a search box, buttons for each sort of thing, and a tick box for what you can make right now.'],
+    ],
+  },
+  {
     v: 107, date: '31 December', title: 'Company on the road',
     items: [
       ['The roads are busy.', 'Carriers drive wagons with guards walking ahead and behind. Drovers move sheep and cattle between towns, families move house, pilgrims carry lanterns after dark, and riders of the watch keep an eye on all of them. They talk as they pass each other. Stand in front of a wagon and it stops for you.'],

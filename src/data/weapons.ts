@@ -43,7 +43,7 @@ export interface Source {
   /** Where it's sold, if anywhere: a shop's id (data/gameplay.ts SHOP_STOCK). */
   shop?: string;
   /** Smithed at an anvil from these bars, at this smithing level. */
-  smith?: { bar: string; level: number };
+  smith?: { bar: string; level: number; wood?: boolean; with?: Record<string, number> };
   rarity: Rarity;
   value: number;
   lean?: Trait;
@@ -221,6 +221,58 @@ export const SOURCES: Source[] = [
     families: ['sabre', 'axe', 'hammer', 'greatsword', 'spear', 'dagger', 'mace', 'greataxe', 'falchion', 'cleaver', 'halberd', 'crossbow'],
     lines: ['Iron from your own anvil: harder than bronze, and less forgiving of a bad quench.', 'Forged iron, balanced near the guard. You\'ll know if you got it wrong.'],
   },
+  // Past iron (data/woodsAndOres.ts): a metal every fifteen levels or so, each leaning its own way
+  {
+    id: 'steel', name: 'Steel', smith: { bar: 'steel_bar', level: 29 }, rarity: 'rare', value: 100, lean: 'crit', colours: { metal: '#dce4ec', hilt: '#4a4e58', grip: '#5a3a24' }, style: { guard: 'bar', pommel: 'fishtail', blade: 'tapered', axe: 'bearded', mace: 'flanged', hammer: 'pick', spear: 'leaf' },
+    families: ['longsword', 'rapier', 'sabre', 'axe', 'greatsword', 'halberd', 'dagger', 'mace', 'crossbow'],
+    lines: ['Steel. It bends, and then it un-bends, which iron never learned.', 'You folded it yourself, eleven times, and lost count twice.'],
+  },
+  {
+    id: 'cobalt', name: 'Cobalt', smith: { bar: 'cobalt_bar', level: 42 }, rarity: 'rare', value: 140, lean: 'speed', colours: { metal: '#5a86e8', hilt: '#c8ccd4', grip: '#2a2a34', accent: '#a8c8ff' }, style: { guard: 'swept', pommel: 'wheel', blade: 'fuller', axe: 'crescent', mace: 'studded', hammer: 'lucerne', spear: 'winged' },
+    families: ['sabre', 'longsword', 'falchion', 'axe', 'spear', 'dagger', 'hammer', 'flail', 'greatsword'],
+    lines: ['Blue from edge to edge, and it never needs oiling. On Kell they say that’s the ore being sorry.', 'It’s lighter than it ought to be. You’ve swung it before you’ve decided to.'],
+  },
+  {
+    id: 'wolfram', name: 'Wolfram', smith: { bar: 'wolfram_bar', level: 57 }, rarity: 'epic', value: 185, lean: 'damage', colours: { metal: '#5a565c', hilt: '#a87a4a', grip: '#2a1e18', accent: '#c89a5a' }, style: { guard: 'bar', pommel: 'cube', blade: 'fuller', axe: 'broad', mace: 'knob', hammer: 'maul', spear: 'glaive' },
+    families: ['hammer', 'mace', 'greataxe', 'cleaver', 'greatsword', 'axe', 'flail', 'scythe', 'crossbow'],
+    lines: ['It’s very heavy. That’s the whole idea.', 'Black, dull, and in no hurry. Things it touches tend to stop.'],
+  },
+  {
+    id: 'skyiron', name: 'Sky-iron', smith: { bar: 'sky_bar', level: 72 }, rarity: 'epic', value: 240, lean: 'reach', colours: { metal: '#ece4d4', hilt: '#6a5a4a', grip: '#4a3426', accent: '#fff4d8' }, style: { guard: 'crescent', pommel: 'gem', blade: 'leaf', axe: 'crescent', mace: 'star', hammer: 'pick', spear: 'winged' },
+    families: ['longsword', 'spear', 'halberd', 'greatsword', 'rapier', 'mace', 'greataxe', 'dagger', 'scythe'],
+    lines: ['There are crossed lines all down the blade, like frost. No smith put them there.', 'It was a long way up, once. You can feel it wanting to come down.'],
+  },
+  {
+    id: 'blueiron', name: 'Blue-iron', smith: { bar: 'blue_iron_bar', level: 88 }, rarity: 'epic', value: 310, lean: 'leech', colours: { metal: '#4a72c0', hilt: '#d8b050', grip: '#2a1a2a', accent: '#9a7ae8', glow: '#6a8aff' }, style: { guard: 'crescent', pommel: 'gem', blade: 'wavy', axe: 'broad', mace: 'flanged', hammer: 'lucerne', spear: 'glaive' },
+    families: ['greatsword', 'longsword', 'sabre', 'greataxe', 'halberd', 'spear', 'hammer', 'dagger', 'crossbow'],
+    lines: ['The ore came out half smelted, by somebody with a much bigger furnace than yours.', 'Warm in the hand. In the dark there’s a line of violet along the edge, as thin as a hair.'],
+  },
+  // The bowyer's: one maker to each of the far countries' woods, cut at a joiner's bench
+  ...([
+    ['ash', 'Ash', 28, 'uncommon', 90, 'speed', '#e0d2ac', '#8a8574', 'none', ['Tolmen ash, with the bark left on at the grip.', 'Ash gives, and then it gives it back.']],
+    ['cypress', 'Cypress', 41, 'rare', 125, 'reach', '#d0a070', '#7a5a44', 'none', ['It’s stood in water for ninety years. A bit of rain won’t hurt it.', 'Red as a fox when it’s oiled, and it smells of the Glades.']],
+    ['maple', 'Maple', 53, 'rare', 165, 'crit', '#e8c08a', '#6e6258', 'none', ['The ripple runs the whole length of it. You keep turning it to watch.', 'Amberwold maple. A fiddle maker cried when he saw what you’d done with it.']],
+    ['larch', 'Larch', 63, 'rare', 200, 'damage', '#d89a5a', '#6a4636', 'none', ['Heavy, and still a bit sticky in warm weather.', 'It creaks when you lean on it, and then it doesn’t let you down.']],
+    ['yew', 'Yew', 76, 'epic', 250, 'crit', '#e08a4a', '#7a3e2e', 'none', ['Heartwood in front, sapwood behind. One pushes and one pulls, and they’ve been practising for four hundred years.', 'Don’t chew it.']],
+    ['sallow', 'Great-sallow', 89, 'epic', 300, 'leech', '#d8d0a8', '#6e7660', 'none', ['There’s a bud on it. You’ve cut it off twice.', 'Stand it in a corner overnight and in the morning it’s nearer the window.']],
+  ] as const).map(([id, name, level, rarity, value, lean, metal, hilt, guard, lines]): Source => ({
+    id: `${id}wood`, name, smith: { bar: `${id}_logs`, level, wood: true, with: { spider_silk: 2 } }, rarity, value, lean, colours: { metal, hilt, grip: '#3a2a1e', accent: metal }, style: { guard, pommel: 'cap', blade: 'leaf', staff: level < 50 ? 'crook' : level < 70 ? 'gnarled' : 'forked', spear: 'leaf' },
+    families: ['bow', 'staff', 'spear', 'crossbow'], lines: [...lines],
+  })),
+  // What creatures leave behind (data/hides.ts): a rustback's shell makes a shield, and a ray's barbs a nasty sort of point
+  {
+    id: 'shellback', name: 'Shellback', smith: { bar: 'rustback_shell', level: 11 }, rarity: 'uncommon', value: 34, colours: { metal: '#c8743a', hilt: '#5a3420', grip: '#3a2418' }, style: { guard: 'none', pommel: 'cap', blade: 'leaf' },
+    families: [], lines: ['The rustback never got through a door in it either.', 'Rain drums on it. You’ll know when it’s stopped.'],
+  },
+  {
+    id: 'rayspine', name: 'Rayspine', smith: { bar: 'ray_barb', level: 25, with: { conger_skin: 1 } }, rarity: 'rare', value: 85, lean: 'leech', colours: { metal: '#efe6cc', hilt: '#4a4a3c', grip: '#2a2a24', accent: '#8aa8a0' }, style: { guard: 'none', pommel: 'cap', blade: 'leaf', spear: 'winged' },
+    families: ['spear', 'dagger', 'rapier'], lines: ['The barbs all point backwards. It goes in easily enough.', 'Bound in conger skin, so at least one end of it’s safe to hold.'],
+  },
+  // The burr: a find, not a tree, so there's never much of it
+  {
+    id: 'burr', name: 'Burr', smith: { bar: 'burr_wood', level: 45, wood: true, with: { spider_silk: 3, tree_amber: 1 } }, rarity: 'epic', value: 260, lean: 'leech', colours: { metal: '#d8a868', hilt: '#5a3c26', grip: '#2a1a10', accent: '#ffb84a', glow: '#ffb84a' }, style: { guard: 'none', pommel: 'gem', blade: 'leaf', staff: 'orb' },
+    families: ['staff', 'bow'], lines: ['Every ring in it goes round something that once hurt. There’s amber at the top, and it glows when you’re cross.', 'You’ll never find two alike. You were lucky to find one.'],
+  },
 ];
 
 /** A family's spend, leaned a point toward where it was made, kept inside what the family can bear. */
@@ -259,7 +311,7 @@ export const WEAPON_ITEMS: ItemDef[] = [];
 /** Which weapons a region's creatures drop, a dungeon's bosses drop, and the anvil makes. */
 export const REGION_WEAPONS: Partial<Record<RegionId, string[]>> = {};
 export const DUNGEON_WEAPONS: Record<string, string[]> = {};
-export const WEAPON_SMITHING: { id: string; bar: string; bars: number; level: number }[] = [];
+export const WEAPON_SMITHING: { id: string; bar: string; bars: number; level: number; wood?: boolean; with?: Record<string, number> }[] = [];
 
 SOURCES.forEach((s) => s.families.forEach((f, k) => {
   const F = FAMILIES[f], p = spend(f, s.lean);
@@ -276,7 +328,7 @@ SOURCES.forEach((s) => s.families.forEach((f, k) => {
   });
   if (s.region) (REGION_WEAPONS[s.region] ??= []).push(id);
   if (s.dungeon) (DUNGEON_WEAPONS[s.dungeon] ??= []).push(id);
-  if (s.smith) WEAPON_SMITHING.push({ id, bar: s.smith.bar, bars: f === 'dagger' ? 1 : f === 'greatsword' || f === 'greataxe' || f === 'hammer' || f === 'halberd' || f === 'scythe' || f === 'crossbow' ? 4 : 2, level: s.smith.level + (k % 4) });
+  if (s.smith) WEAPON_SMITHING.push({ id, bar: s.smith.bar, bars: f === 'dagger' ? 1 : f === 'greatsword' || f === 'greataxe' || f === 'hammer' || f === 'halberd' || f === 'scythe' || f === 'crossbow' ? 4 : 2, wood: s.smith.wood, with: s.smith.with, level: s.smith.level + (k % 4) });
 }));
 
 /** Models for the weapons the game had before these (so they show as what they are). */

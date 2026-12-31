@@ -64,6 +64,62 @@ const LINES: Line[] = [
       feet: ['Iron-shod boots', 'Hobnails and a toe cap. You will hear yourself coming.'],
     },
   },
+  // Past iron, one metal to every fifteen levels or so (data/woodsAndOres.ts)
+  {
+    id: 'steel', weight: 'heavy', set: 'tolley', rarity: 'rare', value: 110, colour: '#c4ced8', trim: '#5a3a24',
+    look: { chest: { top: 4, tunic: '#5a2e24', trim: '#8a6a3a', chestArmour: { style: 'brigandine', color: '#c4ced8', trim: '#8a6a3a' }, shoulders: { style: 'layered', color: '#c4ced8', trim: '#8a6a3a' } }, legs: { trousers: '#5a2e24', legs: 0, legArmour: { style: 'tassets', color: '#c4ced8', trim: '#8a6a3a' } }, hands: { gloves: '#5a2e24', bracers: { style: 'plate', color: '#c4ced8', trim: '#8a6a3a' } }, feet: { boots: '#5a2e24', shoes: 1, sabatons: { color: '#c4ced8' } } },
+    pieces: {
+      chest: ["Steel brigandine","Small plates riveted inside a red coat. From outside all you see is the rivets, which is a pity after all that work."],
+      legs: ["Steel tassets","They hang from the belt and clank on stairs. Your landlady will mention it."],
+      hands: ["Steel gauntlets","Every finger bends. You spent four days on the left one and an afternoon on the right."],
+      feet: ["Steel-shod boots","A steel toe. Kick a stone, and the stone minds more than you do."],
+    },
+    helm: ["Steel sallet","You can see out, just. It’s better at keeping things from seeing in.", { helm: { style: 'sallet', color: '#c4ced8', trim: '#8a6a3a' } }],
+  },
+  {
+    id: 'cobalt', weight: 'heavy', set: 'cobalt', rarity: 'rare', value: 160, colour: '#4a72d0', trim: '#d8dce4',
+    look: { chest: { top: 4, tunic: '#22263a', trim: '#d8dce4', chestArmour: { style: 'cuirass', color: '#4a72d0', trim: '#d8dce4' }, shoulders: { style: 'round', color: '#4a72d0', trim: '#d8dce4' } }, legs: { trousers: '#22263a', legs: 0, legArmour: { style: 'plate', color: '#4a72d0', trim: '#d8dce4' } }, hands: { gloves: '#22263a', bracers: { style: 'plate', color: '#4a72d0', trim: '#d8dce4' } }, feet: { boots: '#22263a', shoes: 1, sabatons: { color: '#4a72d0' } } },
+    pieces: {
+      chest: ["Cobalt breastplate","Blue as a Kell sky, and polished till you can do your hair in it."],
+      legs: ["Cobalt greaves","Kneel in anything you like. It wipes off."],
+      hands: ["Cobalt gauntlets","They click when you make a fist. You’ll find you make a lot of fists."],
+      feet: ["Cobalt sabatons","The snow doesn’t stick to them. Nor does anything a dog’s left."],
+    },
+    helm: ["Cobalt barbute","A face-shaped gap, and no face you’d recognise in it.", { helm: { style: 'barbute', color: '#4a72d0', trim: '#d8dce4' } }],
+  },
+  {
+    id: 'wolfram', weight: 'heavy', set: 'wolfram', rarity: 'epic', value: 215, colour: '#56525a', trim: '#a87a4a',
+    look: { chest: { top: 4, tunic: '#2a2018', trim: '#a87a4a', chestArmour: { style: 'plate', color: '#56525a', trim: '#a87a4a' }, shoulders: { style: 'spiked', color: '#56525a', trim: '#a87a4a' } }, legs: { trousers: '#2a2018', legs: 0, legArmour: { style: 'plate', color: '#56525a', trim: '#a87a4a' } }, hands: { gloves: '#2a2018', bracers: { style: 'plate', color: '#56525a', trim: '#a87a4a' } }, feet: { boots: '#2a2018', shoes: 1, sabatons: { color: '#56525a' } } },
+    pieces: {
+      chest: ["Wolfram plate","You don’t put it on so much as get in. Sit down first."],
+      legs: ["Wolfram greaves","You’ll walk a little slower, and nobody will ask you to move."],
+      hands: ["Wolfram gauntlets","Shake hands gently."],
+      feet: ["Wolfram boots","Floors complain. Let them."],
+    },
+    helm: ["Wolfram great helm","A black bucket with a slot in it. Your own breathing’s very loud, and rather frightening.", { helm: { style: 'great', color: '#56525a', trim: '#a87a4a' } }],
+  },
+  {
+    id: 'skyiron', weight: 'heavy', set: 'skyiron', rarity: 'epic', value: 275, colour: '#d8d0c0', trim: '#5a6a8a',
+    look: { chest: { top: 4, tunic: '#3a4258', trim: '#5a6a8a', chestArmour: { style: 'scale', color: '#dcd4c4', trim: '#5a6a8a' }, shoulders: { style: 'layered', color: '#dcd4c4', trim: '#5a6a8a' } }, legs: { trousers: '#3a4258', legs: 0, legArmour: { style: 'tassets', color: '#dcd4c4', trim: '#5a6a8a' } }, hands: { gloves: '#3a4258', bracers: { style: 'plate', color: '#dcd4c4', trim: '#5a6a8a' } }, feet: { boots: '#3a4258', shoes: 1, sabatons: { color: '#dcd4c4' } } },
+    pieces: {
+      chest: ["Sky-iron scale","Four hundred scales. Each one’s got a bit of frost pattern on it, and no two match. You checked."],
+      legs: ["Sky-iron tassets","Quiet, for iron. It’s had a lot of practice at falling and it seems to have got it out of its system."],
+      hands: ["Sky-iron gauntlets","Hold them up at night, near the Flats. They hum."],
+      feet: ["Sky-iron sabatons","Your feet come down exactly where you meant them to. It’s a strange feeling."],
+    },
+    helm: ["Sky-iron helm","A plain helm with a guard for the nose. Rain sounds lovely on it.", { helm: { style: 'nasal', color: '#d8d0c0', trim: '#5a6a8a', plume: '#5a6a8a' } }],
+  },
+  {
+    id: 'blueiron', weight: 'heavy', set: 'blueiron', rarity: 'epic', value: 350, colour: '#3a5a98', trim: '#d8b050',
+    look: { chest: { top: 4, tunic: '#2a1e34', trim: '#d8b050', chestArmour: { style: 'plate', color: '#3a5a98', trim: '#d8b050' }, shoulders: { style: 'layered', color: '#3a5a98', trim: '#d8b050' } }, legs: { trousers: '#2a1e34', legs: 0, legArmour: { style: 'plate', color: '#3a5a98', trim: '#d8b050' } }, hands: { gloves: '#2a1e34', bracers: { style: 'plate', color: '#3a5a98', trim: '#d8b050' } }, feet: { boots: '#2a1e34', shoes: 1, sabatons: { color: '#3a5a98' } } },
+    pieces: {
+      chest: ["Blue-iron plate","It’s warm when you put it on, every morning, as if somebody’s just got out of it."],
+      legs: ["Blue-iron greaves","Gold at the edges, where the blue wouldn’t take. You decided it was on purpose."],
+      hands: ["Blue-iron gauntlets","You can hold a kettle in these. You could hold the fire."],
+      feet: ["Blue-iron sabatons","They leave a dry print on wet stone."],
+    },
+    helm: ["Blue-iron horned helm","The horns were a mistake in the mould. Everybody who saw it asked for the same mistake.", { helm: { style: 'horned', color: '#3a5a98', trim: '#d8b050' } }],
+  },
   {
     id: 'leather', weight: 'medium', rarity: 'common', value: 24, colour: '#6a4a2a', trim: '#3a2a1a',
     look: { chest: { top: 6, tunic: '#6a4a2a', trim: '#3a2a1a', chestArmour: { style: 'cuirass', color: '#6a4a2a', trim: '#3a2a1a' } }, legs: { trousers: '#4a3a24', legs: 1, hose: '#5a4a3a' }, hands: { gloves: '#4a3020' }, feet: { boots: '#3a2a1a', shoes: 1 } },
@@ -103,6 +159,106 @@ const LINES: Line[] = [
       hands: ['Fingerless gloves', 'Warm, and you can still work a bowstring.'],
       feet: ['Soft boots', 'Doeskin soles. A twig doesn\'t crack under them.'],
     },
+  },
+  // Leather and hide, made with Hunting at a joiner’s bench (data/hides.ts): never dropped
+  {
+    id: 'deerskin', weight: 'light', set: 'deerskin', rarity: 'common', value: 24, colour: '#a8723e', trim: '#e8d4b4',
+    look: { chest: { top: 7, tunic: '#a8723e', trim: '#e8d4b4' }, legs: { trousers: '#7a5230', legs: 0 }, hands: { gloves: '#8a5a32' }, feet: { boots: '#5a3a22', shoes: 0 } },
+    pieces: {
+      chest: ["Deerskin jerkin","Fringed at the hem. The fringe does nothing. You’d miss it, though."],
+      legs: ["Deerskin leggings","Quiet to walk in, which is the whole point."],
+      hands: ["Deerskin gloves","You can feel a bowstring through them, and a nettle."],
+      feet: ["Deerskin shoes","Soft soles. You’ll know every stone in the county by name."],
+    },
+    helm: ["Deerskin hood", "Rabbit inside, deer outside, and you in the middle.", { hat: 'hood', hatColor: '#8a5a32' }],
+  },
+  {
+    id: 'eelskin', weight: 'light', set: 'eelskin', rarity: 'uncommon', value: 40, colour: '#3a4a48', trim: '#8aa8a0',
+    look: { chest: { top: 4, tunic: '#34443f', trim: '#8aa8a0', chestArmour: { style: 'scale', color: '#46605a', trim: '#8aa8a0' } }, legs: { trousers: '#2a3632', legs: 0 }, hands: { gloves: '#34443f', bracers: { style: 'leather', color: '#46605a' } }, feet: { boots: '#222c2a', shoes: 0 } },
+    pieces: {
+      chest: ["Eelskin coat","Conger down the back, adder at the seams. Water can’t find a way in."],
+      legs: ["Eelskin breeches","They squeak when you’re dry. So don’t be."],
+      hands: ["Eelskin gloves","Nobody will shake your hand. Nobody could if they tried."],
+      feet: ["Eelskin boots","They pour. Everything pours out of them."],
+    },
+    helm: ["Eelskin hood", "It keeps the sea out of your ears, and most conversation.", { hat: 'hood', hatColor: '#34443f' }],
+  },
+  {
+    id: 'bearskin', weight: 'medium', set: 'bearskin', rarity: 'rare', value: 80, colour: '#5a3e2a', trim: '#c8a878',
+    look: { chest: { top: 7, tunic: '#5a3e2a', trim: '#c8a878', shoulders: { style: 'fur', color: '#6a4a32' } }, legs: { trousers: '#4a3222', legs: 0 }, hands: { gloves: '#5a3e2a', bracers: { style: 'leather', color: '#8a5a32' } }, feet: { boots: '#3a281a', shoes: 1 } },
+    pieces: {
+      chest: ["Bearskin coat","You put it on and people move along the bench."],
+      legs: ["Bearskin leggings","Very warm. Sit near the door."],
+      hands: ["Bearskin mitts","The claws are only for show. They show very well."],
+      feet: ["Bearskin boots","The prints will worry somebody."],
+    },
+    helm: ["Bearskin hood", "With the ears on. You’ll say it’s traditional.", { hat: 'hood', hatColor: '#6a4a32' }],
+  },
+  {
+    id: 'whitefell', weight: 'light', set: 'whitefell', rarity: 'rare', value: 110, colour: '#e8eef2', trim: '#7a90a0',
+    look: { chest: { top: 7, tunic: '#e8eef2', trim: '#7a90a0', shoulders: { style: 'fur', color: '#f6f8fa' } }, legs: { trousers: '#c0ccd6', legs: 0 }, hands: { gloves: '#e8eef2' }, feet: { boots: '#6a7a88', shoes: 1 } },
+    pieces: {
+      chest: ["Whitefell coat","Six frost wolves and one careful person. In snow, you’re a hat."],
+      legs: ["Whitefell leggings","Fur both sides. They stand up without you."],
+      hands: ["Whitefell mittens","Your hands stay warm. What you hit doesn’t."],
+      feet: ["Whitefell boots","They squeak in new snow. Everything squeaks in new snow."],
+    },
+    helm: ["Whitefell hood", "A ruff of white round your face, and only your nose gets cold.", { hat: 'hood', hatColor: '#e8eef2' }],
+  },
+  {
+    id: 'cinderpelt', weight: 'medium', set: 'cinderpelt', rarity: 'rare', value: 140, colour: '#3a2622', trim: '#e8702a',
+    look: { chest: { top: 4, tunic: '#3a2622', trim: '#e8702a', shoulders: { style: 'fur', color: '#5a2e22' } }, legs: { trousers: '#2a1c1a', legs: 0 }, hands: { gloves: '#2a1c1a', bracers: { style: 'leather', color: '#7a3a22' } }, feet: { boots: '#1e1614', shoes: 1 } },
+    pieces: {
+      chest: ["Cinder-pelt coat","Hound off Kell. Don’t hang it near a curtain."],
+      legs: ["Cinder-pelt breeches","They dry your legs, your chair and the wall behind it."],
+      hands: ["Cinder-pelt gloves","You’ll never need to blow on your hands. You might need to blow on your bread."],
+      feet: ["Cinder-pelt boots","Snow goes round you."],
+    },
+    helm: ["Cinder-pelt hood", "Lined with bat wing. It smells like the end of a party.", { hat: 'hood', hatColor: '#4a2a22' }],
+  },
+  {
+    id: 'basilisk', weight: 'medium', set: 'basilisk', rarity: 'rare', value: 180, colour: '#5a7a3a', trim: '#d8c060',
+    look: { chest: { top: 4, tunic: '#3e5a2c', trim: '#d8c060', chestArmour: { style: 'scale', color: '#6a8a44', trim: '#d8c060' }, shoulders: { style: 'layered', color: '#5a7a3a', trim: '#d8c060' } }, legs: { trousers: '#33482a', legs: 0, legArmour: { style: 'tassets', color: '#5a7a3a' } }, hands: { gloves: '#33482a', bracers: { style: 'leather', color: '#6a8a44' } }, feet: { boots: '#28361f', shoes: 0 } },
+    pieces: {
+      chest: ["Basilisk coat","Every scale faces the same way. Stroke it the other way once, and you’ll remember."],
+      legs: ["Basilisk breeches","They shed in June. So will you, a bit."],
+      hands: ["Basilisk gloves","They’ll grip wet glass. They’ll grip your cup, too, after you’ve put it down."],
+      feet: ["Basilisk boots","Left foot, right foot, sideways, up the wall. Stop it."],
+    },
+    helm: ["Basilisk hood", "There’s a crest. It goes up by itself when you’re startled.", { hat: 'hood', hatColor: '#4a6a34' }],
+  },
+  {
+    id: 'mothsilk', weight: 'light', set: 'mothsilk', rarity: 'epic', value: 220, colour: '#d8c8a8', trim: '#e8a84a',
+    look: { chest: { top: 7, tunic: '#d8c8a8', trim: '#e8a84a', shoulders: { style: 'fur', color: '#efe4cc' } }, legs: { trousers: '#b8a888', legs: 1, hose: '#8a7a62' }, hands: { gloves: '#c8b898' }, feet: { boots: '#8a7452', shoes: 0 } },
+    pieces: {
+      chest: ["Mothsilk robe","It weighs nothing at all. It drifts toward candles, and you go with it."],
+      legs: ["Mothsilk skirts","There’s an eye on each side. They’re only markings. Probably."],
+      hands: ["Mothsilk gloves","You leave a little gold on everything you touch."],
+      feet: ["Mothsilk slippers","You don’t make a sound. Twice now you’ve frightened yourself."],
+    },
+    helm: ["Mothsilk hood", "With two feathery things on top. They turn toward music.", { hat: 'hood', hatColor: '#d8c8a8' }],
+  },
+  {
+    id: 'trollhide', weight: 'heavy', set: 'trollhide', rarity: 'epic', value: 270, colour: '#6a7468', trim: '#3a2e24',
+    look: { chest: { top: 4, tunic: '#4a5248', trim: '#3a2e24', chestArmour: { style: 'brigandine', color: '#6a7468', trim: '#a89878' }, shoulders: { style: 'fur', color: '#4a3e32' } }, legs: { trousers: '#3e443c', legs: 0, legArmour: { style: 'tassets', color: '#6a7468' } }, hands: { gloves: '#4a5248', bracers: { style: 'plate', color: '#6a7468' } }, feet: { boots: '#2e2a24', shoes: 1 } },
+    pieces: {
+      chest: ["Trollhide coat","You cut a hole for your head. By morning it had healed. You’ve learned to be quick."],
+      legs: ["Trollhide greaves","They’ve been stabbed forty times and there isn’t a mark on them."],
+      hands: ["Trollhide gauntlets","The knuckles grew back."],
+      feet: ["Trollhide boots","Holes mend themselves by breakfast. So do blisters."],
+    },
+    helm: ["Trollhide helm", "There’s moss on it. Pull it off and it’s back by dinner.", { helm: { style: 'kettle', color: '#6a7468', trim: '#3a2e24' } }],
+  },
+  {
+    id: 'drakescale', weight: 'medium', set: 'drakescale', rarity: 'epic', value: 340, colour: '#8a3a2e', trim: '#e8b84a',
+    look: { chest: { top: 4, tunic: '#4a1e1a', trim: '#e8b84a', chestArmour: { style: 'scale', color: '#a8483a', trim: '#e8b84a' }, shoulders: { style: 'layered', color: '#a8483a', trim: '#e8b84a' } }, legs: { trousers: '#3a1a18', legs: 0, legArmour: { style: 'tassets', color: '#8a3a2e', trim: '#e8b84a' } }, hands: { gloves: '#3a1a18', bracers: { style: 'plate', color: '#a8483a', trim: '#e8b84a' } }, feet: { boots: '#2a1614', shoes: 1, sabatons: { color: '#8a3a2e' } } },
+    pieces: {
+      chest: ["Drakescale coat","Every scale off the Flats, one at a time, in a high wind. You could at least look pleased."],
+      legs: ["Drakescale tassets","They ring like small bells when you run downhill."],
+      hands: ["Drakescale gauntlets","Pick up a coal. Go on. Everybody does it once."],
+      feet: ["Drakescale boots","You walk a little taller. It’s partly the soles."],
+    },
+    helm: ["Drakescale helm", "A row of spines down the back. Mind the lintel.", { helm: { style: 'horned', color: '#a8483a', trim: '#e8b84a' } }],
   },
   {
     id: 'oilskin', weight: 'medium', set: 'brine', region: 'saltwind', rarity: 'uncommon', value: 36, colour: '#e0b83a', trim: '#5a4a1a',
@@ -802,4 +958,15 @@ export const ARMOUR_SMITHING: [string, string, number[], number][] = [
   ['bronze', 'bronze_bar', [3, 2, 1, 1], 7],
   ['iron', 'iron_bar', [3, 2, 1, 1], 19],
   ['kirkward', 'star_crystal', [3, 2, 1, 1], 34],
+  ['steel', 'steel_bar', [3, 2, 1, 1], 30],
+  ['cobalt', 'cobalt_bar', [3, 2, 1, 1], 43],
+  ['wolfram', 'wolfram_bar', [3, 2, 1, 1], 58],
+  ['skyiron', 'sky_bar', [3, 2, 1, 1], 73],
+  ['blueiron', 'blue_iron_bar', [3, 2, 1, 1], 89],
 ];
+/** And the helms that go with them: [the helm, its bar, how many, smithing level]. */
+export const HELM_SMITHING: [string, string, number, number][] = [
+  ['steel_helm', 'steel_bar', 2, 30], ['cobalt_helm', 'cobalt_bar', 2, 43], ['wolfram_helm', 'wolfram_bar', 2, 58], ['skyiron_helm', 'sky_bar', 2, 73], ['blueiron_helm', 'blue_iron_bar', 2, 89],
+];
+/** Sets that are only ever made, never dropped or dug up. */
+export const MADE_SETS = new Set(['tolley', 'cobalt', 'wolfram', 'skyiron', 'blueiron', 'deerskin', 'eelskin', 'bearskin', 'whitefell', 'cinderpelt', 'basilisk', 'mothsilk', 'trollhide', 'drakescale']);

@@ -46,6 +46,12 @@ const MAKERS: Record<string, { kinds: Kind[]; face?: string; emblem?: string; no
   Kettle: { kinds: ['kite'], face: '#d8d0c0', emblem: '#c8f4ff' },
   Bronze: { kinds: ['buckler', 'round'] },
   Iron: { kinds: ['heater', 'kite', 'tower'] },
+  Steel: { kinds: ['heater', 'round', 'buckler'], face: '#5a2e24' },
+  Cobalt: { kinds: ['kite', 'buckler'], face: '#2a3a6a' },
+  Wolfram: { kinds: ['tower', 'round'], face: '#3a3236' },
+  'Sky-iron': { kinds: ['kite', 'heater'], face: '#6a5a4a', emblem: '#fff4d8' },
+  'Blue-iron': { kinds: ['tower', 'heater', 'buckler'], face: '#2a1e34', emblem: '#d8b050' },
+  Shellback: { kinds: ['round', 'buckler'], face: '#a8542e', nouns: { round: 'shell', buckler: 'shell buckler' } },
 };
 
 /** The shield's own numbers, read by the game (Game.ts guardCut, armour, bash). */

@@ -2852,18 +2852,20 @@ export class Humanoid {
     if (!look) return;
     const g = new THREE.Group();
     const add = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => { const m = new THREE.Mesh(rbox(w, h, d, Math.min(w, h, d) * 0.25), lam(color)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-    const hide = ['#8a5a32', '#7a5a3a', '#5a4a3a', '#3a4a3a', '#2a4a6a', '#6a2a24'][look - 1], trim = ['#5a3a22', '#3a2a1a', '#c8a050', '#d8b050', '#e8dcc0', '#e0bd64'][look - 1];
+    const hide = ['#8a5a32', '#7a5a3a', '#5a4a3a', '#3a4a3a', '#2a4a6a', '#6a2a24', '#9a6236'][look - 1], trim = ['#5a3a22', '#3a2a1a', '#c8a050', '#d8b050', '#e8dcc0', '#e0bd64', '#e8d4b4'][look - 1];
     if (look === 1) {
       // A satchel at the hip on a strap across the chest
       add(0.3, 0.26, 0.12, hide, 0.24, -0.18, -0.12); add(0.32, 0.08, 0.14, trim, 0.24, -0.06, -0.12);
       const strap = add(0.05, 0.62, 0.04, trim, 0.02, 0.14, 0.14); strap.rotation.z = 0.7;
     } else {
-      const k = 0.85 + look * 0.09, w = 0.42 * k, h = 0.5 * k, d = 0.22 * k;
+      const k = 0.85 + (look === 7 ? 4.5 : look) * 0.09, w = 0.42 * k, h = 0.5 * k, d = 0.22 * k;
       add(w, h, d, hide, 0, 0.16, -0.18 - d / 2);
       add(w * 1.02, h * 0.28, d * 1.05, shade(hide, 0.8), 0, 0.16 + h * 0.36, -0.18 - d / 2); // the flap
       for (const sx of [-1, 1]) add(0.05, h * 0.9, 0.04, trim, sx * w * 0.32, 0.18, -0.16);
       if (look >= 3) { const roll = add(w * 1.15, 0.14, 0.14, look === 5 ? '#e8dcc0' : '#5a6a4a', 0, 0.2 + h * 0.62, -0.18 - d / 2); roll.rotation.z = 0; }
       if (look >= 4) for (const sx of [-1, 1]) add(0.06, 0.06, 0.06, '#c8a050', sx * w * 0.5, 0.16 + h * 0.4, -0.18);
+      // (the hunter's: an antler up each side of the frame)
+      if (look === 7) for (const sx of [-1, 1]) { const a = add(0.05, 0.5, 0.05, '#d8c8a0', sx * w * 0.56, 0.3 + h * 0.4, -0.22); a.rotation.z = -sx * 0.3; const t = add(0.04, 0.2, 0.04, '#d8c8a0', sx * w * 0.8, 0.3 + h * 0.5, -0.22); t.rotation.z = -sx * 1.1; }
       if (look === 6) for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(0.06, 0.06, 0.06, '#e0bd64', x * w * 0.48, 0.16 + y * h * 0.46, -0.18 - d);
     }
     this.torso.add(g);

@@ -8,7 +8,7 @@ import { SEA } from '../world/terrain';
 import { CreatureKind, CreatureModel, SWIM_KINDS } from './creatures';
 import { FoeModel } from './foes';
 
-export type EnemyState = 'idle' | 'wander' | 'chase' | 'windup' | 'attack' | 'recover' | 'return' | 'dead';
+export type EnemyState = 'idle' | 'wander' | 'flee' | 'chase' | 'windup' | 'attack' | 'recover' | 'return' | 'dead';
 
 export interface EnemyContext {
   player: THREE.Vector3;
@@ -18,6 +18,8 @@ export interface EnemyContext {
   playerSwimming: boolean;
   hitPlayer(damage: number, from: Enemy): void;
   sound(name: Sfx, at: THREE.Vector3): void;
+  /** How well game hears you: 1 at a walk, less sneaking, more at a run or on a horse (Game.ts noise). */
+  noise?: number;
   /** The player's level: every creature meets you at it (data/scaling.ts). */
   level?: number;
   /**
@@ -303,6 +305,7 @@ export class Enemy {
 
   /** Gone for now without a death scene: dead, hidden, and back after `secs`. */
   vanish(secs: number): void {
+    this.skinned = true; // (nothing to skin: somebody else had it)
     this.hp = 0;
     this.state = 'dead';
     this.timer = 99;
@@ -704,6 +707,55 @@ export class Enemy {
     this.dropSpecial();
   }
 
+  /** Game: how wary it is (0 grazing, 1 it's looked up at you), whether it's ever bolted, been turned at bay, or been skinned. */
+  private wary = 0;
+  bolted = false;
+  atBay = false;
+  skinned = false;
+  /** It hasn't seen you: a blow now is a clean one. */
+  get unaware(): boolean { return !!this.def.game && !this.atBay && this.state !== 'flee' && this.hp >= this.def.hp; }
+  private bearing = 0;
+  /** Somebody's too close, or it's been struck, or another's bolted: off it goes, away from them. */
+  startle(from: THREE.Vector3): void {
+    if (!this.def.game || !this.alive || this.atBay) return;
+    if (this.state !== 'flee') { this.bearing = Math.atan2(this.pos.x - from.x, this.pos.z - from.z) + (Math.random() - 0.5) * 0.7; this.timer = 0; }
+    this.state = 'flee'; this.bolted = true; this.wary = 0;
+  }
+  /** Game: it grazes and strolls; it looks up when it hears you, and runs if you keep coming. Hurt, it goes slower. Returns how fast it's going. */
+  private updateGame(dt: number, ctx: EnemyContext, distP: number): number {
+    const def = this.def, ear = def.game!.ear * (ctx.noise ?? 1), near = ctx.playerAlive && distP < ear;
+    if (this.state === 'chase' || this.state === 'recover' || this.state === 'return' || this.state === 'windup' || this.state === 'attack') { this.state = 'idle'; this.telegraph.visible = false; this.startle(ctx.player); }
+    if (this.state === 'flee') {
+      const hurt = this.hp / def.hp, pace = def.speed * (this.slowLeft > 0 ? 0.55 : 1) * (hurt < 0.35 ? 0.66 : hurt < 0.7 ? 0.86 : 1);
+      // Away from you, bending round whatever's in the way; a beat of ground at a time
+      if (distP < ear * 1.6) { const a = Math.atan2(this.pos.x - ctx.player.x, this.pos.z - ctx.player.z), d = Math.atan2(Math.sin(a - this.bearing), Math.cos(a - this.bearing)); this.bearing += d * Math.min(1, dt * 0.9); }
+      let went = false;
+      for (const turn of [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 2.6]) {
+        const a = this.bearing + turn;
+        if (this.canStand(this.pos.x + Math.sin(a) * 1.3, this.pos.z + Math.cos(a) * 1.3, this.pos.y + 0.1) === null) continue;
+        if (this.stepToward(this.pos.x + Math.sin(a) * 4, this.pos.z + Math.cos(a) * 4, pace, dt)) { this.bearing = a; went = true; break; }
+      }
+      // Far enough off, it stops, and it lives there now; but not for ever: a long way from home it turns back
+      if (this.timer > 3 && (distP > ear * 2.2 || this.timer > 14)) { this.state = 'idle'; this.timer = 0; if (Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > def.leash) this.bearing += Math.PI; }
+      return went ? pace : 0;
+    }
+    if (near) {
+      this.wary += dt * (distP < ear * 0.5 ? 2.4 : 1);
+      this.yaw = Math.atan2(ctx.player.x - this.pos.x, ctx.player.z - this.pos.z);
+      if (this.wary > 0.9) this.startle(ctx.player);
+      return 0;
+    }
+    this.wary = Math.max(0, this.wary - dt * 0.5);
+    if (this.state === 'idle' && this.timer > 5 + (this.id % 5) * 1.3) {
+      const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 8, c = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 26 ? this.home : this.pos;
+      this.wanderTarget.set(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r); this.state = 'wander'; this.timer = 0;
+    }
+    if (this.state !== 'wander') return 0;
+    const moved = this.stepToward(this.wanderTarget.x, this.wanderTarget.z, def.speed * 0.2, dt);
+    if (!moved || this.timer > 7) { this.state = 'idle'; this.timer = 0; }
+    return moved ? def.speed * 0.2 : 0;
+  }
+
   update(dt: number, ctx: EnemyContext): void {
     this.justDied = false;
     if (this.slowLeft > 0) this.slowLeft -= dt;
@@ -776,6 +828,19 @@ export class Enemy {
       this.syncModel();
       return;
     }
+    if (def.game && this.state !== 'dead') {
+      // (a trophy beast that's badly hurt turns and fights, and from then on it's like any other foe)
+      if (def.game.bay && !this.atBay && this.hp < def.hp * 0.55) { this.atBay = true; this.state = 'chase'; this.timer = 0; ctx.sound('growl', this.pos); }
+      if (!this.atBay) {
+        const v = this.updateGame(dt, ctx, distP), still = this.state as EnemyState;
+        this.model.setAnim(v > 0.1 ? (v > def.speed * 0.4 ? 'run' : 'walk') : this.wary > 0 || still !== 'idle' || this.timer < 1.2 ? 'idle' : 'graze');
+        this.model.update(dt, v);
+        this.syncModel();
+        return;
+      }
+    }
+    // (game lies where it fell until it's skinned, or two minutes have gone by)
+    if (def.game && this.state === 'dead' && !this.skinned && def.respawn - this.respawnIn < 120) { this.respawnIn -= dt; this.timer = Math.min(this.timer, 2.4); this.model.update(dt, 0); this.syncModel(); this.model.root.visible = true; return; }
     switch (this.state) {
       case 'dead':
         this.respawnIn -= dt;
@@ -788,6 +853,7 @@ export class Enemy {
           this.timer = 0;
           this.enraged = false;
           this.attacks = 0;
+          this.bolted = this.atBay = this.skinned = false;
           this.resetFight();
         }
         this.model.update(dt, 0);

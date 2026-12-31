@@ -29,15 +29,15 @@ const VALLEY: HiddenChest[] = [
 const MATS: Record<RegionId, string[]> = {
   greenwake: ['copper_ore', 'tin_ore', 'oak_logs'], crownroad: ['boar_hide', 'birch_logs', 'tin_ore'], brambledeep: ['elder_logs', 'boar_hide', 'jelly_residue'],
   verandah: ['crab_shell', 'pine_logs', 'raw_mackerel'], saltwind: ['crab_shell', 'pine_logs', 'raw_mackerel'], redstone: ['iron_ore', 'copper_ore', 'jelly_residue'], starfall: ['star_crystal', 'iron_ore', 'pine_logs'],
-  gannet: ['boar_hide', 'crab_shell', 'pine_logs'], wrath: ['jelly_residue', 'elder_logs', 'raw_trout'], tolmen: ['iron_ore', 'boar_hide', 'pine_logs'],
+  gannet: ['boar_hide', 'crab_shell', 'pine_logs'], wrath: ['jelly_residue', 'elder_logs', 'raw_trout'], tolmen: ['iron_ore', 'boar_hide', 'ash_logs'],
   inkholm: ['stemwood', 'chanterelles', 'jelly_residue'],
-  kell: ['brass_cog', 'iron_ore', 'cinder_pelt'],
-  sickle: ['star_crystal', 'silver_ore', 'iron_ore'],
-  vikings: ['crab_shell', 'raw_mackerel', 'jelly_residue'], keys: ['crab_shell', 'raw_mackerel', 'pine_logs'], glades: ['jelly_residue', 'boar_hide', 'raw_trout'], amberwold: ['elder_logs', 'chanterelles', 'boar_hide'],
-  bright: ['copper_ore', 'tin_ore', 'oak_logs'], sunder: ['star_crystal', 'iron_ore', 'pine_logs'], glassflats: ['iron_ore', 'jelly_residue', 'tin_ore'],
-  greywaste: ['iron_ore', 'boar_hide', 'birch_logs'], held: ['iron_ore', 'frost_pelt', 'pine_logs'],
-  shingle: ['crab_shell', 'raw_mackerel', 'birch_logs'], sallow: ['elder_logs', 'chanterelles', 'boar_hide'], hill: ['copper_ore', 'tin_ore', 'oak_logs'], shelves: ['iron_ore', 'tin_ore', 'pine_logs'],
-  cane: ['crab_shell', 'jelly_residue', 'raw_trout'], pitch: ['jelly_residue', 'boar_hide', 'elder_logs'], burnt: ['iron_ore', 'black_glass', 'star_crystal'], debatable: ['iron_ore', 'elder_logs', 'bread'],
+  kell: ['brass_cog', 'cobalt_ore', 'cinder_pelt'],
+  sickle: ['star_crystal', 'silver_ore', 'cobalt_ore'],
+  vikings: ['wolfram_ore', 'raw_mackerel', 'larch_logs'], keys: ['cobalt_ore', 'lizard_hide', 'cypress_logs'], glades: ['cobalt_ore', 'lizard_hide', 'cypress_logs'], amberwold: ['maple_logs', 'wolfram_ore', 'moth_dust'],
+  bright: ['wolfram_ore', 'white_chip', 'cypress_logs'], sunder: ['star_crystal', 'wolfram_ore', 'larch_logs'], glassflats: ['sky_iron', 'black_glass', 'iron_ore'],
+  greywaste: ['sky_iron', 'boar_hide', 'yew_logs'], held: ['sky_iron', 'frost_pelt', 'yew_logs'],
+  shingle: ['crab_shell', 'blue_iron_ore', 'sallow_logs'], sallow: ['elder_logs', 'chanterelles', 'sallow_logs'], hill: ['blue_iron_ore', 'boar_hide', 'sallow_logs'], shelves: ['blue_iron_ore', 'iron_ore', 'yew_logs'],
+  cane: ['crab_shell', 'blue_iron_ore', 'sallow_logs'], pitch: ['jelly_residue', 'blue_iron_ore', 'sallow_logs'], burnt: ['blue_iron_ore', 'black_glass', 'star_crystal'], debatable: ['wolfram_ore', 'larch_logs', 'bread'],
 };
 
 export interface ChestHost {

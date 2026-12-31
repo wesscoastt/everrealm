@@ -1,10 +1,11 @@
+import { LEAF_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { NpcDef, ScheduleSlot } from '../data/npcs';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { Humanoid, isRod, type AnimState } from './humanoid';
 import { B } from '../world/blocks';
 
-const LEAVES = new Set<number>([B.OakLeaves, B.BirchLeaves, B.PineLeaves]);
+const LEAVES = LEAF_BLOCKS;
 
 export class Npc {
   readonly model: Humanoid;

@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { FESTIVALS, type FestivalDef } from '../data/festivals';
 import { landAt } from '../world/land';
@@ -301,7 +302,7 @@ export class Seasons {
   private ground(x: number, z: number): number | null {
     const V = this.host.voxels;
     let y = V.topSolid(x, z);
-    while (y > 0 && [B.OakLeaves, B.BirchLeaves, B.PineLeaves].includes(V.get(Math.floor(x), y, Math.floor(z)) as never)) y--;
+    while (y > 0 && LEAF_BLOCKS.has(V.get(Math.floor(x), y, Math.floor(z)))) y--;
     if (y <= 0) return null;
     const top = V.get(Math.floor(x), y, Math.floor(z));
     if (top === B.Water || top === B.Barrier || !isSolid(top)) return null;

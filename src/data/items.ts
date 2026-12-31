@@ -7,7 +7,7 @@ import { gearVariant, LEVEL_TAG, levelled, NAMED_ITEMS, type NamedInfo } from '.
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export type ItemKind = 'material' | 'tool' | 'weapon' | 'armor' | 'food' | 'quest' | 'collectible' | 'trophy';
-export type SkillId = 'melee' | 'mining' | 'smithing' | 'fishing' | 'cooking' | 'woodcutting' | 'farming' | 'enchanting' | 'swimming';
+export type SkillId = 'melee' | 'mining' | 'smithing' | 'fishing' | 'cooking' | 'woodcutting' | 'farming' | 'enchanting' | 'swimming' | 'hunting';
 
 export interface IconSpec {
   shape: 'ore' | 'bar' | 'log' | 'fish' | 'sword' | 'pick' | 'hatchet' | 'rod' | 'bread' | 'helm' | 'shell' | 'pelt' | 'whistle' | 'gel' | 'fang' | 'cooked' | 'coin' | 'shoe' | 'chest' | 'legs' | 'gloves' | 'boots' | 'fiddle' | 'harp' | 'drum' | 'horn' | 'pipes' | 'letter' | 'bag' | 'bow' | 'wheel' | 'torch' | 'lantern'
@@ -144,6 +144,10 @@ export const GEAR_SETS: Record<string, { name: string; where: string; bonus: str
   wide: { name: 'The Wide Water', where: 'The Sallow King’s Root, the group dungeon under Perch', bonus: 'When a blow takes you below a third of your health, you get a quarter of it back. Once a minute.' },
   underhill: { name: 'Scaled', where: 'Under the Hill, the raid beneath Ambry, and Ines Sarto on Cellar Row', bonus: 'Go five seconds without being struck and your next blow lands half as hard again. Then it takes five seconds more.' },
   greencoat: { name: 'Greencoat', where: 'Smithed at an anvil in the Sallow Wood, with resin from the standing stones', bonus: 'Stand still for two seconds and blows land on you an eighth lighter, till you move.' },
+  cobalt: { name: 'Cobalt', where: 'Smithed at an anvil, from the ore on Kell, the Sickle, the Keys and the Glades', bonus: 'Every blow you block gives you back 10 energy.' },
+  wolfram: { name: 'Wolfram', where: 'Smithed at an anvil, from the ore in the Amberwold, Viking City, the Bright Coast and the Sunder', bonus: 'A blow that would take more than a fifth of your health takes a third less.' },
+  skyiron: { name: 'Sky iron', where: 'Smithed at an anvil, from what fell on the Glass Flats and the Greywaste', bonus: 'Your first blow after a dodge lands a third harder.' },
+  blueiron: { name: 'Blue iron', where: 'Smithed at an anvil, from the ore in Serra and the Held Country', bonus: 'For every foe within eight paces your blows land 4% harder, up to a fifth.' },
   oldman: { name: 'The Old Man', where: 'The Old Man\'s Workings, the group dungeon under Sallow Pit', bonus: 'Your blows hit a tenth harder on a foe that is fighting someone else.' },
 };
 /** Everything worn: the weapon and the five armour slots (older saves only have the first two). */
@@ -408,6 +412,13 @@ for (const d of FISHING_ITEMS) ITEMS[d.id] = d;
 // What the towns' fires hand round (src/data/gatherings.ts).
 import { GATHERING_ITEMS } from './gatherings';
 for (const d of GATHERING_ITEMS) ITEMS[d.id] = d;
+// The far countries' woods, ores, bars and tools, and what turns up while you work (src/data/woodsAndOres.ts, src/data/finds.ts).
+import { WOOD_ORE_ITEMS } from './woodsAndOres';
+import { FIND_ITEMS } from './finds';
+import { HUNT_ITEMS } from './hunting';
+import { HIDE_ITEMS, HIDE_SETS } from './hides';
+for (const d of [...WOOD_ORE_ITEMS, ...FIND_ITEMS, ...HUNT_ITEMS, ...HIDE_ITEMS]) ITEMS[d.id] = d;
+Object.assign(GEAR_SETS, HIDE_SETS);
 import { SEASON_ITEMS } from './seasons';
 for (const d of SEASON_ITEMS) ITEMS[d.id] = d;
 // Rings, chains and earrings (src/data/jewellery.ts).

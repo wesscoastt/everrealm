@@ -1,3 +1,8 @@
+import { ALL_LOGS, HARDNESS, ORE_COLOURS, WOOD_COLOURS, type NewWood } from '../data/woodsAndOres';
+import { isRich, RICH_EXTRA, rollFind } from '../data/finds';
+import { REGION_GAME } from '../data/hunting';
+import { ORE_BLOCK } from '../world/chunkgen';
+import { LEAF_BLOCKS } from '../world/blocks';
 import { bondTier, cleanPetName, COLLAR_AT, CARE_BOND, COSMETIC_BY_ID, cosOf, DAY_BOND_MAX, freshPet, need, PET_COSMETICS, petDay, spirits, spiritsWord, type CosSlot, type PetCosmetic, type PetState } from '../data/petCare';
 import { TOWER as TOWER_AT } from '../data/tower';
 import { PostFX } from '../core/PostFX';
@@ -90,6 +95,8 @@ import { MountChooser } from '../ui/MountChooser';
 import { LookingGlass } from '../ui/LookingGlass';
 import { TouchControls } from '../ui/TouchControls';
 import { Crowd, CrowdZone, townsLook } from './Crowd';
+import { Hunting } from './Hunting';
+import { Projects } from './Projects';
 import { RoadHalts, WHEEL_LOGS } from './RoadHalts';
 import { roadLook, Roadfolk } from './Roadfolk';
 import { PrisonCart } from './PrisonCart';
@@ -723,6 +730,9 @@ export class Game implements GameApi {
   private crowd!: Crowd;
   private roadfolk!: Roadfolk;
   private roadHalts!: RoadHalts;
+  private hunting!: Hunting;
+  private projects!: Projects;
+  private works!: Building;
   /** The watch's cart going by with a prisoner in the back (game/PrisonCart.ts). */
   private prisonCart!: PrisonCart;
   /** The law: prices on your head, the watch, the wagon and the cells (game/Justice.ts). */
@@ -1209,7 +1219,7 @@ export class Game implements GameApi {
     if (/\bwater\b/.test(l)) return 'water';
     if (/\bread\b|study|letter|notice|board|rubbing|book|sign\b|look at/.test(l)) return 'read';
     if (/open|chest|unlock|lockpick|pick the lock|strongbox|crate|barrel|coffer|cache/.test(l)) return 'open';
-    if (/pick|gather|forage|harvest|loot|search|collect|take|plant|sow|compost|weed|rake|pull|catch|fill|herb|mushroom|berr|egg|milk|shear/.test(l)) return 'gather';
+    if (/^skin |pick|gather|forage|harvest|loot|search|collect|take|plant|sow|compost|weed|rake|pull|catch|fill|herb|mushroom|berr|egg|milk|shear/.test(l)) return 'gather';
     return null;
   }
   private attack: { kind: 'strike' | 'cleave'; t: number; dur: number; hitAt: number; hit: boolean; combo: number } | null = null;
@@ -1437,6 +1447,19 @@ export class Game implements GameApi {
       constable: () => ({ ...townsLook(), costume: null, tunic: '#2a3a5a', trim: '#c8b070', hat: 'coif', hatColor: '#9aa0a6', cape: '#2a3a5a' } as Appearance),
     });
     this.roadfolk = new Roadfolk(this.scene, this.world.voxels, [...crowdZones(), ...JURISDICTIONS.filter((j) => landOf(j) === 'morrow').map((j) => ({ id: j.id, x: j.x, z: j.z, r: j.r }))], (pos, h, text) => this.floatAt(pos, h, text, 'chatter'));
+    this.hunting = new Hunting({
+      scene: this.scene, voxels: this.world.voxels,
+      player: () => this.player.position, enemies: () => this.enemies,
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); },
+      removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      level: () => this.level('hunting'), sneaking: () => this.sneaking, speed: () => Math.hypot(this.player.velocity.x, this.player.velocity.z), riding: () => !!this.horse, wearing: (s) => this.gearSet === s,
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      give: (item, n) => { this.give(item, n); return true; }, canTake: (item) => this.inv.canAdd(item),
+      xp: (n) => { this.addXp('hunting', n); this.persist(); }, bump: (s) => this.bump(s),
+      say: (t) => this.hud.system(t), banner: (a, b) => this.hud.banner(a, b, true), floatAt: (at, h, t) => this.floatAt(at, h, t, 'chatter'), sfx: (n, v) => this.sfx(n, v ?? 0.8),
+      pose: (secs) => { this.doAnim = { st: 'gather', left: secs }; }, discovered: (r) => this.save.discovered.includes(r),
+      tellGroup: (data) => { if (this.social.inGroup) this.online.table(null, data); },
+    });
     this.roadHalts = new RoadHalts({
       scene: this.scene, voxels: this.world.voxels, props: this.world.props, look: roadLook,
       player: () => this.player.position,
@@ -1713,7 +1736,17 @@ export class Game implements GameApi {
     });
     this.building = new Building({ scene: this.scene, voxels: this.world.voxels, buildProps: (s) => this.world.buildProps(s) });
     this.halls = new GuildHalls({ scene: this.scene, buildProps: (s) => this.world.buildProps(s) });
-    this.world.extraDoors = () => this.building.doors();
+    this.works = new Building({ scene: this.scene, voxels: this.world.voxels, buildProps: (s) => this.world.buildProps(s) });
+    this.projects = new Projects({
+      building: this.works, player: () => this.player.position, online: () => this.online.online, name: () => this.save.name, send: (m) => this.online.pvp(m as never),
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      count: (i) => this.inv.count(i), stored: (i) => this.bank.stored(i), fetch: (m) => this.bank.fetchMats(m),
+      take: (i, n) => { n = Math.min(n, this.inv.count(i)); if (n > 0) this.inv.remove(i, n); return n; }, give: (i, n) => { if (!this.inv.canAdd(i)) return false; this.give(i, n); return true; },
+      xp: (s, n) => this.addXp(s, n), standing: (r, n) => this.gainStanding(r, n), bump: (k, by) => this.bump(k, by),
+      say: (t) => this.hud.system(t), banner: (a, b) => this.hud.banner(a, b, true), sfx: (n) => this.sfx(n),
+      redraw: () => { if (this.hud.isOpen('project')) this.hud.refresh('project'); if (this.hud.isOpen('inv')) this.hud.refresh('inv'); }, save: () => this.persist(),
+    });
+    this.world.extraDoors = () => [...this.building.doors(), ...this.works.doors()];
     this.houseGuests = new HouseGuests({
       scene: this.scene, voxels: this.world.voxels,
       shape: () => (this.home.visiting ? null : this.myHome()),
@@ -2250,7 +2283,7 @@ export class Game implements GameApi {
       guildWithdrawn: (item, n) => this.bank.guildOut(item, n),
       halls: (list) => { this.halls.book = list; },
       hall: (v) => { this.hallView = v?.guild ? v : null; this.hud.refresh('guild'); },
-      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
+      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'hunt') this.hunting.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
       aid: (from, heal, ward, secs) => {
         if (this.dead) return;
         // (capped here, by your own health: the realm passes it on, it doesn't keep anyone's)
@@ -2377,6 +2410,7 @@ export class Game implements GameApi {
       eventDone: (id, ok, total, shares, states) => this.activities.eventDone(id, ok, total, shares, this.save.name, states),
       eventRealm: (outs, states) => this.activities.eventRealm(outs, states),
       war: (m) => this.war.message(m),
+      project: (m) => this.projects.message(m),
       pvp: (m) => this.bouts.message(m),
       eventCool: (id, left) => this.activities.eventCool(id, left),
       newerSave: (save) => {
@@ -2389,7 +2423,7 @@ export class Game implements GameApi {
     });
     // Closing the tab saves locally and sends the server the final copy (uploads are otherwise throttled).
     window.addEventListener('pagehide', () => { if (this.restoring) return; this.persist(); this.online.save(this.save, true); if (this.mode === 'play') uploadSave(this.save, true); });
-    this.world.onChunk = (cx, cz, r) => { this.spawnChunk(cx, cz, r); this.building?.chunkLoaded(cx, cz); this.hallGone(cx, cz); if (this.homesBook) this.lockCottage(); this.saleBoards(); };
+    this.world.onChunk = (cx, cz, r) => { this.spawnChunk(cx, cz, r); this.building?.chunkLoaded(cx, cz); this.works?.chunkLoaded(cx, cz); this.hallGone(cx, cz); if (this.homesBook) this.lockCottage(); this.saleBoards(); };
     this.world.onChunkGone = (cx, cz) => this.despawnChunk(cx, cz);
     this.mode = 'title';
     this.applySettings();
@@ -2852,7 +2886,8 @@ export class Game implements GameApi {
   private swimTraining(dt: number): void {
     const P = this.player;
     if (!this.flag('nedHeard') && this.level('melee') >= 15) { this.setFlag('nedHeard', 1); this.hud.system('Your name has got about. A young man in Ansbury\'s market has been asking everyone where you are. He has a book.'); }
-    P.swimSkill = (this.level('swimming') - 1) / 99 / 3;
+    P.swimSkill = (this.level('swimming') - 1) / 99 / 3 + (this.gearSet === 'eelskin' ? 0.25 : 0);
+    if (this.gearSet === 'trollhide' && !this.dead && this.hp < this.maxHp) { this.trollT += dt; if (this.trollT >= 3) { this.trollT = 0; this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round(this.maxHp * 0.01))); } }
     if (!P.swimming || P.speed < 0.6) return;
     this.swum += P.speed * dt * (P.underwater ? 2 : 1);
     if (this.swum >= 12) { this.swum -= 12; this.addXp('swimming', Math.round(6 * (1 + this.level('swimming') / 12))); } // (grows with the skill: flat, the top took 400 hours; the XP audit, 2026-11-12)
@@ -3353,7 +3388,7 @@ export class Game implements GameApi {
     const P = this.player.position, out: Friend[] = [];
     out.push({
       name: this.save.name, pos: P, hp: this.hp, max: this.maxHp, me: true,
-      heal: (n) => { const h = Math.min(this.maxHp - this.hp, Math.round(n * this.healingTaken())); if (h > 0 && !this.dead) { this.hp += h; this.floatAt(P, 2.2, `+${h}`, 'heal'); } },
+      heal: (n) => { const h = Math.min(this.maxHp - this.hp, Math.round(n * this.healingTaken() * (this.gearSet === 'mothsilk' ? 7 / 6 : 1))); if (h > 0 && !this.dead) { this.hp += h; this.floatAt(P, 2.2, `+${h}`, 'heal'); } },
       ward: (n, secs) => this.kit.addShield(n, secs),
     });
     for (const a of this.dungeons.run?.allies ?? []) {
@@ -3506,6 +3541,9 @@ export class Game implements GameApi {
     this.startDialogue(speaker);
   }
   /** A notice board talks like a person with no face: the dialogue panel, headed with the board's name. */
+  project(id: string): { stage: number; open: boolean; gift: boolean } { return this.projects.facts(id); }
+  openProject(id: string): void { this.projects.at = id; this.hud.show('project'); }
+  projectGift(id: string): void { this.projects.gift(id); }
   openBoard(id: string): void {
     const b = BOARDS.find((x) => x.id === id);
     if (!b) return;
@@ -4962,6 +5000,9 @@ export class Game implements GameApi {
     // Good company: an hour's more after a while at a town's fire (game/Gatherings.ts)
     const company = this.gatherings?.bonus() ?? 0;
     if (company) amount = Math.round(amount * (1 + company));
+    // A town's project, built and open (data/projects.ts): a tenth more at its trade in that country
+    const works = this.projects?.bonus(skill, regionAt(this.player.position.x, this.player.position.z).a) ?? 0;
+    if (works) amount = Math.round(amount * (1 + works));
     if (skill !== 'melee' && this.mastery('scholar')) amount = Math.round(amount * (1 + this.mastery('scholar')));
     if (!this.writXp && skill !== 'melee') this.dailies.bump(`xp:${skill}`, Math.round(amount));
     const before = this.level(skill);
@@ -6000,6 +6041,8 @@ export class Game implements GameApi {
       survivalDo: (what: 'go' | 'leave', id?: string) => g.survivalGo(what, id),
       shop: () => g.shopView(),
       travel: () => g.travelView(),
+      project: () => g.projects?.view() ?? null,
+      projectGive: (item: string, n: number) => { void g.projects.give(item, n); },
       travelTo: (id: string) => g.travelTo(id),
       canPreview: (id: string) => g.canPreview(id),
       previewItem: (id: string) => g.previewItem(id),
@@ -7283,7 +7326,7 @@ export class Game implements GameApi {
       remove: () => this.online.removePost(p.id),
       // (three logs of any wood, for three more days)
       mend: () => {
-        const logs = ['oak_logs', 'birch_logs', 'pine_logs', 'elder_logs'];
+        const logs = ALL_LOGS;
         if (logs.reduce((n, id) => n + this.inv.count(id), 0) < 3) { this.hud.system('Mending a post takes three logs, any wood.'); this.sfx('fail'); return; }
         let need = 3;
         for (const id of logs) { const k = Math.min(need, this.inv.count(id)); if (k) { this.take(id, k); need -= k; } if (!need) break; }
@@ -8146,7 +8189,7 @@ export class Game implements GameApi {
       if (d < 2.9) {
         const info = ORE_INFO[o.kind];
         const tool = this.inv.bestTool('mining', this.level('mining'));
-        consider({ kind: 'ore', label: `Mine ${info.name.toLowerCase()}`, pos: c, ore: o, warn: !tool ? 'Needs a pickaxe' : this.level('mining') < info.level ? `Needs Mining ${info.level}` : '' }, d);
+        consider({ kind: 'ore', label: `Mine ${this.rich(o) ? 'rich ' : ''}${info.name.toLowerCase()}`, pos: c, ore: o, warn: !tool ? 'Needs a pickaxe' : this.level('mining') < info.level ? `Needs Mining ${info.level}` : '' }, d);
       }
     }
     for (const t of near.flatMap((b) => b.trees)) {
@@ -8157,7 +8200,7 @@ export class Game implements GameApi {
       if (d < 2.4) {
         const info = TREE_INFO[t.kind];
         const tool = this.inv.bestTool('woodcutting', this.level('woodcutting'));
-        consider({ kind: 'tree', label: `Chop ${info.name.toLowerCase()}`, pos: new THREE.Vector3(t.x + 0.5, t.y + 1, t.z + 0.5), tree: t, warn: !tool ? 'Needs a hatchet' : this.level('woodcutting') < info.level ? `Needs Woodcutting ${info.level}` : '' }, d);
+        consider({ kind: 'tree', label: `Chop ${this.rich(t) ? 'fine ' : ''}${info.name.toLowerCase()}`, pos: new THREE.Vector3(t.x + 0.5, t.y + 1, t.z + 0.5), tree: t, warn: !tool ? 'Needs a hatchet' : this.level('woodcutting') < info.level ? `Needs Woodcutting ${info.level}` : '' }, d);
       }
     }
     // A bench, chair or stool to sit on: the nearest place along it, facing out from the side you're on
@@ -8310,6 +8353,8 @@ export class Game implements GameApi {
       if (d < 2.4) consider({ kind: 'act', label: `Collect your parcel (${this.parcel.reduce((a, x) => a + x.n, 0)})`, pos: new THREE.Vector3(b.x, p.y + 1.4, b.z), act: () => this.openParcel() }, d - 0.2);
     }
     // A pedlar on the road: they stop for you, and open their pack
+    for (const c of this.hunting.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) - 0.3);
+    for (const c of this.projects.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: () => this.openProject(c.id) }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     const wheel = this.roadHalts.wheelNear(p);
     if (wheel) consider({ kind: 'act', label: 'Mend the wheel', sub: `${WHEEL_LOGS} logs, any wood (you have ${this.roadHalts.logs()})`, pos: wheel.pos, act: () => this.roadHalts.mend(wheel.i) }, Math.hypot(wheel.pos.x - p.x, wheel.pos.z - p.z));
     const verge = this.roadHalts.fireNear(p);
@@ -8560,7 +8605,7 @@ export class Game implements GameApi {
     if (!this.world.voxels.isLoaded(wt.x, wt.z)) return null;
     // The ground under it, looking down through any canopy.
     let y = this.world.voxels.groundBelow(wt.x, 95, wt.z);
-    const leaf = (b: number) => b === B.OakLeaves || b === B.BirchLeaves || b === B.PineLeaves;
+    const leaf = (b: number) => LEAF_BLOCKS.has(b);
     while (y > 1 && leaf(this.world.voxels.get(Math.floor(wt.x), y - 1, Math.floor(wt.z)))) y = this.world.voxels.groundBelow(wt.x, y - 2, wt.z);
     this.thingY.set(wt.id, y);
     return y;
@@ -8712,18 +8757,20 @@ export class Game implements GameApi {
         a.swings = k;
         const lvl = this.level(skill);
         const req = a.ore ? ORE_INFO[a.ore.kind].level : TREE_INFO[a.tree!.kind].level;
-        const chance = THREE.MathUtils.clamp(0.3 + (lvl - req) * 0.04 + (tool.power - 1) * 0.16, 0.15, 0.92);
+        const hard = HARDNESS[a.ore ? a.ore.kind : a.tree!.kind] ?? 0;
+        const chance = THREE.MathUtils.clamp(0.3 + (lvl - req) * 0.04 + (tool.power - 1 - hard) * 0.16, 0.15, 0.92);
         const hitPos = target.clone().lerp(tmpV.copy(P.position).setY(P.position.y + 1), 0.45);
         if (a.kind === 'mine') {
           this.sfx('clink');
-          const col = a.ore!.kind === 'copper' ? ['#c8743a', '#7f8389', '#4fae8c'] : a.ore!.kind === 'tin' ? ['#c6ccd2', '#7f8389'] : ['#e4ecf6', '#7f8389'];
+          const col = ORE_COLOURS[a.ore!.kind] ?? ['#e4ecf6', '#7f8389'];
           this.particles.debris(hitPos, col, 6, 3);
           this.particles.sparks(hitPos, 4);
           this.rig.addShake(0.04);
         } else {
           this.sfx('chop');
-          this.particles.debris(hitPos, ['#7a5636', '#c49a64'], 5, 2.5);
-          this.particles.leaves(new THREE.Vector3(a.tree!.x + 0.5, a.tree!.y + 4, a.tree!.z + 0.5), a.tree!.kind === 'birch' ? '#8ab848' : a.tree!.kind === 'pine' ? '#2b5e3e' : '#4f8f2c', 3);
+          const own = WOOD_COLOURS[a.tree!.kind as NewWood];
+          this.particles.debris(hitPos, own ? own.chip : ['#7a5636', '#c49a64'], 5, 2.5);
+          this.particles.leaves(new THREE.Vector3(a.tree!.x + 0.5, a.tree!.y + 4, a.tree!.z + 0.5), own ? own.leaf : a.tree!.kind === 'birch' ? '#8ab848' : a.tree!.kind === 'pine' ? '#2b5e3e' : '#4f8f2c', 3);
         }
         if (Math.random() < chance) this.gatherSuccess(a);
       }
@@ -8905,7 +8952,7 @@ export class Game implements GameApi {
       const info = ORE_INFO[a.ore.kind];
       if (!this.inv.canAdd(info.item)) { this.hud.system('Your pack is full.'); this.cancelActions(); return; }
       this.give(info.item);
-      if ((this.fx.has('prospector') || this.gearSet === 'brightcut') && Math.random() < 0.2 && this.inv.canAdd(info.item)) this.give(info.item);
+      this.gatherExtra(a, info);
       this.addXp('mining', info.xp);
       this.sfx('oreBreak');
       this.particles.debris(new THREE.Vector3(a.ore.x + 0.5, a.ore.y + 0.5, a.ore.z + 0.5), ['#7f8389', '#5d6066'], 14, 4);
@@ -8916,13 +8963,13 @@ export class Game implements GameApi {
       const info = TREE_INFO[a.tree.kind];
       if (!this.inv.canAdd(info.item)) { this.hud.system('Your pack is full.'); this.cancelActions(); return; }
       this.give(info.item);
-      if ((this.fx.has('prospector') || this.gearSet === 'brightcut') && Math.random() < 0.2 && this.inv.canAdd(info.item)) this.give(info.item);
+      this.gatherExtra(a, info);
       this.addXp('woodcutting', info.xp);
       a.tree.logs--;
       if (a.tree.logs <= 0) {
         this.sfx('treeFall');
         const top = new THREE.Vector3(a.tree.x + 0.5, a.tree.y + 4, a.tree.z + 0.5);
-        this.particles.leaves(top, a.tree.kind === 'birch' ? '#8ab848' : a.tree.kind === 'pine' ? '#2b5e3e' : '#4f8f2c', 30);
+        this.particles.leaves(top, WOOD_COLOURS[a.tree.kind as NewWood]?.leaf ?? (a.tree.kind === 'birch' ? '#8ab848' : a.tree.kind === 'pine' ? '#2b5e3e' : '#4f8f2c'), 30);
         this.particles.debris(top, ['#7a5636', '#5f4128'], 12, 3);
         fellTree(this.world.voxels, a.tree);
         a.tree.depletedUntil = this.elapsed + info.respawn;
@@ -8931,13 +8978,53 @@ export class Game implements GameApi {
     }
   }
 
+  /** Trollhide: how long since it last mended you. */
+  private trollT = 0;
+  /** Sky iron: a blow's been dodged, and the next of yours lands harder for it. */
+  private dodgedFor = false;
+  /** Whether a seam or a tree is one of today's rich ones (data/finds.ts): the same ones for everybody. */
+  private rich(n: { x: number; z: number }): boolean { return isRich(n.x, n.z, realmNow()); }
+  /**
+   * What comes away besides the one: a second for the prospector's knack, one in ten for each step of power the tool has to
+   * spare, two more from a rich seam or a fine tree, and now and then something that isn't ore or wood at all (data/finds.ts).
+   */
+  private gatherExtra(a: GatherAction, info: { item: string; level: number }): void {
+    const n = (a.ore ?? a.tree)!, rich = this.rich(n), spare = (ITEMS[a.tool].tool?.power ?? 1) - 1 - (HARDNESS[a.ore ? a.ore.kind : a.tree!.kind] ?? 0) - 2;
+    let more = (this.fx.has('prospector') || this.gearSet === 'brightcut') && Math.random() < 0.2 ? 1 : 0;
+    if (spare > 0 && Math.random() < Math.min(0.5, spare * 0.1)) more++;
+    // (a seam's worked out in one go, so its riches come at once; a tree gives a log at a time, and so does a fine one)
+    if (rich) more += a.ore ? RICH_EXTRA : Math.random() < 0.5 ? 1 : 0;
+    for (let i = 0; i < more && this.inv.canAdd(info.item); i++) this.give(info.item);
+    const find = rollFind(a.kind === 'mine' ? 'mine' : 'chop', info.level, rich, this.gearSet === 'brightcut' ? 0.25 : 0);
+    if (!find) return;
+    if (!this.inv.canAdd(find.item)) { this.hud.system(`There's something else in there (${ITEMS[find.item].name.toLowerCase()}), but your pack's full.`); return; }
+    this.give(find.item, find.n);
+    this.hud.system(find.say);
+    if (find.rare) {
+      this.hud.banner(find.banner, a.kind === 'mine' ? 'Found in the rock' : 'Found in the tree', true);
+      this.sfx('discover');
+      this.particles.sparks(new THREE.Vector3(n.x + 0.5, n.y + 1, n.z + 0.5), 22, '#ffe6a0');
+    }
+    this.bump('finds');
+  }
+  /** The glint on a rich seam and the light in a fine tree, now and then, as far off as you'd see one. */
+  private glintAt = 0;
+  private glintRich(): void {
+    if (this.elapsed < this.glintAt) return;
+    this.glintAt = this.elapsed + 0.45;
+    const p = this.player.position;
+    for (const b of this.world.nodesNear(p.x, p.z)) {
+      for (const o of b.ores) if (o.depletedUntil <= this.elapsed && Math.abs(o.x - p.x) < 40 && Math.abs(o.z - p.z) < 40 && this.rich(o)) this.particles.sparks(tmpV2.set(o.x + 0.5, o.y + 0.9, o.z + 0.5), 2, '#fff0b8');
+      for (const t of b.trees) if (t.choppable && t.depletedUntil <= this.elapsed && Math.abs(t.x - p.x) < 34 && Math.abs(t.z - p.z) < 34 && this.rich(t)) this.particles.sparks(tmpV2.set(t.x + 0.5 + (Math.random() - 0.5) * 1.6, t.y + 1 + Math.random() * 2.5, t.z + 0.5 + (Math.random() - 0.5) * 1.6), 1, '#fff0b8');
+    }
+  }
+
   private respawnNodes(): void {
-    const oreBlock = { copper: B.CopperOre, tin: B.TinOre, silver: B.SilverOre, iron: B.IronOre, crystal: B.Crystal };
     const buckets = [...this.world.loadedBuckets()];
     for (const o of buckets.flatMap((b) => b.ores)) {
       if (o.depletedUntil && o.depletedUntil <= this.elapsed) {
         o.depletedUntil = 0;
-        this.world.voxels.set(o.x, o.y, o.z, oreBlock[o.kind]);
+        this.world.voxels.set(o.x, o.y, o.z, ORE_BLOCK[o.kind]);
       }
     }
     for (const t of buckets.flatMap((b) => b.trees)) {
@@ -10182,7 +10269,7 @@ export class Game implements GameApi {
     const score = (e: Enemy) => {
       const dx = e.pos.x - P.x, dz = e.pos.z - P.z, d = Math.hypot(dx, dz);
       const ang = d > 0.5 ? Math.acos(THREE.MathUtils.clamp((dx * ahead.x + dz * ahead.z) / d, -1, 1)) : 0;
-      return d * (1 + ang * 0.8);
+      return d * (1 + ang * 0.8) + (e.def.game && !e.atBay ? 40 : 0); // (a deer's never before something with teeth)
     };
     return this.enemies
       .filter((e) => e.alive && e.model.root.visible && e.pos.distanceTo(P) < 32)
@@ -10208,7 +10295,7 @@ export class Game implements GameApi {
       if (!best) {
         let bd = range;
         for (const e of this.enemies) {
-          if (!e.alive) continue;
+          if (!e.alive || (e.def.game && !e.atBay)) continue;
           const d = e.pos.distanceTo(this.player.position);
           if (d < bd) { bd = d; best = e; }
         }
@@ -10413,6 +10500,8 @@ export class Game implements GameApi {
       raw *= 0.04;
       if (!quiet && Math.random() < 0.25) this.hud.system('The blow goes through him like a hand through smoke. The hat: someone has to be wearing the hat.');
     }
+    // Game that hasn't seen you: a clean blow, worth more than two of any other
+    if (e.unaware && !quiet) raw *= 2.4;
     // Deadeye: every blow a critical hit while it lasts
     if (!quiet && this.kit.deadeye()) crit = true;
     const fx = this.fx;
@@ -10426,6 +10515,12 @@ export class Game implements GameApi {
     if (!quiet && this.gearSet === 'abbey' && ++this.rung >= 10) { this.rung = 0; raw *= 1.5; if (!this.dead) this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.04)); this.floatAt(e.pos, e.model.plateHeight + 0.9, 'Rung!', 'crit'); }
     // The Motion (the Pitch's Bottom's set): struck in the last three seconds, a tenth harder
     if (!quiet && this.gearSet === 'landing' && this.elapsed - this.lastHurt < 3) raw *= 1.1;
+    // Sky iron: the first blow after a dodge. Blue iron: the more of them round you, the harder you hit
+    if (!quiet && this.gearSet === 'skyiron' && this.dodgedFor) { raw *= 4 / 3; this.dodgedFor = false; }
+    if (this.gearSet === 'cinderpelt' && e.hp < e.def.hp / 3) raw *= 1.1;
+    if (this.gearSet === 'drakescale' && this.hp > this.maxHp * 0.8) raw *= 13 / 12;
+    if (this.gearSet === 'whitefell' && !quiet) e.slowLeft = Math.max(e.slowLeft, 1.5);
+    if (this.gearSet === 'blueiron') { let n = 0; for (const o of this.enemies) if (o.alive && n < 5 && o.pos.distanceToSquared(this.player.position) < 64) n++; raw *= 1 + n * 0.04; }
     raw *= this.dungeons.blows; // (and what you took from the stones in a raid)
     const flank = (this.gearSet === 'oldman' && this.dungeons.onSomeoneElse(e) ? 1.1 : 1) * (e.exposedLeft > 0 ? 1 + EXPOSED : 1);
     // A guard's shield, if you're in front of it: most of the blow is turned (go round it, or stun it)
@@ -10616,6 +10711,16 @@ export class Game implements GameApi {
   private onEnemyKilled(e: Enemy, byOther = false): void {
     // (a rival or the Crowned Dead on the isle: the match counts it, and nothing else does)
     if (this.survival.onKilled(e)) return;
+    // (game isn't a fight: no marks, no gear, nothing for the bestiary. It lies there to be skinned; game/Hunting.ts)
+    if (e.def.game) {
+      this.soundAt(voiceOf(e.def.model ?? e.def.type, 'die'), e.pos, 0.6);
+      if (e.spawnKey && !e.questTag) { this.ledger.set(e.spawnKey, realmNow() + e.def.respawn * 1000); if (!byOther) this.online.mobDead(e.spawnKey, e.def.respawn); }
+      if (!e.bolted) this.floatAt(e.pos, e.model.plateHeight + 0.4, 'Clean kill', 'crit');
+      if (e.def.elite) this.audio.sting('victory');
+      if (!byOther) this.addXp('melee', e.def.xp);
+      if (this.target === e) this.target = null;
+      return;
+    }
     if (!byOther) this.first('kill');
     if (!byOther) { this.bump('kills'); if (e.def.elite) this.bump('elites'); }
     // The Long Stair: a step up for every foe you bring down (data/trophies.ts)
@@ -10737,6 +10842,8 @@ export class Game implements GameApi {
         this.riposteUntil = this.elapsed + 1.8;
         this.energy = Math.min(100, this.energy + 8);
         this.floatAt(this.player.position, 2.4, 'Dodged!', 'dodge');
+        this.dodgedFor = true;
+        if (this.gearSet === 'basilisk') this.energy = Math.min(100, this.energy + 12);
         this.sfx('click', 0.6);
         this.hud.combatLog(`You roll through ${from.name}'s blow. Your next attack is a sure critical.`, 'good');
       }
@@ -10772,6 +10879,7 @@ export class Game implements GameApi {
         dmg *= 1 - this.guardCut;
         blocked = true;
         this.floatAt(this.player.position, 2.6, 'Blocked', 'dodge');
+        if (this.gearSet === 'cobalt') this.energy = Math.min(100, this.energy + 10);
         this.sfx(this.energy <= 0 ? 'guardBreak' : 'block', 0.85);
         if (this.energy <= 0) { this.guarding = false; this.floatAt(this.player.position, 2.9, 'Guard broken', 'player'); }
       }
@@ -10791,6 +10899,8 @@ export class Game implements GameApi {
     if (this.gearSet === 'greencoat' && this.elapsed - this.movedAt > 2) taken = Math.max(1, Math.round(taken * 0.875));
     this.lastHurt = this.elapsed;
     taken = Math.round(taken * (1 + this.harmed('vuln')));
+    if (this.gearSet === 'bearskin' && this.hp < this.maxHp / 2) taken = Math.max(1, Math.round(taken * 0.9));
+    if (this.gearSet === 'wolfram' && taken > this.maxHp * 0.2) taken = Math.round(taken * 2 / 3);
     // A foe's blow is of its element (data/elements.ts): wards against it on your armour turn some of it
     const fel = foeElement(from.def.type), ward = fel ? this.armour.wards[fel] ?? 0 : 0;
     if (ward > 0) taken = Math.max(1, Math.round(taken * (1 - ward)));
@@ -11141,6 +11251,7 @@ export class Game implements GameApi {
       playerInvulnerable: this.iframes > 0 || this.kit.hidden(),
       playerSwimming: this.player.swimming,
       level: this.level('melee'),
+      noise: this.hunting.noise(),
       hitPlayer: (d: number, from: Enemy) => this.hitPlayer(d, from),
       sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.soundAt(name, at, 0.8),
       allies: (at: THREE.Vector3, r: number) => this.enemies.filter((o) => o.alive && !o.def.anchored && o.pos.distanceTo(at) < r),
@@ -11202,6 +11313,8 @@ export class Game implements GameApi {
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
     this.roadfolk.update(dt, P, this.camera.position, this.enemies, this.elapsed, !!this.dialogue || this.dead);
+    this.hunting.update(dt);
+    this.projects.update(dt);
     this.roadHalts.update(dt, this.camera.position, !!this.dialogue || this.dead);
     this.horseTheft.update(dt);
     this.prisonCart.update(dt);
@@ -11377,6 +11490,7 @@ export class Game implements GameApi {
     if (this.rig.firstPerson && !this.dialogue && !this.action && !this.craftAction) this.player.yaw = this.rig.yaw - Math.PI;
     this.ambientFx(dt);
     this.respawnNodes();
+    this.glintRich();
     this.updateHud(dt);
 
     this.autosave += dt;
@@ -12322,7 +12436,7 @@ export class Game implements GameApi {
         if (heightAt(Math.floor(x), Math.floor(z)) < SEA - 1) { sea++; sx += Math.cos(a) / r; sz += Math.sin(a) / r; }
         const top = V.topSolid(x, z);
         const id = top > 0 ? V.get(Math.floor(x), top, Math.floor(z)) : 0;
-        if (id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves) wood++;
+        if (LEAF_BLOCKS.has(id)) wood++;
       }
     }
     const town = this.towns.find((t) => Math.hypot(t.x - P.x, t.z - P.z) < t.r);
@@ -12509,12 +12623,13 @@ export class Game implements GameApi {
       out.push({ x, z, kind: 'npc', label: full ? n.def.name.split(' ')[0] : undefined });
     }
     for (const pd of this.roadfolk.pedlarsNear(this.player.position, 95)) out.push({ x: pd.pos.x, z: pd.pos.z, kind: 'npc', label: full ? pd.name.split(' ')[0] : undefined });
-    if (!full) for (const e of this.enemies) if (e.alive && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
+    if (!full) for (const e of this.enemies) if (e.alive && (!e.def.game || e.atBay) && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
     for (const r of this.online.remotes.values()) out.push({ x: r.model.root.position.x, z: r.model.root.position.z, kind: this.social.isAlly(r.id) ? 'ally' : 'other', label: full || this.social.isAlly(r.id) ? r.name : undefined });
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
     out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
+    if (full) out.push(...this.hunting.markers(), ...this.projects.markers());
     // Gammer, the island that swims: wherever the realm clock has her (world/gammer.ts)
     for (const s of this.storms.markers()) out.push({ x: s.x, z: s.z, kind: 'storm', label: s.name, r: s.r, left: s.left });
     { const gp = gammerPose(); out.push({ x: gp.x, z: gp.z, kind: 'gammer', label: 'Gammer', yaw: gp.yaw }); }
@@ -13026,7 +13141,7 @@ export class Game implements GameApi {
       const s = project(e.pos.x, e.pos.y + e.model.plateHeight + 0.3, e.pos.z);
       const showHp = e === this.target || e.hp < e.def.hp;
       const fel = foeElement(e.def.type);
-      if (s) plates.push({ key: 'e' + e.id, x: s.x, y: s.y, name: d < 16 || e === this.target ? `${e.name} · ${e.def.level}` : '', kind: e.def.elite ? 'elite' : 'enemy', hp: showHp ? e.hp / e.def.hp : undefined, targeted: e === this.target, el: fel ? ELEMENTS[fel] : undefined });
+      if (s) plates.push({ key: 'e' + e.id, x: s.x, y: s.y, name: d < 16 || e === this.target ? `${e.name} · ${e.def.level}` : '', kind: e.def.game && !e.atBay ? 'npc' : e.def.elite ? 'elite' : 'enemy', hp: showHp ? e.hp / e.def.hp : undefined, targeted: e === this.target, el: fel ? ELEMENTS[fel] : undefined });
     }
     for (const r of this.online.remotes.values()) {
       const rp = r.model.root.position;
@@ -13107,6 +13222,15 @@ export class Game implements GameApi {
       if (s.animal) {
         if (!table.animals.length) continue;
         const kind = table.animals[Math.floor(s.roll * table.animals.length)];
+        // Deer and hares are game (data/hunting.ts), whichever kind that country has
+        const game = REGION_GAME[s.region];
+        if (game && (kind === 'deer' || kind === 'rabbit')) {
+          const type = game[Math.floor(((s.roll * 53) % 1) * game.length)], e = new Enemy(ENEMIES[type], Math.floor(s.x), Math.floor(s.z), this.world.voxels);
+          e.spawnKey = `${type}@${Math.floor(s.x)},${Math.floor(s.z)}`;
+          this.applyLedger(e);
+          list.enemies.push(e); this.enemies.push(e); this.scene.add(e.model.root, e.telegraph);
+          continue;
+        }
         // A flock has the odd black sheep, and a ram
         const pal = kind !== 'sheep' ? {} : s.roll * 97 % 1 < 0.12 ? { a: '#4a443e', b: '#221e1a' } : s.roll * 31 % 1 < 0.15 ? { breed: 'ram' as const } : {};
         const a = new Animal(kind, s.x, s.z, 10, this.world.voxels, undefined, pal);

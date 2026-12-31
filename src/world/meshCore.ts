@@ -53,7 +53,7 @@ for (let id = 0; id < N_BLOCKS; id++) {
   LEAF[id] = isLeaves(id) ? 1 : 0;
 }
 /** The kinds of leaf, as world/leafCards.ts paints them. */
-const LEAF_KIND: Record<number, number> = { [B.OakLeaves]: 0, [B.BirchLeaves]: 1, [B.PineLeaves]: 2, [B.WillowLeaves]: 3 };
+const LEAF_KIND: Record<number, number> = { [B.OakLeaves]: 0, [B.BirchLeaves]: 1, [B.PineLeaves]: 2, [B.WillowLeaves]: 3, [B.AshLeaves]: 4, [B.CypressLeaves]: 5, [B.MapleLeaves]: 6, [B.LarchLeaves]: 7, [B.YewLeaves]: 8, [B.SallowLeaves]: 9 };
 const ROTATE = new Uint8Array(256);
 for (const id of [B.Grass, B.Sand, B.Snow, B.Dirt, B.Path, B.Stone, B.Gravel, B.RedSand, B.Loam]) ROTATE[id] = 1;
 

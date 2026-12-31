@@ -1588,6 +1588,31 @@ export function washLine(M: PropMaterials, len = 4, seed = 0): THREE.Group {
  * boards, slates, an old sail or nothing, and some with the chopping block and its axe beside it
  * or a bundle of kindling.
  */
+/**
+ * Scaffolding along one side of a building going up: poles lashed at every deck, a deck of planks a storey, a rail over it,
+ * braces, and a ladder at one end. It stands along x, a little off z = 0, with the wall behind it.
+ */
+export function scaffold(M: PropMaterials, len = 8, h = 4, seed = 0): THREE.Group {
+  const g = new THREE.Group(), r = (k: number) => seeded(seed, k), bays = Math.max(2, Math.round(len / 2.6)), step = len / bays;
+  for (let i = 0; i <= bays; i++) for (const z of [0, 0.85]) {
+    const x = -len / 2 + i * step, over = 0.5 + r(i * 2 + z * 3) * 0.7;
+    g.add(mesh(cyl(0.05, 0.06, h + over, 6), M.bark, x, (h + over) / 2, z, 0, 0, (r(i + 9) - 0.5) * 0.03));
+    for (let y = 2.2; y < h; y += 2.2) g.add(mesh(cyl(0.075, 0.075, 0.12, 6), M.rope, x, y, z));
+  }
+  for (let y = 2.2; y < h; y += 2.2) {
+    for (const z of [0, 0.85]) g.add(mesh(cyl(0.04, 0.04, len + 0.5, 6), M.bark, 0, y - 0.1, z, 0, 0, Math.PI / 2));
+    for (let i = 0; i <= bays; i++) g.add(mesh(cyl(0.035, 0.035, 1.1, 6), M.bark, -len / 2 + i * step, y - 0.03, 0.42, Math.PI / 2, 0, 0));
+    for (let k = 0; k < 3; k++) { const l = len * (0.86 + r(k + y * 7) * 0.16); g.add(mesh(box(l, 0.05, 0.24), k % 2 ? M.wood : M.darkWood, (r(k + y * 11) - 0.5) * 0.3, y + 0.03, 0.14 + k * 0.28)); }
+    g.add(mesh(cyl(0.035, 0.035, len + 0.3, 6), M.bark, 0, y + 0.95, 0.88, 0, 0, Math.PI / 2));
+    if (r(y) < 0.7) g.add(mesh(cyl(0.13, 0.1, 0.24, 8), M.darkWood, (r(y + 4) - 0.5) * len * 0.7, y + 0.18, 0.45)); // a bucket left up there
+  }
+  for (let i = 0; i < bays; i += 2) { const a = Math.atan2(h - 0.3, step); g.add(mesh(cyl(0.035, 0.035, Math.hypot(h - 0.3, step), 6), M.bark, -len / 2 + (i + 0.5) * step, h / 2, 0.93, 0, 0, a - Math.PI / 2)); }
+  const lx = len / 2 - 0.5, lh = Math.min(h, 2.2) + 0.7;
+  for (const s of [-0.2, 0.2]) g.add(mesh(box(0.06, lh, 0.06), M.wood, lx + s, lh / 2, 1.18, -0.16));
+  for (let y = 0.3; y < lh; y += 0.34) g.add(mesh(box(0.42, 0.045, 0.05), M.wood, lx, y, 1.18 - (y - lh / 2) * 0.16));
+  return g;
+}
+
 export function woodpile(M: PropMaterials, len = 2, seed = -1): THREE.Group {
   const g = new THREE.Group();
   const r = (k: number) => seed < 0 ? 0.5 : seeded(seed, k);
@@ -2844,7 +2869,7 @@ export function openDoor(M: PropMaterials, high = 3, kind: DoorKind = 'cottage',
  * stripes; a boar a broad head, a snout and curled tusks; the claw a crab's great claw; the heart a glass
  * dome over a green glass heart; the jaws a shark's open jaws with their rows of teeth.
  */
-export function mountedHead(kind: string, a: string, b: string): THREE.Group {
+export function mountedHead(kind: string, a: string, b: string, horn = 'stag', ruff = '#e8d4b4'): THREE.Group {
   const g = new THREE.Group();
   const oak = flat('#6a4a2c'), oakLt = flat('#8a6440'), brass = flat('#c8a050'), coat = flat(a), second = flat(b);
   const dark = flat('#14100c'), white = flat('#f4f0e4'), tongue = flat('#a84a4a');
@@ -2872,6 +2897,28 @@ export function mountedHead(kind: string, a: string, b: string): THREE.Group {
       if (kind === 'cat') for (const y of [0.18, 0.1, 0.02]) g.add(mesh(box(0.48 * lean, 0.025, 0.02), second, 0, y, z0 + 0.345));
       if (kind === 'fox') g.add(mesh(box(0.16, 0.08, 0.2), white, 0, -0.06, z0 + 0.42)); // the white chin
       if (kind === 'dog' && b === '#c8a050') g.add(mesh(box(0.5, 0.05, 0.36), brass, 0, -0.14, z0 + 0.17)); // the company collar
+      break;
+    }
+    case 'deer': {
+      // A deer's, on a length of neck, looking a little to one side; its antlers are what they were (data/hunting.ts)
+      const h = new THREE.Group(); h.position.set(0, -0.06, z0); h.rotation.y = 0.22; g.add(h);
+      const add = (w: number, t: number, d: number, m: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => { const o = mesh(box(w, t, d), m, x, y, z); o.rotation.set(rx, ry, rz); h.add(o); };
+      const pale = flat(ruff);
+      add(0.3, 0.44, 0.24, coat, 0, -0.1, 0.12, 0.25); add(0.24, 0.16, 0.06, pale, 0, -0.22, 0.24, 0.25);
+      add(0.26, 0.26, 0.28, coat, 0, 0.16, 0.26); add(0.19, 0.18, 0.24, coat, 0, 0.09, 0.48); add(0.15, 0.06, 0.2, pale, 0, 0.0, 0.49);
+      add(0.1, 0.07, 0.04, dark, 0, 0.14, 0.61);
+      for (const sd of [-1, 1]) {
+        add(0.03, 0.06, 0.05, dark, sd * 0.13, 0.2, 0.32); add(0.18, 0.09, 0.05, coat, sd * 0.22, 0.24, 0.18, 0, 0, sd * 0.45);
+        if (horn === 'gazelle') { add(0.05, 0.4, 0.05, second, sd * 0.07, 0.48, 0.2, -0.15, 0, sd * -0.12); add(0.035, 0.24, 0.035, second, sd * 0.1, 0.78, 0.18, 0.1, 0, sd * -0.05); }
+        else if (horn === 'ibex') { add(0.1, 0.32, 0.12, second, sd * 0.09, 0.42, 0.18, 0.2, 0, sd * -0.2); add(0.09, 0.3, 0.1, second, sd * 0.18, 0.66, 0.24, 0.6, 0, sd * -0.35); add(0.06, 0.24, 0.07, second, sd * 0.28, 0.82, 0.38, 1.2, 0, sd * -0.4); }
+        else {
+          const big = horn === 'elk' ? 1.35 : horn === 'roe' ? 0.7 : 1.1;
+          add(0.055, 0.42 * big, 0.055, second, sd * 0.13 * big, 0.26 + 0.2 * big, 0.2, 0, 0, sd * -0.4);
+          add(0.045, 0.2 * big, 0.045, second, sd * 0.14 * big, 0.26 + 0.14 * big, 0.3, 0.9, 0, sd * -0.3);
+          if (horn !== 'roe') { add(0.05, 0.36 * big, 0.05, second, sd * 0.27 * big, 0.26 + 0.52 * big, 0.18, 0, 0, sd * -0.1); add(0.04, 0.18 * big, 0.04, second, sd * 0.33 * big, 0.26 + 0.46 * big, 0.22, 0.3, 0, sd * -0.7); add(0.04, 0.18 * big, 0.04, second, sd * 0.21 * big, 0.26 + 0.74 * big, 0.2, 0, 0, sd * 0.4); }
+          if (horn === 'fallow' || horn === 'elk') add(0.2 * big, 0.28 * big, 0.05, second, sd * 0.32 * big, 0.26 + 0.66 * big, 0.17, 0, 0, sd * -0.3);
+        }
+      }
       break;
     }
     case 'boar': {
@@ -3087,13 +3134,45 @@ export function throne(M: PropMaterials): THREE.Group {
   return g;
 }
 
+/** A jelly in a jar, still slightly alight (data/hides.ts). */
+function jellyLamp(): THREE.Group {
+  const g = new THREE.Group(), oak = flat('#6a4a2c'), glow = new THREE.MeshLambertMaterial({ color: '#8ae0b0', emissive: new THREE.Color('#5ac890'), emissiveIntensity: 0.9 });
+  g.add(mesh(box(0.34, 0.08, 0.34), oak, 0, 0.04, 0)); g.add(mesh(box(0.2, 0.2, 0.2), glow, 0, 0.24, 0)); g.add(mesh(box(0.1, 0.08, 0.12), glow, 0.03, 0.4, 0));
+  for (const [x, z] of [[-0.06, 0.05], [0.07, -0.05], [0, 0.07]]) g.add(mesh(box(0.03, 0.1, 0.03), glow, x, 0.12, z));
+  const glass = new THREE.Mesh(box(0.3, 0.44, 0.3), new THREE.MeshLambertMaterial({ color: '#d8f4e8', transparent: true, opacity: 0.25, depthWrite: false })); glass.position.set(0, 0.3, 0); g.add(glass);
+  g.add(mesh(box(0.32, 0.06, 0.32), oak, 0, 0.55, 0)); g.add(mesh(box(0.1, 0.05, 0.1), flat('#c8a050'), 0, 0.6, 0));
+  const l = new THREE.PointLight('#8ae0b0', 3.2, 6, 1.8); l.position.set(0, 0.5, 0); g.add(l);
+  return g;
+}
+/** A tall clock with its works on show, and more hands than it needs. */
+function cogClock(): THREE.Group {
+  const g = new THREE.Group(), ash = flat('#c8b088'), dk = flat('#8a7048'), brass = flat('#d8b050'), face = flat('#f4ecd8'), iron = flat('#3a3a40');
+  g.add(mesh(box(0.56, 0.14, 0.4), dk, 0, 0.07, 0)); g.add(mesh(box(0.44, 1.2, 0.3), ash, 0, 0.74, 0)); g.add(mesh(box(0.3, 0.86, 0.02), flat('#2a201a'), 0, 0.74, 0.155));
+  g.add(mesh(box(0.6, 0.56, 0.36), ash, 0, 1.6, 0)); g.add(mesh(box(0.68, 0.08, 0.42), dk, 0, 1.92, 0)); g.add(mesh(box(0.44, 0.44, 0.02), face, 0, 1.6, 0.19));
+  const cog = (x: number, y: number, r: number): void => { for (let i = 0; i < 4; i++) { const t = mesh(box(r * 2.2, r * 0.42, 0.03), brass, x, y, 0.18); t.rotation.z = i * Math.PI / 4; g.add(t); } g.add(mesh(box(r * 0.5, r * 0.5, 0.05), iron, x, y, 0.185)); };
+  cog(-0.05, 0.98, 0.1); cog(0.07, 0.8, 0.08); cog(-0.04, 0.6, 0.11);
+  g.add(mesh(box(0.03, 0.3, 0.02), brass, 0, 0.4, 0.18)); g.add(mesh(box(0.12, 0.12, 0.03), brass, 0, 0.4, 0.185));
+  for (const [len, a] of [[0.19, 0.6], [0.14, 2.3], [0.1, 4.1], [0.17, 5.2]]) { const h = mesh(box(0.024, len, 0.02), iron, Math.sin(a) * len / 2, 1.6 + Math.cos(a) * len / 2, 0.21); h.rotation.z = -a; g.add(h); }
+  return g;
+}
+/** A bearskin, spread, its head up at one end as if it had heard something. */
+function bearRug(): THREE.Group {
+  const g = new THREE.Group(), fur = flat('#5a3e2a'), dk = flat('#3e2a1c'), nose = flat('#1a1410');
+  g.add(mesh(box(1.1, 0.05, 1.5), fur, 0, 0.03, 0)); g.add(mesh(box(0.8, 0.02, 1.2), dk, 0, 0.06, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = mesh(box(0.56, 0.045, 0.26), fur, sx * 0.72, 0.028, sz * 0.62); l.rotation.y = sx * sz * -0.45; g.add(l); for (let k = -1; k <= 1; k++) g.add(mesh(box(0.05, 0.03, 0.03), flat('#e8dcc0'), sx * 1.0, 0.03, sz * 0.74 + k * 0.06)); }
+  g.add(mesh(box(0.42, 0.26, 0.4), fur, 0, 0.15, 0.92)); g.add(mesh(box(0.22, 0.15, 0.2), flat('#8a6a4a'), 0, 0.11, 1.18)); g.add(mesh(box(0.09, 0.06, 0.04), nose, 0, 0.16, 1.29));
+  for (const sx of [-1, 1]) { g.add(mesh(box(0.11, 0.1, 0.06), fur, sx * 0.17, 0.32, 0.86)); g.add(mesh(box(0.04, 0.04, 0.02), nose, sx * 0.11, 0.2, 1.125)); }
+  g.add(mesh(box(0.14, 0.06, 0.12), fur, 0, 0.04, -0.8));
+  return g;
+}
+
 export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group | null {
   if (item === 'throne') return throne(M);
   if (item.startsWith('sp_')) return steampunk(M, item);
   if (item.startsWith('f_')) return furnishing(M, item, tint);
   if (item.startsWith('x_')) return frostFurniture(item);
   // A trophy for the wall: "head:<kind>:<coat>:<second colour>" (data/trophyMounts.ts)
-  if (item.startsWith('head:')) { const [, kind, a, b] = item.split(':'); return mountedHead(kind, a, b); }
+  if (item.startsWith('head:')) { const [, kind, a, b, horn, ruff] = item.split(':'); return mountedHead(kind, a, b, horn, ruff); }
   switch (item) {
     case 'bed': return cottageBed(M);
     case 'table': return table(M);
@@ -3122,6 +3201,9 @@ export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group
     case 'lounger': return lounger(M, tint);
     case 'easel': return easel(M);
     case 'spyglass': return spyglass(M);
+    case 'jellylamp': return jellyLamp();
+    case 'cogclock': return cogClock();
+    case 'bearrug': return bearRug();
     case 'tank_s': return fishTank(M, 0);
     case 'tank_m': return fishTank(M, 1);
     case 'tank_l': return fishTank(M, 2);

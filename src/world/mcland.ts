@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS, LOG_BLOCKS } from './blocks';
 import { B } from './blocks';
 import { CHUNK, localIdx, MINY, SY } from './VoxelWorld';
 import { MC_CELL, MC_PIECES, pieceBounds } from './mclandArea';
@@ -80,7 +81,7 @@ const GRASSY = new Set<number>([B.Grass, B.FlowerGrass, B.Loam]);
 /** The farmland across from Verandah Winery, a vineyard. */
 const VINEYARD = { x0: -2970, x1: -2860, z0: 1935, z1: 1990 };
 /** Tops that aren't anything built: the country. */
-const NATURAL = new Set<number>([B.Grass, B.FlowerGrass, B.Loam, B.Dirt, B.Snow, B.SnowGrass, B.Sand, B.Stone, B.Granite, B.Gravel, B.Water, B.Ice, B.Clay, B.OakLeaves, B.BirchLeaves, B.PineLeaves, B.OakLog, B.BirchLog, B.PineLog]);
+const NATURAL = new Set<number>([B.Grass, B.FlowerGrass, B.Loam, B.Dirt, B.Snow, B.SnowGrass, B.Sand, B.Stone, B.Granite, B.Gravel, B.Water, B.Ice, B.Clay, ...LEAF_BLOCKS, ...LOG_BLOCKS]);
 
 /** Lay the island's columns over a generated chunk: its blocks, its map colours, grass on its lawns. */
 export function mcApply(r: ChunkResult, mapColor: (id: number) => [number, number, number]): void {

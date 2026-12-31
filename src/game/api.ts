@@ -213,6 +213,10 @@ export interface GameApi {
   openExchange(): void;
   /** Your letters, at a Charter Post box. */
   openMail(): void;
+  /** A town's project (data/projects.ts): how far it's got, the window where things are given to it, and the foreman's daily something. */
+  project(id: string): { stage: number; open: boolean; gift: boolean };
+  openProject(id: string): void;
+  projectGift(id: string): void;
 }
 
 export interface DOption {

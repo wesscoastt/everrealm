@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS, LOG_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { ChoreProp, TaskDef, TASKS } from '../data/activities';
 import { ENEMIES } from '../data/gameplay';
@@ -13,7 +14,7 @@ import type { MapMarker } from '../ui/Hud';
 const SPOTS = 6;
 const CHORE = 12, PEST = 8;
 const SPOT_BACK = 25, PEST_BACK = 10;
-const NOT_GROUND = new Set<number>([B.Water, B.OakLeaves, B.BirchLeaves, B.PineLeaves, B.OakLog, B.BirchLog, B.PineLog, B.Planks, B.DarkPlanks, B.Thatch, B.Barrier]);
+const NOT_GROUND = new Set<number>([B.Water, ...LEAF_BLOCKS, ...LOG_BLOCKS, B.Planks, B.DarkPlanks, B.Thatch, B.Barrier]);
 
 interface Spot { mesh: THREE.Group; pos: THREE.Vector3 }
 interface LiveTask { def: TaskDef; spots: Spot[]; refill: number[]; pests: Enemy[]; pestBack: number }

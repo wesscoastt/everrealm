@@ -70,6 +70,7 @@ import { homesInit } from './homes.mjs';
 import { pitchesInit } from './pitches.mjs';
 import { plotsInit } from './plots.mjs';
 import { gardensInit } from './gardens.mjs';
+import { projectsInit } from './projects.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
 import { warInit } from './war.mjs';
@@ -665,7 +666,7 @@ async function api(req, res) {
       writeJson(RENAMES_FILE, book);
     }
     storeAccount(acc);
-    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling]]) {
+    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling], ['town projects', projects]]) {
       try { mod.rename(oldKey, newKey, to, oldName); } catch (e) { log(`rename ${oldName} -> ${to}: the ${what} couldn't follow:`, e?.message ?? e); }
     }
     travellersCache.at = 0; climbersCache.at = 0;
@@ -786,6 +787,8 @@ const gardens = gardensInit({ players, send, readJson, writeJson, dataDir: DATA,
 // The Arena at Verandah: duels, one to one or two against two (server/arena.mjs)
 const arena = arenaInit({ players, send, social, log });
 // The war in the Debatable Land: what's been taken, kept, and blows between the sides (server/war.mjs)
+// What the towns are building between them (server/projects.mjs)
+const projects = projectsInit({ players, send, readJson, writeJson, dataDir: DATA, log });
 const war = warInit({ players, send, readJson, writeJson, dataDir: DATA, log, states: () => worldStates });
 const pub = (p) => ({ land: p.land, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, z: p.z, yaw: p.yaw, anim: p.anim, held: p.held, mount: p.mount, msex: p.msex ?? 0, steed: p.steed ?? 0, guild: p.guildName ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, off: p.off ?? 0, perf: music.perfOf(p), comp: p.comp ?? null });
 
@@ -881,7 +884,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg)) return;
+    if (arena.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);
@@ -1164,6 +1167,7 @@ const events = new Map(); // id -> { id, waves, kills, extra, work, total, kille
 const evOut = new Map();
 const worldStates = new Set();
 war.load();
+projects.load();
 function waveOf(ev) { let n = 0; for (let i = 0; i < ev.waves.length; i++) { n += ev.waves[i]; if (ev.killed < n) return i; } return Math.max(0, ev.waves.length - 1); }
 function evState(ev) { return { t: 'ev', id: ev.id, killed: ev.killed, total: ev.total, wave: waveOf(ev), left: Math.max(0, Math.round((ev.endsAt - Date.now()) / 1000)), work: ev.work, extra: ev.extra, waves: ev.waves }; }
 function endEvent(ev, ok) {

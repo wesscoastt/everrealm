@@ -1,3 +1,4 @@
+import { LEAF_BLOCKS, LOG_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { ESCORTS, EscortDef } from '../data/escorts';
 import { EnemyDef, ENEMIES } from '../data/gameplay';
@@ -14,7 +15,7 @@ import type { ActivityHost, EventPanel } from './Activities';
 
 const SPEED = 2.6;
 /** What an ambusher can't be set down on (a canopy, a roof, the water). */
-const NOT_GROUND = new Set<number>([B.Water, B.OakLeaves, B.BirchLeaves, B.PineLeaves, B.OakLog, B.BirchLog, B.PineLog, B.Planks, B.DarkPlanks, B.Thatch, B.Barrier]);
+const NOT_GROUND = new Set<number>([B.Water, ...LEAF_BLOCKS, ...LOG_BLOCKS, B.Planks, B.DarkPlanks, B.Thatch, B.Barrier]);
 /** How far behind you can fall before they stop and wait for you. */
 const WAIT = 22;
 

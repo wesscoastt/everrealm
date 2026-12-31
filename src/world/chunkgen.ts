@@ -3,6 +3,7 @@ import { PLANT_KINDS } from './plantKinds';
 import { mcApply, mcChunk } from './mcland';
 import { B, isLeaves } from './blocks';
 import { growTree, TreeKind } from './generate';
+import { woodOf } from '../data/woodsAndOres';
 import { fbm2, hash2 } from './noise';
 import { inPitch, pitchWet } from './serra';
 import { chunkRects, inRects, plan, safeZones } from './sites';
@@ -16,8 +17,11 @@ const smoothCopse = (x: number, z: number) => { const v = fbm2(x / 140, z / 140,
 // Generates one streamed chunk outside Hollindale. Pure and deterministic: every worker produces
 // identical blocks for the same chunk.
 
+export type OreKind = 'copper' | 'tin' | 'silver' | 'iron' | 'crystal' | 'cobalt' | 'wolfram' | 'skyiron' | 'blueiron';
+/** The block each ore is in the rock. */
+export const ORE_BLOCK: Record<OreKind, number> = { copper: B.CopperOre, tin: B.TinOre, silver: B.SilverOre, iron: B.IronOre, crystal: B.Crystal, cobalt: B.CobaltOre, wolfram: B.WolframOre, skyiron: B.SkyIronOre, blueiron: B.BlueIronOre };
 export interface GenTree { kind: TreeKind; x: number; y: number; z: number; trunk: number[]; leaves: number[]; logs: number }
-export interface GenOre { kind: 'copper' | 'tin' | 'silver' | 'iron' | 'crystal'; x: number; y: number; z: number }
+export interface GenOre { kind: OreKind; x: number; y: number; z: number }
 export interface GenFish { x: number; y: number; z: number; water: 'wend' | 'lake' | 'sea' | 'highland' }
 /** Something to pick (game: foraging): blackberries, wild garlic, chanterelles, samphire, bilberries, cloudberries. */
 export interface GenForage { x: number; y: number; z: number; kind: string }
@@ -56,6 +60,8 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
   [B.SnowGrass]: [210, 220, 220], [B.Clay]: [168, 90, 54], [B.MossyCobble]: [110, 130, 96], [B.OakLog]: [100, 70, 44], [B.RedSand]: [196, 104, 56],
   [B.TerraOrange]: [184, 104, 54], [B.TerraCream]: [214, 184, 146], [B.TerraBrown]: [106, 62, 42], [B.Crystal]: [120, 220, 240], [B.Ice]: [168, 208, 234],
   [B.Loam]: [70, 58, 36], [B.Basalt]: [56, 56, 64], [B.IronOre]: [150, 120, 110], [B.CopperOre]: [170, 120, 80], [B.TinOre]: [170, 170, 176],
+  [B.AshLeaves]: [124,154,74], [B.AshLog]: [140,136,118], [B.CypressLeaves]: [53,105,78], [B.CypressLog]: [124,92,72], [B.MapleLeaves]: [196,96,31], [B.MapleLog]: [110,98,88], [B.LarchLeaves]: [188,150,50], [B.LarchLog]: [116,74,56], [B.YewLeaves]: [41,74,52], [B.YewLog]: [124,64,50], [B.SallowLeaves]: [134,164,98], [B.SallowLog]: [110,118,96],
+  [B.CobaltOre]: [104, 116, 158], [B.WolframOre]: [96, 92, 94], [B.SkyIronOre]: [150, 146, 140], [B.BlueIronOre]: [88, 100, 140],
   [B.PineLog]: [80, 50, 40], [B.BirchLog]: [220, 216, 204], [B.Glowcap]: [80, 180, 200], [B.DeepStone]: [70, 72, 80],
   [B.Mycelium]: [104, 92, 116], [B.MushStem]: [220, 212, 192], [B.CapBrown]: [120, 76, 46], [B.CapInk]: [150, 148, 156], [B.CapRed]: [170, 44, 34], [B.Gills]: [210, 180, 156], [B.CapGlow]: [110, 200, 186],
   [B.Fresco]: [92, 124, 148], [B.OchreBeasts]: [186, 140, 104], [B.BoneWall]: [206, 192, 156], [B.KingRoot]: [128, 98, 52], [B.WillowBark]: [104, 110, 92], [B.Wicker]: [150, 132, 78], [B.Limestone]: [206, 198, 178], [B.BandedLime]: [204, 180, 132], [B.PickedStone]: [214, 202, 176], [B.DoveHoles]: [150, 138, 116], [B.SootStone]: [104, 94, 80], [B.BottleGreen]: [92, 132, 98], [B.BottleAmber]: [170, 116, 62], [B.SeaGlass]: [132, 170, 150], [B.ColumnBasalt]: [70, 70, 76], [B.ThickGlass]: [186, 220, 224], [B.Scrawl]: [214, 200, 184], [B.CoralRed]: [206, 84, 88], [B.CoralGold]: [232, 170, 78], [B.CoralRock]: [222, 208, 186], [B.MotherOfPearl]: [214, 218, 222], [B.Lavender]: [142, 116, 178], [B.Clover]: [206, 196, 150], [B.Borage]: [84, 112, 176], [B.Honeycomb]: [222, 160, 58], [B.AmberPane]: [226, 158, 52], [B.Heather]: [138, 96, 128], [B.WhaleBone]: [222, 212, 190], [B.Salt]: [238, 236, 230], [B.SaltCrust]: [230, 226, 220], [B.RoseBrine]: [226, 150, 160], [B.SaltSacks]: [170, 150, 118], [B.Millefiori]: [150, 150, 170], [B.Stained]: [170, 140, 160], [B.WillowLeaves]: [112, 144, 78], [B.WornBough]: [158, 142, 108], [B.CarvedBark]: [112, 112, 90], [B.SugarCane]: [118, 148, 62], [B.Tar]: [38, 34, 34], [B.TarWet]: [22, 20, 24], [B.ScalePrint]: [72, 62, 58], [B.GreenSeam]: [64, 176, 108], [B.Brass]: [190, 150, 70], [B.Copper]: [70, 140, 118], [B.Ash]: [58, 58, 62], [B.Emberstone]: [150, 70, 34], [B.Whitestone]: [226, 224, 216], [B.Marble]: [234, 232, 226], [B.Fluted]: [230, 228, 222], [B.Ashlar]: [222, 216, 200], [B.Lime]: [240, 240, 236], [B.LotStone]: [214, 206, 186], [B.Spoil]: [222, 218, 208], [B.ThinBrick]: [168, 88, 62], [B.Travertine]: [214, 204, 178], [B.Mosaic]: [196, 192, 184], [B.Floorboards]: [140, 116, 88], [B.ShipShell]: [232, 228, 218], [B.ShipRib]: [204, 198, 184], [B.LitShell]: [196, 232, 226], [B.RollShell]: [200, 234, 228], [B.PipeIron]: [64, 62, 60], [B.Blackstone]: [36, 30, 44],
@@ -64,13 +70,19 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
   [B.OchrePlaster]: [200, 154, 76], [B.RosePlaster]: [208, 154, 138], [B.Wool]: [232, 226, 214], [B.Glass]: [190, 210, 214], [B.Bars]: [60, 62, 66], [B.Bookshelf]: [120, 80, 50], [B.Glowstone]: [240, 190, 90], [B.Bamboo]: [206, 178, 82], [B.BluePlaster]: [156, 172, 186], [B.FlowerGrass]: [118, 166, 70], [B.Granite]: [148, 138, 134], [B.Peat]: [42, 32, 22],
 };
 
+/** Whose ore lies about in boulders, and which it is. */
+const BOULDERS: Partial<Record<RegionId, OreKind>> = {
+  kell: 'cobalt', sickle: 'cobalt', keys: 'cobalt', glades: 'cobalt', amberwold: 'wolfram', bright: 'wolfram', vikings: 'wolfram', sunder: 'wolfram', debatable: 'wolfram',
+  glassflats: 'skyiron', greywaste: 'skyiron', held: 'blueiron', shingle: 'blueiron', sallow: 'blueiron', hill: 'blueiron', shelves: 'blueiron', cane: 'blueiron', pitch: 'blueiron', burnt: 'blueiron',
+};
+
 /** Blocks to a tree's cell: one in each at most. */
 const CELLT = 5;
 /** Spots kept open that no building's footing covers (x, z, how far round): the way into the Old Man's Workings, and the lobster pots at Cragsby. */
 const OPEN: [number, number, number][] = [[254, -58, 9], [250, -1012, 4]];
 /** Where no wild foe is set down, boxes of x0, z0, x1, z1: the way into the Old Man's Workings, and Cocky Road with the Henwife's (data/cockyRoad.ts: nobody there can fight back). */
 const QUIET: [number, number, number, number][] = [[226, -86, 282, -30], [35, -178, 252, -116]];
-interface TreeSpot { x: number; z: number; kind: TreeKind; seed: number }
+interface TreeSpot { x: number; z: number; kind: TreeKind; shape: TreeKind; seed: number }
 /** The tree rooted in a cell of the wood (at x, z, the cell's own spot), or null: the one rule for the chunks and for the woods seen from far off. */
 function treeAt(gx: number, gz: number, x: number, z: number, hAt: (x: number, z: number) => number): TreeSpot | null {
   // (Hollindale has its own trees; the land past its north and west edges, Wrath and Gannet among it, grows them by this rule)
@@ -120,7 +132,8 @@ function treeAt(gx: number, gz: number, x: number, z: number, hAt: (x: number, z
   // An ancient needs room for its roots and crown: near a road or a building it grows as a giant
   if (kind === 'ancient' && (roadDist(x, z) < 10 || inRects(chunkRects(x >> 5, z >> 5), x, z, 8))) kind = 'giant';
   if (h > 66) return null;
-  return { x, z, kind, seed: Math.floor(hash2(x, z, 715) * 1e9) };
+  // (the country's own wood, where it has one, in the shape the tree would have had: data/woodsAndOres.ts)
+  return { x, z, kind: woodOf(kind, reg, hash2(x, z, 716)), shape: kind, seed: Math.floor(hash2(x, z, 715) * 1e9) };
 }
 
 
@@ -202,13 +215,12 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     verandah: [['tin', 0.003], ['iron', 0.0015]], saltwind: [['tin', 0.003], ['iron', 0.0015]], redstone: [['copper', 0.004], ['iron', 0.0045]], starfall: [['iron', 0.003], ['silver', 0.002]],
     gannet: [['tin', 0.002], ['copper', 0.0015]], wrath: [], tolmen: [['tin', 0.003], ['silver', 0.0025], ['iron', 0.002]],
     inkholm: [['silver', 0.0015]],
-    kell: [['iron', 0.004], ['copper', 0.002], ['silver', 0.0015]],
-    sickle: [['iron', 0.003], ['silver', 0.002], ['crystal', 0.0015]],
-    vikings: [], keys: [], glades: [], amberwold: [['copper', 0.0015], ['silver', 0.001]], bright: [['copper', 0.002], ['tin', 0.002]],
-    sunder: [['crystal', 0.002], ['iron', 0.003], ['silver', 0.002]], glassflats: [['iron', 0.003]], greywaste: [['iron', 0.003], ['tin', 0.002]], held: [['iron', 0.003], ['silver', 0.003]],
-    shingle: [['tin', 0.002]], sallow: [], hill: [['copper', 0.002], ['silver', 0.0015]], shelves: [['iron', 0.003], ['silver', 0.002]], cane: [], pitch: [], burnt: [['iron', 0.003], ['crystal', 0.0015]], debatable: [['iron', 0.002]],
+    kell: [['iron', 0.004], ['copper', 0.002], ['silver', 0.0015], ['cobalt', 0.003]],
+    sickle: [['iron', 0.003], ['silver', 0.002], ['crystal', 0.0015], ['cobalt', 0.003]],
+    vikings: [['wolfram', 0.004]], keys: [['cobalt', 0.004]], glades: [['cobalt', 0.004]], amberwold: [['copper', 0.0015], ['silver', 0.001], ['cobalt', 0.0025], ['wolfram', 0.0025]], bright: [['copper', 0.002], ['tin', 0.002], ['wolfram', 0.003]],
+    sunder: [['crystal', 0.002], ['iron', 0.003], ['silver', 0.002], ['wolfram', 0.003]], glassflats: [['iron', 0.003], ['skyiron', 0.004]], greywaste: [['iron', 0.003], ['tin', 0.002], ['skyiron', 0.003]], held: [['iron', 0.003], ['silver', 0.003], ['skyiron', 0.002], ['blueiron', 0.002]],
+    shingle: [['tin', 0.002], ['blueiron', 0.002]], sallow: [['blueiron', 0.003]], hill: [['copper', 0.002], ['silver', 0.0015], ['blueiron', 0.003]], shelves: [['iron', 0.003], ['silver', 0.002], ['blueiron', 0.0025]], cane: [['blueiron', 0.003]], pitch: [['blueiron', 0.003]], burnt: [['iron', 0.003], ['crystal', 0.0015], ['blueiron', 0.004]], debatable: [['iron', 0.002], ['wolfram', 0.002]],
   };
-  const ORE_BLOCK: Record<GenOre['kind'], number> = { copper: B.CopperOre, tin: B.TinOre, silver: B.SilverOre, iron: B.IronOre, crystal: B.Crystal };
   for (let lz = 0; lz < CHUNK; lz++) for (let lx = 0; lx < CHUNK; lx++) {
     const x = ox + lx, z = oz + lz;
     const h = hAt(x, z);
@@ -262,7 +274,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     const y = hAt(c.x, c.z);
     const groundId = sink.get(c.x, y - 1, c.z);
     if (groundId !== B.Air) sink.put(c.x, y - 1, c.z, B.Dirt);
-    const t = growTree(sink, c.kind, c.x, y, c.z, createSeededRandom(c.seed));
+    const t = growTree(sink, c.kind, c.x, y, c.z, createSeededRandom(c.seed), c.shape);
     const inside = c.x >= ox && c.x < ox + CHUNK && c.z >= oz && c.z < oz + CHUNK;
     if (inside) trees.push({ kind: c.kind, x: c.x, y, z: c.z, trunk: t.trunk.flat(), leaves: t.leaves.flat(), logs: t.logs });
   }
@@ -289,6 +301,25 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     if (h < 52 || hash2(x, z, 720) > 0.012 || inRects(rects, x, z)) continue;
     for (let y = 0; y < 2 + Math.floor(hash2(x, z, 721) * 3); y++) data[localIdx(lx, h + y, lz)] = B.Crystal;
     ores.push({ kind: 'crystal', x, y: h, z });
+  }
+  // The far countries' ore lies about in the open too, in boulders (data/woodsAndOres.ts): one or two chunks in three have one,
+  // so that a miner on the flats or in the woods needn't go looking for a cliff
+  for (let i = 0; i < 2; i++) {
+    const lx = 2 + Math.floor(hash2(cx, cz, 730 + i) * 27), lz = 2 + Math.floor(hash2(cz, cx, 732 + i) * 27), x = ox + lx, z = oz + lz, reg = regions[lx + lz * CHUNK];
+    const kind = BOULDERS[reg], h = hAt(x, z);
+    if (!kind || hash2(x, z, 734) > 0.34 || h <= SEA + 1 || roadDist(x, z) < 5 || inRects(rects, x, z, 3)) continue;
+    if ([[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dz]) => Math.abs(hAt(x + dx, z + dz) - h) > 1)) continue;
+    const rock = hash2(x, z, 735) < 0.4 ? B.MossyStone : B.Stone, seams = 1 + Math.floor(hash2(x, z, 736) * 3);
+    // (a hump of rock two or three across, set a block into the ground; the seams show on its sides, one above another)
+    const cells: [number, number, number][] = [[0, 0, 2], [1, 0, hash2(x, z, 737) < 0.5 ? 2 : 1], [0, 1, 1], [-1, 0, 1], [0, -1, hash2(x, z, 738) < 0.5 ? 1 : 0], [1, 1, hash2(x, z, 739) < 0.5 ? 1 : 0]];
+    let left = seams;
+    for (const [dx, dz, tall] of cells) for (let y = h - 1; y < h + tall; y++) {
+      const li = localIdx(lx + dx, y, lz + dz);
+      if (y >= h && data[li] !== B.Air) continue;
+      const seam = left > 0 && y >= h && y === h + tall - 1 && hash2(x + dx * 7, z + dz * 5, 740 + left) < 0.6;
+      data[li] = seam ? ORE_BLOCK[kind] : rock;
+      if (seam) { left--; ores.push({ kind, x: x + dx, y, z: z + dz }); }
+    }
   }
   // Ores swallowed by trees or buildings are dropped
   const liveOres = ores.filter((o) => {
@@ -480,7 +511,7 @@ export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Floa
 export const WOOD = 256;
 export const TREE_NUMS = 12;
 /** The leaves' own colours, as the paint averages out (linear). */
-const LEAF: Record<number, [number, number, number]> = { [B.OakLeaves]: [0.08, 0.216, 0.045], [B.BirchLeaves]: [0.209, 0.347, 0.069], [B.PineLeaves]: [0.034, 0.119, 0.069] };
+const LEAF: Record<number, [number, number, number]> = { [B.OakLeaves]: [0.08, 0.216, 0.045], [B.BirchLeaves]: [0.209, 0.347, 0.069], [B.PineLeaves]: [0.034, 0.119, 0.069], [B.AshLeaves]: [0.205,0.33,0.066], [B.CypressLeaves]: [0.032,0.142,0.074], [B.MapleLeaves]: [0.56,0.117,0.01], [B.LarchLeaves]: [0.511,0.311,0.028], [B.YewLeaves]: [0.018,0.066,0.03], [B.SallowLeaves]: [0.243,0.379,0.122] };
 /**
  * A grown tree, summed up: x, y, z, half the trunk's width, the foot of the crown and its height, the crown's half
  * width in its lower, middle and upper third, and its colour. Null for a tree with no crown.
@@ -510,7 +541,7 @@ export function generateFarTrees(x0: number, z0: number): Float32Array {
     const c = treeAt(gx, gz, x, z, heightAt);
     if (!c) continue;
     put.clear();
-    const t = growTree(sink, c.kind, x, heightAt(x, z), z, createSeededRandom(c.seed)), s = sumUp({ x, y: t.y, z, leaves: t.leaves.flat() }, tintAt(x, z, true));
+    const t = growTree(sink, c.kind, x, heightAt(x, z), z, createSeededRandom(c.seed), c.shape), s = sumUp({ x, y: t.y, z, leaves: t.leaves.flat() }, tintAt(x, z, true));
     if (s) out.push(...s);
   }
   return Float32Array.from(out);

@@ -13,14 +13,20 @@ import { SNOW_GLSL, SNOW_UNIFORMS } from './snow';
 /** Where the sprays are gone, in blocks (they start shrinking at seven tenths of it): further with the fine picture on. */
 const REACH = { value: 88 };
 export const leafReach = (fine: boolean): number => (REACH.value = fine ? 88 : 48);
-const CELL = 64, KINDS = 4;
+const CELL = 64, KINDS = 10;
 
-/** Sprays for the four kinds, in the order the mesher numbers them: oak, birch, pine, willow. */
+/** Sprays for the ten kinds, in the order the mesher numbers them: oak, birch, pine, willow, ash, cypress, maple, larch, yew, great sallow. */
 const PAINT: { shades: string[]; n: number; leaf: [number, number]; hang?: boolean; needles?: boolean }[] = [
   { shades: ['#36602c', '#487a36', '#5c9142', '#78aa52', '#92bf66'], n: 118, leaf: [4.6, 2.7] },
   { shades: ['#5a7f34', '#6f9640', '#88ad50', '#a4c566', '#bcd680'], n: 128, leaf: [3.6, 2.4] },
   { shades: ['#23483a', '#2f5a44', '#3e6e50', '#528462', '#6a9a74'], n: 120, leaf: [6.2, 0.9], needles: true },
   { shades: ['#4c6a38', '#5f8044', '#789a54', '#92b266', '#aec684'], n: 96, leaf: [6.4, 1.5], hang: true },
+  { shades: ['#4e6e34', '#648640', '#7e9e4e', '#9cb864', '#bcd284'], n: 120, leaf: [5.6, 1.5] },
+  { shades: ['#1f4a3a', '#2c5e48', '#3c7658', '#54906c', '#76aa86'], n: 124, leaf: [5.4, 0.8], hang: true },
+  { shades: ['#8a3018', '#b04a1c', '#d06a24', '#e48c34', '#f2b250'], n: 112, leaf: [4.4, 3.3] },
+  { shades: ['#8a6a20', '#a8862a', '#c8a438', '#dcbc50', '#ecd478'], n: 118, leaf: [5.2, 0.8], needles: true },
+  { shades: ['#16302a', '#1f4032', '#2c543c', '#3e6a48', '#567f56'], n: 130, leaf: [4.6, 1.1], needles: true },
+  { shades: ['#5e7c4a', '#769458', '#92ae6c', '#b0c688', '#ccdcaa'], n: 104, leaf: [6.8, 1.6], hang: true },
 ];
 
 function paint(): THREE.Texture {

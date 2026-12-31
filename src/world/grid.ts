@@ -1,5 +1,5 @@
 // Fixed-size voxel grid used to author Hollindale before it is copied into the streamed world.
-import { B, isSolid } from './blocks';
+import { B, isSolid, isLeaves, isLog } from './blocks';
 
 export const SX = 320;
 export const SY = 64;
@@ -103,7 +103,7 @@ export class Grid {
   landTop(x: number, z: number): number {
     let y = this.topSolid(x, z);
     const ix = Math.floor(x), iz = Math.floor(z);
-    const tree = (id: number) => id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves || id === B.WillowLeaves || id === B.OakLog || id === B.BirchLog || id === B.PineLog;
+    const tree = (id: number) => isLeaves(id) || isLog(id);
     if (y < 0 || !tree(this.get(ix, y, iz))) return y;
     while (y > 1 && (tree(this.get(ix, y, iz)) || !isSolid(this.get(ix, y, iz)))) y--;
     return y;

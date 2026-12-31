@@ -1,3 +1,4 @@
+import { ALL_LOGS } from './woodsAndOres';
 import type { GameApi } from '../game/api';
 import { ITEMS } from './items';
 import { SHOP_STOCK } from './gameplay';
@@ -133,7 +134,7 @@ export const SHOPS: Record<string, ShopDef> = {
   },
 };
 
-const LOGS = new Set(['oak_logs', 'birch_logs', 'pine_logs', 'elder_logs']);
+const LOGS = new Set(ALL_LOGS);
 
 export function shopPrice(g: GameApi, shop: ShopDef, price: number): number {
   return Math.max(1, Math.round(price * (shop.priceMult?.(g) ?? 1)));

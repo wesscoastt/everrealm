@@ -1,3 +1,4 @@
+import { ALL_LOGS } from '../data/woodsAndOres';
 import * as THREE from 'three';
 import * as P from '../world/props';
 import { logSeat } from '../world/campProps';
@@ -23,7 +24,7 @@ import { lanternMesh } from './Roadfolk';
 // (Mended is for you: the next player along can mend it too.)
 
 const SHOW = 90, KEEP = 120;
-const LOGS = ['oak_logs', 'birch_logs', 'pine_logs', 'elder_logs'];
+const LOGS = ALL_LOGS;
 export const WHEEL_LOGS = 3, WHEEL_MARKS = 18, WHEEL_XP = 90;
 /** Half a realm day. */
 const SPELL = (DAY_MINUTES * 60_000) / 2;

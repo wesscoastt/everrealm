@@ -87,7 +87,7 @@ export function newSave(name: string, look: Appearance): SaveData {
   return {
     v: 1, name, look,
     pos: [150.5, 19, 187.5], yaw: Math.PI, hour: 8.5, hp: 100,
-    xp: { melee: 0, mining: 0, smithing: 0, fishing: 0, cooking: 0, woodcutting: 0, farming: 0, enchanting: 0, swimming: 0 },
+    xp: { melee: 0, mining: 0, smithing: 0, fishing: 0, cooking: 0, woodcutting: 0, farming: 0, enchanting: 0, swimming: 0, hunting: 0 },
     inv, equip: { weapon: 'worn_sword', head: null },
     marks: 12, flags: { xpCurve2: 1, talents2: 1, 'moved:southgate': 1 }, quests: {}, discovered: [], playTime: 0,
     settings: { ...DEFAULT_SETTINGS },

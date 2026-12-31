@@ -69,6 +69,7 @@ import { BANDSTAND, CARNE, CARNE_CROSS, CARNE_HUT, CARNE_FLOOR, WAITS_HOUSE } fr
 import { BONDED_STORE, LAMP_STORE, ROUND as LAMP_ROUND } from '../data/content/lamplighters';
 import { TAVERN_SIGNS } from '../data/content/taverns';
 import { hoistSpot, isleSpots } from './holms';
+import { PLOT_D, PLOT_W, PROJECTS } from '../data/projects';
 import { LAND_BOARD, lotFront, LOT_D, LOT_W, LOTS, WENDSIDE_LOTS, type Lot } from '../data/housing';
 import { ESTATES, type Estate } from '../data/estates';
 import { ROPEWALK } from '../data/ropewalk';
@@ -145,7 +146,7 @@ export type PropType = 'butt' | 'roof' | 'door' | 'sails' | 'cog' | 'pipe' | 'gr
   /** Iron bars across a cell (len wide, rise high); a cellar hatch set in the street. */
   | 'bars' | 'hatch'
   /** The street kit (world/props.ts): a trade's hanging sign (color, tint = emblem), a striped awning (color, len), a planter of flowers, a washing line (len), a woodpile (len), a statue on its plinth. */
-  | 'shopSign' | 'awning' | 'planter' | 'washLine' | 'woodpile' | 'statue'
+  | 'shopSign' | 'awning' | 'planter' | 'washLine' | 'woodpile' | 'scaffold' | 'statue'
   /** Ambry's guild districts: a butcher's rail of hams and game under a shop front (len, hung from y), a weaver's tenter frame with new cloth on it (len, color), a floor loom with its cloth (color, the bench toward +z). */
   | 'meatRail' | 'tenter' | 'loom'
   /** The Dyers: a round dye vat (color), the drying poles hung with the week's cloth (len), the day's dye spreading in the river from an outfall (len downstream, r its width there; its colour by the day of the week). */
@@ -1284,6 +1285,18 @@ function* planBody(): Generator<string, Plan> {
     ...POST_STATIONS.filter((y) => y.post !== 'hollin' && !y.bare).map((y): Named => ({ id: `post-${y.post}`, name: 'Charter Post', x: y.x, z: y.z, r0: 0, r1: 0, build: (s) => buildPostStation(s, y) })),
     // The ferries' jetties, one at every stop of every route (data/ferries.ts)
     ...FERRIES.flatMap((r) => FERRY_PLAN[r.id]!.piers.map((pl, k): Named => ({ id: `pier-${r.id}-${k}`, name: `${r.ship[4].toUpperCase() + r.ship.slice(5)}'s jetty`, x: pl.to[0], z: pl.to[1], r0: 0, r1: 0, build: (s) => buildPier(s, r, k) }))),
+    // The plots the towns are building on (data/projects.ts): levelled and kept clear; what's on them is game/Projects.ts's
+    ...PROJECTS.map((d): Named => ({ id: 'plot-' + d.id, name: '', x: d.x0 + PLOT_W / 2, z: d.z0 + PLOT_D / 2, r0: 0, r1: 0, flats: [{ x: d.x0 + PLOT_W / 2, z: d.z0 + PLOT_D / 2, r0: 10, r1: 16, h: d.base }], build: (s) => {
+      rect(s, d.x0, d.z0, d.x0 + PLOT_W, d.z0 + PLOT_D);
+      const out = d.door === 's' ? [0, 1] : d.door === 'n' ? [0, -1] : d.door === 'e' ? [1, 0] : [-1, 0], mx = d.x0 + PLOT_W / 2, mz = d.z0 + PLOT_D / 2;
+      // A path from the door out to the road, and trodden ground in front
+      for (let t = 2; t < 26; t += 0.5) {
+        const x = mx + out[0] * t, z = mz + out[1] * t, r = roadDist(x, z), wide = t < 8 ? 3 : 1;
+        for (let o = -wide; o <= wide; o++) { const px = Math.floor(x + out[1] * o), pz = Math.floor(z + out[0] * o), y = heightAt(px, pz); if (y > SEA) O.set(px, y - 1, pz, hash2(px, pz, 913) < 0.2 ? B.Gravel : B.Path); }
+        if (t > 9) rect(s, x - 2, z - 2, x + 2, z + 2);
+        if (r < 3) break;
+      }
+    } })),
     // Hall Row outside Ansbury's south gate, the old companies' halls let to guilds (data/guildhalls.ts)
     { id: 'ansbury-halls', name: 'Hall Row', x: 916, z: 505, r0: 0, r1: 0, build: (s) => buildHallRow(s), flats: HALLS.map((h) => ({ x: h.x0 + h.w / 2, z: h.door === 's' ? h.z0 : h.z0 + h.d, r0: 14, r1: 20, h: h.base })) },
     { id: 'pottery', name: 'Hurst\'s Pottery', x: potteryAt(POTTERY_W / 2, POTTERY_D / 2)[0], z: potteryAt(POTTERY_W / 2, POTTERY_D / 2)[1], r0: 0, r1: 0, build: (s) => buildPottery(s) },

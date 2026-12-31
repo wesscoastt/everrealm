@@ -1,3 +1,4 @@
+import { ALL_LOGS } from '../data/woodsAndOres';
 import * as THREE from 'three';
 import { Npc } from '../entities/Npc';
 import { Enemy } from '../entities/Enemy';
@@ -41,7 +42,7 @@ export interface WarHost {
   hurt(share: number, from: Enemy): void;
 }
 
-const LOGS = ['oak_logs', 'birch_logs', 'pine_logs', 'elder_logs'];
+const LOGS = ALL_LOGS;
 const RAM_LOGS = 4, ENGINE_IRON = 3;
 const SEE = 210, NEAR_GATE = 130;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

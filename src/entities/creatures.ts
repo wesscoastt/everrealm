@@ -32,7 +32,9 @@ export type Breed = 'pied' | 'shire' | 'elk' | 'ram' | 'kelpie' | 'pack' | 'youn
   /** Mounts that aren't horses at all (beastMount): the same seat, a different animal under it. */
   | 'cat' | 'sabre' | 'drake' | 'turtle' | 'slabback' | 'strider' | 'griffin' | 'wyrm' | 'flamingo'
   /** Serra's own fliers (data/flight.ts): the islanders' great gull, the sea drake, and the wyvern. */
-  | 'gull' | 'seadrake' | 'wyvern';
+  | 'gull' | 'seadrake' | 'wyvern'
+  /** The realm's game (data/hunting.ts): what's on a deer's head. */
+  | 'roe' | 'fallow' | 'stag' | 'gazelle' | 'ibex';
 export interface Palette { a?: string; b?: string; c?: string; glow?: boolean; breed?: Breed; /** A second seat behind the saddle (a two-seat mount). */ pillion?: boolean; /** A mount that's male: a stallion's crested neck. */ male?: boolean; /** A wagon behind, the animal in its shafts. */ wagon?: WagonLook }
 /** What a halter calls (data/items.ts mount): enough to build the model. */
 export interface MountLook { coat: string; mane: string; cloth: string; glow?: boolean; /** A stallion (or stag, ram, bull): heavier in the neck. */ male?: boolean; breed?: Breed; seats?: number; wagon?: WagonLook & { bed: number } }

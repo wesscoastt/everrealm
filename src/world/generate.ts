@@ -1,4 +1,5 @@
-import { B } from './blocks';
+import { B, isLeaves } from './blocks';
+import type { NewWood } from '../data/woodsAndOres';
 import { distToPolyline, fbm2, hash2, smoothstep } from './noise';
 import { baseHeight, heightAt, valeSurface } from './terrain';
 import { SX, SY, SZ, Grid, WATER_LEVEL } from './grid';
@@ -31,7 +32,9 @@ export const ROADS: [number, number][][] = [
   [[154, 182], [152, 166], [130.5, 146], [110.5, 128], [104, 117]], // Spill path, back from the stream's edge
 ];
 
-export type TreeKind = 'oak' | 'birch' | 'pine' | 'moot' | 'giant' | 'ancient' | 'capshroom' | 'inkcap' | 'lanterncap';
+/** The far countries' woods: which bark and leaf each is. They grow in the shape of the tree they stand in for. */
+const OWN: Record<NewWood, [number, number]> = { ash: [B.AshLog, B.AshLeaves], cypress: [B.CypressLog, B.CypressLeaves], maple: [B.MapleLog, B.MapleLeaves], larch: [B.LarchLog, B.LarchLeaves], yew: [B.YewLog, B.YewLeaves], sallow: [B.SallowLog, B.SallowLeaves] };
+export type TreeKind = 'oak' | 'birch' | 'pine' | 'moot' | 'giant' | 'ancient' | 'capshroom' | 'inkcap' | 'lanterncap' | NewWood;
 
 /** Anything trees can be written into: the authoring grid or a chunk being generated. */
 export interface VoxelSink { get(x: number, y: number, z: number): number; put(x: number, y: number, z: number, id: number): void }
@@ -51,7 +54,7 @@ export interface TreeNode {
 
 export interface OreNode {
   id: number;
-  kind: 'copper' | 'tin' | 'silver' | 'iron' | 'crystal';
+  kind: import('./chunkgen').OreKind;
   x: number;
   y: number;
   z: number;
@@ -401,7 +404,7 @@ const ONE: [number, number, number] = [1, 1, 1];
 const scratch: [number, number, number] = [1, 1, 1];
 export function makeTintFn(layout: Layout) {
   return (x: number, z: number, id: number): [number, number, number] => {
-    if (id !== B.Grass && id !== B.OakLeaves && id !== B.BirchLeaves && id !== B.PineLeaves) return ONE;
+    if (id !== B.Grass && !isLeaves(id)) return ONE;
     const i = (z * SX + x) * 3;
     scratch[0] = layout.tint[i];
     scratch[1] = layout.tint[i + 1];
@@ -413,11 +416,12 @@ export function makeTintFn(layout: Layout) {
 
 // ---------------------------------------------------------------- Trees
 
-export function growTree(world: VoxelSink, kind: TreeKind, x: number, y: number, z: number, rnd: () => number): TreeNode {
+export function growTree(world: VoxelSink, is: TreeKind, x: number, y: number, z: number, rnd: () => number, kind: TreeKind = is): TreeNode {
+  const own = OWN[is as NewWood];
   const trunk: [number, number, number][] = [];
   const leaves: [number, number, number, number][] = [];
-  const leaf = kind === 'birch' ? B.BirchLeaves : kind === 'pine' ? B.PineLeaves : B.OakLeaves;
-  const log = kind === 'birch' ? B.BirchLog : kind === 'pine' ? B.PineLog : B.OakLog;
+  const leaf = own ? own[1] : kind === 'birch' ? B.BirchLeaves : kind === 'pine' ? B.PineLeaves : B.OakLeaves;
+  const log = own ? own[0] : kind === 'birch' ? B.BirchLog : kind === 'pine' ? B.PineLog : B.OakLog;
   const key = (lx: number, ly: number, lz: number) => ((lx + 4096) * 8192 + lz + 4096) * 128 + ly;
   const mine = new Map<number, number>();
   const addLeaf = (lx: number, ly: number, lz: number) => {
@@ -587,7 +591,7 @@ export function growTree(world: VoxelSink, kind: TreeKind, x: number, y: number,
     leaves.push(...kept);
   }
   return {
-    id: 0, kind, x, y, z, trunk, leaves,
+    id: 0, kind: is, x, y, z, trunk, leaves,
     logs: kind === 'moot' || kind === 'ancient' || kind === 'lanterncap' ? 0 : kind === 'giant' ? 6 + Math.floor(rnd() * 3) : 2 + Math.floor(rnd() * 3),
     depletedUntil: 0,
     // The Moot Oak and Hagworm's ancients aren't for felling

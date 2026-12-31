@@ -83,6 +83,9 @@ export enum T {
   LogWall, TarBoard, GraniteWall, LimeRubble,
   // The Long Quiet’s keel, ribs and crest: dark shell, polished, blue going to green and violet as you walk past; and the same with her light in it
   Abalone, LitAbalone,
+  // The far countries' own woods and ores (data/woodsAndOres.ts): bark, leaf and seam
+  AshLog, AshLeaves, CypressLog, CypressLeaves, MapleLog, MapleLeaves, LarchLog, LarchLeaves, YewLog, YewLeaves, SallowLog, SallowLeaves,
+  CobaltOre, WolframOre, SkyIronOre, BlueIronOre,
   Count,
 }
 
@@ -175,6 +178,9 @@ export enum B {
   LogWall, TarBoard, GraniteWall, LimeRubble,
   // The Long Quiet’s keel, ribs and crest: dark shell, polished, blue going to green and violet as you walk past; and the same with her light in it
   Abalone, LitAbalone,
+  // The far countries' own woods and ores (data/woodsAndOres.ts): bark, leaf and seam
+  AshLog, AshLeaves, CypressLog, CypressLeaves, MapleLog, MapleLeaves, LarchLog, LarchLeaves, YewLog, YewLeaves, SallowLog, SallowLeaves,
+  CobaltOre, WolframOre, SkyIronOre, BlueIronOre,
   Count,
 }
 
@@ -352,9 +358,30 @@ BLOCKS[B.GraniteWall] = D('granite wall', T.GraniteWall, T.GraniteWall, T.Granit
 BLOCKS[B.LimeRubble] = D('limewashed stone', T.LimeRubble, T.LimeRubble, T.LimeRubble, { jitter: 0.03 });
 BLOCKS[B.Peat] = D('peat', T.Peat, T.Peat, T.Peat, { jitter: 0.05 });
 
+BLOCKS[B.AshLog] = D('ash log', T.LogTop, T.AshLog, T.LogTop);
+BLOCKS[B.AshLeaves] = D('ash leaves', T.AshLeaves, T.AshLeaves, T.AshLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.CypressLog] = D('cypress log', T.LogTop, T.CypressLog, T.LogTop);
+BLOCKS[B.CypressLeaves] = D('cypress leaves', T.CypressLeaves, T.CypressLeaves, T.CypressLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.MapleLog] = D('maple log', T.LogTop, T.MapleLog, T.LogTop);
+BLOCKS[B.MapleLeaves] = D('maple leaves', T.MapleLeaves, T.MapleLeaves, T.MapleLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.LarchLog] = D('larch log', T.LogTop, T.LarchLog, T.LogTop);
+BLOCKS[B.LarchLeaves] = D('larch leaves', T.LarchLeaves, T.LarchLeaves, T.LarchLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.YewLog] = D('yew log', T.LogTop, T.YewLog, T.LogTop);
+BLOCKS[B.YewLeaves] = D('yew leaves', T.YewLeaves, T.YewLeaves, T.YewLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.SallowLog] = D('great sallow log', T.LogTop, T.SallowLog, T.LogTop);
+BLOCKS[B.SallowLeaves] = D('great sallow leaves', T.SallowLeaves, T.SallowLeaves, T.SallowLeaves, { seeThrough: true, jitter: 0.1 });
+BLOCKS[B.CobaltOre] = D('cobalt ore', T.CobaltOre, T.CobaltOre, T.CobaltOre, { jitter: 0.02 });
+BLOCKS[B.WolframOre] = D('wolfram', T.WolframOre, T.WolframOre, T.WolframOre, { jitter: 0.02 });
+BLOCKS[B.SkyIronOre] = D('sky iron', T.SkyIronOre, T.SkyIronOre, T.SkyIronOre, { jitter: 0.02 });
+BLOCKS[B.BlueIronOre] = D('blue iron ore', T.BlueIronOre, T.BlueIronOre, T.BlueIronOre, { jitter: 0.02 });
+
 export function isSolid(id: number): boolean {
   return BLOCKS[id]?.solid ?? false;
 }
+
+/** Every kind of leaf on a tree, and every trunk under one. */
+export const LEAF_BLOCKS = new Set<number>(BLOCKS.map((_, i) => i).filter(isLeaves));
+export const LOG_BLOCKS = new Set<number>(BLOCKS.map((_, i) => i).filter(isLog));
 
 /** Plaster in any wash: a house front built of it is a plastered one (see sites.houseInto). */
 export function isPlaster(id: number | undefined): boolean {
@@ -369,5 +396,10 @@ export function exposesFace(id: number): boolean {
 }
 
 export function isLeaves(id: number): boolean {
-  return id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves || id === B.WillowLeaves;
+  return id === B.OakLeaves || id === B.BirchLeaves || id === B.PineLeaves || id === B.WillowLeaves || (id >= B.AshLog && id <= B.SallowLeaves && (id - B.AshLog) % 2 === 1);
+}
+
+/** The trunk of a tree you could fell (not a house's log wall). */
+export function isLog(id: number): boolean {
+  return id === B.OakLog || id === B.BirchLog || id === B.PineLog || (id >= B.AshLog && id <= B.SallowLeaves && (id - B.AshLog) % 2 === 0);
 }
