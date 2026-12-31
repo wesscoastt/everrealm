@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 107, date: '31 December', title: 'Company on the road',
+    items: [
+      ['The roads are busy.', 'Carriers drive wagons with guards walking ahead and behind. Drovers move sheep and cattle between towns, families move house, pilgrims carry lanterns after dark, and riders of the watch keep an eye on all of them. They talk as they pass each other. Stand in front of a wagon and it stops for you.'],
+      ['People stop by the roadside too.', 'You’ll find campfires with a wagon pulled up behind, and you can cook at any that’s lit. Some nights there’s music. Who’s there changes twice a day.'],
+      ['Mend a wheel.', 'Some wagons by the road have lost a wheel. Bring three logs of any wood, press E by the wheel, and the carter pays you 18 marks. It’s good for Woodcutting too.'],
+      ['You wake at a waymark you’ve found.', 'When you’re knocked out you come round at the nearest waymark you’ve discovered, not one you’ve never been to. In a land where you’ve found none, it’s the nearest there is.'],
+    ],
+  },
+  {
     v: 106, date: '31 December', title: 'Tracks in the north-west',
     items: [
       ['Wrath and Gannet are wild again.', 'Fen jellies, bog boars, fen adders and raft spiders are out on the Wrath Levels. Cliff foxes, crag boars and cliff bats hunt the downs behind Cragsby, with sheep and rabbits about. The hills round Hollindale have their wolves, deer and heath adders. Towns, Cocky Road and the Forgotten Kingdom are as quiet as they were.'],

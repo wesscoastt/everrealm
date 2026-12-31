@@ -90,7 +90,8 @@ import { MountChooser } from '../ui/MountChooser';
 import { LookingGlass } from '../ui/LookingGlass';
 import { TouchControls } from '../ui/TouchControls';
 import { Crowd, CrowdZone, townsLook } from './Crowd';
-import { Roadfolk } from './Roadfolk';
+import { RoadHalts, WHEEL_LOGS } from './RoadHalts';
+import { roadLook, Roadfolk } from './Roadfolk';
 import { PrisonCart } from './PrisonCart';
 import { Justice } from './Justice';
 import { HorseTheft, HORSE_PRICE } from './HorseTheft';
@@ -721,6 +722,7 @@ export class Game implements GameApi {
   private fish!: FishSchools;
   private crowd!: Crowd;
   private roadfolk!: Roadfolk;
+  private roadHalts!: RoadHalts;
   /** The watch's cart going by with a prisoner in the back (game/PrisonCart.ts). */
   private prisonCart!: PrisonCart;
   /** The law: prices on your head, the watch, the wagon and the cells (game/Justice.ts). */
@@ -1435,6 +1437,18 @@ export class Game implements GameApi {
       constable: () => ({ ...townsLook(), costume: null, tunic: '#2a3a5a', trim: '#c8b070', hat: 'coif', hatColor: '#9aa0a6', cape: '#2a3a5a' } as Appearance),
     });
     this.roadfolk = new Roadfolk(this.scene, this.world.voxels, [...crowdZones(), ...JURISDICTIONS.filter((j) => landOf(j) === 'morrow').map((j) => ({ id: j.id, x: j.x, z: j.z, r: j.r }))], (pos, h, text) => this.floatAt(pos, h, text, 'chatter'));
+    this.roadHalts = new RoadHalts({
+      scene: this.scene, voxels: this.world.voxels, props: this.world.props, look: roadLook,
+      player: () => this.player.position,
+      count: (id) => this.inv.count(id), take: (id, n) => { this.take(id, n); },
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      say: (at, h, text) => this.floatAt(at, h, text, 'chatter'), sfx: (n, v) => this.sfx(n, v ?? 0.7), system: (t) => this.hud.system(t),
+      hammer: () => { this.doAnim = { st: 'hammer', left: 1.8 }; },
+      reward: (marks, xp) => {
+        this.addMarks(marks); this.addXp('woodcutting', xp); this.persist();
+        this.hud.system(`You wedge the wheel with three logs and drive the pin home. The carter pays you ${marks} marks.`);
+      },
+    });
     this.horseTheft = new HorseTheft({
       scene: this.scene, roadfolk: this.roadfolk, player: this.player,
       pose: (st, secs) => { if (st) this.doAnim = { st, left: secs }; },
@@ -8296,6 +8310,10 @@ export class Game implements GameApi {
       if (d < 2.4) consider({ kind: 'act', label: `Collect your parcel (${this.parcel.reduce((a, x) => a + x.n, 0)})`, pos: new THREE.Vector3(b.x, p.y + 1.4, b.z), act: () => this.openParcel() }, d - 0.2);
     }
     // A pedlar on the road: they stop for you, and open their pack
+    const wheel = this.roadHalts.wheelNear(p);
+    if (wheel) consider({ kind: 'act', label: 'Mend the wheel', sub: `${WHEEL_LOGS} logs, any wood (you have ${this.roadHalts.logs()})`, pos: wheel.pos, act: () => this.roadHalts.mend(wheel.i) }, Math.hypot(wheel.pos.x - p.x, wheel.pos.z - p.z));
+    const verge = this.roadHalts.fireNear(p);
+    if (verge) consider({ kind: 'act', label: 'Cook at the fire', sub: 'They won’t mind', pos: verge, act: () => this.openCrafting('hearth', verge) }, Math.hypot(verge.x - p.x, verge.z - p.z));
     for (const pd of this.roadfolk.pedlarsNear(p, 3.4)) consider({ kind: 'act', label: `Trade with ${pd.name}`, sub: pd.title, pos: new THREE.Vector3(pd.pos.x, pd.pos.y + 1, pd.pos.z), act: () => this.openPedlar(pd.id) }, Math.hypot(pd.pos.x - p.x, pd.pos.z - p.z));
     const H = this.homeHere;
     const bed = !H.active && H.bed();
@@ -10916,7 +10934,10 @@ export class Game implements GameApi {
     const start = this.dungeons.respawnAt() ?? this.activities.fellIn(fell)?.door ?? null;
     const land = landAt(fell.x);
     const camp = this.war.wakeAt(fell.x, fell.z);
-    const near = start ? null : (camp && waymarks().find((w) => w.id === camp)) || (waymarks().filter((w) => landAt(w.x) === land && (w.z >= 4096) === (fell.z >= 4096)).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z))[0] ?? null);
+    // (one you've found: owner 2026-12-31, "you should respawn at the nearest waypoint youve discovered". Somebody who's found
+    // none in this land yet still gets the nearest there is, sooner than be sent back over the sea)
+    const here = waymarks().filter((w) => landAt(w.x) === land && (w.z >= 4096) === (fell.z >= 4096)).sort((a, b) => Math.hypot(a.x - fell.x, a.z - fell.z) - Math.hypot(b.x - fell.x, b.z - fell.z));
+    const near = start ? null : (camp && waymarks().find((w) => w.id === camp)) || (here.find((w) => !!this.flag(w.id)) ?? here[0] ?? null);
     // (or at the infirmary you asked to keep a bed for you, in this land: there, mended)
     const bed = INFIRMARY_BY_ID.get(String(this.flag('bind') ?? ''));
     if (!start && bed && landAt(bed.bed[0]) === land && (!near || Math.hypot(bed.bed[0] - fell.x, bed.bed[2] - fell.z) < Math.hypot(near.x - fell.x, near.z - fell.z))) {
@@ -11181,6 +11202,7 @@ export class Game implements GameApi {
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
     this.roadfolk.update(dt, P, this.camera.position, this.enemies, this.elapsed, !!this.dialogue || this.dead);
+    this.roadHalts.update(dt, this.camera.position, !!this.dialogue || this.dead);
     this.horseTheft.update(dt);
     this.prisonCart.update(dt);
     this.checkFeats(dt);

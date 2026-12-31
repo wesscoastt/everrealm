@@ -4,13 +4,18 @@ import { STREET_JOIN, characterDetail } from '../entities/lod';
 import type { Enemy } from '../entities/Enemy';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { B, isSolid } from '../world/blocks';
-import { GW, heightAt, SEA, WORLD_ROADS } from '../world/terrain';
+import { GW, heightAt, regionAt, SEA, WORLD_ROADS } from '../world/terrain';
 import { ROADS as VALE_ROADS } from '../world/generate';
 import { realmHour, realmNow } from '../world/clock';
-import { CreatureModel, mountModel, type MountLook } from '../entities/creatures';
-import { riderLift } from '../entities/seats';
+import { CreatureModel, mountModel, type CreatureKind, type MountLook, type Palette } from '../entities/creatures';
+import { riderLift, riderPose } from '../entities/seats';
 import { PEDLARS, type Pedlar } from '../data/content/pedlars';
 import { GUARD_LOOK } from '../data/content/verandahCourt';
+import { CAMP_TALK, COMPANIES, IN_THE_WAY, PASSING, type Land, type Member } from '../data/roadCompanies';
+import { ROAD_ENDS } from '../data/roadHalts';
+import { OUTLAWS } from '../data/outlawCamps';
+import { inMorrowWaters } from '../world/morrow';
+import { inSerra } from '../world/serra';
 
 // People on the roads and the watch in the towns, the same for everyone in the realm.
 //
@@ -32,6 +37,12 @@ import { GUARD_LOOK } from '../data/content/verandahCourt';
 // pulled down out of the saddle (game/HorseTheft.ts): the rider and the horse go off this clock for a while, for you
 // only (the realm still sees them riding on).
 //
+// Companies (owner 2026-12-31: "make public roads feel alive with travellers"; data/roadCompanies.ts): carriers with
+// two wagons and their guards, drovers behind a flock, pilgrims, families, bands of adventurers, the mounted watch.
+// Everyone in one walks the same beat a few blocks apart, so they keep together round every bend. A wagon with
+// somebody stood in front of it stops, the whole company behind it too, and makes the time up after, as a pedlar does.
+// After dark whoever carries the lantern lights it, and people passing each other have a word.
+//
 // Looks come from a seed, not from chance, for the same reason. Only the ones near the player are
 // built (and each keeps its own figure after that: there are only a hundred or so in the realm);
 // the rest are just numbers.
@@ -49,6 +60,8 @@ interface Beat {
   phase: number;
   /** Out of sight while resting (a traveller gone into town), or standing there (a guard). */
   hideAtEnds: boolean;
+  /** The road it runs on (an index into WORLD_ROADS): what its two ends are called. */
+  road?: number;
   /** Which side of the line to keep to, in blocks. */
   side: number;
 }
@@ -85,12 +98,33 @@ interface Figure {
   /** Mounted: the horse's look, and its figure once built. */
   horse?: MountLook;
   steed?: CreatureModel;
+  /** One of a company: the others share it, and wait and hurry with it. */
+  company?: Company;
+  /** Not a person at all: a sheep, a cow, the dog. */
+  beast?: { kind: CreatureKind; pal: Palette; size?: number };
+  creature?: CreatureModel;
+  /** Someone else's pony on a lead (a family's, a salt train's), as a pedlar has. */
+  pack?: { coat: string; mane: string; cloth: string };
+  lamp?: THREE.Object3D;
+  carriesLamp?: boolean;
+  /** Which way along their road they were going when last placed (1 to its far end). */
+  dir: number;
+  /** Far off last time: not looked at again until then (seconds, the update clock). */
+  sleepTo: number;
+  /** A wagon's own way round things: how far over it's steering, and when it next looks. */
+  steer: number;
+  steerT: number;
 }
+interface Company { id: string; lag: number; halt: boolean }
 
 export interface Town { id: string; x: number; z: number; r: number }
 
 const SHOW = 95;
-const MAX_BUILT = 18;
+/** How much is built at once, counted in people (a wagon and its horse are two and a half, a sheep under a half). */
+const MAX_BUILT = 27;
+const costOf = (f: { horse?: MountLook; beast?: unknown; pedlar?: unknown; pack?: unknown }) => (f.beast ? 0.4 : f.horse?.wagon ? 2.5 : f.horse || f.pedlar || f.pack ? 2 : 1);
+/** Past this many figures kept, the ones furthest off are let go again. */
+const MAX_KEPT = 90;
 
 /** A small seeded random: the same figure, the same everywhere. */
 function seeded(seed: number): () => number {
@@ -184,6 +218,46 @@ function beatOf(line: Pt[], speed: number, rest: number, phase: number, hideAtEn
   return { line, lens, len: lens.reduce((a, b) => a + b, 0), speed, rest, phase, hideAtEnds, side };
 }
 
+/** An angle eased towards another, the short way round. */
+function turnTo(from: number, to: number, k: number): number {
+  let d = to - from;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return from + d * Math.min(1, k);
+}
+
+/** Somebody off the road, worked out from a seed: never the same face twice running, and the same one for everybody. */
+export function roadLook(r: () => number, over: Partial<Appearance>): Appearance {
+  const fem = r() < 0.4, pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+  return {
+    skin: pick(SKINS), hair: pick(HAIRS), hairStyle: Math.floor(r() * 13), eyes: pick(['#3a5a7a', '#4a3a2a', '#3a5a3a', '#5a4a3a']),
+    tunic: pick(CLOTH), trim: pick(CLOTH), trousers: pick(CLOTH), boots: '#3a2a1c', frame: fem ? 'f' : 'm', lashes: fem,
+    facial: !fem && r() < 0.5 ? 1 + Math.floor(r() * 8) : 0, build: 0.92 + r() * 0.2, height: 0.92 + r() * 0.14, age: r() * 0.7,
+    ...over,
+  };
+
+}
+
+let lampParts: { body: THREE.BoxGeometry; cap: THREE.BoxGeometry; iron: THREE.Material; glass: THREE.Material; halo: THREE.SpriteMaterial } | null = null;
+/** A horn lantern on its ring, with the glow round it. (No light of its own: twenty of those on a road would cost more than the road.) */
+export function lanternMesh(): THREE.Group {
+  if (!lampParts) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,200,110,0.75)'); g.addColorStop(0.35, 'rgba(255,170,80,0.25)'); g.addColorStop(1, 'rgba(255,150,60,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+    lampParts = {
+      body: new THREE.BoxGeometry(0.15, 0.2, 0.15), cap: new THREE.BoxGeometry(0.19, 0.04, 0.19), iron: new THREE.MeshLambertMaterial({ color: '#3a3430' }),
+      glass: new THREE.MeshBasicMaterial({ color: '#ffd48a' }), halo: new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+    };
+  }
+  const L = lampParts, o = new THREE.Group(), glass = new THREE.Mesh(L.body, L.glass), halo = new THREE.Sprite(L.halo);
+  for (const y of [-0.12, 0.12]) { const m = new THREE.Mesh(L.cap, L.iron); m.position.y = y; o.add(m); }
+  halo.scale.setScalar(1.7);
+  o.add(glass, halo);
+  return o;
+}
+
 export class Roadfolk {
   private figures: Figure[] = [];
   private chatT = 0;
@@ -191,12 +265,36 @@ export class Roadfolk {
   /** The realm clock at the last update: a pedlar's stop is measured on it, as their walk is. */
   private lastT = 0;
 
+  private clock = 0;
+  private built = 0;
+  private reply: { f: Figure; text: string; at: number } | null = null;
+  /** The nearest gang's camp to each road, where one's close enough to talk about. */
+  private readonly campOn: (string | undefined)[];
+
   constructor(
     private readonly scene: THREE.Object3D,
     private readonly voxels: VoxelWorld,
     towns: Town[],
     private readonly say: (pos: THREE.Vector3, height: number, text: string) => void,
   ) {
+    this.campOn = WORLD_ROADS.map((road) => OUTLAWS.find((o) => along(road).pts.some((p, i) => i % 8 === 0 && Math.hypot(p[0] - o.x, p[1] - o.z) < 170))?.name.replace(/^The /, 'the '));
+    // Companies: one to every hundred and twenty-odd blocks of road (so there's nearly always one in sight), spread out along it, every kind that goes about in that land
+    WORLD_ROADS.forEach((road, ri) => {
+      const len = beatOf(road, 1, 0, 0, true, 0).len;
+      if (len < 180) return;
+      const mid = road[Math.floor(road.length / 2)], land: Land = regionAt(mid[0], mid[1]).a === 'debatable' ? 'war' : inSerra(mid[1]) ? 'serra' : inMorrowWaters(mid[0], mid[1]) ? 'morrow' : 'counties';
+      const n = Math.max(1, Math.min(26, Math.round(len / 125))), r0 = seeded(hashStr('road' + ri)), kinds = COMPANIES.filter((c) => c.lands.includes(land));
+      const start = r0();
+      // (dealt like a hand of cards, so a road doesn't get three flocks in a row)
+      const deck = kinds.flatMap((c) => Array.from({ length: c.weight }, () => ({ c, k: r0() }))).sort((a, b) => a.k - b.k).map((x) => x.c);
+      for (let j = 0; j < n; j++) {
+        const id = `c${ri}.${j}`, r = seeded(hashStr(id)), kind = deck.find((c, i) => i >= j && (j === 0 || c !== deck[j - 1])) ?? deck[j % deck.length];
+        deck.splice(deck.indexOf(kind), 1); deck.splice(j, 0, kind);
+        const crew = kind.crew(r, land), company: Company = { id, lag: 0, halt: false }, rest = 30, period = 2 * (len / kind.speed + rest);
+        const phase = ((j + start + (r() - 0.5) * 0.5) / n) * period;
+        crew.forEach((m, k) => this.join(m, { id: `${id}.${k}`, company, lines: m.says ?? kind.lines, night: !!kind.night || j % 4 === 0, beat: { ...beatOf(road, kind.speed, rest, phase - m.gap / kind.speed, true, m.side), road: ri } }, r));
+      }
+    });
     // Travellers: a few on every road, more on the long ones
     WORLD_ROADS.forEach((road, ri) => {
       const len = beatOf(road, 1, 0, 0, true, 0).len;
@@ -208,7 +306,7 @@ export class Roadfolk {
         const period = 2 * (len / speed + rest);
         this.add({
           id, kind: 'traveller', look: this.lookFor(r, kind.look(r)), held: kind.held, lines: kind.lines, night: j % 3 === 0,
-          beat: beatOf(road, speed, rest, r() * period, true, 0.9),
+          beat: { ...beatOf(road, speed, rest, r() * period, true, 0.9), road: ri }, carriesLamp: true,
         });
       }
     });
@@ -223,7 +321,7 @@ export class Roadfolk {
         const period = 2 * (len / speed + rest);
         this.add({
           id, kind: 'traveller', look: this.lookFor(r, kind.look(r)), held: 'none', lines: kind.lines, night: false,
-          beat: beatOf(road, speed, rest, r() * period, true, 1.4), horse: COATS[Math.floor(r() * COATS.length)],
+          beat: { ...beatOf(road, speed, rest, r() * period, true, 1.4), road: ri }, horse: COATS[Math.floor(r() * COATS.length)],
         });
       }
     });
@@ -296,24 +394,21 @@ export class Roadfolk {
     }
   }
 
-  private add(f: Omit<Figure, 'pos' | 'yaw' | 'moving' | 'shown' | 'chat' | 'swing' | 'dodge' | 'lag'>): void {
-    this.figures.push({ ...f, pos: new THREE.Vector3(), yaw: 0, moving: 0, shown: false, chat: 0, swing: 0, dodge: 0, lag: 0 });
+  private add(f: Omit<Figure, 'pos' | 'yaw' | 'moving' | 'shown' | 'chat' | 'swing' | 'dodge' | 'lag' | 'dir' | 'sleepTo' | 'steer' | 'steerT'>): void {
+    this.figures.push({ ...f, pos: new THREE.Vector3(), yaw: 0, moving: 0, shown: false, chat: 0, swing: 0, dodge: 0, lag: 0, dir: 1, sleepTo: 0, steer: 0, steerT: 0 });
   }
 
-  private lookFor(r: () => number, over: Partial<Appearance>): Appearance {
-    const fem = r() < 0.4, pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
-    return {
-      skin: pick(SKINS), hair: pick(HAIRS), hairStyle: Math.floor(r() * 13), eyes: pick(['#3a5a7a', '#4a3a2a', '#3a5a3a', '#5a4a3a']),
-      tunic: pick(CLOTH), trim: pick(CLOTH), trousers: pick(CLOTH), boots: '#3a2a1c', frame: fem ? 'f' : 'm', lashes: fem,
-      facial: !fem && r() < 0.5 ? 1 + Math.floor(r() * 8) : 0, build: 0.92 + r() * 0.2, height: 0.92 + r() * 0.14, age: r() * 0.7,
-      ...over,
-    };
+  /** One of a company, from what data/roadCompanies.ts says about them. */
+  private join(m: Member, f: { id: string; company: Company; lines: readonly string[]; night: boolean; beat: Beat }, r: () => number): void {
+    this.add({ ...f, kind: 'traveller', look: this.lookFor(r, m.look ?? {}), held: m.held ?? 'none', horse: m.mount, beast: m.beast, pack: m.pony, carriesLamp: m.lamp && !m.mount?.wagon });
   }
+
+  private lookFor(r: () => number, over: Partial<Appearance>): Appearance { return roadLook(r, over); }
 
   /** Where a beat puts its walker at this moment, or null while they're in out of sight. */
   private place(f: Figure, b: Beat, t: number): boolean {
     const walk = b.len / b.speed, period = 2 * (walk + b.rest);
-    let u = (((t - f.lag + b.phase) % period) + period) % period, s: number, dir: number;
+    let u = (((t - f.lag - (f.company?.lag ?? 0) + b.phase) % period) + period) % period, s: number, dir: number;
     if (u < walk) { s = u * b.speed; dir = 1; }
     else if ((u -= walk) < b.rest) { if (b.hideAtEnds) return false; s = b.len; dir = 0; }
     else if ((u -= b.rest) < walk) { s = b.len - u * b.speed; dir = -1; }
@@ -325,16 +420,36 @@ export class Roadfolk {
     const side = b.side * (dir < 0 ? -1 : 1);
     f.pos.x = ax + ux * s - uz * side;
     f.pos.z = az + uz * s + ux * side;
-    if (dir) { f.yaw = Math.atan2(ux * dir, uz * dir); f.moving = b.speed; } else f.moving = 0;
+    if (dir) { f.yaw = Math.atan2(ux * dir, uz * dir); f.moving = f.company?.halt ? 0 : b.speed; f.dir = dir; } else f.moving = 0;
     // A signpost, a lamp or a well in the way: step aside round it, the same way in every game
     // (it's read off the world, which everyone has the same), easing out and back in
     let want = 0;
-    if (dir && this.blocked(f.pos.x + ux * dir * 0.7, f.pos.z + uz * dir * 0.7) || this.blocked(f.pos.x, f.pos.z)) {
+    if (f.horse?.wagon) {
+      // (a wagon's as wide as it is: it looks a length ahead, and moves over for a lamp post in good time)
+      if (dir && this.clock > f.steerT) {
+        f.steerT = this.clock + 0.3;
+        const k = side < 0 ? 1 : -1;
+        f.steer = [0, 0.5, 0.9, 1.4, -0.5, 1.9, -1].map((o) => o * k).find((o) => this.fits(f.pos.x - uz * o, f.pos.z + ux * o, ux * dir, uz * dir)) ?? 0;
+      }
+      want = f.steer;
+    } else if (dir && this.blocked(f.pos.x + ux * dir * 0.7, f.pos.z + uz * dir * 0.7) || this.blocked(f.pos.x, f.pos.z)) {
       for (const o of [0.9, -0.9, 1.6, -1.6, 2.3]) if (!this.blocked(f.pos.x - uz * o, f.pos.z + ux * o) && !this.blocked(f.pos.x - uz * o + ux * dir * 0.7, f.pos.z + ux * o + uz * dir * 0.7)) { want = o; break; }
     }
-    f.dodge += (want - f.dodge) * 0.2;
+    // A wagon in front, going our way: out into the middle of the road and round it
+    if (dir && !want && !f.horse?.wagon) for (const w of this.wagons) {
+      if (w === f || (w.company && w.company === f.company)) continue;
+      const wx = w.pos.x - f.pos.x, wz = w.pos.z - f.pos.z, lat = wz * ux - wx * uz, ahead = (wx * ux + wz * uz) * dir;
+      if (w.dir === dir && ahead > -5 && ahead < 7 && Math.abs(lat) < 1.7) { want = lat - 2.1 * Math.sign(side || 1); break; }
+    }
+    f.dodge += (want - f.dodge) * (f.horse?.wagon ? 0.035 : 0.2);
     f.pos.x -= uz * f.dodge;
     f.pos.z += ux * f.dodge;
+    return true;
+  }
+
+  /** Room for a wagon and its horse at (x, z), going the way (fx, fz) points. */
+  private fits(x: number, z: number, fx: number, fz: number): boolean {
+    for (const a of [-2.2, -0.6, 1, 2.6, 4.2, 5.8]) for (const w of [-1.05, 1.05]) if (this.blocked(x + fx * a - fz * w, z + fz * a + fx * w)) return false;
     return true;
   }
 
@@ -366,7 +481,14 @@ export class Roadfolk {
     this.chatT -= dt;
     this.swingT -= dt;
     const near: Figure[] = [];
+    this.clock += dt;
+    // (gone somewhere else at a stroke: everyone's looked at again)
+    if (player.distanceToSquared(this.lastAt) > 1600) for (const f of this.figures) f.sleepTo = 0;
+    this.lastAt.copy(player);
+    this.wagons = this.figures.filter((f) => f.shown && f.horse?.wagon);
+    this.waitFor(player, real);
     for (const f of this.figures) {
+      if (f.sleepTo > this.clock) continue;
       // (one of the watch who's come at you with blades out is a fighter of their own now, game/Justice.ts: off their beat until they're back)
       const off = this.off.get(f.id);
       if (off !== undefined) { if (t < off) { this.hide(f); continue; } this.off.delete(f.id); }
@@ -396,13 +518,23 @@ export class Roadfolk {
         if (out && d < 4.5) { f.lag += real; f.moving = 0; f.yaw = Math.atan2(player.x - f.pos.x, player.z - f.pos.z); }
         else if (f.lag > 0) f.lag = Math.max(0, f.lag - real * 0.35);
       }
-      if (!out || d > SHOW || !this.voxels.isLoaded(Math.floor(f.pos.x), Math.floor(f.pos.z))) { this.hide(f); continue; }
+      if (!out || d > SHOW || !this.voxels.isLoaded(Math.floor(f.pos.x), Math.floor(f.pos.z))) {
+        this.hide(f);
+        // (someone a long way off can't be here for a while yet, however fast you ride)
+        if (f.beat && !f.chasing) f.sleepTo = this.clock + Math.min(8, Math.max(0.3, (d - SHOW) / 45));
+        continue;
+      }
       near.push(f);
     }
     // Only the nearest are built
     near.sort((a, b) => Math.hypot(a.pos.x - player.x, a.pos.z - player.z) - Math.hypot(b.pos.x - player.x, b.pos.z - player.z));
-    near.slice(MAX_BUILT).forEach((f) => this.hide(f));
-    for (const f of near.slice(0, MAX_BUILT)) {
+    let room = MAX_BUILT, raised = 0;
+    for (const f of near) {
+      room -= costOf(f);
+      if (room < 0) { this.hide(f); continue; }
+      // (a wagon train coming into view is made one at a time, not all in one frame)
+      if (!f.model && !f.creature) { if (raised > 0) continue; raised++; this.built++; }
+      if (f.beast) { this.herd(f, dt, camera); continue; }
       if (!f.model) { f.model = new Humanoid(f.look); f.model.setHeld(f.held); }
       if (!f.shown) {
         this.scene.add(f.model.root);
@@ -430,7 +562,8 @@ export class Roadfolk {
         f.model.update(dt, f.moving);
         f.model.root.position.copy(f.pos);
       }
-      if (f.pedlar) this.lead(f, dt);
+      if (f.pedlar || f.pack) this.lead(f, dt);
+      if (f.carriesLamp) this.lantern(f, night);
       let dy = f.yaw - f.model.root.rotation.y;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
@@ -439,10 +572,97 @@ export class Roadfolk {
       // A word in passing
       f.chat -= dt;
       if (!paused && f.chat <= 0 && this.chatT <= 0 && f.pos.distanceTo(player) < 4.5) {
-        this.say(f.pos, 2.3, f.lines[Math.floor(Math.random() * f.lines.length)]);
+        this.say(f.pos, 2.3, this.lineOf(f));
         f.chat = 40;
         this.chatT = 8;
       }
+    }
+    if (!paused) this.passing(near, player);
+    if (this.built > MAX_KEPT) this.letGo(player);
+  }
+
+  private wagons: Figure[] = [];
+  private readonly lastAt = new THREE.Vector3();
+
+  /** Something they'd say, with the road's own places in it; now and then about the gang camped off it. */
+  private lineOf(f: Figure): string {
+    const road = f.beat?.road, camp = road === undefined ? undefined : this.campOn[road];
+    const text = camp && f.kind === 'traveller' && Math.random() < 0.16 ? CAMP_TALK[Math.floor(Math.random() * CAMP_TALK.length)].replace('{camp}', camp) : f.lines[Math.floor(Math.random() * f.lines.length)];
+    const ends = road === undefined ? undefined : ROAD_ENDS[road];
+    const out = text.replace('{to}', ends?.[f.dir > 0 ? 1 : 0] ?? 'the next town').replace('{from}', ends?.[f.dir > 0 ? 0 : 1] ?? 'the last town');
+    return out[0].toUpperCase() + out.slice(1);
+  }
+
+  /** A wagon with you stood in front of it stops, and its whole company with it; then they make the time up. */
+  private waitFor(player: THREE.Vector3, real: number): void {
+    const held = new Set<Company>();
+    for (const w of this.wagons) {
+      if (!w.company) continue;
+      const dx = player.x - w.pos.x, dz = player.z - w.pos.z, sn = Math.sin(w.yaw), cs = Math.cos(w.yaw), ahead = dx * sn + dz * cs, across = dx * cs - dz * sn;
+      if (ahead < 0.5 || ahead > 7 || Math.abs(across) > 1.5 || Math.abs(player.y - w.pos.y) > 3) continue;
+      held.add(w.company);
+      // (four minutes of it at most: nobody holds a road shut)
+      if (w.company.lag < 240 && !w.company.halt && this.chatT <= 6) { this.say(w.pos, 3.2, IN_THE_WAY[Math.floor(Math.random() * IN_THE_WAY.length)]); this.chatT = 10; }
+    }
+    for (const f of this.figures) {
+      const c = f.company;
+      if (!c || c.id + '.0' !== f.id) continue;
+      c.halt = held.has(c) && c.lag < 240;
+      if (c.halt) c.lag += real;
+      else if (c.lag > 0) c.lag = Math.max(0, c.lag - real * 0.35);
+    }
+  }
+
+  /** Two people going opposite ways, near enough to you to hear: a word, and a word back. */
+  private passing(near: Figure[], player: THREE.Vector3): void {
+    if (this.reply) {
+      if (this.clock < this.reply.at) return;
+      if (this.reply.f.shown) this.say(this.reply.f.pos, 2.3, this.reply.text);
+      this.reply = null;
+      return;
+    }
+    if (this.chatT > 0) return;
+    const people = near.filter((f) => f.shown && f.model && !f.beast && f.kind === 'traveller' && f.moving > 0 && f.pos.distanceTo(player) < 15);
+    for (const a of people) for (const b of people) {
+      if (a.dir === b.dir || a.beat?.road !== b.beat?.road || a.chat > 0 || b.chat > 0 || a.pos.distanceTo(b.pos) > 4.5) continue;
+      const [say, back] = PASSING[Math.floor(Math.random() * PASSING.length)];
+      this.say(a.pos, a.horse ? 3.2 : 2.3, say);
+      this.reply = { f: b, text: back, at: this.clock + 1.7 };
+      a.chat = b.chat = 45;
+      this.chatT = 11;
+      return;
+    }
+  }
+
+  /** Sheep, cows and the dog: each at its own place in the flock, and a mouthful of grass when they stop. */
+  private herd(f: Figure, dt: number, camera: THREE.Vector3): void {
+    if (!f.creature) { f.creature = new CreatureModel(f.beast!.kind, f.beast!.pal); f.creature.root.scale.multiplyScalar(f.beast!.size ?? 1); }
+    const C = f.creature, y = this.ground(f.pos.x, f.pos.z);
+    if (!f.shown) { this.scene.add(C.root); f.pos.y = y; C.root.rotation.y = f.yaw; f.shown = true; }
+    f.pos.y += (y - f.pos.y) * Math.min(1, dt * 10);
+    // (a flock doesn't march: each wanders a little over the road as it goes)
+    const own = hashStr(f.id) % 628 / 100, sway = Math.sin(this.clock * 0.5 + own) * 0.22;
+    C.root.position.set(f.pos.x + Math.cos(f.yaw) * sway, f.pos.y, f.pos.z - Math.sin(f.yaw) * sway);
+    C.root.rotation.y = turnTo(C.root.rotation.y, f.yaw + Math.cos(this.clock * 0.5 + own) * 0.12, dt * 5);
+    C.setAnim(f.moving > 0 ? 'walk' : f.beast!.kind === 'dog' ? 'idle' : 'graze');
+    C.update(dt, f.moving);
+    characterDetail(C.root, f.pos.distanceTo(camera));
+  }
+
+  /** The lantern whoever goes in front carries: at the belt, lit from dusk. */
+  private lantern(f: Figure, night: boolean): void {
+    if (!night) { if (f.lamp) f.lamp.visible = false; return; }
+    if (!f.lamp) { f.lamp = lanternMesh(); f.lamp.position.set(-0.42, 0.86, 0.2); f.model!.root.add(f.lamp); }
+    f.lamp.visible = true;
+  }
+
+  /** Figures kept from roads you've left: the furthest let go, so a long ride doesn't fill the memory with people. */
+  private letGo(player: THREE.Vector3): void {
+    const kept = this.figures.filter((f) => !f.shown && (f.model || f.creature)).sort((a, b) => b.pos.distanceToSquared(player) - a.pos.distanceToSquared(player));
+    for (const f of kept.slice(0, 40)) {
+      for (const root of [f.model?.root, f.creature?.root, f.steed?.root, f.pony?.root]) root?.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g) g.dispose(); });
+      f.model = f.creature = f.steed = f.pony = f.lamp = undefined;
+      this.built--;
     }
   }
 
@@ -453,14 +673,21 @@ export class Roadfolk {
     const h = f.steed.root, M = f.model!;
     h.position.copy(f.pos);
     h.rotation.y = M.root.rotation.y;
+    if (f.horse!.wagon) {
+      // On a slope the whole rig tips with the road, from the horse's feet to the back wheels
+      const sn = Math.sin(h.rotation.y), cs = Math.cos(h.rotation.y);
+      const rise = this.ground(f.pos.x + sn * 2.4, f.pos.z + cs * 2.4) - this.ground(f.pos.x - sn * 1.9, f.pos.z - cs * 1.9);
+      h.rotation.order = 'YXZ';
+      h.rotation.x += (Math.max(-0.35, Math.min(0.35, -Math.atan2(rise, 4.3))) - h.rotation.x) * Math.min(1, dt * 4);
+    }
     f.steed.setAnim(f.moving > 6 ? 'run' : f.moving > 0 ? 'walk' : 'idle');
     f.steed.update(dt, f.moving);
-    M.straddle = f.steed.girth;
-    M.setState('ride');
+    if (!f.horse!.wagon) M.straddle = f.steed.girth;
+    M.setState(riderPose(f.horse));
     M.update(dt, 0);
     M.root.position.set(f.pos.x, f.pos.y + riderLift(f.horse), f.pos.z);
     const L = new THREE.Vector3(), R = new THREE.Vector3();
-    f.steed.holdReins(M.handsAt(L, R));
+    if (!f.horse!.wagon) f.steed.holdReins(M.handsAt(L, R));
     characterDetail(h, f.pos.distanceTo(camera));
   }
 
@@ -468,14 +695,15 @@ export class Roadfolk {
     if (f.shown && f.model) this.scene.remove(f.model.root);
     if (f.shown && f.pony) this.scene.remove(f.pony.root);
     if (f.steed?.root.parent) this.scene.remove(f.steed.root);
+    if (f.shown && f.creature) this.scene.remove(f.creature.root);
     f.shown = false;
   }
 
   /** A pedlar's pony: on a short lead, a couple of blocks behind, stopping when they stop. */
   private lead(f: Figure, dt: number): void {
-    const pd = f.pedlar!;
+    const own = f.pedlar?.pony ?? f.pack!;
     if (!f.pony) {
-      f.pony = new CreatureModel('horse', { a: pd.pony.coat, b: pd.pony.mane, c: pd.pony.cloth, breed: 'pack' });
+      f.pony = new CreatureModel('horse', { a: own.coat, b: own.mane, c: own.cloth, breed: 'pack' });
       f.pony.root.scale.setScalar(0.82);
       const back = f.yaw + Math.PI;
       f.pony.root.position.set(f.pos.x + Math.sin(back) * 2.3, f.pos.y, f.pos.z + Math.cos(back) * 2.3);
@@ -522,7 +750,7 @@ export class Roadfolk {
   /** Riders in the saddle near a point, built and in sight: for horse theft (game/HorseTheft.ts). */
   ridersNear(p: THREE.Vector3, r: number): { id: string; guard: boolean; town?: string; pos: THREE.Vector3; yaw: number; moving: number }[] {
     const out: { id: string; guard: boolean; town?: string; pos: THREE.Vector3; yaw: number; moving: number }[] = [];
-    for (const f of this.figures) if (f.horse && f.shown && !f.chasing && f.pos.distanceTo(p) < r) out.push({ id: f.id, guard: f.kind === 'guard', town: f.town, pos: f.pos, yaw: f.model?.root.rotation.y ?? f.yaw, moving: f.moving });
+    for (const f of this.figures) if (f.horse && !f.horse.wagon && f.shown && !f.chasing && f.pos.distanceTo(p) < r) out.push({ id: f.id, guard: f.kind === 'guard', town: f.town, pos: f.pos, yaw: f.model?.root.rotation.y ?? f.yaw, moving: f.moving });
     return out;
   }
   /** A rider pulled down out of the saddle: off the road for a while, for you; who they were and what they rode. */
