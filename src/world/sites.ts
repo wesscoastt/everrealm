@@ -15490,7 +15490,7 @@ function* planBody(): Generator<string, Plan> {
     // Counting houses north of the road, their yard paved to it; the Merchants' Hall and a bonded warehouse south of it
     pave(1597, 581, 1638, 587, bm, 'flag');
     const roofs: PropDesc['mat'][] = ['slate', 'blue', 'slate', 'red'];
-    [1598, 1608, 1618, 1628].forEach((x, i) => house(s, x, 574, 8, 7, 2, bm, roofs[i], 's', { wall: i % 2 ? B.Plaster : B.StoneBrick, role: i === 1 ? 'office' : 'shop' }));
+    [1598, 1608, 1618, 1628].forEach((x, i) => house(s, x, 574, 8, 7, 2, bm, roofs[i], 's', { wall: i % 2 ? B.Plaster : B.StoneBrick, role: i === 1 ? 'office' : 'shop', chimney: i > 0 })); // (the wall's stair goes up where the first one's chimney would be)
     stoneHall(s, 1604, 606, 14, 18, 9, bm, 'n');
     s.props.push({ t: 'roof', x: 1611, y: bm + 9, z: 615, len: 18, span: 14, rise: roofRise(14), ry: Math.PI / 2, mat: 'slate' });
     s.props.push({ t: 'sign', x: 1609.5, y: bm, z: 603.6, ry: 0, text: 'Merchants\' Hall' });
