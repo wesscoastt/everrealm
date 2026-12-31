@@ -1,3 +1,4 @@
+import { onFkIsle } from './arenaIsle';
 import { PLANT_KINDS } from './plantKinds';
 import { mcApply, mcChunk } from './mcland';
 import { B, isLeaves } from './blocks';
@@ -65,10 +66,15 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
 
 /** Blocks to a tree's cell: one in each at most. */
 const CELLT = 5;
+/** Spots kept open that no building's footing covers (x, z, how far round): the way into the Old Man's Workings, and the lobster pots at Cragsby. */
+const OPEN: [number, number, number][] = [[254, -58, 9], [250, -1012, 4]];
 interface TreeSpot { x: number; z: number; kind: TreeKind; seed: number }
 /** The tree rooted in a cell of the wood (at x, z, the cell's own spot), or null: the one rule for the chunks and for the woods seen from far off. */
 function treeAt(gx: number, gz: number, x: number, z: number, hAt: (x: number, z: number) => number): TreeSpot | null {
-  if (x < GW + 2 && z < GW + 2) return null;
+  // (Hollindale has its own trees; the land past its north and west edges, Wrath and Gannet among it, grows them by this rule)
+  if (x >= -6 && z >= -6 && x < GW + 2 && z < GW + 2) return null;
+  // (nor on the Survival Games' isle, which was planted by hand)
+  if (onFkIsle(x, z) || OPEN.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r)) return null;
   const reg = regionAt(x, z).a;
   const h = hAt(x, z);
   if (h <= SEA + 1) return null;

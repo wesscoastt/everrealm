@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 105, date: '31 December', title: 'Trees in the north-west',
+    items: [
+      ['Wrath and Gannet have their woods.', 'Birch grows in clumps across the Wrath Levels, and oak and birch hang on the downs behind the Gannet Cliffs. Trees come up to the hills round Hollindale too. That whole corner of the Counties was meant to have them and never did.'],
+    ],
+  },
+  {
     v: 104, date: '30 December', title: 'The long view',
     items: [
       ['You can see for miles.', 'Past the land around you, the hills roll properly now, the woods stand where they really stand, and the towns have their roofs, walls and towers. The tree you spotted from the ridge is there when you reach it.'],
