@@ -6,6 +6,12 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 106, date: '31 December', title: 'Tracks in the north-west',
+    items: [
+      ['Wrath and Gannet are wild again.', 'Fen jellies, bog boars, fen adders and raft spiders are out on the Wrath Levels. Cliff foxes, crag boars and cliff bats hunt the downs behind Cragsby, with sheep and rabbits about. The hills round Hollindale have their wolves, deer and heath adders. Towns, Cocky Road and the Forgotten Kingdom are as quiet as they were.'],
+    ],
+  },
+  {
     v: 105, date: '31 December', title: 'Trees in the north-west',
     items: [
       ['Wrath and Gannet have their woods.', 'Birch grows in clumps across the Wrath Levels, and oak and birch hang on the downs behind the Gannet Cliffs. Trees come up to the hills round Hollindale too. That whole corner of the Counties was meant to have them and never did.'],

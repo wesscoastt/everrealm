@@ -68,6 +68,8 @@ export const MAP_COLORS: Record<number, [number, number, number]> = {
 const CELLT = 5;
 /** Spots kept open that no building's footing covers (x, z, how far round): the way into the Old Man's Workings, and the lobster pots at Cragsby. */
 const OPEN: [number, number, number][] = [[254, -58, 9], [250, -1012, 4]];
+/** Where no wild foe is set down, boxes of x0, z0, x1, z1: the way into the Old Man's Workings, and Cocky Road with the Henwife's (data/cockyRoad.ts: nobody there can fight back). */
+const QUIET: [number, number, number, number][] = [[226, -86, 282, -30], [35, -178, 252, -116]];
 interface TreeSpot { x: number; z: number; kind: TreeKind; seed: number }
 /** The tree rooted in a cell of the wood (at x, z, the cell's own spot), or null: the one rule for the chunks and for the woods seen from far off. */
 function treeAt(gx: number, gz: number, x: number, z: number, hAt: (x: number, z: number) => number): TreeSpot | null {
@@ -422,7 +424,9 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     const y = tops[lx + lz * CHUNK];
     const id = data[localIdx(lx, Math.max(0, y), lz)];
     if (id === B.Water || id === B.Ice || roads[lx + lz * CHUNK] || inRects(rects, x, z, 6)) continue;
-    if (x < GW + 20 && z < GW + 20) continue;
+    // (Hollindale's own are set down by hand, data/gameplay.ts ENEMY_SPAWNS: only the vale itself is left out, not all the land north and west of it)
+    if (x >= -20 && z >= -20 && x < GW + 20 && z < GW + 20) continue;
+    if (onFkIsle(x, z) || (i !== 2 && QUIET.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1))) continue;
     if (i !== 2 && safeZones().some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) continue;
     spawns.push({ x: x + 0.5, z: z + 0.5, region: regions[lx + lz * CHUNK], roll: hash2(x, z, 743), animal: i === 2 });
   }
