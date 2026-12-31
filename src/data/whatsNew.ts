@@ -6,6 +6,31 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 116, date: '31 December', title: 'Letting the Year In',
+    items: [
+      ['Fireworks over every city.', 'No two clocks in the realm agree, so the year’s let in on every hour until everybody’s had their midnight. That includes yours. It goes on through New Year’s Day.'],
+      ['It gets dark for it.', 'A minute before the hour the light goes, whatever time it was. The last ten seconds are counted down, and then twenty-nine cities go up at once for six minutes. Climb something: you can see the next town’s from miles off.'],
+      ['No two cities do it alike.', 'Harrowgate’s is loud and fast. Kelderby keeps the noise down for the sheep. Verrum’s goes by ranks, and Hollin Ford has one man with a taper. Each has its own name, and changes from one show to the next.'],
+      ['And every night for a week.', 'Nobody orders the right number of rockets. Until 8 January every city lets off the rest at ten each night, realm time.'],
+      ['Look for what’s in them.', 'A griffin, the Old Mother breathing fire, Gammer with her village on, King Shep, Dave’s trout, a hen, and the realm’s own name. Every city has its own colours and its own favourites.'],
+      ['Everyone’s out.', 'Townsfolk stop to watch, cheer and dance. The children have sparklers. Several people have views.'],
+      ['Rockets of your own.', 'There’s a box in every town square, filled again after each show. Use one from your pack out of doors, and everybody near you sees it.'],
+      ['Stay for a show.', 'Watch one from a square and somebody puts a paper crown on you, with a little money in it. There are two new feats and two titles.'],
+    ],
+  },
+  {
+    v: 115, date: '31 December', title: 'Walls and causeways',
+    items: [
+      ['Gullmouth has a wall.', 'It runs from the water on the north side round to the castle on the cliff: four gates, a tower every thirty paces, and a walk along the top. Go up by the stair inside any gate.'],
+      ['The Long Causeway.', 'The road out to Saltpenny used to go along the bottom of the sea. Now it goes over it, on piles, with lamps, places to stop, and three high spans for ships to sail under.'],
+      ['Roads to Cold Harbour and Cala Roja.', 'The Diggers’ Road crosses the Greywaste south of Hollow Fell. The Red Lane follows the shore from Callis. People travel both.'],
+      ['Oakes’s Orchard.', 'Perrin Oakes grows forty apple trees and presses cider under a thatched roof. The rough is made of everything. The russet’s off one tree.'],
+      ['The country trades are short of things.', 'All ten keepers have an order every day: grapes, hides, mackerel, oak. They pay well over what a shop would, and every fifth order earns you a parcel of what they make.'],
+      ['Nobody Turns the Hen.', 'Lambert Cheal, at the Charter Arms in Ansbury, collects Quarters tiles. He’ll pay four hundred marks for one that’s worth nothing. There’s a new tile in it for your own box.'],
+      ['Everyone fights the same foes.', 'When something in the open world calls for help, everybody nearby sees the same help come, and your blows count together.'],
+    ],
+  },
+  {
     v: 114, date: '31 December', title: 'Eight ways to fight',
     items: [
       ['Every calling has its own rhythm.', 'Each builds up to something different, and you’ll see it come: the words over your head, a sound, and a key that lights up. A lit skill is ready, instant and free. Press it.'],

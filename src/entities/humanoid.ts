@@ -108,7 +108,9 @@ export interface Appearance {
     /** A flat cap with a short peak (Fisherman Dave's own), and a cattleman's hat with the brim curled up at the sides. */
     | 'flatcap' | 'cowboy'
     /** The Frostfair's (data/costumes.ts): Father Christmas's cap, a toy soldier's bearskin, a whole snowman's head. */
-    | 'santa' | 'bearskin' | 'snowhead';
+    | 'santa' | 'bearskin' | 'snowhead'
+    /** New Year's (game/NewYear.ts): a crown out of coloured paper, a size too big. */
+    | 'papercrown';
   hatColor?: string;
   /** A black patch over the left eye, on a band. */
   patch?: boolean;
@@ -2785,6 +2787,13 @@ export class Humanoid {
       part(this.head, rbox(0.52, 0.62, 0.5, 0.14), c, 0, 0.82, -0.01); part(this.head, rbox(0.54, 0.07, 0.52, 0.02), '#e0b040', 0, 0.52, -0.01); part(this.head, rbox(0.4, 0.03, 0.14, 0.01), '#1c1a1c', 0, 0.5, 0.29);
       part(this.head, rbox(0.14, 0.18, 0.03, 0.01), '#e0b040', 0, 0.72, 0.245); part(this.head, rbox(0.08, 0.26, 0.08, 0.03), '#b0202a', 0.2, 1.1, 0.04);
       for (const s of [1, -1]) part(this.head, rbox(0.02, 0.36, 0.03, 0.005), '#e0b040', s * 0.245, 0.3, 0.1);
+    }
+    if (hat === 'papercrown') {
+      const c = this.look.hatColor ?? '#d84a3a';
+      for (const [w, d, x, z] of [[0.54, 0.03, 0, 0.25], [0.54, 0.03, 0, -0.27], [0.03, 0.52, 0.27, -0.01], [0.03, 0.52, -0.27, -0.01]] as const) {
+        part(this.head, rbox(w, 0.11, d, 0.005), c, x, 0.56, z);
+        for (const s of [-1, 0, 1]) { const m = part(this.head, rbox(w > 0.1 ? 0.12 : 0.028, 0.12, d > 0.1 ? 0.12 : 0.028, 0.004), c, x + (w > 0.1 ? s * 0.18 : 0), 0.615, z + (d > 0.1 ? s * 0.18 : 0)); if (w > 0.1) m.rotation.z = Math.PI / 4; else m.rotation.x = Math.PI / 4; }
+      }
     }
     if (hat === 'bobble') {
       const c = this.look.hatColor ?? '#b0202a';

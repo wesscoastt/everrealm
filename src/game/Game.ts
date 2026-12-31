@@ -42,7 +42,7 @@ import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
-import { realmNow, worldHour } from '../world/clock';
+import { realmNow, skyHour, worldHour } from '../world/clock';
 import { swellAt, swellSize } from '../world/swell';
 import { SeaStorms } from './SeaStorms';
 import { GammerIsle } from '../world/GammerIsle';
@@ -337,6 +337,8 @@ const HARBOURS: Record<LandId, Harbour> = {
 };
 
 import { VERANDAH_CROWDS } from '../data/content/verandahWork';
+import { NewYear } from './NewYear';
+import { ROCKET } from '../data/newYear';
 import { storySoFar } from '../data/storySoFar';
 /** The towns whose chapels have altars, by their outer-town site (for the map's temple pins). */
 const CHAPEL_TOWN: Record<string, string> = { ansbury: 'Ansbury', harrowgate: 'Harrowgate', cotters: 'Cotter’s End', coldhearth: 'Kelderby', cragsby: 'Cragsby', holme: 'Holme Staithe' };
@@ -468,6 +470,7 @@ export class Game implements GameApi {
       sound: (n) => this.sfx(n === 'open' ? 'shuffle' : n === 'click' ? 'card' : n as Sfx),
       system: (t) => this.hud.system(t),
       persist: () => this.persist(),
+      done: (npc, won) => { const up = (k: string) => this.setFlag(k + npc, Number(this.flag(k + npc) ?? 0) + 1); up('qtPlayed:'); if (won) up('qtWon:'); },
     }));
   }
   /** The tavern tables: dice, the Lady and BS (game/TavernTable.ts). */
@@ -639,6 +642,23 @@ export class Game implements GameApi {
       sound: (n) => this.sfx(n),
       tellGroup: (data) => { if (this.social.inGroup) this.online.table(null, data); },
       persist: () => this.persist(),
+    }));
+  }
+  /** The year let in: fireworks over every city, and who's out to see them (game/NewYear.ts). */
+  private newYearT: NewYear | null = null;
+  private get newYear(): NewYear {
+    return (this.newYearT ??= new NewYear({
+      scene: this.scene, camera: this.camera, voxels: this.world.voxels, sky: this.world.sky,
+      now: realmNow, player: () => this.player.position, size: () => this.renderer.domElement.getBoundingClientRect().width ? { x: this.renderer.domElement.width, y: this.renderer.domElement.height } : { x: 1440, y: 810 },
+      indoors: () => this.world.voxels.topSolid(this.player.position.x, this.player.position.z) > this.player.position.y + 3,
+      away: () => !!this.inInstance() || this.mode !== 'play', busy: () => !!this.dialogue || this.dead,
+      look: () => townsLook(),
+      say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'),
+      banner: (t, sub, small) => this.hud.banner(t, sub, small), system: (t) => this.hud.system(t),
+      sfx: (n, v) => this.sfx(n, v), playFrom: (n, x, y, z, v, big) => this.audio.playFrom(n, x, y, z, v, big),
+      give: (id, n) => { this.give(id, n); }, take: (id, n) => { if (this.inv.count(id) < n) return false; this.take(id, n); return true; }, marks: (n) => this.addMarks(n),
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), persist: () => this.persist(),
+      tell: (k) => this.online.rocket(k), ui: this.hud.root,
     }));
   }
   /** The storms at sea (world/swell.ts, game/SeaStorms.ts). */
@@ -1447,6 +1467,7 @@ export class Game implements GameApi {
     mark('player and camera');
     await breathe();
     this.crowd = new Crowd(this.scene, this.world.voxels, crowdZones(), (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), () => this.world.doors(), (pos) => this.gossipAt(pos));
+    this.crowd.watch = () => this.newYear.watching();
     // The watch keeps every town's peace: the Counties' busy towns, and Morrow's (data/justice.ts)
     // (the Counties' busy towns, and Morrow's: data/justice.ts)
     this.prisonCart = new PrisonCart({
@@ -2337,6 +2358,7 @@ export class Game implements GameApi {
         this.setFlag('killed:' + type, Number(this.flag('killed:' + type) ?? 0) + 1);
         this.hud.setTracker(this.questEntries());
       },
+      rocket: (k: number, x: number, y: number, z: number) => this.newYear.rocket(k, x, y, z),
       revived: (by: string) => { if (this.dead) { this.raise(0.5); this.hud.system(`${by} helps you to your feet.`); this.sfx('quest', 0.5); } },
       wbSeek: (boss: string | null) => { this.wbSeek = boss; this.hud.refresh('finder'); },
       lfg: (list) => { this.lfg = list; this.hud.refresh('finder'); },
@@ -5834,7 +5856,7 @@ export class Game implements GameApi {
       sortPack: () => { g.inv.sort(); g.hud.refresh(); g.persist(); },
       equipBest: () => g.equipBest(),
       daily: () => g.dailies.view(),
-      festival: () => ({ ...g.festivals.view(), extra: g.seasons.journal() }),
+      festival: () => ({ ...g.festivals.view(), extra: [...g.newYear.journal(), ...g.seasons.journal()] }),
       trade: () => g.social.ui(),
       tradeAdd: (id: string, n?: number) => { if (!g.boundNo(id)) g.social.add(id, n); },
       tradeRemove: (i: number) => g.social.remove(i),
@@ -7002,6 +7024,8 @@ export class Game implements GameApi {
       this.hud.banner(def.dye.name, 'Added to your wardrobe', true);
       this.hud.system(`${def.dye.name} is in your wardrobe now: pick it from any cloth swatch with Change look, on the character screen.`);
       this.sfx('discover');
+    } else if (st.id === ROCKET) {
+      this.newYear.letOff();
     } else if (def.bag) {
       // A festival bag: opened from the pack (game/Seasons.ts)
       this.inv.removeAt(i, 1);
@@ -8372,7 +8396,7 @@ export class Game implements GameApi {
     if (stall && this.festivals.fest) consider({ kind: 'act', label: `Talk to the stallholder: ${this.festivals.fest.name} goods and outfits`, pos: new THREE.Vector3(stall.x, stall.y + 1, stall.z), act: () => this.openFestivalStall() }, Math.hypot(stall.x - p.x, stall.z - p.z));
     if (stall && this.festivals.fest?.id === 'harvest') consider({ kind: 'act', label: 'Enter the Harvest Home produce show', pos: new THREE.Vector3(stall.x + 1, stall.y + 1, stall.z), act: () => this.enterShow() }, Math.hypot(stall.x - p.x, stall.z - p.z) + 0.1);
     // The festival's round: a spot near you (game/Seasons.ts)
-    for (const c of this.seasons.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
+    for (const c of [...this.seasons.candidates(p), ...this.newYear.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     for (const c of [...this.fair.candidates(p), ...this.frost.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
@@ -10561,13 +10585,19 @@ export class Game implements GameApi {
   private callUp(m: Enemy, type: EnemyType, n: number): void {
     const base = ENEMIES[type];
     if (!base) return;
+    // Each has a place in the ring, and is named for it and for its caller's own spawn point, so everyone near sees the
+    // same ones standing there and shares their blows and the kill (game/SharedMobs.ts)
+    const at = m.spawnKey?.split('@')[1], held = new Set(this.enemies.filter((x) => x.master === m && x.alive).map((x) => x.spawnKey));
+    let slot = -1;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random(), x = m.pos.x + Math.cos(a) * 2.5, z = m.pos.z + Math.sin(a) * 2.5;
+      do slot++; while (at && held.has(`called_${slot}@${at}`));
+      const a = slot * 2.4 + 0.6, x = m.pos.x + Math.cos(a) * 2.5, z = m.pos.z + Math.sin(a) * 2.5;
       // (no loot, a little experience, and never back: they were only ever borrowed)
       const e = new Enemy({ ...base, loot: [], marks: [0, 0], xp: Math.round(base.xp * 0.3), respawn: 99999 }, Math.floor(x), Math.floor(z), this.world.voxels);
       e.home.set(x, this.world.voxels.groundBelow(x, m.pos.y + 3, z), z);
       e.pos.copy(e.home);
       e.master = m;
+      if (at) e.spawnKey = `called_${slot}@${at}`;
       e.lifeLeft = FOE_RULES.summon.life;
       e.state = 'chase';
       this.enemies.push(e);
@@ -11415,7 +11445,8 @@ export class Game implements GameApi {
     this.stables.update(dt, P);
     this.postStations.update(dt, P);
     this.wallWatch.update(dt, P);
-    this.crowd.update(dt, P, this.camera.position, this.world.sky.hour, !!this.dialogue || this.dead);
+    // (nobody goes in to bed with the year still to come in)
+    this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
@@ -11429,6 +11460,7 @@ export class Game implements GameApi {
     this.waymarkStones.update(P, this.elapsed);
     this.festivals.update(dt, P);
     this.seasons.update(dt, P);
+    this.newYear.update(dt);
     this.fair.update(dt, this.world.sky.night);
     this.frost.update(dt, this.world.sky.night);
     this.gatherings.update(dt);
@@ -12754,7 +12786,7 @@ export class Game implements GameApi {
     if (!full) for (const e of this.enemies) if (e.alive && (!e.def.game || e.atBay) && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
     for (const r of this.online.remotes.values()) out.push({ x: r.model.root.position.x, z: r.model.root.position.z, kind: this.social.isAlly(r.id) ? 'ally' : 'other', label: full || this.social.isAlly(r.id) ? r.name : undefined });
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
-    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
+    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.newYear.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
     if (full) out.push(...this.hunting.markers(), ...this.projects.markers());
@@ -13284,7 +13316,7 @@ export class Game implements GameApi {
     this.hudTimer = 0.2;
     this.updateInterior(P);
     this.hud.drawMinimap(P.x, P.z, this.rig.yaw, this.player.yaw, this.mapMarkers());
-    this.hud.setClock(this.world.sky.hour);
+    this.hud.setClock(skyHour());
     this.hud.setXpBar(this.save.xp.melee);
     this.hud.setTracker(this.questEntries());
     if (this.hud.isOpen('map')) this.hud.refresh('map');

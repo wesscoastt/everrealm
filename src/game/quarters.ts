@@ -7,7 +7,8 @@
 
 /** A tile's four sides: top, right, bottom, left. */
 export type Edges = [number, number, number, number];
-export interface Tile { id: string; edges: Edges }
+/** `firm`: it stays the colour of whoever laid it. */
+export interface Tile { id: string; edges: Edges; firm?: boolean }
 export type Side = 0 | 1;
 export interface Square { tile: Tile; owner: Side }
 
@@ -43,7 +44,7 @@ export function play(s: QState, h: number, at: number): { state: QState; turned:
   const turned: number[] = [];
   for (const [dir, n] of NEIGHBOURS[at]) {
     const o = board[n];
-    if (o && o.owner !== s.turn && tile.edges[dir] > o.tile.edges[OPPOSITE[dir]]) { board[n] = { tile: o.tile, owner: s.turn }; turned.push(n); }
+    if (o && o.owner !== s.turn && !o.tile.firm && tile.edges[dir] > o.tile.edges[OPPOSITE[dir]]) { board[n] = { tile: o.tile, owner: s.turn }; turned.push(n); }
   }
   const hands: [Tile[], Tile[]] = [s.hands[0].slice(), s.hands[1].slice()];
   hands[s.turn].splice(h, 1);
@@ -74,7 +75,7 @@ export function bestMove(s: QState, depth: number): [number, number] {
     let w = (me === 0 ? a - b : b - a) * 10;
     // A tile with high sides facing empty squares is hard to turn; low ones invite it
     st.board.forEach((c, i) => {
-      if (!c) return;
+      if (!c || c.tile.firm) return;
       for (const [dir, n] of NEIGHBOURS[i]) if (!st.board[n]) w += (c.owner === me ? 1 : -1) * (c.tile.edges[dir] - 5) * 0.3;
     });
     return w;

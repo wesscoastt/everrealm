@@ -2,12 +2,12 @@ import type { Appearance } from '../entities/humanoid';
 
 // The trades out in the country, each a place of its own with a keeper, a shop and something you
 // can't get anywhere else: two vineyards, a brewhouse with its oast and hop garden, a cheese dairy,
-// a glasshouse, a bee garden and meadery, a smokehouse, a tannery and a whisky still in the Scarth.
+// a glasshouse, a bee garden and meadery, a smokehouse, a tannery, a whisky still in the Scarth and a cider orchard.
 // Where each stands was found by scripts/_sitebiz.ts (flat ground near a road, clear of everything
 // else); world/sites.ts buildBusiness lays each out facing its road, a lane down to it and a sign
 // where the lane meets it. Their people and shops are in data/content/businesses.ts.
 
-export type BusinessKind = 'winery' | 'vinery' | 'brewery' | 'dairy' | 'glass' | 'meadery' | 'smokehouse' | 'tannery' | 'distillery';
+export type BusinessKind = 'winery' | 'vinery' | 'brewery' | 'dairy' | 'glass' | 'meadery' | 'smokehouse' | 'tannery' | 'distillery' | 'cidery';
 export type Face = 'n' | 's' | 'e' | 'w';
 
 export interface BusinessDef {
@@ -35,6 +35,7 @@ export const SHOP_PLAN: Record<BusinessKind, { u: number; v: number; w: number; 
   smokehouse: { u: 6, v: 8, w: 6, d: 5, floors: 1, roof: 'thatch' },
   tannery: { u: 8, v: 8, w: 6, d: 5, floors: 1, roof: 'red' },
   distillery: { u: 9, v: 9, w: 6, d: 5, floors: 1, roof: 'slate' },
+  cidery: { u: -8, v: 8, w: 8, d: 6, floors: 2, roof: 'thatch' },
 };
 
 const FACE_V: Record<Face, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
@@ -63,4 +64,5 @@ export const BUSINESSES: BusinessDef[] = [
   { id: 'brock', name: 'Brock\'s Smokehouse', kind: 'smokehouse', x: 1630, z: 681, face: 'n', keeper: { id: 'biz_silas', name: 'Enoch Brock', title: 'Smoker', look: L('#b8865e', '#3a2a1a', 3, '#2a3a4a', '#8a6a3a', { beard: true, build: 1.1, age: 0.6 }) } },
   { id: 'dunmore', name: 'Dunmore Tannery', kind: 'tannery', x: 1184, z: 358, face: 's', keeper: { id: 'biz_abel', name: 'Abel Dunmore', title: 'Tanner', look: L('#a87a58', '#1e1610', 3, '#5a3a24', '#2a1e14', { apron: true, build: 1.05, age: 0.4 }) } },
   { id: 'keir', name: 'Keir\'s Still', kind: 'distillery', x: 878, z: 1799, face: 'n', keeper: { id: 'biz_morag', name: 'Morag Keir', title: 'Distiller', look: L('#f0d0b8', '#8a2a1a', 2, '#3a4a3a', '#a83a2a', { lashes: true, age: 0.5, cape: '#2a3a2a' }) } },
+  { id: 'oakes', name: 'Oakes\'s Orchard', kind: 'cidery', x: 1482, z: 710, face: 's', keeper: { id: 'biz_perrin', name: 'Perrin Oakes', title: 'Cidermaker', look: L('#d8a484', '#b8a894', 1, '#7a3a2a', '#c8a050', { beard: true, build: 1.15, age: 0.65, hat: 'straw', apron: true }) } },
 ];

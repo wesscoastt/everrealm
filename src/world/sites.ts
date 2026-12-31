@@ -655,6 +655,8 @@ export function dockRises(O: Overrides, cells = planCells(O)): { x: number; z: n
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const n = surface(x + dx, z + dz, s + 6);
       if (n === null || n - s < 2 || n - s > 5 || at(x + dx, n - 1, z + dz) === B.Water) continue;
+      // (a post, or a shelter's beam, isn't land)
+      if (at(x + dx, n - 1, z + dz) === B.Timber) continue;
       // (a building's wall beside a boathouse floor is a wall, not the land: windows and doors say so)
       let wall = false;
       for (let y = s; y < n && !wall; y++) wall = WALLISH.test(BLOCKS[at(x + dx, y, z + dz)]?.name ?? '');
@@ -801,6 +803,121 @@ function lakeBridges(O: Overrides): void {
         for (let y = Math.max(1, Math.floor(heightAt(x, z))); y <= deck + 1; y++) O.set(x, y, z, B.OakLog);
       }
     }
+  }
+}
+
+/** The line of the Keys road, block by block, and how high you walk on it: its own ground ashore, the Long Causeway's deck at sea. */
+export function causewayLine(): { x: number; z: number; ux: number; uz: number; sea: boolean; h: number }[] {
+  const road = WORLD_ROADS.find((r) => r.length > 5 && Math.hypot(r[r.length - 1][0] - SALT_LANDING.x, r[r.length - 1][1] - SALT_LANDING.z) < 40)!;
+  const at: { x: number; z: number; ux: number; uz: number; sea: boolean; h: number }[] = [];
+  for (let i = 0; i + 1 < road.length; i++) {
+    const [ax, az] = road[i], [bx, bz] = road[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+    for (let t = 0; t < len; t++) { const x = ax + ux * t, z = az + uz * t, g = heightAt(Math.floor(x), Math.floor(z)); at.push({ x, z, ux, uz, sea: g <= SEA && lakeDist(x, z) > 6 && riverDist(x, z) > 8, h: g }); }
+  }
+  // Three blocks over the tide, rising to three high spans a ship can go under, and down to the shore a block in two
+  const first = at.findIndex((p, i) => p.sea && at.slice(i, i + 60).every((q) => q.sea)), n = at.length;
+  for (const p of at) if (p.sea) p.h = SEA + 3;
+  if (first >= 0) for (const f of CAUSEWAY_SPANS) { const c = Math.round(first + (n - first) * f); at.forEach((p, i) => { if (p.sea) p.h = Math.max(p.h, SEA + 15 - Math.floor(Math.max(0, Math.abs(i - c) - 11) / 2)); }); }
+  const eased = at.map((p) => p.h);
+  for (let i = 1, d = 1; i < n; i++) { d = at[i].sea ? d + 1 : 0; if (at[i].sea) { const j = i - d; if (j >= 0 && !at[j].sea) eased[i] = Math.min(eased[i], at[j].h + Math.floor(d / 2)); } }
+  for (let i = n - 2, d = 1; i >= 0; i--) { d = at[i].sea ? d + 1 : 0; if (at[i].sea) { const j = i + d; if (j < n && !at[j].sea) eased[i] = Math.min(eased[i], at[j].h + Math.floor(d / 2)); } }
+  at.forEach((p, i) => { p.h = eased[i]; });
+  return at;
+}
+/** Where along the sea stretch its high spans stand. */
+const CAUSEWAY_SPANS = [0.2, 0.5, 0.8];
+
+/**
+ * The Long Causeway: the Keys road over the sea to Saltpenny, which went along the bottom of it. A plank deck five wide
+ * on trestles of tarred piles, rope rails, a lamp every so often; every couple of hundred blocks a landing built out
+ * beside it, with a roof and a bench, a net rack or a boat tied up; and three high spans between stone piers.
+ */
+function longCauseway(O: Overrides, sites: Site[]): void {
+  const at = causewayLine(), n = at.length, first = at.findIndex((p, i) => p.sea && at.slice(i, i + 60).every((q) => q.sea));
+  if (first < 0) return;
+  const spans = CAUSEWAY_SPANS.map((f) => Math.round(first + (n - first) * f));
+  let s: Site | null = null, num = 0;
+  const site = (x: number, z: number): Site => {
+    if (!s || Math.hypot(s.x - x, s.z - z) > 90) { s = { id: 'causeway' + num++, name: '', region: regionAt(x, z).a, x, z, r: 170, named: false, props: [], rects: [], impostor: [] }; sites.push(s); }
+    return s;
+  };
+  const bed = (x: number, z: number) => Math.max(1, Math.floor(heightAt(x, z)) - 2);
+  const pile = (x: number, z: number, top: number, stone = false) => { for (let y = bed(x, z); y < top; y++) O.set(x, y, z, stone ? (y === SEA - 1 || hash2(x + y, z, 1301) < 0.15 ? B.MossyStone : B.StoneBrick) : y === SEA - 1 ? B.MossyCobble : B.Timber); };
+  // ---- The deck
+  for (let i = 0; i < n; i++) {
+    const p = at[i];
+    if (!p.sea) continue;
+    for (const k of [0, 0.5]) for (let w = -3; w <= 3; w += 0.5) {
+      const x = Math.floor(p.x + p.ux * k - p.uz * w), z = Math.floor(p.z + p.uz * k + p.ux * w);
+      if (heightAt(x, z) > p.h) continue;
+      const edge = Math.abs(w) > 2.4;
+      O.set(x, p.h - 1, z, edge ? B.DarkPlanks : hash2(x, z, 1303) < 0.12 ? B.DarkPlanks : B.Planks);
+      if (i && at[i - 1].h !== p.h) O.set(x, Math.min(at[i - 1].h, p.h) - 1, z, B.DarkPlanks);
+      for (let y = p.h; y < p.h + 5; y++) O.set(x, y, z, B.Air);
+    }
+  }
+  // ---- Trestles, rails and lamps
+  let lamp = 1;
+  const rail: Record<number, { x: number; y: number; z: number } | null> = { [-1]: null, 1: null };
+  for (let i = 0; i < n; i += 6) {
+    const p = at[i], st = site(p.x, p.z);
+    if (!p.sea) { rail[-1] = rail[1] = null; continue; }
+    const c = spans.find((q) => Math.abs(i - q) <= 14), open = c !== undefined && Math.abs(i - c) < 11;
+    for (const side of [-1, 1]) {
+      const x = Math.floor(p.x - p.uz * 3 * side), z = Math.floor(p.z + p.ux * 3 * side), y = p.h;
+      if (!open) pile(x, z, y - 1);
+      O.set(x, y - 1, z, B.Timber); O.set(x, y, z, B.Timber);
+      const here = { x: x + 0.5, y: y + 0.82, z: z + 0.5 }, was = rail[side];
+      if (was) {
+        const [a, b] = was.y >= here.y ? [was, here] : [here, was];
+        st.props.push({ t: 'rope', x: a.x, y: a.y, z: a.z, ry: Math.atan2(-(b.z - a.z), b.x - a.x), len: Math.hypot(b.x - a.x, b.z - a.z), h: a.y - b.y, r: 0.16 });
+      }
+      rail[side] = here;
+    }
+    // The beam under the deck, and on the climbs a second one lower down
+    if (!open) for (let w = -3; w <= 3; w += 0.5) for (const y of p.h > SEA + 6 ? [p.h - 2, Math.floor((p.h + SEA) / 2)] : [p.h - 2]) O.set(Math.floor(p.x - p.uz * w), y, Math.floor(p.z + p.ux * w), B.Timber);
+    if (i % 24 === 0) {
+      lamp = -lamp;
+      const x = p.x - p.uz * 2.2 * lamp, z = p.z + p.ux * 2.2 * lamp;
+      st.props.push({ t: 'lantern', x, y: p.h, z, ry: Math.atan2(-(p.z - z), p.x - x) });
+    }
+    // From far off: a bar on the sea
+    st.impostor.push({ x: p.x + p.ux * 3, y: p.h - 0.5, z: p.z + p.uz * 3, w: Math.abs(p.ux) * 6 + Math.abs(p.uz) * 6 + 0.5, h: 1.1, d: Math.abs(p.uz) * 6 + Math.abs(p.ux) * 6 + 0.5, color: '#7a5a3a' });
+  }
+  // ---- The high spans: a stone pier at each side of the water ships use, with a light on it to steer by
+  for (const c of spans) for (const d of [-13, 13]) {
+    const p = at[c + d], st = site(p.x, p.z);
+    for (let a = -1.5; a <= 1.5; a += 0.5) for (let w = -4.5; w <= 4.5; w += 0.5) pile(Math.floor(p.x + p.ux * a - p.uz * w), Math.floor(p.z + p.uz * a + p.ux * w), p.h - 1, true);
+    for (const w of [-4.6, 4.6]) {
+      const x = Math.floor(p.x - p.uz * w), z = Math.floor(p.z + p.ux * w);
+      pile(x, z, p.h + 2, true);
+      st.props.push({ t: 'glow', x: x + 0.5, y: p.h + 2.6, z: z + 0.5, r: 5, color: d < 0 ? '#ff7050' : '#70e090' }, { t: 'lantern', x: x + 0.5, y: p.h + 2, z: z + 0.5, ry: 0 });
+    }
+  }
+  // ---- The landings: planks nine square built out beside the deck, each with something on it
+  for (let i = first + 90, k = 0; i < n - 70; i += 178, k++) {
+    if (spans.some((c) => Math.abs(c - i) < 52)) i += 60;
+    const p = at[i], side = k % 2 ? 1 : -1, cx = Math.round(p.x - p.uz * 8 * side), cz = Math.round(p.z + p.ux * 8 * side), y = p.h, st = site(p.x, p.z);
+    if (!p.sea || heightAt(cx, cz) > y) continue;
+    for (let x = cx - 5; x <= cx + 5; x++) for (let z = cz - 5; z <= cz + 5; z++) {
+      const edge = Math.abs(x - cx) === 5 || Math.abs(z - cz) === 5;
+      O.set(x, y - 1, z, edge ? B.DarkPlanks : hash2(x, z, 1303) < 0.12 ? B.DarkPlanks : B.Planks);
+      if (Math.abs(x - cx) === 5 && Math.abs(z - cz) === 5) { pile(x, z, y - 1); O.set(x, y, z, B.Timber); }
+    }
+    // (away from the deck, whichever way that is on the block grid)
+    const ox = Math.abs(cx - p.x) > Math.abs(cz - p.z) ? Math.sign(cx - p.x) : 0, oz = ox ? 0 : Math.sign(cz - p.z), ry = Math.atan2(-ox, -oz);
+    st.rects.push([cx - 6, cz - 6, cx + 6, cz + 6]);
+    if (k % 3 === 0) {
+      // A roof to wait out the rain under, and a bench
+      for (const [px, pz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) for (let q = y; q < y + 3; q++) O.set(cx + px, q, cz + pz, B.Timber);
+      for (let q = -3; q <= 3; q++) for (const w of [-3, 3]) O.set(cx + q, y + 3, cz + w, B.Timber);
+      st.props.push({ t: 'roof', x: cx + 0.5, y: y + 4, z: cz + 0.5, len: 7, span: 7, rise: 3, ry: 0, mat: 'shingle', open: true }, { t: 'bench', x: cx + 0.5 + ox * 2, y, z: cz + 0.5 + oz * 2, ry }, { t: 'barrel', x: cx + 2, y, z: cz + 1.6 });
+    } else if (k % 3 === 1) {
+      st.props.push({ t: 'netRack', x: cx + 0.5 + ox * 3, y, z: cz + 0.5 + oz * 3, ry, len: 5 }, { t: 'lobsterPots', x: cx - 2, y, z: cz + 1 }, { t: 'barrel', x: cx + 2.4, y, z: cz - 1.5 }, { t: 'crate', x: cx + 2.2, y, z: cz + 0.2 });
+    } else {
+      st.props.push({ t: 'boat', x: cx + 0.5 + ox * 8 + (ox ? 0 : 1), y: SEA - 0.55, z: cz + 0.5 + oz * 8 + (oz ? 0 : 1), ry: ox ? Math.PI / 2 : 0 }, { t: 'bench', x: cx + 0.5 + ox * 3, y, z: cz + 0.5 + oz * 3, ry }, { t: 'crate', x: cx - 2.2, y, z: cz - 1.4 });
+    }
+    st.props.push({ t: 'lantern', x: cx + 0.5 - (ox ? 0 : 4), y, z: cz + 0.5 - (oz ? 0 : 4), ry: ox ? -Math.PI / 2 : 0 });
   }
 }
 
@@ -1480,6 +1597,7 @@ function* planBody(): Generator<string, Plan> {
   yield 'Clearing the roads';
   clearRoads(O, sites);
   lakeBridges(O);
+  longCauseway(O, sites);
   roadLamps(O, sites);
   clearDoorsteps(sites);
   aimLamps(O, sites);
@@ -13072,6 +13190,27 @@ function* planBody(): Generator<string, Plan> {
         prop('hideFrame', 12, 2); prop('hideFrame', 12, -2); prop('hideFrame', 12, -6);
         break;
       }
+      case 'cidery': {
+        // The orchard behind: old trees in rows with the apples on them, sheep under them keeping the grass down
+        for (let v = -3, row = 0; v >= -24; v -= 6, row++) for (let u = -14 + (row % 2) * 3; u <= 14; u += 6) {
+          const [x, z] = at(u, v), g = base, r = hash2(x, z, 1392), trunk = r < 0.5 ? 3 : 2, cr = 2 + r * 0.8, cy = g + trunk + 1;
+          foundation(x, z, base, B.Dirt); O.set(x, base - 1, z, B.Dirt);
+          for (let y = g; y < g + trunk; y++) O.set(x, y, z, B.OakLog);
+          for (let dy = -1; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz, dy * 1.5) < cr && hash2(x + dx * 7 + dy, z + dz * 5, 1393) >= 0.1) O.set(x + dx, cy + dy, z + dz, B.OakLeaves);
+          s.props.push({ t: 'fruit', x: x + 0.5, y: cy + 0.5, z: z + 0.5, r: cr + 0.3, color: r < 0.65 ? '#c8302a' : r < 0.85 ? '#d8a830' : '#a8b83a', h: cy - g + 0.5, ry: r * 6.28 });
+        }
+        for (let i = 0; i < 4; i++) { const [x, z] = at(-9 + i * 6, -9 - (i % 2) * 6); (s.animals ??= []).push({ kind: 'sheep', x, z, r: 6, pal: {} }); }
+        // The mill, under its own roof: a round stone trough, and the post and beam the runner stone's pushed round by
+        bshelter(4, 7, 9, 9, 'thatch', 4);
+        { const [mx, mz] = at(4, 7); for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dz); if (d <= 3.2 && d > 1.9) O.set(mx + dx, base, mz + dz, (dx + dz) % 2 ? B.Cobble : B.StoneBrick); }
+          for (let y = base; y < base + 3; y++) O.set(mx, y, mz, B.Timber);
+          for (let k = 1; k <= 3; k++) O.set(mx + (along ? k : 0), base + 2, mz + (along ? 0 : k), B.DarkPlanks);
+          O.set(mx + (along ? 2 : 0), base + 1, mz + (along ? 0 : 2), B.CarvedStone); }
+        prop('winePress', 11.5, 7); prop('barrelRack', 12.5, 12, { len: 5 });
+        for (const [u, v] of [[9.5, 11.5], [10.4, 11.9], [9.9, 12.8]] as const) prop('crate', u, v);
+        prop('furn', -3.5, 13, { item: 'table' }); prop('bench', -3.5, 14.1); prop('lantern', -13, 13); prop('lantern', 1, 13.5);
+        break;
+      }
       case 'distillery': {
         bhouse(-6, 3, 9, 7, 1, 'slate', { role: 'workshop', wall: B.StoneBrick });
         bhouse(8, 1, 8, 6, 2, 'slate', { role: 'store', wall: B.StoneBrick });
@@ -15237,6 +15376,13 @@ function* planBody(): Generator<string, Plan> {
     shelter(s, C - 46, z + 22, 14, 8, base, 'blue', 4);
     for (let i = 0; i < 6; i++) s.props.push({ t: i % 2 ? 'barrel' : 'crate', x: C - 44 + i * 2.1, y: base, z: z + 26 });
     for (let x = C - 130; x < C - 62; x += 13) s.props.push({ t: 'lantern', x: x + 0.5, y: base, z: z - 4.6, ry: 0 }, { t: 'lantern', x: x + 6.5, y: base, z: z + 4.6, ry: Math.PI });
+    // The verges along the high street's fronts, paved as a pavement: worn cobble by the kerb, flags at the doors, gravel
+    // where the carts have had it up (they were strips of lawn between the street and the houses)
+    for (let x = C - 134; x <= C - 62; x++) for (const vz of [z - 8, z - 7, z - 6, z - 5, z + 5, z + 6, z + 7]) {
+      if (heightAt(x, vz) !== base) continue;
+      const h = hash2(x, vz, 1239);
+      O.set(x, base - 1, vz, vz === z - 8 || vz === z + 7 ? (h < 0.12 ? B.MossyCobble : B.Flagstone) : h < 0.12 ? B.Gravel : h < 0.2 ? B.MossyCobble : B.Cobble);
+    }
     // The breakwater: a stone arm out into the bay, a light at its end
     let last: [number, number] = [C, z - 44];
     for (let i = 0; i <= 60; i++) {
@@ -15340,12 +15486,7 @@ function* planBody(): Generator<string, Plan> {
     // ---- The merchants' quarter at the west gate, on the road in from Ansbury
     const bm = Math.round(heightAt(1616, 596));
     rect(s, 1584, 556, 1640, 626);
-    // The gate: two towers either side of the road, an arch between, a stretch of wall each way
-    tower(s, 1592, 581, 5, 10, bm, B.StoneBrick, { crenel: true });
-    tower(s, 1592, 601, 5, 10, bm, B.StoneBrick, { crenel: true });
-    for (let z = 584; z <= 598; z++) for (let x = 1591; x <= 1593; x++) { O.set(x, bm + 6, z, B.StoneBrick); O.set(x, bm + 7, z, (x + z) % 2 ? B.StoneBrick : B.Air); }
-    for (let z = 562; z <= 578; z++) for (const x of [1592, 1593]) wall(x, z, bm, 6);
-    for (let z = 604; z <= 620; z++) for (const x of [1592, 1593]) wall(x, z, bm, 6);
+    // (the gate itself is part of the town wall: gullmouthWall)
     // Counting houses north of the road, their yard paved to it; the Merchants' Hall and a bonded warehouse south of it
     pave(1597, 581, 1638, 587, bm, 'flag');
     const roofs: PropDesc['mat'][] = ['slate', 'blue', 'slate', 'red'];
@@ -15413,6 +15554,13 @@ function* planBody(): Generator<string, Plan> {
       }
       for (let z = 599; z <= 606; z++) for (let x = 1594; x <= 1596; x++) {
         if (tower(x, z) || heightAt(x, z) <= bm) continue;
+        clearUp(x, z, bm, heightAt(x, z) + 3);
+        O.set(x, bm - 1, z, B.Grass);
+      }
+      // The verges further in stood a block over the street like raised beds with their earth showing: down to its level too
+      for (let x = 1604; x <= 1637; x++) for (let z = 588; z <= 597; z++) {
+        const t = (x - 1594) / 57, cz = Math.round(591 + (3 - 2 * t) * t * t * 9);
+        if (Math.abs(z - cz) <= 4 || heightAt(x, z) <= bm) continue;
         clearUp(x, z, bm, heightAt(x, z) + 3);
         O.set(x, bm - 1, z, B.Grass);
       }
@@ -15537,6 +15685,116 @@ function* planBody(): Generator<string, Plan> {
       for (const x of [x0, x0 + 1]) wall(x, z, Math.max(heightAt(x, z), T1 - 2), 4);
     }
     for (const tz of [660, 680]) tower(s, Math.floor(coastX(tz)) - 6, tz, 5, 8, Math.max(heightAt(Math.floor(coastX(tz)) - 6, tz), T1 - 2), B.StoneBrick, { crenel: true });
+    gullmouthWall(s);
+  }
+
+  /**
+   * Gullmouth's town wall (owner 2026-12-31: "Shouldn't the castle wall surround the gullmouth city for defense"). It was
+   * a stretch either side of the west gate that stopped in a field. It comes off the castle's north-west tower, goes round
+   * the terraces, west behind the Merchants' Hall, up through the Ansbury Gate and back along the north to the water, as
+   * Conwy's does: a curtain seven high with a walk three wide along the top, a parapet to the outside, towers every
+   * thirty blocks you walk through, and four gates. The shipyard and the fields are outside it, as they'd be.
+   */
+  function gullmouthWall(s: Site) {
+    type Cell = { x: number; z: number; ox: number; oz: number; seg: number };
+    const pts: [number, number][] = [[1729, 694], [1668, 694], [1668, 654], [1592, 654], [1592, 556], [1811, 556]];
+    const outs: [number, number][] = [[0, 1], [-1, 0], [0, 1], [-1, 0], [0, -1]];
+    const cells: Cell[] = [], at = new Map<string, number>();
+    pts.slice(1).forEach((b, seg) => {
+      const a = pts[seg], n = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), dx = Math.sign(b[0] - a[0]), dz = Math.sign(b[1] - a[1]);
+      for (let i = seg ? 1 : 0; i <= n; i++) { const x = a[0] + dx * i, z = a[1] + dz * i; at.set(`${x},${z}`, cells.length); cells.push({ x, z, ox: outs[seg][0], oz: outs[seg][1], seg }); }
+    });
+    const N = cells.length, idx = (x: number, z: number) => at.get(`${x},${z}`)!;
+    /** The column k blocks in from the outer face (minus is outside) at t along the wall. */
+    const col = (t: number, k: number): [number, number] => [cells[t].x - cells[t].ox * k, cells[t].z - cells[t].oz * k];
+    const gates = [
+      { t: idx(1592, 591), half: 4, name: 'Ansbury Gate', side: 1 }, { t: idx(1606, 654), half: 3, name: 'Works Gate', side: -1 },
+      { t: idx(1653, 556), half: 2, name: 'Chapel Gate', side: 1 }, { t: idx(1774, 556), half: 2, name: 'Shipyard Gate', side: -1 },
+    ].map((g, i) => ({ ...g, cut: !i, y: Math.round(i ? heightAt(...col(g.t, 2)) : heightAt(1616, 596)) })); // (the Ansbury Gate stands in the quarter's cutting, level with its street)
+    // Towers: big ones with caps at the corners, square ones along the runs, and a pair at every gate
+    const towers: { t: number; h: number; cap: boolean }[] = [];
+    for (const [x, z] of pts.slice(1, 5)) towers.push({ t: idx(x, z), h: 3, cap: true });
+    towers.push({ t: N - 1, h: 3, cap: true }); // (the last one stands in the tide)
+    for (const g of gates) for (const d of [-1, 1]) towers.push({ t: g.t + d * (g.half + 3), h: 2, cap: false });
+    const marks = [...towers.map((w) => w.t), 0].sort((a, b) => a - b);
+    for (let i = 1; i < marks.length; i++) { const gap = marks[i] - marks[i - 1], n = Math.floor(gap / 30); for (let k = 1; k <= n; k++) towers.push({ t: Math.round(marks[i - 1] + (gap * k) / (n + 1)), h: 2, cap: false }); }
+    // The walk's height: seven over the highest ground beside it, never more than a step at a time, and level in a tower
+    const slope = (v: number[], per: number) => v.map((_, i) => { let m = -Infinity; for (let j = Math.max(0, i - 50); j <= Math.min(N - 1, i + 50); j++) m = Math.max(m, v[j] - Math.floor(Math.abs(i - j) / per)); return m; });
+    let L = slope(cells.map((_, t) => { let m = 0; for (let k = 0; k <= 3; k++) m = Math.max(m, Math.round(heightAt(...col(t, k)))); return m + 7; }), 3);
+    const lift = [...L];
+    for (const w of towers) { const a = Math.max(0, w.t - w.h - 1), b = Math.min(N - 1, w.t + w.h + 1), m = Math.max(...L.slice(a, b + 1)); for (let i = a; i <= b; i++) lift[i] = Math.max(lift[i], m); }
+    L = slope(lift, 2);
+    const stone = (x: number, y: number, z: number, low: boolean) => { const h = hash2(x * 3 + y, z * 3 - y, 1231); return h < (low ? 0.3 : 0.05) ? B.MossyCobble : h > (low ? 0.8 : 0.93) ? B.Cobble : B.StoneBrick; };
+    const post = (x: number, z: number, y1: number) => { const g = Math.round(heightAt(x, z)); for (let y = g - 3; y < y1; y++) O.set(x, y, z, stone(x, y, z, y < g + 2)); return g; };
+    const inGate = (t: number) => gates.find((g) => Math.abs(t - g.t) <= g.half);
+    // ---- The curtain: a footing standing out from its face, buttresses, a course of cobble under the parapet, slits
+    for (let t = 0; t < N; t++) {
+      const y = L[t];
+      for (let k = 0; k <= 3; k++) { const [x, z] = col(t, k); post(x, z, y); clearUp(x, z, y, y + 7); O.set(x, y - 1, z, k && k < 3 && L[t - 1] === y && L[t + 1] === y ? B.Flagstone : B.StoneBrick); }
+      const [px, pz] = col(t, 0);
+      O.set(px, y - 2, pz, B.Cobble); O.set(px, y, pz, B.StoneBrick);
+      if (t % 3 !== 2) O.set(px, y + 1, pz, B.StoneBrick);
+      const [fx, fz] = col(t, -1);
+      if (!inGate(t)) { const g = Math.round(heightAt(fx, fz)); post(fx, fz, t % 9 === 4 ? y - 2 : g + 1); clearUp(fx, fz, t % 9 === 4 ? y - 2 : g + 1, y + 4); }
+      // (the upper terrace is built up behind the first length of it, and stays)
+      // (and the wool store on the quay stands hard against the last of it)
+      if (cells[t].seg && !(cells[t].seg === 4 && cells[t].x > 1782)) for (const k of [4, 5]) { const [x, z] = col(t, k), g = Math.round(heightAt(x, z)); clearUp(x, z, g, y + 5); }
+    }
+    // ---- The towers, solid to the walk, a room at its level, a fighting top or a slate cap over
+    for (const w of towers) {
+      const c = cells[w.t], n = (w.cap && cells[w.t + 1]) || { ox: 0, oz: 0 }, cx = c.x - c.ox - n.ox, cz = c.z - c.oz - n.oz, y = L[w.t], top = y + 5;
+      rect(s, cx - w.h - 1, cz - w.h - 1, cx + w.h + 1, cz + w.h + 1);
+      for (let x = cx - w.h; x <= cx + w.h; x++) for (let z = cz - w.h; z <= cz + w.h; z++) {
+        const ex = Math.abs(x - cx) === w.h, ez = Math.abs(z - cz) === w.h, shell = ex || ez;
+        post(x, z, y - 1); O.set(x, y - 1, z, shell ? B.StoneBrick : B.Flagstone);
+        for (let q = y; q < top; q++) O.set(x, q, z, q >= y + 3 || shell ? (q === y + 3 && shell ? B.Cobble : B.StoneBrick) : B.Air);
+        if (shell && !(ex && ez) && (x - cx === 0 || z - cz === 0)) O.set(x, y + 1, z, B.Window);
+        clearUp(x, z, top, top + 8);
+        if (shell && !w.cap && (x + z) % 2 === 0) O.set(x, top, z, B.StoneBrick);
+      }
+      s.props.push({ t: 'furn', item: 'lamp', x: cx + 0.5, y: y + 2.4, z: cz + 0.5, ry: 0 });
+      if (w.cap) s.props.push({ t: 'cone', x: cx + 0.5, y: top, z: cz + 0.5, r: w.h + 1.5, h: 6, mat: 'slate' });
+    }
+    // ...and the walk goes through them
+    for (let t = 0; t < N; t++) for (const k of [1, 2]) { const [x, z] = col(t, k); for (let y = L[t]; y < L[t] + 3; y++) O.set(x, y, z, B.Air); O.set(x, L[t] - 1, z, L[t - 1] === L[t] && L[t + 1] === L[t] ? B.Flagstone : B.StoneBrick); }
+    // ---- The gates: a passage five high through the curtain, its arch, flags underfoot, banners, lamps and a name;
+    // and a stair up to the walk inside it
+    for (const g of gates) {
+      const c = cells[g.t], ax = Math.abs(c.oz), az = Math.abs(c.ox), ry = Math.atan2(c.ox, c.oz);
+      for (let d = -g.half; d <= g.half; d++) for (let k = -2; k <= 5; k++) {
+        const [x, z] = col(g.t + d, k), edge = Math.abs(d) === g.half, gy = g.cut ? g.y : Math.max(g.y - 1, Math.min(g.y + 1, Math.round(heightAt(x, z)))), y = k >= -1 && k <= 4 ? g.y : gy;
+        foundation(x, z, y, B.Cobble); O.set(x, y - 1, z, edge ? B.StoneBrick : B.Flagstone);
+        const roofed = k >= 0 && k <= 3;
+        for (let q = y; q < (roofed ? g.y + 5 : y + 7); q++) O.set(x, q, z, roofed && edge && q === g.y + 4 ? B.StoneBrick : B.Air);
+        // (the grille, drawn up into the arch)
+        if (k === 1 && !edge) O.set(x, g.y + 4, z, B.Bars);
+      }
+      const face = (k: number, along: number, up: number) => { const [x, z] = col(g.t, k); return { x: x + 0.5 + ax * along, y: g.y + up, z: z + 0.5 + az * along }; };
+      // (outside, on the flags in front of the arch, at whatever level the ground is there)
+      const gateLamp = (d: number) => { const [x, z] = col(g.t + d, -2), gy = g.cut ? g.y : Math.max(g.y - 1, Math.min(g.y + 1, Math.round(heightAt(x, z)))); return { t: 'lantern' as const, x: x + 0.5, y: gy, z: z + 0.5, ry }; };
+      s.props.push({ ...face(-0.62, 0, 7.4), t: 'banner', ry, kind: 'aldermere' }, gateLamp(g.half), gateLamp(-g.half), { ...face(5.4, g.half + 1.2, 0), t: 'lantern', ry: ry + Math.PI }, { ...face(-2.6, g.half + 2.6, 0), t: 'sign', ry, text: g.name });
+      // The stair: off the walk just past the gate tower, two wide, down along the inside of the wall
+      const t0 = g.t + g.side * (g.half + 7);
+      for (let i = 0; i < 16; i++) {
+        const t = t0 + g.side * i; if (t < 0 || t >= N || cells[t].seg !== c.seg) break;
+        const y = L[t0] - 1 - Math.max(0, i - 1); let open = false;
+        for (const k of [4, 5]) { const [x, z] = col(t, k), gr = Math.round(heightAt(x, z)); if (y < gr) continue; open = true; for (let q = gr - 2; q <= y; q++) O.set(x, q, z, q === y ? B.StoneBrick : stone(x, q, z, q < gr + 2)); clearUp(x, z, y + 1, y + 6); }
+        if (!open) break;
+      }
+    }
+    // The gates' own lanes: the chapel's to the back lane, and the yard's street through its arch
+    for (let z = 562; z <= 578; z++) for (let x = 1651; x <= 1655; x++) { const y = Math.round(heightAt(x, z)); O.set(x, y - 1, z, Math.abs(x - 1653) === 2 ? B.Cobble : hash2(x, z, 1237) < 0.35 ? B.Gravel : B.Cobble); clearUp(x, z, y, y + 6); }
+    // From far off: each run between towers, and each tower over it (the caps are props and show already)
+    const all = [...new Set([0, ...towers.map((w) => w.t)])].sort((a, b) => a - b);
+    for (let i = 1; i < all.length; i++) {
+      const [ax, az] = col(all[i - 1], 0), [bx, bz] = col(all[i], 3), top = L[all[i]] + 1, foot = Math.round(heightAt(bx, bz)) - 1;
+      s.impostor.push({ x: (ax + bx + 1) / 2, y: (top + foot) / 2, z: (az + bz + 1) / 2, w: Math.abs(bx - ax) + 1, h: top - foot, d: Math.abs(bz - az) + 1, color: '#6c7078' });
+    }
+    for (const w of towers) { const [x, z] = col(w.t, 1), y = L[w.t]; s.impostor.push({ x: x + 0.5, y: y + 2, z: z + 0.5, w: w.h * 2 + 1, h: 7, d: w.h * 2 + 1, color: '#646872' }); }
+    // Open ground before each gate, no tree standing in the way of it
+    for (const g of gates) { const [x0, z0] = col(g.t, -18), [x1, z1] = col(g.t, 0), ax = Math.abs(cells[g.t].oz) * 7, az = Math.abs(cells[g.t].ox) * 7; rect(s, Math.min(x0, x1) - ax, Math.min(z0, z1) - az, Math.max(x0, x1) + ax, Math.max(z0, z1) + az); }
+    // Its ground, all the way round: nothing else grows or is built on it
+    pts.slice(1).forEach((b, i) => { const a = pts[i]; rect(s, Math.min(a[0], b[0]) - 6, Math.min(a[1], b[1]) - 6, Math.max(a[0], b[0]) + 6, Math.max(a[1], b[1]) + 6); });
   }
 
   /**

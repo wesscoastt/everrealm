@@ -22,11 +22,37 @@ export interface QuartersHost {
   sound(name: 'click' | 'coin' | 'quest' | 'fail' | 'open' | 'close'): void;
   system(text: string): void;
   persist(): void;
+  /** A game's over: you won it, or you didn't. */
+  done(npc: string, won: boolean): void;
 }
 
 const RARITY_NAME: Record<TileDef['rarity'], string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', great: 'Great' };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const num = (n: number) => (n >= 10 ? 'A' : String(n));
+
+const tile = (id: string): Tile => { const t = TILE_BY_ID.get(id)!; return { id, edges: t.edges, firm: t.firm }; };
+
+/** The hen, which is a painting and not a creature: brown, sitting down, and not moving for anybody. */
+function henPicture(): string {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+  const c = cv.getContext('2d')!;
+  const blob = (fill: string, x: number, y: number, rx: number, ry: number, rot = 0) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
+  // Straw, then her: tail, body, wing, neck and head, a comb that's slipped, and an eye that's seen you coming
+  c.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { c.strokeStyle = ['#c8a050', '#a8803a', '#e0c070'][i % 3]; c.lineWidth = 3; const x = 26 + ((i * 41) % 108), y = 116 + ((i * 17) % 16); c.beginPath(); c.moveTo(x - 11, y); c.lineTo(x + 11, y - 5 + (i % 5) * 2); c.stroke(); }
+  c.fillStyle = '#5a3018'; c.beginPath(); c.moveTo(46, 88); c.quadraticCurveTo(18, 74, 24, 44); c.quadraticCurveTo(40, 60, 66, 68); c.fill();
+  blob('#8a4e26', 78, 92, 42, 30, -0.05);
+  blob('#a8642e', 82, 84, 36, 22, -0.1);
+  c.fillStyle = '#8a4e26'; c.beginPath(); c.moveTo(94, 82); c.quadraticCurveTo(98, 54, 108, 42); c.lineTo(126, 50); c.quadraticCurveTo(124, 78, 114, 100); c.fill();
+  blob('#9a5a2a', 114, 46, 14, 13);
+  blob('#6a3a1c', 70, 90, 24, 14, 0.18);
+  c.strokeStyle = '#4a2612'; c.lineWidth = 2.5;
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(56 + i * 9, 88 + i, 8, 0.4, 2.2); c.stroke(); }
+  blob('#b8301e', 106, 32, 5, 6); blob('#b8301e', 114, 29, 5, 7); blob('#b8301e', 121, 33, 4, 5); blob('#b8301e', 125, 58, 4, 7);
+  c.fillStyle = '#e0a030'; c.beginPath(); c.moveTo(126, 43); c.lineTo(140, 49); c.lineTo(126, 53); c.fill();
+  blob('#f4ead0', 117, 44, 4, 4); blob('#1a100a', 118, 44, 2.2, 2.2);
+  return cv.toDataURL();
+}
 
 export class QuartersTable {
   private el: HTMLDivElement | null = null;
@@ -57,6 +83,7 @@ export class QuartersTable {
   private picture(id: string): string {
     const hit = this.art.get(id);
     if (hit) return hit;
+    if (id === 'hen') { const u = henPicture(); this.art.set(id, u); return u; }
     const d = ENEMIES[id as keyof typeof ENEMIES];
     let url = '';
     if (d) {
@@ -99,8 +126,8 @@ export class QuartersTable {
     const t = TILE_BY_ID.get(id), d = ENEMIES[id as keyof typeof ENEMIES];
     if (!t) return '';
     const [a, b, c, e] = t.edges;
-    return `<div class="qt-card r-${t.rarity}${owner === null ? '' : owner === 0 ? ' mine' : ' theirs'}${extra}" data-tile="${id}" title="${esc(d?.name ?? id)} · ${RARITY_NAME[t.rarity]}">
-      <img src="${this.picture(id)}" alt=""><b class="e t">${num(a)}</b><b class="e r">${num(b)}</b><b class="e b">${num(c)}</b><b class="e l">${num(e)}</b><span class="nm">${esc(d?.name ?? id)}</span></div>`;
+    return `<div class="qt-card r-${t.rarity}${owner === null ? '' : owner === 0 ? ' mine' : ' theirs'}${extra}" data-tile="${id}" title="${esc(t.name ?? d?.name ?? id)} · ${t.firm ? 'Nobody turns the hen' : RARITY_NAME[t.rarity]}">
+      <img src="${this.picture(id)}" alt=""><b class="e t">${num(a)}</b><b class="e r">${num(b)}</b><b class="e b">${num(c)}</b><b class="e l">${num(e)}</b><span class="nm">${esc(t.name ?? d?.name ?? id)}</span></div>`;
   }
 
   /** Sit down at someone's table: choose your five first. */
@@ -132,8 +159,8 @@ export class QuartersTable {
     if (!this.opp || this.pick.size !== 5) return;
     this.host.setDeck([...this.pick]);
     this.host.persist();
-    const mine: Tile[] = [...this.pick].map((id) => ({ id, edges: TILE_BY_ID.get(id)!.edges }));
-    const theirs: Tile[] = this.opp.deck.map((id) => ({ id, edges: TILE_BY_ID.get(id)!.edges }));
+    const mine: Tile[] = [...this.pick].map(tile);
+    const theirs: Tile[] = this.opp.deck.map(tile);
     this.st = newGame(mine, theirs, Math.random() < 0.5 ? 0 : 1);
     this.phase = 'play'; this.sel = null; this.turned.clear(); this.result = null;
     this.render();
@@ -178,6 +205,7 @@ export class QuartersTable {
     } else this.host.sound(a === b ? 'click' : 'fail');
     this.result = { text: a > b ? `You win, ${a} to ${b}. ${name}: "${this.opp.won}"` : a < b ? `${name} wins, ${b} to ${a}. "${this.opp.lost}"` : `A draw, ${a} each. ${name} shrugs and gathers the tiles.`, prize };
     this.phase = 'end';
+    this.host.done(this.opp.npc, a > b);
     this.render();
   }
 

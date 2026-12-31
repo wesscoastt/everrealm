@@ -468,7 +468,7 @@ export class Roadfolk {
     const ix = Math.floor(x), iz = Math.floor(z), vale = ix < GW && iz < GW && ix >= 0 && iz >= 0;
     // (Verandah's ground is the owner's own blocks, not the generated land: looked for from above)
     const island = ix < -2000 && iz > 1700;
-    let y = this.voxels.groundBelow(x, vale ? 40 : island ? 70 : heightAt(ix, iz) + 3, z);
+    let y = this.voxels.groundBelow(x, vale ? 40 : island ? 70 : heightAt(ix, iz) <= SEA ? SEA + 24 : heightAt(ix, iz) + 3, z); // (over water, down onto a bridge or the Long Causeway)
     // (through leaves overhead, and never up onto the barrier round a signpost or a lamp)
     while (y > 1 && (LEAF_BLOCKS.has(this.voxels.get(ix, y - 1, iz)) || this.voxels.get(ix, y - 1, iz) === B.Barrier)) y = this.voxels.groundBelow(x, y - 2, z);
     if (!vale && !island && (y <= SEA || this.voxels.get(ix, y - 1, iz) === B.Water)) y = this.voxels.groundBelow(x, heightAt(ix, iz) + 8, z);

@@ -249,7 +249,7 @@ const COUNTIES_ROADS: [number, number][][] = [
   // Hollindale east road to Ansbury: in at the New Town's west gate and along the avenue to the old west gate
   [[320, 197], [380, 205], [460, 228], [560, 250], [604, 292], [630, 300], [748, 300]],
   // Ansbury east gate, out through the New Town's east gate, to Gullmouth
-  [[892, 300], [1010, 300], [1052, 314], [1140, 360], [1300, 420], [1460, 520], [1600, 590], [1680, 600]],
+  [[892, 300], [1010, 300], [1052, 314], [1140, 360], [1300, 420], [1460, 520], [1572, 587], [1584, 591], [1604, 591], [1680, 600]],
   // Ansbury south gate down the avenue, out of the New Town's south gate, down the Turnpike to the Waystation and Harrowgate Works
   [[820, 372], [820, 476], [800, 504], [744, 528], [690, 560], [700, 700], [780, 820], [880, 930], [970, 990]],
   // Hollindale south road through Hagworm Wood
@@ -274,10 +274,17 @@ const COUNTIES_ROADS: [number, number][][] = [
   // Kell: out of Brasswick's east end and up the Kiln, through a cutting in the rim and down to the Works
   [[2432, -556], [2490, -580], [2560, -620], [2630, -650], [2690, -668], [2738, -668]],
 ];
+/** Morrow's side roads, graded like the outer lands' (keep these last of all: data/roadHalts.ts and Roadfolk count along the list). */
+const MORROW_SIDE_ROADS: [number, number][][] = [
+  // The Diggers' Road: off the Northgate road over the Greywaste, round the south of Hollow Fell and down to Cold Harbour
+  [[7164, -984], [7218, -984], [7326, -1086], [7380, -1098], [7416, -1134], [7446, -1122], [7632, -1116], [7644, -1128], [7728, -1128], [7800, -1170], [7926, -1122], [8040, -1134], [8058, -1152], [8124, -1152], [8214, -1116], [8262, -1074], [8304, -1074], [8334, -1044], [8400, -1056], [8472, -1038], [8526, -1068], [8562, -1080]],
+  // The Red Lane: off the coast road above Callis and along the shore to Cala Roja
+  [[8448, 1074], [8504, 1058], [8534, 1056], [8552, 1051], [8565, 1049], [8573, 1042], [8575, 1028], [8590, 1021], [8616, 1020], [8688, 954], [8748, 948], [8814, 906], [8846, 902]],
+];
 export const RIVERS: [number, number][][] = [...COUNTIES_RIVERS, ...MORROW_RIVERS, ...SERRA_RIVERS];
 export const LAKES: { x: number; z: number; r: number; name: string }[] = [...COUNTIES_LAKES, ...MORROW_LAKES, ...SERRA_LAKES];
 /** Both lands' roads: the Counties' heart roads, then all of Morrow's, then the Counties' outer lands' roads. */
-export const WORLD_ROADS: [number, number][][] = [...COUNTIES_ROADS.slice(0, 7), ...MORROW_ROADS, ...COUNTIES_ROADS.slice(7), ...SERRA_ROADS];
+export const WORLD_ROADS: [number, number][][] = [...COUNTIES_ROADS.slice(0, 7), ...MORROW_ROADS, ...COUNTIES_ROADS.slice(7), ...SERRA_ROADS, ...MORROW_SIDE_ROADS];
 /** How many of WORLD_ROADS are laid as the heart's are (the outer lands' come after, graded: sites.gradeRoads). */
 export const HEART_ROADS = 7 + MORROW_ROADS.length;
 

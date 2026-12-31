@@ -5,6 +5,7 @@ import type { NpcDef } from '../npcs';
 import type { ShopDef } from '../shops';
 import type { RegionContent } from './types';
 import { addOption } from './kit';
+import { CHEAL_LOOK } from './henTile';
 import { chimneyCell, fitOut } from '../../world/interiors';
 import { hash2 } from '../../world/noise';
 import { DAY_MINUTES, realmNow } from '../../world/clock';
@@ -18,7 +19,7 @@ import { DAY_MINUTES, realmNow } from '../../world/clock';
 // the bar and the regulars always on a bench.
 
 interface House { x0: number; z0: number; w: number; d: number; floors: number; door: 'n' | 's' | 'e' | 'w'; chimney: boolean }
-interface Regular { id: string; name: string; title: string; look: Partial<Appearance>; barks: string[]; lines: string[] }
+interface Regular { id: string; name: string; title: string; look: Partial<Appearance>; barks: string[]; lines: string[]; when?: NpcDef['when'] }
 interface Tavern {
   id: string;
   name: string;
@@ -46,6 +47,8 @@ const TAVERNS: Tavern[] = [
     regulars: [
       { id: 'clement', name: 'Clement Fry', title: 'Clerk, the Toll Office', look: { skin: '#e8c4a0', hair: '#5a4a3a', hairStyle: 1, tunic: '#3a3a42', trim: '#8a8a92', trousers: '#2a2a30', boots: '#1a1614', build: 0.9, age: 0.4 }, barks: ['Columns. All day, columns.'], lines: ['Every toll on the Turnpike goes through my ledger before it goes anywhere else. I\'ve never once seen where it goes after.', 'Don\'t tell Mr Pike I said that. Or do. He knows.'] },
       { id: 'joanpet', name: 'Margery Pettifer', title: 'Glover', look: { frame: 'f', skin: '#c89070', hair: '#2a1a12', hairStyle: 4, tunic: '#4a5a3a', trim: '#c8b070', trousers: '#3a3430', boots: '#2a1e14', gloves: '#8a5a3a', lashes: true, age: 0.55 }, barks: ['Kid leather. Feel that.'], lines: ['The Collegium buys my gloves for handling crystal. Thick ones. They say it\'s warm, and it is, and they don\'t like to say why.'] },
+      // (what he says is his story: data/content/henTile.ts)
+      { id: 'cheal', name: 'Lambert Cheal', title: 'Collects Quarters tiles', look: CHEAL_LOOK, barks: ['Two hundred and six. All one hand.', 'Mind the case.'], lines: ['Mind the case, if you would.'], when: (g) => g.flag('qtHenEnd') !== 'left' },
     ],
     menu: [{ item: 'brown_ale', price: 3 }, { item: 'mulled_wine', price: 6 }, { item: 'bread_cheese', price: 4 }, { item: 'tavern_stew', price: 7 }],
   },
@@ -233,7 +236,7 @@ TAVERNS.forEach((t, k) => {
   t.regulars.forEach((r, i) => {
     const s = seats[i];
     if (!s) return;
-    NPCS_T.push({ id: r.id, name: r.name, title: r.title, look: { ...BASE_LOOK, ...r.look } as Appearance, schedule: [{ from: 0, to: 24, at: [s.x, s.z], face: s.face, anim: 'seated' }], barks: r.barks });
+    NPCS_T.push({ id: r.id, name: r.name, title: r.title, look: { ...BASE_LOOK, ...r.look } as Appearance, schedule: [{ from: 0, to: 24, at: [s.x, s.z], face: s.face, anim: 'seated' }], barks: r.barks, ...(r.when ? { when: r.when } : {}) });
     DIALOGUE_T[r.id] = regularTree(r);
   });
   TAVERN_SPOTS.push({ id: t.id, name: t.name, x: L.middle[0], z: L.middle[1], r: Math.max(t.house.w, t.house.d) / 2 + 1 });

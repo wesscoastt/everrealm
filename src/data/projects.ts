@@ -44,7 +44,8 @@ export const PROJECTS: ProjectDef[] = [
   },
   {
     id: 'gullmouth', town: 'Gullmouth', region: 'saltwind', name: 'The Net Loft', blurb: 'Dry nets, dry lines, and a stove. Half the fleet’s never had all three.',
-    x0: 1592, z0: 638, base: 25, door: 's', build: { w: 9, d: 7, floors: 2, wall: B.Planks, roof: 'shingle', front: 'tarred', role: 'workshop' },
+    // (inside the town wall's south-west corner, gullmouthWall)
+    x0: 1600, z0: 630, base: 25, door: 's', build: { w: 9, d: 7, floors: 2, wall: B.Planks, roof: 'shingle', front: 'tarred', role: 'workshop' },
     dress: [{ t: 'netRack', at: [-6, 3], len: 4 }, { t: 'boat', at: [5.4, 4.6], ry: 0.3 }, { t: 'lobsterPots', at: [2.6, 4.8] }, { t: 'barrel', at: [-3.4, 4.8] }],
     stages: [['The piles', 'The piles are driven'], ['The boards', 'The boards are on'], ['The shingles', 'The roof’s tight'], ['The loft', 'The Net Loft is open']],
     skill: 'fishing', daily: ['crab_bisque', 2], foreman: { id: 'pj_bram', name: 'Bram Sill', title: 'Building the Net Loft' },

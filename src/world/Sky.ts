@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DEEP, DEEP_GLSL } from './deep';
-import { realmHour, setHourShift, worldHour } from './clock';
+import { realmHour, setHourShift, worldHour, skyHour } from './clock';
 import type { WeatherState } from './weather';
 import { COVER_N, coverTexture, precipitation } from './precip';
 import { SharedUniforms } from './materials';
@@ -341,13 +341,17 @@ export class Sky {
     this.flash = Math.max(0, this.flash - dt * 4);
   }
 
+  /** The light of a firework on the ground, and how much of it is left (game/NewYear.ts). */
+  readonly glow = new THREE.Color('#ffffff');
+  glowK = 0;
+
   registerFarMaterial(m: THREE.MeshBasicMaterial): void {
     this.farMats.push(m);
   }
 
   update(dt: number, center: THREE.Vector3, timeScale: number): void {
     void timeScale;
-    const h = this.hour;
+    const h = skyHour();
     let i = 0;
     while (i < KEYS.length - 2 && KEYS[i + 1].t <= h) i++;
     const a = KEYS[i], b = KEYS[i + 1];
@@ -396,6 +400,8 @@ export class Sky {
       if (!this.underwater) this.fog.color.multiplyScalar(1 - g * 0.36);
     }
     tmpC.copy(GREY).multiplyScalar(1 - this.night * 0.8);
+    // Fireworks: whatever colour's just gone up, on everything under it
+    if (this.glowK > 0.004) { this.hemi.color.lerp(this.glow, Math.min(0.75, this.glowK)); this.hemi.groundColor.lerp(this.glow, Math.min(0.5, this.glowK * 0.6)); this.hemi.intensity += this.glowK * 1.15; this.glowK *= Math.exp(-dt * 2.6); }
     if (this.flash > 0) { this.hemi.intensity += this.flash * 2.5; zen.lerp(tmpC.set('#dfe6ff'), this.flash * 0.6); }
 
     // Sun path: rises in the east (+x), sets in the west, tilted toward the south.

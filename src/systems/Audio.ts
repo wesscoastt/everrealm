@@ -49,6 +49,8 @@ export const lastSfx = { at: 0 };
 export type Sfx =
   | 'swing' | 'hit' | 'hitHeavy' | 'hurt' | 'clink' | 'oreBreak' | 'chop' | 'treeFall' | 'cast' | 'splash' | 'bite' | 'catch'
   | 'bell' | 'coin' | 'levelUp' | 'click' | 'open' | 'close' | 'step' | 'growl' | 'squelch' | 'skitter' | 'heal' | 'roll'
+  // Fireworks (game/Fireworks.ts)
+  | 'fwRise' | 'fwBoom' | 'fwCrackle' | 'fwFar'
   | 'anvil' | 'sizzle' | 'quest' | 'discover' | 'whistle' | 'death' | 'pickup' | 'fail' | 'thunder'
   | 'bark' | 'meow' | 'quack' | 'baa' | 'purr' | 'moo' | 'oink'
   // Feet on what they're on, a horse's hooves, and the body
@@ -952,6 +954,12 @@ export class AudioSystem {
       case 'anvil': this.tone(2600, 'sine', 0.35, 0.18 * v); this.tone(3900, 'sine', 0.2, 0.08 * v); this.burst(5000, 2, 0.04, 0.2 * v, 'highpass'); break;
       case 'sizzle': this.burst(5000, 0.5, 0.6, 0.15 * v, 'highpass'); break;
       case 'whistle': this.tone(1800, 'sine', 0.5, 0.2 * v, 0, 2300); break;
+      // A rocket going up: a hiss that climbs, with a wavering whistle in it. The bang: a crack, the thump under it, and its tail rolling off
+      // the houses. The crackle: a handful of little ones, thinning out. One over the hill: only the thump.
+      case 'fwRise': { const f = 900 + Math.random() * 500; this.burst(2400, 1.4, 1.2, 0.1 * v, 'bandpass', 0, 5200); this.tone(f, 'sine', 1.15, 0.035 * v, 0.05, f * 2.1); this.tone(f * 1.01, 'triangle', 1.1, 0.012 * v, 0.08, f * 2.16); break; }
+      case 'fwBoom': { const k = 0.85 + Math.random() * 0.3; this.burst(1900 * k, 0.7, 0.07, 0.34 * v, 'lowpass'); this.tone(105 * k, 'sine', 0.5, 0.5 * v, 0, 34); this.burst(300 * k, 0.7, 0.9, 0.6 * v, 'lowpass', 0.01, 60); this.burst(170, 0.6, 1.9, 0.2 * v, 'lowpass', 0.24, 50); break; }
+      case 'fwCrackle': for (let i = 0; i < 26; i++) { const t = Math.pow(Math.random(), 1.3) * 1.5; this.burst(2600 + Math.random() * 3800, 2.2, 0.018 + Math.random() * 0.02, (0.1 + Math.random() * 0.16) * v * (1 - t * 0.4), 'bandpass', t); } break;
+      case 'fwFar': this.tone(62 + Math.random() * 14, 'sine', 0.7, 0.32 * v, 0, 30); this.burst(130, 0.7, 1.5, 0.4 * v, 'lowpass', 0.02, 45); break;
       case 'thunder': this.burst(220, 0.6, 3.2, 0.55 * v, 'lowpass', 0, 45); this.burst(90, 0.8, 2.4, 0.4 * v, 'lowpass', 0.35, 40); break;
       case 'death': this.tone(300, 'sine', 1.2, 0.2 * v, 0, 80); break;
       // Animals: a bark (two, sometimes), a meow that bends, a quack, a baa that wavers, a purr

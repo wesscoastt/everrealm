@@ -7,6 +7,7 @@
 // creature that exists, every number up to its cap resolves, and the realm server's table agrees.
 // Then a few thousand rolls, to see the odds come out as written.
 
+import { ORDER_GOODS, ORDERS } from '../src/data/content/businesses';
 import { ENEMIES } from '../src/data/gameplay';
 import { gearPoints, GEAR_BUDGET, ITEMS } from '../src/data/items';
 import { AFFIXES, affixFits, JEWEL_QUALITY, jewelPoints, NAMED_ITEMS, QUALITY, rollable, rollGear } from '../src/data/gear';
@@ -64,6 +65,12 @@ for (const src of ['mob', 'elite', 'boss'] as const) {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < 20000; i++) { const id = rollGear(ITEMS.bronze_sword, src, rnd); n[ITEMS[id].quality ?? 1]++; }
   odds.push(`${src}: ${n.map((k, q) => `${QUALITY[q].word} ${Math.round((k / 20000) * 100)}%`).join(', ')}`);
+}
+
+// What the country keepers ask for each day (data/content/businesses.ts keeps its own names and prices)
+for (const [keeper, { gift, list }] of Object.entries(ORDERS)) {
+  if (!ITEMS[gift]) problems.push(`${keeper}: gives ${gift}, which isn't anything`);
+  for (const it of list) if (ITEMS[it.item]?.value !== ORDER_GOODS[it.item]?.[1]) problems.push(`${keeper}: ${it.item} is worth ${ITEMS[it.item]?.value}, not ${ORDER_GOODS[it.item]?.[1]}`);
 }
 
 console.log(`${bases.length} pieces roll, ${variants} rolls checked; ${NAMED_ITEMS.length} named pieces, ${NAMED_ITEMS.reduce((s, d) => s + d.named!.cap, 0)} in the realm in all.`);

@@ -137,6 +137,9 @@ interface Survey { cells: number[]; row: number; at: number }
 
 export class Crowd {
   private walkers: Walker[] = [];
+  /** Something to stop and look up at, and where it is (the New Year's fireworks: game/NewYear.ts). */
+  watch: (() => { x: number; z: number } | null) | null = null;
+  private joys = new WeakMap<Walker, { s: 'cheer' | 'clap' | 'point' | 'idle'; t: number }>();
   /** Everyone about in the street, for the sound of their feet. */
   each(f: (who: object, at: THREE.Vector3) => void): void { for (const w of this.walkers) if (w.model.root.visible) f(w, w.pos); }
   private surveys = new Map<CrowdZone, Survey>();
@@ -519,7 +522,11 @@ export class Crowd {
       if (w.leaving && !w.through && (!w.dest || !w.model.root.visible) && dp > 30) { this.drop(i); continue; }
       if (!w.model.root.visible) continue;
       let speed = 0;
-      if (!paused) {
+      const sight = !w.through && w.speed < 1.68 ? this.watch?.() : null; let joy: { s: 'cheer' | 'clap' | 'point' | 'idle'; t: number } | undefined;
+      if (sight) {
+        joy = this.joys.get(w); if (!joy || (joy.t -= dt) <= 0) { const r = Math.random(); joy = { s: r < 0.2 ? 'cheer' : r < 0.4 ? 'clap' : r < 0.5 ? 'point' : 'idle', t: 2 + Math.random() * 5 }; this.joys.set(w, joy); }
+        w.yaw = Math.atan2(sight.x - w.pos.x, sight.z - w.pos.z);
+      } else if (!paused) {
         if (w.wait > 0) w.wait -= dt;
         else if (w.through) {
           // Through the doorway, straight: the door has opened for them
@@ -577,7 +584,7 @@ export class Crowd {
       }
       const g = this.voxels.groundBelow(w.pos.x, w.pos.y + 1.2, w.pos.z);
       w.pos.y += (g - w.pos.y) * Math.min(1, dt * 10);
-      w.model.setState(speed > 0 ? 'walk' : 'idle');
+      w.model.setState(speed > 0 ? 'walk' : joy?.s ?? 'idle');
       w.model.update(dt, speed);
       w.model.root.position.copy(w.pos);
       let dy = w.yaw - w.model.root.rotation.y;

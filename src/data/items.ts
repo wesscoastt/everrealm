@@ -421,6 +421,8 @@ for (const d of [...WOOD_ORE_ITEMS, ...FIND_ITEMS, ...HUNT_ITEMS, ...HIDE_ITEMS]
 Object.assign(GEAR_SETS, HIDE_SETS);
 import { SEASON_ITEMS } from './seasons';
 for (const d of SEASON_ITEMS) ITEMS[d.id] = d;
+import { NEW_YEAR_ITEMS } from './newYear';
+for (const d of NEW_YEAR_ITEMS) ITEMS[d.id] = d;
 // Rings, chains and earrings (src/data/jewellery.ts).
 import { JEWEL_ITEMS } from './jewellery';
 for (const d of JEWEL_ITEMS) ITEMS[d.id] = d;

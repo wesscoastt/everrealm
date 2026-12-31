@@ -47,6 +47,8 @@ export const ROAD_ENDS: [string, string][] = [
   ['Whinny Rigg', 'Threap'],
   ['Winterhope', 'Kinmouth'],
   ['Winterhope', 'Blackgarth'],
+  ['the Northgate road', 'Cold Harbour'],
+  ['Callis', 'Cala Roja'],
 ];
 
 export const HALTS: Halt[] = [
@@ -124,6 +126,9 @@ export const HALTS: Halt[] = [
   [-1893, 23, 5937, 38, 0.69],
   [-2839, 19, 5717, 39, 1.26],
   [-2814, 21, 5430, 40, 1.15],
+  [7360, 28, -1083, 41, -2.92],
+  [7756, 28, -1158, 41, 0.53],
+  [8148, 34, -1155, 41, -0.38],
 ];
 
 /** Overheard round a fire, a line each in turn. */

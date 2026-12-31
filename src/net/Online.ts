@@ -200,6 +200,7 @@ export interface OnlineHooks {
   revived?(by: string): void;
   /** The Arena at Verandah (server/arena.mjs; game/Arena.ts): challenges, matches, hits, the board. */
   pvp?(m: Record<string, unknown>): void;
+  rocket?(k: number, x: number, y: number, z: number): void;
   /** The war in the Debatable Land (server/war.mjs; game/War.ts): who's on which side, and blows between them. */
   war?(m: Record<string, unknown>): void;
   /** The towns' projects (server/projects.mjs). */
@@ -505,6 +506,7 @@ export class Online {
       case 'tradeEnd': this.hooks.tradeEnd?.(String(m.why ?? '')); break;
       case 'tradeDone': this.hooks.tradeDone?.(String(m.with), m.give as TradeOffer, m.take as TradeOffer); break;
       case 'sys': this.hooks.system(String(m.text)); break;
+      case 'rocket': this.hooks.rocket?.(Number(m.k) | 0, Number(m.x) || 0, Number(m.y) || 0, Number(m.z) || 0); break;
       case 'revived': this.hooks.revived?.(String(m.by)); break;
       case 'pvpInvite': case 'pvpNo': case 'pvpStart': case 'pvpHurt': case 'pvpBoard': case 'pvpEnd': this.hooks.pvp?.(m); break;
       case 'projAll': case 'projOne': case 'projTook': this.hooks.project?.(m); break;
@@ -846,6 +848,8 @@ export class Online {
   get online(): boolean { return this.status === 'online' && !!this.ws; }
 
   /** Help someone who's down back to their feet (the server checks they're down and you're beside them). */
+  /** A rocket of yours gone up, and what's in it (game/NewYear.ts): for whoever's near enough to see it. */
+  rocket(k: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: 'rocket', k })); }
   revive(id: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: 'revive', id })); }
   /** Tell your group about a kill, for their quests. */
   fishRoll(n: number, water: string): void { this.emit({ t: 'fishRoll', n, water }); }

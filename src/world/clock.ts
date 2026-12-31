@@ -4,6 +4,8 @@
 //
 // A day lasts 24 real minutes: one game hour to the real minute.
 
+import { yearHour } from '../data/newYear';
+
 export const DAY_MINUTES = 24;
 
 /** Server time minus this browser's time, in ms (0 until the server has said). */
@@ -26,5 +28,7 @@ export function realmHour(now = realmNow()): number {
 let hourShift = 0;
 export function setHourShift(h: number): void { hourShift = Number.isFinite(h) ? h : 0; }
 
-/** The hour the world shows, 0 up to 24: the realm's, plus any shift. Clock faces read this every frame. */
+/** The hour the world keeps, 0 up to 24: the realm's, plus any shift. Shops, beds and clocks go by it. */
 export function worldHour(): number { return (((realmHour() + hourShift) % 24) + 24) % 24; }
+/** The hour the sky shows: the same, but that the year's let in after dark whatever time it is (data/newYear.ts), and nobody shuts up shop for it. */
+export function skyHour(): number { const h = worldHour(); return yearHour(realmNow(), h) ?? h; }

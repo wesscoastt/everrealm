@@ -925,6 +925,14 @@ wss.on('connection', (ws, req) => {
         me.dirty = true;
         break;
       }
+      case 'rocket': {
+        // A New Year rocket let off (game/NewYear.ts): seen by everyone who's near enough to look up at it
+        const now = Date.now(), k = Number(msg.k);
+        if (!Number.isInteger(k) || k < 0 || k > 1e6 || now - (me.lastRocket ?? 0) < 900) break;
+        me.lastRocket = now;
+        for (const q of players.values()) if (q !== me && q.land === me.land && Math.hypot(q.x - me.x, q.z - me.z) < 600) send(q.ws, { t: 'rocket', k, x: me.x, y: me.y, z: me.z });
+        break;
+      }
       case 'revive': {
         // Helping someone up who's down near you (and not down yourself): they're told, and they get up
         const them = Number.isInteger(msg.id) ? players.get(msg.id) : null;

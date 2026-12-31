@@ -306,7 +306,7 @@ export const MORROW_ROADS: [number, number][][] = [
   // On north through Northgate's gate, over the Held's plateau to Kingsbarrow
   [[NORTHGATE.x, NORTHGATE.z - 26], [600, -1500], [700, -1640], [800, -1720], [860, -1742]],
   // The Glades to the causeway's head, and out along the Keys to Saltpenny
-  [[1000, 2640], [640, 2840], [300, 3040], [-120, 3260], [-560, 3440], [-1000, 3580], [-1380, 3660]],
+  [[1000, 2640], [640, 2840], [300, 3040], [-120, 3260], [-560, 3440], [-1000, 3580], [-1340, 3612], [-1415, 3640], [-1430, 3680]],
 ];
 
 /**

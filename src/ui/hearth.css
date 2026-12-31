@@ -414,3 +414,14 @@ body.pad .tabs::after, body.pad .bag-tabs::after { content: var(--pad-rb, 'RB');
   .dlg { bottom: 46px; z-index: 6; }
 }
 #talents-panel.frame { background: radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--cc) 24%, transparent), transparent 70%), var(--carve-baize); background-size: auto, 128px; }
+
+/* The last ten seconds of the year (game/NewYear.ts) */
+#nycount { position: absolute; left: 50%; top: 17%; translate: -50% 0; text-align: center; pointer-events: none; z-index: 7; color: #ffe9b8; text-shadow: 0 2px 0 #5a2410, 0 0 26px rgba(255, 150, 50, 0.75), 0 4px 14px rgba(0, 0, 0, 0.7); }
+#nycount b { display: block; font: 700 clamp(72px, 15vh, 168px)/1 var(--px); animation: nyTick 1s ease-out both; }
+#nycount i { display: block; font: 600 clamp(24px, 4.6vh, 50px)/1.1 var(--px); animation: nyIn 0.6s ease-out both; }
+#nycount b.yr { font-size: clamp(56px, 11vh, 120px); color: #ffd852; animation: nyIn 0.8s 0.1s ease-out both; }
+#nycount.stroke { animation: nyOut 0.9s 4s ease-in forwards; }
+@keyframes nyTick { 0% { scale: 1.7; opacity: 0; } 14% { scale: 1; opacity: 1; } 86% { scale: 0.98; opacity: 1; } 100% { scale: 0.9; opacity: 0.3; } }
+@keyframes nyIn { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes nyOut { to { opacity: 0; translate: 0 -20px; } }
+@media (prefers-reduced-motion: reduce) { #nycount b, #nycount i, #nycount b.yr { animation-duration: 0.01s; } #nycount b { opacity: 1; } }

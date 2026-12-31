@@ -8,7 +8,8 @@ import type { Edges } from '../game/quarters';
 // a crab's sides, a jelly's all round and none of them much.
 
 export type TileRarity = 'common' | 'uncommon' | 'rare' | 'great';
-export interface TileDef { id: EnemyType; edges: Edges; rarity: TileRarity }
+/** `firm`: no tile turns it, whatever its numbers (`name` and the picture are its own, there being no such creature in data/gameplay.ts). */
+export interface TileDef { id: EnemyType | 'hen'; edges: Edges; rarity: TileRarity; firm?: true; name?: string }
 
 export const TILES: TileDef[] = [
   // Common: the vale, the Turnpike, the coast
@@ -53,6 +54,8 @@ export const TILES: TileDef[] = [
   { id: 'cinderhound', edges: [8, 6, 3, 5], rarity: 'rare' },
   // Great: one each, from the creatures themselves
   { id: 'notch', edges: [8, 7, 4, 7], rarity: 'great' },
+  // Nobody turns the hen (data/content/henTile.ts)
+  { id: 'hen', edges: [1, 1, 1, 1], rarity: 'great', firm: true, name: 'The Hen' },
   { id: 'bramblemaw', edges: [9, 6, 7, 4], rarity: 'great' },
   { id: 'tidewright', edges: [5, 8, 8, 5], rarity: 'great' },
   { id: 'cinderhorn', edges: [9, 7, 5, 6], rarity: 'great' },
@@ -73,6 +76,7 @@ export const TILE_DROPS: Partial<Record<string, number>> = { notch: 1, bramblema
  */
 export interface Opponent { npc: string; deck: string[]; depth: 1 | 2 | 3; prizes: string[]; hello: string; won: string; lost: string }
 export const OPPONENTS: Opponent[] = [
+  { npc: 'jess_corran', depth: 1, deck: ['hen', 'clifffox', 'crab', 'cliffbat', 'jelly'], prizes: ['clifffox', 'cliffbat', 'crab', 'jelly'], hello: 'Don\'t let me win. I can tell.', won: 'Four hundred and something. The hen\'s still mine, though.', lost: 'I won? I WON? Grandad! GRANDAD!' },
   { npc: 'ivy', depth: 1, deck: ['wolf', 'jelly', 'huss', 'boar', 'clifffox'], prizes: ['boar', 'clifffox', 'roadwolf', 'conger'], hello: 'Quarters? I\'ll play you. I\'ll not go easy because you\'re new.', won: 'Again tomorrow. I\'ll have practised.', lost: 'There. Now you know how it goes.' },
   { npc: 'abel', depth: 1, deck: ['roadwolf', 'boar', 'conger', 'crab', 'cavebat'], prizes: ['roadwolf', 'cavebat', 'sporejelly', 'brinejelly'], hello: 'A hand while the horses rest? Second tile from the end\'s the safe one. Like the carts.', won: 'Should have laid the boar first. I always say that.', lost: 'Last cart takes the wolves. Last tile takes the game.' },
   { npc: 'ruthv', depth: 2, deck: ['boar', 'roadwolf', 'fenjelly', 'cragboar', 'dustwolf'], prizes: ['cragboar', 'dustwolf', 'fenjelly'], hello: 'Drovers play Quarters on a sack across their knees. I\'ve played on worse.', won: 'You\'ve a drover\'s patience.', lost: 'Two hundred head and a full board. Good day.' },
