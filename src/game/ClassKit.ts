@@ -1590,7 +1590,7 @@ export class ClassKit {
       th.left -= dt; th.swing -= dt;
       const b = th.body;
       let foe: Enemy | null = null, best = 18;
-      for (const e of H.enemies()) { const k = e.pos.distanceTo(P); if (e.alive && k < best) { foe = e; best = k; } }
+      for (const e of H.enemies()) { const k = e.pos.distanceTo(P); if (e.alive && !e.def.anchored && k < best) { foe = e; best = k; } }
       let moving = 0;
       if (foe) {
         if (Math.hypot(foe.pos.x - b.pos.x, foe.pos.z - b.pos.z) > 1.6) { if (b.stepToward(foe.pos.x, foe.pos.z, 5.5, dt)) moving = 5.5; }
@@ -1612,7 +1612,7 @@ export class ClassKit {
       const h = this.hound;
       h.left -= dt; h.bite -= dt;
       let foe: Enemy | null = null, best = 18;
-      for (const e of H.enemies()) { const k = e.pos.distanceTo(P); if (e.alive && k < best) { foe = e; best = k; } }
+      for (const e of H.enemies()) { const k = e.pos.distanceTo(P); if (e.alive && !e.def.anchored && k < best) { foe = e; best = k; } }
       let speed = 0, tx = P.x - Math.sin(H.yaw()) * 1.5, tz = P.z - Math.cos(H.yaw()) * 1.5;
       if (foe) { tx = foe.pos.x; tz = foe.pos.z; }
       const dx = tx - h.pos.x, dz = tz - h.pos.z, d = Math.hypot(dx, dz);

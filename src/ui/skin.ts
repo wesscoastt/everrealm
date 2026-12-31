@@ -31,12 +31,16 @@ function parchment(): string {
     x.fillStyle = v < 0.5 ? `rgba(120,90,40,${rnd() * 0.08})` : `rgba(255,250,230,${rnd() * 0.12})`;
     x.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1 + Math.floor(rnd() * 3), 1);
   }
-  for (let i = 0; i < 6; i++) {
-    const g = x.createRadialGradient(rnd() * 128, rnd() * 128, 2, rnd() * 128, rnd() * 128, 30 + rnd() * 30);
-    g.addColorStop(0, 'rgba(150,110,50,0.08)');
-    g.addColorStop(1, 'rgba(150,110,50,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 128, 128);
+  // Old stains, soft and round, carried over the tile's edges so no seam shows
+  for (let i = 0; i < 5; i++) {
+    const px = rnd() * 128, py = rnd() * 128, r = 26 + rnd() * 26;
+    for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) {
+      const g = x.createRadialGradient(px + ox, py + oy, 1, px + ox, py + oy, r);
+      g.addColorStop(0, 'rgba(150,110,50,0.05)');
+      g.addColorStop(1, 'rgba(150,110,50,0)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 128, 128);
+    }
   }
   return c.toDataURL();
 }

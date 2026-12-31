@@ -125,7 +125,6 @@
 
 /* ------------------------------------------------------------- Parchment keeps its paper, with a gilt edge */
 .jbody, #read-panel .paper { border: 1px solid #5b4416; border-radius: 8px; }
-#banner .rod { border-radius: 5px; border: 1px solid var(--ink); background: linear-gradient(var(--gild-l), var(--gild) 55%, var(--iron-d)); }
 
 /* Open windows sit above the minimap and its compass letters */
 .panel.show { z-index: 8; }

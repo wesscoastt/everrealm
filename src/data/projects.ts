@@ -30,7 +30,7 @@ export const PLOT_W = 15, PLOT_D = 13;
 export const PROJECTS: ProjectDef[] = [
   {
     id: 'ford', town: 'Hollin Ford', region: 'greenwake', name: 'The Smokehouse', blurb: 'Oak smoke, and somewhere to hang what the hunters bring in.',
-    x0: 215, z0: 302, base: 23, door: 's', build: { w: 9, d: 7, floors: 1, wall: B.Planks, roof: 'thatch', front: 'boarded', role: 'store' },
+    x0: 219, z0: 198, base: 20, door: 's', build: { w: 9, d: 7, floors: 1, wall: B.Planks, roof: 'thatch', front: 'boarded', role: 'store' },
     dress: [{ t: 'smokeRack', at: [-6, 3], len: 3 }, { t: 'meatRail', at: [5.6, 4], len: 3 }, { t: 'woodpile', at: [-5.5, -1], len: 2, ry: 1.57 }, { t: 'barrel', at: [3, 4.6] }],
     stages: [['The footings', 'The footings are in'], ['The walls', 'The walls are up'], ['The roof', 'The thatch is on'], ['The racks', 'The Smokehouse is lit']],
     skill: 'hunting', daily: ['venison_steak', 2], foreman: { id: 'pj_wyn', name: 'Wyn Farthing', title: 'Building the Smokehouse' },

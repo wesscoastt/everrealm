@@ -7,7 +7,7 @@ import { REGION_INFO, RegionId } from '../world/terrain';
 // Everything that can be discovered and labelled on the map: Hollindale's authored places,
 // the named settlements and landmarks across the continent, and the regions themselves.
 
-export interface Place { id: string; name: string; sub: string; x: number; z: number; r: number; y?: [number, number]; kind: 'place' | 'region' }
+export interface Place { id: string; name: string; sub: string; x: number; z: number; r: number; y?: [number, number]; kind: 'place' | 'region'; /** What it's for, or whose it is: picks its drawing on the maps (ui/mapIcons.ts). */ what?: string }
 
 const REGION_LABELS: Record<RegionId, [number, number]> = {
   greenwake: [150, 140], crownroad: [700, 210], brambledeep: [270, 760], verandah: [-2980, 2050], saltwind: [1560, 470],
@@ -37,13 +37,13 @@ export function places(): Place[] {
     .filter((p) => p.id !== 'hollin' || true);
   for (const s of plan().sites) {
     // a ring of standing stones, where rubbings for enchanting come from: on the map once you've found it (owner 2026-11-27)
-    if (s.ring) { out.push({ id: s.id, name: 'Standing stones', sub: `${REGION_INFO[s.region].name} · rubbings for enchanting`, x: s.x, z: s.z, r: 12, kind: 'place' }); continue; }
+    if (s.ring) { out.push({ id: s.id, name: 'Standing stones', sub: `${REGION_INFO[s.region].name} · rubbings for enchanting`, x: s.x, z: s.z, r: 12, kind: 'place', what: 'ring' }); continue; }
     if (!s.named || !s.name) continue; // (a site with no name of its own, the furniture of the owner's buildings and the like, isn't a place: owner 2026-11-06, "all the yellow stars say Verandah")
     const door = s.act?.kind === 'group' ? DUNGEON_BY_ID[s.id]?.door : undefined;
-    if (door) { out.push({ id: s.id, name: s.name, sub: 'Group dungeon', x: door[0], z: door[2], r: 8, kind: 'place' }); continue; }
+    if (door) { out.push({ id: s.id, name: s.name, sub: 'Group dungeon', x: door[0], z: door[2], r: 8, kind: 'place', what: 'group' }); continue; }
     // (the Forgotten Kingdom is its own isle: its name over all of it, not the nearest region's)
     if (s.id === 'fk-isle') { out.push({ id: s.id, name: s.name, sub: 'The Survival Games', x: s.x, z: s.z, r: 130, kind: 'place' }); continue; }
-    out.push({ id: s.id, name: s.name, sub: REGION_INFO[s.region].name, x: s.x, z: s.z, r: s.id === 'aldermere' ? 80 : s.id === 'skyisles' ? 70 : 34, kind: 'place' });
+    out.push({ id: s.id, name: s.name, sub: REGION_INFO[s.region].name, x: s.x, z: s.z, r: s.id === 'aldermere' ? 80 : s.id === 'skyisles' ? 70 : 34, kind: 'place', what: s.act?.kind ?? s.id.split('-')[0] });
   }
   for (const id of Object.keys(REGION_LABELS) as RegionId[]) {
     // (Morrow's labels are where they were drawn: set down east with it)

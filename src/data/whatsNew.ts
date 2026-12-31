@@ -6,6 +6,29 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 112, date: '31 December', title: 'An open book',
+    items: [
+      ['The journal is a book now.', 'It has five sections: Quests, Today, You, Atlas and Deeds. Pick an entry at the side and it’s on the pages in front of you. The pages turn, so there’s nothing to scroll.'],
+      ['Every quest has a chart.', 'The right-hand page shows the country round the next place it sends you, how far off it is, and you, if you’re on the sheet.'],
+      ['It works on a controller.', 'The shoulder buttons change section, up and down change entry, and the triggers turn the page. On the keys it’s Tab and the arrows.'],
+      ['New drawings on the maps.', 'A mill is a mill and a wreck is a wreck. Lighthouses, barrows, outlaw camps, forts, inns and standing stones each have their own, where there used to be a yellow star. Banks, smiths, bosses and waymarks are all drawn again too.'],
+      ['Places come down on a board.', 'The green cloth’s gone. Find somewhere new and its name comes down on an oak board on chains, with its own drawing beside it.'],
+      ['Events say what they want.', 'Each job has a line of its own under the event’s shield. Below that is your part in it, and whether that would earn bronze, silver or gold. When it’s over, a card shows your medal and what you were paid.'],
+      ['Serra’s on the World view.', 'So are towns, with drawings to match their size: castles for the cities, a roof or two for the villages.'],
+      ['Your jewellery shows.', 'Rings on your fingers, a chain on your chest and something in your ears, in the metal and the stone they’re made of.'],
+      ['Training dummies wait their turn.', 'You used to lock on to a dummy from across the yard and keep hitting it. Now a dummy’s only your target if you click it, or stand by it with nothing else to fight. Walk off and you let it go.'],
+    ],
+  },
+  {
+    v: 111, date: '31 December', title: 'Hearth and spruce',
+    items: [
+      ['A new look, all through.', 'Every window is a green board in an oak frame with copper corners, and it hangs from a signboard of its own. Your buttons are copper, and your pack is cut into the wood.'],
+      ['Your face is in the lantern.', 'Top left, with your health notched in tenths. Whoever you’re fighting has a lantern too, and theirs burns red. An elite’s glows.'],
+      ['The windows have signs now.', 'The row of letters has gone from beside your skills. There’s a strip of little carved signs at the bottom right: pack, skills, talents, journal, map, groups, friends, companions and menu. The key’s under each one, and the sign lights up while its window’s open.'],
+      ['Your quests are easier to pick out.', 'Each has a ribbon down its side: gold for the story, green for somewhere worth a look, grey for the rest. The one you’re following has a copper back.'],
+    ],
+  },
+  {
     v: 110, date: '31 December', title: 'Eight towns, eight buildings',
     items: [
       ['The towns are building, and they need your timber.', 'A smokehouse at Hollin Ford, a hall for the carters in Ansbury, baths at Harrowgate, a bell foundry in Callis, and four more. Take logs, bars and leather to the foreman or the board.'],

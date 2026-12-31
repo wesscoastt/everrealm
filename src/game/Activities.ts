@@ -54,12 +54,13 @@ export interface ActivityHost {
   addEnemy(e: Enemy): void;
   removeEnemy(e: Enemy): void;
   hitPlayer(damage: number, from: Enemy): void;
-  reward(xp: number, marks: number, items: string[], why: string): void;
+  reward(xp: number, marks: number, items: string[], why: string): { xp: number; marks: number } | void;
   /** A reward already reckoned at your own level (a delve room's chest), paid as it is, not scaled again. */
   rewardHere?(xp: number, marks: number, items: string[], why: string): void;
   /** The player's level (everything scales to it). */
   level?(): number;
   banner(title: string, sub: string): void;
+  card?(c: EventCard): void;
   system(text: string): void;
   sound(name: 'discover' | 'levelUp' | 'bell' | 'open'): void;
   /** Standing in a region goes up (game/Game.ts gainStanding). */
@@ -96,7 +97,13 @@ export interface ActivityHost {
   shake?(n: number): void;
 }
 
-export interface EventPanel { kind: 'event' | 'boss' | 'shard' | 'task' | 'escort'; title: string; goal: string; progress: number; count: string; time?: number }
+export interface EventPanel { kind: 'event' | 'boss' | 'shard' | 'task' | 'escort'; title: string; goal: string; progress: number; count: string; time?: number;
+  /** Each thing it wants, on a line of its own (in place of the one bar): 0 to 1, how it reads, and whether it's something to keep up rather than get done. */
+  rows?: { text: string; at: number; count: string; keep?: boolean }[];
+  /** How much of it has been your doing, 0 to 1: what medal it would be if it ended now. Others here helping. */
+  share?: number; others?: number }
+/** An event beginning or ending, told on a card under the top of the screen (ui/Hud.eventCard). */
+export interface EventCard { icon: string; state: 'start' | 'won' | 'lost'; title: string; sub: string; medal?: 'Gold' | 'Silver' | 'Bronze'; marks?: number; xp?: number; items?: string[] }
 
 interface FireSpot { at: THREE.Vector3; state: 'wait' | 'burn' | 'out' | 'gone'; t: number; puff: number; mesh?: THREE.Object3D; flame?: THREE.Mesh }
 interface Pick { at: THREE.Vector3; got: boolean; mesh: THREE.Group; glint: THREE.Mesh }
@@ -330,8 +337,8 @@ export class Activities {
     this.live.set(def.id, ev);
     if (def.call && wait > 1) {
       this.host.say?.(def.call.who, def.call.text);
-      this.host.banner(def.name, `${def.call.who} calls for help · ${REGION_INFO[def.region].name}`);
-    } else this.host.banner(def.name, `Event · ${REGION_INFO[def.region].name}`);
+      this.card({ icon: 'event', state: 'start', title: def.name, sub: `${def.call.who} calls for help · ${this.whereabouts(def)}` });
+    } else this.card({ icon: 'event', state: 'start', title: def.name, sub: this.whereabouts(def) });
     this.host.sound('bell');
     return ev;
   }
@@ -396,7 +403,7 @@ export class Activities {
     }
     if (def.siege && ev.work < def.siege) ev.gated = true;
     else if (def.waves.length) { ev.wave = (ev.sw ?? 0) - 1; this.nextWave(ev, ev.shared ? ev.shared.killed : 0); }
-    if (def.call) this.host.banner(def.name, `Event · ${REGION_INFO[def.region].name}`);
+    if (def.call) this.card({ icon: 'event', state: 'start', title: def.name, sub: this.whereabouts(def) });
   }
 
   private nextWave(ev: LiveEvent, already = 0): void {
@@ -580,8 +587,8 @@ export class Activities {
     if (ok && medal !== null) {
       const share = ev.killed / Math.max(1, ev.total);
       this.award(ev, medal ?? (share >= 0.75 ? 'Gold' : share >= 0.4 ? 'Silver' : 'Bronze'));
-    } else if (ok) this.host.banner('Event complete', `${def.name} · others saw it through`);
-    else this.host.banner('Event failed', def.name);
+    } else if (ok) this.card({ icon: 'event', state: 'won', title: def.name, sub: 'Others saw it through' });
+    else this.card({ icon: 'lost', state: 'lost', title: def.name, sub: 'It’s lost, this time' });
     this.settle(def, ok, states);
     // What was left burning goes out, and what wasn't carried is gone
     if (ok) for (const f of ev.fires ?? []) if (f.state === 'burn' || f.state === 'wait') { if (f.mesh) this.host.scene.remove(f.mesh); f.state = 'out'; }
@@ -865,8 +872,8 @@ export class Activities {
     const k = medal === 'Gold' ? 1 : medal === 'Silver' ? 0.75 : 0.5;
     const items = ev.def.loot.filter((l) => Math.random() < l.chance * (medal === 'Gold' ? 1.5 : 1)).map((l) => l.item);
     const [lo, hi] = ev.def.marks;
-    this.host.reward(Math.round(ev.def.xp * k), Math.round((lo + Math.random() * (hi - lo)) * k), items, `${ev.def.name}: ${medal}`);
-    this.host.banner('Event complete', `${ev.def.name} · ${medal}`);
+    const paid = this.host.reward(Math.round(ev.def.xp * k), Math.round((lo + Math.random() * (hi - lo)) * k), items, `${ev.def.name}: ${medal}`);
+    this.card({ icon: medal, state: 'won', title: ev.def.name, sub: medal === 'Gold' ? 'Gold. That was mostly you' : medal === 'Silver' ? 'Silver. A good share of it was yours' : 'Bronze. You lent a hand', medal, items, xp: paid?.xp, marks: paid?.marks });
     const best = this.host.flag('ev:' + ev.def.id);
     if (best !== 'Gold' && !(best === 'Silver' && medal === 'Bronze')) this.host.setFlag('ev:' + ev.def.id, medal);
     this.host.sound('levelUp');
@@ -930,7 +937,7 @@ export class Activities {
           // (in the first minute it's still on its way in; later, or with the fight begun, it's down)
           this.brood = new Brood({ scene: this.host.scene, voxels: this.host.voxels, alive: () => this.host.alive(), hitPlayer: (n, x) => this.host.hitPlayer(n, x), sound: (n) => this.host.sound(n as 'bell'), shake: (n) => this.host.shake?.(n), system: (t) => this.host.system(t), fx: this.host.fx }, e, BOSS_UP + until > 60);
         }
-        this.host.banner(name, def.perches ? `A dragon · ${def.where}` : `World boss · ${def.where}`);
+        this.card({ icon: 'boss', state: 'start', title: name, sub: def.perches ? `A dragon · ${def.where}` : `World boss · ${def.where}` });
         this.host.sound('bell');
       }
     }
@@ -1006,7 +1013,7 @@ export class Activities {
       crystal.position.set(sx + 0.5, y + 40, sz + 0.5);
       this.host.scene.add(crystal);
       this.shard = { idx, cycle, wave: -1, enemies: [], crystal, fall: y };
-      this.host.banner('A Shardfall', 'A star comes down in Scarth');
+      this.card({ icon: 'shard', state: 'start', title: 'A Shardfall', sub: 'A star comes down in Scarth' });
       this.host.sound('bell');
     }
   }
@@ -1027,7 +1034,7 @@ export class Activities {
       if (s.wave < 2) this.nextShardWave(s);
       else {
         this.host.reward(1400, 40 + Math.round(Math.random() * 20), ['star_crystal', 'star_crystal', ...(Math.random() < 0.12 ? ['starglass_edge'] : [])], 'Shardfall sealed');
-        this.host.banner('Shardfall sealed', 'The star is still');
+        this.card({ icon: 'shard', state: 'won', title: 'Shardfall sealed', sub: 'The star is still' });
         this.host.setFlag('shard', s.cycle);
         this.host.setFlag('shardsSealed', Number(this.host.flag('shardsSealed') ?? 0) + 1);
         this.endShard();
@@ -1475,6 +1482,27 @@ export class Activities {
     }
   }
 
+  /** What an event wants, line by line. */
+  private asks(ev: LiveEvent, kills: number, work: number, gate: number): NonNullable<EventPanel['rows']> {
+    const out: NonNullable<EventPanel['rows']> = [], d = ev.def, cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+    if (ev.gated) out.push({ text: 'The gate', at: work / Math.max(1, gate), count: `${work} of ${gate}` });
+    else {
+      if (ev.kills) out.push({ text: 'Beaten', at: kills / ev.kills, count: `${kills} of ${ev.kills}` });
+      if (d.fires) out.push({ text: 'Fires out', at: work / Math.max(1, ev.extra), count: `${work} of ${ev.extra}` });
+      if (d.gather) out.push({ text: cap(d.gather.noun), at: work / Math.max(1, ev.extra), count: `${work} of ${ev.extra}` });
+      if (d.escort) out.push({ text: 'On the road', at: work ? 1 : 0, count: work ? 'There' : 'Waiting for you' });
+      if (d.capture && !((d.stone || d.war) && kills < ev.kills)) { const at = Math.max(0, work - gate) / Math.max(1, ev.extra - gate); out.push({ text: `${cap(d.capture.label)} held`, at, count: `${Math.round(at * 100)}%` }); }
+    }
+    if (ev.ward) { const at = Math.max(0, ev.ward.hp / ev.ward.max); out.push({ text: cap(d.ward!.label), at, count: `${Math.round(at * 100)}%`, keep: true }); }
+    return out;
+  }
+  private card(c: EventCard): void { if (this.host.card) this.host.card(c); else this.host.banner(c.title, c.sub); }
+  /** "Hollindale, 120 m east": where an event is, from where you stand. */
+  private whereabouts(def: EventDef): string {
+    const P = this.host.player(), dx = def.x - P.x, dz = def.z - P.z, d = Math.hypot(dx, dz), name = REGION_INFO[def.region].name;
+    return d < 40 ? `${name}, right here` : `${name}, ${Math.round(d / 10) * 10} m ${['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'][Math.round(Math.atan2(dx, dz) / (Math.PI / 4) + 8) % 8]}`;
+  }
+
   private panel(P: THREE.Vector3): void {
     let best: EventPanel | null = this.outlaws.panel(P), bd = best ? 0 : Infinity;
     for (const ev of this.live.values()) {
@@ -1492,7 +1520,8 @@ export class Activities {
       const gate = ev.def.siege ?? 0; if (ev.gated) { bits.length = 0; bits.push(`the gate ${work}/${gate}`); }
       else if ((ev.def.stone || ev.def.war) && kills < ev.kills) { /* (the tap's no use to you yet) */ } else if (ev.def.capture) bits.push(`${ev.def.capture.label} held ${Math.round((Math.max(0, work - gate) / Math.max(1, ev.extra - gate)) * 100)}%`);
       if (ev.ward) bits.push(`${ev.def.ward!.label} ${Math.max(0, Math.round((ev.ward.hp / ev.ward.max) * 100))}%`);
-      best = { kind: 'event', title: ev.def.name, goal: ev.gated ? 'Bring down the gate: build a ram in the yard outside it, or the stone-thrower further back' : ev.def.war?.kind === 'take' && kills >= ev.kills ? 'Stand under the flag till it’s yours' : ev.def.stone && kills >= ev.kills ? 'Stand to the tap and haul it out of the ground' : ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock) };
+      best = { kind: 'event', title: ev.def.name, goal: ev.gated ? 'Bring down the gate: build a ram in the yard outside it, or the stone-thrower further back' : ev.def.war?.kind === 'take' && kills >= ev.kills ? 'Stand under the flag till it’s yours' : ev.def.stone && kills >= ev.kills ? 'Stand to the tap and haul it out of the ground' : ev.def.goal, progress: (kills + work) / Math.max(1, ev.kills + ev.extra), count: bits.join(' · '), time: Math.max(0, ev.endsAt - this.clock),
+        rows: this.asks(ev, kills, work, gate), share: ev.killed / Math.max(1, ev.total), others: ev.others };
     }
     const b = this.boss;
     if (b && b.enemy.alive && Math.hypot(P.x - b.def.x, P.z - b.def.z) < 160) best = { kind: 'boss', title: b.enemy.def.name, goal: `World boss in ${b.def.where}. Roll out of the red ring.`, progress: 1 - b.enemy.hp / b.enemy.def.hp, count: `${Math.round((b.enemy.hp / b.enemy.def.hp) * 100)}% left`, time: -this.bossClock(b.def).until };

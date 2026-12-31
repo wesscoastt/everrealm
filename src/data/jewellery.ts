@@ -42,6 +42,13 @@ export const JEWEL_ITEMS: ItemDef[] = [
     desc: 'A drop of the black that holds, set in silver. In Callis they\'d say it was stolen. In Northgate they\'d say put it back.' }),
 ];
 
+/** Jewellery as it shows on you (entities/humanoid.ts Appearance.jewels): shape and colours, from each piece's own drawing. */
+export function jewelsWorn(items: Record<string, ItemDef | undefined>, e: { ring1?: string | null; ring2?: string | null; neck?: string | null; ear?: string | null }): { neck?: string; ear?: string; r?: string; l?: string } | undefined {
+  const of = (id: string | null | undefined, shape: boolean) => { const d = id ? items[id] : undefined; return d?.jewel ? [...(shape ? [d.icon.shape] : []), d.icon.a, d.icon.b ?? ''].join(',') : undefined; };
+  const j = { neck: of(e.neck, true), ear: of(e.ear, true), r: of(e.ring1, false), l: of(e.ring2, false) };
+  return j.neck || j.ear || j.r || j.l ? j : undefined;
+}
+
 /** What each piece is made from at the anvil (smithing), and the level it wants. */
 export const JEWEL_RECIPES: { id: string; station: 'anvil'; skill: 'smithing'; level: number; xp: number; inputs: Record<string, number>; output: string; count: number; time: number }[] = [
   { id: 'j_bronze_band', station: 'anvil' as const, skill: 'smithing' as const, level: 3, xp: 30, inputs: { bronze_bar: 1 }, output: 'j_bronze_band', count: 1, time: 2.4 },

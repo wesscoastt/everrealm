@@ -69,6 +69,8 @@ export function brandTorch(): THREE.Group {
 export const FIGURE = 0.82;
 
 export interface Appearance {
+  /** Jewellery worn (data/jewellery.ts jewelsWorn): each "shape,metal,stone", or "metal,stone" for the rings on the right and left hands. */
+  jewels?: { neck?: string; ear?: string; r?: string; l?: string };
   skin: string;
   hair: string;
   /** Bright roots (hair style 13): the colour of the top, over the rest of the hair. */
@@ -1507,13 +1509,14 @@ export class Humanoid {
         part(fore, rbox(0.19, 0.07, 0.21, 0.02), cuff, 0, -0.2, 0);
       }
       // A hand on the end of it (entities/hands.ts): round what it holds, or open
-      const h = handMeshes(side === 1 ? -1 : 1, look.bracers?.style === 'plate' ? 'plate' : look.bracers?.style === 'leather' ? 'leather' : 'cloth', look.skin, look.gloves ?? null, look.bracers?.color ?? null, HAND_SIZE * (fem ? 0.93 : 1));
+      const h = handMeshes(side === 1 ? -1 : 1, look.bracers?.style === 'plate' ? 'plate' : look.bracers?.style === 'leather' ? 'leather' : 'cloth', look.skin, look.gloves ?? null, look.bracers?.color ?? null, HAND_SIZE * (fem ? 0.93 : 1), (side === 1 ? look.jewels?.l : look.jewels?.r) ?? null);
       for (const m of [h.closed, h.open]) { m.position.set(0, side === 1 ? -0.3 : -0.32, m === h.closed ? 0.02 : 0); fore.add(m); }
       this.hands[side === 1 ? 0 : 1] = { ...h, fist: false };
     }
     this.handR.position.set(0, -0.32, 0.02);
     this.buildArmour(part, build, fem, chestW, waistW);
     this.buildGear(part, build, chestW, waistW, long, top);
+    if (look.jewels) this.buildJewels(part);
     // whatever was hung round the hem of a long skirt (runes, tatters, trim) goes with the half it's on
     if (long && this.skirtF && this.skirtB) for (const m of [...this.hips.children]) {
       if (!(m as THREE.Mesh).isMesh || m.position.y > -0.1 || Math.abs(m.position.z) < 0.1) continue;
@@ -2080,6 +2083,42 @@ export class Humanoid {
    * the hem, a hem torn to strips, a collar standing up behind the head, a bandolier, what's carried on
    * the back or at the belt, and skulls or crow feathers on the shoulders.
    */
+  /** What's at the neck and the ears (owner's list, 4b): a chain or a cord lying on whatever's worn over the chest, and its drop; hoops, studs or a drop at the ear. */
+  private buildJewels(part: (p: THREE.Object3D, g: THREE.BufferGeometry, c: string | THREE.Material, x: number, y: number, z: number) => THREE.Mesh): void {
+    const J = this.look.jewels!, T = this.torso, H = this.head;
+    if (J.neck) {
+      const [, metal, stone] = J.neck.split(',');
+      // how far out the clothes or the armour come, down the middle of the chest
+      T.updateWorldMatrix(true, false);
+      const chest = T.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).isMesh), ray = new THREE.Raycaster(), inv = T.matrixWorld.clone().invert();
+      for (const m of chest) m.updateWorldMatrix(false, false);
+      const front = (x: number, y: number) => {
+        const from = new THREE.Vector3(x, y, 0.8).applyMatrix4(T.matrixWorld), to = new THREE.Vector3(x, y, 0).applyMatrix4(T.matrixWorld);
+        ray.set(from, to.sub(from).normalize());
+        const h = ray.intersectObjects(chest, false)[0];
+        return h ? h.point.clone().applyMatrix4(inv).z : 0.16;
+      };
+      const line = [[0.125, 0.72], [0.1, 0.65], [0.062, 0.59], [0, 0.55]], pts = line.map(([x, y]) => [x, y, Math.max(front(x, y), front(-x, y)) + 0.008]);
+      for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
+        const [x1, y1, z1] = pts[i], [x2, y2, z2] = pts[i + 1], dx = (x2 - x1) * s, dy = y2 - y1, dz = z2 - z1;
+        const m = part(T, rbox(0.02, Math.hypot(dx, dy, dz) + 0.008, 0.016, 0.004), i % 2 ? shade(metal, 0.88) : metal, ((x1 + x2) / 2) * s, (y1 + y2) / 2, (z1 + z2) / 2);
+        m.rotation.set(Math.atan2(dz, -dy), 0, Math.atan2(dx, -dy));
+      }
+      const z = pts[3][2];
+      part(T, rbox(0.066, 0.07, 0.02, 0.006), shade(metal, 0.8), 0, 0.515, z);
+      if (stone) part(T, rbox(0.044, 0.05, 0.03, 0.008), stone, 0, 0.513, z + 0.006);
+    }
+    if (J.ear && !this.look.helm) {
+      const [shape, metal, stone] = J.ear.split(',');
+      // (a single drop is worn on the left)
+      for (const s of shape === 'earring' ? [1] : [1, -1]) {
+        const x = 0.268 * s;
+        if (shape === 'hoops') { for (const [y, z, h, d] of [[0.214, 0, 0.014, 0.05], [0.18, 0.026, 0.06, 0.014], [0.18, -0.026, 0.06, 0.014], [0.146, 0, 0.014, 0.05]]) part(H, rbox(0.014, h, d, 0.003), metal, x, y, z); }
+        else if (shape === 'studs') part(H, rbox(0.022, 0.034, 0.034, 0.008), metal, x, 0.226, 0.012);
+        else { part(H, rbox(0.01, 0.05, 0.01, 0.002), metal, x, 0.19, 0.005); part(H, rbox(0.03, 0.05, 0.03, 0.01), stone || metal, x, 0.148, 0.005); }
+      }
+    }
+  }
   private buildGear(part: (p: THREE.Object3D, g: THREE.BufferGeometry, c: string | THREE.Material, x: number, y: number, z: number) => THREE.Mesh, build: number, chestW: number, waistW: number, long: boolean, top: number): void {
     const G = { ...(this.look.gear ?? {}) };
     if (!G.collar && this.look.collar) G.collar = this.look.collar;

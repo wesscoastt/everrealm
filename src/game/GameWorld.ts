@@ -403,7 +403,8 @@ export class GameWorld {
       } else col = MAP_COLORS[id] ?? [120, 120, 120];
       if (this.layout.exclusion[x + z * GSX] === EX.Building && id !== B.Cobble && id !== B.StoneBrick) col = [170, 82, 60];
       const hN = this.grid.topSolid(x, Math.max(0, z - 1)), hW = this.grid.topSolid(Math.max(0, x - 1), z), h = this.grid.topSolid(x, z);
-      const shade = 1 + (h - (hN + hW) / 2) * 0.06 + (h - 20) * 0.006;
+      // (no brighter than the ground's own colour by much: the snow on the high rim came out as a flat white patch)
+      const shade = Math.min(id === B.Snow ? 0.94 : 1.14, 1 + (h - (hN + hW) / 2) * 0.06 + (h - 20) * 0.006);
       const i = (z * GSX + x) * 4;
       img.data[i] = col[0] * shade; img.data[i + 1] = col[1] * shade; img.data[i + 2] = col[2] * shade; img.data[i + 3] = 255;
     }

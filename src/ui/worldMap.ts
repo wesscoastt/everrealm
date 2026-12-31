@@ -2,6 +2,10 @@ import { landAt, LAND_NAMES, type LandId } from '../world/land';
 import { PACKET_COURSE } from '../data/travel';
 import { CALLIS_PACKET, MORROW_OX } from '../world/morrow';
 import { WMAX, WMIN, WSIZE } from '../world/VoxelWorld';
+import { places } from '../data/places';
+import { STAIR_PACKET } from '../world/serra';
+import { bead, mapIcon, townIcon } from './mapIcons';
+import { MAP_TOWNS } from '../data/mapTowns';
 import { gammerPose, homecoming, type GammerPose } from '../world/gammer';
 import { GAMMER_CALLS, GAMMER_COURSE } from '../data/gammerCourse';
 
@@ -12,7 +16,7 @@ import { GAMMER_CALLS, GAMMER_COURSE } from '../data/gammerCourse';
 // the Constant's course from Gullmouth to Callis (the one she really sails: data/travel.ts), and the
 // island boat out to the isles.
 
-interface LandChart { img: HTMLImageElement; ready: boolean; meta: { wmin: number; wsize: number; towns: { name: string; x: number; z: number }[] } | null }
+interface LandChart { img: HTMLImageElement; ready: boolean; meta: { wmin: number; zmin?: number; wsize: number; towns: { name: string; x: number; z: number }[] } | null }
 const charts: Partial<Record<LandId, LandChart>> = {};
 function chartOf(land: LandId, redraw: () => void): LandChart {
   let c = charts[land];
@@ -37,10 +41,13 @@ function chartOf(land: LandId, redraw: () => void): LandChart {
 const CUT: Record<LandId, { u0: number; u1: number; at: number }> = {
   counties: { u0: 0, u1: 0.93, at: 0 },
   morrow: { u0: 0.12, u1: 1, at: 0.93 },
-  // (Serra is not on the World view yet: its chart comes when it has its towns)
-  serra: { u0: 0, u1: 0, at: 0 },
+  // (Serra lies south of the Counties, a whole square of sea and land further down: drawn true, all three lands would be
+  // half the size. So it has a framed inset of its own at the right, as an atlas does it: INSET)
+  serra: { u0: 0.035, u1: 1, at: 0 },
 };
-const WIDTH = 0.93 + 0.88;
+/** Serra's inset: where it starts across the sheet and how wide it is (in squares), and which rows of its chart it shows. */
+const INSET = { at: 0.93 + 0.88 + 0.03, w: 0.54, v0: 0.045, v1: 0.93 };
+const WIDTH = INSET.at + INSET.w;
 
 /** The sea lanes' ends (world coordinates). */
 const GULL: [number, number] = [1784, 600];
@@ -56,17 +63,19 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
   x.fillStyle = '#587c94';
   x.fillRect(0, 0, cw, ch);
   const S = Math.min((cw * 0.96) / WIDTH, ch * 0.96), ox = (cw - S * WIDTH) / 2, oy = (ch - S) / 2;
+  const cutS = CUT.serra, IS = (INSET.w * S) / (cutS.u1 - cutS.u0), ih0 = (INSET.v1 - INSET.v0) * IS, ix = ox + INSET.at * S, iy = oy + (S - ih0) / 2;
   const hits: { x: number; y: number; name: string; sub: string }[] = [];
   const px = (n: number) => Math.round(n * dpr);
   /** A point in a land's own coordinates, on the World view. */
   const at = (land: LandId, wx: number, wz: number): [number, number] => {
     const m = charts[land]?.meta, cut = CUT[land];
     const wmin = m?.wmin ?? WMIN, wsize = m?.wsize ?? WSIZE;
-    const u = (wx - wmin) / wsize, v = (wz - wmin) / wsize;
+    const u = (wx - wmin) / wsize, v = (wz - (land === 'serra' ? WMAX : wmin)) / wsize;
+    if (land === 'serra') return [ix + (u - cut.u0) * IS, iy + (v - INSET.v0) * IS];
     return [ox + (cut.at + (u - cut.u0)) * S, oy + v * S];
   };
   /** A point in the one world, on whichever land's chart it falls (the empty sea between them is cut out). */
-  const atWorld = (wx: number, wz: number): [number, number] => (wx < WMAX - 320 ? at('counties', wx, wz) : at('morrow', wx - MORROW_OX, wz));
+  const atWorld = (wx: number, wz: number): [number, number] => (wz >= WMAX ? at('serra', wx, wz) : wx < WMAX - 320 ? at('counties', wx, wz) : at('morrow', wx - MORROW_OX, wz));
   const label = (text: string, lx: number, ly: number, font: string, fill: string, halo = 'rgba(250, 242, 220, 0.85)', width = 4) => {
     x.font = font; x.lineJoin = 'round'; x.lineWidth = width * dpr; x.strokeStyle = halo; x.fillStyle = fill;
     x.strokeText(text, lx, ly); x.fillText(text, lx, ly);
@@ -77,6 +86,11 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
     const iw = ch_.img.naturalWidth, ih = ch_.img.naturalHeight;
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(ch_.img, cut.u0 * iw, 0, (cut.u1 - cut.u0) * iw, ih, ox + cut.at * S, oy, (cut.u1 - cut.u0) * S, S);
+  }
+  const serra = chartOf('serra', redraw);
+  if (serra.ready) {
+    const iw = serra.img.naturalWidth, ih = serra.img.naturalHeight;
+    x.drawImage(serra.img, cutS.u0 * iw, INSET.v0 * ih, (cutS.u1 - cutS.u0) * iw, (INSET.v1 - INSET.v0) * ih, ix, iy, INSET.w * S, ih0);
   }
   // Paper over it, and a vignette, like the survey map
   x.fillStyle = 'rgba(236, 222, 186, 0.22)';
@@ -94,6 +108,18 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
     x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     x.stroke(); x.restore();
   };
+  if (serra.ready) {
+    // the inset's frame, copper on ink, and what it is
+    const W = INSET.w * S, fr = (g: number, w: number, col: string) => { x.strokeStyle = col; x.lineWidth = px(w); x.strokeRect(ix - px(g), iy - px(g), W + px(g) * 2, ih0 + px(g) * 2); };
+    fr(0, 8, '#120d0a'); fr(0, 4, '#c4743a'); fr(-1, 1.5, '#ffd0a0');
+    const quay = at('serra', STAIR_PACKET.x, STAIR_PACKET.z);
+    x.save(); x.beginPath(); x.rect(ix, iy, W, ih0); x.clip();
+    lane([[ix + W, iy + px(26)], [ix + W * 0.8, iy + px(14)], [quay[0] + px(26), iy + px(10)], quay], 'rgba(243, 213, 138, 0.95)');
+    x.restore();
+    label('from Callis', ix + W * 0.84, iy + px(34), `italic 600 ${px(12.5)}px "Alegreya", serif`, '#3a2408');
+    hits.push({ x: quay[0], y: quay[1], name: 'The Fair Return', sub: 'The packet from Callis ties up at Stair' });
+    label('Serra lies south of the Counties, over the open sea', ix + W / 2, iy + ih0 + px(20), `italic 600 ${px(13)}px "Alegreya", serif`, '#3a2408');
+  }
   const g = atWorld(GULL[0], GULL[1]);
   if (charts.morrow?.ready && charts.counties?.ready) {
     // The Constant: south inside the Mewstones, across the open sea, up Morrow's east coast into Callis; her ship halfway
@@ -109,8 +135,19 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
     hits.push({ x: mid[0], y: mid[1], name: 'The Constant', sub: 'Gullmouth to Callis: Hal Sennen, at either quay' });
     for (const [name, ix, iz] of ISLES) { const p = atWorld(ix, iz); lane([g, p], 'rgba(250, 242, 220, 0.75)'); hits.push({ x: p[0], y: p[1], name, sub: 'The island boat: Davey Penrose, Gullmouth' }); }
     // Gammer: her round of Morrow, and where she is on it now
-    const route = GAMMER_ROUTE.map(([rx, rz]) => atWorld(rx, rz));
-    lane([...route, route[0]], 'rgba(120, 170, 110, 0.85)');
+    // (drawn land by land: the crossing between Morrow and Serra runs over sea the map leaves out)
+    let leg: [number, number][] = [], south = GAMMER_ROUTE[0][1] >= WMAX;
+    const draw = () => {
+      if (leg.length < 3) return;
+      x.save(); x.beginPath();
+      if (south) x.rect(ix, iy, INSET.w * S, ih0); else x.rect(0, 0, cw, ch);
+      x.clip(); lane(leg, 'rgba(96, 150, 92, 0.85)'); x.restore();
+    };
+    for (const [rx, rz] of [...GAMMER_ROUTE, GAMMER_ROUTE[0]]) {
+      if (rz >= WMAX !== south) { draw(); leg = []; south = rz >= WMAX; }
+      leg.push(atWorld(rx, rz));
+    }
+    draw();
     const gp = gammerPose(), [gx, gy] = atWorld(gp.x, gp.z);
     turtleGlyph(x, gx, gy, dpr * 1.3, -gp.yaw);
     label('Gammer', gx, gy + px(22), `700 ${px(13)}px "Alegreya", serif`, '#22380e');
@@ -133,20 +170,37 @@ export function drawWorldMap(c: HTMLCanvasElement, dpr: number, me: { x: number;
       const vt = at('counties', -3040, 2130);
       hits.push({ x: vt[0], y: vt[1], name: 'Verandah', sub: 'The island kingdom: the packet from Gullmouth' });
     }
-    for (const t of m?.towns ?? []) {
-      const [tx, ty] = at(land, t.x, t.z);
-      x.fillStyle = '#3a2408'; x.strokeStyle = 'rgba(250, 242, 220, 0.9)'; x.lineWidth = px(2);
-      x.beginPath(); x.arc(tx, ty, px(4), 0, Math.PI * 2); x.fill(); x.stroke();
-      if (S > 500 * dpr) label(t.name, tx, ty + px(14), `600 ${px(12)}px "Alegreya", serif`, '#2a1a0a');
-      hits.push({ x: tx, y: ty, name: t.name, sub: LAND_NAMES[land] });
+  }
+  if (serra.ready) {
+    x.letterSpacing = px(6) + 'px';
+    label('SERRA', ix + INSET.w * S / 2, iy - px(20), `700 ${px(Math.max(16, S / 26))}px "Alegreya Sans SC", "Alegreya", serif`, 'rgb(58, 36, 14)', 'rgba(250, 242, 220, 0.7)', 5);
+    x.letterSpacing = '0px';
+  }
+  // The towns, cities first: each with its drawing, its name under it, or beside or over it where another's in the way; a
+  // village's name waits for the pointer if there's no room at all
+  const RANK: Record<string, number> = { city: 0, town: 1, village: 2 };
+  const towns = places().filter((p) => p.kind === 'place' && MAP_TOWNS.has(p.id)).map((p) => ({ p, icon: townIcon(p.id), at: atWorld(p.x, p.z) })).sort((a, b) => RANK[a.icon] - RANK[b.icon]);
+  const taken: [number, number, number, number][] = [], hit = (r: [number, number, number, number]) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+  const size = (icon: string) => px(icon === 'city' ? 30 : icon === 'town' ? 23 : 17);
+  if (me) { const [mx, my] = atWorld(me.x, me.z); taken.push([mx - px(38), my - px(28), mx + px(38), my + px(8)]); }
+  for (const t of [...towns].reverse()) { const z = size(t.icon); mapIcon(x, t.icon, t.at[0], t.at[1], z); hits.push({ x: t.at[0], y: t.at[1], name: t.p.name, sub: t.p.sub }); }
+  for (const t of towns.filter((q) => q.icon !== 'village')) { const z = size(t.icon) * 0.4; taken.push([t.at[0] - z, t.at[1] - z, t.at[0] + z, t.at[1] + z]); }
+  for (const { p, icon, at: [tx, ty] } of towns) {
+    if (S < 400 * dpr && icon !== 'city') continue;
+    const font = `${icon === 'city' ? 800 : 600} ${px(icon === 'city' ? 14.5 : icon === 'town' ? 12.5 : 11.5)}px "Alegreya", serif`, z = size(icon) / 2;
+    x.font = font;
+    const w = x.measureText(p.name).width / 2 + px(3), h = px(7);
+    for (const [lx, ly] of [[tx, ty + z + px(6)], [tx + z + w, ty], [tx - z - w, ty], [tx, ty - z - px(6)]]) {
+      const r: [number, number, number, number] = [lx - w, ly - h, lx + w, ly + h];
+      if (hit(r) || r[0] < px(4) || r[2] > cw - px(4)) continue;
+      taken.push(r); label(p.name, lx, ly, font, '#2a1a0a'); break;
     }
   }
   // You
   if (me) {
     // (each land's chart is in its own frame: Morrow's as it was drawn, before it was set down east)
-    const land = landAt(me.x), [mx, my] = at(land, me.x - (land === 'morrow' ? MORROW_OX : 0), me.z);
-    x.fillStyle = '#fff6dc'; x.strokeStyle = '#0b1122'; x.lineWidth = px(3);
-    x.beginPath(); x.arc(mx, my, px(7), 0, Math.PI * 2); x.stroke(); x.fill();
+    const [mx, my] = atWorld(me.x, me.z);
+    bead(x, mx, my, px(7), '#fff6dc', '#e09a18');
     label('You are here', mx, my - px(18), `700 ${px(13)}px "Alegreya Sans", sans-serif`, '#0b1122');
   }
   // The name under the pointer

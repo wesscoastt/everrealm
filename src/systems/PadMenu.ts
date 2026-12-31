@@ -24,6 +24,7 @@ export class PadMenu {
   private last: { x: number; y: number } | null = null;
   /** A window is open over the play screen: the ring keeps to it (its panels), never the chat or the bar. */
   windowed = false;
+  private leaf = false;
   /** Keep to this one thing (a pop-up, a festival game's card, the bank): nothing outside it can be picked out. */
   scope: HTMLElement | null = null;
 
@@ -34,23 +35,32 @@ export class PadMenu {
     const all = this.candidates();
     if (!all.length) { this.set(null); return null; }
     let best = all[0];
-    if (this.last) {
+    const lit = all.find((el) => el.matches('.ji.sel'));
+    // (a new section of the journal: the ring starts on its list)
+    if (lit && (!this.last || this.leaf)) { best = lit; this.leaf = false; }
+    else if (this.last) {
       let bd = Infinity;
       for (const el of all) { const c = mid(el); const d = Math.hypot(c.x - this.last.x, c.y - this.last.y); if (d < bd) { bd = d; best = el; } }
-    } else best = all.find((el) => el.matches('.slot[data-slot="0"]')) ?? all.find((el) => el.matches('.sel, .active, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
+    } else best = all.find((el) => el.matches('.ji.sel')) ?? all.find((el) => el.matches('.slot[data-slot="0"]')) ?? all.find((el) => el.matches('.sel, .active, [aria-selected="true"]') && !el.matches(TABS)) ?? all.find((el) => !el.matches('.close, .x, [data-close]')) ?? all[0];
     this.set(best);
     return best;
   }
 
-  /** Move the ring one step in a direction; on a slider or a list of choices, left and right change it instead. */
-  move(dir: Dir): void {
+  /**
+   * Move the ring one step in a direction; on a slider or a list of choices, left and right change it instead. True if
+   * there was anywhere to go. In a list whose entries open as you come to them (data-live: the journal's), it opens.
+   */
+  move(dir: Dir): boolean {
     const cur = this.keep();
-    if (!cur) return;
-    if (dir[1] === 0 && this.adjust(cur, dir[0])) return;
+    if (!cur) return false;
+    if (dir[1] === 0 && this.adjust(cur, dir[0])) return true;
+    const book = cur.closest('.journal'), live = !!cur.dataset.live;
     const c = mid(cur);
     let best: HTMLElement | null = null, bd = Infinity;
     for (const el of this.candidates()) {
       if (el === cur || el.contains(cur) || cur.contains(el)) continue;
+      // (in the journal the sections are LB and RB's, and the list's own up and down keep to the list)
+      if (book && (!book.contains(el) || el.matches(TABS) || (live && dir[1] !== 0 && !el.dataset.live))) continue;
       const p = mid(el), dx = p.x - c.x, dy = p.y - c.y;
       const along = dx * dir[0] + dy * dir[1];
       if (along <= 2) continue;
@@ -60,7 +70,12 @@ export class PadMenu {
       const score = along + across * 3;
       if (score < bd) { bd = score; best = el; }
     }
-    if (best) this.set(best);
+    if (!best) return false;
+    // (back off the page to the list: to the entry that's open, not the nearest)
+    if (book && !live && best.dataset.live && dir[0]) best = book.querySelector<HTMLElement>('.ji.sel') ?? best;
+    this.set(best);
+    if (best.dataset.live && dir[1] !== 0) this.press();
+    return true;
   }
 
   /** A: press what's picked out. */
@@ -94,6 +109,7 @@ export class PadMenu {
     const next = near[(on + step + near.length) % near.length];
     this.last = mid(next);
     next.click();
+    this.leaf = !!next.closest('.journal');
     this.set(null); // (the page under it redraws: the ring finds its place again, near where it was)
     this.last = mid(next);
   }

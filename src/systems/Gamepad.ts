@@ -64,6 +64,10 @@ export interface PadHost {
   snowballs?(): boolean;
   /** The map, open on the screen. */
   map?(): { pan(dx: number, dy: number): void; zoom(k: number): void; pick(): void; home(): void } | null;
+  /** Turn the open journal's page, on (1) or back (-1): false if it isn't open, or there's no more of it. */
+  turnPage?(by: number): boolean;
+  /** The journal's open (its pages turn; nothing in it scrolls). */
+  reading?(): boolean;
   /** The camera a step in or out. */
   zoom?(step: number): void;
   /** The emote wheel (LB + LT). */
@@ -104,6 +108,8 @@ export class Gamepad {
   /** Seconds R3 has been held: a click is the view, held it is the next target. */
   private r3Held = -1;
   private zoomT = 0;
+  /** Seconds till a held right stick turns the journal's next page. */
+  private leafT = 0;
   /** The pop-up LB + A took you to, while you answer it. */
   private reach: HTMLElement | null = null;
   /** A box you put the keyboard away from: it stays away till you leave it. */
@@ -234,7 +240,9 @@ export class Gamepad {
     if ((ui || menuOnly) && !talk) {
       I.moveX = I.moveY = 0;
       this.menu.windowed = ui && !menuOnly;
-      if (!steps((d) => this.menu.move(d)) && this.using) this.menu.keep();
+      const book = !menuOnly && !!this.host.reading?.();
+      // (in the journal, going on past the last thing on a page turns it)
+      if (!steps((d) => { if (!this.menu.move(d) && d[0] && book) this.host.turnPage?.(d[0]); }) && this.using) this.menu.keep();
       const map = menuOnly ? null : this.host.map?.() ?? null, pack = this.menu.onSlot();
       if (down(A)) this.menu.press({ shiftKey: pack && btn(LT) });
       if (pack && down(X)) this.menu.press({ altKey: true });
@@ -250,8 +258,14 @@ export class Gamepad {
       if (down(LB)) this.menu.tab(-1);
       if (down(RB)) this.menu.tab(1);
       const ry = ax(3);
-      if (ry && !map) this.menu.scroll(ry * 900 * dt);
-      if (ax(2) && !map) this.host.spin?.(ax(2) * 3 * dt);
+      if (book) {
+        // LT and RT turn the page, and so does a push of the right stick either way
+        const push = Math.abs(ax(2)) > Math.abs(ry) ? ax(2) : ry;
+        if (down(RT)) this.host.turnPage?.(1); else if (down(LT)) this.host.turnPage?.(-1);
+        this.leafT -= dt;
+        if (Math.abs(push) < 0.4) this.leafT = 0; else if (this.leafT <= 0) { this.host.turnPage?.(Math.sign(push)); this.leafT = 0.45; }
+      } else if (ry && !map) this.menu.scroll(ry * 900 * dt);
+      if (ax(2) && !map && !book) this.host.spin?.(ax(2) * 3 * dt);
       if (down(B) || down(START)) I.tap('Escape');
       if (down(VIEW) && !menuOnly) I.tap('KeyM');
       this.remember(pad);

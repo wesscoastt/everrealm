@@ -116,6 +116,12 @@ export function buildArm(look: Appearance, side: 1 | -1): ArmParts {
     b(closed, 0.082, 0.04, fw - 0.001, tipC === skin ? handC : tipC, -0.006, -0.06, zf); // under it
     b(closed, 0.038, 0.048, fw - 0.003, tipC, 0.044, -0.034, zf); // the tip, curled round on the inside
   }
+  // a ring on the long finger, its stone outward (data/jewellery.ts; not under a gauntlet)
+  const [metal, stone] = (kind === 'plate' ? undefined : side === 1 ? look.jewels?.r : look.jewels?.l)?.split(',') ?? [];
+  if (metal) {
+    b(closed, 0.06, 0.02, 0.046, metal, -0.058, 0, 0.021); b(open, 0.042, 0.018, 0.052, metal, 0.018, -0.062, 0.002);
+    if (stone) { b(closed, 0.018, 0.026, 0.026, stone, -0.092, 0, 0.021); b(open, 0.024, 0.024, 0.018, stone, 0.018, -0.062, -0.028); }
+  }
   b(closed, 0.046, 0.07, 0.06, handC, 0.036, 0.085, 0.04); // the ball of the thumb
   b(closed, 0.04, 0.04, 0.082, tipC === skin && kind === 'leather' ? skin : handC, 0.044, 0.04, 0.062, 0, 0, -0.15); // the thumb, over the grip
 

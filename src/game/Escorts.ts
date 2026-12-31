@@ -138,7 +138,7 @@ export class Escorts {
     l.restLeft = 20;
     this.host.say?.(def.who.name, def.lines.end, l.walker.bubble);
     this.host.reward(def.xp, def.marks, def.loot, `${def.name}: ${def.who.name} got to ${def.to}`);
-    this.host.banner('Escort complete', def.name);
+    if (this.host.card) this.host.card({ icon: 'escort', state: 'won', title: def.name, sub: `${def.who.name} got to ${def.to}`, items: def.loot }); else this.host.banner('Escort complete', def.name);
     this.host.sound('levelUp');
     this.host.daily?.('event');
     this.host.setFlag('escortRest:' + def.id, Date.now() + def.rest * 1000);
@@ -150,7 +150,7 @@ export class Escorts {
     l.state = 'down';
     l.restLeft = 8;
     this.host.system(l.def.lines.fail);
-    this.host.banner('Escort failed', l.def.name);
+    if (this.host.card) this.host.card({ icon: 'lost', state: 'lost', title: l.def.name, sub: `${l.def.who.name} didn’t get there` }); else this.host.banner('Escort failed', l.def.name);
     this.host.setFlag('escortRest:' + l.def.id, Date.now() + 60 * 1000);
     this.onEnd(l.def.id, false);
     const gone = l.ambushers;

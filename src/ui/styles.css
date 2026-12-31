@@ -240,18 +240,8 @@
 .plate .mark.story { color: #271b10; background: linear-gradient(#e2f6ff 0 2px, #8fd0f0 2px 70%, #4a90c0 70%); }
 .ji.story { color: #9fd8f0; }
 .ji.story.sel { color: #cfeeff; }
-#banner { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); pointer-events: none; }
 #caption { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); width: min(720px, 86vw); text-align: center; pointer-events: none; font: italic 19px/1.5 Georgia, 'Times New Roman', serif; color: #f2ead8; text-shadow: 0 1px 3px #000c, 0 0 14px #0009; opacity: 0; transition: opacity 1.2s ease; }
 #caption.on { opacity: 1; }
-#banner .b { display: flex; flex-direction: column; align-items: center; animation: unfurl 4.2s ease-out forwards; transform-origin: top center; }
-#banner .rod { align-self: stretch; margin: 0 -18px; height: 10px; background: linear-gradient(var(--iron-l) 0 2px, var(--iron) 2px 6px, var(--iron-d) 6px); border: 2px solid var(--ink); position: relative; z-index: 2; }
-#banner .cloth { margin-top: -2px; padding: 16px 48px 36px; min-width: 320px; text-align: center; background: repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 3px, transparent 3px 9px), linear-gradient(#3c7440, #2a5530 70%, #1f4224); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
-#banner .cloth .stripe { height: 3px; margin: 0 -30px 12px; background: var(--wheat); box-shadow: 0 3px 0 var(--wheat-d); }
-#banner h2 { margin: 0; font: 700 40px var(--px); letter-spacing: 1.5px; color: var(--cream); text-shadow: 3px 3px 0 #10240f; white-space: nowrap; }
-#banner p { margin: 4px 0 0; font: italic 500 17px var(--book); color: #dfeccf; text-shadow: var(--hard1); }
-#banner .b.small h2 { font-size: 28px; }
-#banner .b.small .cloth { padding: 12px 36px 30px; background: repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 3px, transparent 3px 9px), linear-gradient(#8a4228, #602c18 70%, #4a2210); }
-@keyframes unfurl { 0% { opacity: 0; transform: scaleY(0.2); } 9% { opacity: 1; transform: scaleY(1.04); } 13% { transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 
 /* ------------------------------------------------------------- World-space labels */
 #plates, #floaters { position: absolute; inset: 0; overflow: hidden; }
@@ -696,8 +686,6 @@ body.touch #loot { bottom: auto; top: 360px; }
   #touch .stick { top: calc(100% - 236px); }
   #ab-gauge { width: 180px; }
   body.touch #xpbar { display: none; }
-  #banner { transform: translateX(-50%) scale(0.7); transform-origin: top center; top: 13%; }
-  #banner .cloth { min-width: 0; max-width: 128vw; padding: 12px 26px 30px; }
   /* Left: chat under the player frame. Right: event, then tracker, under the minimap. */
   body.touch #chatbox { top: 236px; width: 50vw; }
   body.touch #chatbox .cb-log { height: 78px; font-size: 12px; }
@@ -927,8 +915,6 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 @media (max-height: 500px) {
   body.talking .dlg .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
   /* Banners: smaller and higher, so they don't sit over the middle of the view */
-  #banner { transform: translateX(-50%) scale(0.58); transform-origin: top center; top: 2%; }
-  #banner .cloth { min-width: 0; }
 }
 
 /* The Exchange */

@@ -11,6 +11,13 @@ import type { OutfitSlot } from '../data/looks';
 import { DYE_COST, DYE_SLOTS, type DyeChannel, type DyeSlot } from '../data/gearDyes';
 import type { Equip } from '../data/items';
 import './theme.css';
+import './hearth.css';
+import { glyph } from './glyphs';
+import type { EventCard, EventPanel } from '../game/Activities';
+import { MAP_TOWNS } from '../data/mapTowns';
+import { regionAt } from '../world/terrain';
+import { bead, mapIcon, mapIconUrl, placeIcon, rimDart, townIcon, youDart } from './mapIcons';
+import { carve } from './carve';
 import { activeSet, GEAR_SETS, gearPoints, ITEMS, RARITY_COLOR, SkillId, type ItemDef } from '../data/items';
 import { TROPHY_IDS, TROPHY_SETS, trophiesWorn, type TrophyId } from '../data/trophies';
 import { baseOf, ENCHANTS, QUALITY } from '../data/gear';
@@ -38,166 +45,15 @@ import { HALL_BY_ID, HALL_PROJECTS, PROJECT_BY_ID, type HallId } from '../data/g
 const MM_ZOOM = [0.55, 0.9, 1.4, 2.1, 3.2];
 const MM_SPAN = 176;
 
-function mmHouse(c: CanvasRenderingContext2D, x: number, y: number): void {
-  c.fillStyle = '#f1e2bc'; c.strokeStyle = '#1e1208'; c.lineWidth = 2;
-  c.fillRect(x - 7, y - 3, 14, 10); c.strokeRect(x - 7, y - 3, 14, 10);
-  c.fillStyle = '#a8442e';
-  c.beginPath(); c.moveTo(x - 10, y - 3); c.lineTo(x, y - 12); c.lineTo(x + 10, y - 3); c.closePath(); c.fill(); c.stroke();
-}
-
-/** A waypoint flag standing at (x, y), scaled by s. */
-function mapPin(c: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.strokeStyle = '#21160d'; c.lineWidth = 2.5;
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -18); c.stroke();
-  c.fillStyle = '#5fc6ff'; c.lineWidth = 1.8;
-  c.beginPath(); c.moveTo(0, -18); c.lineTo(12, -14); c.lineTo(0, -9); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#21160d'; c.beginPath(); c.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2); c.fill();
-  c.restore();
-}
-
 /** Colours for activity markers. */
 const ACT_COLOR: Record<string, string> = { event: '#ff9a2a', boss: '#e8402e', bossSoon: '#c0786a', shard: '#7fe0f4', task: '#ffd23a', taskDone: '#b8a878', treasure: '#d8402a', hunt: '#e0b070', project: '#d8a860' };
 const ACT_KINDS = new Set(['event', 'boss', 'bossSoon', 'shard', 'task', 'taskDone', 'treasure', 'hunt', 'project']);
 
-/** An activity marker: an event's shield, a world boss's crowned skull, the Shardfall's crystal. */
-function actGlyph(c: CanvasRenderingContext2D, kind: string, x: number, y: number, s: number): void {
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = ACT_COLOR[kind]; c.strokeStyle = '#1e1208'; c.lineWidth = 1.6;
-  if (kind === 'event') {
-    c.beginPath(); c.moveTo(0, -7); c.lineTo(6, -4); c.lineTo(5, 3); c.lineTo(0, 7); c.lineTo(-5, 3); c.lineTo(-6, -4); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#1e1208'; c.fillRect(-0.8, -4, 1.6, 6); c.fillRect(-3, -1.5, 6, 1.4);
-  } else if (kind === 'task' || kind === 'taskDone') {
-    // A heart: hollow while there's work to do, filled once it's done
-    c.beginPath(); c.moveTo(0, 6); c.bezierCurveTo(-8, 0, -6, -7, 0, -3.2); c.bezierCurveTo(6, -7, 8, 0, 0, 6); c.closePath();
-    c.fill(); c.stroke();
-    if (kind === 'task') { c.fillStyle = '#1e1208'; c.beginPath(); c.moveTo(0, 2.6); c.bezierCurveTo(-3.6, -0.2, -2.8, -3.4, 0, -1.4); c.bezierCurveTo(2.8, -3.4, 3.6, -0.2, 0, 2.6); c.fill(); }
-  } else if (kind === 'shard') {
-    c.beginPath(); c.moveTo(0, -8); c.lineTo(4, 0); c.lineTo(0, 8); c.lineTo(-4, 0); c.closePath(); c.fill(); c.stroke();
-  } else if (kind === 'hunt') {
-    // Two toes in a round: tracks
-    c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#3a2412'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 2.1, 0, 1.6, 4.4, sx * 0.18, 0, Math.PI * 2); c.fill(); }
-  } else if (kind === 'project') {
-    // A house with a mallet's head over it: something being built
-    c.beginPath(); c.moveTo(0, -8); c.lineTo(8, -1); c.lineTo(5.5, -1); c.lineTo(5.5, 6.5); c.lineTo(-5.5, 6.5); c.lineTo(-5.5, -1); c.lineTo(-8, -1); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#3a2412'; c.fillRect(-3.2, -1.6, 6.4, 2.8); c.fillRect(-0.8, 0, 1.6, 5);
-  } else if (kind === 'treasure') {
-    // An X on a scrap of parchment
-    c.fillStyle = '#e8d8a8'; c.fillRect(-6.5, -6.5, 13, 13); c.strokeRect(-6.5, -6.5, 13, 13);
-    c.strokeStyle = ACT_COLOR.treasure; c.lineWidth = 2.6;
-    c.beginPath(); c.moveTo(-4, -4); c.lineTo(4, 4); c.moveTo(4, -4); c.lineTo(-4, 4); c.stroke();
-  } else {
-    c.globalAlpha = kind === 'bossSoon' ? 0.75 : 1;
-    c.beginPath(); c.arc(0, 0, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#f4ecd8'; c.beginPath(); c.arc(0, -0.5, 3.4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#1e1208'; c.fillRect(-2, -1.2, 1.4, 1.4); c.fillRect(0.6, -1.2, 1.4, 1.4);
-    c.fillStyle = '#f3d58a'; c.beginPath(); c.moveTo(-5, -5); c.lineTo(-3, -9); c.lineTo(0, -6); c.lineTo(3, -9); c.lineTo(5, -5); c.closePath(); c.fill(); c.stroke();
-  }
-  c.restore();
-}
 
-/** Glyphs for dungeons (a dark gate), delves (a cave mouth), vistas (a peak) and dive sites (an anchor); false for others. */
-function placeGlyph(c: CanvasRenderingContext2D, id: string, x: number, y: number, s: number, cleared = false): boolean {
-  const kind = id.startsWith('pd-') || id.startsWith('gd-') ? 'pd' : id.startsWith('delve-') ? 'delve' : id.startsWith('vista-') ? 'vista' : id.startsWith('dive-') ? 'dive' : '';
-  if (!kind) return false;
-  // (cleared, ESO's way: a green tick on its corner; owner 2026-11-17, "delves and public dungeons you complete should say cleared")
-  if (cleared) { c.save(); c.translate(x + 6 * s, y - 6 * s); c.scale(s, s); c.fillStyle = '#3a8a3a'; c.strokeStyle = '#1e1208'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 4.2, 0, Math.PI * 2); c.fill(); c.stroke(); c.strokeStyle = '#f4ecd8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-2, 0); c.lineTo(-0.5, 1.6); c.lineTo(2.2, -1.6); c.stroke(); c.restore(); }
-  c.save(); c.translate(x, y); c.scale(s, s); c.strokeStyle = '#1e1208'; c.lineWidth = 1.6;
-  if (kind === 'dive') {
-    c.fillStyle = '#3aa8b8';
-    c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.strokeStyle = '#f4ecd8'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(0, -4.5); c.lineTo(0, 4.5); c.moveTo(-2.5, -2.5); c.lineTo(2.5, -2.5); c.moveTo(-4, 1.5); c.quadraticCurveTo(0, 6.5, 4, 1.5); c.stroke();
-    c.beginPath(); c.arc(0, -5, 1.2, 0, Math.PI * 2); c.stroke();
-  } else if (kind === 'vista') {
-    c.fillStyle = '#c070d8';
-    c.beginPath(); c.moveTo(0, -7); c.lineTo(7, 5); c.lineTo(-7, 5); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#f4ecd8'; c.beginPath(); c.moveTo(0, -7); c.lineTo(2.6, -2.5); c.lineTo(-2.6, -2.5); c.closePath(); c.fill();
-  } else {
-    c.fillStyle = kind === 'pd' ? '#8a5ad8' : '#9a7048';
-    c.beginPath(); c.moveTo(-7, 6); c.lineTo(-7, -1); c.arc(0, -1, 7, Math.PI, 0); c.lineTo(7, 6); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#1a1020'; c.beginPath(); c.moveTo(-3.5, 6); c.lineTo(-3.5, 0); c.arc(0, 0, 3.5, Math.PI, 0); c.lineTo(3.5, 6); c.closePath(); c.fill();
-  }
-  c.restore();
-  return true;
-}
-
-function mmStar(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  c.fillStyle = '#e8c060'; c.strokeStyle = '#1e1208'; c.lineWidth = 2;
-  c.beginPath();
-  for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.42 : r, a = (i / 8) * Math.PI * 2 - Math.PI / 2; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  c.closePath(); c.fill(); c.stroke();
-}
-
-const MAP_TOWNS = new Set(['hollin', 'aldermere', 'cotters', 'waystation', 'woodcamp', 'gullmouth', 'harrowgate', 'coldhearth', 'cragsby', 'holme', 'scarrow',
-  // Verandah's port, and Morrow's towns
-  'awschitz', 'callis', 'saltpenny', 'reedwater', 'branchley', 'cala', 'liftwick', 'tenwells', 'fellside', 'conch', 'northgate', 'coldharbour']);
-
-/**
- * A service on the map: a round badge in its colour with a small picture, the same shape for all of them so they read
- * as one family (a coin for the bank, a hammer for crafting, a sack for a merchant, a horseshoe for a stable, a cross
- * for a temple, a tankard for a tavern, a signpost for the Charter Post).
- */
-function svcBadge(c: CanvasRenderingContext2D, svc: string, x: number, y: number, s: number): void {
-  const BG: Record<string, string> = { bank: '#d8a830', craft: '#7a8698', shop: '#4f9f5a', stable: '#9a6a3c', temple: '#7a6ab8', tavern: '#b8582a', post: '#3a6a9a' };
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = BG[svc] ?? '#6a5a48'; c.strokeStyle = '#1e1208'; c.lineWidth = 1.8;
-  c.beginPath(); c.arc(0, 0, 8.5, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.strokeStyle = 'rgba(255, 240, 200, 0.55)'; c.lineWidth = 0.9;
-  c.beginPath(); c.arc(0, 0, 6.9, 0, Math.PI * 2); c.stroke();
-  const ink = '#fff6e0';
-  c.fillStyle = ink; c.strokeStyle = ink; c.lineCap = 'round'; c.lineJoin = 'round';
-  if (svc === 'bank') {
-    c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = BG.bank; c.fillRect(-0.8, -2.6, 1.6, 5.2);
-  } else if (svc === 'craft') {
-    c.save(); c.rotate(-0.7);
-    c.fillRect(-0.9, -1.5, 1.8, 7); c.fillRect(-3.6, -4.4, 7.2, 3.2);
-    c.restore();
-  } else if (svc === 'shop') {
-    c.beginPath(); c.moveTo(-1.6, -3.4); c.lineTo(1.6, -3.4); c.lineTo(4.2, 3.6); c.quadraticCurveTo(0, 5.2, -4.2, 3.6); c.closePath(); c.fill();
-    c.fillRect(-2.4, -4.6, 4.8, 1.4);
-  } else if (svc === 'stable') {
-    c.lineWidth = 2.2; c.beginPath(); c.arc(0, -0.4, 3.6, Math.PI * 0.15, Math.PI * 0.85, true); c.stroke();
-    c.beginPath(); c.moveTo(-3.4, 0.6); c.lineTo(-3.6, 3.8); c.moveTo(3.4, 0.6); c.lineTo(3.6, 3.8); c.stroke();
-  } else if (svc === 'temple') {
-    c.fillRect(-1, -4.6, 2, 9.2); c.fillRect(-3.6, -2.2, 7.2, 2);
-  } else if (svc === 'tavern') {
-    c.fillRect(-3.4, -2.6, 5, 6.4);
-    c.lineWidth = 1.4; c.beginPath(); c.arc(2.2, 0.6, 2, -Math.PI / 2, Math.PI / 2); c.stroke();
-    c.beginPath(); c.arc(-2.2, -3, 1.4, 0, Math.PI * 2); c.arc(-0.2, -3.4, 1.5, 0, Math.PI * 2); c.fill();
-  } else {
-    // the Post: a signpost with two arms
-    c.fillRect(-0.8, -4.4, 1.6, 9);
-    c.beginPath(); c.moveTo(-0.8, -3.8); c.lineTo(4.2, -3.8); c.lineTo(5.4, -2.6); c.lineTo(4.2, -1.4); c.lineTo(-0.8, -1.4); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(0.8, 0.2); c.lineTo(-4.2, 0.2); c.lineTo(-5.4, 1.4); c.lineTo(-4.2, 2.6); c.lineTo(0.8, 2.6); c.closePath(); c.fill();
-  }
-  c.restore();
-}
-
-/** A filter's picture for the map's legend, drawn once. */
-const legendIcons = new Map<string, string>();
-function legendIcon(f: string): string {
-  let u = legendIcons.get(f);
-  if (u) return u;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 40;
-  const c = cv.getContext('2d')!;
-  c.translate(20, 21);
-  if (f === 'towns') { c.scale(1.55, 1.55); mmHouse(c, 0, 0); }
-  else if (f === 'landmarks') mmStar(c, 0, 0, 12);
-  else if (f === 'post') svcBadge(c, 'post', 0, 0, 2);
-  else if (f === 'services') svcBadge(c, 'bank', 0, 0, 2);
-  else if (f === 'quests') { c.fillStyle = '#ffd23a'; c.strokeStyle = '#3a2400'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(12, 0); c.lineTo(0, 15); c.lineTo(-12, 0); c.closePath(); c.fill(); c.stroke(); }
-  else if (f === 'waymarks') { c.fillStyle = '#3ab8ff'; c.strokeStyle = '#1e1208'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 0); c.lineTo(0, 15); c.lineTo(-10, 0); c.closePath(); c.fill(); c.stroke(); }
-  else if (f === 'events') actGlyph(c, 'event', 0, 0, 2.3);
-  else if (f === 'tasks') actGlyph(c, 'task', 0, 0, 2.3);
-  else if (f === 'bosses') actGlyph(c, 'boss', 0, 0, 2.2);
-  else { c.fillStyle = '#f4e6a0'; c.strokeStyle = '#2a1a0a'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill(); c.stroke(); }
-  u = cv.toDataURL();
-  legendIcons.set(f, u);
-  return u;
-}
+/** A filter's picture for the map's legend. */
+const LEGEND: Record<string, string> = { quests: 'quest', towns: 'town', waymarks: 'waymark', events: 'event', bosses: 'boss', tasks: 'task', landmarks: 'mill', services: 'bank', post: 'post', people: 'giver' };
+/** What each sort of thing under way is drawn as, and its dart on the rim of the small map: light side, dark side. */
+const RIM: Record<string, [string, string]> = { quest: ['#fff0a0', '#e09a18'], event: ['#ffc070', '#d0600c'], boss: ['#ff9a80', '#b8261a'], shard: ['#d8faff', '#2c90c8'], hunt: ['#e8c490', '#8c5c2c'], project: ['#e8b080', '#8a5028'], pin: ['#b8ecff', '#1f7ac0'] };
 import type { Appearance } from '../entities/humanoid';
 import type { ColourVision, Inventory, SaveData } from '../game/state';
 import { COLOUR_VISION_NAMES } from './colourVision';
@@ -264,7 +120,7 @@ export interface ProjectView {
 }
 
 /** The tracker for a running event, world boss or Shardfall (see game/Activities.ts). */
-export interface EventPanel { kind: 'event' | 'boss' | 'shard' | 'task' | 'escort'; title: string; goal: string; progress: number; count: string; time?: number }
+export type { EventCard, EventPanel } from '../game/Activities';
 export interface PlateInfo { key: string; x: number; y: number; name: string; sub?: string; kind: 'npc' | 'enemy' | 'elite' | 'player'; hp?: number; mark?: string; targeted?: boolean; /** A foe's element (data/elements.ts): its glyph and colour before the name. */ el?: { glyph: string; color: string; name: string } }
 export interface DialogueView { speaker: string; title: string; text: string; narrator: boolean; look?: Appearance; options: { text: string; leave?: boolean; tag?: string; tone?: 'light' | 'dark' }[] }
 
@@ -464,6 +320,8 @@ export interface UiCtx {
   trackQuest(id: string, on: boolean): void;
   focusQuest(id: string | null): void;
   showQuestOnMap(id: string): void;
+  /** Where a quest (or a lead) points next, if it points anywhere. */
+  questSpot(id: string): { x: number; z: number } | null;
   abandonQuest(id: string): void;
   dialogueChoose(i: number): void;
   settingsChanged(): void;
@@ -679,7 +537,9 @@ export class Hud {
       if (performance.now() - lastSfx.at < 80) return;
       ctx.sfx('click');
     });
+    window.addEventListener('keydown', (e) => this.journalKey(e), true);
     applySkin();
+    carve(document.documentElement.style);
     setTimeout(() => continentChart(), 3000); // paint the map's chart ahead of the first look
     this.build();
   }
@@ -709,8 +569,9 @@ export class Hud {
     boss.innerHTML = '<div class="bb-head"><b class="bb-name"></b><span class="bb-rage">Enraged</span><small class="bb-lvl"></small></div><div class="bb-bar"><i class="bb-fill"></i><i class="bb-mark"></i><span class="bb-num"></span></div><div class="bb-stagger" title="Stagger: stuns and knockdowns fill it; full, it reels"><i></i></div><div class="castbar"><i></i><b></b></div>';
     r.append(boss);
     const hurt = el('div', ''); hurt.id = 'hurt'; r.prepend(hurt);
-    const evp = el('div', 'event-panel frame hud-only');
-    evp.innerHTML = '<div class="ev-kind"></div><div class="ev-title"></div><div class="ev-goal"></div><div class="bar ev"><i></i><b></b></div><div class="ev-time"></div>';
+    const evp = el('div', 'event-panel hud-only');
+    evp.innerHTML = '<div class="ev-head"><img alt=""><div><small class="ev-kind"></small><b class="ev-title"></b></div><span class="ev-time"></span></div><div class="ev-in"><div class="ev-goal"></div><div class="ev-rows"></div><div class="ev-share"></div></div>';
+    const evc = el('div', 'hud-only'); evc.id = 'evcard'; r.append(evc);
     r.append(evp);
     this.eventEl = evp;
     const mmw = el('div', 'minimap-wrap hud-only');
@@ -735,7 +596,7 @@ export class Hud {
     const tr = el('div', 'hud-only'); tr.id = 'tracker'; r.append(tr);
     window.addEventListener('resize', () => { this.stackTracker(); this.fitChat(); });
     // The bar's width changes with the calling and the screen: keep the chat clear of it
-    setInterval(() => this.fitChat(), 1000);
+    setInterval(() => { this.placeMenu(); this.fitChat(); }, 1000);
 
     this.buildChat();
     const ab = el('div', 'hud-only'); ab.id = 'actionbar';
@@ -754,22 +615,23 @@ export class Hud {
         <div class="ab-sep"></div>
         ${slot(8, 'roll', 'Q', 'Dodge roll')}
         <div class="ab-slot" data-ab="9" title="Eat the best food you're carrying (0 or F)"><img src="${abilityIcon('eat')}" alt=""><span class="key">0</span><span class="count"></span><div class="cd"></div><div class="cdt"></div></div>
-        <div class="ab-sep"></div>
-        <div class="menu-btns">
-          <button class="menu-btn" data-p="inv">B<small>Bag</small></button>
-          <button class="menu-btn" data-p="skills">K<small>Skills</small></button>
-          <button class="menu-btn" data-p="talents" title="Talents and builds (T)">T<small>Talents</small></button>
-          <button class="menu-btn" data-p="journal">J<small>Journal</small></button>
-          <button class="menu-btn" data-p="map">M<small>Map</small></button>
-          <button class="menu-btn" data-p="finder" title="Group Finder: dungeons, with a group or henchmen (P)">P<small>Group</small></button>
-          <button class="menu-btn" data-p="guild">O<small>Social</small></button>
-          <button class="menu-btn" data-c="1" title="Your companions: call one to your side, or send them back (U)">U<small>Allies</small></button>
-          <button class="menu-btn" data-p="settings">☰<small>Menu</small></button>
-        </div>
       </div>`;
     r.append(ab);
     ab.querySelectorAll<HTMLElement>('.ab-slot').forEach((s) => s.addEventListener('click', () => this.ctx.ability(Number(s.dataset.ab))));
-    ab.querySelectorAll<HTMLElement>('.menu-btn').forEach((b) => b.addEventListener('click', () => (b.dataset.c ? this.ctx.companions() : this.toggle(b.dataset.p as PanelId))));
+    // The windows' own strip in the corner; on a touch screen it goes back in under the skills (placeMenu)
+    const mm = el('div', 'menu-btns hud-only'); mm.id = 'micromenu';
+    mm.innerHTML = `
+      <button class="menu-btn" data-p="inv" title="Your pack (B)">${glyph('inv')}<b>B</b></button>
+      <button class="menu-btn" data-p="skills" title="Skills (K)">${glyph('skills')}<b>K</b></button>
+      <button class="menu-btn" data-p="talents" title="Talents and builds (T)">${glyph('talents')}<b>T</b></button>
+      <button class="menu-btn" data-p="journal" title="Journal (J)">${glyph('journal')}<b>J</b></button>
+      <button class="menu-btn" data-p="map" title="Map (M)">${glyph('map')}<b>M</b></button>
+      <button class="menu-btn" data-p="finder" title="Group Finder: dungeons, with a group or henchmen (P)">${glyph('finder')}<b>P</b></button>
+      <button class="menu-btn" data-p="guild" title="Friends and guild (O)">${glyph('guild')}<b>O</b></button>
+      <button class="menu-btn" data-c="1" title="Your companions: call one to your side, or send them back (U)">${glyph('allies')}<b>U</b></button>
+      <button class="menu-btn" data-p="settings" title="Menu (Esc)">${glyph('settings')}<b>Esc</b></button>`;
+    r.append(mm);
+    mm.querySelectorAll<HTMLElement>('.menu-btn').forEach((b) => b.addEventListener('click', () => (b.dataset.c ? this.ctx.companions() : this.toggle(b.dataset.p as PanelId))));
 
     r.append(Object.assign(el('div', 'frame hud-only'), { id: 'prompt' }));
     const cb = el('div', 'frame hud-only'); cb.id = 'castbar'; cb.innerHTML = '<div class="label"></div><div class="bar"><i></i></div>'; r.append(cb);
@@ -792,7 +654,7 @@ export class Hud {
     const panel = (id: string, title: string, pid: PanelId) => {
       const p = el('div', 'panel frame');
       p.id = id;
-      p.innerHTML = `<header><h3>${title}</h3><button class="x" aria-label="Close">✕</button></header><div class="body"></div><div class="footer"></div>`;
+      p.innerHTML = `<header><div class="sign">${glyph(pid)}<h3>${title}</h3></div><button class="x" aria-label="Close">✕</button></header><div class="body"></div><div class="footer"></div>`;
       p.querySelector('.x')!.addEventListener('click', () => this.close(pid));
       r.append(p);
       this.draggable(p);
@@ -1077,11 +939,13 @@ export class Hud {
   setPadMode(on: boolean): void {
     this.padOn = on;
     setPadWords(on, (b) => this.padButton(b));
+    document.body.style.setProperty('--pad-lb', JSON.stringify(this.padButton('LB'))); document.body.style.setProperty('--pad-rb', JSON.stringify(this.padButton('RB')));
+    if (this.isOpen('journal')) this.renderJournal();
     document.body.classList.toggle('pad', on);
     document.body.style.setProperty('--pad-reach', JSON.stringify(`${this.padButton('LB')} + ${this.padButton('A')} to answer`));
     document.body.style.setProperty('--pad-map', JSON.stringify(`${this.padButton('X')} waypoint or waymark · ${this.padButton('Y')} back to you · ${this.padButton('LT')} ${this.padButton('RT')} zoom · right stick moves the map`));
     document.body.style.setProperty('--pad-pack', JSON.stringify(`${this.padButton('A')} use · ${this.padButton('X')} lock · ${this.padButton('Y')} junk · ${this.padButton('LT')} + ${this.padButton('A')} drop`));
-    this.root.querySelectorAll<HTMLElement>('.ab-slot .key, .menu-btn').forEach((e) => {
+    this.root.querySelectorAll<HTMLElement>('.ab-slot .key, .menu-btn b').forEach((e) => {
       const t = e.firstChild;
       if (!t || t.nodeType !== 3) return;
       const kb = e.dataset.kb ?? (e.dataset.kb = t.textContent ?? '');
@@ -1890,14 +1754,42 @@ export class Hud {
     this.root.classList.toggle('cinema', on || this.cinemaHeld);
   }
 
+  /**
+   * Something to tell you: an oak board let down on two chains from the top of the screen (owner 2026-12-31: "overhaul the
+   * pop down discovered tab ui the green one"). A place has its own drawing on it, the same as on the map; other news has a
+   * sign that suits it. Big ones (a new country, a town) have a line over the name. The next waits till this one's gone up.
+   */
   banner(title: string, sub = '', small = false): void {
     sub = padWords(sub);
     const key = title + sub;
     if (key === this.lastBanner && small) return;
     this.lastBanner = key;
-    const b = this.q('#banner');
-    b.innerHTML = `<div class="b${small ? ' small' : ''}"><div class="rod"></div><div class="cloth"><div class="stripe"></div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div>`;
     setTimeout(() => { if (this.lastBanner === key) this.lastBanner = ''; }, 4200);
+    this.boards.push({ title, sub, small });
+    if (this.boards.length > 4) this.boards.splice(0, this.boards.length - 4);
+    if (!this.boardUp) this.nextBoard();
+  }
+  private boards: { title: string; sub: string; small: boolean }[] = [];
+  private boardUp = false;
+  private nextBoard(): void {
+    const n = this.boards.shift(), box = this.q('#banner');
+    this.boardUp = !!n;
+    if (!n) { box.innerHTML = ''; return; }
+    const { title, sub, small } = n;
+    // What it's about, by what it says: a place first, then the sort of news
+    const named = (n: string) => places().find((p) => p.name === n);
+    let at = named(title);
+    const NEWS: [RegExp, string][] = [[/quest complete|chapter .* complete|secret found/i, 'Gold'], [/new quest/i, 'giver'], [/waymark/i, 'waymark'], [/post/i, 'post'], [/world boss/i, 'boss'], [/vista/i, 'vista'], [/ashore|sea|ferry|water|ship|sunk|going down/i, 'boat'],
+      [/house|home|lease|bought|cottage/i, 'key'], [/level up|rank|new skill|morph|rise as|horsemanship|bond|standing|trusted|honoured|revered/i, 'star'], [/enchant|recipe|research|identified/i, 'craft'], [/lb\b|fish/i, 'dive'], [/rested/i, 'tavern'], [/found in|named/i, 'treasure'], [/pet|horse/i, 'stable'], [/wardrobe|pack/i, 'shop']];
+    const news = at ? undefined : NEWS.find(([re]) => re.test(title + ' · ' + sub))?.[1];
+    if (!news) at ??= named(sub);
+    const land = at?.kind === 'region' && at.name === title, icon = at && at.kind === 'place' ? (MAP_TOWNS.has(at.id) ? townIcon(at.id) : placeIcon(at)) : land ? 'land' : news ?? 'star';
+    const over = land ? 'A new country' : at && at.name === title && !small ? (MAP_TOWNS.has(at.id) ? 'You’ve come to' : 'You’ve found') : '';
+    box.innerHTML = `<div class="bd${small ? ' small' : ''}${land ? ' land' : ''}"><i class="ch"></i><i class="ch"></i><div class="plank"><img src="${mapIconUrl(icon, 160)}" alt=""><div>${over ? `<small>${over}</small>` : ''}<h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div></div>`;
+    // (quicker when there's more waiting)
+    const up = this.boards.length ? 2300 : land ? 4600 : 3700, b = box.firstElementChild as HTMLElement;
+    b.style.setProperty('--up', `${up}ms`);
+    setTimeout(() => this.nextBoard(), up + 380);
   }
 
   private region = '';
@@ -1951,13 +1843,16 @@ export class Hud {
     const kind = (e: QuestEntry) => (e.story ? 'story' : e.id.startsWith('lead:') ? 'lead' : 'side');
     const html = active.map((e) => `<div class="q ${kind(e)}${e.focus ? ' focus' : ''}" data-q="${esc(e.id)}"><h4>${esc(e.name)}</h4>${e.objectives.map((o) => `<div class="obj${o.done ? ' done' : ''}">${esc(o.text)}${o.dist !== undefined && !o.done ? `<span class="dist">${Math.round(o.dist)}m</span>` : ''}</div>`).join('')}</div>`).join('');
     const tr = this.q('#tracker');
-    if (tr.innerHTML !== html) tr.innerHTML = html;
+    const fresh = this.trackerHtml !== html;
+    if (fresh) { this.trackerHtml = html; tr.innerHTML = html; }
     if (!tr.dataset.wired) {
       tr.dataset.wired = '1';
       tr.addEventListener('click', (ev) => { const q = (ev.target as HTMLElement).closest<HTMLElement>('.q[data-q]'); if (q?.dataset.q) this.openJournalAt(q.dataset.q); });
     }
     tr.style.display = active.length ? 'block' : 'none';
+    if (fresh) this.stackTracker();
   }
+  private trackerHtml = '';
 
   setJournalAlert(on: boolean): void {
     this.q('.menu-btn[data-p="journal"]').classList.toggle('alert', on);
@@ -2042,20 +1937,46 @@ export class Hud {
     const was = p.classList.contains('show');
     p.classList.toggle('show', !!ev);
     if (was !== !!ev) this.stackTracker();
-    if (!ev) return;
+    if (!ev) { this.eventKey = this.eventBody = ''; return; }
+    const part = (c: string) => p.querySelector(c) as HTMLElement;
     const key = ev.kind + ev.title;
     if (key !== this.eventKey) {
       this.eventKey = key;
-      requestAnimationFrame(() => this.stackTracker());
       p.dataset.kind = ev.kind;
-      (p.querySelector('.ev-kind') as HTMLElement).textContent = ev.kind === 'event' ? 'Event' : ev.kind === 'boss' ? 'World boss' : ev.kind === 'task' ? 'Parish task' : ev.kind === 'escort' ? 'Escort' : 'Shardfall';
-      (p.querySelector('.ev-title') as HTMLElement).textContent = ev.title;
+      part('.ev-kind').textContent = ev.kind === 'event' ? 'Event' : ev.kind === 'boss' ? 'World boss' : ev.kind === 'task' ? 'Parish task' : ev.kind === 'escort' ? 'Escort' : 'Shardfall';
+      part('.ev-title').textContent = ev.title;
+      (p.querySelector('.ev-head img') as HTMLImageElement).src = mapIconUrl(ev.kind, 96);
     }
-    (p.querySelector('.ev-goal') as HTMLElement).textContent = ev.goal;
-    (p.querySelector('.ev i') as HTMLElement).style.width = `${Math.round(Math.min(1, ev.progress) * 100)}%`;
-    (p.querySelector('.ev b') as HTMLElement).textContent = ev.count;
     const t = ev.time;
-    (p.querySelector('.ev-time') as HTMLElement).textContent = t === undefined ? '' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} left`;
+    part('.ev-time').textContent = t === undefined ? '' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    p.classList.toggle('late', t !== undefined && t < 60);
+    // (the rest is only written again when something in it has changed)
+    const rows = ev.rows?.length ? ev.rows : [{ text: '', at: ev.progress, count: ev.count }];
+    const body = JSON.stringify([ev.goal, rows.map((r) => [r.text, Math.round(r.at * 100), r.count]), Math.round((ev.share ?? -1) * 50), ev.others]);
+    if (body === this.eventBody) return;
+    const tall = p.offsetHeight;
+    this.eventBody = body;
+    part('.ev-goal').textContent = ev.goal;
+    part('.ev-rows').innerHTML = rows.map((r) => `<div class="ev-row${r.keep ? ' keep' + (r.at < 0.35 ? ' low' : '') : r.at >= 1 ? ' done' : ''}">${r.text || r.count ? `<span>${esc(r.text)}<b>${esc(r.count)}</b></span>` : ''}<div class="bar ev"><i style="width:${Math.round(Math.max(0, Math.min(1, r.at)) * 100)}%"></i></div></div>`).join('');
+    // Your own part in it, and the medal it would be
+    const sh = ev.share, medal = sh === undefined || sh <= 0 ? '' : sh >= 0.75 ? 'Gold' : sh >= 0.4 ? 'Silver' : 'Bronze';
+    part('.ev-share').innerHTML = sh === undefined ? '' : `<span>Your part${ev.others ? ` <small>${ev.others} ${ev.others === 1 ? 'other' : 'others'} here</small>` : ''}</span><div class="ev-track"><i style="width:${Math.round(Math.min(1, sh) * 100)}%"></i>${([['Bronze', 4], ['Silver', 40], ['Gold', 75]] as const).map(([m, at]) => `<img class="${m === medal ? 'on' : sh * 100 >= at && sh > 0 ? 'past' : ''}" style="left:${at}%" src="${mapIconUrl(m, 64)}" alt="${m}" title="${m}">`).join('')}</div>`;
+    if (p.offsetHeight !== tall) this.stackTracker();
+  }
+  private eventBody = '';
+
+  /** An event beginning, or how it ended, on a card under the top of the screen; a second one waits its turn. */
+  private cardQueue: EventCard[] = [];
+  private cardUp = false;
+  eventCard(c: EventCard): void { this.cardQueue.push(c); if (this.cardQueue.length > 3) this.cardQueue.shift(); if (!this.cardUp) this.nextCard(); }
+  private nextCard(): void {
+    const c = this.cardQueue.shift(), box = this.q('#evcard');
+    this.cardUp = !!c;
+    if (!c) { box.innerHTML = ''; return; }
+    const pay = [c.xp ? `<span><b>${c.xp.toLocaleString()}</b> XP</span>` : '', c.marks ? `<span><img src="${COIN_ICON()}" alt=""><b>${c.marks.toLocaleString()}</b></span>` : '', ...(c.items ?? []).map((i) => `<span><img src="${itemIcon(i)}" alt="">${esc(ITEMS[i]?.name ?? i)}</span>`)].filter(Boolean).join('');
+    const word = c.state === 'won' ? (c.icon === 'boss' ? 'World boss down' : 'Event won') : c.state === 'lost' ? 'Event lost' : c.icon === 'boss' ? 'World boss' : c.icon === 'shard' ? 'From the sky' : 'Event nearby';
+    box.innerHTML = `<div class="evc ${c.state} ${c.icon}${pay ? ' pays' : ''}"><img class="evc-ic" src="${mapIconUrl(c.icon, 192)}" alt=""><div class="evc-in"><small>${word}</small><h3>${esc(c.title)}</h3><p>${esc(c.sub)}</p>${pay ? `<div class="evc-pay">${pay}</div>` : ''}</div></div>`;
+    setTimeout(() => this.nextCard(), pay ? 6200 : 4600);
   }
 
   /**
@@ -2066,6 +1987,13 @@ export class Hud {
    * Lift the chat box above the action bar wherever the two would overlap (any screen size, any bar),
    * and stack what you pick up (ore, loot, quest items) just above the chat box, never over it.
    */
+  private placeMenu(): void {
+    const m = document.getElementById('micromenu'), plate = this.root.querySelector<HTMLElement>('.ab-plate'), want = document.body.classList.contains('touch') ? plate : this.root;
+    if (m && want && m.parentElement !== want) want.append(m);
+  }
+  /** The strip's buttons are lit while their windows are open. */
+  private lightMenu(): void { for (const b of this.root.querySelectorAll<HTMLElement>('.menu-btn[data-p]')) b.classList.toggle('on', this.open.has(b.dataset.p as PanelId)); }
+
   private fitChat(): void {
     const bar = document.getElementById('actionbar'), chat = document.getElementById('chatbox'), loot = document.getElementById('loot');
     if (loot) loot.style.bottom = '';
@@ -2080,10 +2008,17 @@ export class Hud {
   private stackTracker(): void {
     const tr = this.q('#tracker'), p = this.eventEl;
     tr.style.top = '';
-    if (!p.classList.contains('show')) return;
-    // Only when they share a column: their boxes overlap side to side
-    const a = p.getBoundingClientRect(), b = tr.getBoundingClientRect();
-    if (a.left < b.right && b.left < a.right) tr.style.top = `${p.offsetTop + p.offsetHeight + 8}px`;
+    if (p.classList.contains('show')) {
+      // Only when they share a column: their boxes overlap side to side
+      const a = p.getBoundingClientRect(), b = tr.getBoundingClientRect();
+      if (a.left < b.right && b.left < a.right) tr.style.top = `${p.offsetTop + p.offsetHeight + 8}px`;
+    }
+    // Quests that would run under the carved signs at the bottom right wait till there's room (the one you're following is first)
+    const qs = [...tr.querySelectorAll<HTMLElement>('.q')], signs = document.getElementById('micromenu');
+    for (const q of qs) q.style.display = '';
+    if (!signs || document.body.classList.contains('touch')) return;
+    const top = signs.getBoundingClientRect().top;
+    if (top > 0) for (const [i, q] of qs.entries()) if (i && q.getBoundingClientRect().bottom > top - 4) q.style.display = 'none';
   }
 
   private saveMinimap(): void {
@@ -2149,16 +2084,14 @@ export class Hud {
       const [x, y] = at(p.x, p.z);
       if (Math.hypot(x, y) > inside) continue;
       c.globalAlpha = found.includes(p.id) ? 1 : 0.55;
-      if (town) mmHouse(c, x, y); else if (!placeGlyph(c, p.id, x, y, 1.6, !!this.ctx.save.flags['cleared:' + p.id])) mmStar(c, x, y, 7);
+      mapIcon(c, town ? townIcon(p.id) : placeIcon(p), x, y, town ? 34 : 27, !!this.ctx.save.flags['cleared:' + p.id]);
       c.globalAlpha = 1;
     }
     for (const p of I ? [] : POSTS) {
       if (!found.includes(p.place)) continue;
       const [x, y] = at(p.x, p.z);
       if (Math.hypot(x, y) > inside) continue;
-      c.fillStyle = '#c8803a'; c.strokeStyle = '#1e1208'; c.lineWidth = 2;
-      c.fillRect(x - 2, y - 3, 4, 14); c.strokeRect(x - 2, y - 3, 4, 14);
-      c.fillRect(x - 9, y - 10, 18, 8); c.strokeRect(x - 9, y - 10, 18, 8);
+      mapIcon(c, 'post', x, y, 26);
     }
     // Close in, the buildings' names: nearest first, and none drawn over another
     if (this.mmZoom >= 3 && !I) {
@@ -2177,17 +2110,23 @@ export class Hud {
       }
     }
     // Events, world bosses, the Shardfall: glyphs, or arrows on the rim when they're out of range
+    // (on the rim only the four nearest, none over a kilometre and a half off: the big map has the rest)
+    const QUIET = new Set(['bossSoon', 'task', 'taskDone', 'treasure', 'hunt', 'project']), far = new Set(markers.filter((m) => ACT_KINDS.has(m.kind) && !QUIET.has(m.kind)).map((m) => ({ m, d: Math.hypot(m.x - px, m.z - pz), p: at(m.x, m.z) })).filter((e) => Math.hypot(e.p[0], e.p[1]) > inside && e.d < 1500).sort((u, v) => u.d - v.d).slice(0, 4).map((e) => e.m));
     for (const m of markers) {
       if (!ACT_KINDS.has(m.kind)) continue;
       const [x, y] = at(m.x, m.z), d = Math.hypot(x, y);
       if (d > inside) {
-        if (m.kind === 'bossSoon' || m.kind === 'task' || m.kind === 'taskDone' || m.kind === 'treasure') continue;
-        const ux = x / d, uy = y / d;
-        c.save(); c.translate(ux * (R - 16), uy * (R - 16)); c.rotate(Math.atan2(uy, ux) + Math.PI / 2);
-        c.fillStyle = ACT_COLOR[m.kind]; c.strokeStyle = '#21160d'; c.lineWidth = 2.5;
-        c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 5); c.lineTo(0, 1); c.lineTo(-8, 5); c.closePath(); c.fill(); c.stroke();
-        c.restore();
-      } else actGlyph(c, m.kind, x, y, 1.6);
+        if (!far.has(m)) continue;
+        rimDart(c, x / d, y / d, R - 16, ...(RIM[m.kind] ?? RIM.event));
+      } else {
+        // (what's happening now has a ring going out from it, so the eye finds it)
+        if (m.kind === 'event' || m.kind === 'boss' || m.kind === 'shard') {
+          const t = (performance.now() / 1600) % 1;
+          c.strokeStyle = m.kind === 'boss' ? '#ff6a4a' : m.kind === 'shard' ? '#9fe6ff' : '#ffb04a'; c.globalAlpha = (1 - t) * 0.8; c.lineWidth = 3;
+          c.beginPath(); c.arc(x, y, 13 + t * 16, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+        }
+        mapIcon(c, m.kind, x, y, m.kind === 'taskDone' ? 22 : m.kind === 'boss' ? 38 : 32);
+      }
     }
     // People, foes, other players; objectives last, pinned to the rim when out of range
     for (const m of markers) {
@@ -2195,30 +2134,25 @@ export class Hud {
       if (m.kind === 'giver') {
         const [gx, gy] = at(m.x, m.z);
         if (Math.hypot(gx, gy) > inside) continue;
-        c.fillStyle = '#ffd23a'; c.strokeStyle = '#3a2400'; c.lineWidth = 2;
-        c.beginPath(); c.arc(gx, gy, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = '#3a2400'; c.fillRect(gx - 1.2, gy - 4, 2.4, 5); c.fillRect(gx - 1.2, gy + 2, 2.4, 2);
+        mapIcon(c, 'giver', gx, gy - 6, 26);
         continue;
       }
       if (m.kind === 'service') {
         const [sx2, sy2] = at(m.x, m.z);
         if (Math.hypot(sx2, sy2) > inside) continue;
-        svcBadge(c, m.svc ?? 'shop', sx2, sy2, 0.85);
+        mapIcon(c, m.svc ?? 'shop', sx2, sy2, 22);
         continue;
       }
       if (m.kind === 'fair') {
         const [fx, fy] = at(m.x, m.z);
         if (Math.hypot(fx, fy) > inside) continue;
-        c.fillStyle = '#4a3020'; c.fillRect(fx - 1, fy - 9, 2.5, 16);
-        c.fillStyle = '#e8a020'; c.strokeStyle = '#21160d'; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(fx + 1, fy - 9); c.lineTo(fx + 11, fy - 5); c.lineTo(fx + 1, fy - 1); c.closePath(); c.fill(); c.stroke();
+        mapIcon(c, 'fair', fx, fy, 26);
         continue;
       }
       if (m.kind === 'waymark' || m.kind === 'waymarkDim') {
         const [wx, wy] = at(m.x, m.z);
         if (Math.hypot(wx, wy) > inside) continue;
-        c.fillStyle = m.kind === 'waymark' ? '#3ab8ff' : '#7a8a96'; c.strokeStyle = '#21160d'; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(wx, wy - 8); c.lineTo(wx + 5, wy); c.lineTo(wx, wy + 8); c.lineTo(wx - 5, wy); c.closePath(); c.fill(); c.stroke();
+        mapIcon(c, m.kind, wx, wy, m.kind === 'waymark' ? 30 : 24);
         continue;
       }
       if (m.kind === 'gammer') {
@@ -2230,39 +2164,25 @@ export class Hud {
       }
       const [x, y] = at(m.x, m.z);
       if (Math.hypot(x, y) > inside || m.kind === 'storm') continue;
-      const big = m.kind === 'elite';
-      c.fillStyle = m.kind === 'ally' ? '#7fe05a' : m.kind === 'other' ? '#5fc6ff' : m.kind === 'npc' ? '#f4e6a0' : big ? '#ffb020' : m.kind === 'enemy' ? '#e8402e' : '#ffffff';
-      c.strokeStyle = '#21160d'; c.lineWidth = 2.5;
-      c.beginPath(); c.arc(x, y, big ? 8 : 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
-      if (big) { c.strokeStyle = '#ffb020'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 12, 0, Math.PI * 2); c.stroke(); }
+      const [hi, lo] = m.kind === 'ally' ? ['#c4ffa4', '#4a9a2a'] : m.kind === 'other' ? ['#c0e8ff', '#2f86c0'] : m.kind === 'npc' ? ['#fff8dc', '#c8aa6a'] : m.kind === 'elite' ? ['#ffe08a', '#d87a10'] : m.kind === 'enemy' ? ['#ff9a84', '#c42a1a'] : ['#ffffff', '#b8b8b8'];
+      bead(c, x, y, m.kind === 'elite' ? 7.5 : m.kind === 'npc' ? 4.2 : 5.4, hi, lo);
+      if (m.kind === 'elite') { c.strokeStyle = '#ffb020'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 12.5, 0, Math.PI * 2); c.stroke(); }
     }
     for (const m of markers) {
       if (m.kind !== 'quest') continue;
       let [x, y] = at(m.x, m.z);
       const d = Math.hypot(x, y);
       if (d > inside) {
-        // An arrow on the rim, pointing the way
-        const ux = x / d, uy = y / d, ex = ux * (R - 16), ey = uy * (R - 16);
-        c.save(); c.translate(ex, ey); c.rotate(Math.atan2(uy, ux) + Math.PI / 2);
-        c.fillStyle = '#ffd23a'; c.strokeStyle = '#3a2400'; c.lineWidth = 2.5;
-        c.beginPath(); c.moveTo(0, -12); c.lineTo(9, 6); c.lineTo(0, 1); c.lineTo(-9, 6); c.closePath(); c.fill(); c.stroke();
-        c.restore();
+        // A dart on the rim, pointing the way
+        rimDart(c, x / d, y / d, R - 16, ...RIM.quest, m.focus ? 1.25 : 1);
         continue;
       }
-      c.fillStyle = '#ffd23a'; c.strokeStyle = '#3a2400'; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x + 10, y); c.lineTo(x, y + 12); c.lineTo(x - 10, y); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = '#3a2400'; c.fillRect(x - 1.5, y - 7, 3, 8); c.fillRect(x - 1.5, y + 3, 3, 3);
+      mapIcon(c, m.focus ? 'questfocus' : 'quest', x, y, m.focus ? 42 : 34);
     }
     if (this.pin) {
       const [x, y] = at(this.pin.x, this.pin.z);
       const d = Math.hypot(x, y);
-      if (d > inside) {
-        const ux = x / d, uy = y / d;
-        c.save(); c.translate(ux * (R - 16), uy * (R - 16)); c.rotate(Math.atan2(uy, ux) + Math.PI / 2);
-        c.fillStyle = '#5fc6ff'; c.strokeStyle = '#21160d'; c.lineWidth = 2.5;
-        c.beginPath(); c.moveTo(0, -12); c.lineTo(9, 6); c.lineTo(0, 1); c.lineTo(-9, 6); c.closePath(); c.fill(); c.stroke();
-        c.restore();
-      } else mapPin(c, x, y, 2);
+      if (d > inside) rimDart(c, x / d, y / d, R - 16, ...RIM.pin); else mapIcon(c, 'pin', x, y - 12, 32);
     }
     // View cone (what the camera sees) and the player's arrow. The camera looks along -sin/-cos of
     // its yaw while the player faces along +sin/+cos of theirs, so the cone takes no half turn.
@@ -2274,8 +2194,7 @@ export class Hud {
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 110, -Math.PI / 2 - 0.62, -Math.PI / 2 + 0.62); c.closePath(); c.fill();
     c.restore();
     c.save(); c.rotate(rot - playerYaw + Math.PI);
-    c.fillStyle = '#fff6dc'; c.strokeStyle = '#21160d'; c.lineWidth = 3.5;
-    c.beginPath(); c.moveTo(0, -15); c.lineTo(11, 11); c.lineTo(0, 5); c.lineTo(-11, 11); c.closePath(); c.stroke(); c.fill();
+    youDart(c);
     c.restore();
     // Compass points on the rim (north in gold); they ride round when the map turns
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2304,7 +2223,7 @@ export class Hud {
     if (p === 'map' || p === 'journal' || p === 'settings' || p === 'talents') for (const o of ['craft', 'shop', 'travel', 'exchange', 'finder', 'map', 'journal', 'settings', 'talents', 'inv', 'skills'] as PanelId[]) if (o !== p) this.close(o);
     this.open.add(p);
     this.ctx.panelShown?.(p);
-    this.panelEl(p).classList.add('show');
+    this.panelEl(p).classList.add('show'); this.lightMenu();
     this.layoutBeside();
     this.ctx.sfx(p === 'journal' || p === 'map' || p === 'read' || p === 'mail' ? 'page' : 'open');
     // (the map opens on you, or on where Show on map asked for: set before the first draw)
@@ -2316,7 +2235,7 @@ export class Hud {
   close(p: PanelId): void {
     if (!this.open.has(p)) return;
     this.open.delete(p);
-    this.panelEl(p).classList.remove('show');
+    this.panelEl(p).classList.remove('show'); this.lightMenu();
     this.hideTooltip();
     this.ctx.sfx('close');
     this.layoutBeside();
@@ -2986,76 +2905,184 @@ export class Hud {
     if (this.isOpen('map')) { this.mapView.fresh = true; this.renderMap(); } else this.toggle('map');
   }
 
+  // ---- The journal: an open book (owner 2026-12-31: "journal needs work too, its not really controller friendly ... lots of
+  // scrolling with mouse needed"). Five sections along the top, each with a short list of entries; what's picked is on the
+  // two pages beside it, and a long one runs on to the next pages, which turn. Nothing in it scrolls (but on a phone).
+  // On a pad: LB and RB for the section, up and down for the entry, LT and RT to turn the page. On the keys: Tab, and the
+  // arrows. On the mouse: the wheel or the page's corners.
+  private static JOURNAL: { id: string; name: string; gly: string; pages: string[] }[] = [
+    { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
+    { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'festival'] },
+    { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
+    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'bestiary'] },
+    { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['feats', 'library'] },
+  ];
+  /** The section an entry is in (any quest: Quests), and the entry last open in each. */
+  private jSection(sel: string): string { return Hud.JOURNAL.find((x) => x.pages.includes(sel.split(':')[0]))?.id ?? 'quests'; }
+  private jLast: Record<string, string> = {};
+  /** The spread showing, of which entry, and how many it has. */
+  private jSpread = 0;
+  private jShown = '';
+  private jSpreads = 1;
+  private jEntries: string[] = [];
+
+  /** The rows of a section: its groups, each entry with a line of its own about how it stands. */
+  private journalRows(sec: string, qs: QuestEntry[]): { head?: string; id?: string; name?: string; sub?: string; cls?: string; dot?: boolean }[] {
+    const out: { head?: string; id?: string; name?: string; sub?: string; cls?: string; dot?: boolean }[] = [];
+    if (sec === 'quests') {
+      const far = (d?: number) => (d === undefined ? '' : d > 1500 ? ` · ${(d / 1000).toFixed(1)} km` : ` · ${Math.round(d)} m`);
+      const group = (head: string, list: QuestEntry[]) => {
+        if (!list.length) return;
+        out.push({ head });
+        for (const q of list) { const o = q.objectives.find((x) => !x.done) ?? q.objectives[0]; out.push({ id: q.id, name: q.name, sub: o ? o.text + far(o.dist) : '', cls: (q.story ? 'story' : q.id.startsWith('lead:') ? 'lead' : '') + (q.focus ? ' focus' : '') + (q.tracked === false ? ' untracked' : '') }); }
+      };
+      const now = qs.filter((q) => !q.done), done = qs.filter((q) => q.done);
+      group('The main story', now.filter((q) => q.story));
+      group('Side quests', now.filter((q) => !q.story && !q.id.startsWith('lead:')));
+      group('Somewhere to start', now.filter((q) => !q.story && q.id.startsWith('lead:')));
+      if (done.length) {
+        out.push({ head: 'Behind you' });
+        if (done.some((q) => q.story)) out.push({ id: 'sofar', name: 'The story so far', sub: 'Every chapter, told short', cls: 'story' });
+        out.push({ id: 'finished', name: 'Finished quests', sub: `${done.length} done`, cls: 'done' });
+      }
+      return out;
+    }
+    if (sec === 'today') {
+      const d = this.ctx.daily(), fv = this.ctx.festival(), w = d.writs.filter((x) => x.done).length, k = d.weekly.writs.filter((x) => x.done).length;
+      out.push({ id: 'writs', name: 'Charter writs', sub: `${w} of ${d.writs.length} done today`, dot: w < d.writs.length }, { id: 'weekly', name: 'This week', sub: `${k} of ${d.weekly.writs.length} commissions done`, dot: k < d.weekly.writs.length },
+        { id: 'login', name: 'Charter Calendar', sub: d.login.claimedToday ? `Day ${d.login.count} taken` : `Day ${d.login.count + 1} is waiting`, dot: !d.login.claimedToday },
+        { id: 'festival', name: fv.on ? fv.on.name : 'Festivals', sub: fv.on ? `On until ${fv.on.closes}` : 'None on just now', dot: !!fv.on && !fv.on.writ.done });
+    } else if (sec === 'you') {
+      const c = this.ctx.character(), t = this.ctx.tradeView(), cur = t.trades.find((x) => x.id === t.current), st = this.ctx.standing(), fs = this.ctx.factions();
+      const best = [...st].sort((a, b) => b.points - a.points)[0], jobs = t.jobs.filter((j) => !j.done).length;
+      out.push({ id: 'calling', name: callingById(this.ctx.calling())?.name ?? 'Calling', sub: 'Your calling and your bar' }, { id: 'character', name: 'Character', sub: c.band }, { id: 'trade', name: 'Trade', sub: cur ? `${cur.name}, ${cur.rank.toLowerCase()}` : 'None taken up yet', dot: !!cur && jobs > 0 },
+        { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
+    } else if (sec === 'atlas') {
+      const all = places().filter((p) => p.kind === 'place'), v = this.ctx.bestiary().entries;
+      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
+    } else {
+      const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
+      out.push({ head: 'Achievements' });
+      for (const g of new Set(a.map((x) => x.group))) { const m = a.filter((x) => x.group === g); out.push({ id: `feats:${g}`, name: g, sub: `${m.filter((x) => x.done).length} of ${m.length} done` }); }
+      out.push({ head: 'Books' }, { id: 'library', name: 'Library', sub: `${b.filter((x) => x.read).length} of ${b.length} books found` });
+    }
+    return out;
+  }
+
+  /** Pick an entry (its page from the start), or a section (the entry last open there). */
+  private jPick(id: string): void { if (id === this.selQuest) return; this.selQuest = id; this.ctx.sfx('click'); this.renderJournal(); }
+  private jTab(id: string): void {
+    const qs = this.ctx.quests(), rows = this.journalRows(id, qs).filter((r) => r.id), last = this.jLast[id];
+    this.selQuest = rows.some((r) => r.id === last) ? last : rows[0]?.id ?? 'none';
+    this.ctx.sfx('click'); this.renderJournal();
+  }
+  /** Turn the page: 1 on, -1 back. False where there's no more (or the journal's shut). */
+  turnPage = (by: number): boolean => {
+    if (!this.isOpen('journal')) return false;
+    const to = Math.max(0, Math.min(this.jSpreads - 1, this.jSpread + Math.sign(by)));
+    if (to === this.jSpread) return false;
+    this.jSpread = to; this.ctx.sfx('page'); this.layJournal();
+    return true;
+  };
+  /** The keys, while it's open: Tab for the section, the arrows for the entry and the page. */
+  private journalKey(e: KeyboardEvent): void {
+    if (!this.isOpen('journal') || (e.target as HTMLElement)?.matches?.('input, textarea, select') || this.root.classList.contains('talking')) return;
+    const k = e.code, step = (list: string[], cur: string, by: number) => list[(list.indexOf(cur) + by + list.length) % list.length];
+    if (k === 'ArrowLeft' || k === 'PageUp') this.turnPage(-1);
+    else if (k === 'ArrowRight' || k === 'PageDown') this.turnPage(1);
+    else if ((k === 'ArrowUp' || k === 'ArrowDown') && this.jEntries.length) this.jPick(step(this.jEntries, this.jEntries.includes(this.selQuest) ? this.selQuest : 'finished', k === 'ArrowUp' ? -1 : 1));
+    else if (k === 'Tab') this.jTab(step(Hud.JOURNAL.map((x) => x.id), this.jSection(this.selQuest), e.shiftKey ? -1 : 1));
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+  /** Lay the pages out: how many spreads what's written runs to, and the one showing. */
+  private layJournal(): void {
+    const book = this.q('#journal-panel .jbody') as HTMLElement | null, flow = this.q('#journal-panel .jflow') as HTMLElement | null, foot = this.q('#journal-panel .jfoot') as HTMLElement | null;
+    if (!book || !flow || !foot || !book.clientWidth) return;
+    const cs = getComputedStyle(flow), paged = cs.columnCount !== 'auto', gap = parseFloat(cs.columnGap) || 0, step = book.clientWidth + gap;
+    this.jSpreads = paged ? Math.max(1, Math.ceil((flow.scrollWidth + gap) / step - 0.02)) : 1;
+    this.jSpread = Math.min(this.jSpread, this.jSpreads - 1);
+    flow.style.transform = this.jSpread ? `translateX(${-this.jSpread * step}px)` : '';
+    foot.classList.toggle('one', this.jSpreads < 2);
+    foot.querySelector('b')!.textContent = `${this.jSpread + 1} of ${this.jSpreads}`;
+    (foot.querySelector('.jback') as HTMLButtonElement).disabled = !this.jSpread;
+    (foot.querySelector('.jon') as HTMLButtonElement).disabled = this.jSpread >= this.jSpreads - 1;
+  }
+
+  /** The chart on a quest's right-hand page: the country round where it goes next, and you, if you're on it. */
+  private questChart(q: QuestEntry): HTMLElement | null {
+    const at = this.ctx.questSpot(q.id);
+    if (!at) return null;
+    const box = el('div', 'jchart'), cv = document.createElement('canvas'), c = cv.getContext('2d')!;
+    cv.width = 760; cv.height = 620;
+    const me = this.ctx.mapMarkers().find((m) => m.kind === 'player'), away = me ? Math.hypot(me.x - at.x, me.z - at.z) : 0;
+    // (close in when it's near, further out when it's far, so you and it are both on the sheet if they can be)
+    const k = Math.max(0.55, Math.min(3, 250 / Math.max(60, away))), span = 760 / k;
+    const mid = me && away * k < 300 ? { x: (me.x + at.x) / 2, z: (me.z + at.z) / 2 } : at;
+    const X = (x: number) => (x - mid.x) * k + 380, Y = (z: number) => (z - mid.z) * k + 310;
+    c.fillStyle = '#cdbb90'; c.fillRect(0, 0, 760, 620); c.imageSmoothingQuality = 'high';
+    for (const sq of [0, 1, 2] as SquareId[]) {
+      const [x0, z0] = SQUARES[sq];
+      if (mid.x + span < x0 || mid.x - span > x0 + WSIZE || mid.z + span < z0 || mid.z - span > z0 + WSIZE) continue;
+      c.drawImage(continentChart(sq), X(x0), Y(z0), WSIZE * k, WSIZE * k);
+      const img = sq === 0 ? this.ctx.mapImage : sq === 1 ? this.ctx.mapImageEast : this.ctx.mapImageSouth;
+      if (img) { c.globalAlpha = 0.8; c.drawImage(img, X(x0), Y(z0), WSIZE * k, WSIZE * k); c.globalAlpha = 1; }
+    }
+    // Brown ink on old paper: the colour drawn down, and the sheet's edge gone dark
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgba(150, 120, 80, 0.45)'; c.fillRect(0, 0, 760, 620);
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = '#f2ddb0'; c.fillRect(0, 0, 760, 620);
+    c.globalCompositeOperation = 'source-over';
+    const vg = c.createRadialGradient(380, 310, 200, 380, 310, 480); vg.addColorStop(0, 'rgba(90, 56, 20, 0)'); vg.addColorStop(1, 'rgba(90, 56, 20, 0.6)'); c.fillStyle = vg; c.fillRect(0, 0, 760, 620);
+    c.textAlign = 'center'; c.lineJoin = 'round';
+    const near = places().filter((p) => p.kind === 'place' && (MAP_TOWNS.has(p.id) || this.ctx.save.discovered.includes(p.id))).map((p) => ({ p, d: Math.hypot(p.x - at.x, p.z - at.z) })).sort((a, b) => a.d - b.d);
+    const taken: [number, number][] = [[X(at.x), Y(at.z)]];
+    for (const { p } of near.slice(0, 30)) {
+      const x = X(p.x), y = Y(p.z), town = MAP_TOWNS.has(p.id);
+      if (x < 40 || y < 40 || x > 720 || y > 560 || taken.some(([a, b]) => Math.abs(a - x) < 90 && Math.abs(b - y) < 62)) continue;
+      taken.push([x, y]);
+      mapIcon(c, town ? townIcon(p.id) : placeIcon(p), x, y, town ? 62 : 46);
+      c.font = `700 ${town ? 27 : 23}px "Alegreya", Georgia, serif`; c.lineWidth = 6; c.strokeStyle = 'rgba(246, 232, 200, 0.85)'; c.strokeText(p.name, x, y + (town ? 52 : 44)); c.fillStyle = '#3a2008'; c.fillText(p.name, x, y + (town ? 52 : 44));
+    }
+    if (me && Math.abs(X(me.x) - 380) < 360 && Math.abs(Y(me.z) - 310) < 290) {
+      if (away * k > 60) { c.strokeStyle = '#8e2a14'; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([4, 15]); c.beginPath(); c.moveTo(X(me.x), Y(me.z)); c.lineTo(X(at.x), Y(at.z)); c.stroke(); c.setLineDash([]); }
+      c.save(); c.translate(X(me.x), Y(me.z)); c.rotate(-(me.yaw ?? 0) + Math.PI); youDart(c, 1.7); c.restore();
+    }
+    mapIcon(c, 'questfocus', X(at.x), Y(at.z) - 6, 74);
+    const way = me ? ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'][Math.round(Math.atan2(at.x - me.x, at.z - me.z) / (Math.PI / 4) + 8) % 8] : '';
+    const by = near[0], where = by && by.d < 400 ? (by.d < 45 ? by.p.name : `Near ${by.p.name}`) : '';
+    box.append(cv, el('p', '', esc([where, away < 12 ? 'You’re there' : `${away > 1500 ? (away / 1000).toFixed(1) + ' km' : Math.round(away) + ' m'} ${way} of you`].filter(Boolean).join(' · '))));
+    return box;
+  }
+
   private renderJournal(): void {
     const body = this.q('#journal-panel .body');
     const qs = this.ctx.quests();
-    if (!this.selQuest || (this.selQuest !== 'places' && this.selQuest !== 'bestiary' && this.selQuest !== 'feats' && this.selQuest !== 'trade' && this.selQuest !== 'garden' && this.selQuest !== 'library' && this.selQuest !== 'sofar' && this.selQuest !== 'factions' && this.selQuest !== 'standing' && this.selQuest !== 'character' && this.selQuest !== 'calling' && this.selQuest !== 'festival' && this.selQuest !== 'writs' && this.selQuest !== 'weekly' && this.selQuest !== 'login' && !qs.some((q) => q.id === this.selQuest))) this.selQuest = qs.find((q) => !q.done)?.id ?? qs[0]?.id ?? 'places';
-    const list = el('div', 'jlist');
-    const add = (title: string, items: QuestEntry[]) => {
-      if (!items.length) return;
-      list.append(el('h6', '', title));
-      for (const q of items) {
-        const ji = el('div', 'ji' + (q.id === this.selQuest ? ' sel' : '') + (q.done ? ' done' : '') + (q.story ? ' story' : '') + (q.tracked === false && !q.done ? ' untracked' : ''), (q.focus ? '★ ' : '') + esc(q.name));
-        ji.addEventListener('click', () => { this.selQuest = q.id; this.renderJournal(); });
-        list.append(ji);
-      }
-    };
-    list.append(el('h6', '', 'YOU'));
-    const cj = el('div', 'ji' + (this.selQuest === 'calling' ? ' sel' : ''), 'Calling: ' + esc(callingById(this.ctx.calling())?.name ?? ''));
-    cj.addEventListener('click', () => { this.selQuest = 'calling'; this.renderJournal(); });
-    list.append(cj);
-    add('MAIN STORY', qs.filter((q) => q.story && !q.done));
-    add('ACTIVE', qs.filter((q) => !q.story && !q.done));
-    add('COMPLETED', qs.filter((q) => q.done));
-    if (qs.some((q) => q.story && q.done)) {
-      // Every chapter so far, retold plainly, for anyone who has lost the thread
-      const sf = el('div', 'ji story' + (this.selQuest === 'sofar' ? ' sel' : ''), 'The story so far');
-      sf.addEventListener('click', () => { this.selQuest = 'sofar'; this.renderJournal(); });
-      list.append(sf);
+    const known = (this.selQuest.startsWith('feats:') || Hud.JOURNAL.some((x) => x.pages.includes(this.selQuest))) || this.selQuest === 'none';
+    if (this.selQuest === 'feats') this.selQuest = `feats:${this.ctx.feats()[0].group}`;
+    if (!this.selQuest || (!known && !qs.some((q) => q.id === this.selQuest))) this.selQuest = (qs.find((q) => q.focus) ?? qs.find((q) => q.story && !q.done) ?? qs.find((q) => !q.done) ?? qs[0])?.id ?? 'places';
+    const sec = this.jSection(this.selQuest), rows = this.journalRows(sec, qs);
+    this.jEntries = rows.filter((r) => r.id).map((r) => r.id!);
+    this.jLast[sec] = this.selQuest;
+    if (this.jShown !== this.selQuest) { this.jShown = this.selQuest; this.jSpread = 0; }
+    const keep = (this.q('#journal-panel .jlist') as HTMLElement | null)?.scrollTop ?? 0;
+    const daily = this.ctx.daily(), waiting = !daily.login.claimedToday || daily.writs.some((w) => !w.done);
+    const tabs = el('div', 'tabs jtabs');
+    for (const t of Hud.JOURNAL) {
+      const b = el('button', 'tab' + (t.id === sec ? ' sel' : ''), `${glyph(t.gly)}<span>${t.name}</span>${t.id === 'today' && waiting ? '<i class="dot-new"></i>' : ''}`);
+      b.addEventListener('click', () => this.jTab(t.id));
+      tabs.append(b);
     }
-    list.append(el('h6', '', 'ATLAS'));
-    const pl = el('div', 'ji' + (this.selQuest === 'places' ? ' sel' : ''), 'Places found');
-    pl.addEventListener('click', () => { this.selQuest = 'places'; this.renderJournal(); });
-    list.append(pl);
-    const bj = el('div', 'ji' + (this.selQuest === 'bestiary' ? ' sel' : ''), 'Bestiary');
-    bj.addEventListener('click', () => { this.selQuest = 'bestiary'; this.renderJournal(); });
-    list.append(bj);
-    list.append(el('h6', '', 'DAILY ROUND'));
-    for (const [id, label] of [['writs', 'Charter writs'], ['weekly', 'This week'], ['login', 'Login rewards']] as const) {
-      const d = this.ctx.daily();
-      const dot = id === 'login' ? !d.login.claimedToday : id === 'weekly' ? d.weekly.writs.some((w) => !w.done) : d.writs.some((w) => !w.done);
-      const ji = el('div', 'ji' + (this.selQuest === id ? ' sel' : ''), esc(label) + (dot ? ' <span class="dot-new">●</span>' : ''));
-      ji.addEventListener('click', () => { this.selQuest = id; this.renderJournal(); });
+    const list = el('div', 'jlist');
+    // (a finished quest's page is reached from the list of them)
+    const lit = this.jEntries.includes(this.selQuest) ? this.selQuest : 'finished';
+    for (const r of rows) {
+      if (!r.id) { list.append(el('h6', '', esc(r.head ?? ''))); continue; }
+      const id = r.id, ji = el('div', `ji${id === lit ? ' sel' : ''} ${r.cls ?? ''}`, `<b>${esc(r.name ?? '')}${r.dot ? ' <i class="dot-new"></i>' : ''}</b><small>${esc(r.sub ?? '')}</small>`);
+      ji.dataset.live = '1';
+      ji.addEventListener('click', () => this.jPick(id));
       list.append(ji);
     }
-    {
-      const fv = this.ctx.festival();
-      const fj = el('div', 'ji' + (this.selQuest === 'festival' ? ' sel' : ''), (fv.on ? esc(fv.on.name) : 'Festivals') + (fv.on && !fv.on.writ.done ? ' <span class="dot-new">●</span>' : ''));
-      fj.addEventListener('click', () => { this.selQuest = 'festival'; this.renderJournal(); });
-      list.append(fj);
-    }
-    const chj = el('div', 'ji' + (this.selQuest === 'character' ? ' sel' : ''), 'Character');
-    chj.addEventListener('click', () => { this.selQuest = 'character'; this.renderJournal(); });
-    list.append(chj);
-    const tr = el('div', 'ji' + (this.selQuest === 'trade' ? ' sel' : ''), 'Trade');
-    tr.addEventListener('click', () => { this.selQuest = 'trade'; this.renderJournal(); });
-    list.append(tr);
-    const gj = el('div', 'ji' + (this.selQuest === 'garden' ? ' sel' : ''), 'Garden');
-    gj.addEventListener('click', () => { this.selQuest = 'garden'; this.renderJournal(); });
-    list.append(gj);
-    const ft = el('div', 'ji' + (this.selQuest === 'feats' ? ' sel' : ''), 'Achievements');
-    ft.addEventListener('click', () => { this.selQuest = 'feats'; this.renderJournal(); });
-    list.append(ft);
-    const lj = el('div', 'ji' + (this.selQuest === 'library' ? ' sel' : ''), 'Library');
-    lj.addEventListener('click', () => { this.selQuest = 'library'; this.renderJournal(); });
-    list.append(lj);
-    const fj2 = el('div', 'ji' + (this.selQuest === 'factions' ? ' sel' : ''), 'Factions');
-    fj2.addEventListener('click', () => { this.selQuest = 'factions'; this.renderJournal(); });
-    list.append(fj2);
-    const sj = el('div', 'ji' + (this.selQuest === 'standing' ? ' sel' : ''), 'Standing');
-    sj.addEventListener('click', () => { this.selQuest = 'standing'; this.renderJournal(); });
-    list.append(sj);
-    const page = el('div', 'jbody');
+    const page = el('div', 'jflow');
     if (this.selQuest === 'weekly') {
       // The week's commissions, and what's coming: the resets, the world bosses' next risings, the festivals
       const d = this.ctx.daily(), wk = d.weekly;
@@ -3189,6 +3216,14 @@ export class Hud {
           page.append(row);
         }
       }
+    } else if (this.selQuest === 'finished') {
+      const done = qs.filter((q) => q.done);
+      page.innerHTML = `<h4>Finished quests</h4><div class="feat-sum">${done.length} behind you. Pick one to read how it went.</div>`;
+      for (const [head, some] of [['The main story', done.filter((q) => q.story)], ['Side quests', done.filter((q) => !q.story)]] as const) {
+        if (!some.length) continue;
+        page.append(el('h5', 'feat-group', head));
+        for (const q of some) { const row = el('button', 'jdone', esc(q.name)); row.addEventListener('click', () => this.jPick(q.id)); page.append(row); }
+      }
     } else if (this.selQuest === 'library') {
       const shelves = this.ctx.library();
       const all = shelves.flatMap((x) => x.books), have = all.filter((b) => b.read).length;
@@ -3272,14 +3307,16 @@ export class Hud {
         row.querySelector('[data-tr]')?.addEventListener('click', () => { this.ctx.takeTrade(t.id); this.renderJournal(); });
         page.append(row);
       }
-    } else if (this.selQuest === 'feats') {
+    } else if (this.selQuest.startsWith('feats:')) {
+      const one = this.selQuest.slice(6);
       const fs = this.ctx.feats();
       const done = fs.filter((f) => f.done).length, pts = fs.filter((f) => f.done).reduce((a, f) => a + (f.points ?? 0), 0), all = fs.reduce((a, f) => a + (f.points ?? 0), 0);
       // (owner 2026-11-14: "add achievements with unlockables": points, dyes to unlock, and some kept hidden till they're done)
-      page.innerHTML = `<h4>Achievements</h4><div class="feat-sum"><b class="ach-pts">${pts.toLocaleString()}</b> of ${all.toLocaleString()} points · ${done} of ${fs.length} done. Each pays out once and gives a title to wear; some unlock a dye.</div>`;
-      for (const group of [...new Set(fs.map((f) => f.group))]) {
-        page.append(el('h5', 'feat-group', esc(group)));
-        for (const f of fs.filter((x) => x.group === group)) {
+      page.innerHTML = `<h4>${esc(one)}</h4><div class="feat-sum"><b class="ach-pts">${pts.toLocaleString()}</b> of ${all.toLocaleString()} points in all · ${done} of ${fs.length} done. Each pays out once and gives a title to wear; some unlock a dye.</div>`;
+      {
+        // (what's nearest done first, then what's done, then what's hidden)
+        const near = (f: FeatView) => (f.done ? -1 : f.hidden ? -2 : f.have / f.need);
+        for (const f of fs.filter((x) => x.group === one).sort((a, b) => near(b) - near(a))) {
           if (f.hidden && !f.done) { page.append(el('div', 'feat ach-hidden', '<div class="ft"><b>Hidden</b><span>?</span></div><div class="fd">Something to find out by doing it.</div>')); continue; }
           const row = el('div', 'feat' + (f.done ? ' done' : ''));
           const pct = Math.min(100, (f.have / f.need) * 100);
@@ -3300,8 +3337,7 @@ export class Hud {
       for (const e of v.entries) { const k = e.where[0] ?? 'The wilds'; groups.set(k, [...(groups.get(k) ?? []), e]); }
       const part = (open: boolean, need: number, html: string) => (open ? html : `<div class="bz-locked">Kill ${need} to learn more</div>`);
       page.innerHTML = `<h4>Bestiary</h4><div class="feat-sum">${met} of ${v.entries.length} met. One kill writes an entry; ten tell you how it fights and what it leaves; fifty, what the hunters say.</div>`
-        + [...groups.entries()].map(([region, list]) => `<h5 class="bz-region">${esc(region)}</h5>${list.map((e) => {
-          if (!e.kills) return `<div class="bz unmet"><div class="bz-head"><b>Something in ${esc(region)}</b><span>level ${e.level}</span></div></div>`;
+        + [...groups.entries()].map(([region, list]) => `<h5 class="bz-region">${esc(region)}</h5>${((u) => (u.length ? `<div class="bz unmet"><div class="bz-head"><b>${u.length === 1 ? 'One' : u.length} you haven’t met</b><span>level ${[...new Set([Math.min(...u.map((e) => e.level)), Math.max(...u.map((e) => e.level))])].join(' to ')}</span></div></div>` : ''))(list.filter((e) => !e.kills))}${list.filter((e) => e.kills).map((e) => {
           const next = v.tiers.find((t) => t > e.kills);
           return `<div class="bz"><div class="bz-head"><b>${esc(e.name)}</b><span>level ${e.level} · ${e.kills.toLocaleString()} killed${next ? ` · ${next - e.kills} to the next` : ''}</span></div>`
             + `<div class="bz-where">${esc(e.where.join(', '))}</div>`
@@ -3310,28 +3346,56 @@ export class Hud {
             + '</div>';
         }).join('')}`).join('');
     } else if (this.selQuest === 'places') {
-      const found = this.ctx.save.discovered;
-      const all = places();
-      const regions = all.filter((p) => p.kind === 'region');
-      page.innerHTML = `<h4>Places found</h4><div class="places">${regions.map((rg) => {
-        const sub = all.filter((p) => p.kind === 'place' && p.sub === rg.name || (rg.id === 'region:greenwake' && p.kind === 'place' && !p.sub.includes(' ') && false));
-        void sub;
-        return `<div><b>${found.includes(rg.id) ? esc(rg.name) : '<i style="opacity:.6">Unexplored region</i>'}</b> <span style="opacity:.7">${esc(rg.sub)}</span></div>`;
-      }).join('')}<div style="margin-top:8px">${all.filter((p) => p.kind === 'place').map((r) => `<div>${found.includes(r.id) ? '◆ ' + esc(r.name) : '◇ <i style="opacity:.6">Not yet found</i>'}</div>`).join('')}</div></div>`;
+      // By country: the names of what you've found there, and how much is still out there
+      const found = new Set(this.ctx.save.discovered), all = places(), spots = all.filter((p) => p.kind === 'place');
+      const by = new Map<string, typeof spots>();
+      for (const p of spots) { const k = 'region:' + regionAt(p.x, p.z).a; by.set(k, [...(by.get(k) ?? []), p]); }
+      const regions = all.filter((p) => p.kind === 'region'), been = regions.filter((r) => found.has(r.id) || by.get(r.id)?.some((p) => found.has(p.id))), left = regions.filter((r) => !been.includes(r));
+      page.innerHTML = `<h4>Places found</h4><div class="feat-sum">${spots.filter((p) => found.has(p.id)).length} of ${spots.length} places, in ${been.length} of ${regions.length} countries.</div>${been.map((r) => {
+        const here = by.get(r.id) ?? [], got = here.filter((p) => found.has(p.id)), rest = here.length - got.length;
+        return `<div class="jland"><h5 class="bz-region">${esc(r.name)}<small>${esc(r.sub)}</small></h5>${got.map((p) => `<span class="jspot"><img src="${mapIconUrl(MAP_TOWNS.has(p.id) ? townIcon(p.id) : placeIcon(p), 48)}" alt="">${esc(p.name)}</span>`).join('')}${rest ? `<em>${rest === 1 ? 'One place' : `${rest} places`} still to find</em>` : here.length ? '<em>Everything found</em>' : ''}</div>`;
+      }).join('')}${left.length ? `<div class="jland"><h5 class="bz-region">Not been to yet</h5><p>${left.length === 1 ? 'One country' : `${left.length} countries`} you’ve never set foot in. The map shows where their coasts lie.</p></div>` : ''}`;
     } else {
       const q = qs.find((x) => x.id === this.selQuest);
       if (q) this.questControls = q;
-      if (q) page.innerHTML = `<h4>${esc(q.name)}</h4><div>${esc(q.notes)}</div>${q.objectives.length ? `<div class="objs">${q.objectives.map((o) => `<div class="${o.done ? 'done' : ''}">${esc(o.text)}</div>`).join('')}</div>` : ''}${q.done ? '<div class="objs"><div class="done">Complete</div></div>' : ''}`;
-      else page.innerHTML = '<h4>Nothing yet</h4><div>Talk to people. Hollin Ford\'s reeve looks like she has a problem.</div>';
-      if (q && !q.done && !q.id.startsWith('lead:')) page.append(this.questButtons(q));
+      if (q) {
+        const kind = q.done ? 'Finished' : q.story ? 'The main story' : q.id.startsWith('lead:') ? 'Somewhere to start' : 'Side quest';
+        page.innerHTML = `<div class="jkind${q.story ? ' story' : ''}">${kind}</div><h4>${esc(q.name)}</h4><div class="jnotes">${esc(q.notes)}</div>`
+          + (q.objectives.length ? `<div class="objs">${q.objectives.map((o) => `<div class="${o.done ? 'done' : ''}">${esc(o.text)}${o.dist !== undefined && !o.done ? ` <small>${o.dist > 1500 ? (o.dist / 1000).toFixed(1) + ' km' : Math.round(o.dist) + ' m'}</small>` : ''}</div>`).join('')}</div>` : '')
+          + (q.done ? '<div class="objs"><div class="done">Done</div></div>' : '');
+        if (!q.done && !q.id.startsWith('lead:')) page.append(this.questButtons(q));
+        const chart = q.done ? null : this.questChart(q);
+        if (chart) page.append(chart);
+        else if (!q.done) page.append(el('div', 'jnowhere', `${glyph('journal')}<p>Nobody’s marked this one on a map. Go by what you’ve been told.</p>`));
+      } else page.innerHTML = '<h4>Nothing yet</h4><div>Talk to people. Hollin Ford\'s reeve looks like she has a problem.</div>';
     }
-    const wrap = el('div', 'journal');
-    wrap.append(list, page);
+    const wrap = el('div', 'journal'), book = el('div', 'jbook'), leaf = el('div', 'jbody');
+    leaf.append(page);
+    const foot = el('div', 'jfoot pad-skip', '<button class="jback" title="Back a page">◀</button><b></b><button class="jon" title="On a page">▶</button>');
+    foot.querySelector('.jback')!.addEventListener('click', () => this.turnPage(-1));
+    foot.querySelector('.jon')!.addEventListener('click', () => this.turnPage(1));
+    book.append(leaf, foot);
+    // The wheel turns the pages, one for each push of it; a finger drawn across does too
+    let last = 0;
+    book.addEventListener('wheel', (e) => { if (this.jSpreads < 2) return; e.preventDefault(); const now = performance.now(); if (now - last < 260 || Math.abs(e.deltaY) < 4) return; last = now; this.turnPage(e.deltaY); }, { passive: false });
+    let x0 = 0;
+    book.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    book.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60) this.turnPage(-dx); }, { passive: true });
+    leaf.addEventListener('scroll', () => { leaf.scrollLeft = 0; });
+    wrap.append(tabs, list, book);
     body.innerHTML = '';
     body.append(wrap);
-    // On a phone the list is a strip: keep the open page's tab in view
-    const selTab = list.querySelector<HTMLElement>('.ji.sel');
-    if (selTab && list.scrollWidth > list.clientWidth) list.scrollLeft = selTab.offsetLeft - list.clientWidth / 2 + selTab.offsetWidth / 2;
+    list.scrollTop = keep;
+    const at = list.querySelector<HTMLElement>('.ji.sel');
+    if (at && list.scrollHeight > list.clientHeight && (at.offsetTop < list.scrollTop || at.offsetTop + at.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = at.offsetTop - list.clientHeight / 2;
+    // (on a phone the list is a strip: keep the open entry in view)
+    if (at && list.scrollWidth > list.clientWidth) list.scrollLeft = at.offsetLeft - list.clientWidth / 2 + at.offsetWidth / 2;
+    const b = (x: string) => esc(this.padButton(x)), key = (k: string, what: string) => `<span class="jk"><kbd>${k}</kbd> ${what}</span>`;
+    this.q('#journal-panel .footer').innerHTML = document.body.classList.contains('touch') ? '' : this.padIn
+      ? key(`${b('LB')} ${b('RB')}`, 'section') + key('▲ ▼', 'entry') + key(`${b('LT')} ${b('RT')}`, 'turn the page') + key(b('A'), 'press') + key(b('B'), 'close')
+      : key('Tab', 'section') + key('↑ ↓', 'entry') + key('← →', 'turn the page') + key(esc(this.keyLabel('J')), 'close');
+    this.layJournal();
+    requestAnimationFrame(() => this.layJournal());
   }
 
   /** The leaning and quality chosen for each gear recipe at the anvil, kept while the window's open. */
@@ -4168,7 +4232,7 @@ export class Hud {
     if (V.world) {
       V.hits = [];
       drawWorldMap(c, dpr, me ? { x: me.x, z: me.z } : null, V.hover, () => { if (this.isOpen('map')) this.renderMap(); });
-      this.q('#map-panel .footer').innerHTML = '<span>The whole known world: the Charter Counties and Morrow, and the ships between. Back to the land you are in with the button at the top.</span><span>M to close</span>';
+      this.q('#map-panel .footer').innerHTML = '<span>The whole known world: the Charter Counties, Morrow and Serra, and the ships between. Back to the land you are in with the button at the top.</span><span>M to close</span>';
       return;
     }
     if (V.fresh && this.mapFocus) { V.fresh = false; V.cx = this.mapFocus.x; V.cz = this.mapFocus.z; V.k = Math.max(kMin, 1.6 * dpr); this.mapFocus = null; }
@@ -4263,7 +4327,7 @@ export class Hud {
       const has = town ? townHas(r.x, r.z) : [];
       add({
         pri: town ? 70 : 40, X, Y, r: px(town ? 13 : 10), keep: town, alpha: seen ? 1 : 0.6,
-        draw: () => { x.save(); x.translate(X, Y); x.scale(dpr * (town ? 1.3 : 1.15), dpr * (town ? 1.3 : 1.15)); if (town) mmHouse(x, 0, 0); else if (!placeGlyph(x, r.id, 0, 0, 1, cleared)) mmStar(x, 0, 0, 6.5); x.restore(); },
+        draw: () => mapIcon(x, town ? townIcon(r.id) : placeIcon(r), X, Y, px(town ? 34 : 26), cleared),
         label: show ? { text: seen ? r.name : r.name + '?', dy: px(town ? 23 : 19), font: `${town ? 700 : 600} ${px(town ? 15 : 13)}px "Alegreya", Georgia, serif`, fill: town ? '#f3e2b4' : '#3a2408', plaque: town, alpha: seen ? 1 : 0.7 } : undefined,
         hit: { name: seen ? r.name : r.name + ' (not yet visited)', sub: cleared ? `${r.sub ? r.sub + ' · ' : ''}Cleared` : town && has.length ? `${r.sub ? r.sub + ' · ' : ''}${has.join(', ')}` : r.sub },
       });
@@ -4277,32 +4341,24 @@ export class Hud {
         const fare = lit && m.id ? this.ctx.waymarkFare(m.id) : null;
         add({
           pri: lit ? 55 : 20, X, Y, r: px(9), keep: lit,
-          draw: () => {
-            x.fillStyle = lit ? '#3ab8ff' : '#7a8a96'; x.strokeStyle = '#1e1208'; x.lineWidth = px(2);
-            x.beginPath(); x.moveTo(X, Y - px(10)); x.lineTo(X + px(7), Y); x.lineTo(X, Y + px(10)); x.lineTo(X - px(7), Y); x.closePath(); x.fill(); x.stroke();
-            x.fillStyle = lit ? '#e8f8ff' : '#c8d0d6'; x.beginPath(); x.moveTo(X, Y - px(5)); x.lineTo(X + px(3), Y); x.lineTo(X, Y + px(5)); x.lineTo(X - px(3), Y); x.closePath(); x.fill();
-          },
+          draw: () => mapIcon(x, m.kind, X, Y, px(lit ? 28 : 22)),
           label: m.label && z > 1.3 ? { text: m.label, dy: px(19), font: `600 ${px(12)}px "Alegreya Sans", sans-serif`, fill: lit ? '#1e3a52' : '#645649' } : undefined,
           hit: { name: m.label ?? 'Waymark', sub: lit ? (fare !== null ? `Waymark · click to travel (${fare} marks)` : 'Waymark') : 'Waymark · walk up to it to attune' },
           wm: lit && m.id ? { id: m.id, name: m.label ?? 'Waymark' } : undefined,
         });
       } else if (m.kind === 'service' && on('services') && z > 1) {
         const svc = m.svc ?? 'shop', st = SERVICE_LOOK[svc];
-        add({ pri: 25, X, Y, r: px(9), draw: () => svcBadge(x, svc, X, Y, dpr), label: m.label && z > 2.6 ? { text: m.label, dy: px(17), font: `600 ${px(11)}px "Alegreya Sans", sans-serif`, fill: '#2a1a0a' } : undefined, hit: { name: m.label ?? st.name, sub: st.name } });
+        add({ pri: 25, X, Y, r: px(9), draw: () => mapIcon(x, svc, X, Y, px(24)), label: m.label && z > 2.6 ? { text: m.label, dy: px(17), font: `600 ${px(11)}px "Alegreya Sans", sans-serif`, fill: '#2a1a0a' } : undefined, hit: { name: m.label ?? st.name, sub: st.name } });
       } else if (m.kind === 'fair' && on('post')) {
-        add({ pri: 35, X, Y, r: px(10), draw: () => {
-          x.fillStyle = '#4a3020'; x.fillRect(X - px(1.5), Y - px(12), px(3), px(22));
-          x.fillStyle = '#e8a020'; x.strokeStyle = '#1e1208'; x.lineWidth = px(2);
-          x.beginPath(); x.moveTo(X + px(1.5), Y - px(12)); x.lineTo(X + px(15), Y - px(6)); x.lineTo(X + px(1.5), Y); x.closePath(); x.fill(); x.stroke();
-        }, hit: { name: m.label ?? 'Festival stall', sub: 'Festival stall: trade tokens here' } });
+        add({ pri: 35, X, Y, r: px(10), draw: () => mapIcon(x, 'fair', X, Y, px(26)), hit: { name: m.label ?? 'Festival stall', sub: 'Festival stall: trade tokens here' } });
       } else if (m.kind === 'post' && on('post') && z > 1) {
-        add({ pri: 30, X, Y, r: px(9), draw: () => svcBadge(x, 'post', X, Y, dpr), hit: { name: m.label ?? 'Charter Post', sub: 'Charter Post stop: a coach to other towns' } });
+        add({ pri: 30, X, Y, r: px(9), draw: () => mapIcon(x, 'post', X, Y, px(24)), hit: { name: m.label ?? 'Charter Post', sub: 'Charter Post stop: a coach to other towns' } });
       } else if (m.kind === 'npc' && on('people') && z > 1.4) {
-        add({ pri: 10, X, Y, r: px(5), draw: () => { x.fillStyle = '#f4e6a0'; x.strokeStyle = '#2a1a0a'; x.lineWidth = px(1.5); x.beginPath(); x.arc(X, Y, px(4), 0, Math.PI * 2); x.fill(); x.stroke(); },
+        add({ pri: 10, X, Y, r: px(5), draw: () => bead(x, X, Y, px(3.6), '#fff8dc', '#c8aa6a'),
           label: m.label && z > 2.6 ? { text: m.label, dy: px(13), font: `600 ${px(11)}px "Alegreya Sans", sans-serif`, fill: '#2a1a0a' } : undefined, hit: m.label ? { name: m.label, sub: 'Townsperson' } : undefined });
       } else if (m.kind === 'ally' || m.kind === 'other') {
         const ally = m.kind === 'ally';
-        add({ pri: ally ? 85 : 50, X, Y, r: px(6), keep: true, draw: () => { x.fillStyle = ally ? '#5fbf3a' : '#3f8fc0'; x.strokeStyle = '#fff'; x.lineWidth = px(2); x.beginPath(); x.arc(X, Y, px(ally ? 6 : 5), 0, Math.PI * 2); x.fill(); x.stroke(); },
+        add({ pri: ally ? 85 : 50, X, Y, r: px(6), keep: true, draw: () => bead(x, X, Y, px(ally ? 6 : 5), ally ? '#c4ffa4' : '#c0e8ff', ally ? '#4a9a2a' : '#2f86c0'),
           label: m.label ? { text: m.label, dy: px(15), font: `700 ${px(12)}px "Alegreya Sans", sans-serif`, fill: ally ? '#1f4a10' : '#24435a' } : undefined, hit: m.label ? { name: m.label, sub: ally ? 'In your group' : 'Another player' } : undefined });
       } else if (ACT_KINDS.has(m.kind)) {
         const task = m.kind === 'task' || m.kind === 'taskDone' || m.kind === 'treasure';
@@ -4313,7 +4369,7 @@ export class Hud {
         add({
           pri: m.kind === 'boss' ? 80 : m.kind === 'event' || m.kind === 'shard' ? 75 : m.kind === 'treasure' ? 60 : m.kind === 'bossSoon' ? 45 : m.kind === 'task' ? 38 : 15,
           X, Y, r: px(big ? 12 : 10), keep: big || m.kind === 'treasure',
-          draw: () => actGlyph(x, m.kind, X, Y, dpr * (big ? 1.45 : 1.25)),
+          draw: () => mapIcon(x, m.kind, X, Y, px(m.kind === 'boss' ? 38 : big ? 32 : m.kind === 'taskDone' ? 20 : 26)),
           label: m.label && (big || m.kind === 'treasure' || m.kind === 'hunt' || m.kind === 'project' || m.kind === 'bossSoon' ? z > 0.35 : z > 1.2) ? { text: m.label, dy: px(21), font: `700 ${px(13)}px "Alegreya", serif`, fill: ACT_COLOR[m.kind] === '#ffd23a' ? '#5a3a00' : '#4a1208' } : undefined,
           hit: { name: m.label ?? '', sub: m.kind === 'treasure' ? 'Dig a few strides from the landmark here' : m.kind === 'task' ? 'Parish task: the locals want a hand' : m.kind === 'taskDone' ? 'Parish task: done' : m.kind === 'event' ? 'Event under way' : m.kind === 'boss' ? 'World boss: up now' : m.kind === 'bossSoon' ? 'World boss: rising soon' : 'A Shardfall: a star has come down' },
         });
@@ -4330,20 +4386,12 @@ export class Hud {
           label: z > 0.25 ? { text: 'Gammer', dy: px(12 * s + 10), font: `700 ${px(14)}px "Alegreya", serif`, fill: '#22380e' } : undefined,
           hit: { name: 'Gammer', sub: gammerNote() } });
       } else if (m.kind === 'giver' && on('quests') && z > 1.1) {
-        add({ pri: 42, X, Y, r: px(8), draw: () => {
-          x.fillStyle = '#ffd23a'; x.strokeStyle = '#3a2400'; x.lineWidth = px(2);
-          x.beginPath(); x.arc(X, Y, px(7), 0, Math.PI * 2); x.fill(); x.stroke();
-          x.fillStyle = '#3a2400'; x.fillRect(X - px(1.3), Y - px(4.5), px(2.6), px(5.5)); x.fillRect(X - px(1.3), Y + px(2.2), px(2.6), px(2.2));
-        }, hit: { name: 'Someone with work', sub: 'Has a quest to offer' } });
+        add({ pri: 42, X, Y, r: px(8), draw: () => mapIcon(x, 'giver', X, Y - px(5), px(24)), hit: { name: 'Someone with work', sub: 'Has a quest to offer' } });
       } else if (m.kind === 'quest' && on('quests')) {
         const s = m.focus ? 1.35 : 1;
         add({
           pri: m.focus ? 100 : 90, X, Y, r: px(11 * s), keep: true,
-          draw: () => {
-            if (m.focus) { x.strokeStyle = 'rgba(255,210,58,.85)'; x.lineWidth = px(2.5); x.beginPath(); x.arc(X, Y, px(19), 0, Math.PI * 2); x.stroke(); }
-            x.fillStyle = m.focus ? '#ffe27a' : '#ffd23a'; x.strokeStyle = '#3a2400'; x.lineWidth = px(3);
-            x.beginPath(); x.moveTo(X, Y - px(12 * s)); x.lineTo(X + px(10 * s), Y); x.lineTo(X, Y + px(12 * s)); x.lineTo(X - px(10 * s), Y); x.closePath(); x.fill(); x.stroke();
-          },
+          draw: () => mapIcon(x, m.focus ? 'questfocus' : 'quest', X, Y, px(m.focus ? 40 : 32)),
           label: m.focus && m.label ? { text: m.label, dy: px(27), font: `700 ${px(14)}px "Alegreya", serif`, fill: '#5a3a00' } : undefined,
           hit: { name: m.label ?? 'Objective', sub: m.sub ?? 'From your journal' },
         });
@@ -4382,13 +4430,12 @@ export class Hud {
     }
     if (this.pin) {
       const X = sx(this.pin.x), Y = sy(this.pin.z);
-      mapPin(x, X, Y, dpr);
+      mapIcon(x, 'pin', X, Y - px(12), px(32));
       hits.push({ x: X, y: Y - px(14), name: 'Your waypoint', sub: `${Math.round(this.pin.x)}, ${Math.round(this.pin.z)} · ${padWords('right-click to clear')}` });
     }
     if (me) {
       x.save(); x.translate(sx(me.x), sy(me.z)); x.rotate(-(me.yaw ?? 0) + Math.PI); x.scale(dpr, dpr);
-      x.fillStyle = '#fff6dc'; x.strokeStyle = '#21160d'; x.lineWidth = 3;
-      x.beginPath(); x.moveTo(0, -14); x.lineTo(10, 10); x.lineTo(0, 5); x.lineTo(-10, 10); x.closePath(); x.stroke(); x.fill();
+      youDart(x);
       x.restore();
     }
     // A scale bar that picks a round length for the zoom
@@ -4437,7 +4484,7 @@ export class Hud {
     const legend = el('div', 'map-legend');
     for (const [f, name, tip] of [['quests', 'Quests', 'Your objectives, and people with work'], ['towns', 'Towns', 'Towns and villages (hover one to see what it has)'], ['waymarks', 'Waymarks', 'Blue: travel by clicking. Grey: walk up to one to attune it'], ['events', 'Events', 'Events under way'], ['bosses', 'Bosses', 'World bosses and Shardfalls'], ['tasks', 'Tasks', 'Parish tasks and treasure maps'], ['landmarks', 'Places', 'Dungeons, delves, vistas and the places you have found'], ['services', 'Services', 'Bank, crafting, merchants, stables, temples, taverns (zoom in to a town)'], ['post', 'Post', 'Charter Post stops and festival stalls'], ['people', 'People', 'Townsfolk (zoom right in)']] as const) {
       const chip = el('button', 'chip' + (V.hidden.has(f) ? '' : ' on'));
-      chip.innerHTML = `<img src="${legendIcon(f)}" alt="">${name}`;
+      chip.innerHTML = `<img src="${mapIconUrl(LEGEND[f] ?? 'star')}" alt="">${name}`;
       chip.title = tip;
       chip.addEventListener('click', () => { if (V.hidden.has(f)) V.hidden.delete(f); else V.hidden.add(f); chip.classList.toggle('on', !V.hidden.has(f)); this.ctx.sfx('click'); });
       legend.append(chip);

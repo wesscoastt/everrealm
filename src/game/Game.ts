@@ -215,7 +215,7 @@ import { mewJetty, type Site } from '../world/sites';
 import { h3 } from '../world/siteProps';
 import { COSTUMES } from '../data/costumes';
 import { MONUMENTS } from '../data/monuments';
-import { jewelDrop } from '../data/jewellery';
+import { jewelDrop, jewelsWorn } from '../data/jewellery';
 import { CALLING_SCHOOL, SKILL_SCHOOL } from '../data/skillSchools';
 import { BOATMEN, BOAT_HIRE, BOAT_HIRE_MS } from '../data/content/boats';
 import type { FairGameId } from '../data/wakeFair';
@@ -1336,6 +1336,8 @@ export class Game implements GameApi {
       spin: (by) => { if (this.mode === 'play') this.hud?.spinDoll(by); else this.previewSpin += by; },
       meet: () => this.meetPlayer(innerWidth / 2, innerHeight / 2) || this.meetNear(),
       map: () => (this.hud?.isOpen('map') ? this.hud.mapPad : null),
+      reading: () => !!this.hud?.isOpen('journal'),
+      turnPage: (by) => this.hud?.turnPage(by) ?? false,
       zoom: (step) => { if (this.mode === 'play') this.rig.zoom(step); },
       emotes: () => EMOTES.map((e) => ({ label: `${e.icon} ${e.name}`, text: `/${e.id}` })),
       wheel: () => this.emoteWheel ?? null,
@@ -1930,9 +1932,11 @@ export class Game implements GameApi {
         if (marks) this.addMarks(marks);
         for (const it of items) this.give(this.dropped(it, 'elite'), 1);
         this.hud.system(why + (xp ? ` (+${xp} XP)` : ''));
+        return { xp, marks };
       },
       level: () => this.level('melee'),
       banner: (t, sub) => this.hud.banner(t, sub),
+      card: (c) => this.hud.eventCard(c),
       system: (t) => this.hud.system(t),
       sound: (n) => this.sfx(n),
       flag: (k) => this.flag(k),
@@ -5526,6 +5530,7 @@ export class Game implements GameApi {
     }
     // (a cloak you'd rather not show keeps its colour and design for when it's back on)
     if (flags.hideCape) { look.cape = null; look.capeDesign = null; }
+    look.jewels = e ? jewelsWorn(ITEMS, e) : undefined;
     // (the pack on your back goes with the look, so everyone else sees it too)
     look.pack = flags.hidePack ? 0 : Number(flags.packLook ?? 0);
     // (the pet's name and what it wears go with the look, so everyone sees them: data/petCare.ts)
@@ -6017,6 +6022,7 @@ export class Game implements GameApi {
       trackQuest: (id: string, on: boolean) => g.trackQuest(id, on),
       focusQuest: (id: string | null) => g.focusQuest(id),
       showQuestOnMap: (id: string) => g.showQuestOnMap(id),
+      questSpot: (id: string) => (id === 'lead:hollin' ? g.markerPos('maud') : id === 'lead:story' ? g.markerPos('charterNotice') : g.questWhere(id)),
       abandonQuest: (id: string) => g.abandonQuest(id),
       dialogueChoose: (i: number) => g.chooseOption(i),
       settingsChanged: () => g.applySettings(),
@@ -6735,7 +6741,7 @@ export class Game implements GameApi {
     if (this.dailies.loginReady) setTimeout(() => {
       if (this.mode !== 'play' || !this.dailies.loginReady) return;
       this.hud.setJournalAlert(true);
-      this.hud.system('A login reward is waiting in your journal (J), under Daily round.');
+      this.hud.system('A login reward is waiting in your journal (J), under Today.');
       if (!fresh && this.save.playTime > 600 && !this.dialogue && !this.hud.anyOpen()) this.hud.openJournalAt('login');
     }, fresh ? 30000 : 2500);
     if (this.arriving) {
@@ -6866,6 +6872,7 @@ export class Game implements GameApi {
       this.hp = Math.min(this.hp, this.maxHp);
       this.hud.system(`You put on the ${def.name.toLowerCase()}.`);
       this.sfx('equip');
+      this.dress();
       this.hud.refresh();
       return;
     }
@@ -7640,7 +7647,7 @@ export class Game implements GameApi {
     const p = this.player.position, ahead = this.camera.getWorldDirection(tmpV2), cam = Math.atan2(ahead.x, ahead.z);
     const off = (e: Enemy) => { const a = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - cam; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
     let foe: Enemy | null = this.target instanceof Enemy && this.target.alive && this.target.pos.distanceTo(p) < 16 ? this.target : null;
-    if (!foe) { let best = 9; for (const e of this.enemies) { if (!e.alive) continue; const d = e.pos.distanceTo(p); if (d < best && off(e) < 1.3) { best = d; foe = e; } } }
+    if (!foe) { let best = 9; for (const e of this.enemies) { if (!e.alive || e.def.anchored) continue; const d = e.pos.distanceTo(p); if (d < best && off(e) < 1.3) { best = d; foe = e; } } }
     return foe ? Math.atan2(foe.pos.x - p.x, foe.pos.z - p.z) : cam;
   }
 
@@ -10262,6 +10269,18 @@ export class Game implements GameApi {
     return false;
   }
 
+  /**
+   * Whether a training dummy is what you mean (owner 2026-12-31: "players will lock on to target dummies near them and
+   * always shoot at them"). It never falls and never moves off, so it's only ever picked for you when you're right by it,
+   * looking at it, with nothing alive to fight. Clicking one always works.
+   */
+  private dummyMeant(e: Enemy): boolean {
+    const P = this.player.position, dx = e.pos.x - P.x, dz = e.pos.z - P.z, d = Math.hypot(dx, dz);
+    if (d > 9 || Math.abs(e.pos.y - P.y) > 3) return false;
+    const off = Math.atan2(-dx, -dz) - this.rig.yaw;
+    if (d > 2.5 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.45) return false;
+    return !this.enemies.some((o) => o.alive && !o.def.anchored && (o.state === 'chase' || o.state === 'windup' || o.state === 'attack' || o.state === 'recover') && o.pos.distanceTo(P) < 24);
+  }
   /** Foes you can see ahead, best first: near, and in front of the camera. */
   private targetOrder(): Enemy[] {
     const P = this.player.position, cy = this.rig.yaw;
@@ -10269,10 +10288,10 @@ export class Game implements GameApi {
     const score = (e: Enemy) => {
       const dx = e.pos.x - P.x, dz = e.pos.z - P.z, d = Math.hypot(dx, dz);
       const ang = d > 0.5 ? Math.acos(THREE.MathUtils.clamp((dx * ahead.x + dz * ahead.z) / d, -1, 1)) : 0;
-      return d * (1 + ang * 0.8) + (e.def.game && !e.atBay ? 40 : 0); // (a deer's never before something with teeth)
+      return d * (1 + ang * 0.8) + (e.def.game && !e.atBay ? 40 : 0) + (e.def.anchored ? 80 : 0); // (a deer's never before something with teeth)
     };
     return this.enemies
-      .filter((e) => e.alive && e.model.root.visible && e.pos.distanceTo(P) < 32)
+      .filter((e) => e.alive && e.model.root.visible && e.pos.distanceTo(P) < 32 && (!e.def.anchored || this.dummyMeant(e)))
       .sort((a, b) => score(a) - score(b));
   }
 
@@ -10295,7 +10314,7 @@ export class Game implements GameApi {
       if (!best) {
         let bd = range;
         for (const e of this.enemies) {
-          if (!e.alive || (e.def.game && !e.atBay)) continue;
+          if (!e.alive || e.def.anchored || (e.def.game && !e.atBay)) continue;
           const d = e.pos.distanceTo(this.player.position);
           if (d < bd) { bd = d; best = e; }
         }
@@ -10550,7 +10569,8 @@ export class Game implements GameApi {
       if (h > 0) this.hp += h;
     }
     this.kit.landed(quiet);
-    this.target = this.target && this.target.alive ? this.target : e;
+    // (a dummy caught in a sweep isn't made your target)
+    if (!this.target?.alive) this.target = e.def.anchored ? null : e;
     this.floatAt(e.pos, e.model.plateHeight + 0.2, String(dmg), crit ? 'crit' : quiet ? 'tick' : '');
     // The combat log (the chat box's Combat tab): every blow you land, by name (ticks of a burn or a bleed left out)
     if (!quiet) {
@@ -10964,7 +10984,8 @@ export class Game implements GameApi {
     this.hud.hurt(taken / this.maxHp);
     const away = tmpV.subVectors(this.player.position, from.pos).setY(0).normalize();
     if (!this.kit.steady()) this.player.velocity.addScaledVector(away, 5);
-    if (!this.target || !this.target.alive) this.target = from;
+    // (whatever's just hit you matters more than a dummy)
+    if (!this.target?.alive || (this.target.def.anchored && !from.def.anchored)) this.target = from;
     if (this.action || this.craftAction) this.cancelActions();
     if (this.hp <= 0) this.die();
   }
@@ -11864,7 +11885,13 @@ export class Game implements GameApi {
       if (this.target && this.target !== this.autoFoe && this.target.alive) this.autoFoe = this.target;
       const e = this.autoFoe, d = Math.hypot(e.pos.x - P.position.x, e.pos.z - P.position.z);
       const bow = this.bowInHand || this.staffCaster, reach = this.attackReach;
-      if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > 40 || this.save.settings.autoAttack === false) this.autoFoe = null;
+      // (at a dummy it stops when you walk off or look away: nothing else would ever stop it)
+      if (e.def.anchored) {
+        const off = Math.atan2(P.position.x - e.pos.x, P.position.z - e.pos.z) - this.rig.yaw, away = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+        if (d > 14 || (d > 3 && away > 1.3)) { this.autoFoe = null; this.target = null; }
+      }
+      if (!this.autoFoe) { /* let go */ }
+      else if (!e.alive || this.target !== e || this.dead || this.horse || this.dialogue || this.action || this.craftAction || d > 40 || this.save.settings.autoAttack === false) this.autoFoe = null;
       // (in reach of a swing, or of a lunge; never while a spell is gathering)
       else if (!this.attack && !this.dash && !this.spell && !this.guarding && P.rolling <= 0 && this.cds.strike <= 0 && (bow ? d <= reach : d <= 3 || !!this.lungeTo(e))) this.strike();
     }
@@ -13014,7 +13041,7 @@ export class Game implements GameApi {
     this.placeBubbles();
     const P = this.player.position;
     this.hud.setPlayer(this.save.name, this.level('melee'), this.hp, this.maxHp, this.energy, (this.magicka / this.maxMagicka) * 100);
-    if (this.target && (!this.target.alive || this.target.pos.distanceTo(P) > 40)) this.target = null;
+    if (this.target && (!this.target.alive || this.target.pos.distanceTo(P) > (this.target.def.anchored ? 16 : 40))) this.target = null;
     this.hud.setLowHealth(!this.dead && this.hp < this.maxHp * 0.3);
     // A big fight: the nearest awake boss, or the one you've targeted
     let boss: Enemy | null = this.target && this.target.alive && this.target.isBoss ? this.target : null;
