@@ -42,6 +42,7 @@
 //   PUT  /api/characters/<name> {save}   -> {ok}
 //   DELETE /api/characters/<name>        -> {ok}
 //   /api/hub...                          the games site's friends, presence and cloud saves (server/hub.mjs)
+//   /api/made...                         games made in the site's RPG maker, published for others (server/gallery.mjs)
 //   GET  /api/vault                      -> {vault, ver}   (the bank vault all the account's characters share)
 //   PUT  /api/vault {vault, ver}         -> {ok, ver}, or 409 {vault, ver} when ver is stale
 //
@@ -75,6 +76,7 @@ import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
 import { warInit } from './war.mjs';
 import { hubInit } from './hub.mjs';
+import { galleryInit } from './gallery.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Local only by default; a host (or a PORT given by a hosting service) listens on every interface.
@@ -304,6 +306,8 @@ function sessionUser(token) {
 }
 /** The games site's side of an account (server/hub.mjs), set up once everything it leans on is ready. */
 let hub = null;
+/** Games made in the site's RPG maker (server/gallery.mjs), set up beside the hub. */
+let gallery = null;
 /** Ends every session of an account's but the one kept (by its token's hash): how many went. */
 function endSessions(user, keep = null) {
   let n = 0;
@@ -486,6 +490,11 @@ async function api(req, res) {
   // The games site, wesscoastt.win: gamertag, friends, what they're playing and cloud saves (server/hub.mjs)
   if (hub && (url.pathname === '/api/hub' || url.pathname.startsWith('/api/hub/'))) {
     const r = await hub.handle(req.method, url.pathname, user, bearer(req), () => readBody(req));
+    return reply(res, r.status, r.body);
+  }
+  // Games people make in the RPG maker and publish (server/gallery.mjs). Anyone may look and play; publishing needs an account
+  if (gallery && (url.pathname === '/api/made' || url.pathname.startsWith('/api/made/'))) {
+    const r = await gallery.handle(req.method, url.pathname, url.searchParams, user, ip, () => readBody(req));
     return reply(res, r.status, r.body);
   }
   if (url.pathname.startsWith('/api/') && !user) return reply(res, 401, { error: 'Sign in again.' });
@@ -758,6 +767,7 @@ function oneTimeReleases() { for (const r of RELEASES) {
 try { for (const f of fs.readdirSync(CHAR_DIR).filter((f) => f.endsWith('.json'))) { const rec = readJson(path.join(CHAR_DIR, f)); if (rec && !rec.pid) storeChar(f.slice(0, -5), rec); } } catch { /* no characters yet */ }
 
 hub = hubInit({ DATA, accKey, keyFor, hash, loadAccount, storeAccount, loadChar, readJson, writeJson, redis: MIRROR ? redis : null, players, log });
+gallery = galleryInit({ DATA, accKey, hash, loadAccount, readJson, redis: MIRROR ? redis : null, log, owners: DEV_ACCOUNTS });
 server.listen(PORT, HOST, () => { try { oneTimeReleases(); } catch (e) { log("one-time releases failed:", e.message); } log(`Everrealm server listening on http://${HOST}:${PORT} and ws://${HOST}:${PORT}  (data in ${DATA})`); });
 
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
