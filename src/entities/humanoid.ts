@@ -227,7 +227,7 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
 export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
@@ -247,7 +247,7 @@ const ROLL_KEYS: RollPose[] = [
   { at: 1, leg: 0, shin: 0, split: 0, curl: 0.1, nod: 0, arm: 0, wide: 0.08, fore: -0.15, lift: 1.0 },
 ];
 
-export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
+export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'sweep' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
@@ -263,7 +263,7 @@ function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
 /** Hair: one vertex-coloured mesh per head (buildHair). */
 /** The hands, a little larger than life as the heads are; what closes both of them, what brings the free one to the weapon, and what's done with the palms. */
 const HAND_SIZE = 1.12;
-const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'shoot', ...EMOTE_FISTS]);
+const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'sweep', 'shoot', ...EMOTE_FISTS]);
 const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait', 'guard']);
 const PALMS_OUT = new Set<AnimState>(['cast', 'heal']);
 const HAIR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -1166,7 +1166,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1205,6 +1205,15 @@ function heldMesh(kind: HeldItem): THREE.Group {
       add(rbox(0.07, 0.07, 0.03, 0.01), '#d8b04a', 0, 0.0, 0.13);
       add(new THREE.TorusGeometry(0.022, 0.007, 4, 8, Math.PI), '#c8c4bc', 0, 0.045, 0.13);
       add(rbox(0.07, 0.04, 0.004, 0.002), '#efe6d0', 0.05, 0.28, 0.03, 0, 0.3);
+      break;
+    }
+    case 'broom': {
+      // a besom, held for sweeping: the stick runs down and a bit forward from the hand, and the twigs are on the floor (the 'sweep' pose)
+      const b = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; b.add(m); };
+      put(new THREE.CylinderGeometry(0.02, 0.022, 1.2, 6), '#8a6a42', 0, -0.05, 0);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; put(rbox(0.045, 0.34, 0.045, 0.01), i % 2 ? '#7a5a34' : '#63482a', Math.sin(a) * 0.055, -0.74, Math.cos(a) * 0.045, Math.sin(a) * 0.16); }
+      put(new THREE.CylinderGeometry(0.06, 0.07, 0.035, 8), '#b89a5a', 0, -0.6, 0); put(new THREE.CylinderGeometry(0.066, 0.076, 0.035, 8), '#b89a5a', 0, -0.68, 0);
+      b.rotation.set(-1.03, 0, -0.42); g.add(b);
       break;
     }
     case 'hammer':
@@ -3537,6 +3546,16 @@ export class Humanoid {
         P.legL.rotation.x = -1.4 * k; P.shinL.rotation.x = 1.45 * k; P.legR.rotation.x = 0.1 * k; P.shinR.rotation.x = 1.5 * k;
         P.torso.rotation.x = 0.45 * k; P.head.rotation.x = 0.35 * k;
         P.armR.rotation.x = (-0.9 + w) * k; P.foreR.rotation.x = -0.5 * k; P.armL.rotation.x = -0.4 * k; P.foreL.rotation.x = -0.6 * k;
+        break;
+      }
+      case 'sweep': {
+        // both hands on the stick, and the whole top half going with it: a slow push across, a quick one back, and a look at it every so often
+        const k = Math.min(1, t / 0.3), c = (t % 1.7) / 1.7, s = c < 0.6 ? Math.sin((c / 0.6 - 0.5) * Math.PI) : -Math.sin(((c - 0.6) / 0.4 - 0.5) * Math.PI), rest = Math.max(0, Math.sin(t * 0.29) - 0.86) * 7;
+        const m = s * (1 - Math.min(1, rest));
+        P.torso.rotation.y = 0.26 * m * k; P.torso.rotation.x = 0.16 * k; P.head.rotation.x = 0.24 * k; P.head.rotation.y = -0.12 * m * k;
+        P.armR.rotation.x = -0.62 * k; P.foreR.rotation.x = -0.3 * k; P.armR.rotation.z = (0.05 + 0.16 * m) * k;
+        P.armL.rotation.x = -0.7 * k; P.foreL.rotation.x = -0.8 * k; P.armL.rotation.z = (-0.86 + 0.14 * m) * k;
+        P.legR.rotation.x = -0.12 * k; P.legL.rotation.x = 0.1 * k;
         break;
       }
       case 'dig': {

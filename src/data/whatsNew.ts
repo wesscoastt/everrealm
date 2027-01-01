@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 130, date: '1 January', title: 'The Late Jack Tregenza',
+    items: [
+      ['The Late Jack Tregenza, in Scarrow Tor.', 'There’s a man washing his brother’s gravestone, and a woman from the burial club who’s been told four different ways he died. One of them’s a bull.'],
+      ['Gone for a Part, in Brasswick on Kell.', 'The bench by the Lamp & Spanner’s half reserved. Ask Meraud Tangye who it’s for. He said he’d be back on Thursday.'],
+      ['People can sweep.', 'There’s a broom, and somebody on the quay at Brasswick who knows what to do with it.'],
+    ],
+  },
+  {
     v: 129, date: '1 January', title: 'Mind Your Eyebrows',
     items: [
       ['Mind your eyebrows, in Cullet.', 'There’s a wedding, and the groom’s mother is coming from Ambry. She’s written to ask if it’s true that nobody in Cullet has any eyebrows. Go and see Gerda Slater at the inn. She’s got some now.'],

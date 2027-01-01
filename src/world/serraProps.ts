@@ -356,6 +356,97 @@ function ribs(M: PropMaterials): THREE.Group {
   return g;
 }
 
+// ---- Kell and Tolmen Moor (data/content/isleMoor.ts)
+
+/** Meraud's bench, Kilnfolk make: brass ends and dark slats, and a plate on his half of the back. n 1: the plate's off, and there's a clean patch. */
+function keptBench(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), brass = flat('#c89a42'), old = flat('#8a7a42');
+  for (const x of [-1.02, 0, 1.02]) g.add(P(box(0.08, 0.46, 0.08), old, x, 0.23, 0.18), P(box(0.08, 0.95, 0.08), old, x, 0.47, -0.2), P(box(0.07, 0.07, 0.44), brass, x, 0.44, 0));
+  for (const x of [-1.02, 1.02]) g.add(P(box(0.07, 0.06, 0.42), brass, x, 0.7, 0.02), P(cyl(0.06, 0.06, 0.09, 10), brass, x, 0.7, 0.24, 0, Math.PI / 2), P(cyl(0.05, 0.05, 0.1, 10), brass, x, 0.97, -0.2));
+  for (let i = 0; i < 4; i++) g.add(P(box(2.16, 0.045, 0.1), i % 2 ? M.wood : M.darkWood, 0, 0.49, -0.16 + i * 0.115));
+  for (let i = 0; i < 3; i++) g.add(P(box(2.16, 0.1, 0.04), i % 2 ? M.darkWood : M.wood, 0, 0.64 + i * 0.125, -0.17));
+  if (!n) g.add(P(box(0.5, 0.15, 0.02), flat('#e0b858'), -0.52, 0.77, -0.142), P(card(0.48, 0.13), picture('sv_reserved', 384, 104, false, (c) => {
+    const s = c.createLinearGradient(0, 0, 384, 104); s.addColorStop(0, '#d8ac4a'); s.addColorStop(0.5, '#f6dc8a'); s.addColorStop(1, '#c89a3a'); c.fillStyle = s; c.fillRect(0, 0, 384, 104); c.strokeStyle = '#8a6420'; c.lineWidth = 5; c.strokeRect(6, 6, 372, 92);
+    c.font = serif(58, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; 'RESERVED'.split('').forEach((ch, i) => { c.globalAlpha = [0.95, 0.85, 0.55, 0.3, 0.28, 0.5, 0.8, 0.95][i]; c.fillStyle = '#4a3210'; c.fillText(ch, 42 + i * 43, 55); }); c.globalAlpha = 1;
+  }), -0.52, 0.77, -0.13));
+  else g.add(P(box(0.5, 0.11, 0.006), flat('#a8814e'), -0.52, 0.765, -0.148));
+  return g;
+}
+/** Her kettle on its own little brass stove. n 1: lit, and with a whistle on it. */
+function kettle(n: number): THREE.Group {
+  const g = new THREE.Group(), iron = flat('#33353a'), brass = flat('#c89a42'), copper = flat('#b8683a'), dark = flat('#6e3c22');
+  for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as const) g.add(P(box(0.05, 0.16, 0.05), brass, x, 0.08, z));
+  g.add(P(cyl(0.3, 0.27, 0.44, 12), iron, 0, 0.38, 0), P(cyl(0.32, 0.32, 0.05, 12), brass, 0, 0.6, 0), P(cyl(0.29, 0.29, 0.03, 12), brass, 0, 0.18, 0), P(box(0.22, 0.18, 0.04), brass, 0, 0.37, 0.28), P(box(0.17, 0.13, 0.05), n ? new THREE.MeshBasicMaterial({ color: '#ff9a3a' }) : flat('#141416'), 0, 0.37, 0.285));
+  for (const x of [-0.045, 0, 0.045]) g.add(P(box(0.014, 0.14, 0.06), iron, x, 0.37, 0.286));
+  g.add(P(cyl(0.16, 0.21, 0.2, 12), copper, 0, 0.73, 0), P(cyl(0.09, 0.16, 0.07, 12), copper, 0, 0.86, 0), P(cyl(0.03, 0.03, 0.05, 8), dark, 0, 0.92, 0));
+  g.add(P(box(0.05, 0.05, 0.2), copper, 0.0, 0.76, 0.24, 0, -0.7), P(cyl(0.032, 0.036, 0.05, 8), dark, 0, 0.84, 0.33));
+  for (const [y, z, r] of [[0.92, -0.16, 0.5], [1.03, 0, 0], [0.92, 0.16, -0.5]] as const) g.add(P(box(0.035, r ? 0.16 : 0.03, r ? 0.03 : 0.24), dark, 0, y + (r ? 0.02 : 0), z, 0, r ? -r : 0));
+  if (n) { g.add(P(cyl(0.045, 0.045, 0.06, 10), flat('#f0cc60'), 0, 0.89, 0.33), P(cyl(0.02, 0.045, 0.035, 10), flat('#f0cc60'), 0, 0.935, 0.33)); const st = new THREE.MeshBasicMaterial({ color: '#f4f6f4', transparent: true, opacity: 0.2, depthWrite: false }); for (let i = 0; i < 9; i++) { const s = 0.035 + i * 0.011; g.add(P(box(s, s * 1.3, s), st, Math.sin(i * 1.9) * 0.02 * i, 1.0 + i * 0.075, 0.33 + Math.cos(i * 1.3) * 0.016 * i, i * 0.7)); } }
+  g.add(P(cyl(0.05, 0.04, 0.08, 8), flat('#e8e2d2'), -0.42, 0.04, 0.1), P(cyl(0.05, 0.04, 0.08, 8), flat('#e8e2d2'), -0.44, 0.04, 0.26));
+  return g;
+}
+/** The boat book on its desk, open. */
+function boatBook(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group(), brass = flat('#c89a42'), t = 0.42;
+  g.add(P(box(0.12, 0.9, 0.12), M.darkWood, 0, 0.45, 0), P(box(0.5, 0.07, 0.4), M.darkWood, 0, 0.035, 0), P(box(0.8, 0.05, 0.56), M.wood, 0, 0.98, 0, 0, t), P(box(0.8, 0.05, 0.04), brass, 0, 0.9, 0.27, 0, t));
+  g.add(P(box(0.68, 0.045, 0.44), flat('#4a2e22'), 0, 1.02, 0.01, 0, t), P(box(0.64, 0.05, 0.4), flat('#e8dcc0'), 0, 1.035, 0.015, 0, t));
+  g.add(P(card(0.62, 0.38), picture('sv_boatbook', 620, 380, false, (c) => {
+    c.fillStyle = '#efe4c8'; c.fillRect(0, 0, 620, 380); const s = c.createLinearGradient(270, 0, 350, 0); s.addColorStop(0, 'rgba(90,60,30,0)'); s.addColorStop(0.5, 'rgba(90,60,30,0.5)'); s.addColorStop(1, 'rgba(90,60,30,0)'); c.fillStyle = s; c.fillRect(270, 0, 80, 380);
+    const r = rnd(61); c.fillStyle = '#3a2a1e'; c.textBaseline = 'middle'; c.font = serif(22, 'bold'); c.fillText('OUT', 24, 26); c.fillText('IN', 344, 26); c.font = serif(17, 'italic');
+    const who = ['J. Tallack, mate', 'Two crates copper', 'A. Hocking', 'One goat (crate)', 'M. Rowe & child', 'A. Nunn, one bag', 'H. Angwin', 'Glass. MIND IT', 'P. Hext, agent', 'B. Lusty'];
+    for (const X of [24, 344]) who.forEach((w, i) => { const q = who[(i * 3 + (X > 99 ? 4 : 0)) % 10]; c.globalAlpha = 0.6 + r() * 0.35; c.fillText(q, X, 58 + i * 31 + r() * 3); c.globalAlpha = 0.22; c.fillRect(X, 71 + i * 31, 252, 1.5); void w; }); c.globalAlpha = 1;
+  }), 0, 1.0637, 0.0279, 0, t - Math.PI / 2));
+  g.add(P(box(0.016, 0.006, 0.44), flat('#a83a2a'), 0, 1.065, 0.028, 0, t), P(cyl(0.035, 0.04, 0.06, 8), flat('#22242a'), 0.34, 1.05, -0.16));
+  return g;
+}
+/** His good coat on a post, out of the wind, with the price still in the collar. It faces +z. */
+function goodCoat(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group(), navy = flat('#2a3a5a'), fold = flat('#223048'), gold = flat('#c8a860');
+  g.add(P(box(0.14, 1.95, 0.14), M.darkWood, 0, 0.97, -0.1), P(box(0.2, 0.06, 0.2), M.wood, 0, 1.97, -0.1), P(box(0.04, 0.04, 0.12), flat('#3a3a40'), 0, 1.72, 0.02));
+  g.add(P(box(0.5, 0.34, 0.14), navy, 0, 1.5, 0.06), P(box(0.46, 0.62, 0.15), navy, 0, 1.06, 0.06), P(box(0.04, 0.9, 0.16), fold, 0, 1.18, 0.065), P(box(0.26, 0.07, 0.17), fold, 0, 1.69, 0.06));
+  for (const s of [-1, 1]) { g.add(P(box(0.13, 0.66, 0.14), fold, s * 0.3, 1.28, 0.05, 0, 0, s * 0.07), P(box(0.14, 0.05, 0.15), gold, s * 0.325, 0.97, 0.05, 0, 0, s * 0.07), P(box(0.1, 0.24, 0.02), fold, s * 0.08, 1.54, 0.14, 0, 0, s * -0.3)); for (let i = 0; i < 3; i++) g.add(P(box(0.028, 0.028, 0.02), gold, s * 0.06, 1.34 - i * 0.15, 0.145)); }
+  g.add(P(box(0.006, 0.1, 0.006), flat('#e8e2d2'), 0.1, 1.64, 0.155), P(box(0.12, 0.085, 0.01), flat('#f2ead2'), 0.1, 1.56, 0.16, 0, 0, 0.14), P(card(0.11, 0.075), picture('sv_price', 132, 90, true, (c) => { c.clearRect(0, 0, 132, 90); c.fillStyle = '#8a2a1e'; c.font = serif(46, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('12 m', 66, 46); }), 0.1, 1.56, 0.167, 0, 0, 0.14));
+  return g;
+}
+/** Jack's stone. n 0: being washed, with the bucket. 1: a plant, and flowers in a jar. 2: NOT YET, cut in underneath. 3: the coal. */
+function jackStone(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), st = flat('#9aa09a'), dk = flat('#7c827c'), turf = flat('#5a7a3c'), r = rnd(13);
+  g.add(P(box(0.86, 1.0, 0.16), st, 0, 0.5, 0), P(box(0.7, 0.14, 0.16), st, 0, 1.07, 0), P(box(0.46, 0.09, 0.16), st, 0, 1.18, 0), P(box(1.04, 0.12, 0.34), dk, 0, 0.06, 0));
+  const lines: [string, number, number][] = [['JACK', 74, 96], ['TREGENZA', 48, 158], ['LOST IN THE FOG', 35, 216], ['HE WAS PUNCTUAL', 35, 262]];
+  g.add(P(card(0.84, 1.12), picture('sv_jack_' + n, 384, 512, true, (c) => {
+    c.clearRect(0, 0, 384, 512); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const cut = (t: string, px: number, y: number, fresh = false) => { c.font = serif(px, 'bold'); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText(t, 193.5, y + 2, 350); c.fillStyle = fresh ? '#eef0e8' : '#2e342e'; c.fillText(t, 192, y, 350); };
+    if (n === 0) { c.save(); c.beginPath(); c.rect(0, 60, 384, 452); c.clip(); for (let i = 0; i < 60; i++) { const u = r(), y = 90 + u * 380; c.fillStyle = `rgba(30,44,42,${0.05 + r() * 0.07})`; c.beginPath(); c.ellipse(70 + r() * (110 + 60 * Math.sin(u * 5)), y, 16 + r() * 34, 18 + r() * 46, 0, 0, 7); c.fill(); } for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(30,44,42,0.28)'; c.fillRect(40 + r() * 190, 320 + r() * 60, 3 + r() * 3, 60 + r() * 110); } c.restore(); }
+    for (const [t, px, y] of lines) cut(t, px, y); c.fillStyle = '#2e342e'; c.fillRect(132, 186, 120, 2.5);
+    if (n === 2) cut('NOT YET', 52, 322, true); if (n === 3) { cut('HE BRINGS', 38, 312, true); cut('THE COAL IN', 38, 354, true); }
+  }), 0, 0.61, 0.084));
+  for (let i = 0; i < 22; i++) g.add(P(box(0.05, 0.08 + r() * 0.1, 0.03), turf, -0.56 + r() * 1.12, 0.05, (r() < 0.5 ? -0.2 : 0.2) + (r() - 0.5) * 0.08, r() * 2, 0, (r() - 0.5) * 0.4));
+  if (n === 0) { g.add(P(cyl(0.17, 0.14, 0.28, 12), M.wood, -0.72, 0.14, 0.42), P(cyl(0.155, 0.155, 0.02, 12), flat('#8ab0b8'), -0.72, 0.275, 0.42), P(cyl(0.178, 0.17, 0.03, 12), flat('#4a4a50'), -0.72, 0.21, 0.42), P(box(0.2, 0.05, 0.14), flat('#d8ccb0'), -0.66, 0.29, 0.5, 0.4), P(box(0.012, 0.26, 0.012), M.darkWood, -0.78, 0.36, 0.4, 0, 0.2, 0.3)); }
+  else { g.add(P(cyl(0.07, 0.06, 0.15, 8), flat('#a8c8c4'), 0.5, 0.075, 0.3)); const pet = ['#e8c84a', '#d86a8a', '#f2eee0'].map((c) => flat(c)); for (let i = 0; i < 7; i++) { const x = 0.5 + (r() - 0.5) * 0.18, z = 0.3 + (r() - 0.5) * 0.14, h = 0.245 + r() * 0.14; g.add(P(box(0.014, 0.24, 0.014), turf, (x + 0.5) / 2, h - 0.1, (z + 0.3) / 2, 0, (z - 0.3) * 2, (0.5 - x) * 2), P(box(0.07, 0.05, 0.07), pet[i % 3], x, h + 0.02, z, r() * 2)); } }
+  if (n === 1) { g.add(P(cyl(0.15, 0.11, 0.2, 10), flat('#a8583a'), -0.34, 0.14, 0.34)); for (let i = 0; i < 9; i++) { const a = i * 2.4; g.add(P(box(0.05, 0.26 + r() * 0.12, 0.05), i % 2 ? turf : flat('#6f9446'), -0.34 + Math.sin(a) * 0.07, 0.34, 0.34 + Math.cos(a) * 0.07, a, 0.35)); } }
+  return g;
+}
+/** The only coal on Tolmen Moor: a full scuttle, blacked, with its handle polished. */
+function scuttle(): THREE.Group {
+  const g = new THREE.Group(), blk = flat('#1e2024'), brass = flat('#e0b858'), coal = ['#26262a', '#18181c', '#34343a'].map((c) => flat(c)), r = rnd(5);
+  g.add(P(cyl(0.25, 0.17, 0.36, 12), blk, 0, 0.22, 0), P(cyl(0.18, 0.2, 0.05, 12), blk, 0, 0.025, 0), P(box(0.2, 0.05, 0.16), blk, 0, 0.42, 0.26, 0, -0.35), P(cyl(0.258, 0.252, 0.025, 12), brass, 0, 0.385, 0));
+  for (let i = 0; i < 18; i++) { const a = r() * 7, d = r() * 0.17; g.add(P(box(0.08 + r() * 0.06, 0.07 + r() * 0.05, 0.08 + r() * 0.05), coal[i % 3], Math.sin(a) * d, 0.41 + (0.17 - d) * 0.5, Math.cos(a) * d, r() * 3, r(), r())); }
+  for (const s of [-1, 1]) g.add(P(box(0.022, 0.26, 0.022), brass, s * 0.2, 0.52, 0, 0, 0, s * 0.35)); g.add(P(box(0.34, 0.03, 0.03), brass, 0, 0.64, 0));
+  for (let i = 0; i < 16; i++) g.add(P(box(0.12 + r() * 0.1, 0.1 + r() * 0.08, 0.12 + r() * 0.1), coal[i % 3], -0.62 + (r() - 0.5) * 0.44, 0.05 + (i > 9 ? 0.1 : 0), -0.12 + (r() - 0.5) * 0.36, r() * 3));
+  return g;
+}
+/** Jack's second funeral tea: the urn, the cups, most of a cake, and one pasty. */
+function teaTable(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group(), cloth = flat('#ece6d6'), china = flat('#f0ece2'), tea = flat('#8a5a30'), cop = flat('#b8743e'), r = rnd(23);
+  g.add(P(box(3.4, 0.08, 0.95), M.wood, 0, 0.78, 0), P(box(3.2, 0.02, 1.0), cloth, 0, 0.83, 0), P(box(3.2, 0.2, 0.015), cloth, 0, 0.74, 0.505), P(box(3.2, 0.2, 0.015), cloth, 0, 0.74, -0.505));
+  for (const x of [-1.5, 1.5]) for (const z of [-0.36, 0.36]) g.add(P(box(0.09, 0.76, 0.09), M.darkWood, x, 0.38, z));
+  g.add(P(cyl(0.2, 0.23, 0.44, 12), cop, -1.15, 1.1, -0.1), P(cyl(0.12, 0.2, 0.08, 12), cop, -1.15, 1.36, -0.1), P(cyl(0.03, 0.03, 0.06, 8), M.darkWood, -1.15, 1.43, -0.1), P(cyl(0.16, 0.2, 0.05, 12), flat('#6e4422'), -1.15, 0.86, -0.1), P(box(0.05, 0.05, 0.14), flat('#e0b858'), -1.15, 0.98, 0.16), P(box(0.08, 0.02, 0.02), flat('#e0b858'), -1.15, 1.03, 0.2));
+  for (let i = 0; i < 9; i++) { const x = -0.72 + i * 0.24 + (r() - 0.5) * 0.06, z = (i % 2 ? 0.28 : -0.26) + (r() - 0.5) * 0.1; g.add(P(cyl(0.075, 0.055, 0.015, 10), china, x, 0.848, z), P(cyl(0.05, 0.035, 0.065, 10), china, x, 0.885, z), P(cyl(0.043, 0.043, 0.004, 10), tea, x, 0.917, z), P(box(0.012, 0.03, 0.035), china, x + 0.055, 0.885, z)); }
+  g.add(P(cyl(0.2, 0.15, 0.02, 14), china, 0.12, 0.85, 0.02)); for (let i = 0; i < 5; i++) { const a = i * 0.9; g.add(P(box(0.13, 0.12, 0.11), flat(i % 2 ? '#7a4a26' : '#8a562e'), 0.12 + Math.sin(a) * 0.08, 0.92, 0.02 + Math.cos(a) * 0.08, a)); } g.add(P(box(0.2, 0.012, 0.18), flat('#f4efe2'), 0.12, 0.985, 0.03, 0.4));
+  g.add(P(cyl(0.16, 0.12, 0.02, 12), china, 1.2, 0.85, 0.05), P(box(0.24, 0.08, 0.13), flat('#c8924a'), 1.2, 0.9, 0.05, 0.3), P(box(0.24, 0.03, 0.03), flat('#a8722e'), 1.2, 0.945, 0.05, 0.3));
+  return g;
+}
+
 export function serraFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
   switch (item) {
     case 'sv_board': return board(M, n);
@@ -371,6 +462,13 @@ export function serraFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_scale': return scale(M, n);
     case 'sv_sack': return sack();
     case 'sv_barrow': return barrow(M);
+    case 'sv_kbench': return keptBench(M, n);
+    case 'sv_kettle': return kettle(n);
+    case 'sv_boatbook': return boatBook(M);
+    case 'sv_goodcoat': return goodCoat(M);
+    case 'sv_jackstone': return jackStone(M, n);
+    case 'sv_scuttle': return scuttle();
+    case 'sv_teatable': return teaTable(M);
     case 'sv_dog': return biscuit();
     case 'sv_feast': return feast(M, n);
     case 'sv_plate': return plate(M);

@@ -1,3 +1,4 @@
+import { BRA, TOR } from './countyPeople';
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
@@ -40,7 +41,25 @@ const scaleSolid: StorySet['solids'] = [[ROW_SCALE.x, ROW_SCALE.z, 3.2, 0.7, 1.4
 const brow = (g: GameApi) => String(g.flag('cuBrowEnd') ?? ''), loan = (g: GameApi) => String(g.flag('prLoanEnd') ?? '');
 const feastSolid: StorySet['solids'] = [[CUL.feast.x, CUL.feast.z, 5.6, 1.15, 0.9]];
 
+// Alfred's half of the bench, and Jack's stone (data/content/isleMoor.ts)
+const part = (g: GameApi) => String(g.flag('klPartEnd') ?? ''), late = (g: GameApi) => String(g.flag('tlLateEnd') ?? '');
+const stone = (n: number): StoryProp[] => [{ item: 'sv_jackstone', ...TOR.stone, ry: PI, tint: n }];
+const stoneSolid: StorySet['solids'] = [[TOR.stone.x, TOR.stone.z, 0.9, 0.3, 1.3]];
+const benchSolid = (b: { x: number; z: number }, k: { x: number; z: number }): StorySet['solids'] => [[b.x, b.z, 2.2, 0.5, 0.5], [k.x, k.z, 0.6, 0.6, 0.9]];
+
 export const STORY_SETS: StorySet[] = [
+  { id: 'klBench', land: 'counties', x: BRA.bench.x, z: BRA.bench.z, floor: BRA.bench.y, when: (g) => !['coat', 'bench'].includes(part(g)), solids: benchSolid(BRA.bench, BRA.kettle), props: [{ item: 'sv_kbench', ...BRA.bench, ry: PI }] },
+  { id: 'klBenchTwo', land: 'counties', x: BRA.bench.x, z: BRA.bench.z, floor: BRA.bench.y, when: (g) => part(g) === 'coat', solids: benchSolid(BRA.bench, BRA.kettle), props: [{ item: 'sv_kbench', ...BRA.bench, ry: PI, tint: 1 }] },
+  { id: 'klKettle', land: 'counties', x: BRA.kettle.x, z: BRA.kettle.z, when: (g) => !part(g), props: [{ item: 'sv_kettle', ...BRA.kettle, ry: PI }] },
+  { id: 'klKettleOn', land: 'counties', x: BRA.kettle.x, z: BRA.kettle.z, when: (g) => ['coat', 'whistle'].includes(part(g)), props: [{ item: 'sv_kettle', ...BRA.kettle, ry: PI, tint: 1 }] },
+  { id: 'klBenchQuay', land: 'counties', x: BRA.quayBench.x, z: BRA.quayBench.z, floor: BRA.quayBench.y, when: (g) => part(g) === 'bench', solids: benchSolid(BRA.quayBench, BRA.quayKettle), props: [{ item: 'sv_kbench', ...BRA.quayBench, ry: PI, tint: 1 }, { item: 'sv_kettle', ...BRA.quayKettle, ry: PI, tint: 1 }] },
+  { id: 'klBook', land: 'counties', x: BRA.book.x, z: BRA.book.z, floor: BRA.book.y, when: () => true, solids: [[BRA.book.x, BRA.book.z, 0.7, 0.6, 1.1]], props: [{ item: 'sv_boatbook', ...BRA.book, ry: PI / 2 }] },
+  { id: 'klCoat', land: 'counties', x: BRA.coat.x, z: BRA.coat.z, when: (g) => part(g) !== 'coat', props: [{ item: 'sv_goodcoat', ...BRA.coat, ry: PI }] },
+  { id: 'tlStone', land: 'counties', x: TOR.stone.x, z: TOR.stone.z, floor: TOR.stone.y, when: (g) => !late(g), solids: stoneSolid, props: stone(0) },
+  { id: 'tlStoneDead', land: 'counties', x: TOR.stone.x, z: TOR.stone.z, floor: TOR.stone.y, when: (g) => late(g) === 'dead', solids: stoneSolid, props: stone(1) },
+  { id: 'tlStoneAlive', land: 'counties', x: TOR.stone.x, z: TOR.stone.z, floor: TOR.stone.y, when: (g) => late(g) === 'alive', solids: stoneSolid, props: stone(2) },
+  { id: 'tlStoneTea', land: 'counties', x: TOR.stone.x, z: TOR.stone.z, floor: TOR.stone.y, when: (g) => late(g) === 'tea', solids: [...stoneSolid!, [TOR.tea.x, TOR.tea.z, 3.4, 1, 0.9]], props: [...stone(3), { item: 'sv_teatable', ...TOR.tea }] },
+  { id: 'tlCoal', land: 'counties', x: TOR.coal.x, z: TOR.coal.z, when: () => true, props: [{ item: 'sv_scuttle', ...TOR.coal, ry: 0.5 }] },
   { id: 'cuBarrow', x: CUL.barrow.x, z: CUL.barrow.z, floor: CUL.barrow.y, when: () => true, solids: [[CUL.barrow.x, CUL.barrow.z, 1.1, 1.8, 1.6]], props: [{ item: 'sv_barrow', ...CUL.barrow, ry: PI / 2 }, { item: 'sv_dog', ...CUL.dog, ry: 0.5 }] },
   { id: 'cuScratch', x: CUL.ninth.x, z: CUL.ninth.z, when: () => true, props: [{ item: 'sv_scratch', ...CUL.ninth }] },
   { id: 'cuFeast', x: CUL.feast.x, z: CUL.feast.z, floor: CUL.feast.y, when: (g) => ['bare', 'plate'].includes(brow(g)), solids: feastSolid, props: [{ item: 'sv_feast', ...CUL.feast }] },
