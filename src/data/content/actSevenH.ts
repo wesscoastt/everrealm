@@ -28,6 +28,8 @@ const ACT = 'Landfall';
 const st = (g: GameApi) => at(g, BR);
 const end = (g: GameApi) => g.flag('broodEnd') as 'led' | 'killed' | undefined;
 const ROOFS = 3;
+/** The floor of the boiling house and the street: said for anyone under a roof, or they're put on top of it. */
+const FLOOR = 22;
 
 type Pt = { x: number; z: number };
 const HOUSE = rowAt(BOIL.a, 0);
@@ -38,8 +40,8 @@ const JEM = { skin: '#7a5038', hair: '#1a1412', hairStyle: 1, eyes: '#2a1e16', t
 const BAPT = { skin: '#5a3a2a', hair: '#d8d4cc', hairStyle: 1, facial: 1, eyes: '#2a1e16', tunic: '#a89878', trim: '#5a4a34', trousers: '#4a4236', boots: '#3a2e22', build: 0.95, age: 0.9 } as Appearance;
 const VLAM = { skin: '#e8c4a8', hair: '#b08a50', hairStyle: 2, facial: 1, eyes: '#5a6a7a', tunic: '#e0d8c4', trim: '#4a4a52', trousers: '#c8b898', boots: '#4a3426', hat: 'wide', hatColor: '#d8c89a', build: 1.05, age: 0.4 } as Appearance;
 
-const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle') =>
-  ({ land: 'serra' as const, id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z] as [number, number], face: [face.x, face.z] as [number, number], anim }], barks: [] as string[], when });
+const npc = (id: string, name: string, title: string, look: Appearance, p: Pt, face: Pt, when: (g: GameApi) => boolean, anim: 'idle' | 'talk' = 'idle', y?: number) =>
+  ({ land: 'serra' as const, id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z] as [number, number], face: [face.x, face.z] as [number, number], anim, ...(y === undefined ? {} : { y }) }], barks: [] as string[], when });
 
 // ================================================================ Celie Roy
 
@@ -191,9 +193,9 @@ export const ACT_SEVEN_H: RegionContent = {
   npcs: [
     npc('a14_celie', 'Celie Roy', 'Speaks for the cutters', CELIE, rowAt(6, 2.4), rowAt(0, 0), here),
     npc('a14_vlam', 'Aldert Vlam', 'Crop agent', VLAM, rowAt(52, 5), BOIL_DOOR, here),
-    npc('a14_jem', 'Jem Roy', 'Celie\'s nephew', JEM, rowAt(BOIL.a - 1, 1.5), NEST[1], (g) => inside(g) || st(g) === 'roofs' || st(g) === 'row' || st(g) === 'field'),
-    npc('a14_jem_out', 'Jem Roy', 'Celie\'s nephew', JEM, rowAt(8, -7), rowAt(8, 0), (g) => st(g) === 'cull' || st(g) === 'lit' || st(g) === 'done'),
-    npc('a14_baptiste', 'Old Baptiste', 'Tends the coppers', BAPT, rowAt(BOIL.a - 3, -5), NEST[0], here),
+    npc('a14_jem', 'Jem Roy', 'Celie\'s nephew', JEM, rowAt(BOIL.a - 1, 1.5), NEST[1], (g) => inside(g) || st(g) === 'roofs' || st(g) === 'row' || st(g) === 'field', 'idle', FLOOR),
+    npc('a14_jem_out', 'Jem Roy', 'Celie\'s nephew', JEM, rowAt(8, -7), rowAt(8, 0), (g) => st(g) === 'cull' || st(g) === 'lit' || st(g) === 'done', 'idle', FLOOR),
+    npc('a14_baptiste', 'Old Baptiste', 'Tends the coppers', BAPT, rowAt(BOIL.a - 3, -5), NEST[0], here, 'idle', FLOOR),
   ],
   dialogue: { a14_celie: celie, a14_jem: jem, a14_jem_out: jem, a14_baptiste: baptiste, a14_vlam: vlam },
   quests: QUESTS,

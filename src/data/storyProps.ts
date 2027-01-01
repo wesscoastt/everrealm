@@ -2,7 +2,7 @@ import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
 import { BARN, PORCH, RAIL } from './mizuholm';
-import { AMBRY_SEAT, BAG, CHALK, LIST_BOARD, MIJNTJE, ROPES, SHOES, SLAB, YARD_WALL } from './serraPeople';
+import { AMBRY_SEAT, BAG, CHALK, LAN, LIST_BOARD, MIJNTJE, ROPES, ROW_SCALE, SACK, SHOES, SLAB, YARD_WALL } from './serraPeople';
 
 // What a story has changed about a place: furniture and props that are there only while something holds (game/StoryProps.ts
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
@@ -30,7 +30,21 @@ const joop = (g: GameApi) => String(g.flag('pdJoopEnd') ?? '');
 const atBoard = (n: number): StoryProp[] => [{ item: 'sv_board', ...LIST_BOARD, ry: -PI / 2, tint: n }];
 const boardSolid: StorySet['solids'] = [[LIST_BOARD.x, LIST_BOARD.z, 0.4, 2.3, 2.4]];
 
+// Effie Routledge's garden in Langrigg, and the Long Row's scale (data/content/serraOuter.ts)
+const nephews = (g: GameApi) => String(g.flag('dbNephewEnd') ?? '');
+const wallSolid = (...runs: [number, number][]): StorySet['solids'] => runs.map(([a, b]) => [LAN.wall.x + (a + b) / 2, LAN.wall.z, b - a, 0.5, 1.1]);
+const trueWeight = (g: GameApi) => ['out', 'vlam'].includes(String(g.flag('cmThumbEnd') ?? ''));
+const scaleSolid: StorySet['solids'] = [[ROW_SCALE.x, ROW_SCALE.z, 3.2, 0.7, 1.4]];
+
 export const STORY_SETS: StorySet[] = [
+  { id: 'lnWall', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => !nephews(g), solids: wallSolid([-5.5, -1.7], [2, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall }] },
+  { id: 'lnWallDone', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => ['told', 'quiet'].includes(nephews(g)), solids: wallSolid([-5.5, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall, tint: 1 }] },
+  { id: 'lnWallLeft', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => nephews(g) === 'home', solids: wallSolid([-5.5, -1.6], [0.2, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall, tint: 2 }] },
+  { id: 'lnGarden', x: LAN.garden.x, z: LAN.garden.z, when: () => true, props: [{ item: 'sv_garden', ...LAN.garden }] },
+  { id: 'lnSupper', x: LAN.supper.x, z: LAN.supper.z, floor: LAN.supper.y, when: (g) => nephews(g) === 'told', solids: [[LAN.supper.x, LAN.supper.z, 3, 0.9, 0.8]], props: [{ item: 'sv_supper', ...LAN.supper }, { item: 'stool', x: LAN.effieT.x + 0.6, y: 23, z: LAN.effieT.z }] },
+  { id: 'lrScaleOld', x: ROW_SCALE.x, z: ROW_SCALE.z, floor: ROW_SCALE.y, when: (g) => !trueWeight(g), solids: scaleSolid, props: [{ item: 'sv_scale', ...ROW_SCALE }, { item: 'stool', x: ROW_SCALE.x + 4.6, y: ROW_SCALE.y, z: ROW_SCALE.z + 0.4 }] },
+  { id: 'lrScaleNew', x: ROW_SCALE.x, z: ROW_SCALE.z, floor: ROW_SCALE.y, when: trueWeight, solids: scaleSolid, props: [{ item: 'sv_scale', ...ROW_SCALE, tint: 1 }, { item: 'stool', x: ROW_SCALE.x + 4.6, y: ROW_SCALE.y, z: ROW_SCALE.z + 0.4 }] },
+  { id: 'lrSack', x: SACK.x, z: SACK.z, when: (g) => !g.stage('cmThumb') || g.stage('cmThumb') === 'sack', props: [{ item: 'sv_sack', ...SACK, ry: PI / 2 }] },
   { id: 'srGraves', x: YARD_WALL.x, z: (YARD_WALL.z0 + YARD_WALL.z1) / 2, floor: YARD_WALL.y, when: stairAfter, solids: [[YARD_WALL.x, (YARD_WALL.z0 + YARD_WALL.z1) / 2, 0.5, YARD_WALL.z1 - YARD_WALL.z0, 0.9]], props: [{ item: 'sv_graves', x: YARD_WALL.x, y: YARD_WALL.y, z: (YARD_WALL.z0 + YARD_WALL.z1) / 2 }] },
   { id: 'srListFind', x: LIST_BOARD.x, z: LIST_BOARD.z, floor: LIST_BOARD.y, when: (g) => stairAfter(g) && !listEnd(g), solids: boardSolid, props: atBoard(0) },
   { id: 'srListAll', x: LIST_BOARD.x, z: LIST_BOARD.z, floor: LIST_BOARD.y, when: (g) => ['all', 'you'].includes(listEnd(g)), solids: boardSolid, props: atBoard(1) },

@@ -48,7 +48,7 @@ const away = (p: P3, id: string): [number, number] => { const t = tree(id); retu
 
 const OSIER = onFloor('table', 290, 6), BURR = onFloor('lamps', 52, 6), TEAL = onFloor('lamps', 122, 9), SEDGE = inPod('loanhouse', 2.6, 0), LINNET = onFloor('horn', 196, 6), MOSS = onFloor('horn', 230, 5.6);
 const TANSY = onFloor('seed', 60, 5.6), HOB = onFloor('seed', 205, 5.4);
-const DOCK_IN = atDoor('g2'), DOCK_TABLE = onFloor('table', 262, 10.9), JOOST_TOP = { ...TEST_PIT.lip }, JOOST_AFTER = onFloor('horn', 176, 7.4);
+const DOCK_IN = atDoor('g2'), DOCK_TABLE = onFloor('table', 262, 10.9), JOOST_TOP = { ...TEST_PIT.lip }, JOOST_AFTER = onFloor('horn', 176, 6.2);
 
 // ================================================================ The Empty Place
 

@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 128, date: '1 January', title: 'Three Nephews',
+    items: [
+      ['Three nephews, in Langrigg.', 'Effie Routledge has three nephews staying with her, in the Debatable Land. She hasn’t got any nephews. She’s by the last house at the east end of the street. You don’t have to sign with an army to go and see her.'],
+      ['A heavy thumb, at the Long Row.', 'The scale on the Cane Coast weighs a tenth more when Placide Mott’s standing by it, and the crop agent would like to know why. Once the brood’s gone from the Long Row, talk to Aldert Vlam, outside the boiling house.'],
+      ['People came down off the roofs.', 'Forty or so people had been standing on top of the thing they should have been under. The inns at the Waystation, Cragsby, Holme Staithe and Scarrow Tor had their keepers upstairs by the beds, and Arthur Pascall was on the roof of the Assembly. They’re all back where they belong, so some quests that seemed to have nobody in them now do.'],
+    ],
+  },
+  {
     v: 127, date: '1 January', title: 'Forty-Four',
     items: [
       ['Gerrit Daal’s list, in Stair.', 'The reeve has forty-four people still to find, and he won’t write any of them down as dead till he’s looked. Lijn Kok, in the chapel yard, would like you to ask him nicely. It opens once you’ve finished A Letter of Credit.'],

@@ -323,7 +323,10 @@ export const NPCS: NpcDef[] = [
 
 // Side content people (src/data/content).
 import { CONTENT } from './content';
+import { floorOf } from './floors';
 for (const c of CONTENT) NPCS.push(...(c.npcs ?? []));
+// ...and the floor for anyone with something over their head (data/floors.ts)
+for (const n of NPCS) { const y = floorOf(n.id); if (y !== undefined) for (const s of n.schedule) s.y ??= y; }
 
 /**
  * The Fleet Fire on Gullmouth quay (data/gatherings.ts): its regulars stood in a heap on the fire's own spot all day,

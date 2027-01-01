@@ -54,7 +54,7 @@ const LAPO = P(77.5, -219.5);       // behind the counter in the banking hall
 const GIL = P(42.5, -139.5);        // on the loggia, at the front, facing the square
 const ORSOLA = P(-11.5, -133);      // behind the counter in the Murra glass shop
 const MARIT = P(-13.5, -178.5);     // behind her counter under the Bassa palace
-const BATTISTA = P(88.5, -170.5);   // beside the Corvo palace's great door
+const BATTISTA = P(88.5, -172.5);   // beside the Corvo palace's great door
 const NICO = P(42.5, -171.5);       // at the Lisse fountain's rim
 
 const LOOK = {

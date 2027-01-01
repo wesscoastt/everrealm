@@ -358,7 +358,7 @@ const NPCS_L: NpcDef[] = [
   { id: 'hester_vosper', name: 'Hester Vosper', title: 'Lamp Warden', look: LOOK_HESTER, schedule: [{ from: 0, to: 24, at: [HESTER.x, HESTER.z], face: [HESTER.x - 4, HESTER.z], anim: 'idle' }], barks: ['Wicks trimmed.', 'Mind the drip.'] },
   { id: 'kit_bawden', name: 'Kit Bawden', title: 'Carrier, the Lamplighters', look: LOOK_KIT, schedule: [{ from: 0, to: 24, at: [KIT.x, KIT.z], face: [KIT.x - 4, KIT.z], anim: 'idle' }], barks: ['Arithmetic.', 'I could do twenty.'], when: (g) => !(at(g, HAND) === 'done' && g.flag('lampEnd') === 'kit') },
   { id: 'sam_penna', name: 'Sam Penna', title: 'Ladderman, the Lamplighters', look: LOOK_SAM, schedule: [{ from: 0, to: 24, at: [SAM.x, SAM.z], face: [SAM.x - 4, SAM.z], anim: 'idle' }], barks: ['Third rung creaks.'] },
-  { id: 'josiah_pike', name: 'Josiah Pike', title: 'Clerk of the Toll Office', look: LOOK_PIKE, schedule: [{ from: 0, to: 24, at: [HESTER.x - 2.2, HESTER.z + 1.2], face: [HESTER.x, HESTER.z], anim: 'idle' }], when: (g) => at(g, HAND) === 'pike' },
+  { id: 'josiah_pike', name: 'Josiah Pike', title: 'Clerk of the Toll Office', look: LOOK_PIKE, schedule: [{ from: 0, to: 24, at: [HESTER.x - 2.2, HESTER.z - 0.2], face: [HESTER.x, HESTER.z], anim: 'idle' }], when: (g) => at(g, HAND) === 'pike' },
 ];
 
 const ITEMS_L: ItemDef[] = [

@@ -86,9 +86,9 @@ const npcs: NpcDef[] = [
     land: 'morrow', id: 'nina_vidal', name: 'Nina Vidal', title: 'Painter', when: (g) => !ninaGone(g),
     look: look({ skin: '#e0b090', hair: '#8a8a88', hairStyle: 2, eyes: '#4a6a7a', tunic: '#7a5a3a', trim: '#3a6a9a', trousers: '#4a3a30', boots: '#2a1e14', apron: true, lashes: true, build: 0.9, age: 0.7 }),
     schedule: [
-      { from: 6, to: 12, at: [EASEL[0] - 1.4, EASEL[1] - 0.9], face: [EASEL[0], EASEL[1] + 8], anim: 'idle' }, // (clear of the planter)
-      { from: 12, to: 16, at: [vidal.x0 - 3.5, vidal.z0 - 2.5], face: [vidal.x0 - 3.5, vidal.z0 + 2], anim: 'idle' },
-      { from: 16, to: 21, at: [EASEL[0] - 1.4, EASEL[1] - 0.9], face: [EASEL[0], EASEL[1] + 8], anim: 'idle' },
+      { from: 6, to: 12, at: [EASEL[0] - 1.4, EASEL[1] + 0.2], face: [EASEL[0], EASEL[1] + 8], anim: 'idle' }, // (clear of the planter)
+      { from: 12, to: 16, at: [vidal.x0 - 2.5, vidal.z0 - 4], face: [vidal.x0 - 2.5, vidal.z0 + 2], anim: 'idle' },
+      { from: 16, to: 21, at: [EASEL[0] - 1.4, EASEL[1] + 0.2], face: [EASEL[0], EASEL[1] + 8], anim: 'idle' },
       { from: 21, to: 24, at: [vidal.x0 + 2, vidal.z0 + 3.5], face: [vidal.x0 + 2, vidal.z0 + 6], anim: 'idle', indoors: true },
       { from: 0, to: 6, at: [vidal.x0 + 2, vidal.z0 + 3.5], face: [vidal.x0 + 2, vidal.z0 + 6], anim: 'idle', indoors: true },
     ],

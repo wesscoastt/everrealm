@@ -18,7 +18,7 @@ import { TOWNS } from '../../world/morrow';
 
 const Q = 'gwGyp';
 const F = TOWNS.fellside;
-const SETH = { x: F.x - 12.5, z: F.z + 1.5 }, JAMIE = { x: F.x + 14.5, z: F.z + 3.5 }, MOOR = { x: F.x + 34, z: F.z - 30 };
+const SETH = { x: F.x - 12.5, z: F.z + 1.5 }, JAMIE = { x: F.x + 14.5, z: F.z + 2.4 }, MOOR = { x: F.x + 34, z: F.z - 30 };
 
 const n = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ text, ...o });
 const narr = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ speaker: 'narrator', text, ...o });
@@ -131,7 +131,7 @@ const NPCS: NpcDef[] = [
     schedule: [{ from: 6, to: 21, at: [SETH.x, SETH.z], face: [SETH.x + 3, SETH.z], anim: 'idle' }], barks: ['Nine ewes.', 'First light.'] },
   { land: 'morrow', id: 'gw_jamie', name: 'Jamie Dunn', title: 'Of Fellside', look: { ...L, hair: '#6a4a2a', hairStyle: 1, tunic: '#6a5a4a', trim: '#4a4a3a', trousers: '#3a3a3a', build: 0.6, age: 0.1 },
     when: (g) => at(g, 'gwDunn') === 'done',
-    schedule: [{ from: 7, to: 20, at: [JAMIE.x, JAMIE.z], face: [JAMIE.x, JAMIE.z - 3], anim: 'seated' }], barks: [] },
+    schedule: [{ from: 7, to: 20, at: [JAMIE.x, JAMIE.z], face: [JAMIE.x, JAMIE.z - 3], anim: 'seated', sitOn: 0.05 }], barks: [] },
 ];
 
 export const FELLSIDE_GYP: RegionContent = {

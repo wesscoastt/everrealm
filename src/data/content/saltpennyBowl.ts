@@ -21,7 +21,7 @@ import { SALT_FLOOR, SALT_HULLS, hullDoorX } from '../../world/morrow';
 const Q = 'spBowl';
 const H = SALT_HULLS, F = SALT_FLOOR;
 const M = H.mercy, zc = M.z + 0.5, DOOR = hullDoorX(M);
-const SORRELL = { x: DOOR - 4.5, z: zc + 11.5 }, BIDDY = { x: M.x + 32.5, z: zc + 5.6 };
+const SORRELL = { x: DOOR - 4.5, z: zc + 11.5 }, BIDDY = { x: M.x + 32.5, z: zc + 5 };
 const BOWL = { x: M.x + 32.5, z: zc + 2.2 }, PLANK = { x: M.x + 44.5, z: zc + 0.5 };
 
 const n = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ text, ...o });

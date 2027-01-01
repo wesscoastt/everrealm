@@ -34,7 +34,7 @@ import type { QuestSpawn, WorldThing } from '../places_regional';
 
 const ROLL = 'musRoll', TWICE = 'musTwice', TOLL = 'musToll', BANNER = 'musBanner';
 /** By the Muster's blue pavilion, outside the tilt-yard's east gate. */
-const HOLROYD = { x: 998.5, z: 217.5 }, NAT = { x: 998.8, z: 211.2 }, DAVY = { x: 1001.2, z: 219.6 };
+const HOLROYD = { x: 998.5, z: 217.5 }, NAT = { x: 998.0, z: 211.2 }, DAVY = { x: 1001.2, z: 219.6 };
 /** The long stretch east of the Waystation, where the wolves lie up; the cutting further on, for the footpads. */
 const WOLVES: [number, number][] = [[740, 580], [744, 585], [737, 587], [747, 578]];
 const CUTTING: [number, number][] = [[768, 602], [772, 598], [765, 606], [774, 604]];

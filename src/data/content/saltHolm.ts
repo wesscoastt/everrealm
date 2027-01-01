@@ -34,7 +34,7 @@ const LOOK = {
 type P3 = { x: number; y: number; z: number };
 const who = (id: string, name: string, title: string, lk: Appearance, p: P3, to: [number, number], barks: string[], when?: (g: GameApi) => boolean): NpcDef =>
   ({ land: 'serra', id, name, title, look: lk, schedule: [{ from: 0, to: 24, at: [p.x, p.z], face: to, anim: 'idle', y: p.y }], barks, ...(when ? { when } : {}) }) as NpcDef;
-const HIDDE = sh(3.6, 90.5), TRIJN = sh(BENCH.u - 3.6, BENCH.v + 0.8), GEESJE = sh(BENCH.u + 3.4, BENCH.v + 0.8), BAS = sh(9.5, 96.5), OKKE = sh(PAN_NINE.u + 8, PAN_NINE.v - 0.6), JELTJE = inCote(5, 3.4, 1.6);
+const HIDDE = sh(3.6, 90.5), TRIJN = sh(BENCH.u - 3.6, BENCH.v + 0.8), GEESJE = sh(BENCH.u + 3.4, BENCH.v + 0.8), BAS = sh(9.5, 96.5), OKKE = sh(PAN_NINE.u + 9, PAN_NINE.v - 0.6), JELTJE = inCote(5, 3.4, 1.6);
 const TASTE = { x: 3620 + PAN_NINE.u + 8, y: 18, z: 9520 + PAN_NINE.v + 12.5 }, SACKS = sh(-10.6, 53), COAT = sh(BENCH.u + 0.5, BENCH.v - 0.6);
 const pages: Record<string, Readable> = {};
 

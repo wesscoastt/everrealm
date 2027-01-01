@@ -29,3 +29,21 @@ export const BAG: V = { x: 1926.6, y: 19, z: 9327.4 };
 export const MIJNTJE: V = { x: 1890.4, y: 19, z: 9336.5 };
 export const AMBRY_SEAT: V = { x: 889, y: 61, z: 7478 };
 
+
+// ---------------------------------------------------------------- Langrigg and the Long Row (data/content/serraOuter.ts)
+
+/** Langrigg's street, in its own frame: u along it (east), v across it (south). */
+const lan = (u: number, v: number): V => ({ x: -2329.5 + u, y: 23, z: 4920.5 + v });
+/** Effie Routledge's garden, past the last house: the wall along its front, from both ends at once. */
+export const LAN = {
+  wall: lan(39, 6.6), garden: lan(39, 10.6), supper: lan(39, 8.9),
+  effie: lan(31.9, 4.6), dod: lan(34.9, 5.4), wat: lan(43.3, 5.4), sim: lan(36.2, 9), serjeant: lan(43.6, -1.6),
+  // round the table, once they’ve been told
+  effieT: lan(36.4, 8.9), dodT: lan(38, 10), watT: lan(40, 10), simT: lan(41.7, 8.9), street: lan(39, 0),
+};
+/** The Long Row's scale, in the yard before the boiling house; its weigher; and the sack at the cookhouse. */
+export const ROW_SCALE: V = { x: 1169.6, y: 22, z: 8863.4 };
+export const PLACIDE: V = { x: 1171.9, y: 22, z: 8862.6 };
+export const SACK: V = { x: 1172.2, y: 22, z: 8810.6 };
+/** Clement Tubb at home, in Scarrow (the Counties), on the square. */
+export const CLEMENT_HOME: { x: number; z: number } = { x: 335.5, z: 2961.5 };

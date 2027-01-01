@@ -18,7 +18,7 @@ import { BEND, DOWNS, TRACK_W } from '../races';
 
 const Q = 'abStarter';
 const Z0 = DOWNS.z + BEND + Math.ceil(TRACK_W / 2) + 2, X0 = DOWNS.x - 22;
-const HATTIE = { x: X0 + 6.5, z: Z0 + 3 }, GABRIEL = { x: X0 + 14.5, z: Z0 + 2.5 }, WATCH = { x: X0 + 11.5, z: Z0 + 3.5 };
+const HATTIE = { x: X0 + 6.5, z: Z0 + 1.9 }, GABRIEL = { x: X0 + 14.5, z: Z0 + 2.5 }, WATCH = { x: X0 + 11.5, z: Z0 + 3.5 };
 
 const n = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ text, ...o });
 const narr = (text: DNode['text'], o: Partial<DNode> = {}): DNode => ({ speaker: 'narrator', text, ...o });

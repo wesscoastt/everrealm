@@ -31,7 +31,7 @@ const work = (x: number, z: number, fx: number, fz: number, anim: AnimState = 'm
 const SAYS = ['Don\'t look at the guards. They like it when you look.', 'Six more blocks and I\'m a day closer.', 'Stole a horse. Wrong horse. The mayor\'s.', 'My back was young when I came here.', 'The stone doesn\'t care what you did.'];
 const people: [string, string, number, number, number, number, Partial<Look>][] = [
   ['Hob Treleaven', '#c88a62', -3092.5, 2040.5, -3091, 2039, { beard: true }],
-  ['Silas Penhaul', '#e0b090', -3086.5, 2036.5, -3086, 2038, {}],
+  ['Silas Penhaul', '#e0b090', -3084.7, 2036.5, -3086, 2038, {}],
   ['Tamsin Rowe', '#c9946a', -3090.5, 2045.5, -3089, 2044, { frame: 'f', hairStyle: 3 }],
   ['Ezra Curnow', '#8a5a3a', -3083.5, 2041.5, -3084, 2043, { age: 0.6 }],
   ['Kit Jago', '#f1c9a5', -3081.5, 2049.5, -3082, 2048, { age: 0.1, height: 0.9 }],

@@ -31,7 +31,7 @@ const MOUND = { x: 304, z: 3012 }, CUT = { x: 309.5, z: 3012.5 }, ELIAS = { x: 3
 const CAIRN_AT: [number, number][] = [[311, 3006]];
 const BANK: [number, number][] = [[286.5, 2948.5], [290.5, 2945.5], [288.5, 2952.5]];
 const WOLVES: [number, number][] = [[295, 2943], [283, 2957]];
-const WIDOWS = { tl_bolitho: { x: 346.0, z: 2971.0 }, tl_hocking: { x: 340.0, z: 2968.5 }, tl_treen: { x: 339.5, z: 2954.5 } } as const;
+const WIDOWS = { tl_bolitho: { x: 345.0, z: 2971.0 }, tl_hocking: { x: 340.0, z: 2968.5 }, tl_treen: { x: 339.5, z: 2954.5 } } as const;
 
 const cut = (g: GameApi) => BANK.filter((_, i) => g.flag('tlBank' + i)).length;
 const given = (g: GameApi, w: string) => !!g.flag('tlGave:' + w);

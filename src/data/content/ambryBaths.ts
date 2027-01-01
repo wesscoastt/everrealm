@@ -45,7 +45,7 @@ const items: ItemDef[] = [
 
 // ---- Where they stand
 const FIORE = P(168.5, 30.5);      // at the pool's north edge, below the loggia
-const SANDER = P(188.5, 37.5);     // by the spring house door
+const SANDER = P(189.8, 37.5);     // by the spring house door
 const CELESTINE = P(208.5, 46.5);  // at the Rose House door
 const TEODORA = P(210.5, 72.5);    // at the door of her shed of tubs
 const EWOUT = P(212.5, 36.5);      // at the Sweating House door

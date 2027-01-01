@@ -250,7 +250,7 @@ const PRYCE_LOOK = { skin: '#e8c4a4', hair: '#4a3a2a', hairStyle: 0, eyes: '#6a5
 export const ACT_SIX: RegionContent = {
   id: 'actSix',
   npcs: [
-    { land: 'morrow', id: 'pascall', name: 'Arthur Pascall', title: 'Clerk of the Assembly\'s bonds', look: { skin: '#d8b898', hair: '#5a4a3a', hairStyle: 1, eyes: '#4a4a5a', tunic: '#2a2a3a', trim: '#a8a090', shirt: '#e8e0d0', trousers: '#2a2a30', boots: '#1a1614', build: 0.92, age: 0.55 }, schedule: [{ from: 0, to: 24, at: [OLD.x - 3.5, OLD.z + 6.5], face: [OLD.x, OLD.z + 12], anim: 'idle' }], barks: ['The window, if it\'s a bond.', 'Eleven storeys of it.'], when: (g) => !!at(g, COUNT) },
+    { land: 'morrow', id: 'pascall', name: 'Arthur Pascall', title: 'Clerk of the Assembly\'s bonds', look: { skin: '#d8b898', hair: '#5a4a3a', hairStyle: 1, eyes: '#4a4a5a', tunic: '#2a2a3a', trim: '#a8a090', shirt: '#e8e0d0', trousers: '#2a2a30', boots: '#1a1614', build: 0.92, age: 0.55 }, schedule: [{ from: 0, to: 24, at: [OLD.x - 3.5, OLD.z + 7.5], face: [OLD.x, OLD.z + 12], anim: 'idle' }], barks: ['The window, if it\'s a bond.', 'Eleven storeys of it.'], when: (g) => !!at(g, COUNT) },
     { land: 'morrow', id: 'rhosyn_callis', name: 'Rhosyn Tarrant', title: 'Speaker of the Charter', look: RHOSYN_LOOK, schedule: [{ from: 0, to: 24, at: [P.x - 9.5, P.z + 6.5], face: [P.x, P.z], anim: 'idle' }], barks: [], when: (g) => !!at(g, HAND) },
     { land: 'morrow', id: 'pryce_callis', name: 'Aubrey Pryce', title: 'Witness for the Charter', look: PRYCE_LOOK, schedule: [{ from: 0, to: 24, at: [P.x + 7.5, P.z + 4.5], face: [P.x, P.z], anim: 'idle' }], barks: [], when: (g) => !!at(g, TRUTH) },
   ],
