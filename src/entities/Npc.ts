@@ -2,7 +2,7 @@ import { LEAF_BLOCKS } from '../world/blocks';
 import * as THREE from 'three';
 import { NpcDef, ScheduleSlot } from '../data/npcs';
 import { VoxelWorld } from '../world/VoxelWorld';
-import { Humanoid, isRod, type AnimState } from './humanoid';
+import { Humanoid, isRod, type AnimState, type Appearance } from './humanoid';
 import { B } from '../world/blocks';
 
 const LEAVES = LEAF_BLOCKS;
@@ -17,10 +17,19 @@ export class Npc {
   /** Puts a new body in the scene (game/Game.ts). */
   static onBuilt: ((n: Npc) => void) | null = null;
   get model(): Humanoid {
-    if (!this.figure) { this.figure = new Humanoid(this.def.look); this.figure.root.visible = false; this.figure.root.position.copy(this.pos); this.figure.root.rotation.y = this.yaw; Npc.onBuilt?.(this); }
+    if (!this.figure) { this.figure = new Humanoid(this.look); this.figure.root.visible = false; this.figure.root.position.copy(this.pos); this.figure.root.rotation.y = this.yaw; Npc.onBuilt?.(this); }
     return this.figure;
   }
   get built(): boolean { return !!this.figure; }
+  private worn: Partial<Appearance> | null = null;
+  /** How they look just now: their own look, and whatever's different about it today (NpcDef.looks). */
+  get look(): Appearance { return this.worn ? { ...this.def.look, ...this.worn } : this.def.look; }
+  /** Changes what's different about them. The old body goes, and the next thing to ask for one gets the new. */
+  wear(w: Partial<Appearance> | null): void {
+    if (w === this.worn) return;
+    this.worn = w;
+    if (this.figure) { const on = this.figure.root.visible; this.figure.root.removeFromParent(); this.figure = null; this.shown = on; }
+  }
   /** Whether they're there to be seen. */
   get shown(): boolean { return !!this.figure && this.figure.root.visible; }
   set shown(on: boolean) { if (on || this.figure) this.model.root.visible = on; }

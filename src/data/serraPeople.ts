@@ -47,3 +47,18 @@ export const PLACIDE: V = { x: 1171.9, y: 22, z: 8862.6 };
 export const SACK: V = { x: 1172.2, y: 22, z: 8810.6 };
 /** Clement Tubb at home, in Scarrow (the Counties), on the square. */
 export const CLEMENT_HOME: { x: number; z: number } = { x: 335.5, z: 2961.5 };
+
+// ---- Cullet and Perch (data/content/serraFar.ts)
+/** Cullet: the pedlar by the road in, the Steps' sixth and ninth (counting up from the sand), the wedding table, and a plate outside Osk's door. */
+export const CUL = {
+  road: { x: 1031, z: 10867.5 }, loek: { x: 1023, y: 28, z: 10867 }, barrow: { x: 1021.6, y: 28, z: 10869 }, dog: { x: 1024.4, y: 28, z: 10868.6 },
+  sixth: { x: 1030.5, y: 23, z: 10951.5 }, ninth: { x: 1030.5, y: 26, z: 10941.5 }, fenn: { x: 1034.5, y: 28, z: 10890.5 },
+  feast: { x: 1023.5, y: 28, z: 10922.5 }, fennT: { x: 1022.4, y: 28, z: 10921.2 }, mattT: { x: 1024, y: 28, z: 10921.2 }, truusT: { x: 1025.8, y: 28, z: 10921.2 },
+  plate: { x: 1023.4, y: 28, z: 10887.1 }, truusO: { x: 1022.2, y: 28, z: 10886.9 },
+};
+/** Perch: the man at the foot of the stair and his number on the trunk; Yarrow outside the mender's; the boy's tree in the Seed House bed. */
+export const PER = {
+  govert: { x: -736.5, y: 26, z: 6881.6 }, stair: { x: -741.5, z: 6883.5 }, number: { x: -736.95, y: 27.75, z: 6876.5 },
+  yarrow: { x: -750.3, y: 44, z: 6875.6 }, ribs: { x: -748.9, y: 44, z: 6875.6 }, govertB: { x: -749.8, y: 44, z: 6873.3 }, jet: { x: -748.2, y: 44, z: 6873.4 },
+  tree: { x: -674.5, y: 43, z: 6891.5 }, treeAt: { x: -675, y: 43, z: 6890 },
+};

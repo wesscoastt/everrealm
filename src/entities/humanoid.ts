@@ -141,7 +141,7 @@ export interface Appearance {
   marks?: string | null;
   /** 0 none, 1 full beard, 2 stubble, 3 moustache, 4 goatee, 5 chinstrap, 6 long beard, 7 mutton chops, 8 forked beard. Old saves use `beard`. */
   facial?: number;
-  /** 0 straight, 1 heavy, 2 arched, 3 fine. */
+  /** 0 plain, 1 heavy, 2 arched, 3 thin; and for people in stories, 4 none, 5 a false pair, 6 one of a false pair, 7 drawn on too high. */
   brows?: number;
   /** The brows' own colour (dark brows under bright dyed hair); by default the hair's, a shade darker. */
   browColor?: string;
@@ -426,6 +426,10 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
     case 1: px(brow, 11, 18, 15, 4); px(brow, 38, 18, 15, 4); px(brow, 24, 20, 2, 2); px(brow, 38, 20, 2, 2); break;
     case 2: px(brow, 12, 21, 3, 2); px(brow, 15, 19, 7, 2); px(brow, 22, 20, 3, 2); px(brow, 39, 20, 3, 2); px(brow, 42, 19, 7, 2); px(brow, 49, 21, 3, 2); break;
     case 3: px(brow, 14, 20, 10, 1); px(brow, 40, 20, 10, 1); break;
+    case 4: break; // (none at all: a glassblower's)
+    case 7: for (const [l, d] of [[12, 1], [51, -1]] as const) { px(brow, l, 17, 3, 2); px(brow, l + d * 3 - (d < 0 ? 5 : 0), 14, 8, 2); px(brow, l + d * 10, 16, 3, 2); } break; // (drawn on with a cork, and a bit too high)
+    case 5: px(brow, 8, 13, 18, 6); px(brow, 6, 17, 4, 4); px(shade(brow, 1.25), 11, 13, 10, 2); px(shade(brow, 0.8), 13, 17, 9, 2); px(brow, 38, 16, 18, 6); px(brow, 54, 20, 4, 4); px(shade(brow, 1.25), 42, 16, 10, 2); px(shade(brow, 0.8), 43, 20, 9, 2); break; // (a false pair, one higher than the other)
+    case 6: px(brow, 38, 15, 18, 6); px(brow, 54, 19, 4, 4); px(shade(brow, 1.25), 42, 15, 10, 2); px(shade(brow, 0.8), 43, 19, 9, 2); break; // (half a false pair)
     default: px(brow, 12, 19, 13, 3); px(brow, 39, 19, 13, 3); px(brow, 12, 21, 2, 1); px(brow, 50, 21, 2, 1);
   }
   if (a.paint) { x.fillStyle = a.paint; x.fillRect(5, 23, 54, 11); }

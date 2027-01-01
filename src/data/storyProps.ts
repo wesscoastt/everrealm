@@ -2,7 +2,7 @@ import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
 import { BARN, PORCH, RAIL } from './mizuholm';
-import { AMBRY_SEAT, BAG, CHALK, LAN, LIST_BOARD, MIJNTJE, ROPES, ROW_SCALE, SACK, SHOES, SLAB, YARD_WALL } from './serraPeople';
+import { AMBRY_SEAT, BAG, CHALK, CUL, LAN, LIST_BOARD, MIJNTJE, PER, ROPES, ROW_SCALE, SACK, SHOES, SLAB, YARD_WALL } from './serraPeople';
 
 // What a story has changed about a place: furniture and props that are there only while something holds (game/StoryProps.ts
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
@@ -36,7 +36,21 @@ const wallSolid = (...runs: [number, number][]): StorySet['solids'] => runs.map(
 const trueWeight = (g: GameApi) => ['out', 'vlam'].includes(String(g.flag('cmThumbEnd') ?? ''));
 const scaleSolid: StorySet['solids'] = [[ROW_SCALE.x, ROW_SCALE.z, 3.2, 0.7, 1.4]];
 
+// Cullet's wedding, and Yarrow's boy (data/content/serraFar.ts)
+const brow = (g: GameApi) => String(g.flag('cuBrowEnd') ?? ''), loan = (g: GameApi) => String(g.flag('prLoanEnd') ?? '');
+const feastSolid: StorySet['solids'] = [[CUL.feast.x, CUL.feast.z, 5.6, 1.15, 0.9]];
+
 export const STORY_SETS: StorySet[] = [
+  { id: 'cuBarrow', x: CUL.barrow.x, z: CUL.barrow.z, floor: CUL.barrow.y, when: () => true, solids: [[CUL.barrow.x, CUL.barrow.z, 1.1, 1.8, 1.6]], props: [{ item: 'sv_barrow', ...CUL.barrow, ry: PI / 2 }, { item: 'sv_dog', ...CUL.dog, ry: 0.5 }] },
+  { id: 'cuScratch', x: CUL.ninth.x, z: CUL.ninth.z, when: () => true, props: [{ item: 'sv_scratch', ...CUL.ninth }] },
+  { id: 'cuFeast', x: CUL.feast.x, z: CUL.feast.z, floor: CUL.feast.y, when: (g) => ['bare', 'plate'].includes(brow(g)), solids: feastSolid, props: [{ item: 'sv_feast', ...CUL.feast }] },
+  { id: 'cuFeastWhite', x: CUL.feast.x, z: CUL.feast.z, floor: CUL.feast.y, when: (g) => brow(g) === 'kept', solids: feastSolid, props: [{ item: 'sv_feast', ...CUL.feast, tint: 1 }] },
+  { id: 'cuPlate', x: CUL.plate.x, z: CUL.plate.z, floor: CUL.plate.y, when: (g) => brow(g) === 'plate', solids: [[CUL.plate.x, CUL.plate.z, 0.9, 0.8, 0.8]], props: [{ item: 'sv_plate', ...CUL.plate }] },
+  { id: 'prNumber', x: PER.number.x, z: PER.number.z, when: (g) => !['back', 'tag'].includes(loan(g)), props: [{ item: 'sv_number', ...PER.number, ry: PI / 2 }] },
+  { id: 'prNumberOff', x: PER.number.x, z: PER.number.z, when: (g) => ['back', 'tag'].includes(loan(g)), props: [{ item: 'sv_number', ...PER.number, ry: PI / 2, tint: 1 }] },
+  { id: 'prTreeOld', x: PER.tree.x, z: PER.tree.z, when: (g) => loan(g) !== 'tag', props: [{ item: 'sv_loantree', ...PER.tree, ry: PI }] },
+  { id: 'prTreeTag', x: PER.tree.x, z: PER.tree.z, when: (g) => loan(g) === 'tag', props: [{ item: 'sv_loantree', ...PER.tree, ry: PI, tint: 1 }] },
+  { id: 'prRibs', x: PER.ribs.x, z: PER.ribs.z, floor: PER.ribs.y, when: () => true, solids: [[PER.ribs.x, PER.ribs.z, 1.1, 1.1, 0.9]], props: [{ item: 'sv_ribs', ...PER.ribs }] },
   { id: 'lnWall', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => !nephews(g), solids: wallSolid([-5.5, -1.7], [2, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall }] },
   { id: 'lnWallDone', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => ['told', 'quiet'].includes(nephews(g)), solids: wallSolid([-5.5, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall, tint: 1 }] },
   { id: 'lnWallLeft', x: LAN.wall.x, z: LAN.wall.z, floor: LAN.wall.y, when: (g) => nephews(g) === 'home', solids: wallSolid([-5.5, -1.6], [0.2, 5.5]), props: [{ item: 'sv_wall', ...LAN.wall, tint: 2 }] },

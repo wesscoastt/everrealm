@@ -37,6 +37,8 @@ export interface NpcDef {
   wander?: number;
   /** Only in the world while this holds (someone who has left, or is only there during a quest). */
   when?: (g: GameApi) => boolean;
+  /** What's different about how they look just now, or null (Cullet's eyebrows): the same object each time while it's the same look. */
+  looks?: (g: GameApi) => Partial<Appearance> | null;
   /** Not quite steady: they rock on their feet while this holds (Fisherman Dave, until he's given it up). */
   sways?: (g: GameApi) => boolean;
   /**
@@ -324,7 +326,9 @@ export const NPCS: NpcDef[] = [
 // Side content people (src/data/content).
 import { CONTENT } from './content';
 import { floorOf } from './floors';
+import { CULLET_BROWS } from './content/serraFar';
 for (const c of CONTENT) NPCS.push(...(c.npcs ?? []));
+for (const n of NPCS) if (CULLET_BROWS[n.id]) n.looks = CULLET_BROWS[n.id];
 // ...and the floor for anyone with something over their head (data/floors.ts)
 for (const n of NPCS) { const y = floorOf(n.id); if (y !== undefined) for (const s of n.schedule) s.y ??= y; }
 

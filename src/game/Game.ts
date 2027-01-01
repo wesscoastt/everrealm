@@ -8071,7 +8071,7 @@ export class Game implements GameApi {
     const c = COMPANIONS[id as CompanionId];
     if (c) return { name: c.name, title: c.title, look: c.look as Appearance };
     const n = this.npcs.find((x) => x.def.id === id);
-    return n ? { name: n.def.name, title: n.def.title, look: n.def.look } : null;
+    return n ? { name: n.def.name, title: n.def.title, look: n.look } : null;
   }
 
   private renderNode(node: DNode): void {
@@ -8082,7 +8082,7 @@ export class Game implements GameApi {
       title: who?.title ?? d.npc.def.title,
       text: d.text ?? (typeof node.text === 'function' ? node.text(this) : node.text),
       narrator: node.speaker === 'narrator',
-      look: who?.look ?? d.npc.def.look,
+      look: who?.look ?? d.npc.look,
       options: this.nodeOptions(node).map((o) => ({ text: o.text, leave: o.leave, tag: o.tag, tone: o.tone })),
     });
     this.sfx('click');
@@ -11676,6 +11676,7 @@ export class Game implements GameApi {
     for (const n of this.npcs) {
       const home = n.def.schedule[0].at;
       if (n.def.when && !n.def.when(this)) { n.shown = false; n.placed = false; continue; }
+      if (n.def.looks) n.wear(n.def.looks(this));
       // (somebody who's had a few: round and round, never quite over, with a catch now and then)
       if (n.def.sways && n.built) { const t = this.elapsed, k = n.def.sways(this) ? 1 : 0, R = n.model.root.rotation; R.z = k * (Math.sin(t * 1.15) * 0.06 + Math.sin(t * 2.7) * 0.018); R.x = k * (Math.cos(t * 0.95) * 0.045 + Math.max(0, Math.sin(t * 0.41) - 0.85) * 0.5); }
       // An NPC not yet placed still sits at the origin, so only its home chunk matters until it is.

@@ -30,16 +30,16 @@ const over = (g: GameApi, q: string) => at(g, q) === 'done';
 
 const look = (o: Partial<Appearance>): Appearance => ({ skin: '#b8805c', hair: '#2e2620', eyes: '#5a4a34', trousers: '#33302c', boots: '#1e1a18', trim: '#8a6a44', ...o }) as Appearance;
 const LOOK = {
-  osk: look({ skin: '#b07a58', hair: '#2a2420', hairStyle: 1, tunic: '#5a3a2e', trim: '#2a2622', shirt: '#c8b8a0', gloves: '#3a2c22', apron: true, build: 1.1, age: 0.55 }),
-  annik: look({ frame: 'f', skin: '#c48c68', hair: '#a8a298', hairStyle: 3, tunic: '#3a4652', trim: '#c8b080', apron: true, lashes: true, build: 0.95, age: 0.7 }),
-  wim: look({ skin: '#d09a74', hair: '#a8683a', hairStyle: 2, tunic: '#7a5a34', trim: '#c8a870', apron: true, build: 0.9, age: 0.12 }),
-  zanetta: look({ frame: 'f', skin: '#c08a66', hair: '#d8d4ca', hairStyle: 5, tunic: '#2f5a6a', trim: '#d8b04a', lashes: true, build: 0.95, age: 0.8 }),
+  osk: look({ brows: 4, skin: '#b07a58', hair: '#2a2420', hairStyle: 1, tunic: '#5a3a2e', trim: '#2a2622', shirt: '#c8b8a0', gloves: '#3a2c22', apron: true, build: 1.1, age: 0.55 }),
+  annik: look({ brows: 4, frame: 'f', skin: '#c48c68', hair: '#a8a298', hairStyle: 3, tunic: '#3a4652', trim: '#c8b080', apron: true, lashes: true, build: 0.95, age: 0.7 }),
+  wim: look({ brows: 4, skin: '#d09a74', hair: '#a8683a', hairStyle: 2, tunic: '#7a5a34', trim: '#c8a870', apron: true, build: 0.9, age: 0.12 }),
+  zanetta: look({ brows: 4, frame: 'f', skin: '#c08a66', hair: '#d8d4ca', hairStyle: 5, tunic: '#2f5a6a', trim: '#d8b04a', lashes: true, build: 0.95, age: 0.8 }),
   tullio: look({ skin: '#cc9a78', hair: '#8a8478', hairStyle: 0, facial: 2, tunic: '#2a5a5a', trim: '#e0c060', cape: '#1e4040', build: 1.15, age: 0.65 }),
   ilaria: look({ frame: 'f', skin: '#dcae8c', hair: '#2a1e18', hairStyle: 6, tunic: '#2a5a5a', trim: '#e0c060', lashes: true, build: 0.9, age: 0.2 }),
-  dirkje: look({ frame: 'f', skin: '#b87a54', hair: '#6a3a22', hairStyle: 4, tunic: '#8a4a34', trim: '#d8c090', apron: true, lashes: true, build: 1.1, age: 0.35 }),
-  coen: look({ skin: '#a86e4a', hair: '#1e1a16', hairStyle: 1, facial: 1, tunic: '#4a4a40', trim: '#8a7a5a', build: 1.2, age: 0.35 }),
-  sanne: look({ frame: 'f', skin: '#c08860', hair: '#5a3220', hairStyle: 4, tunic: '#c8a04a', trim: '#7a3a2a', lashes: true, build: 0.72, age: 0 }),
-  gerda: look({ frame: 'f', skin: '#a8704c', hair: '#3a2e26', hairStyle: 6, tunic: '#4a6a3a', trim: '#d8d0b0', apron: true, lashes: true, build: 1.25, age: 0.5 }),
+  dirkje: look({ brows: 4, frame: 'f', skin: '#b87a54', hair: '#6a3a22', hairStyle: 4, tunic: '#8a4a34', trim: '#d8c090', apron: true, lashes: true, build: 1.1, age: 0.35 }),
+  coen: look({ brows: 4, skin: '#a86e4a', hair: '#1e1a16', hairStyle: 1, facial: 1, tunic: '#4a4a40', trim: '#8a7a5a', build: 1.2, age: 0.35 }),
+  sanne: look({ brows: 4, frame: 'f', skin: '#c08860', hair: '#5a3220', hairStyle: 4, tunic: '#c8a04a', trim: '#7a3a2a', lashes: true, build: 0.72, age: 0 }),
+  gerda: look({ brows: 4, frame: 'f', skin: '#a8704c', hair: '#3a2e26', hairStyle: 6, tunic: '#4a6a3a', trim: '#d8d0b0', apron: true, lashes: true, build: 1.25, age: 0.5 }),
 };
 type P3 = { x: number; y: number; z: number };
 const who = (id: string, name: string, title: string, lk: Appearance, p: P3, to: [number, number], barks: string[], when?: (g: GameApi) => boolean): NpcDef =>

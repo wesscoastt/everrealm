@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 129, date: '1 January', title: 'Mind Your Eyebrows',
+    items: [
+      ['Mind your eyebrows, in Cullet.', 'There’s a wedding, and the groom’s mother is coming from Ambry. She’s written to ask if it’s true that nobody in Cullet has any eyebrows. Go and see Gerda Slater at the inn. She’s got some now.'],
+      ['Return by Spring, at Perch.', 'There’s a man at the foot of the stair, and he’s been there since eight. He’s got something to hand back to the Loan, and he’s forty-one years late with it.'],
+      ['Cullet has no eyebrows.', 'It never did, and now you can see it.'],
+    ],
+  },
+  {
     v: 128, date: '1 January', title: 'Three Nephews',
     items: [
       ['Three nephews, in Langrigg.', 'Effie Routledge has three nephews staying with her, in the Debatable Land. She hasn’t got any nephews. She’s by the last house at the east end of the street. You don’t have to sign with an army to go and see her.'],
