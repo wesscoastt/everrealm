@@ -227,7 +227,7 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
 export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
@@ -1166,7 +1166,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1214,6 +1214,18 @@ function heldMesh(kind: HeldItem): THREE.Group {
       for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; put(rbox(0.045, 0.34, 0.045, 0.01), i % 2 ? '#7a5a34' : '#63482a', Math.sin(a) * 0.055, -0.74, Math.cos(a) * 0.045, Math.sin(a) * 0.16); }
       put(new THREE.CylinderGeometry(0.06, 0.07, 0.035, 8), '#b89a5a', 0, -0.6, 0); put(new THREE.CylinderGeometry(0.066, 0.076, 0.035, 8), '#b89a5a', 0, -0.68, 0);
       b.rotation.set(-1.03, 0, -0.42); g.add(b);
+      break;
+    }
+    case 'hat': {
+      // his hat, off, held in front of him by the brim in both hands (the standing pose looks for it)
+      const felt = '#26304a', put = (geo: THREE.BufferGeometry, color: string, y: number) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(0.2, y, 0.02); m.castShadow = true; g.add(m); };
+      put(new THREE.CylinderGeometry(0.215, 0.215, 0.022, 16), felt, -0.05); put(new THREE.CylinderGeometry(0.135, 0.115, 0.15, 14), felt, -0.13); put(new THREE.CylinderGeometry(0.139, 0.137, 0.035, 14), '#8a7a52', -0.075);
+      break;
+    }
+    case 'quill': {
+      const q = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, y: number, x = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, 0); q.add(m); };
+      put(new THREE.CylinderGeometry(0.006, 0.002, 0.3, 5), '#efe6d0', 0.08); put(rbox(0.055, 0.19, 0.008, 0.003), '#f4efe2', 0.16, 0.014); put(new THREE.CylinderGeometry(0.004, 0.001, 0.03, 5), '#22222a', -0.085);
+      q.position.set(0, -0.06, 0.03); q.rotation.set(1.15, 0, 0.35); g.add(q);
       break;
     }
     case 'hammer':
@@ -3110,6 +3122,13 @@ export class Humanoid {
         P.armL.rotation.z = 0.1 + breathe;
         P.armR.rotation.z = -0.1 - breathe;
         P.head.rotation.y = Math.sin(performance.now() * 0.0006) * 0.12;
+        if (this.heldKind === 'hat') {
+          // hat in hand: both hands to the brim, working it round a little at a time
+          const w = performance.now() * 0.0011 + this.phase, turn = Math.sin(w) * 0.07;
+          P.armR.rotation.x = -0.32 + turn; P.foreR.rotation.x = -1.02; P.armR.rotation.z = 0.2;
+          P.armL.rotation.x = -0.32 - turn; P.foreL.rotation.x = -1.02; P.armL.rotation.z = -0.2;
+          P.head.rotation.x = 0.1; break;
+        }
         if (this.state === 'talk') {
           P.armR.rotation.x = -0.6 - Math.sin(t * 3) * 0.25;
           P.foreR.rotation.x = -0.9;
@@ -3525,6 +3544,13 @@ export class Humanoid {
         P.torso.position.y = 0.06 + breathe;
         P.head.rotation.x = -0.05 - lean * 0.1;
         P.head.rotation.y = Math.sin(performance.now() * 0.0004 + this.phase) * 0.35;
+        if (this.heldKind === 'quill') {
+          // writing at a desk: the pen goes across in little strokes and back for the next line; now and then it stops, and the head comes up for a word
+          const w = (performance.now() * 0.001 + this.phase * 4) % 11, think = Math.min(1, Math.max(0, w - 8) * 2) * Math.min(1, Math.max(0, 11 - w) * 2), on = 1 - think, line = (w % 2) / 2;
+          P.torso.rotation.x = 0.2 - think * 0.14; P.head.rotation.x = 0.3 * on - 0.12 * think; P.head.rotation.y = on * (0.12 - line * 0.2) + think * 0.3;
+          P.armR.rotation.x = -0.72 + Math.sin(w * 19) * 0.015 * on - think * 0.1; P.armR.rotation.z = 0.02 + (1 - line) * 0.2 * on; P.foreR.rotation.x = -0.82 + Math.sin(w * 23) * 0.03 * on - think * 0.35;
+          P.armL.rotation.x = -0.62; P.armL.rotation.z = -0.22; P.foreL.rotation.x = -0.9;
+        }
         break;
       }
       case 'sit': {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GRAVE_ROWS, graveX, YARD_WALL } from '../data/serraPeople';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
+import { saltFurniture } from './saltProps';
 
 // What Stair's list and the Landing's second of May turn on (data/content/serraPeople.ts): the graves by the chapel, the
 // list on its board, eleven pairs of shoes, two lines of chalk, seven ropes, and a young man in his best coat. And, for
@@ -476,6 +477,6 @@ export function serraFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_number': return number(n);
     case 'sv_loantree': return loanTree(M, n);
     case 'sv_ribs': return ribs(M);
-    default: return null;
+    default: return saltFurniture(M, item, n);
   }
 }

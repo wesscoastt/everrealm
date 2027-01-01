@@ -1,4 +1,5 @@
 import { BRA, TOR } from './countyPeople';
+import { LOST, PIER } from './morrowPeople';
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
@@ -41,6 +42,11 @@ const scaleSolid: StorySet['solids'] = [[ROW_SCALE.x, ROW_SCALE.z, 3.2, 0.7, 1.4
 const brow = (g: GameApi) => String(g.flag('cuBrowEnd') ?? ''), loan = (g: GameApi) => String(g.flag('prLoanEnd') ?? '');
 const feastSolid: StorySet['solids'] = [[CUL.feast.x, CUL.feast.z, 5.6, 1.15, 0.9]];
 
+// A hostage's desk on Saltpenny's north pier, and Lost Property on the Long Walk (data/content/saltpennyPost.ts)
+const price = (g: GameApi) => { const e = String(g.flag('spPriceEnd') ?? ''), s = g.stage('spPrice'); return e === 'both' ? 2 : e === 'home' ? 3 : s === 'wife' || s === 'choose' ? 1 : s === 'him' || e ? 4 : 0; };
+const D = PIER.desk, L = LOST.stall;
+const ransom = (n: number): StorySet => ({ id: 'spDesk' + n, land: 'morrow', x: D.x, z: D.z, floor: D.y, when: (g) => price(g) === n, solids: [[D.x - 0.74, D.z, 0.7, 1.55, 0.8], [D.x - 0.72, D.z + 0.95, 0.5, 0.5, 0.5], ...(n === 2 ? [[D.x + 3.42, D.z, 0.7, 1.6, 0.8] as [number, number, number, number, number]] : [])], props: [{ item: 'sv_ransom', ...D, ry: -PI / 2, tint: n }] });
+const lostOffice = (n: number): StorySet => ({ id: 'spLostOffice' + n, land: 'morrow', x: L.x, z: L.z, floor: L.y, when: (g) => (g.flag('spLostEnd') === 'counter' ? 1 : 0) === n, solids: [[L.x, L.z - 0.35, 4.8, 0.6, 1.05], [L.x, L.z + 1.25, 4.8, 0.5, 2.3], [L.x - 2.4, L.z + 0.4, 0.2, 1.9, 1.2], [L.x + 2.4, L.z + 0.4, 0.2, 1.9, 1.2], [L.x + 3.3, L.z - 1.8, 1.08, 0.58, 0.52], [L.x - 2.1, L.z - 0.95, 0.46, 0.46, 0.9]], props: [{ item: 'sv_lost', ...L, ry: PI, tint: n }] });
 // Alfred's half of the bench, and Jack's stone (data/content/isleMoor.ts)
 const part = (g: GameApi) => String(g.flag('klPartEnd') ?? ''), late = (g: GameApi) => String(g.flag('tlLateEnd') ?? '');
 const stone = (n: number): StoryProp[] => [{ item: 'sv_jackstone', ...TOR.stone, ry: PI, tint: n }];
@@ -48,6 +54,9 @@ const stoneSolid: StorySet['solids'] = [[TOR.stone.x, TOR.stone.z, 0.9, 0.3, 1.3
 const benchSolid = (b: { x: number; z: number }, k: { x: number; z: number }): StorySet['solids'] => [[b.x, b.z, 2.2, 0.5, 0.5], [k.x, k.z, 0.6, 0.6, 0.9]];
 
 export const STORY_SETS: StorySet[] = [
+  ransom(0), ransom(1), ransom(2), ransom(3), ransom(4), lostOffice(0), lostOffice(1),
+  { id: 'spBench', land: 'morrow', x: PIER.bench.x, z: PIER.bench.z, floor: PIER.bench.y, when: (g) => g.flag('spPriceEnd') === 'home', solids: [[PIER.bench.x, PIER.bench.z, 3.2, 0.5, 0.5]], props: [{ item: 'sv_pierbench', ...PIER.bench }] },
+  { id: 'spLamp', land: 'morrow', x: LOST.pier.x, z: LOST.pier.z, when: (g) => g.flag('spLostEnd') === 'ship', props: [{ item: 'sv_pierlamp', x: LOST.pier.x - 0.3, y: LOST.pier.y, z: LOST.pier.z + 1.1 }] },
   { id: 'klBench', land: 'counties', x: BRA.bench.x, z: BRA.bench.z, floor: BRA.bench.y, when: (g) => !['coat', 'bench'].includes(part(g)), solids: benchSolid(BRA.bench, BRA.kettle), props: [{ item: 'sv_kbench', ...BRA.bench, ry: PI }] },
   { id: 'klBenchTwo', land: 'counties', x: BRA.bench.x, z: BRA.bench.z, floor: BRA.bench.y, when: (g) => part(g) === 'coat', solids: benchSolid(BRA.bench, BRA.kettle), props: [{ item: 'sv_kbench', ...BRA.bench, ry: PI, tint: 1 }] },
   { id: 'klKettle', land: 'counties', x: BRA.kettle.x, z: BRA.kettle.z, when: (g) => !part(g), props: [{ item: 'sv_kettle', ...BRA.kettle, ry: PI }] },

@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 133, date: '1 January', title: 'Has Anybody Handed It In?',
+    items: [
+      ['Lost Property, in Saltpenny.', 'There’s one on the Long Walk now, in a town full of thieves. An old man comes in every morning with his hat off. He’s lost something blue, with nine in it, and he can’t think what it is.'],
+      ['The Price Has Gone Up, on the north pier at Saltpenny.', 'There’s a hostage at a desk there, and he’d like to know how you spell “horribly”. He’s writing his own ransom note.'],
+      ['People write.', 'Somebody at a desk puts pen to paper now, and stops to think of the word.'],
+    ],
+  },
+  {
     v: 132, date: '1 January', title: 'Lamplight',
     items: [
       ['Rooms are lit by what’s in them.', 'Indoors, the light comes from the candles, the hearth and the windows, and you can see the sky through the glass from any room. Morning sun lies on the floor. Go and stand in the great hall at Gullmouth Castle after dark.'],
