@@ -1,6 +1,7 @@
 import { ENEMIES, REGION_SPAWNS, type EnemyType } from './gameplay';
 import type { RegionId } from '../world/terrain';
 import { SERRA_BROOD_NOTES } from './serraBrood';
+import { COUNTY_BEAST_NOTES } from './countyBeasts';
 import { SERRA_BEAST_NOTES } from './serraWilds';
 import { WAR_FOE_NOTES } from './warFoes';
 
@@ -134,6 +135,7 @@ export const BEAST_NOTES: Partial<Record<EnemyType, string>> = {
   cavebear: 'Sleeps in the Held\'s caves all winter and wakes hungry. The fell folk mark the caves with a red hand.',
   // Serra
   ...SERRA_BEAST_NOTES,
+  ...COUNTY_BEAST_NOTES,
   ...WAR_FOE_NOTES,
   ...SERRA_BROOD_NOTES,
 };

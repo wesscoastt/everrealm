@@ -9,6 +9,8 @@ export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'r
   | 'shark' | 'eel' | 'ray' | 'medusa'
   /** Morrow's: a lizard, low and long-tailed; a moth the size of a dog, that flies. */
   | 'lizard' | 'moth'
+  /** A true crab, claws and stalks (entities/voxbeasts.ts). */
+  | 'crab'
   /** The wilds' heavier and stranger kinds: bears, great spiders, bats, woken cairns, drakes, adders (entities/voxcreatures.ts). */
   | 'bear' | 'spider' | 'bat' | 'golem' | 'drake' | 'adder'
   /** A true dragon: the drake's kind grown huge, its wings broad enough to carry it (entities/voxcreatures.ts). */
@@ -194,7 +196,7 @@ const REIN_MAT = new THREE.MeshLambertMaterial({ color: '#4a2a16' });
 const reinA = new THREE.Vector3(), reinB = new THREE.Vector3(), reinC = new THREE.Vector3();
 
 /** Body plans whose size the model's scale sets (the rest are one size, or size themselves). */
-const SCALED: ReadonlySet<CreatureKind> = new Set(['jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab', 'stag', 'owlbear', 'monkey', 'goat']);
+const SCALED: ReadonlySet<CreatureKind> = new Set(['crab', 'jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab', 'stag', 'owlbear', 'monkey', 'goat']);
 
 export class CreatureModel {
   readonly root = new THREE.Group();
@@ -227,8 +229,6 @@ export class CreatureModel {
     if (!buildVoxCreature(this, kind, this.pal, extraScale)) switch (kind) {
       case 'wolf':
       case 'notch': this.buildWolf(kind === 'notch'); break;
-      case 'jelly': this.buildJelly(); break;
-      case 'rustback': this.buildRustback(); break;
       case 'boar': this.buildBoar(); break;
       case 'deer': this.buildDeer(); break;
       case 'rabbit': this.buildRabbit(); break;
@@ -241,11 +241,7 @@ export class CreatureModel {
       case 'chicken': this.buildChicken(); break;
       case 'horse': this.buildHorse(); break;
       case 'shark': this.buildShark(); break;
-      case 'eel': this.buildEel(); break;
       case 'ray': this.buildRay(); break;
-      case 'medusa': this.buildMedusa(); break;
-      case 'lizard': this.buildLizard(); break;
-      case 'moth': this.buildMoth(); break;
     }
     // Every creature in cubes, the world's own pixel size, joints and all (entities/voxelize.ts)
     voxelize(this.root, kind + JSON.stringify(pal) + extraScale, new Set<THREE.Object3D>([...this.legs, ...this.segs, this.head, this.tail, this.jaw].filter((o): o is THREE.Object3D => !!o)));
@@ -344,152 +340,6 @@ export class CreatureModel {
         add(leg, rb(0.12, 0.06, 0.16, 0.02), D, 0, -0.69, 0.04);
       }
       this.legs.push(leg);
-    }
-  }
-
-  private buildJelly(): void {
-    this.plateHeight = 1.0;
-    const shellCol = this.pal.a ?? '#7ccf5a';
-    const shell = new THREE.MeshLambertMaterial({ color: shellCol, transparent: true, opacity: 0.72, emissive: new THREE.Color(shellCol).multiplyScalar(this.pal.glow ? 0.45 : 0.15) });
-    add(this.body, rb(0.9, 0.8, 0.9, 0.2), shell, 0, 0.4, 0);
-    add(this.body, rb(0.36, 0.32, 0.36, 0.1), lam(this.pal.b ?? '#3f8a2a'), 0, 0.34, 0);
-    this.body.scale.setScalar(this.extraScale);
-    // Things it has swallowed from the ditches
-    add(this.body, rb(0.1, 0.1, 0.24, 0.03), lam('#6a4a2a'), 0.2, 0.2, 0.1, 0.4, 0.6);
-    add(this.body, rb(0.08, 0.08, 0.08, 0.02), lam('#9aa0a6'), -0.22, 0.5, -0.1);
-    for (const sd of [1, -1]) {
-      add(this.body, rb(0.13, 0.17, 0.04, 0.03), lam('#ffffff'), sd * 0.17, 0.52, 0.45);
-      add(this.body, rb(0.07, 0.09, 0.03, 0.02), lam('#102010'), sd * 0.17, 0.5, 0.47);
-    }
-    add(this.body, rb(0.2, 0.04, 0.03, 0.01), lam('#1f4a18'), 0, 0.35, 0.46);
-  }
-
-  private buildRustback(): void {
-    this.plateHeight = 1.1;
-    const shell = lam(this.pal.a ?? '#7a4a2a');
-    const rust = lam(this.pal.b ?? '#b5622e');
-    const verd = lam('#4fae8c', { emissive: new THREE.Color('#0e3a2c') });
-    // Stepped dome carapace
-    add(this.body, rb(1.1, 0.25, 1.3, 0.08), shell, 0, 0.42, 0);
-    add(this.body, rb(0.9, 0.22, 1.1, 0.08), rust, 0, 0.62, -0.02);
-    add(this.body, rb(0.62, 0.18, 0.82, 0.07), shell, 0, 0.8, -0.04);
-    add(this.body, rb(0.04, 0.5, 1.0, 0.01), lam('#3a2414'), 0, 0.64, -0.02); // split line
-    for (let i = 0; i < 6; i++) add(this.body, rb(0.1, 0.06, 0.1, 0.02), verd, (i % 2 ? 1 : -1) * (0.18 + (i % 3) * 0.08), 0.74 + (i % 2) * 0.06, -0.3 + i * 0.12);
-    const head = new THREE.Group();
-    head.position.set(0, 0.42, 0.7);
-    this.body.add(head);
-    add(head, rb(0.5, 0.3, 0.34, 0.08), lam('#4a2e1c'), 0, 0, 0);
-    for (const sd of [1, -1]) {
-      add(head, rb(0.08, 0.08, 0.36, 0.02), lam('#2a1a10'), sd * 0.16, -0.04, 0.26, 0, -sd * 0.4);
-      add(head, rb(0.07, 0.07, 0.03, 0.02), lam('#e86a2a', { emissive: new THREE.Color('#5a1a00') }), sd * 0.14, 0.07, 0.17);
-      add(head, rb(0.03, 0.03, 0.4, 0.01), lam('#2a1a10'), sd * 0.1, 0.16, 0.3, -0.6, sd * 0.3);
-    }
-    this.head = head;
-    for (let i = 0; i < 6; i++) {
-      const side = i < 3 ? 1 : -1;
-      const z = -0.4 + (i % 3) * 0.4;
-      const leg = new THREE.Group();
-      leg.position.set(side * 0.5, 0.38, z);
-      this.body.add(leg);
-      add(leg, rb(0.36, 0.08, 0.08, 0.02), lam('#3a2414'), side * 0.16, 0, 0, 0, 0, side * -0.5);
-      add(leg, rb(0.07, 0.3, 0.07, 0.02), lam('#3a2414'), side * 0.32, -0.2, 0);
-      this.legs.push(leg);
-    }
-  }
-
-  /**
-   * A lizard: a long low body slung between splayed legs, a flat wedge of a head with a hinged jaw
-   * and a dewlap, a crest of scutes down the spine, and a long tail in segments that swings as it
-   * walks. a = hide, b = belly and throat, c = crest, bands and feet.
-   */
-  private buildLizard(): void {
-    const s = this.extraScale;
-    this.body.scale.setScalar(s);
-    this.plateHeight = 1.0 * s;
-    const H = lam(this.pal.a ?? '#6a8a4a'), P = lam(this.pal.b ?? '#d8cc90'), C = lam(this.pal.c ?? '#2e3a22');
-    add(this.body, taper(rb(0.5, 0.3, 1.1, 0.1), 0.85, 0.8), H, 0, 0.42, 0);
-    add(this.body, rb(0.42, 0.06, 0.92, 0.03), P, 0, 0.28, 0.02); // the belly
-    for (let i = 0; i < 6; i++) add(this.body, new THREE.ConeGeometry(0.045, 0.15 - i * 0.012, 4), C, 0, 0.62 - i * 0.008, 0.46 - i * 0.18);
-    for (const z of [0.22, -0.08, -0.38]) add(this.body, rb(0.5, 0.05, 0.09, 0.02), C, 0, 0.555, z); // bands over the back
-    add(this.body, rb(0.3, 0.22, 0.3, 0.06), H, 0, 0.45, 0.62); // the neck
-    const head = new THREE.Group();
-    head.position.set(0, 0.48, 0.8);
-    this.body.add(head);
-    add(head, taper(rb(0.32, 0.17, 0.44, 0.05), 0.7, 0.8), H, 0, 0.03, 0.14, 0, Math.PI);
-    add(head, rb(0.2, 0.1, 0.22, 0.03), P, 0, -0.1, 0.0); // the dewlap
-    for (const sd of [1, -1]) {
-      add(head, rb(0.06, 0.05, 0.05, 0.015), lam('#e8c040', { emissive: new THREE.Color('#3a2a00') }), sd * 0.12, 0.09, 0.12).userData.plain = true;
-      add(head, rb(0.08, 0.03, 0.12, 0.01), C, sd * 0.11, 0.13, 0.12); // the brow ridge
-    }
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.05, 0.06);
-    head.add(jaw);
-    add(jaw, rb(0.24, 0.05, 0.34, 0.02), P, 0, -0.02, 0.14);
-    for (const sd of [1, -1]) add(jaw, new THREE.ConeGeometry(0.012, 0.04, 4), lam('#efe8d8'), sd * 0.07, 0.02, 0.26).userData.plain = true;
-    this.head = head;
-    this.jaw = jaw;
-    // The tail: five segments, each hung from the last, thinning to a point
-    let parent: THREE.Object3D = this.body, z = -0.55;
-    for (let i = 0; i < 5; i++) {
-      const seg = new THREE.Group();
-      seg.position.set(0, i === 0 ? 0.4 : 0, z);
-      parent.add(seg);
-      const k = 1 - i * 0.17;
-      add(seg, rb(0.26 * k, 0.2 * k, 0.36, 0.04 * k), i % 2 ? C : H, 0, -0.02 * i, -0.16);
-      this.segs.push(seg);
-      parent = seg;
-      z = -0.32;
-    }
-    this.tail = this.segs[0];
-    for (const [x, zz] of [[0.28, 0.32], [-0.28, 0.32], [0.28, -0.32], [-0.28, -0.32]]) {
-      const sd = Math.sign(x);
-      const leg = new THREE.Group();
-      leg.position.set(x, 0.32, zz);
-      this.body.add(leg);
-      add(leg, rb(0.26, 0.11, 0.13, 0.03), H, sd * 0.11, 0, 0); // out to the side from the shoulder
-      add(leg, rb(0.11, 0.24, 0.11, 0.03), H, sd * 0.24, -0.12, 0); // and down to the ground
-      add(leg, rb(0.17, 0.04, 0.22, 0.015), C, sd * 0.26, -0.25, 0.05); // the splayed foot
-      this.legs.push(leg);
-    }
-  }
-
-  /**
-   * A moth the size of a dog: a furred thorax over a glowing abdomen, feathered antennae, two pairs
-   * of broad wings with eye-spots, and thin legs folded under. It flies: the body hangs well above
-   * the ground and bobs while the wings beat (see updateMoth). a = wings, b = the glow, c = fur.
-   */
-  private buildMoth(): void {
-    this.body.scale.setScalar(this.extraScale);
-    this.plateHeight = 2.3 * this.extraScale;
-    const glow = this.pal.b ?? '#ffb040';
-    const W = lam(this.pal.a ?? '#7a5a3a'), F = lam(this.pal.c ?? '#5a4030');
-    const G = lam(glow, { emissive: new THREE.Color(glow).multiplyScalar(0.75) });
-    add(this.body, rb(0.34, 0.32, 0.42, 0.12), F, 0, 0, 0.08); // the thorax
-    add(this.body, taper(rb(0.28, 0.26, 0.66, 0.11), 0.6, 0.6), G, 0, -0.06, -0.42); // the abdomen
-    for (let i = 0; i < 3; i++) add(this.body, rb(0.3, 0.04, 0.05, 0.02), F, 0, 0.06 - i * 0.01, -0.26 - i * 0.16); // its rings
-    const head = new THREE.Group();
-    head.position.set(0, 0.02, 0.36);
-    this.body.add(head);
-    add(head, rb(0.24, 0.2, 0.18, 0.07), F, 0, 0, 0);
-    for (const sd of [1, -1]) {
-      add(head, rb(0.1, 0.12, 0.1, 0.04), lam('#140e0a'), sd * 0.1, 0.02, 0.06).userData.plain = true;
-      // Feathered antennae: a stalk and a broad comb
-      add(head, rb(0.02, 0.02, 0.36, 0.008), F, sd * 0.07, 0.16, 0.18, -0.6, sd * 0.35);
-      add(head, rb(0.12, 0.012, 0.26, 0.005), F, sd * 0.14, 0.27, 0.3, -0.6, sd * 0.35);
-      for (const lz of [0.08, -0.04, -0.16]) add(this.body, rb(0.025, 0.3, 0.025, 0.008), lam('#2a2018'), sd * 0.12, -0.24, lz, 0.25, 0, sd * 0.35).userData.plain = true;
-    }
-    this.head = head;
-    // The wings: a fore and a hind pair, hinged at the thorax; each wing reaches out from its hinge
-    for (const [z, len, span, hind] of [[0.16, 1.2, 0.72, 0], [-0.1, 0.9, 0.6, 1]] as const) for (const sd of [1, -1]) {
-      const w = new THREE.Group();
-      w.position.set(sd * 0.15, 0.1, z);
-      w.userData.sd = sd;
-      w.userData.hind = hind;
-      this.body.add(w);
-      add(w, rb(len, 0.025, span, 0.01), W, sd * len / 2, 0, hind ? -span * 0.25 : 0, 0, sd * (hind ? 0.3 : -0.15));
-      add(w, rb(0.2, 0.03, 0.2, 0.01), G, sd * len * 0.62, 0.004, hind ? -span * 0.3 : 0.02).userData.plain = true; // the eye-spot
-      add(w, rb(len * 0.9, 0.03, 0.05, 0.01), F, sd * len * 0.45, 0.003, hind ? -span * 0.05 : span * 0.4 - 0.03); // the leading edge
-      this.segs.push(w);
     }
   }
 
@@ -906,44 +756,6 @@ export class CreatureModel {
     this.tail = tail;
   }
 
-  /** The conger: a head and a chain of segments the swim ripples down. a = back, b = belly, c = fin. */
-  private buildEel(): void {
-    const s = this.extraScale;
-    this.body.scale.setScalar(s);
-    this.plateHeight = 0.9 * s;
-    const back = lam(this.pal.a ?? '#4a4a3c'), belly = lam(this.pal.b ?? '#a8a486'), fin = lam(this.pal.c ?? '#33332a');
-    const head = new THREE.Group();
-    head.position.set(0, 0.36, 0.46);
-    this.body.add(head);
-    add(head, rb(0.34, 0.3, 0.52, 0.1), back, 0, 0.02, 0.1);
-    add(head, rb(0.24, 0.2, 0.2, 0.07), back, 0, 0.04, 0.42);
-    for (const sd of [1, -1]) {
-      add(head, rb(0.05, 0.09, 0.09, 0.02), lam('#c8c090'), sd * 0.15, 0.1, 0.26);
-      add(head, rb(0.02, 0.05, 0.05, 0.01), lam('#0c0c08'), sd * 0.17, 0.1, 0.27);
-      add(head, rb(0.04, 0.12, 0.16, 0.02), fin, sd * 0.18, -0.02, -0.08, 0, sd * 0.3); // pectoral fin
-    }
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.1, 0.04);
-    head.add(jaw);
-    add(jaw, rb(0.26, 0.08, 0.5, 0.03), belly, 0, -0.04, 0.2);
-    add(jaw, rb(0.2, 0.03, 0.02, 0.005), lam('#e8e4d4'), 0, 0.02, 0.42);
-    this.jaw = jaw;
-    this.head = head;
-    let parent: THREE.Object3D = this.body;
-    for (let i = 0; i < 8; i++) {
-      const seg = new THREE.Group();
-      seg.position.set(0, i === 0 ? 0.36 : 0, i === 0 ? 0.26 : -0.34);
-      parent.add(seg);
-      const w = 0.3 - i * 0.022, h = 0.3 - i * 0.02;
-      add(seg, rb(w, h, 0.38, Math.min(0.08, w * 0.3)), back, 0, 0, -0.17);
-      add(seg, rb(w * 0.8, 0.06, 0.36, 0.02), belly, 0, -h / 2 + 0.02, -0.17);
-      add(seg, rb(0.03, 0.08, 0.36, 0.01), fin, 0, h / 2 + 0.03, -0.17); // the fin running down its back
-      this.segs.push(seg);
-      parent = seg;
-    }
-    add(parent, rb(0.03, 0.2, 0.3, 0.01), fin, 0, 0, -0.48);
-  }
-
   /** The thornback ray: a flat diamond that flies through the water. a = back, b = belly, c = spots. */
   private buildRay(): void {
     const s = this.extraScale;
@@ -974,46 +786,6 @@ export class CreatureModel {
     for (let k = 0; k < 6; k++) add(tail, new THREE.ConeGeometry(0.025, 0.08, 4), thorn, 0, 0.07, -0.1 - k * 0.17);
     add(tail, rb(0.02, 0.1, 0.12, 0.005), spot, 0, 0.06, -1.04);
     this.tail = tail;
-  }
-
-  /** The lion's mane: a pulsing bell, frilled arms and a curtain of stinging threads. a = bell, b = arms, c = threads. */
-  private buildMedusa(): void {
-    const s = this.extraScale;
-    this.body.scale.setScalar(s);
-    this.plateHeight = 2.0 * s;
-    const bellCol = this.pal.a ?? '#e0803a';
-    const bell = new THREE.MeshLambertMaterial({ color: bellCol, transparent: true, opacity: 0.78, emissive: new THREE.Color(bellCol).multiplyScalar(this.pal.glow ? 0.4 : 0.18) });
-    const arms = lam(this.pal.b ?? '#c04a24', { transparent: true, opacity: 0.85 });
-    const thread = lam(this.pal.c ?? '#f0b070', { transparent: true, opacity: 0.7 });
-    const top = new THREE.Group();
-    top.position.set(0, 1.4, 0);
-    this.body.add(top);
-    add(top, rb(1.2, 0.3, 1.2, 0.14), bell, 0, 0, 0);
-    add(top, rb(0.96, 0.24, 0.96, 0.12), bell, 0, 0.24, 0);
-    add(top, rb(0.6, 0.18, 0.6, 0.08), bell, 0, 0.42, 0);
-    add(top, rb(0.5, 0.2, 0.5, 0.08), lam('#ffd0a0', { emissive: new THREE.Color('#5a2a10') }), 0, 0.08, 0); // what shows through the bell
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      add(top, rb(0.26, 0.12, 0.1, 0.04), bell, Math.cos(a) * 0.6, -0.16, Math.sin(a) * 0.6, 0, -a - Math.PI / 2);
-    }
-    this.head = top;
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      const arm = new THREE.Group();
-      arm.position.set(Math.cos(a) * 0.14, 1.22, Math.sin(a) * 0.14);
-      this.body.add(arm);
-      add(arm, rb(0.2, 0.8, 0.12, 0.05), arms, 0, -0.4, 0, 0, a);
-      add(arm, rb(0.28, 0.2, 0.06, 0.03), arms, 0, -0.65, 0, 0, a + 0.6);
-      this.segs.push(arm);
-    }
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2, len = 0.8 + (k % 3) * 0.2;
-      const t = new THREE.Group();
-      t.position.set(Math.cos(a) * 0.5, 1.24, Math.sin(a) * 0.5);
-      this.body.add(t);
-      add(t, rb(0.04, len, 0.04, 0.01), thread, 0, -len / 2, 0);
-      this.legs.push(t);
-    }
   }
 
   /**
@@ -1197,9 +969,9 @@ export class CreatureModel {
     const legAmp = this.anim === 'run' ? 0.8 : this.anim === 'walk' ? 0.45 : 0;
     this.legs.forEach((leg, i) => {
       // (a spider's legs go in two sets of four, each side's first and third with the other side's second and fourth)
-      const off = this.kind === 'spider' ? ((i + (i >> 1)) % 2) * Math.PI : this.kind === 'rustback' || this.kind === 'bellcrab' ? (i % 2) * Math.PI : i === 0 || i === 3 ? 0 : Math.PI;
+      const off = this.kind === 'spider' || this.kind === 'crab' ? ((i + (i >> 1)) % 2) * Math.PI : this.kind === 'rustback' || this.kind === 'bellcrab' ? (i % 2) * Math.PI : i === 0 || i === 3 ? 0 : Math.PI;
       leg.rotation.x = Math.sin(this.phase + off) * legAmp * (this.kind === 'golem' ? 0.6 : 1);
-      if (this.kind === 'rustback' || this.kind === 'spider' || this.kind === 'bellcrab') leg.rotation.y = Math.sin(this.phase + off) * legAmp * 0.6;
+      if (this.kind === 'rustback' || this.kind === 'spider' || this.kind === 'bellcrab' || this.kind === 'crab') leg.rotation.y = Math.sin(this.phase + off) * legAmp * 0.6;
     });
     if (this.anim === 'walk' || this.anim === 'run') this.body.position.y = Math.abs(Math.cos(this.phase)) * (this.kind === 'rabbit' ? 0.18 : this.kind === 'horse' && this.anim === 'run' ? 0.1 : 0.04);
     // A gallop rocks the horse fore and aft, front legs paired against the hind
@@ -1217,6 +989,11 @@ export class CreatureModel {
       // (a dragon's or a drake's tail swings slow and heavy, not like a dog's: owner 2026-11-06)
       const big = this.kind === 'dragon' || this.kind === 'drake';
       this.tail.rotation.y = Math.sin(performance.now() * (this.kind === 'dog' ? 0.016 : this.kind === 'cat' ? 0.002 : big ? 0.0009 : 0.008)) * (big ? 0.12 : this.anim === 'run' ? 0.5 : this.kind === 'dog' ? 0.45 : 0.2);
+    }
+    if (this.kind === 'crab') {
+      // Its claws: held up in front of it, up over its head to strike, and down
+      const k = this.anim === 'windup' ? Math.min(1, t / 0.45) : this.anim === 'attack' ? 1 - Math.min(1, t / 0.2) * 1.5 : 0, idle = Math.sin(performance.now() * 0.0021 + this.phase);
+      this.segs.forEach((c, i) => { c.rotation.set(-0.12 - 0.95 * k + (i ? idle : -idle) * 0.05, (i ? 1 : -1) * 0.12 * idle, 0); });
     }
     if (this.head) this.head.rotation.set(0, 0, 0);
     // A wolf pants as it stands, and its jaw opens as it gathers to bite

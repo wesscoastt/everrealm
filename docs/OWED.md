@@ -186,7 +186,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
    down at the sign there today).
 10. DONE 2026-12-31 (Oakes's Orchard; a daily order at all ten keepers, data/content/businesses.ts ORDERS) **Businesses**: daily tasks at each trade, a cider orchard (owner 2026-10-24: "all kinds of unique
     businesses").
-11. **Creatures**: hand-sculpt the rest in voxel (lizards, moths, rustbacks, and so on); audit every
+11. DONE 2027-01-01 (entities/voxbeasts.ts: jelly, rustback, crab, lizard, moth, eel, medusa; data/countyBeasts.ts: eleven new animals in the thin regions) **Creatures**: hand-sculpt the rest in voxel (lizards, moths, rustbacks, and so on); audit every
     region's spawn table for variety (owner 2026-10-23: "a large variety of mobs, MMO-style").
 12. **Sound**: ambience layers per region, footsteps by ground, combat and UI sounds (pass 1 done:
     surf).

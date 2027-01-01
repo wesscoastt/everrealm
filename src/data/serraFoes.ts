@@ -24,7 +24,7 @@ export const SERRA_FOES: Record<SerraFoeType, EnemyDef> = {
     attack: 'lunge', windup: 0.55, range: 2.8, cooldown: 1.6, xp: 1420, marks: [23, 42] },
   ab_diver: { ...deep(), type: T('ab_diver'), model: 'bandit', look: { ...CREW, tunic: '#6a5a3a', shoulderPads: '#c89a3a', hat: 'hood', hatColor: '#b08a3a', build: 1.25 }, held: 'none', name: 'Helmet diver', level: 100, hp: 2900, damage: 106, speed: 4.2, aggro: 14,
     attack: 'throw', blast: 2.0, shot: '#e0c070', windup: 1.0, range: 12, cooldown: 2.6, xp: 1360, marks: [22, 40] },
-  ab_crab: { ...deep(), type: T('ab_crab'), model: 'rustback', palette: { a: '#6a4a44', b: '#c8bca8' }, scale: 1.25, name: 'Cloister crab', level: 100, hp: 3500, damage: 108, speed: 4.0, aggro: 12,
+  ab_crab: { ...deep(), type: T('ab_crab'), model: 'crab', palette: { a: '#6a4a44', b: '#c8bca8' }, scale: 1.25, name: 'Cloister crab', level: 100, hp: 3500, damage: 108, speed: 4.0, aggro: 12,
     attack: 'charge', windup: 0.8, range: 7, cooldown: 2.4, xp: 1400, marks: [22, 40] },
   ab_eel: { ...deep(), type: T('ab_eel'), model: 'adder', palette: { a: '#3a4a3a', b: '#c8b45a', c: '#e8f0c0' }, scale: 1.7, name: 'Quire eel', level: 100, hp: 2500, damage: 110, speed: 5.8, aggro: 13,
     attack: 'lunge', windup: 0.45, range: 2.8, cooldown: 1.4, xp: 1300, marks: [20, 38] },

@@ -30,7 +30,7 @@ export const LIDS: Lid[] = [
   // ---- The Shingle Coast
   { id: 'maids', name: 'The Old Maids', region: 'shingle', x: 500, z: 4900, y: 30, kin: k('strandhound'), bloom: { name: 'The Drowned Ram', model: 'goat', palette: { a: '#6a8a8a', b: '#2a3a3a', c: '#c8ffe0' }, scale: 2.4, attack: 'charge', range: 10 } },
   { id: 'table', name: 'The Ferryman’s Table', region: 'shingle', x: 2740, z: 4900, y: 28, kin: k('shinglecrab'), bloom: { name: 'Sea-Mother’s Purse', model: 'jelly', palette: { a: '#9affc0', b: '#2a6a5a', glow: true }, scale: 3.2, attack: 'slam', range: 5.4 } },
-  { id: 'hearth', name: 'The Cold Hearth', region: 'shingle', x: -300, z: 5420, y: 28, kin: k('seafret'), bloom: { name: 'Lord of the Tideline', model: 'rustback', palette: { a: '#3a5a4a', b: '#a8ff90' }, scale: 3.0, attack: 'charge', range: 11 } },
+  { id: 'hearth', name: 'The Cold Hearth', region: 'shingle', x: -300, z: 5420, y: 28, kin: k('seafret'), bloom: { name: 'Lord of the Tideline', model: 'crab', palette: { a: '#3a5a4a', b: '#a8ff90' }, scale: 3.0, attack: 'charge', range: 11 } },
   // ---- The Sallow Wood
   { id: 'listeners', name: 'The Listeners', region: 'sallow', x: -460, z: 6540, y: 22, kin: k('mossstag'), bloom: { name: 'The Tall Hart', model: 'stag', palette: { a: '#4a5a2a', b: '#7aba3a', c: '#d8ffa0', glow: true }, scale: 2.3, attack: 'charge', range: 11 } },
   { id: 'teeth', name: 'Grandmother’s Teeth', region: 'sallow', x: -1180, z: 7940, y: 26, kin: k('withyman'), bloom: { name: 'The Walking Hedge', model: 'golem', palette: { a: '#4a3a24', b: '#5a9a2a', c: '#d8ffa0' }, scale: 2.6, attack: 'slam', range: 5.2 } },
@@ -46,7 +46,7 @@ export const LIDS: Lid[] = [
   { id: 'highlid', name: 'The High Lid', region: 'shelves', x: 1620, z: 6620, y: 50, kin: k('limecairn'), bloom: { name: 'Loft', model: 'bat', palette: { a: '#5a6a3a', b: '#c8e080', c: '#e8ff90' }, scale: 3.4, attack: 'throw', range: 13, blast: 2.8, shot: '#c8ff70' } },
   // ---- The Cane Coast
   { id: 'longtable', name: 'The Long Table', region: 'cane', x: 420, z: 9420, y: 19, kin: k('canopymonkey'), bloom: { name: 'Uncle', model: 'monkey', palette: { a: '#4a6a2a', b: '#c8ff80', c: '#a8b070' }, scale: 3.0, attack: 'slam', range: 5.4 } },
-  { id: 'cupboard', name: 'Nan’s Cupboard', region: 'cane', x: 2540, z: 9100, y: 19, kin: k('mudcrab'), bloom: { name: 'The Lodger', model: 'rustback', palette: { a: '#5a4a24', b: '#a8e060' }, scale: 3.2, attack: 'charge', range: 11 } },
+  { id: 'cupboard', name: 'Nan’s Cupboard', region: 'cane', x: 2540, z: 9100, y: 19, kin: k('mudcrab'), bloom: { name: 'The Lodger', model: 'crab', palette: { a: '#5a4a24', b: '#a8e060' }, scale: 3.2, attack: 'charge', range: 11 } },
   { id: 'quiet', name: 'The Quiet Stones', region: 'cane', x: -740, z: 9100, y: 19, kin: k('canesnake'), bloom: { name: 'Sweet Tooth', model: 'adder', palette: { a: '#a8c840', b: '#4a6a1a', c: '#f0ffa0' }, scale: 3.8, attack: 'lunge', range: 6 } },
   // ---- The Pitch
   { id: 'lintel', name: 'The Black Lintel', region: 'pitch', x: 1460, z: 8900, y: 19, kin: k('tarwight'), bloom: { name: 'The Lintel’s Guest', model: 'golem', palette: { a: '#1a1816', b: '#4a7a2a', c: '#a8ff60' }, scale: 2.7, attack: 'slam', range: 5.4 } },

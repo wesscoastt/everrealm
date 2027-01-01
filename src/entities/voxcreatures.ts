@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { shade, Vox, VOX_MAT, type Paint } from './vox';
 import { goat, monkey, owlbear, stag, whale } from './serraCreatures';
+import { crab, eel, jelly, lizard, medusa, moth, rustback } from './voxbeasts';
 
 // The creatures you meet up close (the pets at your heels, the farmyard, the dogs and cats about the
 // towns) sculpted cube by cube the way the mounts are (entities/voxmounts.ts), finer for the small ones
@@ -28,14 +29,16 @@ const geoms = new Map<string, THREE.BufferGeometry | null>();
 export class Kit {
   private n = 0;
   constructor(private key: string, private s: number) {}
-  part(host: THREE.Object3D, at: V3, build: (v: Vox) => void): THREE.Group {
+  /** How big its cubes are. */
+  get size(): number { return this.s; }
+  part(host: THREE.Object3D, at: V3, build: (v: Vox) => void, mat: THREE.Material = VOX_MAT): THREE.Group {
     const g = new THREE.Group();
     g.position.set(...at);
     const id = this.key + '#' + this.n++;
     if (!geoms.has(id)) { const v = new Vox(this.s, true); build(v); geoms.set(id, v.size ? v.mesh().geometry : null); }
     const geo = geoms.get(id);
     if (geo) {
-      const m = new THREE.Mesh(geo, VOX_MAT);
+      const m = new THREE.Mesh(geo, mat);
       m.castShadow = true;
       m.userData.plain = true;
       g.add(m);
@@ -117,6 +120,13 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
     case 'monkey': monkey(h, new Kit(key, 1 / 24), pal, scale); return true;
     case 'goat': goat(h, new Kit(key, 1 / 16), pal, scale); return true;
     case 'whale': whale(h, new Kit(key, 1 / 20), pal, scale); return true;
+    case 'jelly': jelly(h, new Kit(key, 1 / 18), pal, scale); return true;
+    case 'rustback': rustback(h, new Kit(key, 1 / 16), pal, scale); return true;
+    case 'crab': crab(h, new Kit(key, 1 / 18), pal, scale); return true;
+    case 'lizard': lizard(h, new Kit(key, 1 / 18), pal, scale); return true;
+    case 'moth': moth(h, new Kit(key, 1 / 22), pal, scale); return true;
+    case 'eel': eel(h, new Kit(key, 1 / 18), pal, scale); return true;
+    case 'medusa': medusa(h, new Kit(key, 1 / 18), pal, scale); return true;
     case 'dummy': dummy(h, new Kit(key, 1 / 16)); return true;
   }
   return false;

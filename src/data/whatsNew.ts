@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 121, date: '1 January', title: 'Things in the hedges',
+    items: [
+      ['New bodies for old beasts.', 'Jellies, rustbacks, lizards, moths, eels and sea jellies have all been sculpted afresh. Look into a jelly and you’ll see what it’s been eating.'],
+      ['Crabs are crabs.', 'They used to be beetles with a coat of paint. Now they’ve eyes on stalks, and one claw they’re proud of.'],
+      ['No two coats alike.', 'Shells come ridged, riveted or spined. Lizards come banded, spotted or striped, and some have a frill.'],
+      ['Eleven new animals.', 'Bark beetles and candle moths in Hollindale, scarp goats on Gannet Head, wall lizards in Verandah and more. They’re in your bestiary once you’ve met them.'],
+    ],
+  },
+  {
     v: 120, date: '1 January', title: 'Over the counter',
     items: [
       ['Every shop, done again.', 'You can see who you’re dealing with, their goods are laid out by kind, and the one you’ve picked up is shown in full beside them.'],

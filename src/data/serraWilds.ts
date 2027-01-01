@@ -25,7 +25,7 @@ export const SERRA_WILDS: Record<SerraWildType, EnemyDef> = {
   // ---- The Shingle Coast
   strandhound: { ...wild('strandhound', 92, 2900, 88, 1240), model: 'wolf', palette: { a: '#8a8a80', b: '#5a5a54', c: '#d8d4c4' }, scale: 1.0, name: 'Strand hound', speed: 6.2, aggro: 13,
     attack: 'lunge', windup: 0.5, range: 2.8, cooldown: 1.5, loot: [{ item: 'wolf_pelt', chance: 0.7 }] },
-  shinglecrab: { ...wild('shinglecrab', 92, 3500, 90, 1300), model: 'rustback', palette: { a: '#7a8486', b: '#d8c8a8' }, scale: 1.3, name: 'Shingle crab', speed: 3.6, aggro: 9,
+  shinglecrab: { ...wild('shinglecrab', 92, 3500, 90, 1300), model: 'crab', palette: { a: '#7a8486', b: '#d8c8a8' }, scale: 1.3, name: 'Shingle crab', speed: 3.6, aggro: 9,
     attack: 'charge', windup: 0.8, range: 7.5, cooldown: 2.4, loot: [{ item: 'crab_shell', chance: 0.8 }] },
   seafret: { ...wild('seafret', 91, 2300, 82, 1160), model: 'jelly', palette: { a: '#e0e8ea', b: '#9ab0b8', glow: true }, scale: 1.3, name: 'Sea-fret', speed: 2.8, aggro: 12,
     attack: 'cast', bolt: '#d8f0f8', windup: 1.1, range: 12, cooldown: 2.8, loot: [{ item: 'jelly_residue', chance: 0.6 }] },
@@ -73,7 +73,7 @@ export const SERRA_WILDS: Record<SerraWildType, EnemyDef> = {
   // ---- The Cane Coast
   canesnake: { ...wild('canesnake', 97, 2700, 102, 1360), model: 'adder', palette: { a: '#7a9a3a', b: '#d8d060', c: '#ffe08a' }, scale: 1.5, name: 'Cane snake', speed: 5.6, aggro: 10,
     attack: 'lunge', windup: 0.45, range: 3.0, cooldown: 1.4, loot: [{ item: 'adder_skin', chance: 0.8 }] },
-  mudcrab: { ...wild('mudcrab', 98, 4600, 104, 1640), model: 'rustback', palette: { a: '#5a4630', b: '#a8743c' }, scale: 1.9, name: 'Mud crab', speed: 3.4, aggro: 9,
+  mudcrab: { ...wild('mudcrab', 98, 4600, 104, 1640), model: 'crab', palette: { a: '#5a4630', b: '#a8743c' }, scale: 1.9, name: 'Mud crab', speed: 3.4, aggro: 9,
     attack: 'charge', windup: 0.9, range: 9, cooldown: 2.5, loot: [{ item: 'crab_shell', chance: 1, min: 1, max: 2 }] },
   canopymonkey: { ...wild('canopymonkey', 97, 2200, 74, 1240), model: 'monkey', palette: { a: '#8a5a2e', b: '#e0b060', c: '#c88a6a' }, scale: 1.0, name: 'Canopy monkey', speed: 6.8, aggro: 12, steals: true,
     attack: 'lunge', windup: 0.4, range: 2.6, cooldown: 1.5, loot: [{ item: 'cutting_vine', chance: 0.4 }] },
@@ -120,7 +120,7 @@ export const SERRA_WILDS: Record<SerraWildType, EnemyDef> = {
     attack: 'slam', windup: 0.8, range: 3.0, cooldown: 2.0, loot: [{ item: 'iron_ore', chance: 0.5 }] },
 
   // ---- The rare ones
-  r_dogger: { ...wild('r_dogger', 95, 9800, 118, 5200), model: 'rustback', palette: { a: '#4a5a6a', b: '#e8dcc0' }, scale: 2.4, name: 'The Dogger', speed: 4.0, aggro: 14, leash: 40, elite: true,
+  r_dogger: { ...wild('r_dogger', 95, 9800, 118, 5200), model: 'crab', palette: { a: '#4a5a6a', b: '#e8dcc0' }, scale: 2.4, name: 'The Dogger', speed: 4.0, aggro: 14, leash: 40, elite: true,
     attack: 'charge', windup: 0.8, range: 10, cooldown: 2.3, loot: [{ item: 'dogger_claw', chance: 1 }, { item: 'tmap_shingle_1', chance: 0.5 }, { item: 'crab_shell', chance: 1, min: 2, max: 4 }] },
   r_oldbarred: { ...wild('r_oldbarred', 97, 11200, 124, 5600), model: 'owlbear', palette: { a: '#c8c0b0', b: '#5a544a', c: '#f4ecd8' }, scale: 1.9, name: 'Old Barred', speed: 5.2, aggro: 15, leash: 40, elite: true,
     attack: 'slam', windup: 0.85, range: 4.4, cooldown: 2.2, loot: [{ item: 'barred_feather', chance: 1 }, { item: 'tmap_sallow_1', chance: 0.5 }, { item: 'bear_pelt', chance: 1, min: 2, max: 3 }] },
