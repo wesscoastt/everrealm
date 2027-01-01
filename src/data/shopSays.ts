@@ -1,0 +1,21 @@
+/** What a trader says over the counter, for the ones with no small talk of their own (everyone else uses their barks). */
+export const SHOP_SAYS: Record<string, string[]> = {
+  tamsin: ['Prices are on the tickets. I can read them out to you, but they don’t get any smaller.', 'Bring me what you don’t want. Somebody always does.', 'The bread’s today’s. So is the price.'],
+  ilse: ['I buy odd stones. Odder is better. Don’t lick them first.'],
+  biz_hester: ['Try the red first. The white sulks if you start with it.'],
+  biz_simeon: ['The brandy’s older than my knees. It has held up better.'],
+  biz_ned: ['The porter’s for evenings. I’ve stopped asking when people think evening is.'],
+  biz_ruth: ['The blue is meant to smell like that. The hard one isn’t, so tell me if it does.'],
+  biz_tobias: ['You may pick it up. You may not put it down hard.'],
+  biz_agnes: ['Stand still and they’ll lose interest. The bees, I mean.'],
+  biz_silas: ['You’ll smell of smoke till Thursday. No charge for that.'],
+  biz_abel: ['It’ll creak for a week, then it’s yours for ten years.'],
+  biz_morag: ['One kind of whisky. I got it right, so I stopped.'],
+  biz_perrin: ['The rough is rough. I did think about the name.'],
+  yard_land_joan: ['Stone’s sold by the block. Walls are your own affair.'],
+  yard_land_thomas: ['Measure it, then measure it again, then come back for the ones you forgot.'],
+  yard_land_peter: ['Anything that floats, tie it down. This is Gullmouth.'],
+  yard_land_nell: ['The Company sells at a fair price. I’m told to say so.'],
+  yard_land_marti: ['The Assembly voted on these prices. It took two days.'],
+  festival: ['Tokens only, love. My till’s not big enough for two kinds.'],
+};

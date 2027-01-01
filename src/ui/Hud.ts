@@ -14,6 +14,7 @@ import { DYE_COST, DYE_SLOTS, type DyeChannel, type DyeSlot } from '../data/gear
 import type { Equip } from '../data/items';
 import './theme.css';
 import './hearth.css';
+import './shop.css';
 import './mobile.css';
 import { glyph } from './glyphs';
 import type { EventCard, EventPanel } from '../game/Activities';
@@ -86,6 +87,7 @@ import { CALLINGS, CallingDef, CallingId, callingById, LIGHT_ATTACK, type SkillD
 import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
 import { applySkin, drawFace } from './skin';
+import { ShopWindow } from './shopWindow';
 import type { StorySoFar } from '../data/storySoFar';
 
 /** The pack's filter tabs, and which tab a thing belongs under. */
@@ -318,7 +320,7 @@ export interface UiCtx {
   /** Open the writer for a message post where you stand. */
   writePost(): void;
   /** Buy one back of the i-th thing on the buy-back list (ShopView.buyback). */
-  buyBack(i: number): void;
+  buyBack(i: number, n?: number): void;
   quests(): QuestEntry[];
   trackQuest(id: string, on: boolean): void;
   focusQuest(id: string | null): void;
@@ -421,6 +423,8 @@ export interface ShopView {
   footer: string;
   /** Prices in a festival token instead of marks: its name and how many you have. */
   currency?: { id: string; name: string; have: number };
+  /** Who stands behind it. */
+  keeper?: { name: string; title: string; look: Appearance; says?: string };
 }
 
 /** The controller's buttons, for the Controls page while you're using one (systems/Gamepad.ts). */
@@ -514,7 +518,7 @@ export class Hud {
   /** The talent tree open on the Calling page (by index), or -1 for the one with the most points in it. */
   private talTree = -1;
   private openSkill: SkillId | null = null;
-  private shopTab: 'buy' | 'sell' | 'back' = 'buy';
+  private counter!: ShopWindow;
   /** The Exchange panel: which page, what's typed in the search, the stack being priced. */
   private exTab: 'buy' | 'sell' | 'want' = 'buy';
   /** The Wanted page's order form: the search, and the item picked. */
@@ -2238,6 +2242,7 @@ export class Hud {
   show(p: PanelId): void {
     if (p === 'craft' || p === 'shop' || p === 'travel' || p === 'exchange' || p === 'finder' || p === 'project') { this.close('journal'); this.close('map'); this.close('settings'); }
     if (p === 'map' || p === 'journal' || p === 'settings' || p === 'talents') for (const o of ['craft', 'shop', 'travel', 'exchange', 'finder', 'map', 'journal', 'settings', 'talents', 'inv', 'skills'] as PanelId[]) if (o !== p) this.close(o);
+    if (p === 'shop') this.counter?.open();
     this.open.add(p);
     this.ctx.panelShown?.(p);
     this.panelEl(p).classList.add('show'); this.lightMenu();
@@ -3530,103 +3535,18 @@ export class Hud {
 
   /** What the crafting window is showing: a search, a sort of thing, and only what can be made now. */
   private craftFilter = { q: '', sort: '', now: false };
+  /** The trader's counter (ui/shopWindow.ts). */
   private renderShop(): void {
-    const body = this.q('#shop-panel .body');
-    body.innerHTML = '';
-    const tabs = el('div', 'tabs');
-    const shopNow = this.ctx.shop();
-    for (const t of ['buy', 'sell', 'back'] as const) {
-      const e = el('div', 'tab' + (this.shopTab === t ? ' sel' : ''), t === 'buy' ? 'Buy' : t === 'sell' ? 'Sell' : `Buy back${shopNow.buyback.length ? ` (${shopNow.buyback.length})` : ''}`);
-      e.addEventListener('click', () => { this.shopTab = t; this.renderShop(); });
-      tabs.append(e);
-    }
-    body.append(tabs);
-    const shop = shopNow;
-    this.q('#shop-panel h3').textContent = shop.name;
-    if (this.shopTab === 'buy') {
-      if (!shop.stock.length) body.append(el('div', '', `<p style="color:var(--muted)">${esc(shop.who)} isn't selling anything. Try the Sell tab.</p>`));
-      for (const s of shop.stock) {
-        const d = ITEMS[s.item];
-        const row = el('div', 'shop-row');
-        const tryOn = this.ctx.canPreview(s.item);
-        row.innerHTML = `<div class="slot r-${d.rarity}"><img src="${itemIcon(s.item)}" alt=""></div><div><div class="nm" style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</div><div class="d">${esc(d.stats ?? d.desc)}</div></div><span class="coin">${s.price}</span>${tryOn ? '<button class="btn ghost try" title="See it on you before you buy">Try on</button>' : ''}<button class="btn buy">Buy</button>`;
-        if (tryOn) row.querySelector('.try')!.addEventListener('click', () => this.ctx.previewItem(s.item));
-        const b = row.querySelector('.buy') as HTMLButtonElement;
-        b.disabled = (shop.currency ? shop.currency.have : this.ctx.save.marks) < s.price;
-        // How many: a slider (and the number) when more than one can be had, the price for all of them on the button
-        const most = this.ctx.buyMax(s.item);
-        if (most > 1) {
-          row.classList.add('buyrow');
-          const q = this.qtyPicker(most, 1, (n) => { b.textContent = n > 1 ? `Buy ${n} · ${n * s.price}` : 'Buy'; });
-          row.insertBefore(q.el, b);
-          b.onclick = () => this.ctx.buySome(s.item, q.n());
-        }
-        if (shop.currency) { const c = row.querySelector('.coin') as HTMLElement; c.classList.add('token'); c.innerHTML = `<img src="${itemIcon(shop.currency.id)}" alt="">${s.price}`; c.title = shop.currency.name; }
-        if (!b.onclick) b.addEventListener('click', () => this.ctx.buy(s.item));
-        const slot = row.querySelector('.slot') as HTMLElement;
-        slot.addEventListener('mousemove', (e) => this.showTooltip(this.tooltipFor(s.item), e.clientX, e.clientY));
-        slot.addEventListener('mouseleave', () => this.hideTooltip());
-        body.append(row);
-      }
-    } else if (this.shopTab === 'back') {
-      // What you've sold today, to any trader: back for what you got for it
-      body.append(el('p', 'gnote', 'Sold something you meant to keep? Traders hold what you sell them for a day, and let you have it back for what they paid.'));
-      shop.buyback.forEach((s, i) => {
-        const d = ITEMS[s.id];
-        if (!d) return;
-        const row = el('div', 'shop-row');
-        row.innerHTML = `<div class="slot r-${d.rarity}"><img src="${itemIcon(s.id)}" alt="">${s.n > 1 ? `<span class="n">${s.n}</span>` : ''}</div><div><div class="nm" style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</div><div class="d">You sold ${s.n > 1 ? `${s.n} for ${s.price} each` : `it for ${s.price}`}</div></div><span class="coin">${s.price}</span><button class="btn">Buy back</button>`;
-        const b = row.querySelector('button')!;
-        b.disabled = this.ctx.save.marks < s.price;
-        b.addEventListener('click', () => this.ctx.buyBack(i));
-        const slot = row.querySelector('.slot') as HTMLElement;
-        slot.addEventListener('mousemove', (e) => this.showTooltip(this.tooltipFor(s.id), e.clientX, e.clientY));
-        slot.addEventListener('mouseleave', () => this.hideTooltip());
-        body.append(row);
-      });
-      if (!shop.buyback.length) body.append(el('div', '', '<p style="color:var(--muted)">You haven\'t sold anything today.</p>'));
-    } else {
-      // Sell junk in one click (it's all on the buy-back list if you change your mind); Sell all, asked first:
-      // every stack they'll buy, less what's locked and what a quest wants
-      const plan = this.ctx.sellAllPlan(), junk = this.ctx.sellAllPlan('junk');
-      const all = el('div', 'sellall');
-      const s = (n: number) => (n === 1 ? '' : 's');
-      all.innerHTML = `<span>${junk.things ? `Junk: ${junk.things} thing${s(junk.things)}, <b>${junk.marks}</b> marks.` : 'No junk.'} ${plan.things ? `Everything you could sell: ${plan.things} thing${s(plan.things)}, <b>${plan.marks}</b> marks.` : ''}</span><span class="sellall-btns"><button class="btn ghost sj" title="Plain weapons and armour, and whatever you mark as junk">Sell junk</button><button class="btn sa">Sell all</button></span>`;
-      const jb = all.querySelector('.sj') as HTMLButtonElement, ab = all.querySelector('.sa') as HTMLButtonElement;
-      jb.disabled = !junk.things; ab.disabled = !plan.things;
-      jb.addEventListener('click', () => this.ctx.sellAll('junk'));
-      ab.addEventListener('click', () => this.ask(`Sell ${plan.things} thing${s(plan.things)} to ${shop.who} for ${plan.marks} marks? Anything locked stays in your pack, and you can buy back what you sell today.`, () => this.ctx.sellAll(), () => {}, 30));
-      body.append(all);
-      const seen = new Set<string>();
-      this.ctx.save.inv.forEach((st, i) => {
-        if (!st || seen.has(st.id)) return;
-        seen.add(st.id);
-        const d = ITEMS[st.id];
-        const price = shop.sellPrice(st.id);
-        // One row for each kind of thing, however many stacks: how many to sell (one, more, or all), and its tags
-        const have = this.ctx.inv.count(st.id), kept = this.ctx.kept(st.id), junky = this.ctx.junk(st.id), can = price > 0 && d.kind !== 'quest';
-        const row = el('div', 'shop-row sellrow');
-        row.innerHTML = `<div class="slot r-${d.rarity}"><img src="${itemIcon(st.id)}" alt="">${have > 1 ? `<span class="n">${have}</span>` : ''}</div><div><div class="nm" style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</div><div class="d">${can ? `${esc(shop.who)} offers ${price} each` : d.kind === 'quest' ? 'Wanted for a quest' : `${esc(shop.who)} won't take it`}</div><div class="tags"><button class="tag lock${kept ? ' on' : ''}" title="Locked things are never sold by Sell all or Sell junk">${kept ? 'Locked' : 'Lock'}</button><button class="tag junk${junky ? ' on' : ''}" title="Junk goes when you press Sell junk">${junky ? 'Junk' : 'Mark junk'}</button></div></div><button class="btn sell1">Sell <span class="tot">${price * have}</span></button>`;
-        const tot = row.querySelector('.tot') as HTMLElement;
-        // (the amount starts at all of it; a single thing sells as one)
-        const q = this.qtyPicker(have, have, (k) => { tot.textContent = String(price * k); }, () => this.ctx.sellSome(st.id, q.n()));
-        if (have > 1 && can) row.insertBefore(q.el, row.querySelector('.sell1'));
-        const n = q.n;
-        row.querySelector('.lock')!.addEventListener('click', () => this.ctx.toggleKeep(st.id));
-        row.querySelector('.junk')!.addEventListener('click', () => this.ctx.toggleJunk(st.id));
-        const b = row.querySelector('.sell1') as HTMLButtonElement;
-        b.disabled = !can;
-        b.addEventListener('click', () => this.ctx.sellSome(st.id, n()));
-        const slot = row.querySelector('.slot') as HTMLElement;
-        slot.addEventListener('mousemove', (e) => this.showTooltip(this.tooltipFor(st.id), e.clientX, e.clientY));
-        slot.addEventListener('mouseleave', () => this.hideTooltip());
-        body.append(row);
-      });
-      if (!seen.size) body.append(el('div', '', '<p style="color:var(--muted)">Your pack is empty.</p>'));
-    }
-    this.q('#shop-panel .footer').innerHTML = shop.currency
-      ? `<span>${esc(shop.footer)}</span><span class="coin token"><img src="${itemIcon(shop.currency.id)}" alt="">${shop.currency.have} ${esc(shop.currency.name)}</span>`
-      : `<span>${esc(shop.footer)}</span><span class="coin">${this.ctx.save.marks} marks</span>`;
+    const c = this.ctx;
+    this.counter ??= new ShopWindow({
+      panel: this.q('#shop-panel'), shop: () => c.shop(), marks: () => c.save.marks, level: () => levelForXp(c.save.xp.melee ?? 0, 'melee'),
+      worn: () => Object.values(c.save.equip as unknown as Record<string, string | null | undefined>), pack: () => c.save.inv, count: (id) => c.inv.count(id),
+      kept: (id) => c.kept(id), junk: (id) => c.junk(id), canWear: (id) => (ITEMS[id]?.ilvl ?? 1) <= levelForXp(c.save.xp.melee ?? 0, 'melee'),
+      toggleKeep: (id) => c.toggleKeep(id), toggleJunk: (id) => c.toggleJunk(id), buy: (id) => c.buy(id), buyMax: (id) => c.buyMax(id), buySome: (id, n) => c.buySome(id, n), buyBack: (i, n) => c.buyBack(i, n),
+      sellSome: (id, n) => c.sellSome(id, n), sellAll: (only) => c.sellAll(only), sellAllPlan: (only) => c.sellAllPlan(only), canPreview: (id) => c.canPreview(id), previewItem: (id) => c.previewItem(id),
+      about: (id) => this.tooltipFor(id), picker: (max, start, changed, enter) => this.qtyPicker(max, start, changed, enter), ask: (text, yes) => this.ask(text, yes, () => {}, 30), click: () => c.sfx('click'),
+    });
+    this.counter.render();
   }
 
   /** The Exchange: Buy (the book, cheapest first, searchable) and Sell (your stacks, and pricing one from your pack). */

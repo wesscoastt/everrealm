@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 120, date: '1 January', title: 'Over the counter',
+    items: [
+      ['Every shop, done again.', 'You can see who you’re dealing with, their goods are laid out by kind, and the one you’ve picked up is shown in full beside them.'],
+      ['Is it better than mine?', 'A green arrow marks gear that beats what you have on. Pick it up and the two are set side by side.'],
+      ['Find it faster.', 'Search by name, look at one kind of thing at a time, or see only what you can afford.'],
+      ['Selling has its own side.', 'Everything in your pack is there with what it’ll fetch. Lock it, mark it as junk, sell some of it, or sell all the junk in one go.'],
+      ['Buy back more than one.', 'Sold the whole stack by mistake? Get as many back as you like, at the price you were paid.'],
+    ],
+  },
+  {
     v: 119, date: '1 January', title: 'Everrealm in your pocket',
     items: [
       ['Made for thumbs.', 'On a phone or a tablet, your skills now sit in two rings round a big Attack button. Walk with your left thumb and fight with your right, both at once.'],

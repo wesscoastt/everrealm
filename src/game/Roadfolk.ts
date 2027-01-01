@@ -794,6 +794,9 @@ export class Roadfolk {
     return out;
   }
 
+  /** The pedlar who owns this pack, as they are on the road: for their face over the counter. */
+  pedlarWho(id: string): { name: string; title: string; look: Appearance; hello: string[] } | undefined { const f = this.figures.find((x) => x.pedlar?.id === id); return f?.pedlar && { name: f.pedlar.name, title: f.pedlar.title, look: f.look, hello: f.pedlar.hello }; }
+
   /** Say something from a pedlar (their greeting when you open their pack). */
   pedlarSay(id: string): void {
     const f = this.figures.find((x) => x.pedlar?.id === id);

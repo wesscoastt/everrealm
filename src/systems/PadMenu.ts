@@ -103,8 +103,11 @@ export class PadMenu {
     const tabs = this.candidates().filter((el) => el.matches(TABS));
     if (!tabs.length) return;
     // (the row of tabs nearest the ring: the window it's in)
-    const near = cur ? closestRow(tabs, mid(cur)) : tabs;
+    let near = cur ? closestRow(tabs, mid(cur)) : tabs;
     near.sort((a, b) => mid(a).x - mid(b).x);
+    // (tabs down the side of a window, as a shop's are)
+    const list = near[0]?.closest('[role="tablist"]'), own = list ? tabs.filter((t) => list.contains(t)) : [];
+    if (own.length > 1) near = own.sort((a, b) => mid(a).y - mid(b).y || mid(a).x - mid(b).x);
     const on = Math.max(0, near.findIndex((el) => el.matches('.sel, .active, .tl-tab.on, [aria-selected="true"]')));
     const next = near[(on + step + near.length) % near.length];
     this.last = mid(next);

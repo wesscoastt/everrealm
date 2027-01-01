@@ -133,6 +133,7 @@ import { PITCHES, PITCH_BY_ID, PITCH_RENT, PITCH_WEEKS } from '../data/pitches';
 import { TRADES, TRADE_BY_ID, jobDay, jobNeed, jobPay, tradeRank, type JobBoard, type TradeId } from '../data/jobs';
 import { Hud, MapMarker, PlateInfo, QuestEntry, ShopView , EventPanel } from '../ui/Hud';
 import { SHOPS, shopBuyPrice, shopPrice } from '../data/shops';
+import { SHOP_SAYS } from '../data/shopSays';
 import { STABLES } from '../data/stables';
 import { POSTS, postBoxOf, postFare, postHours, postKnown, seaCourse } from '../data/travel';
 import { type LfgNotice, Online, type HallView, type HomeHeld, AnglBoard } from '../net/Online';
@@ -3277,14 +3278,22 @@ export class Game implements GameApi {
       footer: () => `Prices in ${f.tokenPlural}. The stall takes nothing else.`,
     };
     this.currentShop = 'festival';
-    this.hud.show('shop'); this.showPackBeside();
+    this.hud.show('shop');
     this.sfx('open');
+  }
+
+  /** Who's behind the counter, and what they've got to say today. */
+  private shopKeeper(id: string, owner?: (typeof NPCS)[number]): ShopView['keeper'] {
+    const ped = owner ? undefined : this.roadfolk?.pedlarWho(id.replace('pedlar_', '')), says = owner?.barks?.length ? owner.barks : ped?.hello ?? SHOP_SAYS[id];
+    const day = says?.[Math.floor(Date.now() / 864e5) % says.length];
+    if (owner) return { name: owner.name, title: owner.title, look: owner.look, says: day };
+    return ped ? { name: ped.name, title: ped.title, look: ped.look, says: day } : undefined;
   }
 
   /** A pedlar's pack, on the road (data/content/pedlars.ts). */
   private openPedlar(id: string): void {
     this.currentShop = 'pedlar_' + id;
-    this.hud.show('shop'); this.showPackBeside();
+    this.hud.show('shop');
     this.roadfolk.pedlarSay(id);
     this.sfx('open');
   }
@@ -3388,7 +3397,7 @@ export class Game implements GameApi {
     this.mirrorAt = null;
     if (g) { this.rig.pitch = g.pitch; this.rig.targetDistance = g.dist; }
   }
-  openShop(id = 'tamsin'): void { this.currentShop = SHOPS[id] ? id : 'tamsin'; this.hud.show('shop'); this.showPackBeside(); }
+  openShop(id = 'tamsin'): void { this.currentShop = SHOPS[id] ? id : 'tamsin'; this.hud.show('shop'); }
   /** Where you stood when the Post's board opened: it closes when you walk off from there. */
   private travelAt = new THREE.Vector3();
   openTravel(from: string): void { this.currentPost = from; this.hallFare = false; this.travelAt.copy(this.player.position); this.hud.show('travel'); }
@@ -6101,7 +6110,7 @@ export class Game implements GameApi {
       sellAllPlan: (only?: 'junk') => g.sellAllPlan(only),
       sellAll: (only?: 'junk') => g.sellAll(only),
       writePost: () => g.writePost(),
-      buyBack: (i: number) => g.buyBack(i),
+      buyBack: (i: number, n?: number) => g.buyBack(i, n),
       quests: () => g.questEntries(),
       trackQuest: (id: string, on: boolean) => g.trackQuest(id, on),
       focusQuest: (id: string | null) => g.focusQuest(id),
@@ -7195,6 +7204,7 @@ export class Game implements GameApi {
     const off = where && !shop.currency ? this.standingOff(where) - this.moralMarkup(where) : 0;
     return {
       name: shop.name,
+      keeper: this.shopKeeper(shop.id, owner),
       who: shop.who ?? (owner ? owner.name.split(' ')[0] : shop.name),
       stock: shop.stock.filter((x) => !x.when || x.when(this)).map((x) => ({ item: x.item, price: Math.max(1, Math.round(shopPrice(this, shop, x.price) * (1 - off))) })),
       sellPrice: (id: string) => shopBuyPrice(this, shop, id),
@@ -7495,14 +7505,18 @@ export class Game implements GameApi {
       .map((e) => ({ ...e }));
   }
   /** Buy one back of something you sold, for what you got for it. */
-  private buyBack(i: number): void {
+  private buyBack(i: number, n = 1): void {
     const list = this.soldLately(), e = list[i];
     if (!e) return;
-    if (this.save.marks < e.price) { this.hud.system('You haven\'t the marks.'); return; }
-    if (!this.inv.canAdd(e.id)) { this.hud.system('Your pack is full.'); return; }
-    this.save.marks -= e.price;
-    this.give(e.id, 1);
-    if (--e.n <= 0) list.splice(i, 1);
+    let got = 0;
+    for (; got < Math.min(n, e.n); got++) {
+      if (this.save.marks < e.price) { this.hud.system('You haven\'t the marks.'); break; }
+      if (!this.inv.canAdd(e.id)) { this.hud.system('Your pack is full.'); break; }
+      this.save.marks -= e.price;
+      this.give(e.id, 1);
+    }
+    if (!got) return;
+    if ((e.n -= got) <= 0) list.splice(i, 1);
     this.setFlag('buyback', list);
     this.sfx('coin');
     this.hud.refresh();
