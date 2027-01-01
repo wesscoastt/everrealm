@@ -51,6 +51,22 @@ export function addConeVolume(x: number, y: number, z: number, r: number, h: num
   add({ kind: 'cone', x, y, z, r, h }, `c${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`, r);
 }
 
+/**
+ * The underside of the highest roof over a room at (x, z), up to the rafters, or -Infinity. Inside the walls only: not
+ * under the eaves. What's under one is lit as a room (world/meshCore.ts) and grows no moss.
+ */
+export function roofWithin(px: number, pz: number): number {
+  const list = grid.get(key(Math.floor(px / CELL), Math.floor(pz / CELL)));
+  let best = -Infinity;
+  if (list) for (const v of list) {
+    if (v.kind === 'cone') { if (Math.hypot(px - v.x, pz - v.z) <= v.r - 0.5) best = Math.max(best, v.y); continue; }
+    const dx = px - v.x, dz = pz - v.z, a = Math.abs(dx * v.s + dz * v.c);
+    if (Math.abs(dx * v.c - dz * v.s) > v.L - (v.S - v.half) || a > v.half) continue;
+    best = Math.max(best, v.y + v.rise * (1 - a / v.half));
+  }
+  return best;
+}
+
 /** The underside of the highest roof over (x, z), or -Infinity: where rain stops (world/precip.ts). */
 export function roofOver(px: number, pz: number): number {
   const list = grid.get(key(Math.floor(px / CELL), Math.floor(pz / CELL)));

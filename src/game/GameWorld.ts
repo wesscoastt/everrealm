@@ -3,12 +3,12 @@ import { MC_FIELD_PUMPKINS } from '../world/sites';
 import { animateGull } from './Gulls';
 import * as THREE from 'three';
 import { createSeededRandom } from '../utils/random';
-import { B } from '../world/blocks';
+import { B, BLOCKS, isSolid } from '../world/blocks';
 import { ChunkResult, MAP_COLORS } from '../world/chunkgen';
 import { FarWoods, farTown, planBlocks } from '../world/farLand';
 import { EX, fellTree, FishSpot, generateTerrain, growTree, Layout, OreNode, placeTrees, TreeNode } from '../world/generate';
 import { Grid, SX as GSX, SY as GSY, SZ as GSZ } from '../world/grid';
-import { createSharedUniforms, createVoxelMaterial, SharedUniforms } from '../world/materials';
+import { createSharedUniforms, createVoxelMaterial, createVoxelShadow, SharedUniforms } from '../world/materials';
 import { createWaterMaterial, seaSheet } from '../world/water';
 import { calmSpots, moveSea, seaBuilt, swellAt, swellSize } from '../world/swell';
 import { GAMMER_REACH } from '../world/gammer';
@@ -24,6 +24,8 @@ import { LODGINGS } from '../data/lodgings';
 import { BANKS } from '../data/places_regional';
 import { plan, planInSteps, Site } from '../world/sites';
 import { Sky } from '../world/Sky';
+import { noteHouseRoof } from '../world/houseRoofs';
+import { addConeVolume, roofWithin } from '../world/roofVolumes';
 import { LIGHT } from '../world/light';
 import { FROST_NIGHT, FROST_TIME } from '../world/frostProps';
 import { WATER_LEVEL } from '../world/grid';
@@ -138,6 +140,11 @@ export class GameWorld {
     placeTrees(this.grid, this.layout, rnd);
     yield 'Charting the continent';
     this.sites = (yield* planInSteps()).sites;
+    // (every roof, before the land's surfaces are laid: a hall open to the rafters is a room all the same)
+    for (const s of this.sites) for (const d of s.props) {
+      if (d.t === 'roof' && !d.open) noteHouseRoof({ x: d.x, y: d.y, z: d.z, len: d.len!, span: d.span!, ry: d.ry ?? 0, mat: d.mat ?? 'red', ...d.roof });
+      else if (d.t === 'cone') addConeVolume(d.x, d.y, d.z, d.r ?? 4, d.h ?? 6);
+    }
     // The deep sea (world/swell.ts) keeps clear of whatever's built out on the water
     seaBuilt(this.sites.map((s): [number, number, number] => [s.x, s.z, Math.min(90, s.r)]));
     this.voxels.seaLift = swellAt;
@@ -186,7 +193,7 @@ export class GameWorld {
       onLoaded: (cx, cz, r) => this.chunkLoaded(cx, cz, r),
       onUnloaded: (cx, cz) => this.chunkUnloaded(cx, cz),
       onMapTile: (cx, cz, px) => this.paintTile(cx, cz, px),
-    });
+    }, createVoxelShadow(atlas));
     scene.add(this.chunks.group);
     scene.add(this.plants.group);
 
@@ -614,7 +621,8 @@ export class GameWorld {
     // no sun, the fog gone to dark, and the lamps burning full
     // (well below the land's surface, with rock overhead: not a quarry or a pit open to the sky)
     let below = 0;
-    if (heightAt(center.x, center.z) - center.y > 5) for (let y = 2; y < 24; y++) if (this.voxels.solidAt(center.x, center.y + y, center.z)) { below = 1; break; }
+    // (rock, two blocks of it or more: a castle built into a hillside had its halls lit as caves)
+    if (heightAt(center.x, center.z) - center.y > 5) for (let y = 2, run = 0; y < 26; y++) { run = this.voxels.solidAt(center.x, center.y + y, center.z) ? run + 1 : 0; if (run >= 3) { below = 1; break; } }
     this.under += (below - this.under) * Math.min(1, dt * 2);
     this.sky.underground = below === 1;
     this.easeZone(dt, center, below === 1);
@@ -626,6 +634,7 @@ export class GameWorld {
       this.sky.fog.color.lerp(Z.fog, u);
       this.sky.fog.near += (Z.near - this.sky.fog.near) * u; this.sky.fog.far += (Z.far - this.sky.fog.far) * u;
     }
+    this.lightRooms(dt, center);
     ZONE_GRADE.on = this.under;
     ZONE_GRADE.warm.copy(this.zoneNow.warm); ZONE_GRADE.cool.copy(this.zoneNow.cool);
     this.chunks.update(center.x, center.z);
@@ -746,10 +755,13 @@ export class GameWorld {
       this.sceneRef?.add(this.halos);
     }
     const mat = this.pools.material as THREE.MeshBasicMaterial;
+    // (in mist or thick snow every lamp wears a soft ball of its own light, near ones too, and by day as well)
+    const W = this.sky.weather, murk = this.under > 0.5 ? 0 : Math.max(this.sky.whiteout, Math.min(1, Math.max(0, W.mist - 0.3) * 2)) * (0.35 + 0.65 * night);
     mat.opacity = 0.4 * night;
-    (this.halos.material as THREE.PointsMaterial).opacity = 0.5 * night;
-    this.pools.visible = this.halos.visible = night > 0.05;
-    if (!this.pools.visible || (this.poolT -= dt) > 0) return;
+    const hm = this.halos.material as THREE.PointsMaterial;
+    hm.opacity = 0.5 * Math.max(night, murk); hm.size = 1.6 + murk * 3.4;
+    this.pools.visible = night > 0.05; this.halos.visible = night > 0.05 || murk > 0.05;
+    if (!this.halos.visible || (this.poolT -= dt) > 0) return;
     this.poolT = 0.6;
     const m = new THREE.Matrix4(), all: THREE.Vector3[] = [];
     for (const s of this.activeSites.values()) for (const p of s.lamps) all.push(p);
@@ -761,7 +773,7 @@ export class GameWorld {
     const hp = this.halos.geometry.getAttribute('position') as THREE.BufferAttribute;
     for (const { p, d } of near) {
       // (a haze only round lamps further off, where the eye wants to see them lit; up close the flame and its pool are enough)
-      if (h < POOL_MAX && d > 14) hp.setXYZ(h++, p.x, p.y, p.z);
+      if (h < POOL_MAX && d > (murk > 0.2 ? 3 : 14)) hp.setXYZ(h++, p.x, p.y, p.z);
       if (n >= POOL_MAX) break;
       const key = `${Math.round(p.x * 2)},${Math.round(p.y * 2)},${Math.round(p.z * 2)}`;
       let gy = this.poolGround.get(key);
@@ -854,7 +866,7 @@ export class GameWorld {
     for (const s of this.activeSites.values()) for (const p of s.lamps) consider(p);
     for (const p of this.extraLamps) consider(p);
     // Lit a little by day (dark rooms), fully from dusk
-    const level = LAMP_POWER * (0.3 + 0.7 * night) * (0.92 + (flick - 0.85) * 0.5);
+    const level = LAMP_POWER * (0.3 + 0.7 * Math.max(night, this.roofed * 0.8)) * (0.92 + (flick - 0.85) * 0.5);
     const edge = dist.length > N ? Math.sqrt(dist[N]) : Infinity;
     // (the graphics overhaul) each flame its own flicker, out of step with the next by where it stands, so a street
     // of lamps doesn't pulse as one
@@ -870,6 +882,32 @@ export class GameWorld {
       const own = 1 - 0.06 * fl + fl * (0.04 * Math.sin(t * 7.3 + ph) + 0.025 * Math.sin(t * 19.1 + ph * 2.3) + 0.015 * Math.sin(t * 41 + ph * 3.7));
       l.intensity = level * own * Math.min(1, (edge - Math.sqrt(dist[i])) / 6);
     }
+  }
+
+  /** How far indoors the player is, eased (0 in the open, 1 well inside a room): under blocks or a roof, all round. */
+  roofed = 0;
+  private roofAim = 0;
+  private roofT = 0;
+  /**
+   * A room is lit by its lamps and what comes in at the windows, not by the whole sky: the sky's light goes down as you
+   * come in and the lamps come up. The walls know which of them are indoors (world/meshCore.ts) and keep their own share,
+   * so the street through the door is as bright as it was, and a doorway seen from the street is dim.
+   */
+  private lightRooms(dt: number, c: THREE.Vector3): void {
+    if ((this.roofT -= dt) <= 0) {
+      this.roofT = 0.2;
+      let n = 0;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const x = c.x + i * 1.7, z = c.z + j * 1.7;
+        if (roofWithin(x, z) > c.y + 1.5) { n++; continue; }
+        for (let y = 2; y < 22; y++) { const id = this.voxels.get(Math.floor(x), Math.floor(c.y + y), Math.floor(z)); if (isSolid(id) && !BLOCKS[id]?.seeThrough) { n++; break; } }
+      }
+      this.roofAim = n < 5 ? 0 : Math.min(1, (n - 4) / 4);
+    }
+    this.roofed += (this.roofAim - this.roofed) * Math.min(1, dt * 2.2);
+    const night = this.sky.night, dim = 0.74 - night * 0.30, all = 1 + (dim - 1) * this.roofed, u = this.under;
+    this.sky.hemi.intensity *= all + (1 - all) * u;
+    this.shared.uRooms.value.set(1 / all + (1 - 1 / all) * u, dim / all + (1 - dim / all) * u);
   }
 
   /** Chunk coordinates the player is in. */

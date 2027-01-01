@@ -84,7 +84,18 @@ function hash3(x: number, y: number, z: number): number {
 }
 
 /** y0: the height row 0 stands at (the world's floor), for the blocks' looks; the mesh itself is laid from row 0 and set down by the caller. */
-export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, tint: Float32Array, y0 = 0, shp: Uint8Array | null = null, damp: readonly number[] | null = null): MeshArrays {
+export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, tint: Float32Array, y0 = 0, shp: Uint8Array | null = null, damp: readonly number[] | null = null, roofs: Int16Array | null = null): MeshArrays {
+  // What's over each column: its highest block that isn't leaves, or a roof on top of that (which is a mesh, not blocks:
+  // world/roofVolumes.ts). A cell under it is indoors, and its walls are lit so.
+  const over = new Int16Array(PAD * PAD);
+  for (let c = 0; c < PAD * PAD; c++) {
+    let y = sy - 1;
+    while (y > 0) { const id = pad[c + PAD * PAD * y]; if (OCC[id] && !LEAF[id]) break; y--; }
+    over[c] = roofs && roofs[c] > y ? roofs[c] : y;
+  }
+  const clampC = (v: number) => (v < -1 ? -1 : v > 32 ? 32 : v);
+  const inside = (x: number, y: number, z: number) => (over[(clampC(x) + 1) + PAD * (clampC(z) + 1)] > y ? 1 : 0);
+  const underRoof = (x: number, y: number, z: number) => roofs !== null && roofs[(clampC(x) + 1) + PAD * (clampC(z) + 1)] > y;
   // Out-of-range y reads as stone below and air above
   const get = (x: number, y: number, z: number) => (y < 0 ? B.Stone : y >= sy ? B.Air : pad[(x + 1) + PAD * ((z + 1) + PAD * y)]);
   /** A cell's shape (world/shapes.ts), 0 for a whole cube. */
@@ -110,7 +121,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
     const n = FN[f], nx = x + n[0], nz = z + n[2];
     wFoot = wTop = 99; wFlat = 0;
     wK = STONE[id] * (damp![0] * (32 - x) * (32 - z) + damp![1] * x * (32 - z) + damp![2] * (32 - x) * z + damp![3] * x * z) / 1024;
-    if (wK < 0.03 || n[1] < 0) { wK = 0; return; }
+    if (wK < 0.03 || n[1] < 0 || underRoof(nx, y, nz)) { wK = 0; return; }
     if (n[1] > 0) {
       // The top of a wall or a step: open to the sky, with a drop to soil on one side of it
       for (let k = 1; k < 7; k++) if (!open(x, y + k, z)) { wK = 0; return; }
@@ -256,7 +267,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
                 const pa = [px, py, pz];
                 uv.a[uv.n++] = u[ua] > 0 ? pa[ua] : 1 - pa[ua]; uv.a[uv.n++] = v[va] > 0 ? pa[va] : 1 - pa[va];
                 col.a[col.n++] = cr; col.a[col.n++] = cg; col.a[col.n++] = cb;
-                meta.a[meta.n++] = layer; meta.a[meta.n++] = damp ? wAt(py) : 0;
+                meta.a[meta.n++] = layer + inside(x + n[0], y + n[1], z + n[2]) * 0.4; meta.a[meta.n++] = damp ? wAt(py) : 0;
               }
               const i = quads * 4;
               idx.a[idx.n++] = i; idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i + 3;
@@ -319,7 +330,9 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
             uv.a[uv.n++] = tu; uv.a[uv.n++] = tv;
             const l = AO[a];
             col.a[col.n++] = r * l; col.a[col.n++] = g * l; col.a[col.n++] = bl * l;
-            meta.a[meta.n++] = layer; meta.a[meta.n++] = leaves ? 1 : worn || stone ? Math.max(wAt(0.5 + n[1] * 0.5 + (su * u[1] + sv * v[1]) * 0.5), stone && mossNear ? mossAt(su, sv) || -9 : -9) : 0;
+            // (how far indoors: the four cells that meet at this corner, so it comes on gently at a door)
+            const ins = (inside(nx, ny, nz) + inside(nx + su * u[0], ny + su * u[1], nz + su * u[2]) + inside(nx + sv * v[0], ny + sv * v[1], nz + sv * v[2]) + inside(nx + su * u[0] + sv * v[0], ny + su * u[1] + sv * v[1], nz + su * u[2] + sv * v[2])) * 0.25;
+            meta.a[meta.n++] = layer + ins * 0.4; meta.a[meta.n++] = leaves ? 1 : worn || stone ? Math.max(wAt(0.5 + n[1] * 0.5 + (su * u[1] + sv * v[1]) * 0.5), stone && mossNear ? mossAt(su, sv) || -9 : -9) : 0;
           }
           const i = quads * 4;
           if (ao[0] + ao[2] < ao[1] + ao[3]) { idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i + 3; idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 3; idx.a[idx.n++] = i; }

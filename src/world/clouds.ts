@@ -91,7 +91,7 @@ export class Clouds {
     g.instanceCount = COUNT;
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
-      uniforms: { uModel: { value: cloudShapes() }, uSunDir: sunDir, uSunColor: sunColor, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uNight: { value: 0 }, uGrey: { value: 0 }, uAt: { value: new THREE.Vector3() } },
+      uniforms: { uModel: { value: cloudShapes() }, uSunDir: sunDir, uSunColor: sunColor, uZenith: LIGHT.uZenith, uHorizon: LIGHT.uHorizon, uNight: { value: 0 }, uGrey: { value: 0 }, uShroud: { value: 0 }, uAt: { value: new THREE.Vector3() } },
       vertexShader: `attribute vec4 iPlace; attribute vec2 iLook; varying vec2 vUv; varying vec3 vSun; varying vec3 vRay; varying float vFade; varying float vUpCard; uniform vec3 uSunDir; uniform vec3 uAt;
         void main(){
           vec3 c = vec3(iPlace.x, iPlace.y, iPlace.z), back = normalize(uAt - c);
@@ -107,7 +107,7 @@ export class Clouds {
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
           gl_Position.z = gl_Position.w * 0.99999; // (behind every hill, however far off either is)
         }`,
-      fragmentShader: `uniform sampler2D uModel; uniform vec3 uSunColor, uZenith, uHorizon, uSunDir; uniform float uNight, uGrey; varying vec2 vUv; varying vec3 vSun; varying vec3 vRay; varying float vFade; varying float vUpCard;
+      fragmentShader: `uniform sampler2D uModel; uniform vec3 uSunColor, uZenith, uHorizon, uSunDir; uniform float uNight, uGrey, uShroud; varying vec2 vUv; varying vec3 vSun; varying vec3 vRay; varying float vFade; varying float vUpCard;
         void main(){
           vec4 m = texture2D(uModel, vUv);
           float a = m.a * vFade;
@@ -130,7 +130,7 @@ export class Clouds {
           // and the far ones stand in the haze
           a *= mix(0.62, 0.96, smoothstep(0.02, 0.22, vRay.y));
           c = mix(c, uHorizon * mix(1.0, 0.8, uNight), 0.5 * (1.0 - smoothstep(0.02, 0.28, vRay.y)));
-          gl_FragColor = vec4(c, a);
+          gl_FragColor = vec4(c, a * (1.0 - uShroud));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -141,6 +141,8 @@ export class Clouds {
   }
 
   /** Drift them on, and lay them out round the eye, the farthest first. */
+  /** How far a blizzard has hidden them. */
+  shroud = 0;
   update(dt: number, eye: THREE.Vector3, night: number, cloud: number, gloom = 0): void {
     this.time += dt;
     // The wind veers slowly over a few minutes and gusts a little
@@ -160,7 +162,7 @@ export class Clouds {
     });
     this.place.needsUpdate = this.look.needsUpdate = true;
     const u = this.mat.uniforms;
-    u.uNight.value = night; u.uGrey.value = Math.min(1, cloud * 1.15) + gloom * 0.75; // (under a storm at sea they're near black)
+    u.uShroud.value = this.shroud; u.uNight.value = night; u.uGrey.value = Math.min(1, cloud * 1.15) + gloom * 0.75; // (under a storm at sea they're near black)
     (u.uAt.value as THREE.Vector3).copy(eye);
   }
 }

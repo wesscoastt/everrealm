@@ -31,7 +31,8 @@ const KEYS: Key[] = [
   { t: 0, zenith: '#0b1330', horizon: '#26365c', sun: '#b4c4ee', sunI: 0.62, hemiSky: '#647ab0', hemiGround: '#3a3742', hemiI: 1.12, fog: '#202c4a' },
   { t: 4.6, zenith: '#111c3c', horizon: '#34446c', sun: '#b4c4ee', sunI: 0.55, hemiSky: '#5a6c9c', hemiGround: '#2c2a34', hemiI: 0.92, fog: '#2a3656' },
   { t: 6.0, zenith: '#4a6cac', horizon: '#f6b48a', sun: '#ffb882', sunI: 1.5, hemiSky: '#a2aed2', hemiGround: '#7a6048', hemiI: 0.95, fog: '#dcb49a' },
-  { t: 8.0, zenith: '#4f96de', horizon: '#d8e9f2', sun: '#ffecc8', sunI: 2.7, hemiSky: '#c4daf0', hemiGround: '#94805a', hemiI: 1.05, fog: '#c8dfec' },
+  { t: 7.1, zenith: '#4c80c2', horizon: '#f6d2a2', sun: '#ffd092', sunI: 2.2, hemiSky: '#b4c6e2', hemiGround: '#8a7050', hemiI: 1.0, fog: '#dcc8ac' },
+  { t: 8.4, zenith: '#4f96de', horizon: '#d8e9f2', sun: '#ffecc8', sunI: 2.7, hemiSky: '#c4daf0', hemiGround: '#94805a', hemiI: 1.05, fog: '#c8dfec' },
   { t: 12.0, zenith: '#3f8ee0', horizon: '#c2e4f4', sun: '#fff5de', sunI: 2.9, hemiSky: '#c8def4', hemiGround: '#988660', hemiI: 1.05, fog: '#bfdcec' },
   { t: 16.0, zenith: '#4a8ad4', horizon: '#eedcb8', sun: '#ffe0ae', sunI: 2.75, hemiSky: '#c4d6ea', hemiGround: '#987e56', hemiI: 1.02, fog: '#dcd6c0' },
   { t: 17.6, zenith: '#5076bc', horizon: '#f8c48c', sun: '#ffc07c', sunI: 2.3, hemiSky: '#bcc0dc', hemiGround: '#8c6a4a', hemiI: 0.98, fog: '#e6c2a0' },
@@ -73,6 +74,10 @@ export class Sky {
   night = 0;
   /** How strongly the northern lights show (0..1), eased. */
   aurora = 0;
+  /** How thick it's snowing, past what you can see through: nought in a snow shower, one in a blizzard. */
+  whiteout = 0;
+  private blow = new THREE.Vector2();
+  private fallen = 0;
   /** The camera is under water: a close blue-green fog closes in. */
   underwater = false;
   /** Which waters the eye is in, and how high their surface is over it (world/deep.ts). */
@@ -147,10 +152,11 @@ export class Sky {
         uUnder: { value: 0 },
         uCloudy: { value: 0 },
         uFog: { value: new THREE.Color() },
+        uShroud: { value: 0 },
         uDeep: { value: DEEP },
       },
       vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-      fragmentShader: `${DEEP_GLSL} uniform vec4 uDeep; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uNight; uniform float uUnder; uniform vec3 uFog; uniform float uAurora; uniform float uClock; varying vec3 vDir;
+      fragmentShader: `${DEEP_GLSL} uniform vec4 uDeep; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uNight; uniform float uUnder; uniform float uShroud; uniform vec3 uFog; uniform float uAurora; uniform float uClock; varying vec3 vDir;
       uniform float uCloudy;
       float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -184,7 +190,9 @@ export class Sky {
         if (h < 0.0) col = mix(uHorizon, uHorizon * 0.7, -h * 4.0);
         float d = max(dot(normalize(vDir), uSunDir), 0.0);
         float disc = smoothstep(0.9993, 0.9997, d);
-        float glow = pow(d, 18.0) * 0.55 + pow(d, 4.0) * 0.18;
+        // (a low sun's glow is gold and close round it; a high one's is white and wide)
+        float lowS = 1.0 - smoothstep(0.12, 0.6, uSunDir.y);
+        vec3 glow = vec3(pow(d, 18.0) * 0.55 + pow(d, 4.0) * 0.18) * mix(vec3(1.0), vec3(1.12, 0.86, 0.5), lowS * (1.0 - uNight));
         col += uSunColor * (glow * (1.0 - uNight * 0.7) + disc * (1.6 - uNight * 1.2));
         // The moon opposite the sun: a lit globe with its grey seas, a close halo and a wide one
         vec3 D = normalize(vDir);
@@ -222,6 +230,8 @@ export class Sky {
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // (a blizzard: the sky goes into the same white as the land, from the horizon up)
+        if (uShroud > 0.001) gl_FragColor.rgb = mix(gl_FragColor.rgb, uFog, uShroud * (1.0 - 0.25 * smoothstep(0.2, 1.0, D.y)));
         if (uUnder > 0.5) gl_FragColor.rgb = deepGlow(uFog, normalize(vDir), cameraPosition.y, uDeep.x, uSunDir);
       }`,
     });
@@ -335,7 +345,13 @@ export class Sky {
       u.uTime.value = this.precipTime;
       u.uCam.value.copy(cam);
       // (under a roof the cover map keeps the drops outside, where you see them through the door)
-      u.uAmount.value = W.precip;
+      u.uAmount.value = W.snow ? W.precip * (0.4 + 0.6 * W.precip) : W.precip;
+      if (W.snow) {
+        // (the wind gets up with it, in gusts)
+        const t = this.precipTime, v = this.whiteout * (7 + 3.5 * Math.sin(t * 0.37) + 1.5 * Math.sin(t * 1.3));
+        this.blow.x += v * dt; this.blow.y += v * 0.35 * dt; this.fallen += this.whiteout * 2.2 * dt;
+        u.uDrive.value = this.whiteout; u.uBlow.value.copy(this.blow); u.uFallen.value = this.fallen;
+      }
       u.uOpacity.value = (W.snow ? 0.85 : 0.55) * (1 - this.night * 0.55);
     }
     this.flash = Math.max(0, this.flash - dt * 4);
@@ -384,6 +400,12 @@ export class Sky {
       const thick = Math.max(W.mist, W.precip * 0.55);
       this.fog.near = 120 * (1 - thick * 0.9);
       this.fog.far = 1100 - c * 300 - thick * 850;
+      // Snow coming down hard closes in: the far side of a village goes, then the next house but one
+      this.whiteout = W.snow ? Math.min(1, Math.max(0, (W.precip - 0.5) / 0.35)) : 0;
+      if (this.whiteout > 0) {
+        const k = this.whiteout; this.fog.near += (1 - this.fog.near) * k; this.fog.far += (82 - this.fog.far) * k;
+        this.fog.color.lerp(tmpC.set('#c9d4e0').multiplyScalar(1 - this.night * 0.82), k * 0.85);
+      }
     }
     // Under a lid of cloud the sun all but goes (shadows fade) and the light turns flat and cool
     this.sun.intensity *= 1 - c * 0.85;
@@ -458,7 +480,9 @@ export class Sky {
     this.domeMat.uniforms.uCloudy.value = Math.min(1, this.weather.cloud * 1.3);
     // (mixed in after the output conversion, as the fog is: the fine picture converts at the end, the plain one here)
     this.domeMat.uniforms.uFog.value.copy(this.fog.color); if (LIGHT.uFine.value < 0.5 && !this.underwater) this.domeMat.uniforms.uFog.value.convertLinearToSRGB();
-    this.clouds.mesh.visible = !this.underwater && !this.underground;
+    this.clouds.mesh.visible = !this.underwater && !this.underground && this.whiteout < 0.95;
+    this.clouds.shroud = this.whiteout;
+    this.domeMat.uniforms.uShroud.value = this.underwater || this.underground ? 0 : this.whiteout;
     this.stars.visible = !this.underwater;
     this.shared.uGlow.value = 0.22 + this.night * 1.25;
     (this.stars.material as THREE.PointsMaterial).opacity = this.night * this.night * (1 - Math.min(1, this.weather.cloud * 1.2));

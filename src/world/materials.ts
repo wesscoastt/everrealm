@@ -19,6 +19,8 @@ export interface SharedUniforms {
   uSunColor: { value: THREE.Color };
   /** 0 outdoors .. 1 with the camera inside a building: window glass turns see-through. */
   uIndoor: { value: number };
+  /** The sky's share of the light on what's out of doors, and on what's in a room (GameWorld.lightRooms). */
+  uRooms: { value: THREE.Vector2 };
   /**
    * Where the loaded chunks hand over to the far terrain: x and z of the centre, and the radius.
    * Chunks and their water draw only inside it and the far terrain only outside, so the two never
@@ -35,8 +37,23 @@ export function createSharedUniforms(): SharedUniforms {
     uSkyColor: { value: new THREE.Color('#8fc4ec') },
     uSunColor: { value: new THREE.Color('#fff1d6') },
     uIndoor: { value: 0 },
+    uRooms: { value: new THREE.Vector2(1, 1) },
     uClip: { value: new THREE.Vector3(0, 0, 1e9) },
   };
+}
+
+/** What the land's shadow is cast by: every block but the glass, so the sun and the moon come in at a window and lie on the floor. */
+export function createVoxelShadow(atlas: THREE.DataArrayTexture): THREE.MeshDepthMaterial {
+  const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uAtlas = { value: atlas };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aMeta;\nattribute vec2 aUv;\nvarying vec3 vTex;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTex = vec3(aUv, floor(aMeta.x + 0.5));');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;\nuniform sampler2DArray uAtlas;\nvarying vec3 vTex;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (abs(texture(uAtlas, vec3(vTex.xy, floor(vTex.z + 0.5))).a - 160.0 / 255.0) < 0.03) discard;');
+  };
+  mat.customProgramCacheKey = () => 'everrealm-voxel-shadow-1';
+  return mat;
 }
 
 /** Lambert material that samples the block texture array and adds leaf sway and emissive masks. */
@@ -48,6 +65,7 @@ export function createVoxelMaterial(atlas: THREE.DataArrayTexture, shared: Share
     shader.uniforms.uTime = shared.uTime;
     shader.uniforms.uGlow = shared.uGlow;
     shader.uniforms.uIndoor = shared.uIndoor;
+    shader.uniforms.uRooms = shared.uRooms;
     shader.uniforms.uClip = shared.uClip;
     for (const k of ['uKeyDir', 'uKeyColor', 'uZenith', 'uHorizon', 'uClear', 'uWet', 'uCover', 'uCoverAt', 'uFine', ...SNOW_UNIFORMS] as const) shader.uniforms[k] = LIGHT[k];
     shader.vertexShader = shader.vertexShader
@@ -84,6 +102,7 @@ uniform sampler2DArray uAtlas;
 uniform float uGlow;
 uniform float uTime;
 uniform float uIndoor;
+uniform vec2 uRooms;
 uniform vec3 uClip;
 varying vec2 vClipXZ;
 varying float vLayer;
@@ -196,6 +215,8 @@ if (uSnow > 0.01 && glassMask < 0.5 && emitMask < 0.5) {
       // The sea bed: the sun's light drawn into a moving net by the ripples above it, fading with the depth. (It plays on
       // the direct light only, so nothing in shadow or under a roof catches it.)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+// (how far indoors this is rides on the layer's number, under a half: world/meshCore.ts)
+reflectedLight.indirectDiffuse *= mix(uRooms.x, uRooms.y, clamp((vLayer - floor(vLayer + 0.5)) / 0.4, 0.0, 1.0));
 {
   float down = ${WATER_TOP.toFixed(2)} - vWorldY;
   if (uFine + uUnderSea.w > 0.5 && down > 0.05 && uClear > 0.02) {
@@ -225,13 +246,13 @@ if (snowK > 0.5 && vFaceUp > 0.5 && uFine > 0.5 && uClear > 0.05 && vViewPositio
 }
 // The Long Quiet's lit shell: light moving through the wall like water down glass, two slow swells crossing, faint by
 // day and bright at night (its vein pixels carry their own alpha: world/textures.ts FLOW_A)
-if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vLayer - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
+if ((abs(floor(vLayer + 0.5) - FLOW_LAYER) < 0.5 || abs(floor(vLayer + 0.5) - FLOW2_LAYER) < 0.5 || abs(floor(vLayer + 0.5) - ROLL_LAYER) < 0.5) && texel.a < 0.975) {
   float sw1 = 0.5 + 0.5 * sin(vWorldY * 0.55 + (vClipXZ.x + vClipXZ.y) * 0.09 - uTime * 1.3);
   float sw2 = 0.5 + 0.5 * sin(vWorldY * 0.21 - (vClipXZ.x * 0.13 - vClipXZ.y * 0.07) - uTime * 0.55);
   float flow = 0.22 + pow(sw1, 3.0) * 0.9 + pow(sw2, 4.0) * 0.6;
   totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
 }`);
   };
-  mat.customProgramCacheKey = () => 'everrealm-voxel-6';
+  mat.customProgramCacheKey = () => 'everrealm-voxel-7';
   return mat;
 }

@@ -300,6 +300,11 @@ export function dressRoof(k: Kit, o: { L: number; S: number; up: number; apex: n
     if (!o.hipped && fh(seed, s, 54) < 0.35) k.put(s * (L + 0.12), apex * 0.52, 0, s * Math.PI / 2, (q) => { if (fh(seed, 55) < 0.5) wreath(q, seed + s, 0.42); else { for (let i = 0; i < 5; i++) { const a2 = (i / 5) * 6.283; q.geo(new THREE.ConeGeometry(0.13, 0.42, 4), '#ffd870', Math.sin(a2) * 0.2, Math.cos(a2) * 0.2, 0, 0, 0, -a2, true, 1, 1, 0.4); } } });
   }
 }
+/** Icicles along the eaves and nothing else: a house in snow country, when it isn't Christmas. */
+export function iceRoof(k: Kit, o: { L: number; S: number; up: number; thick: number; seed: number; small: boolean }): void {
+  const { L, S, up, thick, seed } = o, y = up - thick - 0.1;
+  if (!o.small) for (const s of [-1, 1]) if (fh(seed, s, 53) < 0.85) icicles(k, new THREE.Vector3(-L + 0.1, y, s * (S + 0.06)), new THREE.Vector3(L - 0.1, y, s * (S + 0.06)), seed + s, 0.55);
+}
 /** Lights along the edge of the hood over a door (houseRoofs.addDoorHood). */
 export function dressHood(k: Kit, w: number, y: number, z: number, seed: number): void {
   if (fh(seed, 51) < 0.7) lights(k, new THREE.Vector3(-w + 0.05, y, z), new THREE.Vector3(w - 0.05, y, z), 0.05, PALETTES[Math.floor(fh(seed, 52) * 5)], 0, 0.45);

@@ -35,7 +35,7 @@ self.onmessage = (e: MessageEvent) => {
     else gen();
   } else if (m.type === 'mesh') {
     const t0 = performance.now();
-    const a = meshPadded(m.pad, SPAN, m.ox, m.oz, m.tint, MINY, m.shp ?? null, chunkDamp(m.ox, m.oz));
+    const a = meshPadded(m.pad, SPAN, m.ox, m.oz, m.tint, MINY, m.shp ?? null, chunkDamp(m.ox, m.oz), m.roofs ?? null);
     self.postMessage({ type: 'mesh', id: m.id, key: m.key, arrays: a, ms: performance.now() - t0 }, [
       a.pos.buffer, a.nor.buffer, a.uv.buffer, a.col.buffer, a.meta.buffer, a.idx.buffer,
       a.wPos.buffer, a.wNor.buffer, a.wUv.buffer, a.wExtra.buffer, a.wIdx.buffer, a.lPos.buffer, a.lCol.buffer, a.lOut.buffer,

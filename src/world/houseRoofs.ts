@@ -4,7 +4,9 @@ import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { addGableVolume } from './roofVolumes';
 import { paintCanvasTexture, type RoofSkin } from './textures';
 import { snowRoof } from './snow';
-import { dressHood, dressRoof, frostOn, model } from './frostProps';
+import { dressHood, dressRoof, frostOn, iceRoof, model } from './frostProps';
+import { coldCountry } from './weather';
+import { regionAt } from './terrain';
 
 // The roofs of houses, and what's under them at the ends. One gable in four colours did for the first towns; a land
 // is told by its roofs, so there are more now: ends clipped back, hipped all round, a barn's double pitch; straw, reed,
@@ -250,6 +252,15 @@ export function addDoorHood(batch: Batcher, M: PropMaterials, d: { x: number; y:
 }
 
 /**
+ * Where a house roof stands (world/roofVolumes.ts): solid to the camera, and a roof over the room below. A hipped end
+ * takes some off its length. Every roof in the plan is noted before the land is built, so the walls under it know.
+ */
+export function noteHouseRoof(r: Pick<HouseRoof, 'x' | 'y' | 'z' | 'len' | 'span' | 'ry' | 'mat' | 'shape' | 'pitch'>): void {
+  const thatch = isThatch(r.mat), soft = thatch || r.mat === 'turf';
+  addGableVolume(r.x, r.y, r.z, r.len - (r.shape === 'hip' ? r.span * 0.35 : 0), r.span, roofRise(r.span) * (r.pitch ?? 1), roofOverhang(thatch), r.ry, soft ? 0.55 : 0.62, soft ? 0 : 0.42);
+}
+
+/**
  * A finished house roof: the covering, a dark trim that shows along the eaves and up the gables, a ridge, the gable
  * ends in the wall's own stuff with an attic light, dormers, a tall front gable, and what the weather has laid on it.
  * Proportions come from roofShape.ts so voxel chimneys meet the same roofline.
@@ -262,8 +273,7 @@ export function addHouseRoof(batch: Batcher, M: PropMaterials, r: HouseRoof): vo
   const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) =>
     batch.add(geo, mat, new THREE.Matrix4().multiplyMatrices(base, mat4(x, y, z, ry, rx, rz)));
   const small = len < 5 || span < 4; // (a lychgate, a hood over a door)
-  // Solid to the camera (world/roofVolumes.ts); a hipped end takes some off its length
-  addGableVolume(r.x, r.y, r.z, len - (shape === 'hip' ? span * 0.35 : 0), span, rise, ov, r.ry, soft ? 0.55 : 0.62, soft ? 0 : 0.42);
+  noteHouseRoof(r);
 
   // No two alike: each a little lighter or darker, warmer or greener, than the next
   const k = 0.9 + R() * 0.18, warm = (R() - 0.5) * 0.08, tint = small ? [1, 1, 1] : [k * (1 + warm), k, k * (1 - warm)];
@@ -306,6 +316,7 @@ export function addHouseRoof(batch: Batcher, M: PropMaterials, r: HouseRoof): vo
   const drop = Math.max(0.58, thick + 0.03), gskin: GableSkin = r.skin ?? (r.plain ? 'plain' : 'timber');
   // The Frostfair's lights along the eaves, and icicles (world/frostProps.ts)
   if (frostOn() && !r.open) batch.addGroup(model((q) => dressRoof(q, { L: P.L, S: P.S, up, apex: P.apex, thick, hipped: P.run > 0, seed, small })), base);
+  else if (!small && coldCountry(regionAt(r.x, r.z).a)) batch.addGroup(model((q) => iceRoof(q, { L: P.L, S: P.S, up, thick, seed, small })), base);
   const solid = gskin === 'boards' ? M.wood : gskin === 'plain' || gskin === 'timber' ? M.plaster : skin(gskin === 'tar' ? 'tar' : gskin === 'logs' ? 'logs' : gskin === 'granite' ? 'granite' : gskin === 'brick' ? 'brick' : 'lime');
   const extrude = (s: THREE.Shape, depth: number) => { const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
   put(extrude(atticShape(P, span, drop), len - 0.04), M.darkWood, 0, -0.03, 0, Math.PI / 2);

@@ -46,6 +46,9 @@ const CLIMATE: Record<RegionId, Climate> = {
 };
 const REGION_N: Record<RegionId, number> = { greenwake: 1, crownroad: 2, brambledeep: 3, verandah: 30, saltwind: 4, redstone: 5, starfall: 6, gannet: 7, wrath: 8, tolmen: 9, inkholm: 10, kell: 11, vikings: 31, keys: 12, glades: 13, amberwold: 14, bright: 15, sunder: 16, glassflats: 17, greywaste: 18, held: 19, sickle: 20, shingle: 32, sallow: 33, hill: 34, shelves: 35, cane: 36, pitch: 37, burnt: 38, debatable: 39 };
 
+/** Snow country the year round: icicles on the eaves whatever the month. */
+export const coldCountry = (r: RegionId): boolean => !!CLIMATE[r]?.snow;
+
 function hash(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);

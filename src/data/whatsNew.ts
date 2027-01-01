@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 132, date: '1 January', title: 'Lamplight',
+    items: [
+      ['Rooms are lit by what’s in them.', 'Indoors, the light comes from the candles, the hearth and the windows, and you can see the sky through the glass from any room. Morning sun lies on the floor. Go and stand in the great hall at Gullmouth Castle after dark.'],
+      ['A gold hour.', 'The first and last light of the day is gold now, and it streams past roofs and through trees when you look toward the sun. The beams need “Light shafts, bloom and colour” turned on in Settings.'],
+      ['Blizzards mean it.', 'On Scarth, the Sickle and the Held, a blizzard closes in until you can hardly see the next house. The wind drives the snow sideways and every lamp glows in it. Houses up there keep their icicles all year.'],
+    ],
+  },
+  {
     v: 131, date: '1 January', title: 'What the Road Leaves in You',
     items: [
       ['Every skill line has two passives now.', 'Twenty of them, a skill point each. Open Talents (T), then the Skills page, and unfold the skill lines at the bottom. They open as you use a line’s skills.'],

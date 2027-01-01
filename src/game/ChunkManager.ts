@@ -10,6 +10,7 @@ import { buildVegMesh } from '../world/Vegetation';
 import { buildLeafCards, leafReach } from '../world/leafCards';
 import { kelpAt } from '../world/seaModels';
 import { LIGHT } from '../world/light';
+import { roofWithin } from '../world/roofVolumes';
 import { CHUNK, chunkInWorld, chunkKey, keyChunk, MINY, SPAN, SY, VoxelWorld } from '../world/VoxelWorld';
 
 /**
@@ -109,6 +110,8 @@ export class ChunkManager {
     private time: { value: number },
     private gw: GreenwakeSource,
     private events: ChunkEvents,
+    /** What the land casts its shadow with: the glass lets the light by (world/materials.ts). */
+    private shadowMat: THREE.Material | null = null,
   ) {
     // (each keeps the lie of the land to itself: one is plenty for a phone's memory)
     const n = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
@@ -305,11 +308,17 @@ export class ChunkManager {
         shp[(lx + 1) + PAD * ((lz + 1) + PAD * y)] = code;
       }
     }
+    // the roofs over it (meshes, not blocks), by column
+    let roofs: Int16Array | null = null;
+    for (let lz = -1; lz <= CHUNK; lz++) for (let lx = -1; lx <= CHUNK; lx++) {
+      const r = roofWithin(e.cx * CHUNK + lx + 0.5, e.cz * CHUNK + lz + 0.5);
+      if (r > -1e4) (roofs ??= new Int16Array(PAD * PAD).fill(-1))[(lx + 1) + PAD * (lz + 1)] = Math.floor(r) - MINY;
+    }
     e.meshState = 'pending';
     e.dirty = false;
     this.meshInFlight++;
     const tint = e.tint.slice();
-    this.post({ type: 'mesh', key: chunkKey(e.cx, e.cz), pad, tint, shp, ox: e.cx * CHUNK, oz: e.cz * CHUNK }, shp ? [pad.buffer, tint.buffer, shp.buffer] : [pad.buffer, tint.buffer]).then((d) => {
+    this.post({ type: 'mesh', key: chunkKey(e.cx, e.cz), pad, tint, shp, roofs, ox: e.cx * CHUNK, oz: e.cz * CHUNK }, shp ? [pad.buffer, tint.buffer, shp.buffer] : [pad.buffer, tint.buffer]).then((d) => {
       this.meshInFlight--;
       const key = chunkKey(e.cx, e.cz);
       if (this.entries.get(key) !== e) return; // unloaded meanwhile
@@ -339,6 +348,7 @@ export class ChunkManager {
       const m = new THREE.Mesh(g, this.solidMat);
       m.castShadow = true;
       m.receiveShadow = true;
+      if (this.shadowMat) m.customDepthMaterial = this.shadowMat;
       m.position.y = MINY; // (row 0 is the world's floor)
       this.group.add(m);
       e.solid = m;

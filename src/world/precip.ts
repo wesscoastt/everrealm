@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // in the world as you move; the shader does the falling, so it costs nothing per frame. uAmount
 // thins the fall by switching drops off (each has a random rank).
 
-const RAIN_N = 3200, SNOW_N = 2600;
+const RAIN_N = 3200, SNOW_N = 5200;
 export const PRECIP_BOX = new THREE.Vector3(44, 28, 44);
 
 export interface Precip { obj: THREE.LineSegments | THREE.Points; mat: THREE.ShaderMaterial }
@@ -41,19 +41,20 @@ export function precipitation(kind: 'rain' | 'snow', cover: THREE.DataTexture, c
   g.setAttribute('aRand', new THREE.BufferAttribute(rnd, 1));
   const fall = rain
     ? 'p.y = mod(p.y - uTime * (19.0 + aRand * 6.0), uBox.y); p.xz += uWind * p.y * 0.04;'
-    : 'p.y = mod(p.y - uTime * (1.6 + aRand * 0.9), uBox.y); p.x += sin(uTime * 0.9 + aRand * 40.0) * 0.6 + uWind.x * p.y * 0.08; p.z += cos(uTime * 0.7 + aRand * 30.0) * 0.6;';
+    // (and in a blizzard the wind has it: across more than down, in gusts. uBlow is how far the wind's carried it so far)
+    : 'p.y = mod(p.y - uTime * 1.6 - aRand * uTime * 0.9 - uFallen, uBox.y); p.x += sin(uTime * 0.9 + aRand * 40.0) * 0.6 + uWind.x * p.y * 0.08 + uBlow.x * (0.8 + aRand * 0.4); p.z += cos(uTime * 0.7 + aRand * 30.0) * 0.6 + uBlow.y * (0.8 + aRand * 0.4);';
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     fog: false,
     uniforms: {
-      uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: PRECIP_BOX }, uAmount: { value: 0 },
+      uBlow: { value: new THREE.Vector2() }, uFallen: { value: 0 }, uDrive: { value: 0 }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: PRECIP_BOX }, uAmount: { value: 0 },
       uCover: { value: cover }, uCoverAt: { value: coverAt },
       uWind: { value: new THREE.Vector2(1.5, 0.6) }, uColor: { value: new THREE.Color(rain ? '#c4d0dc' : '#ffffff') }, uOpacity: { value: 0.5 },
     },
     vertexShader: [
       'attribute float aEnd; attribute float aRand;',
-      'uniform float uTime; uniform vec3 uCam; uniform vec3 uBox; uniform float uAmount; uniform vec2 uWind;',
+      'uniform float uTime; uniform vec3 uCam; uniform vec3 uBox; uniform float uAmount; uniform vec2 uWind; uniform vec2 uBlow; uniform float uFallen; uniform float uDrive;',
       'uniform sampler2D uCover; uniform vec2 uCoverAt;',
       'varying float vOn;',
       'void main(){',
@@ -68,17 +69,18 @@ export function precipitation(kind: 'rain' | 'snow', cover: THREE.DataTexture, c
       '  vec2 cuv = (floor(p.xz) - uCoverAt + 0.5) / ' + COVER_N.toFixed(1) + ';',
       '  if (cuv.x > 0.0 && cuv.x < 1.0 && cuv.y > 0.0 && cuv.y < 1.0 && p.y < texture2D(uCover, cuv).r) vOn = 0.0;',
       '  vec4 mv = viewMatrix * vec4(p, 1.0);',
-      rain ? '' : '  gl_PointSize = clamp(90.0 / -mv.z, 1.5, 7.0);',
+      rain ? '' : '  gl_PointSize = clamp(90.0 / -mv.z, 1.5, 7.0) * (1.0 + uDrive * (0.8 + aRand));',
       '  gl_Position = projectionMatrix * mv;',
       '}',
     ].join('\n'),
     fragmentShader: [
-      'uniform vec3 uColor; uniform float uOpacity; varying float vOn;',
+      'uniform vec3 uColor; uniform float uOpacity; uniform float uDrive; varying float vOn;',
       'void main(){',
       '  if (vOn < 0.5) discard;',
       rain
         ? '  gl_FragColor = vec4(uColor, uOpacity);'
-        : '  vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uColor, uOpacity * (1.0 - d * 3.0));',
+        : // (driven, a flake is a short streak down the wind)
+          '  vec2 c = gl_PointCoord - 0.5; c = vec2(c.x * 0.89 + c.y * 0.45, (c.y * 0.89 - c.x * 0.45) * (1.0 + uDrive * 1.6)); float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uColor, uOpacity * (1.0 - d * 3.0));',
       '}',
     ].join('\n'),
   });

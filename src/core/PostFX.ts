@@ -20,32 +20,36 @@ const SHAFTS = {
     uSun: { value: new THREE.Vector2(0.5, 0.5) },
     uStrength: { value: 0 },
     uColor: { value: new THREE.Color(1, 0.85, 0.6) },
-    uThreshold: { value: 1.05 },
+    uThreshold: { value: 0.72 },
+    uAspect: { value: 1.78 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uStrength; uniform vec3 uColor; uniform float uThreshold;
+    uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uStrength; uniform vec3 uColor; uniform float uThreshold; uniform float uAspect;
     varying vec2 vUv;
     void main(){
       vec4 base = texture2D(tDiffuse, vUv);
       if (uStrength <= 0.001) { gl_FragColor = base; return; }
       // March from this pixel toward the sun, gathering the sky's bright light where nothing stands in front of it
-      const int N = 24;
+      // (from round the sun itself: taking the whole bright sky for it gave an even haze, and no beams)
+      const int N = 32;
       vec2 stepv = (vUv - uSun) * (0.92 / float(N));
-      vec2 uv = vUv;
+      // (each pixel starts a little further along than the next, so the steps don't show as rings)
+      vec2 uv = vUv - stepv * (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5);
       float decay = 1.0;
       vec3 acc = vec3(0.0);
       for (int i = 0; i < N; i++) {
         uv -= stepv;
         vec3 s = texture2D(tDiffuse, clamp(uv, 0.0, 1.0)).rgb;
         float l = max(max(s.r, s.g), s.b);
-        acc += min(s, vec3(4.0)) * smoothstep(uThreshold, uThreshold + 0.8, l) * decay;
-        decay *= 0.955;
+        vec2 q = (uv - uSun) * vec2(uAspect, 1.0);
+        acc += min(s, vec3(1.6)) * smoothstep(uThreshold, uThreshold + 0.25, l) * exp(-dot(q, q) * 26.0) * decay;
+        decay *= 0.975;
       }
       acc /= float(N);
       // fading out toward the frame's edges away from the sun, so the shafts never pop
-      float far = length((vUv - uSun) * vec2(1.6, 1.0));
-      gl_FragColor = vec4(base.rgb + acc * uColor * uStrength * (1.0 - smoothstep(0.4, 1.4, far)), base.a);
+      float far = length((vUv - uSun) * vec2(uAspect, 1.0));
+      gl_FragColor = vec4(base.rgb + acc * uColor * uStrength * (1.0 - smoothstep(0.5, 1.7, far)), base.a);
     }`,
 };
 
@@ -137,10 +141,11 @@ export class PostFX {
     const u = this.shafts.uniforms;
     u.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
     const day = 1 - night, low = 1 - Math.min(1, Math.max(0, sunDir.y - 0.1) / 0.7); // strongest with the sun low
-    u.uStrength.value = under || cave ? 0 : Math.max(0, facing) ** 2 * day * (1 - cloud * 0.85) * (0.55 + low * 0.9);
+    u.uAspect.value = cam.aspect;
+    u.uStrength.value = under || cave ? 0 : Math.max(0, facing) ** 2 * day * (1 - cloud * 0.85) * (0.35 + low * 1.2);
     // (performance: the shafts' full-screen pass only runs when there's a sun in front of you to stream; owner 2026-11-12)
     this.shafts.enabled = u.uStrength.value > 0.02 && Math.abs(p.x) < 1.6 && Math.abs(p.y) < 1.6 && p.z < 1;
-    u.uColor.value.copy(sunColor).lerp(new THREE.Color(1, 0.9, 0.7), 0.4);
+    u.uColor.value.copy(sunColor).lerp(this.tmpC.setRGB(1, 0.72, 0.36), 0.25 + low * 0.4);
     // Bloom a little stronger at night, when lamps and fires are the light; less under grey skies
     this.bloom.strength = under ? 0.16 + night * 0.12 : 0.17 + night * 0.16 - cloud * 0.05;
     this.bloom.threshold = 1.8 - night * (cave ? 0 : 0.85); // (after dark a lit window or a lamp has a glow round it)
