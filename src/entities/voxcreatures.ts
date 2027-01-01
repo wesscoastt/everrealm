@@ -96,6 +96,7 @@ export function buildVoxCreature(h: VoxCreatureHost, kind: string, pal: VoxCreat
   switch (kind) {
     case 'chicken': hen(h, new Kit(key, 1 / 24), pal); return true;
     case 'duck': if (young) duckling(h, new Kit(key, 1 / 44), pal); else duck(h, new Kit(key, 1 / 24), pal); return true;
+    case 'goose': goose(h, new Kit(key + scale, 1 / 22), pal); if (scale !== 1) { h.body.scale.setScalar(scale); h.plateHeight *= scale; } return true;
     case 'rabbit': hare(h, new Kit(key, 1 / 24), pal); if (scale !== 1) { h.body.scale.setScalar(scale); h.plateHeight *= scale; } return true;
     case 'cat': if (young) kitten(h, new Kit(key, 1 / 44), pal); else cat(h, new Kit(key, 1 / 24), pal); return true;
     case 'dog': if (young) pup(h, new Kit(key, 1 / 40), pal); else dog(h, new Kit(key, 1 / 20), pal); return true;
@@ -189,6 +190,45 @@ function duck(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal): void {
     k.part(leg, [0, 0, 0], (v) => {
       v.capsule([0, 0, 0], [0, -0.09, 0.005], 0.023, 0.021, flat(foot));
       v.tri([-0.04, -0.1, 0.0], [0.04, -0.1, 0.0], [0, -0.1, 0.085], 0.014, flat(foot));    // the webbed foot
+    });
+    h.legs.push(leg);
+  }
+}
+
+/**
+ * A goose: a deep keel of a body carried level on two strong orange legs, a neck as long as the rest of it, and an opinion.
+ * a = feathers, b = the bill and feet, c = a greylag's back and wings (left out, a white farmyard goose).
+ */
+function goose(h: VoxCreatureHost, k: Kit, pal: VoxCreaturePal): void {
+  h.plateHeight = 1.15;
+  const W = pal.a ?? '#f0ece2', bill = pal.b ?? '#e89030', G = pal.c, back = G ?? shade(W, 0.95), foot = bill;
+  const plume: Paint = (x, y, z, n) => (G && (y > 0.4 || z < -0.1) && z < 0.24 ? feathers(G, shade(G, 1.35))(x, y, z, n) : feathers(W)(x, y, z, n));
+  k.part(h.body, [0, 0, 0], (v) => {
+    v.ellipsoid([0, 0.38, -0.02], [0.18, 0.165, 0.31], plume);
+    v.ellipsoid([0, 0.36, 0.17], [0.155, 0.155, 0.15], feathers(shade(W, 1.03)));           // the breast
+    v.ellipsoid([0, 0.27, -0.08], [0.11, 0.1, 0.2], feathers(W));                            // the paunch, nearly on the ground
+    v.capsule([0, 0.42, -0.26], [0, 0.5, -0.42], 0.1, 0.045, feathers(G ? '#f0ece2' : shade(W, 0.97))); // the tail, up and white
+    for (const sd of [1, -1]) {
+      v.ellipsoid([sd * 0.165, 0.42, -0.03], [0.04, 0.11, 0.24], feathers(back, G ? shade(G, 0.7) : undefined)); // the wings, folded
+      v.capsule([sd * 0.15, 0.45, -0.2], [sd * 0.06, 0.48, -0.4], 0.04, 0.02, flat(G ? shade(G, 0.55) : shade(W, 0.86))); // and their long feathers, crossed
+    }
+  });
+  const neck = joint(h.body, [0, 0.46, 0.25]);
+  k.part(neck, [0, 0, 0], (v) => {
+    const N = G ? shade(G, 1.12) : W;
+    v.capsule([0, -0.06, -0.02], [0, 0.14, 0.05], 0.085, 0.058, feathers(N));
+    v.capsule([0, 0.14, 0.05], [0, 0.36, 0.03], 0.056, 0.05, feathers(N));
+    v.ellipsoid([0, 0.42, 0.06], [0.068, 0.066, 0.095], feathers(N));                         // the head
+    v.capsule([0, 0.415, 0.13], [0, 0.39, 0.235], 0.044, 0.024, flat(bill));                   // the bill, deep where it starts
+    v.box([-0.01, 0.38, 0.235], [0.01, 0.4, 0.258], flat('#f0e0c0'));                         // and the nail on it
+  });
+  eyes(neck, 0.06, 0.44, 0.085, '#141010', 0.024, 0.9);
+  h.head = neck;
+  for (const x of [0.085, -0.085]) {
+    const leg = joint(h.body, [x, 0.25, -0.02]);
+    k.part(leg, [0, 0, 0], (v) => {
+      v.capsule([0, 0.02, 0], [0, -0.22, 0.005], 0.036, 0.026, flat(foot));
+      v.tri([-0.065, -0.235, -0.01], [0.065, -0.235, -0.01], [0, -0.235, 0.14], 0.018, flat(shade(foot, 0.94)));
     });
     h.legs.push(leg);
   }

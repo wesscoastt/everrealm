@@ -53,7 +53,7 @@ export type Sfx =
   // Fireworks (game/Fireworks.ts)
   | 'fwRise' | 'fwBoom' | 'fwCrackle' | 'fwFar'
   | 'anvil' | 'sizzle' | 'quest' | 'discover' | 'whistle' | 'death' | 'pickup' | 'fail' | 'thunder'
-  | 'bark' | 'meow' | 'quack' | 'baa' | 'purr' | 'moo' | 'oink'
+  | 'bark' | 'meow' | 'quack' | 'honk' | 'baa' | 'purr' | 'moo' | 'oink'
   // Feet on what they're on, a horse's hooves, and the body
   | 'stepGrass' | 'stepStone' | 'stepWood' | 'stepGravel' | 'stepSand' | 'stepSnow' | 'stepWater' | 'stepMetal' | 'stepDirt' | 'stepMud' | 'hoof' | 'jump' | 'land' | 'swim'
   // Blows, and things in the hands
@@ -987,6 +987,8 @@ export class AudioSystem {
       // Animals: a bark (two, sometimes), a meow that bends, a quack, a baa that wavers, a purr
       case 'bark': for (let i = 0; i < (Math.random() < 0.5 ? 2 : 1); i++) { this.tone(420, 'sawtooth', 0.09, 0.09 * v, i * 0.22, 260); this.burst(900, 2, 0.08, 0.25 * v, 'bandpass', i * 0.22); } break;
       case 'meow': this.tone(560, 'triangle', 0.32, 0.07 * v, 0, 820); this.tone(760, 'sine', 0.2, 0.04 * v, 0.14, 480); break;
+      // (a goose: two reeds a little out with each other, breaking upward and falling back, through a long neck)
+      case 'honk': for (let i = 0; i < 2; i++) { const t = i * 0.24, k = 1 + i * 0.06; this.tone(318 * k, 'sawtooth', 0.17, 0.035 * v, t, 402 * k); this.tone(331 * k, 'square', 0.17, 0.022 * v, t, 396 * k); this.tone(640 * k, 'triangle', 0.13, 0.03 * v, t + 0.02, 560 * k); this.burst(1500, 3, 0.15, 0.05 * v, 'bandpass', t); } break;
       case 'quack': for (let i = 0; i < 2; i++) { this.tone(330, 'square', 0.1, 0.05 * v, i * 0.14, 260); this.burst(1100, 4, 0.09, 0.12 * v, 'bandpass', i * 0.14); } break;
       case 'baa': for (let i = 0; i < 5; i++) this.tone(300 + (i % 2) * 30, 'sawtooth', 0.12, 0.04 * v, i * 0.09, 290); break;
       // A low moo that rises and falls; a pig's two short grunts

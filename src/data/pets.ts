@@ -10,7 +10,7 @@ export interface PetDef {
   id: string;
   name: string;
   /** The creature it's drawn as (entities/creatures.ts), and its colours. */
-  kind: 'chicken' | 'cat' | 'dog' | 'duck' | 'rabbit' | 'pig' | 'lizard';
+  kind: 'chicken' | 'cat' | 'dog' | 'duck' | 'goose' | 'rabbit' | 'pig' | 'lizard';
   pal: Palette;
   /** How big, against the farmyard one. */
   scale: number;
@@ -33,7 +33,7 @@ export const PETS: Record<string, PetDef> = {
   stray_terrier: { id: 'stray_terrier', name: 'Wheaten terrier', kind: 'dog', pal: { a: '#d8b878', b: '#c8a868', c: '#8a6a3a' }, scale: 0.8 },
   // One of Old Brass's chicks, from the Henwife at Cocky Road (data/content/cockyRoad.ts)
   // the Trundles', from the Frostfair (data/frostGround.ts)
-  windup_goose: { id: 'windup_goose', name: 'Wind-up goose', kind: 'duck', pal: { a: '#f0ece0', b: '#e0b040', c: '#b0202a' }, scale: 1.05 },
+  windup_goose: { id: 'windup_goose', name: 'Wind-up goose', kind: 'goose', pal: { a: '#f0ece0', b: '#e0b040', c: '#b0202a' }, scale: 0.65 },
   brass_chick: { id: 'brass_chick', name: 'Old Brass\'s chick', kind: 'chicken', pal: { a: '#d8a030', c: '#2a2a2e' }, scale: 0.7 },
   // One of the Admiral's kittens, Saltpenny Key (data/content/saltpennyCat.ts)
   salt_kitten: { id: 'salt_kitten', name: 'A Saltpenny kitten', kind: 'cat', pal: { a: '#2a2420', b: '#e8dcc0', c: '#c86a2a', breed: 'young' }, scale: 0.9 },

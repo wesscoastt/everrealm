@@ -107,7 +107,7 @@ export const CALENDARS: MonthCalendar[] = [
     name: 'The Midwinter Calendar', line: 'The year’s end. Holly on the doors, a fire in every grate, and the door open to anyone.',
     dye: { color: '#2e5a32', name: 'Holly', desc: 'The dark shining green of holly leaves in snow.' },
     furn: { model: 'f_cupboard', name: 'Midwinter pie safe', a: '#8a6440', b: '#2e5a32', desc: 'A pie safe with holly punched into its tin doors, and three mince pies on the shelf behind them, always, however many get eaten. Nobody in the house admits to filling it.' },
-    pet: { kind: 'duck', pal: { a: '#f0ece4', b: '#e8a030', c: '#d8d0c4' }, scale: 1.3, name: 'Midwinter goose', desc: 'A big white goose who was bought for the midwinter table and talked her way out of it. Nobody remembers how. She guards the door now and hisses at the post.' },
+    pet: { kind: 'goose', pal: { a: '#f0ece4', b: '#e8a030' }, scale: 0.85, name: 'Midwinter goose', desc: 'A big white goose who was bought for the midwinter table and talked her way out of it. Nobody remembers how. She guards the door now and hisses at the post.' },
     mount: { name: 'Holly drake', coat: '#1e3a24', mane: '#c8322a', cloth: '#e8e0d0', breed: 'drake', glow: true, desc: 'A dark green walking drake from the Glass Flats with red along his crest, and a warmth off him you can feel through a glove. The caravans run him at the head of the midwinter train, and all the children ride him once.' },
   },
 ];

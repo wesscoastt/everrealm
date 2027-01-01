@@ -568,8 +568,8 @@ function spotMesh(s: Spot): THREE.Group {
       box(g, 0.32, 0.04, 0.32, '#5a4a3a', 0, 0.02, 0);
       break;
     case 'goose': {
-      const c = new CreatureModel('duck', { a: '#f2f0ea', b: '#e89030' });
-      c.root.scale.setScalar(1.25);
+      const c = new CreatureModel('goose', { a: '#f2f0ea', b: '#e89030' });
+      c.root.scale.setScalar(0.9);
       g.add(c.root);
       (g as THREE.Group & { goose?: CreatureModel }).goose = c;
       break;

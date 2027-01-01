@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 141, date: '1 January', title: 'Out Where There Was Nothing',
+    items: [
+      ['The Goose House, out on the Wrath.', 'It’s in the empty north-west of it, with a pond, three pens and a trough of tar. Hepsy Corker shoes geese there for the road. She’d like you to hold one. She’s also wondering about her husband.'],
+      ['Nineteen Foot, a walk north of the Goose House.', 'They’re digging peat there, and they’ve dug up a man. He’s been given a good coat, and they call him Uncle. Garrod Rudge wants to know what you’d do with him.'],
+      ['The Winch House, on Gannet’s north coast.', 'There’s a man on top of the rock opposite. He’s been there a good while, over a bet of five marks. Hector Sayle sends his dinner over in a basket, and you’d fit.'],
+      ['Crake’s Drop, on the east cliffs of Tolmen Moor.', 'The echo there says it before you do. It’s half a mark a shout, and Jessamy Crake does teas.'],
+      ['Geese are geese.', 'They’ve been large ducks until now. They’ve got necks, and they’ll walk right up to you and tell you what they think. Run at them and they think again.'],
+    ],
+  },
+  {
     v: 140, date: '1 January', title: 'One Good Tern',
     items: [
       ['In Ostra, the Mage of the City is drawn by lot. This year she makes baskets.', 'Tomorrow she’s got to turn a bronze bird round without touching it, and it won’t go. Osk Tamaris would like a word. He’s in the Mages’ Guild’s new reading room, at the south end of the High Town.'],

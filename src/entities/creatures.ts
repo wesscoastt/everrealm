@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildVoxMount, buildVoxWagon, WHEEL_R, type WagonLook } from './voxmounts';
 
-export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'rabbit' | 'sheep' | 'chicken' | 'boar' | 'horse' | 'dog' | 'cat' | 'duck' | 'cow' | 'pig'
+export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'rabbit' | 'sheep' | 'chicken' | 'boar' | 'horse' | 'dog' | 'cat' | 'duck' | 'goose' | 'cow' | 'pig'
   | 'shark' | 'eel' | 'ray' | 'medusa'
   /** Morrow's: a lizard, low and long-tailed; a moth the size of a dog, that flies. */
   | 'lizard' | 'moth'

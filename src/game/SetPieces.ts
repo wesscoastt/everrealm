@@ -487,8 +487,8 @@ export class SetPieces {
       }
       case 'goose': {
         // a goose loose from the fair flock, white with an orange bill, as the Goose Fair's own (game/Seasons.ts)
-        const c = new CreatureModel('duck', { a: p.tint ?? '#f2f0ea', b: '#e89030' });
-        c.root.scale.setScalar(1.25);
+        const c = new CreatureModel('goose', { a: p.tint ?? '#f2f0ea', b: '#e89030' });
+        c.root.scale.setScalar(0.9);
         const g = new THREE.Group(); g.add(c.root);
         return { o: g, goose: c };
       }

@@ -2149,7 +2149,7 @@ export class Game implements GameApi {
       }
       for (const st of this.world.sites) for (const an of st.animals ?? []) this.pets.push({ kind: an.kind, x: an.x, z: an.z, r: an.r, pal: an.pal ?? {}, a: null });
     }
-    Animal.voice = (kind, at) => this.audio.playFrom(({ dog: 'bark', cat: 'meow', duck: 'quack', sheep: 'baa', cow: 'moo', pig: 'oink' } as Record<string, Sfx>)[kind] ?? 'click', at.x, at.y, at.z, 0.8);
+    Animal.voice = (kind, at) => this.audio.playFrom(({ dog: 'bark', cat: 'meow', duck: 'quack', goose: 'honk', sheep: 'baa', cow: 'moo', pig: 'oink' } as Record<string, Sfx>)[kind] ?? 'click', at.x, at.y, at.z, 0.8);
     this.hazards = new Hazards({
       scene: this.scene,
       voxels: this.world.voxels,
@@ -9531,7 +9531,7 @@ export class Game implements GameApi {
     if (k === 'washed') this.petting(this.companion?.pos ?? null);
     else this.companion?.cheer();
     const kind = PETS[id].kind;
-    this.sfx(kind === 'dog' ? 'bark' : kind === 'cat' ? 'purr' : kind === 'duck' ? 'quack' : kind === 'pig' ? 'oink' : 'pickup');
+    this.sfx(kind === 'dog' ? 'bark' : kind === 'cat' ? 'purr' : kind === 'duck' ? 'quack' : kind === 'goose' ? 'honk' : kind === 'pig' ? 'oink' : 'pickup');
     this.hud.system(k === 'fed' ? `${name} eats it in one go and looks at your pocket for more.` : k === 'washed' ? `You brush ${name} down. ${name} pretends not to enjoy it and leans into the brush.` : `You play with ${name} till you're both out of breath.`);
     const tier = bondTier(s.bond);
     if (tier.name !== was.name) {

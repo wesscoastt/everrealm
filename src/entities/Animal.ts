@@ -3,11 +3,12 @@ import { B, isSolid, isLeaves } from '../world/blocks';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { CreatureModel, type Palette } from './creatures';
 
-export type AnimalKind = 'deer' | 'rabbit' | 'sheep' | 'chicken' | 'dog' | 'cat' | 'duck' | 'cow' | 'pig';
+export type AnimalKind = 'deer' | 'rabbit' | 'sheep' | 'chicken' | 'dog' | 'cat' | 'duck' | 'goose' | 'cow' | 'pig';
 
 /**
  * Peaceful wildlife and livestock: wander, graze, and flee from the player when skittish. Dogs come
- * over to see you and sit; cats loaf about and slink off if you rush them; ducks keep to the water.
+ * over to see you and sit; cats loaf about and slink off if you rush them; ducks keep to the water. A goose walks up to
+ * you, a few of its friends behind it, and tells you whose yard it is; run at it and it goes, and comes back.
  */
 export class Animal {
   readonly model: CreatureModel;
@@ -109,7 +110,7 @@ export class Animal {
     if (this.voiceIn <= 0) {
       this.voiceIn = (this.kind === 'cat' ? 25 : 12) + Math.random() * 30;
       const near = Math.hypot(player.x - this.pos.x, player.z - this.pos.z) < 30;
-      if (near && (this.kind === 'dog' || this.kind === 'cat' || this.kind === 'duck' || this.kind === 'sheep' || this.kind === 'cow' || this.kind === 'pig')) Animal.voice?.(this.kind, this.pos);
+      if (near && (this.kind === 'dog' || this.kind === 'cat' || this.kind === 'duck' || this.kind === 'sheep' || this.kind === 'cow' || this.kind === 'pig' || this.kind === 'goose')) Animal.voice?.(this.kind, this.pos);
     }
     // A dog trots over to see who you are, and sits by you; a cat slinks off if you come at it fast
     const dpl = Math.hypot(player.x - this.pos.x, player.z - this.pos.z);
@@ -119,6 +120,13 @@ export class Animal {
       if (this.clearTo(tx, tz)) { this.target.set(tx, 0, tz); this.mode = 'walk'; this.timer = 5; }
     } else if (this.kind === 'dog' && dpl <= 2.4 && this.mode === 'idle') { this.mode = 'sit'; this.timer = 3 + Math.random() * 4; }
     if (this.kind === 'cat' && dpl < 3 && playerSpeed > 5 && this.mode !== 'flee' && this.pickTarget(player)) { this.mode = 'flee'; this.timer = 2; }
+    if (this.kind === 'goose') {
+      if (dpl < 2.6 && playerSpeed > 5 && this.mode !== 'flee' && this.pickTarget(player)) { this.mode = 'flee'; this.timer = 1.4; }
+      else if (this.mode === 'idle' && this.timer < 0.4 && dpl < 8 && dpl > 1.8 && Math.random() < 0.3) {
+        const a = Math.atan2(this.pos.x - player.x, this.pos.z - player.z) + (Math.random() - 0.5), tx = player.x + Math.sin(a) * 1.5, tz = player.z + Math.cos(a) * 1.5;
+        if (Math.hypot(tx - this.home.x, tz - this.home.z) < this.radius + 4 && this.clearTo(tx, tz)) { this.target.set(tx, 0, tz); this.mode = 'walk'; this.timer = 4; this.voiceIn = Math.min(this.voiceIn, Math.random() * 1.5); }
+      }
+    }
     const dp = Math.hypot(player.x - this.pos.x, player.z - this.pos.z);
     if (this.skittish && dp < (this.kind === 'deer' ? 8 : 4.5) && this.mode !== 'flee') {
       // Bolt away from you, round a wall rather than into it; cornered, it stands its ground

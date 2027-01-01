@@ -5,6 +5,8 @@ import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_A
 import { B, BLOCKS } from './blocks';
 import { inRects, packWrite, planFrom, writeAt, writeId } from './planned';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
+import { CRAKES, GOOSE, PEAT, STACK } from '../data/farSteads';
+import { buildCrakesDrop, buildGooseHouse, buildNineteenFoot, buildStack } from './farSteads';
 import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
 import { buildConchKey, buildTenwellsYard } from './morrowTowns';
 import { SHARDFALLS, WORLD_BOSSES } from '../data/activities';
@@ -297,7 +299,7 @@ export interface Site {
 export interface BreakSpot { x: number; y: number; z: number; kind: 'pot' | 'barrel' | 'crate'; ry?: number }
 
 /** A beast that lives at a site, wandering r blocks from (x, z), in its own coat (entities/creatures.ts Palette). */
-export interface AnimalSpot { kind: 'cow' | 'pig' | 'sheep' | 'chicken'; x: number; z: number; r: number; pal?: { a?: string; b?: string; c?: string } }
+export interface AnimalSpot { kind: 'cow' | 'pig' | 'sheep' | 'chicken' | 'goose' | 'duck'; x: number; z: number; r: number; pal?: { a?: string; b?: string; c?: string } }
 
 /** What an activity site holds for the game (see game/Activities.ts). */
 export interface SiteActivity {
@@ -1448,6 +1450,11 @@ function* planBody(): Generator<string, Plan> {
     ...FORTS.map((f): Named => ({ id: 'fort-' + f.id, name: f.name, x: f.x, z: f.z, r0: 22, r1: 34, build: (s, b) => buildBanditFort(s, b, f) })),
     // Outlaw camps, one in the back country of nearly every region (data/outlawCamps.ts)
     ...OUTLAWS.map((o): Named => ({ id: 'ol-' + o.id, name: o.name, x: o.x, z: o.z, r0: 17, r1: 27, build: (s, b) => { s.act = buildOutlawCamp(countyKit(s), o, b); } })),
+    // Four places in the emptiest corners (data/farSteads.ts, world/farSteads.ts)
+    { id: 'goose-house', name: 'The Goose House', x: GOOSE.x, z: GOOSE.z, r0: 24, r1: 36, h: GOOSE.y, build: (s, b) => buildGooseHouse(countyKit(s), b) },
+    { id: 'nineteen-foot', name: 'Nineteen Foot', x: PEAT.x, z: PEAT.z, r0: 26, r1: 38, h: PEAT.y, build: (s, b) => buildNineteenFoot(countyKit(s), b) },
+    { id: 'the-stack', name: 'The Winch House', x: STACK.x, z: STACK.z, r0: 16, r1: 24, h: STACK.y, flats: [{ x: STACK.top.x, z: STACK.top.z, r0: 5, r1: 9, h: STACK.top.y - 1 }], build: (s, b) => buildStack(countyKit(s), b) },
+    { id: 'crakes-drop', name: 'Crake\'s Drop', x: CRAKES.x, z: CRAKES.z, r0: 18, r1: 27, h: CRAKES.y, flats: [{ x: CRAKES.bay.x + 3, z: CRAKES.bay.z, r0: 14, r1: 17, h: 9 }, { x: CRAKES.bay.x - 3, z: CRAKES.bay.z, r0: 11, r1: 14, h: 9 }, { x: CRAKES.bay.x + 18, z: CRAKES.bay.z + 2, r0: 9, r1: 14, h: 9 }], build: (s, b) => buildCrakesDrop(countyKit(s), b) },
     // Lodging houses, rooms let by the week (data/lodgings.ts)
     ...LODGINGS.filter((L) => landOf(L) === 'counties').map((L): Named => ({ id: L.id, name: L.name, x: L.x, z: L.z, r0: 0, r1: 0, build: (s) => (L.rooms ? furnishLetRooms(s, L) : buildLodging(s, L)) })),
     // Morrow's, east across the sea
