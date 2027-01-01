@@ -92,6 +92,9 @@ import { PUZZLES } from '../data/puzzles';
 import { JUMP_PUZZLES, type JumpPuzzle } from '../data/jumpPuzzles';
 import { MC_SIGNS, MC_THINGS, MC_WAYSTONES } from '../data/mcSigns';
 /** Where the owner's doors and gates stand (a door with another beside it is one of a pair). */
+// The Lamp House's storage boxes, labelled for the people who keep it (data/content/lampHouse.ts)
+const LAMP_LABELS: Record<string, string> = { 'Dirt\nWool/Dye': 'Wicks', Copper: 'Snuffers', Lava: 'Lamp oil', Stone: 'Flints', Valuables: 'Marks', 'Add-Ons': 'Spare glass', Nether: 'Came\nhome', Nature: 'Mats' };
+const lampLabel = (g: { x: number; z: number; text: string }): string | undefined => (g.x > -2350 && g.x < -2330 && g.z > 2678 && g.z < 2694 ? LAMP_LABELS[g.text] : undefined);
 const MC_DOOR_CELLS = new Set<string>();
 /** The ring of open fence gates round the top of the trident statue by Verandah's main bridge: the box they stand on. */
 const TRIDENT_AWNING = { x0: -3094.5, x1: -3088.5, z0: 2085.5, z1: 2096.5, y: 26 };
@@ -1117,11 +1120,14 @@ function* planBody(): Generator<string, Plan> {
     // The owner's Minecraft builds (world/mcland.ts streams their blocks): Verandah, their port town, named
     // for the island; and the signs that name its buildings, as they wrote them, gathered by the neighbourhood
     ...MC_PIECES.map((p) => { const b = pieceBounds(p); return { id: 'mc-' + p.id, name: p.id === 'city' ? 'Verandah' : p.id === 'seafort' ? 'The Fortress' : p.id === 'statue' ? 'The Mermaid Rock' : 'The House in the Snow', x: Math.round((b.x0 + b.x1) / 2), z: Math.round((b.z0 + b.z1) / 2), r0: 0, r1: 0, build: () => {} }; }),
+    // (the lantern house on its own island, below Kestle: data/content/lampHouse.ts)
+    { id: 'carn-signs', name: '', x: -3130, z: 2267, r0: 0, r1: 0, build: (s: Site) => { s.props.push({ t: 'sign', x: -3143, y: 33, z: 2269.4, ry: Math.PI, text: 'CARN HOLD\nThe king’s beacon' }, { t: 'sign', x: -3117.4, y: 23, z: 2269.4, ry: Math.PI, text: 'CARN HOLD\nUp the steps. All of them.' }); } },
+    { id: 'lamp-house', name: 'The Lamp House', x: -2326, z: 2684, r0: 0, r1: 0, build: () => {} },
     ...[...new Set(MC_SIGNS.map((g) => Math.floor(g.x / 64) + ',' + Math.floor(g.z / 64)))].map((cell) => {
       // (the Fortress's old storage labels came down when it became the smugglers' den: only its name stays)
       const here = MC_SIGNS.filter((g) => g.piece !== 'seafort' || /fortress/i.test(g.text)).filter((g) => Math.floor(g.x / 64) + ',' + Math.floor(g.z / 64) === cell);
       const cx = here.reduce((a, g) => a + g.x, 0) / here.length, cz = here.reduce((a, g) => a + g.z, 0) / here.length;
-      return { id: 'mcsigns-' + cell, name: '', x: Math.round(cx), z: Math.round(cz), r0: 0, r1: 0, build: (s: Site) => { for (const g of here) s.props.push({ t: 'mcsign', x: g.x, y: g.y, z: g.z, ry: g.ry, h: g.kind, text: g.text }); } };
+      return { id: 'mcsigns-' + cell, name: '', x: Math.round(cx), z: Math.round(cz), r0: 0, r1: 0, build: (s: Site) => { for (const g of here) s.props.push({ t: 'mcsign', x: g.x, y: g.y, z: g.z, ry: g.ry, h: g.kind, text: lampLabel(g) ?? g.text }); } };
     }),
     // And the small things on them, as the owner had them: torches and lanterns (lit at night), doors, beds,
     // tables and chairs, chests and barrels, carpets: by the neighbourhood, so they come and go with the town

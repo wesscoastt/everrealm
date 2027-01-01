@@ -187,6 +187,12 @@ const COATS: MountLook[] = [
  */
 const VERANDAH_ROUTE: Pt[] = [[-3290, 2054], [-3288, 2040], [-3288, 2028], [-3220, 2028], [-3132, 2028], [-3132, 2080], [-3132, 2130], [-3060, 2131], [-2985, 2131]];
 const VERANDAH_STRETCHES: Pt[][] = [[[-3288, 2040], [-3288, 2028], [-3220, 2028]], [[-3200, 2028], [-3132, 2028], [-3132, 2070]], [[-3132, 2080], [-3132, 2130], [-3090, 2131]], [[-3080, 2131], [-3020, 2131], [-2985, 2131]]];
+/** Carn Hold's road patrols (docs/VERANDAH.md: it keeps the road out to Gorran): two on the Gorran road, one between the keep's steps and the town. Out at night too, since the night cart. */
+const CARN_BEATS: Pt[][] = [
+  [[-3352, 2298], [-3326, 2298], [-3300, 2299], [-3295, 2306], [-3290, 2317], [-3214, 2317], [-3209, 2304], [-3211, 2286], [-3211, 2275], [-3204, 2264], [-3196, 2261], [-3188, 2259], [-3181, 2254], [-3172, 2250], [-3162, 2246], [-3160, 2238]],
+  [[-3138, 2267], [-3118, 2267], [-3100, 2265], [-3086, 2263], [-3084, 2254], [-3076, 2246], [-3070, 2236]],
+];
+const CARN_LINES = ['Road\'s clear to Gorran. Keep it that way.', 'A cart with no lamp gets stopped. So does a lamp with no cart.', 'Carn Hold. Up there. We walk it twice a day.', 'If you see a fire on the hill, run the other way and shout.'];
 const VERANDAH_LINES = ['Move along. The king\'s peace.', 'Keep to the street, friend.', 'Nobody rides fast in the town. Nobody.', 'Mind the carts on the high street.'];
 
 /** Each town's watch: its colours, and what they say to you in passing. */
@@ -347,6 +353,13 @@ export class Roadfolk {
         this.add({ id, kind: 'guard', town: 'verandah', look: look(r), held: 'sword', lines: VERANDAH_LINES, night: true, beat: beatOf(line, speed, rest, r() * 2 * (l / speed + rest), false, k % 2 ? 1.2 : -1.2) });
       });
     }
+    CARN_BEATS.forEach((line, b) => {
+      const look = (r: () => number): Appearance => ({ ...GUARD_LOOK, skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIRS[Math.floor(r() * HAIRS.length)] });
+      for (let k = 0; k < 2 - b; k++) {
+        const id = `c.verandah.${b}.${k}`, r = seeded(hashStr(id)), speed = 1.3, rest = 14;
+        this.add({ id, kind: 'guard', town: 'verandah', look: look(r), held: 'sword', lines: CARN_LINES, night: true, beat: beatOf(line, speed, rest, 40 * b + k * 2.4 / speed, false, k ? 0.7 : -0.7) });
+      }
+    });
     // The watch
     for (const t of towns) {
       const W = WATCH[t.id] ?? WATCH_ANY;

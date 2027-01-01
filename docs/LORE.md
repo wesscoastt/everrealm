@@ -1343,6 +1343,13 @@ The island kingdom west of the Counties: its canon (history, the Packet Treaty, 
 - *7, The Underwriters* (Grace Vyvyan): the Good Intent's policy, written for twice her worth, payable to "A. Garland and partners, Ansbury". Tregarthen's real books are in the flooded strongroom of the Tregarthen Vaults, past Lord Ansel: four ships insured twice over (the Good Intent, the Fair Maid, the Brothers, the Hope of Kestle), and nine thousand marks owed to Harrowgate's bank. Hugh Carne names Ambrose Garland, Harrowgate's factor, who holds his debts; Garland is caught on the pier with his trunk and his ticket for the noon packet. He meant to frighten the harbour into the Charter. `src/data/content/silentWaters4.ts`.
 - *8, The King's Council*: before King Edmund and the Board, all of it read in open council (the Packet Treaty void, Ansbury signs the king's terms), settled with Ansbury quietly for a price and the cutters' withdrawal, or laid on Tregarthen alone. Then Tregarthen to gaol, exile or pardon, and Hugh Carne kept or dismissed.
 
+### The Lamp House and Mizuholm [in game]
+
+- **The Lamp House**, on the shore south of Kestle: a lamp for everyone who went to sea and hasn't come back, a mark a month. When somebody comes home, their own people put it out. Petronel Uglow keeps it. A hundred and seventy-five lit; nineteen tags in the box marked Came home.
+- *One Hundred and Twelve* (Lamorna Santo, Kestle): the lampman, Tom, is her husband Denzil. The mate of the Hope of Kestle paid him thirty marks to hold the boat while he sank her for the insurance (see *The Underwriters*). Eleven drowned, the mate and her brother Breok with them. He lights his own lamp, and Breok's, first. Put it out, tell her it's burning steady, or walk him home. She knew: she could see it from the beacon.
+- **Mizuholm**, the farm hamlet in the south-east woods. Its barn burned eleven years ago with Massen Pask and Cubert Hain in the loft, and Will Angove was hanged for it (see *The Rope on the Step*).
+- *The Beam Over the Door* (Zenobia Pask, carpenter): the beam with the names on keeps going. Talan Trewhella, who was the miller, owed the drover forty marks, and told nobody when they asked. He says it himself, or you tell her, or the beam has two names. The barn stands in all three.
+
 ### Gorran's stories [in game]
 
 - *The Grandson* (Agnes Truscott): Drew Truscott, her grandson, fights in the Arena and bet her quarter rent, thirty marks, on himself; a man from Ansbury put him down in the second round. Hiding behind Kenver Hosken's smithy barrels. Rent paid, the truth told, or ([Bad or Evil]) sent back to bet again. `src/data/content/gorranMore.ts`.

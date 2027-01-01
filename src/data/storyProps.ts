@@ -1,12 +1,13 @@
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
+import { BARN, PORCH, RAIL } from './mizuholm';
 
 // What a story has changed about a place: furniture and props that are there only while something holds (game/StoryProps.ts
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
 
 export interface StoryProp { item: string; x: number; y: number; z: number; ry?: number; tint?: number }
-export interface StorySet { id: string; land?: LandId; /** Where it is, to know when you're near. */ x: number; z: number; when: (g: GameApi) => boolean; props: StoryProp[] }
+export interface StorySet { id: string; land?: LandId; /** Where it is, to know when you're near. */ x: number; z: number; when: (g: GameApi) => boolean; props: StoryProp[]; /** What can't be walked through: middle x and z, width, depth, and height off its floor. */ solids?: [number, number, number, number, number][]; /** The floor the solids stand on. */ floor?: number }
 
 const AF = GUILD_HOUSES.ansFighters, AM = GUILD_HOUSES.ansMages, UP = AF.y + 4, S = WARM_STEP;
 const up = (item: string, x: number, z: number, ry = 0, tint?: number): StoryProp => ({ item, x: AF.x0 + x, y: UP, z: AF.z0 + z, ry, tint });
@@ -14,7 +15,25 @@ const PI = Math.PI;
 const families = (g: GameApi) => g.stage('ghRent') !== 'done' || g.flag('ghHouse') !== 'out';
 const lifted = (g: GameApi) => g.stage('ghStep') === 'lifted' || g.flag('ghStone') === 'hall';
 
+// Mizuholm's barn: up as a frame till its story's done, and then a barn, with over its door what you settled on
+const raised = (g: GameApi) => g.stage('mzBeam') === 'done';
+const inBarn = (item: string, x = 0, y = 0, z = 0, ry = 0, tint?: number): StoryProp => ({ item, x: BARN.x + x, y: BARN.y + y, z: BARN.z + z, ry, tint });
+const LINTEL: [number, number, number] = [BARN.hx - 0.08, 2.46, 0];
+const jambs: StorySet['solids'] = [-1, 1].map((s) => [BARN.x + BARN.hx - 0.15, BARN.z + s * 1.4, 0.3, 0.3, 2.4]);
+const posts: StorySet['solids'] = [0, 1, 2, 3].flatMap((i) => [-1, 1].map((s): [number, number, number, number, number] => [BARN.x - BARN.hx + 0.15 + i * (BARN.hx * 2 - 0.3) / 3, BARN.z + s * (BARN.hz - 0.05), 0.3, 0.3, 3]));
+
 export const STORY_SETS: StorySet[] = [
+  { id: 'mzFrame', x: BARN.x, z: BARN.z, floor: BARN.y, when: (g) => !raised(g), solids: [...posts, ...jambs], props: [inBarn('vx_frame'), inBarn('vx_pegs', BARN.hx + 0.02, 0.28, -1.75), inBarn('vx_work', 0.4, 0.05, 0.3, 0.1)] },
+  { id: 'mzRuts', x: BARN.x, z: BARN.z, when: (g) => !raised(g), props: [{ item: 'vx_ruts', x: BARN.x - 8.1, y: BARN.y, z: 2726.3 }] },
+  { id: 'mzBarn', x: BARN.x, z: BARN.z, floor: BARN.y, when: raised, props: [inBarn('vx_barn')], solids: [
+    ...jambs, [BARN.x - BARN.hx, BARN.z, 0.3, BARN.hz * 2 + 0.3, 3], ...[-1, 1].flatMap((s): [number, number, number, number, number][] => [[BARN.x, BARN.z + s * (BARN.hz + 0.05), BARN.hx * 2 + 0.2, 0.3, 3], [BARN.x + BARN.hx, BARN.z + s * 1.85, 0.3, 0.8, 3]])] },
+  { id: 'mzThree', x: BARN.x, z: BARN.z, when: (g) => raised(g) && g.flag('mzEnd') !== 'quiet', props: [inBarn('vx_lintel', ...LINTEL, 0, 1)] },
+  { id: 'mzTwo', x: BARN.x, z: BARN.z, when: (g) => raised(g) && g.flag('mzEnd') === 'quiet', props: [inBarn('vx_lintel', ...LINTEL, 0, 2)] },
+  { id: 'mzBoards', x: PORCH.x, z: PORCH.z, when: (g) => !g.stage('mzBeam') || g.stage('mzBeam') === 'look', props: [{ item: 'vx_boards', ...PORCH, ry: PI }] },
+  { id: 'mzTurned', x: PORCH.x, z: PORCH.z, when: (g) => ['talan', 'tell'].includes(g.stage('mzBeam') ?? ''), props: [{ item: 'vx_boards', ...PORCH, ry: PI, tint: 1 }] },
+  // Lamps 112 and 113, on the Lamp House's north rail
+  { id: 'lhLit', x: RAIL.x, z: RAIL.z, when: (g) => !['out', 'walk'].includes(String(g.flag('lhEnd') ?? '')), props: [{ item: 'vx_lamps', ...RAIL }] },
+  { id: 'lhOut', x: RAIL.x, z: RAIL.z, when: (g) => ['out', 'walk'].includes(String(g.flag('lhEnd') ?? '')), props: [{ item: 'vx_lamps', ...RAIL, tint: 1 }] },
   { id: 'ghUpFamilies', x: AF.x0 + 8, z: AF.z0 + 5, when: families, props: [
     up('bed', 1.9, 2.6), up('bed', 3.6, 2.6), up('gh_screen', 4.9, 2.4, PI / 2, 0), up('bed', 6.1, 2.6), up('f_cradle', 7.5, 1.9), up('gh_screen', 8.6, 2.4, PI / 2, 1), up('f_bunk', 10, 1.8), up('chest', 11.8, 1.7),
     up('bed', 1.9, 8.4, PI), up('gh_screen', 3.2, 8.6, PI / 2, 2), up('bed', 4.4, 8.4, PI), up('bed', 6.1, 8.4, PI), up('gh_screen', 7.4, 8.6, PI / 2, 3), up('f_cupboard', 8.8, 9.4, PI), up('f_spinning', 10.6, 9.2, PI),

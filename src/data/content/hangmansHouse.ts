@@ -70,7 +70,7 @@ const daniel: DialogueTree = {
   start: (g) => (at(g, ROPE) === 'daniel' ? 'd1' : 'hello'),
   nodes: {
     hello: {
-      text: (g) => (at(g, ROPE) === 'done' ? 'I\'ve nothing to say to you.' : 'Gorran\'s that way. Everything else is the other way.'),
+      text: (g) => (['said', 'told'].includes(String(g.flag('mzEnd') ?? '')) && g.stage('mzBeam') === 'done' ? 'They\'ve put his name up, on the barn at Mizuholm. With the other two. I knocked the pegs in. I checked it was level.' : at(g, ROPE) === 'done' ? 'I\'ve nothing to say to you.' : 'Gorran\'s that way. Everything else is the other way.'),
       options: [{ text: 'Good day.' }],
     },
     d1: { speaker: 'narrator', text: 'A big, raw-handed young man with rope burn across both palms, sitting on a bench with his elbows on his knees. He sees you coming up from the west road and knows what you\'ve come about before you open your mouth.', next: 'd2' },

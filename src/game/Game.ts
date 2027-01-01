@@ -1743,6 +1743,7 @@ export class Game implements GameApi {
     this.player.extraSolid = (x, y, z, half, height) => this.world.boardable.some((f) => f.blocks(x, y, z, half, height))
       || this.boat.blocks(x, y, z, half, height)
       || !!this.frost?.blocks(x, y, z, half, height)
+      || !!this.storyProps?.blocks(x, y, z, half, height)
       || [...this.online.remotes.values()].some((r) => !!r.boat && hullBlocks(r.boat.position.x, r.boat.position.y, r.boat.position.z, r.boat.rotation.y, x, y, z, half, height));
     this.farming = new Farming({
       scene: this.scene, voxels: this.world.voxels,

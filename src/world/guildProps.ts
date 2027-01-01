@@ -5,14 +5,14 @@ import { box, cyl, flat, type PropMaterials } from './props';
 // hung in order of length, eleven years of rent in chalk, Peder's eleven drawings, the warm step, a doorstone with the
 // lifting mark in it. Asked for by name through furniture() ('gh_…').
 
-const P = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0): THREE.Mesh => {
+export const P = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0): THREE.Mesh => {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m;
 };
-const rnd = (seed: number) => { let a = seed * 7919 + 13; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
+export const rnd = (seed: number) => { let a = seed * 7919 + 13; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; };
 
 const pics = new Map<string, THREE.MeshLambertMaterial>();
 /** A picture drawn once and shared by everything that wears it. `clear`: only the marks show, on whatever's behind them. */
-function picture(key: string, w: number, h: number, clear: boolean, draw: (x: CanvasRenderingContext2D) => void): THREE.MeshLambertMaterial {
+export function picture(key: string, w: number, h: number, clear: boolean, draw: (x: CanvasRenderingContext2D) => void): THREE.MeshLambertMaterial {
   let m = pics.get(key);
   if (!m) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -23,7 +23,7 @@ function picture(key: string, w: number, h: number, clear: boolean, draw: (x: Ca
   }
   return m;
 }
-const card = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
+export const card = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
 
 /** Nine wooden practice swords on a rail, shortest to longest, greased; and by the shortest, six notches up the post. */
 function swords(M: PropMaterials): THREE.Group {

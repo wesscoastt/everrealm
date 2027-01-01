@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 126, date: '1 January', title: 'One Hundred and Twelve',
+    items: [
+      ['The Lamp House.', 'The big house hung with lanterns, on the shore south of Kestle on Verandah, has a keeper now. It has a lamp for everyone who went to sea and hasn’t come back. Lamorna Santo in Kestle has an errand there, and a bad foot.'],
+      ['Mizuholm has people in it.', 'So has its barn, nearly. Zenobia Pask keeps putting a beam over the door, and somebody keeps taking it away again. The barn goes up when you’ve found out who, and what it says over the door is up to you.'],
+      ['Carn Hold walks its road.', 'There’s a patrol out on the Gorran road on Verandah, day and night, and a sign at the foot of the steps.'],
+    ],
+  },
+  {
     v: 125, date: '1 January', title: 'The Guilds’ other houses',
     items: [
       ['Halls in Ansbury and Callis.', 'The Fighters Guild and the Mages Guild each have a house in both cities now: on the avenue in Ansbury’s Guild Ward, and on Guild Row in Callis. You can walk in whether you’ve joined or not.'],

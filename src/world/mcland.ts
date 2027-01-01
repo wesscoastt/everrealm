@@ -1,3 +1,4 @@
+import { trodden } from '../data/mizuholm';
 import { LEAF_BLOCKS, LOG_BLOCKS } from './blocks';
 import { B } from './blocks';
 import { CHUNK, localIdx, MINY, SY } from './VoxelWorld';
@@ -142,7 +143,7 @@ export function mcApply(r: ChunkResult, mapColor: (id: number) => [number, numbe
     // grass and the odd flower on open lawns
     if (GRASSY.has(topId) && top + 1 < SY) {
       const x = ox + lx, z = oz + lz, h = ((x * 73856093) ^ (z * 19349663)) >>> 0, q = (h % 1000) / 1000;
-      if (q < 0.45) veg.push(x + 0.2 + q * 0.6, top + 1, z + 0.5, q < 0.08 ? 2 + (h % 4) : q < 0.3 ? 0 : 1, 0.8 + q * 0.5, q * 6.28, 0.82, 0.8, 0.9);
+      if (q < 0.45 && !trodden(x, z)) veg.push(x + 0.2 + q * 0.6, top + 1, z + 0.5, q < 0.08 ? 2 + (h % 4) : q < 0.3 ? 0 : 1, 0.8 + q * 0.5, q * 6.28, 0.82, 0.8, 0.9);
     }
   }
   // what the generator put on the sea that was here goes: its fish, its creatures, anything to pick

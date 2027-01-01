@@ -37,10 +37,9 @@ Verandah Arena.
 
 ### Unnamed clusters on the map (from the prop survey, `.walker/vcells.ts`)
 
-- A heavily lit structure near (-2368, 2624..2688), about two hundred lanterns. Unnamed. A candidate for the
-  Lamp House (see the canon below).
+- The Lamp House, at (-2326, 2684): about two hundred lanterns. *(In game 2027-01-01, `lampHouse.ts`.)*
 - A western village near (-3456, 2368). Unnamed, no people. A candidate for Polwith (see the canon below).
-- Farms near (-2880, 2688) and (-3392, 2816).
+- Mizuholm's farm hamlet, at (-2826, 2722): four houses and a fenced crop. *(In game 2027-01-01, `mizuholm.ts`.)* A farm near (-3392, 2816) turned out to be the Sky Tower.
 - A forge with anvils near (-3136, 2496), under the outpost.
 
 ### Content already in game
@@ -319,7 +318,7 @@ under new management. Piers Arundell is on the Board. Garland, if he got away, t
 2. *(Done 2026-11-19: `verandahHarbour.ts`, Hugh Carne in the warehouse, Kerra Nance at the pier end, her son Bryok with the daily tally, Grace Vyvyan on the pier; Short Measure and Off Station.)* Harbour government: the Customs House (Hugh Carne), the Guild of the Quay (Kerra Nance), Grace Vyvyan at the
    sheds, and harbour dues as a talk-to-learn system. Two everyday harbour quests and a repeatable dock job
    (unloading, tallying). Help entry for the harbour.
-3. *(Done 2026-11-19: `verandahCarn.ts`, Sampson Keast the beacon keeper; Wet Wood and The Night Cart, which shows the player Mab Penhallow's tally mark; the outpost and its people renamed Carn Hold. Still to do: road patrols on schedules, a sign at the gate.)* Carn Hold. Give the outpost its name on signs and waystones, add the beacon keeper, the road patrol on
+3. *(Done 2026-11-19: `verandahCarn.ts`, Sampson Keast the beacon keeper; Wet Wood and The Night Cart, which shows the player Mab Penhallow's tally mark; the outpost and its people renamed Carn Hold. 2027-01-01: a sign at the foot of the steps and another on the landing, and patrols on the Gorran road and down to the town, `Roadfolk.ts` CARN_BEATS.)* Carn Hold. Give the outpost its name on signs and waystones, add the beacon keeper, the road patrol on
    schedules and supplies at the gate. Two fort quests: a road investigation and a beacon drill.
 4. *(Done 2026-11-19: `awschitzMore.ts`, Two Kegs Short with Annie Tonkin, Wenna, Ennor and Gunner Pellow; The Cutter's Hours, where an Ansbury man leases a Vyvyan boat to watch the Vigilant go out.)* Awschitz quests: a supply run to the King's Dock and a night patrol on the *Vigilant*'s boat.
 5. *(Done 2026-11-19: `silentWaters.ts`, swGrace and swIntent. Tegen's brother is Petroc; the lost boats are the Swallow, the Sweet Promise and the Little Grace; the Good Intent's master was Ralph Truscott.)* Silent Waters chapters 1 and 2.
@@ -327,7 +326,7 @@ under new management. Piers Arundell is on the Board. Garland, if he got away, t
 7. *(Done 2026-11-19: `silentWaters3.ts`, swTally and swTwo. The Good Intent had already sailed from the cave painted over as the Charity of Ansbury; her nameboard and master's chest, with the papers under Tregarthen's seal, were left on the landing stage.)* Chapters 5 and 6 (the Fortress, the two captains, the raid).
 8. *(Done 2026-11-19: `silentWaters4.ts`, swUnder and swCouncil. The other insured ships are the Fair Maid, the Brothers and the Hope of Kestle.)* Chapters 7 and 8, and the council. This is the kingdom-politics example owed under the morality item
    (OWED u).
-9. *(Begun 2026-11-19: Gorran, `gorranMore.ts`, The Grandson and Fight Night Glass. The "western village" and "lit building" of the prop survey turned out to be water and woods at the cell scale; a door survey, `.walker/vdoors.ts`, finds a 13-door building at -3417, 2389 and a farmstead at -3369, 2822 to look at next. 2026-11-20: Kestle, `kestle.ts`, The Quarter Hour (Matthew Nankivell, the late beacon keeper, and his daughter Kensa on the lookout platform on the hill) and Bad Ground (Thirza Rosewarne at the Folds, Ralph Clemo the butcher). The 13-door building is one big house: `hangmansHouse.ts`, The Rope on the Step (Thomas Prisk, the retired hangman, and Daniel Angove in Gorran). The farmstead at -3369, 2822 is a timber tower over the south cliffs: `skyTower.ts`, The Tower Book (Ursula Toms rules the line the Old Mother flies, with Sampson's and Kensa's bearings).)* The countryside: Polwith (the western village) and the Lamp House (the lit structure in the south-east), the
+9. *(Begun 2026-11-19: Gorran, `gorranMore.ts`, The Grandson and Fight Night Glass. The "western village" and "lit building" of the prop survey turned out to be water and woods at the cell scale; a door survey, `.walker/vdoors.ts`, finds a 13-door building at -3417, 2389 and a farmstead at -3369, 2822 to look at next. 2026-11-20: Kestle, `kestle.ts`, The Quarter Hour (Matthew Nankivell, the late beacon keeper, and his daughter Kensa on the lookout platform on the hill) and Bad Ground (Thirza Rosewarne at the Folds, Ralph Clemo the butcher). The 13-door building is one big house: `hangmansHouse.ts`, The Rope on the Step (Thomas Prisk, the retired hangman, and Daniel Angove in Gorran). The farmstead at -3369, 2822 is a timber tower over the south cliffs: `skyTower.ts`, The Tower Book (Ursula Toms rules the line the Old Mother flies, with Sampson's and Kensa's bearings). 2027-01-01: the lit structure is real, a great lantern-hung house on its own shore south of Kestle: `lampHouse.ts`, One Hundred and Twelve (Lamorna Santo, Petronel Uglow, and Tom, who is Denzil Santo off the Hope of Kestle). Mizuholm: `mizuholm.ts`, The Beam Over the Door (Zenobia Pask, Talan Trewhella, Peran Hain), the other side of the fire Will Angove was hanged for. Stage done.)* The countryside: Polwith (the western village) and the Lamp House (the lit structure in the south-east), the
    farms and Kestle's unfinished buildings, side quests for each.
 
 Every stage ships with its Help entries, the quest walker, the site check and a screenshot pass. Placements are
