@@ -23,6 +23,10 @@ export interface FerryStop {
   minLen?: number;
   /** The height of the jetty's boards, when it leaves a quay built higher than the water (Gullmouth's): level with it. */
   deck?: number;
+  /** Blocks kept clear of reeds and bushes at its landward end, where people wait. */
+  apron?: number;
+  /** How far down its piles go, where the ground the jetty stands over is only known roughly (the owner's island, whose harbour is deep). */
+  bed?: number;
   /** A flag you need to be let ashore there (the Assembly's passes). */
   gate?: string;
   /** What the mate says to someone without it. */
@@ -42,6 +46,8 @@ export interface FerryRoute {
   speed: number;
   /** Two ships on the long runs, half a round apart, so nobody waits long. */
   ships?: number;
+  /** A long run: the Post still sells a place on her that's there in a moment, for anyone who won't walk aboard and wait. */
+  ticket?: boolean;
 }
 
 export const FERRY_ROUTES: FerryRoute[] = [
@@ -61,6 +67,16 @@ export const FERRY_ROUTES: FerryRoute[] = [
       { post: 'gullmouth', name: 'Gullmouth', from: [1809, 586], dir: [1, 0], minLen: 22, deck: 18 },
       { post: 'skua', name: 'Skua Rock' },
       { post: 'inkholm', name: 'Inkholm' },
+    ],
+  },
+  {
+    // The Verandah packet: down the Counties' east coast, along the south and up to the owner's island. She lies off the
+    // beach north of Gullmouth's quay (Dan Ruddle's boats), and at the seaward end of Verandah's boardwalk.
+    id: 'dunlin', ship: 'the Dunlin', kind: 'cog', land: 'counties', dock: 60, speed: 24, ships: 3, ticket: true,
+    livery: { wale: '#2f6a5a', trim: '#e8dcc0', flag: '#d87a4a', sail: '#ecdcc0' },
+    stops: [
+      { post: 'gullmouth', name: 'Gullmouth', from: [1815, 526], dir: [1, 0], minLen: 30, apron: 6 },
+      { post: 'verandah', name: 'Verandah', from: [-2824, 1900], dir: [1, 0], bed: 1 },
     ],
   },
   {

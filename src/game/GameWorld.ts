@@ -15,6 +15,7 @@ import { GAMMER_REACH } from '../world/gammer';
 import { takeScreen } from '../core/ScreenCopy';
 import { realmNow } from '../world/clock';
 import { Boardable, Ferry, ScheduledShip } from '../world/Ferry';
+import { Timetable } from '../world/timetable';
 import { GammerIsle } from '../world/GammerIsle';
 import { FERRIES, FERRY_PLAN } from '../data/ferries';
 import { createPropMaterials, FIRE_TIME, PropMaterials } from '../world/props';
@@ -151,10 +152,9 @@ export class GameWorld {
     this.ferry = new Ferry(this.props);
     this.scene.add(this.ferry.root);
     for (const r of FERRIES) {
-      const n = r.ships ?? 1;
-      for (let k = 0; k < n; k++) {
-        const probe = new ScheduledShip(this.props, r, FERRY_PLAN[r.id]!);
-        const ship = k ? new ScheduledShip(this.props, r, FERRY_PLAN[r.id]!, (probe.round * k) / n) : probe;
+      const times = new Timetable(r, FERRY_PLAN[r.id]!);
+      for (let k = 0; k < (r.ships ?? 1); k++) {
+        const ship = new ScheduledShip(this.props, times, k);
         this.ferries.push(ship);
         this.scene.add(ship.root);
       }

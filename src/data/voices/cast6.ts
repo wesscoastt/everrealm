@@ -378,7 +378,7 @@ export const CAST_6: VoiceCast[] = [
   {
     key: 'ver_hester', name: 'Hester Pengelly', land: 'counties',
     describe: 'A postmistress of about forty with a soft Isles of Scilly lilt. Light, sunny, chatty mezzo, quick and friendly, a little out of breath from the stairs; she knows whose letters are late and never says.',
-    sample: 'Verandah post office. I\'m Hester. Anything for you, it\'s in your box, and anything from you goes out on the next packet. The Plover takes it to the Counties. The house on the hill I walk up myself. The view\'s worth it.',
+    sample: 'Verandah post office. I\'m Hester. Anything for you, it\'s in your box, and anything from you goes out on the next packet. The Dunlin takes it to the Counties. The house on the hill I walk up myself. The view\'s worth it.',
     lines: ['Letters in the slot, parcels on the counter.', 'The packet\'s late again. Weather off the point, they say.'],
   },
   {

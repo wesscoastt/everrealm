@@ -1,4 +1,4 @@
-import { BRA, PRINT, TOR } from './countyPeople';
+import { BRA, PACKET, PRINT, TOR } from './countyPeople';
 import { CREEK, LOST, OUTWORK, PIER } from './morrowPeople';
 import { SCALE, YARD } from './worksTime';
 import type { GameApi } from '../game/api';
@@ -57,7 +57,15 @@ const benchSolid = (b: { x: number; z: number }, k: { x: number; z: number }): S
 /** What Amos Hollis has got on his stall: ballads, the Hero, the Hero with his sign turned round, what Ned wrote, or the Boy Comes Back. */
 const onStall = (g: GameApi) => { const e = String(g.flag('anPennyEnd') ?? ''); return e === 'ghost' ? 2 : e === 'plain' ? 3 : e === 'back' ? 4 : g.stage('anPenny') || (g.flag('comp:ned:joined') && Number(g.flag('comp:ned:rapport') ?? 0) >= 20) ? 1 : 0; };
 
+/** Digory Nankivell still waiting for the boat, and how the end of it went (data/content/nextBoat.ts). */
+const nbEnd = (g: GameApi) => String(g.flag('nbEnd') ?? ''), nbGone = (g: GameApi) => nbEnd(g) === 'went' || nbEnd(g) === 'quiet';
+const nbCoiled = (g: GameApi, n: 1 | 2) => !!g.flag('nbL' + n);
+
 export const STORY_SETS: StorySet[] = [
+  // The Dunlin's jetties: Digory's bag and the breakfast on Gullmouth's beach, and Keren's lines at Verandah
+  { id: 'nbBag', x: PACKET.bag.x, z: PACKET.bag.z, when: (g) => !nbGone(g), props: [{ item: 'sv_bag', ...PACKET.bag, ry: 0.9 }] },
+  ...[2, 3, 1].map((n): StorySet => ({ id: 'nbEggs' + n, x: PACKET.breakfast.x, z: PACKET.breakfast.z, floor: PACKET.breakfast.y, when: (g) => (nbEnd(g) === 'took' ? 3 : nbGone(g) ? 1 : 2) === n, solids: [[PACKET.breakfast.x, PACKET.breakfast.z, 0.9, 0.6, 0.5]], props: [{ item: 'sv_eggs', ...PACKET.breakfast, ry: PI / 2, tint: n }] })),
+  ...([1, 2] as const).flatMap((n) => [0, 1].map((c): StorySet => { const L = n === 1 ? PACKET.line1 : PACKET.line2; return { id: 'nbLine' + n + c, x: L.x, z: L.z, when: (g) => nbCoiled(g, n) === !!c, props: [{ item: 'sv_linecoil', ...L, ry: n * 2, tint: c * 2 + (n - 1) }] }; })),
   // Amos Hollis's stall in Ansbury, and page nineteen (data/content/pennyPlain.ts)
   ...[0, 1, 2, 3, 4].map((n): StorySet => ({ id: 'anStall' + n, x: PRINT.stall.x, z: PRINT.stall.z, floor: PRINT.stall.y, when: (g) => onStall(g) === n, solids: [[PRINT.stall.x, PRINT.stall.z, 2.3, 0.74, 1]], props: [{ item: 'sv_amosstall', ...PRINT.stall, ry: PI, tint: n }] })),
   ...[0, 1].map((n): StorySet => ({ id: 'anFlowers' + n, x: PRINT.flowers.x, z: PRINT.flowers.z, when: (g) => (n ? g.flag('anPennyEnd') === 'ghost' : ['well', 'mam', 'choose', 'ned'].includes(g.stage('anPenny') ?? '')), props: [{ item: 'sv_pageflowers', ...PRINT.flowers, tint: n }] })),

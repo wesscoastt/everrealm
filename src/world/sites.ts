@@ -14019,13 +14019,15 @@ function* planBody(): Generator<string, Plan> {
     // Piles down to the bottom along both edges, every few blocks
     for (let t = 1; t <= L; t += 3.5) for (const o of [-1.1, 1.1]) {
       const [fx, fz] = at(t, o), x = Math.floor(fx), z = Math.floor(fz);
-      for (let y = Math.max(1, heightAt(x, z) - 1); y < D; y++) O.set(x, y, z, B.Timber);
+      for (let y = r.stops[k]?.bed ?? Math.max(1, heightAt(x, z) - 1); y < D; y++) O.set(x, y, z, B.Timber);
     }
     const ry = Math.atan2(ux, uz);
     { const [lx, lz] = at(L - 0.2, 1.05); s.props.push({ t: 'lantern', x: lx, y: D + 1, z: lz, ry }); }
     { const [sx, sz] = at(1.4, -1.05); s.props.push({ t: 'sign', x: sx, y: D + 1, z: sz, ry: ry + Math.PI, text: `${r.ship.replace(/^the /, '').toUpperCase()}\n${r.stops.map((q) => q.name).join(' · ')}` }); }
     { const [bx2, bz2] = at(L - 0.4, -1.0); s.props.push({ t: 'bollard', x: bx2, y: D + 1, z: bz2, ry }); }
     rect(s, x0, z0, x1 + 1, z1 + 1);
+    const apron = r.stops[k]?.apron;
+    if (apron) { const [cx, cz] = at(-apron / 2, 0); rect(s, cx - apron / 2, cz - apron / 2, cx + apron / 2 + 1, cz + apron / 2 + 1); }
   }
 
   /**

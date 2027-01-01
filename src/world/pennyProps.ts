@@ -125,12 +125,45 @@ function chalkWell(M: PropMaterials): THREE.Group {
   return g;
 }
 
+// ---------------------------------------------------------------- The Dunlin's jetties (data/content/nextBoat.ts)
+
+/** Breakfast on a fish box: a pan of eggs, the end of a loaf, and a mug for each of them (n of them). */
+function eggs(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), tin = flat('#5a5e62'), white = flat('#f4efe0'), yolk = flat('#e8a42a'), crust = flat('#b07838'), crumb = flat('#ead8b0');
+  for (let i = 0; i < 4; i++) g.add(P(box(0.9, 0.09, 0.03), i % 2 ? M.wood : M.darkWood, 0, 0.07 + i * 0.105, 0.28), P(box(0.9, 0.09, 0.03), i % 2 ? M.wood : M.darkWood, 0, 0.07 + i * 0.105, -0.28));
+  for (const s of [-1, 1]) g.add(P(box(0.05, 0.42, 0.56), M.darkWood, s * 0.43, 0.22, 0));
+  for (let i = 0; i < 4; i++) g.add(P(box(0.92, 0.035, 0.135), i % 2 ? M.darkWood : M.wood, 0, 0.45, -0.215 + i * 0.143));
+  // The pan, and what's in it
+  g.add(P(cyl(0.17, 0.14, 0.045, 18), tin, -0.2, 0.49, -0.02), P(box(0.26, 0.02, 0.035), tin, -0.46, 0.505, 0.06, 0.3));
+  for (let i = 0; i < Math.max(1, n); i++) { const a = i * 2.2 + 0.4, r = n > 1 ? 0.07 : 0; g.add(P(cyl(0.062, 0.07, 0.012, 12), white, -0.2 + Math.cos(a) * r, 0.517, -0.02 + Math.sin(a) * r), P(new THREE.SphereGeometry(0.026, 8, 6), yolk, -0.2 + Math.cos(a) * r, 0.522, -0.02 + Math.sin(a) * r)); }
+  // The loaf, cut, and the knife
+  g.add(P(box(0.2, 0.11, 0.13), crust, 0.2, 0.52, -0.12, 0.2), P(box(0.012, 0.095, 0.115), crumb, 0.3, 0.52, -0.14, 0.2), P(box(0.15, 0.018, 0.1), crumb, 0.12, 0.475, 0.06, -0.3), P(box(0.2, 0.008, 0.022), flat('#c8ccd0'), 0.02, 0.475, 0.2, 0.15), P(box(0.09, 0.016, 0.026), M.darkWood, 0.16, 0.478, 0.18, 0.15));
+  // The mugs; the third's got a crack in it. With him gone she still puts two out, and the one's upside down
+  const mug = (x: number, z: number, col: string, ry: number, over = false) => { g.add(P(cyl(0.045, 0.042, 0.1, 12), flat(col), x, 0.518, z), P(new THREE.TorusGeometry(0.03, 0.009, 5, 10), flat(col), x + Math.cos(ry) * 0.052, 0.518, z - Math.sin(ry) * 0.052, ry)); if (!over) g.add(P(cyl(0.038, 0.038, 0.004, 12), flat('#6a4424'), x, 0.567, z)); };
+  mug(0.34, 0.1, '#4a6a8a', 0.4); mug(0.3, 0.22, '#e0d8c4', -0.6, n === 1);
+  if (n === 3) { mug(-0.02, 0.19, '#a8583a', 2.4); g.add(P(box(0.004, 0.07, 0.01), flat('#2a1a14'), -0.02, 0.53, 0.235)); }
+  return g;
+}
+/** A mooring line: in a heap, as it came off the boat, or coiled down flat. The bow line has a bit of red rag on its end. n: 1 for the bow line, and 2 more if it's been done. */
+function lineCoil(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), bow = n % 2 === 1, done = n > 1, r = rnd(31 + n);
+  const ring = (R: number, y: number, x = 0, z = 0, tilt = 0, roll = 0) => { const m = P(new THREE.TorusGeometry(R, 0.032, 6, 22), M.rope, x, y, z); m.rotation.set(PI / 2 + tilt, roll, 0); g.add(m); };
+  if (done) { for (let i = 0; i < 6; i++) ring(0.42 - i * 0.066, 0.034 + (i % 2) * 0.006); ring(0.38, 0.09); ring(0.31, 0.092); }
+  else for (let i = 0; i < 9; i++) ring(0.17 + r() * 0.24, 0.06 + i * 0.026, (r() - 0.5) * 0.34, (r() - 0.5) * 0.34, (r() - 0.5) * 0.8, (r() - 0.5) * 0.7);
+  // The tail you left on it
+  for (let i = 0; i < 5; i++) g.add(P(cyl(0.03, 0.03, 0.17, 6), M.rope, 0.44 + i * 0.13, 0.032, Math.sin(i * 1.3) * 0.07, Math.cos(i * 1.3) * 0.4, 0, PI / 2));
+  if (bow) { const rag = flat('#b8342a', { side: THREE.DoubleSide }); g.add(P(cyl(0.042, 0.042, 0.05, 8), rag, 1.0, 0.04, 0.03, 0, 0, PI / 2), P(box(0.2, 0.008, 0.09), rag, 1.1, 0.03, 0.09, -0.5), P(box(0.16, 0.008, 0.07), rag, 1.07, 0.045, -0.04, 0.7)); }
+  return g;
+}
+
 export function pennyFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
   switch (item) {
     case 'sv_amosstall': return stall(M, n);
     case 'sv_pageflowers': return flowers(M, n);
     case 'sv_pies': return gifts(M);
     case 'sv_chalkwell': return chalkWell(M);
+    case 'sv_eggs': return eggs(M, n);
+    case 'sv_linecoil': return lineCoil(M, n);
     default: return null;
   }
 }

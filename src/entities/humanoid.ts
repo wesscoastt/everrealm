@@ -167,6 +167,8 @@ export interface Appearance {
   shirt?: string;
   /** Sleeves of their own colour, whatever the cut (Fisherman Dave's green under his smock); puffed at the shoulder; short to the elbow. */
   sleeves?: string;
+  /** The right sleeve's colour, when it's only got the one (Keren Nankivell's knit-frock: the shirt shows on the other arm). */
+  oddSleeve?: string;
   puff?: boolean;
   shortSleeves?: boolean;
   /** A gown's corset, laced up the front in the shirt's colour, the shirt showing above it (Becky White's). */
@@ -1575,18 +1577,19 @@ export class Humanoid {
     const sleeve = look.sleeves ?? (top === 1 || top === 3 || top === 6 ? shirt : look.tunic);
     const cuff = look.sleeves ? shade(look.sleeves, 0.7) : look.trim;
     for (const [arm, fore, side] of [[this.armL, this.foreL, 1], [this.armR, this.foreR, -1]] as const) {
+      const own = side < 0 && look.oddSleeve ? look.oddSleeve : sleeve;
       arm.position.set((fem ? 0.33 : 0.37) * side * build, 0.64, 0);
       this.torso.add(arm);
-      part(arm, rbox(fem ? 0.16 : 0.18, 0.32, fem ? 0.18 : 0.2, 0.05), sleeve, 0, -0.13, 0);
-      if (look.puff) part(arm, rbox(fem ? 0.22 : 0.24, 0.2, fem ? 0.24 : 0.26, 0.07), shade(sleeve, 1.04), 0, -0.07, 0); // puffed at the shoulder
+      part(arm, rbox(fem ? 0.16 : 0.18, 0.32, fem ? 0.18 : 0.2, 0.05), own, 0, -0.13, 0);
+      if (look.puff) part(arm, rbox(fem ? 0.22 : 0.24, 0.2, fem ? 0.24 : 0.26, 0.07), shade(own, 1.04), 0, -0.07, 0); // puffed at the shoulder
       fore.position.set(0, -0.3, 0);
       arm.add(fore);
       if (look.shortSleeves) {
         part(fore, rbox(fem ? 0.14 : 0.16, 0.26, fem ? 0.16 : 0.18, 0.05), look.skin, 0, -0.1, 0);
-        part(fore, rbox(0.2, 0.08, 0.22, 0.02), shade(sleeve, 0.85), 0, 0.01, 0); // the frayed edge at the elbow
+        part(fore, rbox(0.2, 0.08, 0.22, 0.02), shade(own, 0.85), 0, 0.01, 0); // the frayed edge at the elbow
       } else {
-        part(fore, rbox(fem ? 0.15 : 0.17, 0.26, fem ? 0.17 : 0.19, 0.05), shade(sleeve, 0.95), 0, -0.1, 0);
-        part(fore, rbox(0.19, 0.07, 0.21, 0.02), cuff, 0, -0.2, 0);
+        part(fore, rbox(fem ? 0.15 : 0.17, 0.26, fem ? 0.17 : 0.19, 0.05), shade(own, 0.95), 0, -0.1, 0);
+        part(fore, rbox(0.19, 0.07, 0.21, 0.02), own === sleeve ? cuff : shade(own, 0.86), 0, -0.2, 0);
       }
       // A hand on the end of it (entities/hands.ts): round what it holds, or open
       const h = handMeshes(side === 1 ? -1 : 1, look.bracers?.style === 'plate' ? 'plate' : look.bracers?.style === 'leather' ? 'leather' : 'cloth', look.skin, look.gloves ?? null, look.bracers?.color ?? null, HAND_SIZE * (fem ? 0.93 : 1), (side === 1 ? look.jewels?.l : look.jewels?.r) ?? null);

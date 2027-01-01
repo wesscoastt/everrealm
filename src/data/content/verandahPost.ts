@@ -31,7 +31,7 @@ const MAIL: { id: string; x: number; y: number; z: number; r: number }[] = [
 const npcs: NpcDef[] = [
   { id: 'ver_hester', name: 'Hester Pengelly', title: 'Postmistress', look: { frame: 'f', skin: '#e8c0a0', hair: '#5a3a22', hairStyle: 5, eyes: '#3a5a7a', tunic: '#2f528f', trim: '#d8b04a', shirt: '#e8e0d0', trousers: '#2a2620', boots: '#2a1e14', hat: 'coif', hatColor: '#e8e0d0' },
     schedule: [{ from: 7, to: 20, at: [-2970.5, 2120.5], face: [-2965.5, 2120.5], anim: 'idle', y: 21, path: [...UP_STAIRS].reverse().concat([...BEHIND].reverse()) }, { from: 20, to: 7, at: [-2969.5, 2122.5], face: [-2969.5, 2124.5], anim: 'idle', y: 25, path: [...BEHIND, ...UP_STAIRS] }],
-    barks: ['Letters in the slot, parcels on the counter.', 'The packet\'s late again. Weather off the point, they say.', 'If it\'s for the Counties it goes on the Plover. If it\'s for the house on the hill, I walk it up myself.'] },
+    barks: ['Letters in the slot, parcels on the counter.', 'The packet\'s late again. Weather off the point, they say.', 'If it\'s for the Counties it goes on the Dunlin. If it\'s for the house on the hill, I walk it up myself.'] },
 ];
 
 const hester: DialogueTree = {
@@ -45,7 +45,7 @@ const hester: DialogueTree = {
         { text: 'Nothing, thanks.' },
       ],
     },
-    where: { text: 'Out to the Counties on the Plover, from the docks. The mailboxes on the quay road and up at the big house get emptied every morning. I do the house myself. It\'s a long walk, but the view\'s worth it.', next: 'hello' },
+    where: { text: 'Out to the Counties on the Dunlin, from the end of the boardwalk. The mailboxes on the quay road and up at the big house get emptied every morning. I do the house myself. It\'s a long walk, but the view\'s worth it.', next: 'hello' },
   },
 };
 

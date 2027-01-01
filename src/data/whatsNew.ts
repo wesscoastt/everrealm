@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 139, date: '1 January', title: 'The Next Boat',
+    items: [
+      ['There’s a real ship to Verandah now.', 'The Dunlin sails from the long jetty on the beach at Gullmouth, north of the quay, and ties up at the end of Verandah’s boardwalk. It’s about six minutes round the south coast, and it costs nothing. If you’d sooner be there directly, the Charter Post still sells you a place.'],
+      ['There’s a man who’s been waiting for her since April.', 'He’s on the beach with his bag. Sheba Sleeman takes the Dunlin’s lines there, and she’d like a word with you about him.'],
+      ['Ships pass each other.', 'Two ferries on the same run used to sail straight through one another, and you could go aboard one and get home on the other. Each keeps to her own side now.'],
+      ['The Kittiwake goes round the jetty.', 'At Callis she went through the Sundowner’s. She’s been spoken to, and her course has been drawn again.'],
+      ['Ships don’t leave you in the sea any more.', 'If the game stopped for a moment, or you looked at something else for a while, your ferry sailed on and you didn’t. Now you go where she goes, on every ferry there is.'],
+      ['The Charter Post will take you to Gullmouth and Callis again.', 'You could ask for either from any town, and nothing happened at all. Sorry about that.'],
+    ],
+  },
+  {
     v: 138, date: '1 January', title: 'They Remember',
     items: [
       ['What you chose in the story counts now.', 'The main story’s choices, your companions’ and nearly all the old side quests’ now count toward your alignment, your temperament and who thinks what of you. If you’ve already made them, they’ve been added up for you. It may be worth a look.'],

@@ -1743,7 +1743,7 @@ export class Game implements GameApi {
       lamps: this.world.extraLamps,
       others: () => [...this.online.remotes.values()].map((r) => r.model.root.position),
     });
-    this.player.extraSolid = (x, y, z, half, height) => this.world.boardable.some((f) => f.blocks(x, y, z, half, height))
+    this.player.extraSolid = (x, y, z, half, height) => this.world.boardable.some((f) => (!this.riding || f === this.riding) && f.blocks(x, y, z, half, height))
       || this.boat.blocks(x, y, z, half, height)
       || !!this.frost?.blocks(x, y, z, half, height)
       || !!this.storyProps?.blocks(x, y, z, half, height)
@@ -3464,6 +3464,7 @@ export class Game implements GameApi {
   /** A ferry calling at both these Post stops, and their places on her route. */
   private ferryBetween(a: string, b: string): { ship: ScheduledShip; from: number; to: number } | null {
     for (const ship of this.world.ferries) {
+      if (ship.route.ticket) continue; // (the long run: the Post sells a place on her too)
       const i = ship.route.stops.findIndex((q) => q.post === a), j = ship.route.stops.findIndex((q) => q.post === b);
       if (i >= 0 && j >= 0) return { ship, from: i, to: j };
     }
@@ -3472,7 +3473,10 @@ export class Game implements GameApi {
   /** A ferry to a stop from somewhere not on her route: the ship, and her stop the Post can take you to. */
   private ferryTo(a: string, b: string): { ship: ScheduledShip; home: (typeof POSTS)[number] } | null {
     const here = POSTS.find((q) => q.id === a);
+    // (only to an island: to a ship's home port the Post goes by road, and sent there by way of itself it went round for ever)
+    if (!POSTS.find((q) => q.id === b)?.ferryFrom) return null;
     for (const ship of this.world.ferries) {
+      if (ship.route.ticket) continue;
       if (!ship.route.stops.some((q) => q.post === b) || ship.route.stops.some((q) => q.post === a)) continue;
       // (her stop with a road to here: the nearest that isn't an island)
       const homes = ship.route.stops.map((q) => POSTS.find((x) => x.id === q.post)!).filter((x) => here && landOf(x) === landOf(here) && !x.ferryFrom);
@@ -3484,6 +3488,8 @@ export class Game implements GameApi {
   /** A wait, as the timetables say it. */
   private static wait(sec: number): string { return sec < 50 ? `${Math.max(5, Math.round(sec / 5) * 5)} seconds` : `${Math.round(sec / 60)} minute${Math.round(sec / 60) === 1 ? '' : 's'}`; }
   /** What each ferry was doing last frame, so the bell rings when she comes in and before she goes. */
+  /** The ship whose deck you're on. */
+  private riding: GameWorld['boardable'][number] | null = null;
   private ferryLast = new Map<ScheduledShip, { spell: number; warned: boolean; checked: boolean }>();
   /** The ferries' bells and the mates' calls, for anyone near; the Assembly's passes looked at before she sails. */
   private ferryCalls(): void {
@@ -3721,8 +3727,8 @@ export class Game implements GameApi {
           if (ft) return { note: `The Post to ${ft.home.name}, then ${ft.ship.route.ship} from her jetty`, by: 'ride' };
           const way = this.wayBetween(here, p);
           if (way) { const m = rideMinutes(wayLength(way)); return { note: `About ${m} minute${m === 1 ? '' : 's'} on the cart`, by: 'ride' }; }
-          const h = postHours(here, p);
-          return { note: `A crossing by boat, ${h} ${h === 1 ? 'hour' : 'hours'}`, by: 'cross' };
+          const h = postHours(here, p), packet = this.world.ferries.find((x) => x.route.ticket && x.route.stops.some((q) => q.post === here.id) && x.route.stops.some((q) => q.post === p.id));
+          return { note: packet ? `A place on ${packet.route.ship}, and there directly. Or walk aboard her at her jetty for nothing, and see the sea` : `A crossing by boat, ${h} ${h === 1 ? 'hour' : 'hours'}`, by: 'cross' };
         })(),
       })),
     };
@@ -3875,7 +3881,7 @@ export class Game implements GameApi {
       const outward = there.id in ISLAND_COURSES, island: Harbour = { berth: isle.berth, heading: isle.heading };
       const from = outward ? HARBOURS.counties : island, to = outward ? island : HARBOURS.counties;
       this.dismount(true);
-      this.voyage.style = { kind: 'cog', wale: '#2f528f', flag: '#d8b04a', name: 'PLOVER', banner: ['The Plover casts off', `For ${there.name.split(' (')[0]}`] };
+      this.voyage.style = { kind: 'cog', wale: '#2f528f', flag: '#d8b04a', name: there.place === 'mc-city' || here.place === 'mc-city' ? 'DUNLIN' : 'PLOVER', banner: [there.place === 'mc-city' || here.place === 'mc-city' ? 'The Dunlin casts off' : 'The Plover casts off', `For ${there.name.split(' (')[0]}`] };
       this.rig.yaw = from.heading + Math.PI;
       this.voyage.depart(from, () => this.voyage.cross(outward ? isle.course : [...isle.course].reverse(), () => {
         this.rig.yaw = to.heading;
@@ -11881,8 +11887,10 @@ export class Game implements GameApi {
     // Standing on the ferry's deck, you go where she goes
     {
       // (every ship's carry is asked each frame, so each keeps track of how she's moved since the last)
-      let ride: { pos: THREE.Vector3; turn: number } | null = null;
-      for (const f of this.world.boardable) ride = f.carry(this.player.position, this.player.onGround) ?? ride;
+      // (and the one you're on keeps you: another crossing her bows doesn't pick you off her deck, or knock you down)
+      let ride: { pos: THREE.Vector3; turn: number } | null = null, on: typeof this.riding = null;
+      for (const f of this.world.boardable) { const r = f.carry(this.player.position, this.player.onGround); if (r && (!ride || f === this.riding)) { ride = r; on = f; } }
+      this.riding = on;
       if (ride) this.player.carried(ride.pos, ride.turn);
       // Standing in someone's rowing boat: she takes you with her as they row
       if (!ride && this.player.onGround) for (const r of this.online.remotes.values()) {

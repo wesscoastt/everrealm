@@ -4,6 +4,7 @@ import { mewJetty } from './sites';
 import { coastX, SEA } from './terrain';
 import { deckAt, hullHalf, shipModel, SHIPS } from './ships';
 import type { FerryPlan, FerryRoute } from '../data/ferries';
+import { heading, type FerryState, type Timetable } from './timetable';
 
 const KIND = 'cog' as const;
 /** The cog's castles (her frame): stern and bow, from x to x, standing this high over the deck. */
@@ -12,8 +13,6 @@ const CASTLES: [number, number, number][] = [[-SHIPS.cog.len / 2 + 0.3, -SHIPS.c
 const DECK_Y = Math.round(SEA + SHIPS[KIND].deck) - SHIPS[KIND].deck;
 
 const ease = (s: number) => { const k = Math.min(1, Math.max(0, s)); return k * k * (3 - 2 * k); };
-/** The ship's bow is +x: the turn that points it along (dx, dz). */
-const heading = (v: THREE.Vector3) => Math.atan2(-v.z, v.x);
 
 /**
  * A ship you can walk aboard while she sails: her hull is solid to walkers (below the deck, the
@@ -93,7 +92,10 @@ export abstract class Boardable {
   carry(p: THREE.Vector3, onGround: boolean): { pos: THREE.Vector3; turn: number } | null {
     const m = this.root.matrixWorld;
     let out: { pos: THREE.Vector3; turn: number } | null = null;
-    if (this.hasPrev && Math.abs(p.x - this.root.position.x) < 18 && Math.abs(p.z - this.root.position.z) < 18) {
+    // (near where she was last frame, not where she is now: after a hitch, or a while in another tab, she's sailed on a good
+    // way, and measured from where she'd got to, whoever was aboard was left standing on the sea)
+    const was = this.prev.elements;
+    if (this.hasPrev && Math.abs(p.x - was[12]) < 18 && Math.abs(p.z - was[14]) < 18) {
       const local = this._v.copy(p).applyMatrix4(this._m.copy(this.prev).invert());
       const d = deckAt(KIND, local.x, local.z);
       // On her deck, or in the air over it (a jump, a stumble off a coil): you go with her either way, as
@@ -158,99 +160,28 @@ export class Ferry extends Boardable {
 // every stop in turn and lying alongside its jetty for a while. At either end of the run she's warped
 // round at the jetty, so she leaves bow first the way she came.
 
-/** How long the swing round takes at the end of a run. */
-const SWING = 20;
-
-/** A stretch of her timetable: alongside a stop, or under way from one stop to the next. */
-type Spell = { kind: 'dock'; stop: number; t0: number; t1: number; dir: 1 | -1; swing: boolean } | { kind: 'sail'; from: number; to: number; t0: number; t1: number };
-
-/** Where she is in her timetable: alongside (and how long till she sails, and for where) or under way. */
-export interface FerryState { docked: number | null; from: number; to: number; /** Seconds till she sails (alongside) or comes in (under way). */ left: number; spell: number }
+export type { FerryState } from './timetable';
 
 export class ScheduledShip extends Boardable {
-  private readonly path: THREE.CatmullRomCurve3;
-  /** Each stop's place along her course (0..1 by distance). */
-  private readonly stopU: number[];
-  private readonly spells: Spell[] = [];
-  /** A round: there and back, alongside at every stop. */
-  readonly round: number;
-  private readonly tan = new THREE.Vector3();
-
-  constructor(M: P.PropMaterials, readonly route: FerryRoute, readonly plan: FerryPlan, private readonly offset = 0) {
-    super(M, { ...route.livery, name: route.ship.replace(/^the /, '').toUpperCase() });
-    this.path = new THREE.CatmullRomCurve3(plan.course.map(([x, z]) => new THREE.Vector3(x, DECK_Y, z)), false, 'centripetal');
-    const total = this.path.getLength();
-    this.stopU = plan.at.map((i) => {
-      const p = new THREE.Vector3(plan.course[i][0], DECK_Y, plan.course[i][1]);
-      let best = 0, bd = Infinity;
-      for (let k = 0; k <= 4000; k++) { const d = this.path.getPointAt(k / 4000).distanceTo(p); if (d < bd) { bd = d; best = k / 4000; } }
-      return best;
-    });
-    // Out to the last stop and back: alongside each, under way between
-    const n = route.stops.length, order = [...Array(n).keys(), ...Array.from({ length: n - 2 }, (_, i) => n - 2 - i)];
-    let t = 0;
-    order.forEach((stop, i) => {
-      const next = order[(i + 1) % order.length];
-      // (dir: the way she leaves along her course; at either end she came in the other way)
-      const dir: 1 | -1 = this.stopU[next] >= this.stopU[stop] ? 1 : -1;
-      this.spells.push({ kind: 'dock', stop, t0: t, t1: t + route.dock, dir, swing: stop === 0 || stop === n - 1 });
-      t += route.dock;
-      const len = Math.abs(this.stopU[next] - this.stopU[stop]) * total;
-      this.spells.push({ kind: 'sail', from: stop, to: next, t0: t, t1: t + len / route.speed });
-      t += len / route.speed;
-    });
-    this.round = t;
+  /** (the route's timetable, shared by its ships; which of them she is) */
+  constructor(M: P.PropMaterials, readonly times: Timetable, private readonly which = 0) {
+    super(M, { ...times.route.livery, name: times.route.ship.replace(/^the /, '').toUpperCase() });
   }
+
+  get route(): FerryRoute { return this.times.route; }
+  get plan(): FerryPlan { return this.times.plan; }
+  private get offset(): number { return this.times.offsets[this.which] ?? 0; }
 
   /** Where she is in her timetable at a moment. */
-  state(now: number): FerryState {
-    const t = (((now + this.offset) % this.round) + this.round) % this.round;
-    const i = this.spells.findIndex((s) => t >= s.t0 && t < s.t1), s = this.spells[Math.max(0, i)];
-    if (s.kind === 'dock') {
-      const next = this.spells[(i + 1) % this.spells.length] as Extract<Spell, { kind: 'sail' }>;
-      return { docked: s.stop, from: s.stop, to: next.to, left: s.t1 - t, spell: i };
-    }
-    return { docked: null, from: s.from, to: s.to, left: s.t1 - t, spell: i };
-  }
+  state(now: number): FerryState { return this.times.state(now + this.offset); }
 
   /** How long till she next sails from a stop (0 if she's alongside it now), and where she's bound then. */
-  nextFrom(stop: number, now: number): { wait: number; to: number; alongside: boolean } {
-    const t = (((now + this.offset) % this.round) + this.round) % this.round;
-    let best: { wait: number; to: number; alongside: boolean } | null = null;
-    this.spells.forEach((s, i) => {
-      if (s.kind !== 'dock' || s.stop !== stop) return;
-      const next = this.spells[(i + 1) % this.spells.length] as Extract<Spell, { kind: 'sail' }>;
-      const alongside = t >= s.t0 && t < s.t1;
-      const wait = alongside ? 0 : (((s.t0 - t) % this.round) + this.round) % this.round;
-      if (!best || wait < best.wait) best = { wait: alongside ? s.t1 - t : wait, to: next.to, alongside };
-    });
-    return best ?? { wait: 0, to: stop, alongside: false };
-  }
+  nextFrom(stop: number, now: number): { wait: number; to: number; alongside: boolean } { return this.times.nextFrom(stop, now + this.offset); }
 
   update(now: number): void {
-    const t = (((now + this.offset) % this.round) + this.round) % this.round;
-    const s = this.spells.find((x) => t >= x.t0 && t < x.t1) ?? this.spells[0];
-    let u: number, docked = false;
-    if (s.kind === 'dock') {
-      u = this.stopU[s.stop];
-      docked = true;
-      // Warped round at the end of a run: she came in one way and goes out the other
-      const k = s.swing ? ease((t - s.t0) / SWING) : 1;
-      this.path.getTangentAt(u, this.tan);
-      const yIn = heading(this.tan.clone().multiplyScalar(-s.dir)), yOut = heading(this.tan.clone().multiplyScalar(s.dir));
-      let dy = yOut - yIn;
-      while (dy > Math.PI) dy -= Math.PI * 2;
-      while (dy < -Math.PI) dy += Math.PI * 2;
-      this.root.position.copy(this.path.getPointAt(u));
-      this.root.rotation.y = s.swing ? yIn + dy * k : yOut;
-    } else {
-      const a = this.stopU[s.from], b = this.stopU[s.to];
-      u = a + (b - a) * ease((t - s.t0) / (s.t1 - s.t0));
-      this.path.getTangentAt(Math.min(1, Math.max(0, u)), this.tan);
-      if (b < a) this.tan.multiplyScalar(-1);
-      this.root.position.copy(this.path.getPointAt(Math.min(1, Math.max(0, u))));
-      this.root.rotation.y = heading(this.tan);
-    }
-    this.settle(now, docked);
+    const p = this.times.place(now + this.offset);
+    this.root.position.set(p.x, DECK_Y, p.z);
+    this.root.rotation.y = p.yaw;
+    this.settle(now, p.docked);
   }
 }
