@@ -12,3 +12,8 @@ export const TOR = {
   stone: { x: 325.5, y: 47, z: 2966.4 }, jack: { x: 326.9, y: 47, z: 2965.1 }, club: { x: 324.5, y: 47, z: 2958.9 }, inn: { x: 326, z: 2964 },
   zillah: { x: 321.6, y: 47, z: 2973.2 }, coal: { x: 325.1, y: 47, z: 2974.35 }, tea: { x: 329.8, y: 47, z: 2967.2 }, clubTea: { x: 330.6, y: 47, z: 2965.7 }, zillahTea: { x: 329, y: 47, z: 2965.7 },
 };
+/** Ansbury's market: Amos Hollis's stall, the flowers by the well, the third bench from it, and where two children play at being Ned and you. */
+export const PRINT = {
+  stall: { x: 812.5, y: 24, z: 340.3 }, reader: { x: 814.1, z: 339.3 }, flowers: { x: 806.3, y: 24, z: 335.55 }, mam: { x: 825.6, z: 336.5 }, pies: { x: 824.5, y: 24, z: 336.5 },
+  hero: { x: 820, y: 24, z: 341.4 }, ivy: { x: 820, z: 339.9 },
+};

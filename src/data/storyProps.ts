@@ -1,4 +1,4 @@
-import { BRA, TOR } from './countyPeople';
+import { BRA, PRINT, TOR } from './countyPeople';
 import { CREEK, LOST, OUTWORK, PIER } from './morrowPeople';
 import { SCALE, YARD } from './worksTime';
 import type { GameApi } from '../game/api';
@@ -54,7 +54,15 @@ const stone = (n: number): StoryProp[] => [{ item: 'sv_jackstone', ...TOR.stone,
 const stoneSolid: StorySet['solids'] = [[TOR.stone.x, TOR.stone.z, 0.9, 0.3, 1.3]];
 const benchSolid = (b: { x: number; z: number }, k: { x: number; z: number }): StorySet['solids'] => [[b.x, b.z, 2.2, 0.5, 0.5], [k.x, k.z, 0.6, 0.6, 0.9]];
 
+/** What Amos Hollis has got on his stall: ballads, the Hero, the Hero with his sign turned round, what Ned wrote, or the Boy Comes Back. */
+const onStall = (g: GameApi) => { const e = String(g.flag('anPennyEnd') ?? ''); return e === 'ghost' ? 2 : e === 'plain' ? 3 : e === 'back' ? 4 : g.stage('anPenny') || (g.flag('comp:ned:joined') && Number(g.flag('comp:ned:rapport') ?? 0) >= 20) ? 1 : 0; };
+
 export const STORY_SETS: StorySet[] = [
+  // Amos Hollis's stall in Ansbury, and page nineteen (data/content/pennyPlain.ts)
+  ...[0, 1, 2, 3, 4].map((n): StorySet => ({ id: 'anStall' + n, x: PRINT.stall.x, z: PRINT.stall.z, floor: PRINT.stall.y, when: (g) => onStall(g) === n, solids: [[PRINT.stall.x, PRINT.stall.z, 2.3, 0.74, 1]], props: [{ item: 'sv_amosstall', ...PRINT.stall, ry: PI, tint: n }] })),
+  ...[0, 1].map((n): StorySet => ({ id: 'anFlowers' + n, x: PRINT.flowers.x, z: PRINT.flowers.z, when: (g) => (n ? g.flag('anPennyEnd') === 'ghost' : ['well', 'mam', 'choose', 'ned'].includes(g.stage('anPenny') ?? '')), props: [{ item: 'sv_pageflowers', ...PRINT.flowers, tint: n }] })),
+  { id: 'anPies', x: PRINT.pies.x, z: PRINT.pies.z, when: (g) => ['ned', 'well', 'mam', 'choose'].includes(g.stage('anPenny') ?? ''), props: [{ item: 'sv_pies', ...PRINT.pies, ry: 0.4 }] },
+  { id: 'anWell', x: PRINT.hero.x, z: PRINT.hero.z, when: (g) => g.flag('anPennyEnd') === 'back', props: [{ item: 'sv_chalkwell', ...PRINT.hero, ry: PI }] },
   // Harrowgate Works' hooter (and what its yard clock stands on: the clock itself is always there, world/sites.ts), and Feliu's stones at Liftwick (data/content/tenToSix.ts)
   { id: 'rdHooter', land: 'counties', x: YARD.hooter.x, z: YARD.hooter.z, floor: YARD.hooter.y, when: () => true, solids: [[YARD.hooter.x, YARD.hooter.z, 1.15, 1.15, 2.2], [YARD.hooter.x, YARD.hooter.z, 1.7, 1.5, 0.12]], props: [{ item: 'sv_hooter', ...YARD.hooter, ry: PI }] },
   { id: 'rdYardClock', land: 'counties', x: YARD.clock.x, z: YARD.clock.z, floor: YARD.clock.y, when: () => true, solids: [[YARD.clock.x, YARD.clock.z, 0.5, 0.5, 4]], props: [] },

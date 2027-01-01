@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
+import { pennyFurniture } from './pennyProps';
 
 // Furniture for Northgate's outwork and Reedwater's school punt (data/content/nightShift.ts; where it stands is data/morrowPeople.ts).
 
@@ -142,6 +143,6 @@ export function nightFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_handstring': return handString(M, n);
     case 'sv_mooring': return mooring(M, n);
     case 'sv_steps': { const g = new THREE.Group(); for (const [x, y] of [[0.22, 1.42], [-0.24, 0.77]] as const) { g.add(P(box(0.46, 0.06, 1.2), M.wood, x, y, 0)); for (const s of [-1, 1]) g.add(P(box(0.08, y + 1, 0.08), M.darkWood, x, (y - 1) / 2, s * 0.52)); } return g; } // (down the bank to the school punt: two treads)
-    default: return null;
+    default: return pennyFurniture(M, item, n);
   }
 }

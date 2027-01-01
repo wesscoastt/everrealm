@@ -1,0 +1,136 @@
+import * as THREE from 'three';
+import { P, card, picture, rnd } from './guildProps';
+import { box, cyl, flat, type PropMaterials } from './props';
+
+// Amos Hollis's stall in Ansbury's market, and what page nineteen leaves about the place (data/content/pennyPlain.ts; where it stands is PRINT in data/countyPeople.ts).
+
+const PI = Math.PI, INK = '#2a2420', PAPER = '#eee2c4';
+const serif = (px: number, style = '') => `${style} ${px}px Georgia, serif`;
+type Ctx = CanvasRenderingContext2D;
+
+/** Cut in wood by somebody who'd never met you: a sword in each hand, and no neck. `s` is its height. */
+function hero(c: Ctx, x: number, y: number, s: number, red = false): void {
+  const u = s / 10; c.save(); c.translate(x, y); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = Math.max(1.5, u * 0.22);
+  const shape = (pts: [number, number][], fill: string) => { c.beginPath(); pts.forEach(([a, b], i) => (i ? c.lineTo(a * u, b * u) : c.moveTo(a * u, b * u))); c.closePath(); c.fillStyle = fill; c.fill(); c.stroke(); };
+  shape([[-2.6, -7.2], [2.6, -7.2], [3.6, -1], [-3.6, -1]], red ? '#b8322a' : '#5a5048');
+  for (const k of [-1, 1]) {
+    shape([[k * 0.2, -3.6], [k * 1.6, -3.6], [k * 1.9, 0], [k * 0.5, 0]], red ? '#3a5a8a' : PAPER);
+    shape([[k * 2, -7.3], [k * 2.9, -6.9], [k * 4, -4.9], [k * 3.3, -4.4]], red ? '#d8a848' : PAPER);
+    shape([[k * 3.5, -4.9], [k * 3.9, -4.9], [k * 4.6, -9.8], [k * 4.3, -10.2], [k * 4, -9.8]], '#f6f0e0');
+    shape([[k * 3, -5.1], [k * 4.4, -5.1], [k * 4.4, -4.8], [k * 3, -4.8]], INK);
+  }
+  shape([[-2, -7.3], [2, -7.3], [1.5, -3.5], [-1.5, -3.5]], red ? '#d8a848' : PAPER);
+  c.beginPath(); c.arc(0, -8.1 * u, 1.15 * u, 0, PI * 2); c.fillStyle = red ? '#eec0a0' : PAPER; c.fill(); c.stroke();
+  c.fillStyle = INK; for (const k of [-1, 1]) c.fillRect((k * 0.45 - 0.14) * u, -8.3 * u, 0.28 * u, 0.28 * u); c.fillRect(-0.5 * u, -7.6 * u, u, 0.14 * u);
+  c.beginPath(); c.arc(0, -8.45 * u, 1.2 * u, PI, 0); c.fill();
+  c.lineWidth = Math.max(1, u * 0.1); for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo((-1.5 + i * 0.5) * u, -6.9 * u); c.lineTo((-1.3 + i * 0.5) * u, -4 * u); c.stroke(); }
+  c.restore();
+}
+/** A boy with a pencil. He's behind a wall, or he's run out from it. */
+function boy(c: Ctx, x: number, y: number, s: number, wall: boolean, red = false): void {
+  const u = s / 10; c.save(); c.translate(x, y); c.strokeStyle = INK; c.lineWidth = Math.max(1.2, u * 0.3);
+  c.fillStyle = red ? '#4a78b0' : '#8a8074'; c.fillRect(-1.5 * u, -6 * u, 3 * u, 4 * u); c.strokeRect(-1.5 * u, -6 * u, 3 * u, 4 * u);
+  c.fillStyle = PAPER; c.beginPath(); c.arc(0, -7.4 * u, 1.4 * u, 0, PI * 2); c.fill(); c.stroke();
+  c.fillStyle = red ? '#4a78b0' : INK; c.beginPath(); c.arc(0, -7.8 * u, 1.5 * u, PI, 0); c.fill();
+  c.beginPath(); c.moveTo(1.5 * u, -5 * u); c.lineTo(3.4 * u, -7.4 * u); if (!wall) { c.moveTo(-0.8 * u, -2 * u); c.lineTo(-2.4 * u, 0); c.moveTo(0.8 * u, -2 * u); c.lineTo(2.2 * u, 0); } c.stroke();
+  if (wall) for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { c.fillStyle = r % 2 ? '#c8bca0' : '#b4a88e'; const a = (-5 + i * 2.2 + (r % 2 ? 0.9 : 0)) * u, b = (-4.4 + r * 1.5) * u; c.fillRect(a, b, 2.1 * u, 1.4 * u); c.strokeRect(a, b, 2.1 * u, 1.4 * u); }
+  c.restore();
+}
+const words = (c: Ctx, t: string, x: number, y: number, px: number, style = 'bold') => { c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = serif(px, style); c.fillText(t, x, y); };
+const sheet = (c: Ctx, w: number, h: number) => { c.fillStyle = PAPER; c.fillRect(0, 0, w, h); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(9, 9, w - 18, h - 18); };
+
+/** What's on the front. 0: a ballad. 1: the Hero, plain. 2: coloured. 3: what Ned wrote. 4: the Boy Comes Back. 5: page nineteen, as Amos had it. */
+function cover(n: number): THREE.MeshLambertMaterial {
+  return picture('pp_cover' + n, 220, 300, false, (c) => {
+    sheet(c, 220, 300);
+    if (n === 0) { words(c, 'THREE MARKS', 110, 42, 25); words(c, 'IN TEN', 110, 70, 25); words(c, 'a new song', 110, 98, 17, 'italic'); c.fillStyle = '#6a5f54'; for (let i = 0; i < 15; i++) c.fillRect(34, 122 + i * 10 + (i > 6 ? 8 : 0), 118 + ((i * 37) % 36), 3); return; }
+    if (n === 1 || n === 2) { words(c, 'THE HERO', 110, 36, 31); words(c, 'of HOLLIN FORD', 110, 63, 18); hero(c, 110, 256, 172, n === 2); words(c, 'by one who was there', 110, 274, 15, 'italic'); return; }
+    if (n === 3) { words(c, 'FOUR BLOWS', 110, 40, 27); words(c, 'as I counted them', 110, 66, 17, 'italic'); boy(c, 110, 216, 118, true); words(c, 'by N. Applegarth', 110, 258, 19); return; }
+    if (n === 4) { c.fillStyle = '#e8b84a'; c.fillRect(12, 12, 196, 276); words(c, 'THE BOY', 110, 40, 33); words(c, 'COMES BACK', 110, 70, 26); boy(c, 110, 262, 178, false, true); words(c, 'only stunned!', 110, 276, 15, 'italic'); return; }
+    words(c, 'The Boy Runs Out', 110, 34, 20, 'italic bold'); hero(c, 76, 206, 140); boy(c, 160, 208, 84, false); c.fillStyle = '#6a5f54'; for (let i = 0; i < 6; i++) c.fillRect(30, 224 + i * 10, 138 + ((i * 29) % 26), 3);
+  });
+}
+
+/** A stack of little books, each of them a bit askew. */
+function stack(g: THREE.Group, x: number, y: number, z: number, n: number, face: number, seed: number): void {
+  const r = rnd(seed), page = flat('#e6dabc'), back = flat('#cbbb94');
+  for (let i = 0; i < n; i++) { const a = (r() - 0.5) * 0.16; g.add(P(box(0.2, 0.016, 0.27), i % 2 ? page : back, x + (r() - 0.5) * 0.012, y + 0.009 + i * 0.018, z, a)); if (i === n - 1) g.add(P(card(0.2, 0.27), cover(face), x, y + 0.019 + i * 0.018, z, a, -PI / 2)); }
+}
+/** One stood up so as you'll see it, with a bit of stick behind. */
+const stood = (g: THREE.Group, M: PropMaterials, x: number, y: number, z: number, face: number, s = 1) => { g.add(P(box(0.26 * s, 0.355 * s, 0.012), flat('#cbbb94'), x, y + 0.172 * s, z, 0, -0.2), P(card(0.25 * s, 0.34 * s), cover(face), x, y + 0.174 * s, z + 0.009, 0, -0.2), P(cyl(0.008, 0.008, 0.3 * s, 5), M.darkWood, x, y + 0.13 * s, z - 0.09, 0, 0.35)); };
+
+/** The stall. Its front's +z. n as the story goes: 0 ballads, 1 the Hero, 2 the same and the sign turned round, 3 Ned's own, 4 the Boy Comes Back. */
+function stall(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), iron = flat('#3a3e42'), cloth = flat('#4e3a3a'), hem = flat('#b89a58'), peg = flat('#d8bc84'), T = 0.88;
+  g.add(P(box(2.3, 0.05, 0.74), M.wood, 0, T - 0.025, 0)); for (const x of [-0.95, 0.95]) for (const s of [-1, 1]) g.add(P(box(0.06, 0.92, 0.06), M.darkWood, x, 0.43, s * 0.2, 0, s * -0.24)); for (const x of [-0.95, 0.95]) g.add(P(box(0.05, 0.05, 0.42), M.darkWood, x, 0.34, 0));
+  // A cloth down the front, going a little in and out, with his name on
+  for (let i = 0; i < 14; i++) g.add(P(box(0.168, 0.6, 0.02), cloth, -1.092 + i * 0.168, T - 0.33, 0.37 + (i % 2 ? 0.012 : -0.004))); g.add(P(box(2.36, 0.035, 0.03), hem, 0, T - 0.045, 0.39));
+  g.add(P(box(1.5, 0.3, 0.02), M.darkWood, 0, T - 0.3, 0.397), P(card(1.44, 0.25), picture('pp_name', 720, 125, false, (c) => { c.fillStyle = '#3a2a24'; c.fillRect(0, 0, 720, 125); c.fillStyle = '#ecd9a4'; c.font = serif(54, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AMOS HOLLIS, PRINTER', 360, 66, 680); }), 0, T - 0.3, 0.409));
+  // Two poles and a line, up out of the way of his face, with sheets pegged on it to dry
+  for (const x of [-1.1, 1.1]) g.add(P(cyl(0.024, 0.03, 2.5, 7), M.darkWood, x, 1.25, -0.33), P(new THREE.SphereGeometry(0.045, 8, 6), hem, x, 2.52, -0.33));
+  for (let i = 0; i < 8; i++) { const a = -1.1 + i * 0.275, sag = (k: number) => -0.07 * (1 - ((k) / 1.1) ** 2); const y0 = sag(a), y1 = sag(a + 0.275); g.add(P(cyl(0.006, 0.006, 0.28, 4), M.rope, a + 0.1375, 2.44 + (y0 + y1) / 2, -0.33, 0, 0, PI / 2 + Math.atan2(y1 - y0, 0.275))); }
+  const hung = n === 0 ? [0, 0, 0, 0] : n === 1 ? [1, 5, 2, 1] : n === 2 ? [1, 5, 5, 2] : n === 3 ? [3, 0, 3, 0] : [4, 2, 4, 4];
+  hung.forEach((f, i) => { const x = -0.72 + i * 0.48, y = 2.44 - 0.07 * (1 - (x / 1.1) ** 2), a = (i % 2 ? 1 : -1) * 0.05; for (const b of [0, PI]) g.add(P(card(0.29, 0.395), cover(f), x, y - 0.2, -0.325 + (b ? -0.004 : 0.004), b, 0, b ? a : -a)); for (const s of [-1, 1]) g.add(P(box(0.018, 0.06, 0.03), peg, x + s * 0.1, y, -0.326)); });
+  // On it: what's selling, a tin for the pennies, the ink, and a little iron press at the end
+  const top = n === 0 ? 0 : n <= 2 ? 1 : n === 3 ? 3 : 4, many = n === 3 ? 30 : n === 0 ? 7 : n === 2 ? 20 : 15;
+  stood(g, M, -0.2, T, 0.2, top, 1.15); stack(g, -0.78, T, 0.16, many, top, 3); stack(g, -0.5, T, 0.13, Math.max(3, many - 6), n === 3 ? 3 : n === 1 || n === 2 ? 2 : top, 8); stack(g, -0.66, T, -0.17, n === 3 ? 28 : 9, n === 3 ? 3 : 0, 5);
+  if (n && n !== 3) stood(g, M, 0.14, T, 0.16, n === 4 ? 4 : 2); else stack(g, 0.14, T, 0.14, 5, 0, 9);
+  g.add(P(box(0.17, 0.1, 0.12), flat('#7a8a8e'), 0.14, T + 0.05, -0.15, 0.2), P(box(0.07, 0.004, 0.012), INKM(), 0.14, T + 0.102, -0.15, 0.2));
+  g.add(P(cyl(0.05, 0.06, 0.09, 10), iron, -0.14, T + 0.045, -0.2), P(cyl(0.042, 0.042, 0.004, 10), INKM(), -0.14, T + 0.092, -0.2), P(cyl(0.008, 0.008, 0.24, 5), M.wood, -0.12, T + 0.16, -0.2, 0, 0.3, -0.2));
+  g.add(P(box(0.46, 0.05, 0.42), iron, 0.82, T + 0.025, -0.02), P(box(0.34, 0.03, 0.3), flat('#c8b88e'), 0.82, T + 0.065, -0.02), P(card(0.2, 0.27), cover(top), 0.82, T + 0.082, -0.02, PI / 2, -PI / 2));
+  for (const s of [-1, 1]) g.add(P(box(0.05, 0.5, 0.07), iron, 0.82 + s * 0.2, T + 0.28, -0.02)); g.add(P(box(0.5, 0.08, 0.1), iron, 0.82, T + 0.55, -0.02), P(cyl(0.028, 0.028, 0.34, 10), flat('#9aa2a6'), 0.82, T + 0.45, -0.02), P(box(0.3, 0.04, 0.26), iron, 0.82, T + 0.27, -0.02), P(cyl(0.014, 0.014, 0.52, 7), iron, 0.82, T + 0.64, -0.02, 0.5, 0, PI / 2));
+  for (const s of [-1, 1]) g.add(P(new THREE.SphereGeometry(0.03, 8, 6), hem, 0.82 + s * 0.26 * Math.cos(0.5), T + 0.64, -0.02 - s * 0.26 * Math.sin(0.5)));
+  // The sign he's proud of, stood on the ground in front; and, once it isn't so, turned round
+  const sx = 1.56; g.add(P(box(0.62, 0.44, 0.025), M.wood, sx, 0.33, 0.3, n === 2 ? -0.12 : 0.12, -0.16)); g.add(P(box(0.04, 0.6, 0.03), M.darkWood, sx, 0.28, 0.14, 0, 0.3));
+  if (n !== 2) g.add(P(card(0.56, 0.38), picture('pp_true', 336, 228, false, (c) => { c.fillStyle = '#e8dab4'; c.fillRect(0, 0, 336, 228); words(c, 'TRUE ONES', 168, 62, 43); words(c, 'COST', 168, 112, 34); words(c, 'THE SAME', 168, 164, 43); }), sx + 0.002, 0.332, 0.316, 0.12, -0.16));
+  else for (const y of [-0.12, 0.12]) g.add(P(box(0.5, 0.045, 0.02), M.darkWood, sx, 0.33 + y, 0.318 - y * 0.16, -0.12, -0.16));
+  return g;
+}
+const INKM = () => flat('#1e1a18');
+
+/** For the boy on page nineteen: what people leave by the well. Its front's +z. n 0: a jar or two, and a tin. 1: it's got out of hand. */
+function flowers(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), r = rnd(21), stem = flat('#5a8044'), glass = flat('#a8c4c0'), C = ['#f4f0e2', '#e8c04a', '#c86a8a', '#7a8ac8', '#d8643e'].map((c) => flat(c)), eye = flat('#d8a030');
+  const jar = (x: number, z: number, k: number, s = 1) => { g.add(P(cyl(0.065 * s, 0.07 * s, 0.17 * s, 10), glass, x, 0.085 * s, z), P(new THREE.TorusGeometry(0.066 * s, 0.01, 5, 12), M.rope, x, 0.15 * s, z, 0, PI / 2)); for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.03 + r() * 0.07, h = (0.27 + r() * 0.12) * s; g.add(P(cyl(0.005, 0.005, h, 4), stem, x + Math.cos(a) * d * 0.6, h / 2 + 0.06, z + Math.sin(a) * d * 0.6, 0, Math.sin(a) * 0.2, -Math.cos(a) * 0.2)); const fx = x + Math.cos(a) * d * 1.3, fz = z + Math.sin(a) * d * 1.3, fy = h + 0.08; for (let p = 0; p < 5; p++) g.add(P(box(0.034, 0.01, 0.02), C[(k + (i % 3 ? 0 : 1)) % 5], fx + Math.cos(p * 1.257) * 0.022, fy, fz + Math.sin(p * 1.257) * 0.022, -p * 1.257)); g.add(P(new THREE.SphereGeometry(0.014, 6, 5), eye, fx, fy + 0.006, fz)); } };
+  const horse = (x: number, z: number, ry: number) => { const h = new THREE.Group(), w = flat('#c08a52'), red = flat('#a83a2e'); h.add(P(box(0.2, 0.085, 0.07), w, 0, 0.17, 0), P(box(0.055, 0.13, 0.055), w, 0.1, 0.24, 0, 0, 0, -0.35), P(box(0.1, 0.05, 0.05), w, 0.155, 0.295, 0, 0, 0, -0.25), P(box(0.07, 0.02, 0.074), red, -0.01, 0.216, 0), P(box(0.015, 0.1, 0.03), flat('#3a2a20'), 0.065, 0.26, 0, 0, 0, -0.35)); for (const a of [-0.075, 0.075]) for (const s of [-1, 1]) h.add(P(box(0.026, 0.13, 0.024), w, a, 0.07, s * 0.022)); h.add(P(box(0.24, 0.015, 0.09), red, 0, 0.008, 0)); h.position.set(x, 0, z); h.rotation.y = ry; g.add(h); };
+  jar(-0.3, 0, 0); jar(0.16, -0.05, 2, 1.1); horse(-0.05, 0.2, 0.4);
+  // Half a pie, on a plate
+  g.add(P(cyl(0.12, 0.1, 0.014, 16), flat('#e8e0d0'), 0.42, 0.01, 0.16), P(new THREE.CylinderGeometry(0.09, 0.078, 0.055, 14, 1, false, 0, PI * 1.05), flat('#cf9848'), 0.42, 0.045, 0.16, 0.6));
+  g.add(P(cyl(0.06, 0.06, 0.12, 12), flat('#98a2a6'), -0.52, 0.06, 0.14), P(card(0.1, 0.06), picture('pp_tin', 100, 60, false, (c) => { c.fillStyle = PAPER; c.fillRect(0, 0, 100, 60); words(c, 'his poor', 50, 20, 19); words(c, 'mother', 50, 42, 19); }), -0.52, 0.065, 0.202));
+  for (let i = 0; i < 4; i++) g.add(P(cyl(0.017, 0.017, 0.005, 9), flat('#b07a42'), -0.52 + (i % 2) * 0.03 - 0.015, 0.122 + i * 0.004, 0.14));
+  const note = (x: number, y: number, z: number, s: number) => g.add(P(box(0.32 * s, 0.22 * s, 0.008), flat('#d8caa4'), x, y, z, 0, -0.25), P(card(0.3 * s, 0.2 * s), picture('pp_note', 300, 200, false, (c) => { c.fillStyle = '#f4ecd4'; c.fillRect(0, 0, 300, 200); words(c, 'For the Boy', 150, 66, 40, 'italic'); words(c, 'on Page Nineteen', 150, 126, 34, 'italic'); }), x, y, z + 0.006, 0, -0.25));
+  if (!n) { note(0.44, 0.15, -0.04, 1.2); g.scale.setScalar(1.2); return g; }
+  for (const [x, z, k, s] of [[-0.75, -0.08, 1, 1.1], [-0.55, -0.2, 4, 1.2], [0.5, -0.14, 3, 1.15], [0.78, 0.02, 0, 1], [0.95, -0.17, 2, 1.1], [-0.98, 0.06, 3, 0.9]] as const) jar(x, z, k, s);
+  horse(0.68, 0.26, -0.5); horse(-0.8, 0.28, 2.6); stack(g, 0.98, 0, 0.2, 3, 1, 4);
+  // A proper board, and a ring of leaves on it
+  g.add(P(box(0.05, 0.95, 0.05), M.darkWood, -0.02, 0.47, -0.3)); note(-0.02, 0.82, -0.24, 2); for (let i = 0; i < 16; i++) { const a = i * PI / 8; g.add(P(new THREE.SphereGeometry(0.035, 6, 5), flat(i % 4 ? '#4e6e3a' : '#a83a3a'), -0.02 + Math.cos(a) * 0.4, 0.82 + Math.sin(a) * 0.3, -0.24 - Math.sin(a) * 0.075)); }
+  return g;
+}
+
+/** What they keep giving his mother: pies, mostly. */
+function gifts(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group(), crust = flat('#cf9848'), edge = flat('#a8702e'), wick = flat('#b8945a');
+  const pie = (x: number, y: number, z: number, s = 1) => g.add(P(cyl(0.13 * s, 0.1 * s, 0.075 * s, 14), crust, x, y + 0.038 * s, z), P(new THREE.TorusGeometry(0.124 * s, 0.013, 5, 16), edge, x, y + 0.076 * s, z, 0, PI / 2), P(box(0.05 * s, 0.01, 0.02), flat('#e0b060'), x, y + 0.08 * s, z, 0.5));
+  g.add(P(cyl(0.3, 0.24, 0.22, 14), wick, 0, 0.11, 0), P(new THREE.TorusGeometry(0.29, 0.024, 6, 18), edge, 0, 0.22, 0, 0, PI / 2), P(new THREE.TorusGeometry(0.27, 0.016, 6, 16, PI), edge, 0, 0.22, 0)); g.add(P(cyl(0.27, 0.27, 0.02, 14), flat('#e8dcc4'), 0, 0.2, 0));
+  pie(-0.1, 0.21, 0.07); pie(0.12, 0.21, 0.02, 0.95); pie(0, 0.285, -0.03, 0.9);
+  // A ham in a cloth, a jar of something, and the black ribbon somebody thought she'd want
+  g.add(P(new THREE.SphereGeometry(0.13, 10, 8), flat('#e6dcc6'), -0.36, 0.11, 0.1), P(box(0.05, 0.12, 0.05), flat('#e6dcc6'), -0.36, 0.25, 0.1, 0.4, 0.2), P(cyl(0.05, 0.05, 0.12, 10), flat('#7a2a34'), -0.34, 0.06, -0.14), P(cyl(0.052, 0.052, 0.02, 10), M.wood, -0.34, 0.13, -0.14), P(new THREE.TorusGeometry(0.05, 0.016, 5, 12), flat('#221e22'), 0.3, 0.02, 0.24, 0, PI / 2));
+  return g;
+}
+/** A well, if you're seven: a ring of chalk, and a bit of rope to be let down on. */
+function chalkWell(M: PropMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.add(P(card(1.7, 1.7), picture('pp_well', 340, 340, true, (c) => { c.clearRect(0, 0, 340, 340); c.strokeStyle = 'rgba(250,246,234,0.86)'; c.lineCap = 'round'; for (let k = 0; k < 3; k++) { c.lineWidth = 7 - k * 2; c.beginPath(); for (let i = 0; i <= 50; i++) { const a = i / 50 * PI * 2 + k * 0.3, q = 132 + Math.sin(i * 1.7 + k * 2) * 3 + k * 4; c.lineTo(170 + Math.cos(a) * q, 170 + Math.sin(a) * q * 0.95); } c.stroke(); } c.fillStyle = 'rgba(250,246,234,0.86)'; c.font = serif(40, 'bold'); c.textAlign = 'center'; c.fillText('WELL', 170, 276); }), 0, 0.02, 0, 0, -PI / 2));
+  for (let i = 0; i < 4; i++) g.add(P(new THREE.TorusGeometry(0.1 - i * 0.008, 0.014, 5, 16), M.rope, 0.98, 0.02 + i * 0.024, -0.2, 0, PI / 2)); g.add(P(cyl(0.013, 0.013, 0.55, 5), M.rope, 0.72, 0.025, -0.12, 0.5, 0, PI / 2));
+  return g;
+}
+
+export function pennyFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
+  switch (item) {
+    case 'sv_amosstall': return stall(M, n);
+    case 'sv_pageflowers': return flowers(M, n);
+    case 'sv_pies': return gifts(M);
+    case 'sv_chalkwell': return chalkWell(M);
+    default: return null;
+  }
+}

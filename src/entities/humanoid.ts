@@ -227,7 +227,7 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby' | 'pole' | 'span';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby' | 'pole' | 'span' | 'book';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
 export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
@@ -1166,7 +1166,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby', 'pole', 'span']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby', 'pole', 'span', 'book']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1239,6 +1239,16 @@ function heldMesh(kind: HeldItem): THREE.Group {
       const q = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, y: number, x = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, 0); q.add(m); };
       put(new THREE.CylinderGeometry(0.006, 0.002, 0.3, 5), '#efe6d0', 0.08); put(rbox(0.055, 0.19, 0.008, 0.003), '#f4efe2', 0.16, 0.014); put(new THREE.CylinderGeometry(0.004, 0.001, 0.03, 5), '#22222a', -0.085);
       q.position.set(0, -0.06, 0.03); q.rotation.set(1.15, 0, 0.35); g.add(q);
+      break;
+    }
+    case 'book': {
+      // a little book, open, held up in front by both hands (the 'read' pose)
+      const q = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, x: number, y: number, rz: number) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, 0); m.rotation.z = rz; q.add(m); };
+      for (const s of [-1, 1]) {
+        put(rbox(0.15, 0.012, 0.21, 0.004), '#8a3a2c', s * 0.072, 0, s * 0.2); put(rbox(0.138, 0.016, 0.195, 0.004), '#efe4c8', s * 0.07, 0.013, s * 0.2);
+        for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(rbox(0.095 - (i === 4 ? 0.04 : 0), 0.002, 0.008, 0.001), lam('#8a8070')); m.position.set(s * 0.07, 0.0225, -0.06 + i * 0.028); m.rotation.z = s * 0.2; q.add(m); }
+      }
+      q.position.set(0.095, 0.054, 0.123); q.rotation.set(2.639, 0.061, -2.797); g.add(q);
       break;
     }
     case 'hammer':
@@ -3556,7 +3566,8 @@ export class Humanoid {
         // On a bench (at a table or not): thighs level, shins down, hands resting on the knees; now and then
         // a lean forward onto them and a look round (owner 2026-11-01: on a ward's bench, with no table, the old
         // forearms-on-the-table pose held its arms out at nothing and drank from an empty hand)
-        P.body.position.y = -0.36;
+        // (their hips come to the seat however tall they are: a child's go down less, and its feet don't reach the floor)
+        P.body.position.y = -0.36 + 0.84 * (FIGURE - P.body.scale.y);
         P.legL.rotation.set(-1.5, 0, 0.06); P.legR.rotation.set(-1.5, 0, -0.06);
         P.shinL.rotation.x = 1.5; P.shinR.rotation.x = 1.5;
         const lean = Math.max(0, Math.sin(performance.now() * 0.00035 + this.phase * 3) - 0.6) / 0.4;
@@ -3583,9 +3594,10 @@ export class Humanoid {
       }
       case 'sit': {
         const k = Math.min(1, t / 0.5);
-        P.body.position.y = -0.72 * k;
-        P.legL.rotation.set(-1.45 * k, 0, 0.12 * k); P.legR.rotation.set(-1.45 * k, 0, -0.12 * k);
-        P.shinL.rotation.x = 0.35 * k; P.shinR.rotation.x = 0.35 * k;
+        // (down by how long their own legs are, and the knees a little up: everybody's legs were half in the ground, and children's all the way)
+        P.body.position.y = -0.71 * k * P.body.scale.y;
+        P.legL.rotation.set(-1.78 * k, 0, 0.12 * k); P.legR.rotation.set(-1.78 * k, 0, -0.12 * k);
+        P.shinL.rotation.x = 0.44 * k; P.shinR.rotation.x = 0.44 * k;
         P.armL.rotation.x = 0.45 * k; P.armR.rotation.x = 0.45 * k; P.armL.rotation.z = 0.3 * k; P.armR.rotation.z = -0.3 * k;
         P.torso.rotation.x = -0.12 * k; P.torso.position.y = 0.06 + breathe;
         P.head.rotation.y = Math.sin(performance.now() * 0.0005) * 0.2;
@@ -3596,7 +3608,7 @@ export class Humanoid {
       case 'gather': {
         // down on one knee, the right hand at the ground working at something and coming up with it
         const k = Math.min(1, t / 0.25), w = Math.sin(t * 9) * 0.18 * k;
-        P.body.position.y = -0.4 * k;
+        P.body.position.y = -0.4 * k * (P.body.scale.y / FIGURE);
         P.legL.rotation.x = -1.4 * k; P.shinL.rotation.x = 1.45 * k; P.legR.rotation.x = 0.1 * k; P.shinR.rotation.x = 1.5 * k;
         P.torso.rotation.x = 0.45 * k; P.head.rotation.x = 0.35 * k;
         P.armR.rotation.x = (-0.9 + w) * k; P.foreR.rotation.x = -0.5 * k; P.armL.rotation.x = -0.4 * k; P.foreL.rotation.x = -0.6 * k;
@@ -3654,7 +3666,7 @@ export class Humanoid {
         // down on one knee by an animal, the right hand stroking it head to tail, the left on the knee (owner 2026-11-15:
         // "add a petting animation, other players should see you pet yours and their pets")
         const k = Math.min(1, t / 0.3), stroke = Math.sin(t * 4.2);
-        P.body.position.y = -0.42 * k;
+        P.body.position.y = -0.42 * k * (P.body.scale.y / FIGURE);
         P.legL.rotation.x = -1.45 * k; P.shinL.rotation.x = 1.5 * k; P.legR.rotation.x = 0.05 * k; P.shinR.rotation.x = 1.55 * k;
         P.torso.rotation.x = (0.38 + 0.06 * stroke) * k; P.head.rotation.x = 0.35 * k; P.head.rotation.z = Math.sin(t * 1.3) * 0.08 * k;
         P.armR.rotation.x = (-1.0 - 0.25 * stroke) * k; P.foreR.rotation.x = (-0.3 + 0.15 * stroke) * k; P.armR.rotation.z = 0.12 * k;
@@ -3675,7 +3687,7 @@ export class Humanoid {
       }
       case 'kneel': {
         const k = Math.min(1, t / 0.5);
-        P.body.position.y = -0.42 * k;
+        P.body.position.y = -0.42 * k * (P.body.scale.y / FIGURE);
         P.legL.rotation.x = -1.5 * k; P.shinL.rotation.x = 1.5 * k;
         P.legR.rotation.x = -0.05 * k; P.shinR.rotation.x = 1.55 * k;
         P.torso.rotation.x = 0.1 * k; P.head.rotation.x = 0.3 * k;

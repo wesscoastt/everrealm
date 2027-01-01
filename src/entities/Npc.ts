@@ -218,7 +218,7 @@ export class Npc {
         else anim = 'sit';
       }
       this.model.setState(anim);
-      this.model.setHeld(st ? 'none' : this.override?.held ?? s.held ?? 'none');
+      this.model.setHeld(st ? 'none' : this.override?.held ?? s.held ?? (anim === 'read' ? 'book' : 'none'));
     } else this.model.setState('idle');
 
     this.model.update(dt, speed);

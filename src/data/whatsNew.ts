@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 137, date: '1 January', title: 'Penny Plain',
+    items: [
+      ['Penny Plain, a story for Ned Applegarth.', 'There’s a book about you on sale in Ansbury’s market. You’re nine foot tall in it, and you’ve no neck. Bring Ned along until he knows you a bit, and then go and see Amos Hollis. He’ll be by the Weighhouse, with a pile of them.'],
+      ['Amos Hollis has a stall at last.', 'He’s been selling broadsides off the ground for a year. He’s got a table now, a line to hang them on, and a little press. What’s on it depends on you.'],
+      ['People sit down properly.', 'Anybody who sat on the ground had half of their legs in it, and children had all of theirs. And people who were reading have got something to read.'],
+    ],
+  },
+  {
     v: 136, date: '1 January', title: 'Have You Got a Minute?',
     items: [
       ['Your companions start conversations now.', 'Walk with one for a while, stop somewhere quiet, and they may say they’d like a word. Talk to them when you’re ready. There are 38 conversations between the nine of them, and they remember what you said.'],
