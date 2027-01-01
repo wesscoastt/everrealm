@@ -192,6 +192,7 @@ import { SurvivalUi, survivalTab } from '../ui/survivalUi';
 import { onFkIsle } from '../world/arenaIsle';
 import { BEATEN_BY, CALLING_ELEMENT, ELEMENTS, ENCHANT_ELEMENT, elementMult, foeElement, WARD_CAP, WARD_OF, type Element } from '../data/elements';
 import { LINES, lineSkill, type LineSkill } from '../data/skillLines';
+import { LINE_PASSIVES, LINE_PASSIVE, lineName, passiveLive, passivesOfLine, type LinePassiveId } from '../data/linePassives';
 import type { ScheduledShip } from '../world/Ferry';
 import { HALL_BY_ID, HALLS, forgeStations, hallArrive, hallCounter, hallMaps, hallTable, inHall, type HallId } from '../data/guildhalls';
 import { LotBuild } from './LotBuild';
@@ -1968,6 +1969,7 @@ export class Game implements GameApi {
         return true;
       },
       inCombat: () => { this.lastCombat = this.elapsed; this.dismount(); },
+      recharge: (id) => (lineSkill(id)?.line === 'wheel' ? 1 - this.linePassive('pw_oiled') : 1),
       sustainScale: () => (this.gearSet === 'tolley' ? 2 / 3 : 1),
       skillHaste: () => this.armour.haste * (this.gearSet === 'escapement' ? 1.1 : 1),
       aim: (range) => this.aimPoint(range),
@@ -3013,7 +3015,7 @@ export class Game implements GameApi {
   private swimTraining(dt: number): void {
     const P = this.player;
     if (!this.flag('nedHeard') && this.level('melee') >= 15) { this.setFlag('nedHeard', 1); this.hud.system('Your name has got about. A young man in Ansbury\'s market has been asking everyone where you are. He has a book.'); }
-    P.swimSkill = (this.level('swimming') - 1) / 99 / 3 + (this.gearSet === 'eelskin' ? 0.25 : 0);
+    P.swimSkill = (this.level('swimming') - 1) / 99 / 3 + (this.gearSet === 'eelskin' ? 0.25 : 0) + this.linePassive('pw_bornwet');
     if (this.gearSet === 'trollhide' && !this.dead && this.hp < this.maxHp) { this.trollT += dt; if (this.trollT >= 3) { this.trollT = 0; this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round(this.maxHp * 0.01))); } }
     if (!P.swimming || P.speed < 0.6) return;
     this.swum += P.speed * dt * (P.underwater ? 2 : 1);
@@ -5332,6 +5334,7 @@ export class Game implements GameApi {
   /** A harm on you, or deeper and fresh again. */
   harm(id: EffectId, secs: number): void {
     const d = EFFECTS[id], h = this.harms.get(id);
+    secs *= 1 - this.linePassive('pw_salted');
     if (h) { h.stacks = Math.min(d.max, h.stacks + 1); h.until = this.elapsed + secs; h.at = this.elapsed; }
     else { this.harms.set(id, { stacks: 1, until: this.elapsed + secs, tick: 1, at: this.elapsed }); this.floatAt(this.player.position, 2.8, d.name, 'player'); }
   }
@@ -5347,7 +5350,7 @@ export class Game implements GameApi {
   }
   /** The sum of one number over the harms on you (slow, weak, vuln), or the product (healing). */
   private harmed(k: 'slow' | 'weak' | 'vuln'): number { let v = 0; for (const [id] of this.harms) v += EFFECTS[id][k] ?? 0; return v; }
-  private healingTaken(): number { let v = 1; for (const [id] of this.harms) v *= EFFECTS[id].healing ?? 1; return v; }
+  private healingTaken(): number { let v = 1 + this.linePassive('pw_sap'); for (const [id] of this.harms) v *= EFFECTS[id].healing ?? 1; return v; }
   /** Harms tick (the ones that hurt, each second) and wear off. */
   private tickHarms(dt: number): void {
     for (const [id, h] of this.harms) {
@@ -6236,6 +6239,7 @@ export class Game implements GameApi {
       setElite: (id: string) => g.setElite(id),
       learnTalent: (id: string) => g.learnTalent(id),
       skillsView: () => g.skillsView(),
+      learnLinePassive: (id: string) => g.learnLinePassive(id),
       unlockSkill: (id: string) => g.unlockSkill(id),
       morphSkill: (id: string, w: 'a' | 'b') => g.morphSkill(id, w),
       saveBuild: (i: number) => g.saveBuild(i),
@@ -6616,6 +6620,7 @@ export class Game implements GameApi {
     if (this.mode === 'play') this.save.marks -= cost;
     this.setFlag('talents:' + this.calling, []);
     for (const id of [...this.skillIds(), ...this.weaponSkillIds()]) { this.setFlag('skun:' + id, null); this.setFlag('skmorph:' + id, null); }
+    for (const p of LINE_PASSIVES) this.setFlag('skun:' + p.id, null);
     this.retune();
     this.hud.setCalling(this.kit.calling, this.kit.bar, this.kit.weaponSkill, this.kit.secondSkill);
     if (this.mode === 'play') { this.hud.banner('Unlearned', 'Your points are yours to spend again', true); this.sfx('quest', 0.6); }
@@ -6641,6 +6646,29 @@ export class Game implements GameApi {
   }
   /** Every skill of the lines open to you. */
   lineSkills(): LineSkill[] { return this.openLines().flatMap((l) => l.skills); }
+  /** What a line's passive is worth just now (data/linePassives.ts): nothing unless it's learned, its line's open and, for a fighting one, one of the line's skills is carried. */
+  linePassive(id: LinePassiveId): number {
+    if (!this.flag('skun:' + id)) return 0;
+    const p = LINE_PASSIVE.get(id)!;
+    return passiveLive(p, this.kit.bar) ? p.n : 0;
+  }
+  /** How far a line has come: the ranks of its learned skills, added up. */
+  private lineRanks(line: string): number { return LINES.find((l) => l.id === line)!.skills.reduce((n, s) => n + (this.skillUnlocked(s.id) ? this.skillRank(s.id) : 0), 0); }
+  /** Learn a line's passive, for a point. */
+  learnLinePassive(id: string): string | null {
+    const p = LINE_PASSIVE.get(id);
+    if (!p) return 'No such passive.';
+    if (this.flag('skun:' + id)) return 'Already learned.';
+    if (!this.openLines().some((l) => l.id === p.line)) return `${lineName(p.line)} isn't open to you yet.`;
+    const have = this.lineRanks(p.line);
+    if (have < p.ranks) return `Use the line's skills more: it opens at ${p.ranks} ranks between them, and you have ${have}.`;
+    if (this.skillPool().left < 1) return 'No skill points left to spend. They come with levels and with Insight.';
+    this.setFlag('skun:' + id, 1);
+    this.hud.banner(p.name, 'Learned for good', true);
+    this.sfx('levelUp', 0.6);
+    this.persist();
+    return null;
+  }
   private weaponSkillIds(): string[] { return [...new Set([...Object.values(WEAPON_SKILLS), ...Object.values(SECOND_SKILLS)].map((x) => x!.id))]; } // (two kinds of weapon can share one: once each, or its morph would be paid for twice)
   /** Is a calling skill unlocked (weapon skills come with the weapon)? */
   skillUnlocked(id: string): boolean { if (id === 'spark') id = 'frostbolt'; return this.weaponSkillIds().includes(id) || !!this.flag('skun:' + id); }
@@ -6650,7 +6678,7 @@ export class Game implements GameApi {
   skillPool(): { total: number; left: number; insight: number; skills: number; morphs: number; talents: number } {
     const lvl = this.level('melee'), ins = this.insight();
     const total = pointsAt(lvl) + earlyPoints(lvl) + Math.floor(ins / SHARDS_PER_POINT);
-    const skills = this.skillIds().filter((id) => this.flag('skun:' + id)).length;
+    const skills = this.skillIds().filter((id) => this.flag('skun:' + id)).length + LINE_PASSIVES.filter((p) => this.flag('skun:' + p.id)).length;
     const morphs = [...this.skillIds(), ...this.weaponSkillIds()].filter((id) => this.morphOf(id)).length;
     const talents = spent(this.learned());
     return { total, left: total - skills - morphs - talents, insight: ins, skills, morphs, talents };
@@ -6779,7 +6807,7 @@ export class Game implements GameApi {
       calling: [one(c.skills[0], UNLOCK_AT[3], 'Heal · key 4'), one(c.skills[1], UNLOCK_AT[4], 'Signature · key 5'), one(c.skills[2], UNLOCK_AT[7], 'Elite · key 8'), ...(c.elites ?? []).map((x) => one(x, UNLOCK_AT[7], 'Elite · key 8, chosen instead'))],
       utilities: [...c.utilities, ...cross].map((u) => one(u, UNLOCK_AT[5], cross.includes(u) ? 'Borrowed from your master' : 'Utility · keys 6 and 7')),
       weapons: [...Object.values(SECOND_SKILLS).map((w) => one(w!, UNLOCK_AT[1], 'Weapon skill · key 2')), ...Object.values(WEAPON_SKILLS).map((w) => one(w, UNLOCK_AT[2], 'Weapon skill · key 3'))].filter((w, i, all) => all.findIndex((o) => o.id === w.id) === i),
-      lines: LINES.map((l) => ({ id: l.id, name: l.name, blurb: l.blurb, opensWhen: l.opensWhen, open: this.openLines().includes(l), skills: l.skills.map((s) => one(s, s.need, `${s.cost.pool === 'magicka' ? 'Magicka' : 'Stamina'} ${s.cost.n} · keys 6 and 7`)) })),
+      lines: LINES.map((l) => ({ id: l.id, name: l.name, blurb: l.blurb, opensWhen: l.opensWhen, open: this.openLines().includes(l), ranks: this.lineRanks(l.id), passives: passivesOfLine(l.id).map((p) => ({ id: p.id, name: p.name, desc: p.desc, icon: p.icon, carried: p.carried, need: p.ranks, got: !!this.flag('skun:' + p.id), live: passiveLive(p, this.kit.bar) })), skills: l.skills.map((s) => one(s, s.need, `${s.cost.pool === 'magicka' ? 'Magicka' : 'Stamina'} ${s.cost.n} · keys 6 and 7`)) })),
     };
   }
 
@@ -7714,7 +7742,7 @@ export class Game implements GameApi {
     const def = ITEMS[best];
     this.inv.remove(best, 1);
     if (def.buff) {
-      const longer = [1, 1.25, 1.5][this.passive(def.buff.slot === 'food' ? 'ck_chef' : 'ck_brewer')];
+      const longer = [1, 1.25, 1.5][this.passive(def.buff.slot === 'food' ? 'ck_chef' : 'ck_brewer')] * (1 + this.linePassive('pw_steeped'));
       this.setFlag('buff:' + def.buff.slot, { id: best, left: def.buff.mins * 60 * longer });
       const parts = [def.buff.hp ? `${Math.round(def.buff.hp * 100)}% more health` : '', def.buff.regen ? `stamina back ${Math.round(def.buff.regen * 100)}% faster` : '', def.buff.power ? `blows ${Math.round(def.buff.power * 100)}% harder` : ''].filter(Boolean);
       this.hud.system(`${def.name}: ${parts.join(', ')}, for ${def.buff.mins} minutes.`);
@@ -7807,7 +7835,7 @@ export class Game implements GameApi {
     const out = this.atMyLevel(o.affix || q !== 1 ? `${r.output}__${o.affix ?? ''}${q}` : r.output);
     // Experience: the recipe's colour for you (WoW's), more for a better piece or a leaning worked in
     const xp = Math.max(1, Math.round(r.xp * craftColour(this.level(r.skill), r.level).xp * step.xp * (o.affix ? 1.1 : 1)));
-    const time = r.time / (r.station === 'bench' ? [1, 1.2, 1.33][this.passive('wc_quick')] : 1) / (1 + this.mastery('quick'));
+    const time = r.time / (r.station === 'bench' ? [1, 1.2, 1.33][this.passive('wc_quick')] : 1) / (1 + this.mastery('quick') + this.linePassive('pw_gearing'));
     this.cancelActions();
     this.craftAction = { recipe: id, left: Math.min(count, can), t: 0, station: r.station, cost, out, xp, time };
     // The work starting: the hammer on the anvil, the furnace drawing, the pan going on, the saw at the bench
@@ -9359,6 +9387,7 @@ export class Game implements GameApi {
     const n = (a.ore ?? a.tree)!, rich = this.rich(n), spare = (ITEMS[a.tool].tool?.power ?? 1) - 1 - (HARDNESS[a.ore ? a.ore.kind : a.tree!.kind] ?? 0) - 2;
     let more = (this.fx.has('prospector') || this.gearSet === 'brightcut') && Math.random() < 0.2 ? 1 : 0;
     if (spare > 0 && Math.random() < Math.min(0.5, spare * 0.1)) more++;
+    if (Math.random() < this.linePassive('pw_struck')) more++;
     // (a seam's worked out in one go, so its riches come at once; a tree gives a log at a time, and so does a fine one)
     if (rich) more += a.ore ? RICH_EXTRA : Math.random() < 0.5 ? 1 : 0;
     for (let i = 0; i < more && this.inv.canAdd(info.item); i++) this.give(info.item);
@@ -10722,7 +10751,7 @@ export class Game implements GameApi {
     this.player.model.stateTime = 0;
     this.fpSkill = { name: L?.name ?? 'Attack', desc: '', at: this.elapsed, move: 'flick' };
     const bonus = this.kit.strikeBonus();
-    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
+    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen') + this.linePassive('pw_belowbelt');
     this.kit.spellShot(e, this.swingPower() * SPELL_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit, L?.name);
     this.audio.skillCast(CALLING_SCHOOL[this.kit.calling.id] ?? 'arcane', 0.5);
   }
@@ -10784,7 +10813,7 @@ export class Game implements GameApi {
     this.player.model.stateTime = 0;
     // (Shadowstep's heavy blow goes into the next arrow as it would a swing)
     const bonus = this.kit.strikeBonus();
-    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen');
+    const crit = bonus.crit || Math.random() < 0.08 + (this.blade?.crit ?? 0) + this.armour.crit + this.mastery('keen') + this.linePassive('pw_belowbelt');
     this.kit.loose(e, this.swingPower() * ARROW_SHOT.dmg * bonus.mult * (0.9 + Math.random() * 0.2), crit);
     this.sfx(this.blade?.model?.family === 'crossbow' ? 'xbowLoose' : 'bowLoose', 1);
   }
@@ -10907,6 +10936,8 @@ export class Game implements GameApi {
     if (this.gearSet === 'drakescale' && this.hp > this.maxHp * 0.8) raw *= 13 / 12;
     if (this.gearSet === 'whitefell' && !quiet) e.slowLeft = Math.max(e.slowLeft, 1.5);
     if (this.gearSet === 'blueiron') { let n = 0; for (const o of this.enemies) if (o.alive && n < 5 && o.pos.distanceToSquared(this.player.position) < 64) n++; raw *= 1 + n * 0.04; }
+    if (e.stun > 0 || e.slowLeft > 0) raw *= 1 + this.linePassive('pw_ridedown');
+    if (quiet) raw *= 1 + this.linePassive('pw_slowburn');
     raw *= this.dungeons.blows; // (and what you took from the stones in a raid)
     const flank = (this.gearSet === 'oldman' && this.dungeons.onSomeoneElse(e) ? 1.1 : 1) * (e.exposedLeft > 0 ? 1 + EXPOSED : 1);
     // A guard's shield, if you're in front of it: most of the blow is turned (go round it, or stun it)
@@ -10917,7 +10948,7 @@ export class Game implements GameApi {
     // The Mainspring, wound ten turns: this blow lands twice as hard
     const sprung = !quiet && this.trophy === 'mainspring' && this.spring >= 10;
     if (sprung) { raw *= 2; this.spring = 0; }
-    const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
+    const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) * (1 + this.linePassive('pw_forked')) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
     if (!quiet && elMult !== 1 && this.elapsed - this.elementSaid > 1.5) { this.elementSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.9, elMult > 1 ? 'Weak!' : 'Resisted', elMult > 1 ? 'crit' : 'dodge'); }
     if (guarded && !quiet && this.elapsed - this.guardSaid > 1.2) { this.guardSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Guarded', 'dodge'); this.sfx('hitHeavy', 0.4); }
     const hit0 = this.bouts.beforeHit(e, this.war.beforeHit(e, this.activities.beforeHit(e, dmg))), landed = this.quarrelT?.beforeHit(e, hit0) ?? hit0;
@@ -10981,7 +11012,7 @@ export class Game implements GameApi {
 
   private rollNext = false;
   private roll(): void {
-    const cost = this.armour.rollCost;
+    const cost = this.armour.rollCost * (1 - this.linePassive('pw_lightline'));
     if (this.energy < cost) return;
     // (pressed a moment early, it goes the moment it can)
     if (this.cds.roll > 0) { if (this.cds.roll < 0.25) this.rollNext = true; return; }
@@ -11032,7 +11063,7 @@ export class Game implements GameApi {
         if (ang > 1.35 && flat > 1.1) continue;
       }
       const mult = a.kind === 'cleave' ? 1.5 : [1, 1.1, 1.5][a.combo];
-      const crit = bonus.crit || Math.random() < 0.12 + (blade?.crit ?? 0) + this.armour.crit + this.mastery('keen') || (this.gearSet === 'thornback' && e.hp >= e.def.hp);
+      const crit = bonus.crit || Math.random() < 0.12 + (blade?.crit ?? 0) + this.armour.crit + this.mastery('keen') + this.linePassive('pw_belowbelt') || (this.gearSet === 'thornback' && e.hp >= e.def.hp);
       if (crit && this.gearSet === 'starglass') this.energy = Math.min(100, this.energy + 6);
       const dmg = this.dealDamage(e, power * mult * bonus.mult * (0.9 + Math.random() * 0.2), crit);
       drawn += dmg * (blade?.leech ?? 0);
@@ -11168,7 +11199,7 @@ export class Game implements GameApi {
     }
     this.addXp('melee', e.def.xp);
     const [lo, hi] = e.def.marks;
-    const m = Math.round((lo + Math.floor(Math.random() * (hi - lo + 1))) * (this.fx.has('fortune') ? 1.33 : 1) * (1 + this.mastery('thrift')));
+    const m = Math.round((lo + Math.floor(Math.random() * (hi - lo + 1))) * (this.fx.has('fortune') ? 1.33 : 1) * (1 + this.mastery('thrift') + this.linePassive('pw_tenth')));
     if (m > 0) this.addMarks(m);
     if (e.pocket > 0) { const back = Math.round(e.pocket * 1.5); e.pocket = 0; this.addMarks(back); this.hud.system(`It had a purse of its own. You take ${back} marks off it: yours, and somebody else's.`); }
     if (this.fx.has('howl')) this.furyUntil = this.elapsed + 6;
@@ -11654,6 +11685,8 @@ export class Game implements GameApi {
       playerSwimming: this.player.swimming,
       level: this.level('melee'),
       noise: this.hunting.noise(),
+      eyes: 1 - this.linePassive('pw_saynothing'),
+      slowFade: 1 - this.linePassive('pw_itholds'),
       hitPlayer: (d: number, from: Enemy) => this.hitPlayer(d, from),
       sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.soundAt(name, at, 0.8),
       allies: (at: THREE.Vector3, r: number) => this.enemies.filter((o) => o.alive && !o.def.anchored && o.pos.distanceTo(at) < r),
@@ -12302,7 +12335,7 @@ export class Game implements GameApi {
       if (Math.random() < dt * 6) this.particles.heal(P.position);
     }
     const moss = this.fx.has('regrowth');
-    if (this.elapsed - this.lastCombat > (moss ? 3 : 6) && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.035 * (moss ? 1.5 : 1) * dt);
+    if (this.elapsed - this.lastCombat > (moss ? 3 : 6) - this.linePassive('pw_banked') && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.035 * (moss ? 1.5 : 1) * dt);
 
     const mv = this.dialogue || this.atFair ? new THREE.Vector3() : this.moveVector();
     const sprint = this.input.held('ShiftLeft') || this.input.held('ShiftRight');
@@ -12323,13 +12356,13 @@ export class Game implements GameApi {
     const rank = this.horse ? rideRank(Number(this.flag('rideDist') ?? 0)) : 1;
     if (this.horse && (this.hfxT -= dt) <= 0) { this.hfxT = 1; const mid = this.flag('mount') as string; this.hfx = !this.stolen && mid && this.isSteed(mid) ? horseFx(this.horseState(mid), this.traits(mid)) : { speed: 1, drain: 1 }; }
     const hf = this.horse ? this.hfx : { speed: 1, drain: 1 };
-    const sure = (1 + (rank - 1) * RIDE_PACE) * hf.speed, wind = (1 - (rank - 1) * RIDE_WIND) * hf.drain;
+    const sure = (1 + (rank - 1) * RIDE_PACE) * hf.speed * (1 + this.linePassive('pw_seat')), wind = (1 - (rank - 1) * RIDE_WIND) * hf.drain;
     // Master of the Wide Water: stand still two seconds and you take root, and mend a little every second you stay
     if (mv.lengthSq() > 0.01 || this.player.rolling > 0 || this.horse || this.dead) this.movedAt = this.elapsed;
     else if (this.rooted && (this.rootTick -= dt) <= 0) { this.rootTick = 1; if (this.hp < this.maxHp) this.healSelf(this.maxHp * 0.01); }
     let speed = this.horse ? 9.6 * haul * sure : this.winded || this.guarding ? 3.6 : 5.4;
-    if (sprint && mv.lengthSq() > 0.01 && this.energy > 1 && !this.winded) { speed = this.horse ? 13 * haul * sure : 8.0; this.energy = Math.max(0, this.energy - dt * (this.gearSet === 'tollriders' ? 7 : 14) * (this.horse ? 0.6 * wind : 1)); }
-    else this.energy = Math.min(100, this.energy + dt * (this.elapsed - this.lastCombat > 3 ? 22 : 12) * (1 + this.armour.wind + this.buffSum('regen') + this.mastery('wind')) * (this.winded ? 0.5 : 1));
+    if (sprint && mv.lengthSq() > 0.01 && this.energy > 1 && !this.winded) { speed = this.horse ? 13 * haul * sure : 8.0; this.energy = Math.max(0, this.energy - dt * (this.gearSet === 'tollriders' ? 7 : 14) * (1 - this.linePassive('pw_roadlegs')) * (this.horse ? 0.6 * wind : 1)); }
+    else this.energy = Math.min(100, this.energy + dt * (this.elapsed - this.lastCombat > 3 ? 22 : 12) * (1 + this.armour.wind + this.buffSum('regen') + this.mastery('wind') + this.linePassive('pw_keepon')) * (this.winded ? 0.5 : 1));
     this.tickBuffs(dt);
     this.hud.setBuffs(this.buffList());
     // (a swing doesn't slow your feet; a spell gathering does, and you can't run with one)
@@ -12534,7 +12567,7 @@ export class Game implements GameApi {
       }
     }
     if (fall > 5 && !this.dev.god) {
-      const dmg = Math.round((fall - 4) * 7);
+      const dmg = Math.round((fall - 4) * 7 * (1 - this.linePassive('pw_downrope')));
       this.hp -= dmg;
       this.floatAt(P.position, 2.2, `-${dmg}`, 'player');
       this.sfx('hurt');

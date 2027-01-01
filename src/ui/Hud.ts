@@ -138,7 +138,7 @@ export interface SkillsView {
   temple: boolean; respec: number;
   calling: SkillCard[]; utilities: SkillCard[]; weapons: SkillCard[];
   /** The realm's skill lines (data/skillLines.ts): open or not, and how they open. */
-  lines: { id: string; name: string; blurb: string; opensWhen: string; open: boolean; skills: SkillCard[] }[];
+  lines: { id: string; name: string; blurb: string; opensWhen: string; open: boolean; skills: SkillCard[]; ranks: number; passives: { id: string; name: string; desc: string; icon: string; carried: boolean; need: number; got: boolean; live: boolean }[] }[];
 }
 
 /** The talent screen's view of a calling's trees (game/Game.ts talentView). */
@@ -228,6 +228,8 @@ export interface UiCtx {
   masterySpend(id: string): string | null;
   /** Skills (ESO's): unlocked with points, ranked by use, morphed at rank IV (game/Game.ts skillsView). */
   skillsView(): SkillsView;
+  /** One of a skill line's passives, for a point (data/linePassives.ts). */
+  learnLinePassive(id: string): string | null;
   unlockSkill(id: string): string | null;
   morphSkill(id: string, which: 'a' | 'b'): string | null;
   /** Builds: save what's learned (and the utilities) into slot i, or put slot i's back. */
@@ -2853,6 +2855,7 @@ export class Hud {
     body.querySelectorAll<HTMLElement>('[data-ms]').forEach((b) => b.addEventListener('click', () => { const why = this.ctx.masterySpend(b.dataset.ms!); if (why) msg(why); else this.renderTalents(); }));
     body.querySelector('[data-msreset]')?.addEventListener('click', () => { const why = this.ctx.masterySpend('reset'); if (why) msg(why); else this.renderTalents(); });
     body.querySelectorAll<HTMLElement>('[data-sunlock]').forEach((b) => b.addEventListener('click', () => { const why = this.ctx.unlockSkill(b.dataset.sunlock!); this.renderTalents(); if (why) msg(why); }));
+    body.querySelectorAll<HTMLElement>('[data-spass]').forEach((b) => b.addEventListener('click', () => { const why = this.ctx.learnLinePassive(b.dataset.spass!); this.renderTalents(); if (why) msg(why); }));
     body.querySelectorAll<HTMLElement>('[data-smorph]').forEach((b) => b.addEventListener('click', () => { const [id, w] = b.dataset.smorph!.split(':'); const why = this.ctx.morphSkill(id, w as 'a' | 'b'); this.renderTalents(); if (why) msg(why); }));
   }
 
@@ -2869,10 +2872,17 @@ export class Hud {
       return `<div class="sk-card ${state}"><img src="${abilityIcon(k.icon)}" alt=""><div><b>${esc(k.name)}</b>${k.morph ? `<small class="sk-was">${esc(k.base)}</small>` : ''}<small>${esc(k.kind)}${k.free ? ' · comes with the weapon' : ''}</small><p>${esc(k.desc)}</p>${rank}${act}</div></div>`;
     };
     const col = (title: string, list: SkillCard[], cls = '') => `<section class="sk-col${cls}"><h4>${title}</h4>${list.map(card).join('')}</section>`;
+    // (each line's two passives: one for the road that always works, one for a fight that wants the line carried)
+    const passives = (l: SkillsView['lines'][number]) => `<div class="sk-pass">${l.passives.map((p) => {
+      const far = l.ranks < p.need, state = p.got ? (p.live ? 'on' : 'idle') : far ? 'far' : 'can';
+      const foot = p.got ? (p.live ? (p.carried ? 'Working: you’re carrying the line' : 'Always working') : 'Asleep: put one of this line’s skills in key 6 or 7')
+        : far ? `Opens at ${p.need} ranks across the line (${l.ranks} now)` : '';
+      return `<div class="sk-pv ${state}"><img src="${abilityIcon(p.icon)}" alt=""><div><b>${esc(p.name)}</b><small>${p.carried ? 'In a fight, while you carry the line' : 'Always'}</small><p>${esc(p.desc)}</p>${foot ? `<em>${foot}</em>` : `<button class="btn sm" data-spass="${p.id}"${sv.pool.left < 1 ? ' disabled' : ''}>Learn · 1 point</button>`}</div></div>`;
+    }).join('')}</div>`;
     // The realm's lines below: anyone's to learn, whatever their calling; each skill goes in key 6 or 7
     const open = sv.lines.filter((l) => l.open), shut = sv.lines.filter((l) => !l.open);
-    const lines = `<details class="sk-lines"><summary><h4>Skill lines (${open.length} open) <span>Learned from the realm's people, whatever your calling. Unlock a skill for a point, then put it in key 6 or 7 from the Skills page of your journal.</span></h4></summary>
-      <div class="sk-linegrid">${open.map((l) => `<div class="sk-line"><header><b>${esc(l.name)}</b><small>${l.skills.filter((s) => s.unlocked).length} of ${l.skills.length} learned</small><p>${esc(l.blurb)}</p></header>${l.skills.map(card).join('')}</div>`).join('')}
+    const lines = `<details class="sk-lines"><summary><h4>Skill lines (${open.length} open) <span>Learned from the realm's people, whatever your calling. Unlock a skill for a point, then put it in key 6 or 7 from the Skills page of your journal. Use a line, and its two passives open.</span></h4></summary>
+      <div class="sk-linegrid">${open.map((l) => `<div class="sk-line"><header><b>${esc(l.name)}</b><small>${l.skills.filter((s) => s.unlocked).length} of ${l.skills.length} learned</small><p>${esc(l.blurb)}</p></header>${passives(l)}${l.skills.map(card).join('')}</div>`).join('')}
       ${shut.map((l) => `<div class="sk-line shut"><header><b>${esc(l.name)}</b><small>Opens: ${esc(l.opensWhen)}</small><p>${esc(l.blurb)}</p></header><p class="sk-why">${l.skills.length} skills to learn when it opens</p></div>`).join('')}</div></details>`;
     // Weapon skills: those of the weapon you carry and any you've used, as ESO shows only the lines you have; the rest folded away
     const near = sv.weapons.filter((k) => k.carried || k.uses > 0 || k.morph), far = sv.weapons.filter((k) => !near.includes(k));

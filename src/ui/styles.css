@@ -1249,6 +1249,21 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 .sk-line header small { display: block; font: 600 11.5px var(--body); color: var(--gold); margin-top: 1px; }
 .sk-line header p { margin: 4px 0 0; font: 500 12px/1.4 var(--body); color: var(--muted); }
 .sk-line.shut { opacity: 0.6; }
+/* A line's two passives: a gilt-edged pair above its skills */
+.sk-pass { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sk-pv { display: flex; gap: 7px; padding: 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.28); border: 1px dashed rgba(224, 189, 100, 0.3); }
+.sk-pv img { width: 26px; height: 26px; border-radius: 50%; image-rendering: pixelated; flex: none; box-shadow: 0 0 0 1px var(--ink); }
+.sk-pv b { display: block; font: 700 12.5px/1.2 var(--px); color: var(--cream); }
+.sk-pv small { display: block; font: 600 10.5px/1.3 var(--body); color: var(--gold); }
+.sk-pv p { margin: 3px 0 0; font: 500 12px/1.35 var(--body); color: var(--cream-d); }
+.sk-pv em { display: block; margin-top: 3px; font: 600 11px/1.3 var(--body); font-style: normal; color: var(--muted); }
+.sk-pv .btn { margin-top: 5px; }
+.sk-pv.on { border: 1px solid var(--gild-l, #e0bd64); background: linear-gradient(rgba(224, 189, 100, 0.16), rgba(0, 0, 0, 0.25)); }
+.sk-pv.on em { color: #b8d890; }
+.sk-pv.idle { border-style: solid; }
+.sk-pv.far img { filter: grayscale(0.9) brightness(0.7); }
+.sk-pv.far b, .sk-pv.far p { opacity: 0.7; }
+@media (max-width: 620px) { .sk-pass { grid-template-columns: 1fr; } }
 .sk-col h4 { margin: 0; font: 700 15px var(--px); color: var(--gold); letter-spacing: 0.5px; text-shadow: var(--hard); }
 .sk-card { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 8px 10px; background: linear-gradient(rgba(26, 18, 11, 0.8), rgba(16, 11, 7, 0.9)); border: 2px solid var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .sk-card img { width: 40px; height: 40px; image-rendering: pixelated; border: 2px solid var(--ink); background: #261d15; }

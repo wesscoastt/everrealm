@@ -20,6 +20,9 @@ export interface EnemyContext {
   sound(name: Sfx, at: THREE.Vector3): void;
   /** How well game hears you: 1 at a walk, less sneaking, more at a run or on a horse (Game.ts noise). */
   noise?: number;
+  /** How far off foes notice you, and how fast a slow wears off them (1 as usual: data/linePassives.ts). */
+  eyes?: number;
+  slowFade?: number;
   /** The player's level: every creature meets you at it (data/scaling.ts). */
   level?: number;
   /**
@@ -504,7 +507,7 @@ export class Enemy {
         return;
       case 'idle':
       case 'wander': {
-        if (reachable && distP < def.aggro) {
+        if (reachable && distP < def.aggro * (ctx.eyes ?? 1)) {
           this.state = 'chase';
           ctx.sound(voiceOf(def.model ?? def.type, 'aggro'), this.pos);
           break;
@@ -758,7 +761,7 @@ export class Enemy {
 
   update(dt: number, ctx: EnemyContext): void {
     this.justDied = false;
-    if (this.slowLeft > 0) this.slowLeft -= dt;
+    if (this.slowLeft > 0) this.slowLeft -= dt * (ctx.slowFade ?? 1);
     if (this.weakLeft > 0) this.weakLeft -= dt;
     if (ctx.level) this.scaleTo(ctx.level);
     this.timer += dt;
@@ -862,7 +865,7 @@ export class Enemy {
         return;
       case 'idle':
       case 'wander': {
-        if (ctx.playerAlive && distP < def.aggro && Math.abs(toPlayer.y) < 4) {
+        if (ctx.playerAlive && distP < def.aggro * (ctx.eyes ?? 1) && Math.abs(toPlayer.y) < 4) {
           this.state = 'chase';
           ctx.sound(voiceOf(def.model ?? def.type, 'aggro'), this.pos);
           break;

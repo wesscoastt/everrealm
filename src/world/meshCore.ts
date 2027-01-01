@@ -1,5 +1,6 @@
 import { B, BLOCKS, isLeaves } from './blocks';
 import { SHAPE, shapeBoxes } from './shapes';
+import { SOIL, STONE } from './weathering';
 
 // Pure chunk mesher (runs in workers). Input is a padded copy of the chunk: 34 x SY x 34 columns,
 // i.e. the chunk plus a one-block border from its neighbours, so faces and ambient occlusion are
@@ -83,7 +84,7 @@ function hash3(x: number, y: number, z: number): number {
 }
 
 /** y0: the height row 0 stands at (the world's floor), for the blocks' looks; the mesh itself is laid from row 0 and set down by the caller. */
-export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, tint: Float32Array, y0 = 0, shp: Uint8Array | null = null): MeshArrays {
+export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, tint: Float32Array, y0 = 0, shp: Uint8Array | null = null, damp: readonly number[] | null = null): MeshArrays {
   // Out-of-range y reads as stone below and air above
   const get = (x: number, y: number, z: number) => (y < 0 ? B.Stone : y >= sy ? B.Air : pad[(x + 1) + PAD * ((z + 1) + PAD * y)]);
   /** A cell's shape (world/shapes.ts), 0 for a whole cube. */
@@ -95,6 +96,71 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
   const lPos = new F32(600), lCol: number[] = [], lOut: number[] = [];
   let quads = 0, wQuads = 0;
   const ao = [0, 0, 0, 0];
+
+  // ---- Weather on a wall (world/weathering.ts): set up for a face, then read at each of its corners. Above nought is moss
+  // (the height over the soil or water at its foot), below it the rain's streaks (how far under the wall's top).
+  let wK = 0, wFoot = 99, wReach = 1, wTop = 99, wFlat = 0;
+  const open = (x: number, y: number, z: number) => !OCC[get(x, y, z)] || LEAF[get(x, y, z)] === 1;
+  /** Soil or water under the open air at this cell, within so many blocks: how far down, or 99. */
+  const soilUnder = (x: number, y: number, z: number, far: number) => {
+    for (let d = 0; d <= far; d++) { const g = get(x, y - 1 - d, z); if (g === B.Water) return d; if (OCC[g] && !LEAF[g]) return SOIL[g] ? d : 99; }
+    return 99;
+  };
+  const weather = (id: number, x: number, y: number, z: number, f: number) => {
+    const n = FN[f], nx = x + n[0], nz = z + n[2];
+    wFoot = wTop = 99; wFlat = 0;
+    wK = STONE[id] * (damp![0] * (32 - x) * (32 - z) + damp![1] * x * (32 - z) + damp![2] * (32 - x) * z + damp![3] * x * z) / 1024;
+    if (wK < 0.03 || n[1] < 0) { wK = 0; return; }
+    if (n[1] > 0) {
+      // The top of a wall or a step: open to the sky, with a drop to soil on one side of it
+      for (let k = 1; k < 7; k++) if (!open(x, y + k, z)) { wK = 0; return; }
+      for (let s = 0; s < 4 && !wFlat; s++) { const ex = x + (s === 0 ? 1 : s === 1 ? -1 : 0), ez = z + (s === 2 ? 1 : s === 3 ? -1 : 0); if (open(ex, y, ez) && soilUnder(ex, y, ez, 14) < 99) wFlat = 0.62; }
+      if (!wFlat) wK = 0;
+      return;
+    }
+    if (get(nx, y, nz) === B.Water) { wFlat = 0.95; return; }
+    const d = soilUnder(nx, y, nz, 2);
+    if (d < 99) { wFoot = d; wReach = get(nx, y - 1 - d, nz) === B.Water ? 1.7 : 2.3; }
+    let up = 1;
+    while (up <= 4 && STONE[get(x, y + up, z)]) up++;
+    if (up <= 4 && !OCC[get(x, y + up, z)] && open(nx, y + up, nz) && soilUnder(nx, y, nz, 14) < 99) wTop = up;
+    if (wFoot === 99 && wTop === 99) wK = 0;
+  };
+  /**
+   * A mossy block was a painted tile, a green square with hard edges. It's the stone it's set in now (or bare cobble or
+   * rock, on its own), and the moss spreads out from it over the blocks round about, on walls, streets and hillsides:
+   * which stone, and, for any face, how thick the moss is at a corner. (In walls they were laid in slanting lines, so some
+   * are let go bare.)
+   */
+  const mossy = (k: number) => k === B.MossyCobble || k === B.MossyStone;
+  const setIn = (x: number, y: number, z: number, f: number) => {
+    const u = FU[f], v = FV[f], a = get(x + u[0], y, z + u[2]), b = get(x - u[0], y, z - u[2]), c = get(x + v[0], y + v[1], z + v[2]), d = get(x - v[0], y - v[1], z - v[2]);
+    const ok = (k: number) => k !== B.MossyCobble && k !== B.MossyStone && STONE[k] > 0.4 && (Number(a === k) + Number(b === k) + Number(c === k) + Number(d === k)) >= 2;
+    return ok(a) ? a : ok(b) ? b : ok(c) ? c : get(x, y, z) === B.MossyCobble ? B.Cobble : B.Stone;
+  };
+  const isMossy = (x: number, y: number, z: number, f: number) => mossy(get(x, y, z)) && hash3((ox + x) >> 1, (y + y0) >> 1, (oz + z) >> 1) > (f === 2 ? 0.15 : 0.35);
+  const moss9 = new Uint8Array(9);
+  let mossNear = false;
+  const mossRound = (x: number, y: number, z: number, f: number) => {
+    const u = FU[f], v = FV[f]; mossNear = false;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = x + i * u[0] + j * v[0], cy = y + j * v[1], cz = z + i * u[2] + j * v[2], k = (j + 1) * 3 + i + 1;
+      // (one past the chunk's border is there to ask; further than that isn't, and up and down settle it)
+      moss9[k] = cx >= -1 && cx <= 32 && cz >= -1 && cz <= 32 && isMossy(cx, cy, cz, f) ? 1 : 0;
+      if (moss9[k]) mossNear = true;
+    }
+  };
+  const mossAt = (su: number, sv: number) => {
+    const i = su > 0 ? 1 : 0, j = (sv > 0 ? 1 : 0) * 3;
+    return moss9[j + i] | moss9[j + i + 1] | moss9[j + i + 3] | moss9[j + i + 4] ? 0.34 : 0;
+  };
+  /** At a height in the cell (0 to 1). */
+  const wAt = (py: number) => {
+    if (!wK) return 0;
+    if (wFlat) return wFlat * wK * 0.48;
+    const foot = 1 - (wFoot + py) / wReach, top = 1 - (wTop - py) / 4;
+    return foot > 0 && foot >= top * 0.5 ? foot * wK * 0.48 : top > 0 ? -top * wK * 0.48 : 0;
+  };
 
   let maxY = 0;
   outer: for (let y = sy - 1; y >= 0; y--) for (let i = 0; i < PP; i++) if (pad[i + PP * y] !== B.Air) { maxY = y; break outer; }
@@ -175,6 +241,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
                 if (OCC[nid] && !SEE[nid] && !EXPOSES[nid] && !SH(x + n[0], y + n[1], z + n[2])) continue;
               }
               const layer = kind === 0 ? def.top : kind === 2 ? def.bottom : def.side;
+              if (damp) weather(id, x, y, z, f);
               const lit = n[1] < 0 ? 0.7 : n[1] > 0 ? 1 : 0.88;
               const cr = tr * jitter * lit, cg = tg * jitter * lit, cb = tb * jitter * lit;
               const ua = u[0] ? 0 : u[1] ? 1 : 2, va = v[0] ? 0 : v[1] ? 1 : 2;
@@ -189,7 +256,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
                 const pa = [px, py, pz];
                 uv.a[uv.n++] = u[ua] > 0 ? pa[ua] : 1 - pa[ua]; uv.a[uv.n++] = v[va] > 0 ? pa[va] : 1 - pa[va];
                 col.a[col.n++] = cr; col.a[col.n++] = cg; col.a[col.n++] = cb;
-                meta.a[meta.n++] = layer; meta.a[meta.n++] = 0;
+                meta.a[meta.n++] = layer; meta.a[meta.n++] = damp ? wAt(py) : 0;
               }
               const i = quads * 4;
               idx.a[idx.n++] = i; idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i + 3;
@@ -223,11 +290,16 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
           if (!(EXPOSES[nid] || (SEE[nid] && nid !== id) || SH(x + n[0], y + n[1], z + n[2]))) continue;
           if (leaves && LEAF[nid]) continue;
           const u = FU[f], v = FV[f], kind = FK[f];
-          const layer = kind === 0 ? def.top : kind === 2 ? def.bottom : def.side;
+          const stone = damp !== null && kind !== 2 && (STONE[id] > 0 || id === B.Stone);
+          const host = stone && mossy(id) ? setIn(x, y, z, f) : 0;
+          const layer = kind === 2 ? def.bottom : kind === 0 ? (host ? BLOCKS[host].top : def.top) : host ? BLOCKS[host].side : def.side;
+          if (stone) mossRound(x, y, z, f);
           const amt = id === B.Grass ? (kind === 0 ? 1 : 0.55) : 1;
           const r = (1 + (tr - 1) * amt) * jitter, g = (1 + (tg - 1) * amt) * jitter, bl = (1 + (tb - 1) * amt) * jitter;
           const rot = kind === 0 && ROTATE[id] ? Math.floor(hash3(wx, y + y0, wz) * 4) : 0;
           const nx = x + n[0], ny = y + n[1], nz = z + n[2];
+          const worn = damp !== null && STONE[id] > 0;
+          if (worn) weather(id, x, y, z, f); else wK = 0;
           pos.ensure(12); nor.ensure(12); uv.ensure(8); col.ensure(12); meta.ensure(8); idx.ensure(6);
           for (let c = 0; c < 4; c++) {
             const su = CU[c], sv = CV[c];
@@ -247,7 +319,7 @@ export function meshPadded(pad: Uint8Array, sy: number, ox: number, oz: number, 
             uv.a[uv.n++] = tu; uv.a[uv.n++] = tv;
             const l = AO[a];
             col.a[col.n++] = r * l; col.a[col.n++] = g * l; col.a[col.n++] = bl * l;
-            meta.a[meta.n++] = layer; meta.a[meta.n++] = leaves ? 1 : 0;
+            meta.a[meta.n++] = layer; meta.a[meta.n++] = leaves ? 1 : worn || stone ? Math.max(wAt(0.5 + n[1] * 0.5 + (su * u[1] + sv * v[1]) * 0.5), stone && mossNear ? mossAt(su, sv) || -9 : -9) : 0;
           }
           const i = quads * 4;
           if (ao[0] + ao[2] < ao[1] + ao[3]) { idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 2; idx.a[idx.n++] = i + 3; idx.a[idx.n++] = i + 1; idx.a[idx.n++] = i + 3; idx.a[idx.n++] = i; }

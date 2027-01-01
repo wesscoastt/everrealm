@@ -6,6 +6,7 @@
 // Units: damage in P (one ordinary swing at your level); health as a fraction of your own.
 import { CALLINGS, CallingId, CASTERS, chosenUtilities, elitesOf, type SkillDef, TUNE as BASE } from '../src/data/classes';
 import { LINE_SKILLS, lineSkill } from '../src/data/skillLines';
+import { LINE_PASSIVE, passiveLive, type LinePassiveId } from '../src/data/linePassives';
 import { fullTree, TREES, tuned, type Tune } from '../src/data/talents';
 import { PAYBACK_DAYS, shareOwed, STAKE_TIERS } from '../src/data/stakes';
 import { MOMENT, LIT_SECS, type Cue, type Proc } from '../src/data/rhythm';
@@ -31,7 +32,7 @@ const LIGHT: Partial<Record<CallingId, { m: number; d: number }>> = {
   ...Object.fromEntries([...CASTERS].map((c) => [c, { m: SPELL_SHOT.dmg, d: SPELL_SHOT.every }])),
 };
 
-interface Foe { hp: number; stun: number; hitIn: number; rate: number; bleed: number; bleedPer: number; mark: number; chill: number; burned?: boolean; wither?: number; withered?: number; max: number; weak: number }
+interface Foe { hp: number; stun: number; hitIn: number; rate: number; bleed: number; bleedPer: number; mark: number; chill: number; slow?: number; burned?: boolean; wither?: number; withered?: number; max: number; weak: number }
 interface Fight { name: string; foes: () => Foe[]; secs: number; ranged: boolean; dummy: boolean }
 
 /** Fights: a training dummy, four dummies, a strong elite toe to toe, and a pack of four. */
@@ -54,6 +55,9 @@ function barOf(id: CallingId, utilities?: string[], elite?: string): SkillDef[] 
 function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: SkillDef[] = barOf(id)): Result {
   const foes = f.foes();
   const cds = [0, 0, 0, 0, 0];
+  // The passive of each line carried (data/linePassives.ts), as if everyone had learned them all
+  const pv = (k: LinePassiveId) => { const p = LINE_PASSIVE.get(k)!; return passiveLive(p, bar) ? p.n : 0; };
+  const pvCrit = CRIT + pv('pw_belowbelt'), pvMult = CRIT_MULT * (1 + pv('pw_forked')), pvDown = 1 + pv('pw_ridedown'), pvSlow = 1 + pv('pw_slowburn'), pvHeal = 1 + pv('pw_sap'), pvWind = 1 + pv('pw_keepon'), pvOil = 1 - pv('pw_oiled');
   // The pools: each skill's price as Game.skillCost works it out (bar index 0 the heal, 4 the elite)
   let sta = STAMINA.max, mag = POOLS.magicka.max, shortAt = -1;
   const costs: Cost[] = bar.map((s, i) => SKILL_COST[s.id] ?? lineSkill(s.id)?.cost ?? { pool: CALLING_POOL[id] ?? 'stamina', n: i === 0 ? SLOT_COST.heal : i === 4 ? SLOT_COST.elite : SLOT_COST.utility });
@@ -115,8 +119,8 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
   let houndUntil = 0, houndBite = 0, houndHp = 0;
   // The Wizard's element (Change Element): under the storm, Frost Bolt is Spark
   let storm = false;
-  const hit = (e: Foe, p: number, crit = Math.random() < CRIT) => {
-    let d = p * (crit || (deadeyeUntil > t && p > 0.3) ? CRIT_MULT : 1);
+  const hit = (e: Foe, p: number, crit = Math.random() < pvCrit) => {
+    let d = p * (crit || (deadeyeUntil > t && p > 0.3) ? pvMult : 1) * (e.stun > 0 || (e.slow ?? 0) > t ? pvDown : 1);
     if (redUntil > t) d *= TUNE.redhour.dealt;
     if (lnDealtUntil > t) d *= lnDealt;
     if (id === 'prowler' && p > 0.3) {
@@ -138,7 +142,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     if (bloodUpUntil > t && p > 0.3) hp = Math.min(1, hp + TUNE.bloodup.leech);
     return d;
   };
-  const heal = (n: number) => { hp = Math.min(1, hp + n); };
+  const heal = (n: number) => { hp = Math.min(1, hp + n * pvHeal); };
   const aoe = (n: number, p: number) => live().slice(0, n).forEach((e) => hit(e, p));
   // The realm's line skills: their effects as the sim plays the callings' own (sustain only when hurt)
   let lnDealt = 1, lnDealtUntil = 0, lnTaken = 1, lnTakenUntil = 0, lnHot = 0, lnHotUntil = 0;
@@ -152,7 +156,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     const melee = fx.some((x) => x.k === 'burst' || (x.k === 'strike' && x.range < 6));
     if (melee && ranged) return false;
     for (const x of fx) switch (x.k) {
-      case 'strike': for (let h = 0; h < (x.hits ?? 1); h++) hit(tgt, x.dmg * k); if (x.stun) tgt.stun = Math.max(tgt.stun, x.stun); if (x.dot) { tgt.bleed = x.dot[1]; tgt.bleedPer = (x.dot[0] * k) / x.dot[1]; } break;
+      case 'strike': for (let h = 0; h < (x.hits ?? 1); h++) hit(tgt, x.dmg * k); if (x.slow) tgt.slow = t + x.slow; if (x.stun) tgt.stun = Math.max(tgt.stun, x.stun); if (x.dot) { tgt.bleed = x.dot[1]; tgt.bleedPer = (x.dot[0] * k) / x.dot[1]; } break;
       case 'leap': hit(tgt, x.dmg * k); if (x.stun) tgt.stun = Math.max(tgt.stun, x.stun); break;
       case 'burst': live().slice(0, caught()).forEach((o) => { hit(o, x.dmg * k); if (x.stun) o.stun = Math.max(o.stun, x.stun); }); break;
       case 'ground': live().slice(0, caught()).forEach((o) => { hit(o, x.dmg * k); if (x.stun) o.stun = Math.max(o.stun, x.stun); }); break;
@@ -181,7 +185,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     cleaveCd = Math.max(0, cleaveCd - DT);
     busy = Math.max(0, busy - DT);
     gcd = Math.max(0, gcd - DT);
-    sta = Math.min(STAMINA.max, sta + STAMINA.regen * DT);
+    sta = Math.min(STAMINA.max, sta + STAMINA.regen * pvWind * DT);
     mag = Math.min(POOLS.magicka.max, mag + POOLS.magicka.regenFight * DT);
     if (id === 'warden' && t - resolveAt > TUNE.resolve.fade) resolve = 0;
 
@@ -202,14 +206,14 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
     if (star2 >= 0 && (star2 -= DT) < 0) { star2 = -1; aoe(caught(), TUNE.starfall.dmg * TUNE.starfall.twice); }
     if (wardUntil > t && (wardTick -= DT) <= 0) { wardTick = 1; heal(TUNE.ward.heal / TUNE.ward.secs); if (!ranged) aoe(caught(), TUNE.ward.burn); }
     for (const e of L) if (e.bleed > 0) {
-      e.bleed -= DT; hit(e, e.bleedPer * DT, false); if (id === 'reaver') heal(TUNE.bleed.heal * DT);
+      e.bleed -= DT; hit(e, e.bleedPer * pvSlow * DT, false); if (id === 'reaver') heal(TUNE.bleed.heal * DT);
       // Exsanguinate: the bleed finds the next
       if (e.hp <= 0 && TUNE.bleed.spread > 0) { const n = live().find((o) => o.bleed <= 0); if (n) { n.bleed = e.bleed; n.bleedPer = e.bleedPer; } }
     }
     if (pendingStar >= 0 && (pendingStar -= DT) < 0) { pendingStar = -1; aoe(caught(), TUNE.starfall.dmg); if (TUNE.starfall.twice > 0) star2 = 0.7; }
     if (lnHotUntil > t) heal(lnHot * DT);
     for (const z of zones) if (z.until > t && (z.tick -= DT) <= 0) {
-      z.tick = 1; aoe(caught(), z.per);
+      z.tick = 1; aoe(caught(), z.per * pvSlow);
       if (z.chill) for (let k = 0; k < TUNE.blizzard.chills; k++) live().slice(0, caught()).forEach(chill);
       if (z.mark) live().slice(0, caught()).forEach((e) => { e.mark = t + TUNE.volley.mark; });
       // Hearth: only up close is the Kindler standing in its own fire
@@ -369,7 +373,7 @@ function run(id: CallingId, f: Fight, ranged: boolean, TUNE: Tune = BASE, bar: S
       }
       if (furyK > 1) { fury = 0; frenzyUntil = t + TUNE.frenzy.secs; moment(tgt); }
       casting = '';
-      if (up) { if (!relit) lit.delete(s.id); } else { pay(costs[i]); cds[i] = s.cd * (TUNE.cd[s.id] ?? 1); }
+      if (up) { if (!relit) lit.delete(s.id); } else { pay(costs[i]); cds[i] = s.cd * (TUNE.cd[s.id] ?? 1) * (lineSkill(s.id)?.line === 'wheel' ? pvOil : 1); }
       cue(`use:${s.id}`, tgt);
       // A spell with a cast time holds you (no swing) while it gathers; its cooldown runs from the start, as in the game
       const cast = quick ? 0 : CAST_TIME[s.id] ?? 0;

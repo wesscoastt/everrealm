@@ -729,6 +729,23 @@ buffs). **Morphs** (same day, `src/data/lineMorphs.ts`): every line skill turns 
 
 **A second batch** (same day): four more lines, so ten in all, fifty skills and a hundred morphs: **The Levels' Ways** (the Wrath Levels' reed-cutters and eel-men; level 18 or the Levels: Eel Spear, Sucking Mud, Leaping Pole, Will-o'-the-Wisp, Open the Sluice), **The Reekers' Fires** (Inkholm's fire-keepers; level 50 or Inkholm: Reek Smoke, Firebrand, Ring of Stones, Burn It Out, Wystan's Last Fire), **The Storm-hunters** (Tenwells' tower; level 55 or the Glass Flats: Copper Rod, Glare, Salt Wind, Black Glass, Call the Storm), **The Skyfarmers' Craft** (Liftwick; level 60 or the Sunder: Light as a Slab, Lift, Rope and Pin, Hanging Stone, Drop the Slab). A ground effect after a strike now lands on the foe struck. Verified headless at level 100: every line open, each of eleven new skills unlocked, slotted and fired.
 
+**Passives** (2027-01-01, `src/data/linePassives.ts`): two a line, twenty in all, a skill point each, unlearned at a temple with the rest (`skun:` flags). A line opens them as you use it: the ranks of its learned skills added up, 2 for the first and 5 for the second. The first is for the road and always works; the second is for a fight and works only while one of the line's skills is in key 6 or 7, so it's two of the ten at most. `Game.linePassive(id)` is what each is worth at the moment (nought if it's asleep), read where the sum is done.
+
+| Line | For the road | For a fight, carried |
+| --- | --- | --- |
+| The Wayfarers' Road | Road Legs: running costs a sixth less | Keep On: stamina back a tenth faster |
+| The Muster | An Old Hand's Seat: mounts a twentieth faster | Ride Them Down: the slowed and stunned take a twentieth more |
+| Hedge-craft | Long Steeped: food and drink last a sixth longer | Good Sap: heals on you a twelfth more |
+| The Wheel | Gearing: crafting a tenth faster | Well Oiled: the line's skills a tenth sooner |
+| The Gatekeepers' Rolls | Say Nothing: foes notice you from a sixth nearer | Salt on the Step: harms wear off a fifth sooner |
+| The Brethren's Ways | The Ship's Share: a twentieth more marks off kills | Below the Belt: 2% more critical strikes |
+| The Levels' Ways | Born Wet: swim an eighth faster | The Mud Holds: slows last half as long again |
+| The Reekers' Fires | Banked Fire: mending starts two seconds sooner | Slow Burn: bleeds, burns and bad ground a fourteenth more |
+| The Storm-hunters | Where It Struck: one seam or tree in ten gives one more | Forked: critical strikes a tenth harder |
+| The Skyfarmers' Craft | Down the Rope: falls hurt half as much | Light on the Line: the dodge costs a fifth less |
+
+The balance check plays every line skill with its line's passive learned, and the pair is held to the same 12% as a skill alone was.
+
 ### Trophy sets, after ESO's monster sets (2026-10-30)
 
 Two pieces each, a helm and a pair of shoulders (a new armour slot), in data/trophies.ts. One piece

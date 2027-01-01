@@ -60,7 +60,8 @@ varying float vLayer;
 varying float vSway;
 varying vec2 vTileUv;
 varying float vWorldY;
-varying float vFaceUp;`)
+varying float vFaceUp;
+varying float vFaceX;`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
 if (aMeta.y > 0.5) {
   float ph = position.x * 0.31 + position.z * 0.23 + position.y * 0.17;
@@ -74,7 +75,8 @@ vTileUv = aUv;
 vClipXZ = (modelMatrix * vec4(position, 1.0)).xz;
 vWorldY = (modelMatrix * vec4(position, 1.0)).y;
 // (the blocks' normals are ones in a signed byte, so they come through as a 127th of a step)
-vFaceUp = normalize(normal).y;`);
+vFaceUp = normalize(normal).y;
+vFaceX = abs(normalize(normal).x);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
@@ -89,6 +91,7 @@ varying float vSway;
 varying vec2 vTileUv;
 varying float vWorldY;
 varying float vFaceUp;
+varying float vFaceX;
 uniform vec3 uKeyDir, uKeyColor, uZenith, uHorizon;
 uniform float uClear, uWet, uFine;
 uniform sampler2D uCover;
@@ -127,6 +130,28 @@ vec3 dayGlass = vec3(0.42, 0.55, 0.64) * (0.75 + lum * 0.35);
 diffuseColor.rgb *= mix(texel.rgb, mix(dayGlass, texel.rgb * 0.35, nightK), glassMask);
 // The land's own broad change of colour, warmer here and greener there, so no field is one flat green
 if (vFaceUp > 0.5 && vSway < 0.5 && glassMask < 0.5) { float bn = gn(vClipXZ * 0.045) * 0.65 + gn(vClipXZ * 0.19 + 9.0) * 0.35 - 0.5; diffuseColor.rgb *= 1.0 + bn * vec3(0.26, 0.17, 0.10); }
+// Weather on old stone (world/weathering.ts puts it in vSway, under a half): moss at a wall's foot and along its top,
+// thickest in the joints, and the rain's dark streaks down from the coping
+float mossK = 0.0;
+if (vSway < 0.5 && abs(vSway) > 0.003) {
+  float w = vSway / 0.48;
+  // (along the wall, and somewhere else again for each line of wall, or a stepped one wears the same patch at every step)
+  float along = vFaceX > 0.5 ? vClipXZ.y + floor(vClipXZ.x + 0.5) * 7.0 : vClipXZ.x + floor(vClipXZ.y + 0.5) * 7.0;
+  vec2 wp = vFaceUp > 0.5 ? vClipXZ : vec2(along, vWorldY);
+  vec2 wq = (floor(wp * 32.0) + 0.5) / 32.0;
+  if (w > 0.0) {
+    float n = gn(wq * 0.8 + 11.0) * 0.5 + gn(wq * 2.9) * 0.32 + gn(wq * 9.0 + 5.0) * 0.18, joint = 1.0 - smoothstep(0.03, 0.16, lum);
+    float cut = 0.80 - w * 0.54 - joint * 0.1;
+    mossK = smoothstep(cut, cut + 0.05, n + (gh(floor(wp * 32.0)) - 0.5) * 0.12 * (1.0 - smoothstep(20.0, 60.0, vViewPosition.z)));
+    float g = gh(floor(wp * 32.0) + 3.0) * 0.55 + gn(wq * 5.0) * 0.45;
+    vec3 moss = mix(vec3(0.050, 0.080, 0.014), vec3(0.185, 0.240, 0.045), g) * (0.72 + 0.5 * smoothstep(0.0, 0.3, lum));
+    diffuseColor.rgb *= 1.0 - w * 0.2; // (damp in the stone round it)
+    diffuseColor.rgb = mix(diffuseColor.rgb, moss, mossK * 0.9);
+  } else {
+    float s = gn(vec2(wq.x * 5.0, 0.5)) * 0.6 + gn(vec2(wq.x * 17.0, 3.5)) * 0.4, fall = -w * (0.75 + 0.5 * gn(vec2(wq.x * 3.0, wq.y * 0.7)));
+    diffuseColor.rgb *= 1.0 - smoothstep(0.42, 0.72, s) * fall * vec3(0.44, 0.40, 0.46);
+  }
+}
 // Rain darkens what it soaks into, the ground most
 float wetK = uWet > 0.004 ? soaked() * (vFaceUp > 0.5 ? 1.0 : 0.45) * (1.0 - glassMask) * (1.0 - emitMask) : 0.0;
 diffuseColor.rgb *= 1.0 - wetK * 0.34;
@@ -207,6 +232,6 @@ if ((abs(vLayer - FLOW_LAYER) < 0.5 || abs(vLayer - FLOW2_LAYER) < 0.5 || abs(vL
   totalEmissiveRadiance += texel.rgb * flow * (0.3 + 0.7 * uGlow);
 }`);
   };
-  mat.customProgramCacheKey = () => 'everrealm-voxel-4';
+  mat.customProgramCacheKey = () => 'everrealm-voxel-6';
   return mat;
 }

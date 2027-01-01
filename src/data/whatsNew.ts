@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 131, date: '1 January', title: 'What the Road Leaves in You',
+    items: [
+      ['Every skill line has two passives now.', 'Twenty of them, a skill point each. Open Talents (T), then the Skills page, and unfold the skill lines at the bottom. They open as you use a line’s skills.'],
+      ['One for the road.', 'It always works. The Wayfarers teach you to run further on the same breath, the Muster to sit a horse better, the Levels to swim, and the Skyfarmers to fall off things.'],
+      ['Old stone looks old.', 'There’s moss at the foot of a wall and along the top of it, green at the waterline, and dark streaks where the rain runs off. The damp lands have most of it and the deserts have none. Ansbury’s city wall and Corra Priory are good places to see it.'],
+      ['One for a fight.', 'It works while you’ve a skill from that line in key 6 or 7, so which two lines you carry matters more than it did. The Muster’s and the Levels’ go well together.'],
+    ],
+  },
+  {
     v: 130, date: '1 January', title: 'The Late Jack Tregenza',
     items: [
       ['The Late Jack Tregenza, in Scarrow Tor.', 'There’s a man washing his brother’s gravestone, and a woman from the burial club who’s been told four different ways he died. One of them’s a bull.'],

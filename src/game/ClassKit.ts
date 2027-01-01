@@ -56,6 +56,8 @@ export interface KitHost {
   inCombat(): void;
   /** The Tolley set's shorter sustain cooldown. */
   sustainScale(): number;
+  /** A skill of the realm's lines coming round sooner (data/linePassives.ts). */
+  recharge?(id: string): number;
   /** How much faster the skills recharge (light armour). */
   skillHaste(): number;
   /** The ground point a ground-aimed skill lands on: under the cursor (or on the target, on a touch screen), at most range away. */
@@ -473,7 +475,7 @@ export class ClassKit {
   }
 
   /** A skill's cooldown, with its talents. */
-  private cdOf(s: SkillDef, i: number): number { return (i === 0 ? s.cd * this.host.sustainScale() : s.cd) * (T.cd[s.id] ?? 1); }
+  private cdOf(s: SkillDef, i: number): number { return (i === 0 ? s.cd * this.host.sustainScale() : s.cd) * (T.cd[s.id] ?? 1) * (this.host.recharge?.(s.id) ?? 1); }
 
   /** Hold Fast: nothing knocks you back. */
   steady(): boolean { return this.holdUntil > this.clock || this.unbrokenUntil > this.clock; }
