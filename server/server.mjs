@@ -78,6 +78,7 @@ import { quarrelInit } from './quarrel.mjs';
 import { warInit } from './war.mjs';
 import { hubInit } from './hub.mjs';
 import { galleryInit } from './gallery.mjs';
+import { deskInit } from './desk.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Local only by default; a host (or a PORT given by a hosting service) listens on every interface.
@@ -825,7 +826,11 @@ function dropPlayer(p) {
   log(`${p.name} left (${players.size} online)`);
 }
 
+// The owner's other game, Gulf Heat, introduces its players here: a path of its own, nothing to do with the realm (server/desk.mjs)
+const desk = deskInit();
+
 wss.on('connection', (ws, req) => {
+  if (desk.take(ws, req)) return;
   let me = null;
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
