@@ -213,7 +213,7 @@ const things: WorldThing[] = [
 
 const SHEBA: Appearance = { frame: 'f', skin: '#c88f6c', hair: '#8e8a84', hairStyle: 2, eyes: '#4a5a5a', tunic: '#4a5a4a', trim: '#c8b080', shirt: '#d8d0bc', trousers: '#3a3a34', boots: '#2a241e', hat: 'kerchief', hatColor: '#b8442e', lashes: true, build: 1.14, height: 0.95, age: 0.58 };
 const DIG: Appearance = { skin: '#dca688', hair: '#d8d2c6', hairStyle: 1, facial: 2, eyes: '#5a7a8a', tunic: '#3a3a42', trim: '#8a7a5a', shirt: '#ece4d2', trousers: '#4a4238', boots: '#2a221c', hat: 'wide', hatColor: '#2e2a2a', build: 0.94, height: 0.96, age: 0.8 };
-const KEREN: Appearance = { frame: 'f', skin: '#f0c6a6', hair: '#b8482a', hairStyle: 3, eyes: '#4a7a6a', tunic: '#5a5248', trim: '#c8a860', shirt: '#e4dcc8', trousers: '#3e3a36', boots: '#2a231c', freckles: true, lashes: true, build: 1.08, age: 0.3 };
+const KEREN: Appearance = { frame: 'f', skin: '#f0c6a6', hair: '#b8482a', hairStyle: 4, eyes: '#4a7a6a', tunic: '#5a5248', trim: '#c8a860', shirt: '#e4dcc8', trousers: '#3e3a36', boots: '#2a231c', freckles: true, lashes: true, build: 1.08, age: 0.3 };
 /** In what her mother got done of it. */
 const FROCK: Appearance = { ...KEREN, tunic: '#2a4a7a', trim: '#22406a', shirt: '#e4dcc8', oddSleeve: '#e4dcc8' };
 const LAD: Appearance = { skin: '#c89070', hair: '#3a2a20', hairStyle: 1, eyes: '#4a3a2a', tunic: '#4a6a7a', trim: '#d8c8a0', shirt: '#e4dcc8', trousers: '#4a4038', boots: '#2a221c', hat: 'cap', hatColor: '#4a4a52', build: 0.86, height: 0.88, age: 0.08 };

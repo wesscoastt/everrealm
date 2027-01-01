@@ -22,7 +22,7 @@ export const PRINT = {
  * breakfast at the foot of hers; and the seaward end of Verandah's boardwalk, with Keren and her two lines.
  */
 export const PACKET = {
-  sheba: { x: 1812.6, z: 523.7 }, gullSea: { x: 1830, z: 526 }, dig: { x: 1812.4, z: 528.6 }, bag: { x: 1813.3, y: 17, z: 529.1 }, breakfast: { x: 1810.9, y: 17, z: 526 },
+  sheba: { x: 1812.6, z: 523.7 }, gullSea: { x: 1830, z: 526 }, dig: { x: 1812.4, z: 528.6 }, bag: { x: 1812.5, y: 17, z: 529.5 }, breakfast: { x: 1810.9, y: 17, z: 526 },
   tide: { x: 1814.8, z: 536.5 }, tideSea: { x: 1830, z: 537.5 }, kerenGull: { x: 1811.4, z: 530.6 },
   keren: { x: -2826.5, y: 16, z: 1899.5 }, verSea: { x: -2810, z: 1900 }, digVer: { x: -2829.5, y: 16, z: 1901.5 },
   line1: { x: -2823.6, y: 17, z: 1901.2 }, line2: { x: -2820.4, y: 17, z: 1899.3 },
