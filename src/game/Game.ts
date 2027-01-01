@@ -76,6 +76,7 @@ import { EFFECTS, inflictionOf, type EffectId, type Infliction } from '../data/e
 import { Companions } from './Companions';
 import { DYE_COST, DYE_SLOTS, STARTER_DYES, dyeLook, type DyeChannel, type DyeSlot } from '../data/gearDyes';
 import { COMPANIONS, compShort, type CompanionId, type CompanionRole } from '../data/companions';
+import { talksHad, talkWaiting } from '../data/companionTalks';
 import { SlashTrail } from '../entities/slash';
 import { Appearance, HeldItem, Humanoid, heldObject, offhandObject, setGearModels, type AnimState } from '../entities/humanoid';
 import { shapeIcon, warmIcons } from '../ui/icons';
@@ -2178,6 +2179,10 @@ export class Game implements GameApi {
       say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'),
       system: (t) => this.hud.system(t),
       hour: () => this.world.sky.hour,
+      quiet: () => !this.dialogue && !this.sceneCam.on && !this.hud.anyOpen() && !this.dungeons.run && !this.tower.run && !this.arena.fight && !this.save.flags.jail,
+      raining: () => { const w = this.world.sky.weather; return !w.snow && w.precip > 0.25; },
+      api: this,
+      word: () => this.sfx('open', 0.5),
       festival: () => (this.festivals.view().on?.name === 'The Lantern Wake' ? 'lantern' : null),
       town: (x, z) => {
         const towns: [string, number, number, number][] = [['ansbury', 845, 360, 70], ['gullmouth', coastX(600) - 30, 595, 60], ['harrowgate', 1000, 1010, 60], ['kelderby', 303, 1470, 40], ['kirk', 1174, 1816, 30]];
@@ -10052,6 +10057,7 @@ export class Game implements GameApi {
         gear: () => this.compGear(id),
         skills: () => this.compSkills(id),
         rank: (() => { const x = compRankOf(this.companions.xp(id)); return x.next ? `Rank ${x.rank}` : `Rank ${x.rank}, the highest`; })(),
+        word: (() => { const [n, of] = talksHad(this, id); return on && talkWaiting(this, id) ? 'Would like a word with you' : n ? `${n} of ${of} conversations had on the road` : undefined; })(),
         gift: canGift ? () => this.compGift(id) : undefined,
         house: home && !house && !busy ? () => { this.companions.toHouse(id); this.persist(); this.openCompanions(); } : undefined,
         dismiss: on || house ? () => { if (on) this.compDismiss(); else { this.setFlag(`comp:${id}:house`, null); this.hud.system(`${compShort(id)} goes back to ${c.home.place}.`); this.persist(); } this.openCompanions(); } : undefined,
@@ -10945,7 +10951,7 @@ export class Game implements GameApi {
     const guarded = e.guarding(this.player.position);
     // The element in the blow (the weapon's enchantment) against the foe's own (data/elements.ts)
     // (a skill's blow carries its own element; a swing, the weapon's)
-    const elMult = elementMult(element === undefined ? this.weaponElement() : element, foeElement(e.def.type));
+    const wEl = this.weaponElement(), elMult = elementMult(element === undefined ? wEl : element, foeElement(e.def.type), element !== undefined && element !== wEl);
     // The Mainspring, wound ten turns: this blow lands twice as hard
     const sprung = !quiet && this.trophy === 'mainspring' && this.spring >= 10;
     if (sprung) { raw *= 2; this.spring = 0; }
@@ -13592,6 +13598,12 @@ export class Game implements GameApi {
       // (names over people off in the options: a quest's mark still shows)
       if (this.save.settings.npcNames === false && !mark) continue;
       if (s) plates.push({ key: 'n' + n.id, x: s.x, y: s.y, name: this.save.settings.npcNames === false ? '' : n.def.name, sub: d < 12 && this.save.settings.npcNames !== false ? n.def.title : undefined, kind: 'npc', mark });
+    }
+    // Your companion, when they've something to say (data/companionTalks.ts)
+    const cb = this.companions.body, cid = this.companions.active;
+    if (cb && cid && cb.model.root.visible && talkWaiting(this, cid)) {
+      const s = project(cb.pos.x, cb.pos.y + 2.35 * FIGURE * (COMPANIONS[cid].look.height ?? 1), cb.pos.z);
+      if (s) plates.push({ key: 'ctalk', x: s.x, y: s.y, name: compShort(cid), sub: 'Would like a word', kind: 'npc', mark: '…' });
     }
     // Verandah's mounted conscripts and the watch on its walls
     for (const g of this.roadfolk.plates()) {

@@ -10,6 +10,8 @@ import { bondOf, bondPerks, BOND_LINES } from '../data/companionBonds';
 import { COMPANION_MORALS } from '../data/companionMorals';
 import { COMP_MAX_RANK, COMP_XP, passiveAt, rankOf, SKILL_BY_ID, skillsFor, slotsAt, type CompSkill } from '../data/companionRanks';
 import type { DeedInput, Trait } from '../data/morality';
+import { nextTalk, talkWaiting } from '../data/companionTalks';
+import type { GameApi } from './api';
 
 /** The places a companion wears gear: a weapon, and armour as you wear it. */
 export const COMP_SLOTS = ['weapon', 'head', 'shoulders', 'chest', 'legs', 'hands', 'feet'] as const;
@@ -42,6 +44,13 @@ export interface CompanionHost {
   festival(): string | null;
   /** Near a town, for the town's banter: its key, or null. */
   town(x: number, z: number): BanterKey | null;
+  /** Nothing else going on: no window open, nobody talking, no scene, no dungeon. */
+  quiet(): boolean;
+  raining(): boolean;
+  /** What their own conversations ask about (data/companionTalks.ts). */
+  api: GameApi;
+  /** They'd like a word: a small sound. */
+  word(): void;
 }
 
 /** Horses for the companions to ride alongside you: their own colours. */
@@ -78,6 +87,10 @@ export class Companions {
   private wasFighting = false;
   private hurtSaid = 0;
   private clock = 0;
+  /** Seconds together since their last conversation, kept in the save now and then (`ct:t`), and how long you've stood still. */
+  private talkT = -1;
+  private still = 0;
+  private saidAt = 0;
   /** Fisherman Dave's spells cast, every third a big one. */
   private casts = 0;
 
@@ -426,6 +439,41 @@ export class Companions {
     } else a.face(a.pos.x + Math.sin(p.yaw), a.pos.z + Math.cos(p.yaw));
     a.update(dt, moving);
     this.banter(dt, p);
+    this.wantsWord(dt, p);
+  }
+
+  /**
+   * A conversation they start (data/companionTalks.ts): six minutes into your first time out together, and every
+   * eighteen after that (eight, if you put them off), once it's calm and you've stopped for a moment. They say so and
+   * wait, with a mark over their head, till you talk to them; if you've walked off they say it once more.
+   */
+  private wantsWord(dt: number, p: ReturnType<CompanionHost['player']>): void {
+    const id = this.id, a = this.ally;
+    if (!id || !a) return;
+    if (this.talkT < 0) this.talkT = Number(this.host.flag('ct:t') ?? 0);
+    const calm = !this.host.fighting() && !p.dead && !p.riding && !p.swimming && this.host.quiet();
+    this.still = calm && p.speed < 0.4 ? this.still + dt : 0;
+    const waiting = talkWaiting(this.host, id);
+    if (waiting) {
+      this.talkT = 0;
+      if (this.still > 2 && this.clock - this.saidAt > 240) { this.saidAt = this.clock; this.host.say(a.pos, 2.4, waiting.hail); }
+      return;
+    }
+    const was = this.talkT;
+    if (!this.host.fighting()) this.talkT += dt;
+    if (Math.floor(was / 60) !== Math.floor(this.talkT / 60)) this.host.setFlag('ct:t', Math.round(this.talkT));
+    const last = this.host.flag('ct:last'), due = !last ? 360 : this.host.flag('ct:now') === 0 && this.host.flag('ct:put') ? 480 : 1080;
+    if (this.talkT < due || this.still < 2.5) return;
+    this.still = 0;
+    const h = this.host.hour(), t = nextTalk(this.host.api, id, { town: this.host.town(p.pos.x, p.pos.z), region: regionAt(p.pos.x, p.pos.z).a, night: h >= 20 || h < 5, rain: this.host.raining() });
+    if (!t) return;
+    this.host.setFlag('ct:now', t.id);
+    this.host.setFlag('ct:put', 0);
+    this.host.setFlag('ct:t', 0);
+    this.talkT = 0; this.saidAt = this.clock; this.banterIn = Math.max(this.banterIn, 90);
+    this.host.say(a.pos, 2.4, t.hail);
+    this.host.system(`${compShort(id)}: "${t.hail}"`);
+    this.host.word();
   }
 
   /** Chatter: the fight, your wounds, the land you've come into, the town, the hour, now and then. */

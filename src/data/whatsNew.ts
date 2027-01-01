@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 136, date: '1 January', title: 'Have You Got a Minute?',
+    items: [
+      ['Your companions start conversations now.', 'Walk with one for a while, stop somewhere quiet, and they may say they’d like a word. Talk to them when you’re ready. There are 38 conversations between the nine of them, and they remember what you said.'],
+      ['Wenna has a chair she’d like to discuss.', 'Ottilie needs to borrow your foot. Tam’s lost his glasses, and he doesn’t wear glasses. Fisherman Dave would like to settle the matter of the sandwich.'],
+      ['The elements are fairer to every calling.', 'Wardens and Gravecallers were fighting uphill in half the world. Your calling’s own element now swings 15% either way instead of 30%. An enchanted weapon still gets the full 30%. Trolls and standing stones are thunder now, so earth is the thing for them.'],
+    ],
+  },
+  {
     v: 135, date: '1 January', title: 'The Night Shift',
     items: [
       ['The Night Shift, outside Northgate’s gate.', 'Hobart Lisle’s been paid by the yard to finish a wall, and it’s lovely work. He’d like to know why it’s stopped. You’ll need to have finished Lie Still first.'],

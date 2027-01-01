@@ -1261,7 +1261,7 @@ export class Hud {
    * to remember where each goes to on the map"): everyone who's joined you, their face, how they feel about you and what
    * they're doing, with Summon to call them to your side from wherever they are, and Send back.
    */
-  companionWindow(rows: { name: string; title: string; look: Appearance; state: string; mood: string; with: boolean; why?: string; summon?: () => void; gear?: () => void; skills?: () => void; rank?: string; work?: () => void; collect?: () => void; gift?: () => void; house?: () => void; dismiss?: () => void }[], more: string, toggles?: { label: string; use: () => void }[]): void {
+  companionWindow(rows: { name: string; title: string; look: Appearance; state: string; mood: string; with: boolean; why?: string; word?: string; summon?: () => void; gear?: () => void; skills?: () => void; rank?: string; work?: () => void; collect?: () => void; gift?: () => void; house?: () => void; dismiss?: () => void }[], more: string, toggles?: { label: string; use: () => void }[]): void {
     const box = this.q('#postcard');
     box.classList.add('wide');
     box.innerHTML = `<h3 class="cw-h">Companions</h3><p class="pc-q">${rows.length ? 'Call one to your side, wherever they are, or send them to live at your house. One walks with you at a time.' : 'Nobody walks with you yet. People you meet on the road may, if you ask them.'}</p>
@@ -1274,6 +1274,7 @@ export class Hud {
       drawFace(row.querySelector('canvas')!, r.look);
       row.querySelector('b')!.textContent = r.name;
       row.querySelector('.cw-t')!.textContent = r.title;
+      if (r.word) { const w = el('small', 'cw-word'); w.textContent = r.word; row.querySelector('.en-mid')!.append(w); }
       row.querySelector('.en-now')!.textContent = r.why ?? `${r.state} · ${r.rank ? r.rank + ' · ' : ''}${r.mood}`;
       const btns = row.querySelector('.cw-btns')!;
       const button = (label: string, fn: () => void, ghost = false) => { const b = el('button', 'btn sm' + (ghost ? ' ghost' : ''), label); b.addEventListener('click', fn); btns.append(b); };

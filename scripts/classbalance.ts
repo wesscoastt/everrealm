@@ -11,6 +11,8 @@ import { fullTree, TREES, tuned, type Tune } from '../src/data/talents';
 import { PAYBACK_DAYS, shareOwed, STAKE_TIERS } from '../src/data/stakes';
 import { MOMENT, LIT_SECS, type Cue, type Proc } from '../src/data/rhythm';
 import { applyRank, MORPHS } from '../src/data/skillpoints';
+import { REGION_SPAWNS } from '../src/data/gameplay';
+import { CALLING_ELEMENT, elementMult, foeElement } from '../src/data/elements';
 import { CALLING_POOL, CAST_TIME, GCD, OFF_GCD, POOLS, SKILL_COST, SLOT_COST, SPELL_SHOT, ARROW_SHOT, type Cost } from '../src/data/combat';
 
 const DT = 0.05;
@@ -614,7 +616,19 @@ for (const ls of LINE_SKILLS) {
   if (worst.off > 0.12) { console.log(`  ${ls.name} with ${worst.calling} is ${(worst.off * 100).toFixed(0)}% over its own bars`); lbad++; }
 }
 console.log(lbad ? `${lbad} line skill balance problem(s)` : 'Line skills balanced: none more than 12% over any calling\'s own bars');
+// ---- Elements (data/elements.ts): what each calling's own element does to its skills in each land, by who lives there.
+// Over the whole world no calling is more than 4% off the rest, and no land costs any calling more than 15% of its skills.
+console.log('\nelements, each calling\'s skills against the foes of every land');
+const lands = Object.entries(REGION_SPAWNS).filter(([, v]) => v.enemies.length);
+const elRows = CALLINGS.map((c) => { const at = lands.map(([id, v]) => ({ id, m: v.enemies.reduce((sum, e) => sum + elementMult(CALLING_ELEMENT[c.id] ?? null, foeElement(e), true), 0) / v.enemies.length })).sort((a, b) => a.m - b.m); return { id: c.id, mean: at.reduce((sum, x) => sum + x.m, 0) / at.length, worst: at[0], top: at[at.length - 1] }; });
+const elMean = elRows.reduce((sum, r) => sum + r.mean, 0) / elRows.length;
+let elbad = 0;
+for (const r of elRows) {
+  console.log(pad(r.id, 14) + pad(r.mean.toFixed(3), 9) + pad('worst ' + r.worst.id + ' ' + r.worst.m.toFixed(2), 24) + 'best ' + r.top.id + ' ' + r.top.m.toFixed(2));
+  if (Math.abs(r.mean / elMean - 1) > 0.04 || r.worst.m < 0.85) { console.log(`  ${r.id}'s element is out of line`); elbad++; }
+}
+console.log(elbad ? `${elbad} element balance problem(s)` : 'Elements balanced: no calling more than 4% off the rest over the world, or 15% down in any land');
 // ---- A stake in a trade (data/stakes.ts): no stake pays itself back in under three weeks
 const sbad = STAKE_TIERS.some((n, tier) => { const perDay = shareOwed({ tier, day: 0 }, 1); return perDay > 0 && n / perDay < 21; });
 console.log(sbad ? 'A stake pays back in under three weeks' : `Stakes pay back in ${PAYBACK_DAYS} days: fine`);
-process.exit(bad || tbad || bbad || mbad || ebad || lbad || sbad ? 1 : 0);
+process.exit(bad || tbad || bbad || mbad || ebad || lbad || elbad || sbad ? 1 : 0);

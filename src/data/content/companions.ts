@@ -5,6 +5,7 @@ import { COMPANIONS, FLIRTS_NEEDED, ROMANCE_AT, STORY_AT, type CompanionId } fro
 import { COMPANION_MORALS } from '../companionMorals';
 import { at, moral } from './kit';
 import type { Trait } from '../morality';
+import { talkNodes, talkWaiting } from '../companionTalks';
 
 // The companions' conversations (data/companions.ts says who they are): meeting them, the menu you get
 // whenever you talk to one after (how they are, their outfits, their role, sending them home), their
@@ -689,6 +690,13 @@ const wend: DialogueTree = {
 };
 
 const TREES: Record<CompanionId, DialogueTree> = { wenna, ottilie, tam, ned, dave, fdave, daejon, disa, wend };
+// What they start themselves (data/companionTalks.ts): if they've said they'd like a word, that's what you get when you
+// talk to them. Never in front of a story of their own that's under way where you are (fdQuest's stages come first).
+for (const id of Object.keys(TREES) as CompanionId[]) {
+  const t = TREES[id], first = t.start;
+  t.start = (g) => { const at0 = first(g), w = at0 === 'menu' && active(g, id) ? talkWaiting(g, id) : null; return w ? w.id + '.a' : at0; };
+  Object.assign(t.nodes, talkNodes(id));
+}
 
 /**
  * Their days when they're not with you (the owner's companion brief, 8: companions shouldn't stand frozen when sent

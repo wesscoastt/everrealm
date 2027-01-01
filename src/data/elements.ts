@@ -30,6 +30,8 @@ export const BEATS: Record<Element, Element> = { water: 'fire', fire: 'air', air
 export const BEATEN_BY: Record<Element, Element> = Object.fromEntries(Object.entries(BEATS).map(([a, b]) => [b, a])) as Record<Element, Element>;
 /** How much harder a blow lands on the element it beats, and how much lighter on its own kind. */
 export const ELEMENT_WEAK = 1.3, ELEMENT_SAME = 0.7;
+/** ...and how much of that a calling's own element gets: nobody picks it, and some lands are all of one kind. A weapon's enchantment, which you do pick, gets the lot. */
+export const OWN_SHARE = 0.5;
 
 /** The element a weapon enchantment carries. */
 export const ENCHANT_ELEMENT: Record<string, Element> = { stone: 'earth', storm: 'thunder', frost: 'water', flame: 'fire', gale: 'air' };
@@ -38,6 +40,7 @@ export const ENCHANT_ELEMENT: Record<string, Element> = { stone: 'earth', storm:
 const FOE_RULES: [RegExp, Element][] = [
   [/cinder|ash|ember|slag|kiln|boiler|vent|lamp|lantern|spitter|resin|glassblower|flatsdrake|brood|glassmother|redback|redadder/, 'fire'],
   [/frost|rime|ice|brine|jelly|crab|conger|shark|porbeagle|ray|reef|mangrove|tide|fen|keel|huss|bog|wrecker|seep|sump|marsh|white(bear|face)/, 'water'],
+  [/cairn|troll/, 'thunder'], // (the stones that stand on a hill, and what sits up there among them; the hot and the icy ones are above)
   [/shard|glass|brass|mite|spring|governor|basilisk|glim|tallow|coll|storm|warder|bellmane|ringer/, 'thunder'],
   [/bat|moth|leatherwing|wisp|willight|goose|gander|fox|lynx|cliff|eyrie|wolf|whelp|jackal|reynard|hound|runner/, 'air'],
   [/rust|boar|granite|cairn|quarry|bear|beetle|slab|millstone|dust|crag|digger|barrow|wight|risen|grey|spore|puffball|thorn|bramble|leaf|weaver|spider|adder|snake|hog|troll|king|sexton|grave|mud|moss|torhound|strawling|hob|verdigris|brack|lizard|cornwolf|keener/, 'earth'],
@@ -61,10 +64,9 @@ export const CALLING_ELEMENT: Record<string, Element> = {
   warden: 'earth', reaver: 'fire', ashcaller: 'fire', pathfinder: 'air', wizard: 'water', mender: 'thunder', gravecaller: 'earth', prowler: 'air',
 };
 
-/** How a blow of this element lands on a foe of that one. */
-export function elementMult(blow: Element | null, foe: Element | null): number {
+/** How a blow of this element lands on a foe of that one (own: it's the calling's own element, not a weapon's). */
+export function elementMult(blow: Element | null, foe: Element | null, own = false): number {
   if (!blow || !foe) return 1;
-  if (BEATS[blow] === foe) return ELEMENT_WEAK;
-  if (blow === foe) return ELEMENT_SAME;
-  return 1;
+  const m = BEATS[blow] === foe ? ELEMENT_WEAK : blow === foe ? ELEMENT_SAME : 1;
+  return own ? 1 + (m - 1) * OWN_SHARE : m;
 }
