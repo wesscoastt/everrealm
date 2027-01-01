@@ -252,7 +252,7 @@ class Boxes {
 }
 
 /** The plan's built blocks by place, each chunk's sorted out once and let go of when the towns are done. */
-export function planBlocks(over: Map<number, ArrayLike<number>>): (x: number, y: number, z: number) => number {
+export function planBlocks(over: { get(k: number): ArrayLike<number> | undefined }): (x: number, y: number, z: number) => number {
   const by = new Map<number, Uint16Array | null>();
   return (x, y, z) => {
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), key = chunkKey(cx, cz);

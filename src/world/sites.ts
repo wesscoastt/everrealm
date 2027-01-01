@@ -2,6 +2,7 @@ import { VERANDAH_FURN } from '../data/content/verandahFurn';
 import { CISTERN_LADDER, holmCutLadder } from './ladders';
 import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_AT as DOWNS_POST } from '../data/races';
 import { B, BLOCKS } from './blocks';
+import { inRects, packWrite, planFrom, writeAt, writeId } from './planned';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
 import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
 import { buildConchKey, buildTenwellsYard } from './morrowTowns';
@@ -409,7 +410,41 @@ const TENANTS = ['Bassa Orme', 'Teo Marl', 'Livo Crane', 'Dita Senn', 'Ruggo Tar
 const tenant = (seed: number) => TENANTS[Math.floor(hash2(seed, seed * 31 + 7, 7717) * TENANTS.length) % TENANTS.length];
 
 export class Overrides {
-  readonly map = new Map<number, number[]>();
+  /** Every write, in order, a chunk to an array (packed: world/planned.ts). `n` are in use. */
+  private store = new Map<number, { a: Uint32Array; n: number }>();
+  private lastKey = NaN;
+  private lastN = -1;
+  private last: Int32Array | undefined;
+  /** The writes read back: a chunk's as place, block, place, block..., in the order they were made. */
+  readonly map = {
+    keys: (): IterableIterator<number> => this.store.keys(),
+    [Symbol.iterator]: (): IterableIterator<[number, Int32Array]> => this.each(),
+    get: (k: number): Int32Array | undefined => {
+      const s = this.store.get(k);
+      if (!s) return undefined;
+      if (k === this.lastKey && s.n === this.lastN) return this.last;
+      const out = new Int32Array(s.n * 2);
+      for (let i = 0; i < s.n; i++) { out[i * 2] = writeAt(s.a[i]); out[i * 2 + 1] = writeId(s.a[i]); }
+      this.lastKey = k; this.lastN = s.n; this.last = out;
+      return out;
+    },
+  };
+  private *each(): IterableIterator<[number, Int32Array]> { for (const k of this.store.keys()) yield [k, this.map.get(k)!]; }
+  /** A chunk's writes as they're kept. */
+  packed(k: number): Uint32Array | undefined { const s = this.store.get(k); return s && s.a.subarray(0, s.n); }
+  /** The plan's done: only the last write to each cell matters now, so the rest go, and the room kept for more. */
+  settle(): void {
+    const at = new Int32Array(CHUNK_VOL);
+    for (const s of this.store.values()) {
+      at.fill(-1);
+      for (let i = 0; i < s.n; i++) at[writeAt(s.a[i])] = i;
+      let n = 0;
+      for (let i = 0; i < s.n; i++) if (at[writeAt(s.a[i])] === i) s.a[n++] = s.a[i];
+      s.a = s.a.slice(0, n); s.n = n;
+    }
+    this.soft.clear();
+    this.lastKey = NaN; this.last = undefined;
+  }
   /** Cells last written as farmland or a barrier (a fence, a closed door), so roads can be cleared of them. */
   readonly soft = new Map<number, number>();
   set(x: number, y: number, z: number, id: number): void {
@@ -419,9 +454,10 @@ export class Overrides {
     if (id === B.Farmland || id === B.Barrier) this.soft.set(cell, id);
     else if (this.soft.has(cell)) this.soft.delete(cell);
     const k = chunkKey(x >> 5, z >> 5);
-    let a = this.map.get(k);
-    if (!a) this.map.set(k, (a = []));
-    a.push(localIdx(x & 31, y, z & 31), id);
+    let s = this.store.get(k);
+    if (!s) this.store.set(k, (s = { a: new Uint32Array(256), n: 0 }));
+    if (s.n === s.a.length) { const more = new Uint32Array(s.n * 2); more.set(s.a); s.a = more; }
+    s.a[s.n++] = packWrite(localIdx(x & 31, y, z & 31), id);
   }
 }
 
@@ -989,13 +1025,7 @@ function clearDoorsteps(sites: Site[]): void {
 
 function aimLamps(O: Overrides, sites: Site[]): void {
   const PAVED = new Set<number>([B.Path, B.Cobble, B.StoneBrick, B.Gravel, B.MossyCobble, B.Planks, B.Whitestone]);
-  const chunks = new Map<number, Map<number, number>>();
-  const idAt = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = chunks.get(k);
-    if (!m) { m = new Map(); const a = O.map.get(k) ?? []; for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); chunks.set(k, m); }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const chunks = new ChunkCells(O), idAt = (x: number, y: number, z: number): number | undefined => chunks.at(x, y, z);
   const walkway = (x: number, y: number, z: number): boolean => {
     if (roadDist(x + 0.5, z + 0.5) < 1.6) return true;
     const under = idAt(x, y - 1, z), at = idAt(x, y, z);
@@ -1663,6 +1693,7 @@ function* planBody(): Generator<string, Plan> {
   settleBanners(sites, O);
   settleProps(sites, O);
   { const c = planCells(O); tieRopes(sites, (x, y, z) => { const b = c.at(Math.floor(x), Math.floor(y), Math.floor(z)); return b !== B.Air && b !== B.Water && b !== B.Barrier; }); }
+  O.settle();
   cached = { sites, chests, overrides: O, rectsByChunk, waymarks, monuments: monumentSpots };
   return cached;
 
@@ -13091,13 +13122,7 @@ function* planBody(): Generator<string, Plan> {
     // ---- The lanes: every strip of bare ground within two of a wall in the town, paved
     {
       const X0 = 1650, X1 = C - 9, Z0 = 556, Z1 = 644;
-      const decoded = new Map<number, Map<number, number>>();
-      const at = (x: number, y: number, z: number): number | undefined => {
-        const k = chunkKey(x >> 5, z >> 5);
-        let m = decoded.get(k);
-        if (!m) { m = new Map(); const a = O.map.get(k); if (a) for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); decoded.set(k, m); }
-        return m.get(localIdx(x & 31, y, z & 31));
-      };
+      const decoded = new ChunkCells(O), at = (x: number, y: number, z: number): number | undefined => decoded.at(x, y, z);
       const wall = (x: number, z: number) => { const v = at(x, base + 1, z); return v !== undefined && v !== B.Air && v !== B.Barrier; };
       const paved: [number, number][] = [];
       for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
@@ -17447,13 +17472,7 @@ function dressTowns(O: Overrides, sites: Site[]): void {
     { id: 'northgate', x: NORTHGATE_TOWN.x, z: NORTHGATE_TOWN.z, r: 90, theme: 'works', cover: 0.65 },
   ];
   // The planner's blocks, decoded a chunk at a time (last write wins, as in the game)
-  const decoded = new Map<number, Map<number, number>>();
-  const block = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = decoded.get(k);
-    if (!m) { m = new Map(); const a = O.map.get(k); if (a) for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); decoded.set(k, m); }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const decoded = new ChunkCells(O), block = (x: number, y: number, z: number): number | undefined => decoded.at(x, y, z);
   const IGNORE = new Set<PropType>(['roof', 'glow', 'smoke', 'rope', 'root', 'banner', 'wallLantern', 'cone', 'windowBox', 'shutter', 'shopSign', 'awning']);
   for (const j of jobs) {
     const host = sites.find((st) => st.id === j.id);
@@ -17579,13 +17598,10 @@ function dressTowns(O: Overrides, sites: Site[]): void {
  */
 function floatHulls(O: Overrides, sites: Site[]): void {
   // What's built (last write wins), a chunk at a time, over the terrain
-  const built = new Map<number, Map<number, number>>();
+  const built = new ChunkCells(O);
   const solid = (x: number, y: number, z: number): boolean => {
     x = Math.floor(x); z = Math.floor(z);
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = built.get(k);
-    if (!m) { m = new Map(); const a = O.map.get(k) ?? []; for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); built.set(k, m); }
-    const id = m.get(localIdx(x & 31, y, z & 31));
+    const id = built.at(x, y, z);
     if (id !== undefined) return id !== B.Air && id !== B.Water && id !== B.Barrier && id !== B.Planks && id !== B.DarkPlanks && id !== B.Timber;
     return y < heightAt(x, z);
   };
@@ -17611,13 +17627,7 @@ function floatHulls(O: Overrides, sites: Site[]): void {
 }
 
 function propCollision(O: Overrides, sites: Site[]): void {
-  const decoded = new Map<number, Map<number, number>>();
-  const block = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = decoded.get(k);
-    if (!m) { m = new Map(); const a = O.map.get(k); if (a) for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); decoded.set(k, m); }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const decoded = new ChunkCells(O), block = (x: number, y: number, z: number): number | undefined => decoded.at(x, y, z);
   /** Bar the cells under a rectangle (centre cx, cz and half sizes hx, hz in the prop's own frame), h high. */
   const bar = (d: PropDesc, cx: number, cz: number, hx: number, hz: number, h: number, hard = false) => {
     const ry = d.ry ?? 0, c = Math.cos(ry), sn = Math.sin(ry), y0 = Math.floor(d.y + 0.05);
@@ -17749,18 +17759,7 @@ function propCollision(O: Overrides, sites: Site[]): void {
 
 function placeWaymarks(O: Overrides, sites: Site[]): WaymarkSpot[] {
   // The planner's blocks near a spot, decoded a chunk at a time (last write wins, as in the game)
-  const decoded = new Map<number, Map<number, number>>();
-  const block = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = decoded.get(k);
-    if (!m) {
-      m = new Map();
-      const a = O.map.get(k);
-      if (a) for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]);
-      decoded.set(k, m);
-    }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const decoded = new ChunkCells(O), block = (x: number, y: number, z: number): number | undefined => decoded.at(x, y, z);
   const solid = (x: number, y: number, z: number) => { const b = block(x, y, z); return b === undefined ? y < heightAt(x, z) : b !== B.Air && b !== B.Water && !!BLOCKS[b]?.solid; };
   // (down as far as a site has cut the ground away: Skua Rock's landing is seventeen below the hill, and its shrine
   // hung in the air over it, owner 2026-11-19)
@@ -17899,19 +17898,11 @@ const ROOF_TONE: Record<string, string> = { russet: '#94593a', stonetile: '#8c82
 
 /** Settlements where hostile creatures never spawn: [x, z, radius]. */
 const SAFE_R: Record<string, number> = { cragsby: 64, holme: 60, scarrow: 64, aldermere: 270, cotters: 34, waystation: 30, gullmouth: 125, harrowgate: 95, coldhearth: 34, starwatch: 26, lighthouse: 18, hollowoak: 16, woodcamp: 20 };
-export function safeZones(): [number, number, number][] {
-  return plan().sites.filter((s) => SAFE_R[s.id]).map((s) => [s.x, s.z, SAFE_R[s.id]]);
-}
-
-/** Sites whose footprint rectangles touch a chunk. */
-export function chunkRects(cx: number, cz: number): [number, number, number, number][] {
-  return plan().rectsByChunk.get(chunkKey(cx, cz)) ?? [];
-}
-
-export function inRects(rects: [number, number, number, number][], x: number, z: number, pad = 0): boolean {
-  for (const r of rects) if (x >= r[0] - pad && x <= r[2] + pad && z >= r[1] - pad && z <= r[3] + pad) return true;
-  return false;
-}
+planFrom(() => {
+  const P = plan();
+  return { rects: P.rectsByChunk, safe: P.sites.filter((s) => SAFE_R[s.id]).map((s) => [s.x, s.z, SAFE_R[s.id]]), writes: (k) => P.overrides.packed(k) };
+});
+export { inRects };
 
 export { CHUNK };
 
@@ -18158,13 +18149,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
 const STANDING = new Set<string>(['crate', 'barrel', 'bench', 'bollard', 'lantern', 'cart', 'fishBox', 'lobsterPots', 'netRack', 'woodpile', 'planter', 'trough', 'firepit', 'well', 'wellhead', 'anvil', 'bellows', 'tent', 'stall', 'butt', 'pump', 'sign', 'notice', 'desk', 'crane', 'barrelRack', 'cheeseRack', 'smokeRack', 'tanVat', 'hideFrame', 'potStill', 'winePress', 'washLine', 'beehive', 'scarecrow', 'hatch', 'postBox', 'statue', 'ringSeat', 'parasol', 'doorstep', 'furn']);
 const NOT_FLOOR_FURN = new Set<string>(['lamp', 'letters', 'candles', 'pinned', 'offering', 'ribbons', 'gull', 'spyglass']);
 function settleProps(sites: Site[], O: Overrides): void {
-  const index = new Map<number, Map<number, number>>();
-  const cellOf = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = index.get(k);
-    if (!m) { m = new Map(); const a = O.map.get(k) ?? []; for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); index.set(k, m); }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const index = new ChunkCells(O), cellOf = (x: number, y: number, z: number): number | undefined => index.at(x, y, z);
   const solid = (fx: number, fy: number, fz: number): boolean => {
     if (fy < 0) return true;
     const o = cellOf(fx, fy, fz);
@@ -18173,7 +18158,7 @@ function settleProps(sites: Site[], O: Overrides): void {
     return fy < heightAt(fx, fz);
   };
   /** The prop's own barrier in its column (feet and the block over), lifted off when the prop moves or goes; put back where it lands. */
-  const lift = (fx: number, y0: number, fz: number): number => { let n = 0; for (const y of [y0, y0 + 1]) if (cellOf(fx, y, fz) === B.Barrier) { O.set(fx, y, fz, B.Air); index.get(chunkKey(fx >> 5, fz >> 5))?.set(localIdx(fx & 31, y, fz & 31), B.Air); n++; } return n; };
+  const lift = (fx: number, y0: number, fz: number): number => { let n = 0; for (const y of [y0, y0 + 1]) if (cellOf(fx, y, fz) === B.Barrier) { index.set(fx, y, fz, B.Air); n++; } return n; };
   const mc = MC_PIECES.map((p) => pieceBounds(p));
   const inMc = (x: number, z: number) => mc.some((b) => x >= b.x0 - 2 && x <= b.x1 + 2 && z >= b.z0 - 2 && z <= b.z1 + 2);
   let moved = 0, gone = 0;
@@ -18203,18 +18188,7 @@ function settleProps(sites: Site[], O: Overrides): void {
 }
 
 function settleBanners(sites: Site[], O: Overrides): void {
-  const index = new Map<number, Map<number, number>>();
-  const cellOf = (x: number, y: number, z: number): number | undefined => {
-    const k = chunkKey(x >> 5, z >> 5);
-    let m = index.get(k);
-    if (!m) {
-      m = new Map();
-      const a = O.map.get(k) ?? [];
-      for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]);
-      index.set(k, m);
-    }
-    return m.get(localIdx(x & 31, y, z & 31));
-  };
+  const index = new ChunkCells(O), cellOf = (x: number, y: number, z: number): number | undefined => index.at(x, y, z);
   const solid = (x: number, y: number, z: number): boolean => {
     const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
     const o = cellOf(fx, fy, fz);

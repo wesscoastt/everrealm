@@ -1,5 +1,6 @@
 import { brandTorch } from '../entities/humanoid';
 import * as THREE from 'three';
+import { slim, widen } from './slimGeometry';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DoorKind } from './doorKinds';
 export type { DoorKind } from './doorKinds';
@@ -239,6 +240,7 @@ export class Batcher {
 
   private prepare(geo: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    widen(g, 'normal'); widen(g, 'color'); // (a piece out of another batch)
     g.applyMatrix4(m);
     for (const name of Object.keys(g.attributes)) {
       if (name !== 'position' && name !== 'normal' && name !== 'uv' && name !== 'color') g.deleteAttribute(name);
@@ -284,7 +286,8 @@ export class Batcher {
       const merged = mergeGeometries(list, false);
       if (!merged) continue;
       merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, mat);
+      for (const p of list) p.dispose();
+      const mesh = new THREE.Mesh(slim(merged), mat);
       mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       out.add(mesh);
@@ -336,6 +339,7 @@ export class Batcher {
     this.texts = [];
     if (!merged) return;
     merged.computeBoundingSphere();
+    slim(merged);
     const tex = new THREE.CanvasTexture(atlas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

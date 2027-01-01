@@ -411,6 +411,8 @@ export interface Flatten { x: number; z: number; r0: number; r1: number; h: numb
 let FLATTEN: Flatten[] = [];
 const FLAT_CELL = 64;
 let FLAT_BUCKETS = new Map<number, Flatten[]>();
+/** The levelled ground as it stands, for handing to a worker. */
+export const flattenZones = (): Flatten[] => FLATTEN;
 export function setFlattenZones(z: Flatten[]): void {
   FLATTEN = z;
   // Bucket zones by 64-block cell so each column only checks the few that can touch it

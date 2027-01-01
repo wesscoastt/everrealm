@@ -570,22 +570,6 @@ body.touch #prompt { pointer-events: auto; cursor: pointer; }
 #touch .stick { position: absolute; left: 96px; top: calc(100% - 120px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255, 240, 210, 0.22); background: radial-gradient(circle, rgba(29, 20, 12, 0.12), rgba(29, 20, 12, 0.38)); opacity: 0.55; pointer-events: none; }
 #touch .stick.live { opacity: 1; }
 #touch .stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6e7c3, #b9935a 70%); border: 2px solid var(--ink); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); }
-#touch .tbtns { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 118px; display: grid; grid-template-columns: repeat(2, 66px); gap: 10px; }
-#touch .tb { pointer-events: auto; width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--ink); background: radial-gradient(circle at 50% 30%, #684a2e, #2c1e12 75%); box-shadow: inset 0 0 0 1px rgba(232, 200, 130, 0.45), 0 4px 10px rgba(0, 0, 0, 0.5); color: var(--cream); touch-action: none; -webkit-tap-highlight-color: transparent; }
-#touch .tb b { font: 600 12px var(--px); letter-spacing: 1px; text-transform: uppercase; text-shadow: var(--hard1); }
-#touch .tb.down { transform: scale(0.92); filter: brightness(1.3); }
-#touch .tb.jump { grid-column: 2; grid-row: 2; width: 78px; height: 78px; margin: -6px; }
-#touch .tb.use { grid-column: 1; grid-row: 2; }
-#touch .tb.run { grid-column: 2; grid-row: 1; }
-#touch .tb.run.on { box-shadow: inset 0 0 0 2px #9fd8f0, 0 0 14px rgba(120, 200, 240, 0.6); }
-#touch .tb.aim { grid-column: 1; grid-row: 1; }
-#touch .tb.dive { display: none; grid-column: 1 / span 2; grid-row: 3; width: 100%; height: 40px; border-radius: 20px; }
-body.swimming #touch .tb.dive { display: block; }
-#touch .tb.ride { grid-column: 1 / span 2; grid-row: 3; width: 100%; height: 40px; border-radius: 20px; }
-body.swimming #touch .tb.ride { display: none; }
-#touch .tb.guard { grid-column: 1 / span 2; grid-row: 4; width: 100%; height: 40px; border-radius: 20px; background: radial-gradient(circle at 50% 30%, #4a3a2a, #1e140c 75%); }
-body.swimming #touch .tb.guard { display: none; }
-body.riding #touch .tb.ride { box-shadow: inset 0 0 0 2px #e8c882, 0 0 12px rgba(232, 200, 130, 0.5); }
 @media (max-height: 500px) {
   .minimap-wrap { top: 8px; right: 10px; width: 112px; }
   .minimap { width: 112px; height: 112px; padding: 6px; }
@@ -595,9 +579,6 @@ body.riding #touch .tb.ride { box-shadow: inset 0 0 0 2px #e8c882, 0 0 12px rgba
   #ui .event-panel { top: 8px; right: 132px; width: 200px; padding: 6px 10px 7px; }
   #ui .event-panel .ev-goal { display: none; }
   #prompt { bottom: 92px; }
-  #touch .tbtns { bottom: 70px; grid-template-columns: repeat(2, 56px); gap: 8px; }
-  #touch .tb { width: 56px; height: 56px; }
-  #touch .tb.jump { width: 66px; height: 66px; }
   body.touch #actionbar { bottom: 6px; }
   body.touch #xpbar { display: none; }
 }
@@ -614,8 +595,6 @@ body.riding #touch .tb.ride { box-shadow: inset 0 0 0 2px #e8c882, 0 0 12px rgba
   #ui .ab-slot { width: 38px; height: 38px; }
   #ui .menu-btns { display: grid; grid-template-columns: repeat(4, 24px); gap: 3px; }
   #ui .menu-btn { width: 24px; height: 24px; font-size: 10px; }
-  #touch .tbtns { bottom: 96px; }
-  #touch .stick { left: 76px; top: calc(100% - 200px); }
 }
 
 /* Calling cards (creator and journal) */
@@ -683,8 +662,6 @@ body.touch #loot { bottom: auto; top: 360px; }
   #ui .ab-plate { flex-wrap: wrap; justify-content: center; width: 100%; box-sizing: border-box; row-gap: 14px; }
   #ui .menu-btns { grid-template-columns: repeat(8, 26px); gap: 4px; }
   #ui .menu-btn { width: 26px; height: 26px; }
-  #touch .tbtns { bottom: 134px; }
-  #touch .stick { top: calc(100% - 236px); }
   #ab-gauge { width: 180px; }
   body.touch #xpbar { display: none; }
   /* Left: chat under the player frame. Right: event, then tracker, under the minimap. */
@@ -697,8 +674,6 @@ body.touch #loot { bottom: auto; top: 360px; }
   #ui .event-panel .ev-title { font-size: 14px; }
   #tracker { top: 236px; right: 4px; width: 172px; max-height: 128px; overflow: hidden; padding: 4px 8px 6px 12px; }
   #tracker h4 { font-size: 13px; } #tracker .obj { font-size: 12px; } #tracker .q + .q { margin-top: 6px; }
-  #touch .tbtns { bottom: 104px; }
-  #touch .stick { top: calc(100% - 190px); }
 }
 
 /* Panels on an upright phone: full width, above the action bar; the journal's list becomes a strip */
@@ -714,7 +689,7 @@ body.touch #loot { bottom: auto; top: 360px; }
 }
 @media (max-width: 520px) and (min-height: 501px) { body.touch #prompt { bottom: 300px; max-width: 86vw; } }
 /* A phone on its side: chat tucks under the tracker, two lines, clear of the bar and the stick */
-@media (max-height: 500px) { body.touch #chatbox { top: 160px; width: 220px; } body.touch #chatbox .cb-log { height: 40px; font-size: 11.5px; } body.touch #chatbox .cb-tabs button { padding: 1px 6px; font-size: 10px; } body.touch #loot { top: 92px; left: 250px; } #touch .stick { top: calc(100% - 96px); } }
+@media (max-height: 500px) { body.touch #chatbox { top: 160px; width: 220px; } body.touch #chatbox .cb-log { height: 40px; font-size: 11.5px; } body.touch #chatbox .cb-tabs button { padding: 1px 6px; font-size: 10px; } body.touch #loot { top: 92px; left: 250px; } }
 @media (max-height: 500px) { body.touch #ui .ab-slot { width: 38px; height: 38px; } body.touch #ui .ab-plate { gap: 5px; padding: 6px 10px 12px; } body.touch #ui .ab-sep { display: none; } body.touch #ab-gauge { width: 170px; } }
 
 /* ------------------------------------------------------------------ Combat feel */

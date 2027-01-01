@@ -163,7 +163,7 @@ import { snowUnder } from '../world/snow';
 import { gives, stepOn } from '../world/ground';
 import type { ChunkResult } from '../world/chunkgen';
 import { chunkKey } from '../world/VoxelWorld';
-import { filterLanguage, fixSave, Inventory, newSave, SaveData, writeSave, INV_SIZE } from './state';
+import { filterLanguage, fixSave, Inventory, newSave, SaveData, writeSave, INV_SIZE, DEFAULT_SETTINGS, type Settings } from './state';
 import { MAX_CHARACTERS, deleteCharacter, lastPlayed, listCharacters, newCharacterId, rememberCharacter, saveKeyFor, setLastPlayed } from './roster';
 import { CharSummary, FrontCtx, Frontend } from '../ui/Frontend';
 import { originById } from '../data/origins';
@@ -1418,7 +1418,22 @@ export class Game implements GameApi {
       key: () => this.hud.keyLabel('Z'),
       touch: () => document.body.classList.contains('touch'),
     });
-    new TouchControls(this.input, this.hud.root);
+    new TouchControls(this.input, this.hud.root, {
+      mode: () => (this.mode !== 'play' || this.dialogue || this.dead || this.hud.anyOpen() || this.emoteWheel.open ? 'off'
+        : this.cocky?.active ? 'cocky' : this.sailing?.mine && this.sailing.atHelm ? 'helm' : this.boat?.aboard ? 'row'
+        : this.lotBuild?.active || this.home?.active || this.cabin?.active ? 'build' : this.horse ? 'ride' : this.player?.swimming ? 'swim' : 'foot'),
+      ability: (i) => this.useAbility(i),
+      more: (w) => {
+        if (w === 'emotes') this.openWheel(false);
+        else if (w === 'chat') this.hud.openChat((t) => this.say(t));
+        else if (w === 'companions') this.openCompanions();
+        else if (w === 'light') this.input.tap('KeyL');
+        else if (w === 'sheathe') this.input.tap('KeyH');
+        else this.hud.toggle(w as Parameters<Hud['toggle']>[0]);
+      },
+      view: () => this.rig.toggleView(),
+      buzz: () => this.save.settings.buzz !== false,
+    });
     this.front = new Frontend(this.frontCtx(), this.hud.root);
     this.devPanel = new DevPanel(this.hud.root, this.devHost(), isDevAccount);
     this.hud.showTitle('Preparing Hollindale');
@@ -1617,7 +1632,7 @@ export class Game implements GameApi {
         if (this.target === e) this.target = null;
         if (back) this.roadfolk.putBack(id);
       },
-      witnesses: (p, r) => this.crowd.near(p, r) + this.npcs.filter((n) => n.placed !== false && n.model.root.visible && n.pos.distanceTo(p) < r).length,
+      witnesses: (p, r) => this.crowd.near(p, r) + this.npcs.filter((n) => n.placed !== false && n.shown && n.pos.distanceTo(p) < r).length,
       ground: (x, z, fromY) => this.world.voxels.groundBelow(x, fromY, z),
       voxels: this.world.voxels,
       dozing: () => this.input.held('Space'),
@@ -1749,7 +1764,7 @@ export class Game implements GameApi {
       bell: (m, v) => { const I = this.audio.instruments, ctx = this.audio.ctx; if (I && ctx) I.handbell(ctx.currentTime, m, v, I.bus); },
       player: () => this.player.position, slick: (v) => { this.player.slick = v; },
       others: () => [...this.online.remotes.values()].map((r) => r.model.root.position),
-      people: () => [...this.npcs.filter((n) => n.model.root.visible && n.pos.distanceTo(this.player.position) < 34).map((n) => ({ pos: n.pos, id: n.def.id, say: (line: string) => this.floatAt(n.pos, 2.3, line, 'chatter') })), ...[...this.online.remotes.values()].map((r) => ({ pos: r.model.root.position }))],
+      people: () => [...this.npcs.filter((n) => n.shown && n.pos.distanceTo(this.player.position) < 34).map((n) => ({ pos: n.pos, id: n.def.id, say: (line: string) => this.floatAt(n.pos, 2.3, line, 'chatter') })), ...[...this.online.remotes.values()].map((r) => ({ pos: r.model.root.position }))],
       ray: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera); return r.ray; },
       look: (at) => { const P = this.player.position; this.player.yaw = Math.atan2(at.x - P.x, at.z - P.z); this.rig.yaw = this.player.yaw + Math.PI; },
     });
@@ -1758,7 +1773,7 @@ export class Game implements GameApi {
       player: () => this.player.position,
       land: () => landAt(this.player.position.x, this.player.position.z),
       covered: () => { const P = this.player.position; for (let y = Math.floor(P.y) + 2; y < Math.floor(P.y) + 26; y++) { const b = this.world.voxels.get(Math.floor(P.x), y, Math.floor(P.z)); if (b && b !== B.Barrier && !isLeaves(b)) return true; } return false; },
-      people: () => this.npcs.filter((n) => n.model.root.visible && n.pos.distanceTo(this.player.position) < 30).sort((a, b) => a.pos.distanceTo(this.player.position) - b.pos.distanceTo(this.player.position)).map((n) => ({ pos: n.pos })),
+      people: () => this.npcs.filter((n) => n.shown && n.pos.distanceTo(this.player.position) < 30).sort((a, b) => a.pos.distanceTo(this.player.position) - b.pos.distanceTo(this.player.position)).map((n) => ({ pos: n.pos })),
       say: (at, line) => this.floatAt(at, 2.3, line, 'chatter'),
       system: (t) => this.hud.system(t), sound: (n, v) => this.sfx(n, v), quake: (k) => this.quake(k),
     });
@@ -2012,11 +2027,8 @@ export class Game implements GameApi {
     this.scene.add(this.player.model.root);
     this.player.model.root.visible = false;
     placeOnlyShown(this.scene);
-    for (const def of NPCS) {
-      const n = new Npc(def, this.world.voxels);
-      this.npcs.push(n);
-      this.scene.add(n.model.root);
-    }
+    Npc.onBuilt = (n) => this.scene.add(n.model.root);
+    for (const def of NPCS) this.npcs.push(new Npc(def, this.world.voxels));
     for (const s of ENEMY_SPAWNS) {
       const e = new Enemy(ENEMIES[s.type], s.x, s.z, this.world.voxels, this.world.grid);
       e.spawnKey = `${s.type}@${s.x},${s.z}`;
@@ -2825,8 +2837,8 @@ export class Game implements GameApi {
       player: () => this.player.position, facing: () => this.player.facing, sneaking: () => this.sneaking,
       night: () => { const h = this.world.sky.hour ?? 12; return h >= 21 || h < 5; },
       watched: () => ({ bad: 1.15, evil: 1.3 } as Record<string, number>)[this.moral().band] ?? 1,
-      people: () => this.npcs.filter((n) => n.placed !== false && n.model.root.visible).map((n) => ({ id: n.def.id, name: n.def.name, pos: n.pos, yaw: n.model.root.rotation.y })),
-      witnesses: (at, r) => this.crowd.near(at, r) + this.npcs.filter((n) => n.placed !== false && n.model.root.visible && n.pos.distanceTo(at) < r).length,
+      people: () => this.npcs.filter((n) => n.placed !== false && n.shown).map((n) => ({ id: n.def.id, name: n.def.name, pos: n.pos, yaw: n.model.root.rotation.y })),
+      witnesses: (at, r) => this.crowd.near(at, r) + this.npcs.filter((n) => n.placed !== false && n.shown && n.pos.distanceTo(at) < r).length,
       crime: (at, price, what) => this.justice.crime('theft', at, what, undefined, price),
       lockpick: () => this.hud.lockpick('a strongbox lock', 3, 0.22, 1.1, () => this.inv.count('lockpick'), () => { this.inv.remove('lockpick', 1); this.sfx('pickSnap' as Sfx); }),
       count: (it) => this.inv.count(it), give: (it, n) => this.give(it, n ?? 1), addMarks: (n) => this.addMarks(n), level: () => this.level('melee'),
@@ -3818,7 +3830,8 @@ export class Game implements GameApi {
   }
 
   /** The pack opens beside a trader or a station, where there's room for both; on a phone, one panel at a time. */
-  private showPackBeside(): void { if (innerWidth > 520) this.hud.show('inv'); }
+  // (a phone has room for the one window: the shop has its own Sell tab)
+  private showPackBeside(): void { if (innerWidth > (document.body.classList.contains('touch') ? 1000 : 520)) this.hud.show('inv'); }
 
   /** Where a crafting station stands: the joiner's bench is at the cottage, the rest in Hollin Ford. */
   private stationAt(st: Station): { x: number; y: number; z: number } {
@@ -5776,7 +5789,7 @@ export class Game implements GameApi {
   }
   /** What the other people and creatures about you sound like as they move, and what your friends' weapons do. */
   private othersHeard(): void {
-    for (const n of this.npcs) if (n.placed && n.model.root.visible && n.model.state === 'walk') this.tread(n, n.pos, 1.05, 15, 0.3);
+    for (const n of this.npcs) if (n.placed && n.shown && n.model.state === 'walk') this.tread(n, n.pos, 1.05, 15, 0.3);
     this.crowd.each((w, at) => this.tread(w, at, 1.0, 14, 0.26));
     for (const r of this.online.remotes.values()) {
       const M = r.model, at = M.root.position;
@@ -5804,19 +5817,27 @@ export class Game implements GameApi {
   }
 
   // =================================================================== Settings and save
+  private keepVideo(): void {
+    const s = this.save.settings;
+    try { localStorage.setItem('everrealm.video', JSON.stringify({ viewDist: s.viewDist, renderScale: s.renderScale, shadows: s.shadows, finePicture: s.finePicture !== false })); } catch { /* storage blocked */ }
+  }
+  /** The save whose picture settings have been set for this device (applySettings). */
+  private videoFor: Settings | null = null;
   private applySettings(): void {
     const s = this.save.settings;
     this.hud?.applyPadPrompts(); // (the button prompts as chosen)
     if (this.rig) { this.rig.sens = s.mouseSens ?? 1; this.rig.invertY = !!s.invertY; }
-    // A phone or tablet starts on lighter settings, once per browser; Settings can raise them again
-    const TUNED = 'everrealm.phoneTuned';
-    let tuned = true;
-    try { tuned = !!localStorage.getItem(TUNED); } catch { /* storage blocked: leave the settings be */ }
-    if (!tuned && matchMedia('(pointer: coarse)').matches) {
-      s.viewDist = Math.min(s.viewDist, 5);
-      s.renderScale = Math.min(s.renderScale, 0.75);
-      s.shadows = false;
-      try { localStorage.setItem(TUNED, '1'); } catch { /* as above */ }
+    // The picture's settings belong to the device, not the character: the same one's played on a PC and on a phone.
+    // A phone or tablet starts on the lighter ones; Settings can raise them again, on that phone
+    const phone = matchMedia('(pointer: coarse)').matches;
+    if (this.videoFor !== s) {
+      this.videoFor = s;
+      let own: Partial<Settings> | null = null;
+      try { own = JSON.parse(localStorage.getItem('everrealm.video') ?? 'null'); } catch { /* storage blocked */ }
+      if (own) Object.assign(s, own);
+      else if (phone) Object.assign(s, { viewDist: 5, renderScale: 0.75, shadows: false, finePicture: false });
+      else if (s.onPhone) Object.assign(s, { viewDist: DEFAULT_SETTINGS.viewDist, renderScale: DEFAULT_SETTINGS.renderScale, shadows: DEFAULT_SETTINGS.shadows, finePicture: true });
+      s.onPhone = phone;
     }
     // A PC-first game sees further (owner 2026-11-05): the old default of 6 chunks raised to 9 once, on a computer
     const FAR = 'everrealm.viewFar';
@@ -5826,6 +5847,7 @@ export class Game implements GameApi {
       if (s.viewDist <= 6) s.viewDist = 9;
       try { localStorage.setItem(FAR, '1'); } catch { /* as above */ }
     }
+    this.keepVideo();
     this.audio.volumes = { master: s.master, sfx: s.sfx, ambience: s.ambience, music: s.music };
     this.audio.applyVolumes();
     // The interface's size (the world's own labels keep theirs), and colour vision
@@ -8317,7 +8339,7 @@ export class Game implements GameApi {
     }
     for (const n of this.npcs) {
       const d = n.pos.distanceTo(p);
-      if (d < 3.6 && n.model.root.visible) consider({ kind: 'npc', label: `Talk to ${n.def.name}`, pos: n.pos, npc: n }, d);
+      if (d < 3.6 && n.shown) consider({ kind: 'npc', label: `Talk to ${n.def.name}`, pos: n.pos, npc: n }, d);
       if (d < 10) this.audio.warmVoice(n.def.name, n.def.id); // (their voice fetched as you come up, ready when you talk)
     }
     const near = this.world.nodesNear(p.x, p.z);
@@ -8434,7 +8456,7 @@ export class Game implements GameApi {
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
     // (with someone in front of you to talk to, that comes before the crates they're stood behind, unless you're sneaking)
-    const facing = !this.sneaking && this.npcs.some((n) => { const x = n.pos.x - p.x, z = n.pos.z - p.z, l = Math.hypot(x, z); return l < 3.6 && Math.abs(n.pos.y - p.y) < 2 && n.model.root.visible && (x * face.x + z * face.z) / (l || 1) > 0.7; });
+    const facing = !this.sneaking && this.npcs.some((n) => { const x = n.pos.x - p.x, z = n.pos.z - p.z, l = Math.hypot(x, z); return l < 3.6 && Math.abs(n.pos.y - p.y) < 2 && n.shown && (x * face.x + z * face.z) / (l || 1) > 0.7; });
     if (!this.horse) for (const c of this.thief.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + (facing ? 3.6 : 0.2));
     for (const c of this.garden.candidates()) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) - 0.6);
     for (const c of this.farming.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) - 0.5);
@@ -10827,7 +10849,7 @@ export class Game implements GameApi {
         return a.kind === 'cleave' || flat < 1.1 || Math.acos(THREE.MathUtils.clamp((to.x * face.x + to.z * face.z) / Math.max(0.01, flat), -1, 1)) <= 1.1;
       };
       const guard = this.roadfolk.guards(P, reach + 1).find((g) => inFront(g.pos));
-      const npc = !guard && this.npcs.find((n) => n.placed !== false && n.model.root.visible && inFront(n.pos));
+      const npc = !guard && this.npcs.find((n) => n.placed !== false && n.shown && inFront(n.pos));
       const beast = !guard && !npc && this.animals.find((x) => x.kind in CRIME.beast && inFront(x.pos));
       // (a blow or two is an accident, a swing at the air that caught someone: only keeping at it is a crime)
       if (guard) { this.sfx('hit'); if (this.meant('g:' + guard.id, guard.pos, 'guard')) this.justice.crime('guard', guard.pos, undefined, guard.id); }
@@ -11379,17 +11401,17 @@ export class Game implements GameApi {
         else this.finishStart(false);
         return;
       }
-      for (const n of this.npcs) if (this.world.voxels.isLoaded(n.pos.x, n.pos.z)) n.update(dt, this.world.sky.hour, this.camera.position);
+      for (const n of this.npcs) { const at = n.placed || n.built ? n.pos : tmpV.set(n.def.schedule[0].at[0], 0, n.def.schedule[0].at[1]); if (this.world.voxels.isLoaded(at.x, at.z) && Math.hypot(at.x - this.camera.position.x, at.z - this.camera.position.z) < 110) n.update(dt, this.world.sky.hour, this.camera.position); }
       // On the menus: only people present for this character, and nobody wandering into the portrait. (And only those near
       // enough to be seen: everyone and every creature in the world was being drawn, twenty-four thousand pieces a frame,
       // which on a slower machine made "Finding your feet" minutes long.)
       const eye = this.camera.position, seen = (p: THREE.Vector3) => (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 90 * 90;
       if (this.mode === 'title' || this.mode === 'creator') {
         for (const n of this.npcs) {
-          const p = n.model.root.position;
-          n.model.root.visible = seen(p) && (!n.def.when || n.def.when(this)) && (!this.previewModel || Math.hypot(p.x - STAGE.x, p.z - STAGE.z) > 8);
+          const p = n.pos;
+          n.shown = n.built && seen(p) && (!n.def.when || n.def.when(this)) && (!this.previewModel || Math.hypot(p.x - STAGE.x, p.z - STAGE.z) > 8);
         }
-      } else for (const n of this.npcs) n.model.root.visible = seen(n.model.root.position) && (!n.def.when || n.def.when(this));
+      } else for (const n of this.npcs) n.shown = n.built && seen(n.pos) && (!n.def.when || n.def.when(this));
       for (const e of this.enemies) if (!seen(e.pos)) e.model.root.visible = false;
       for (const a of this.animals) a.update(dt, this.camera.position);
       this.particles.update(dt);
@@ -11444,15 +11466,17 @@ export class Game implements GameApi {
     }
     // Foes called up by a summoner, fallen or sent back, are cleared away
     for (const e of this.enemies) if (e.master && e.gone) this.dropCalled(e);
+    let make = 2; // (new bodies this frame: a town's worth at once would be felt)
     for (const n of this.npcs) {
       const home = n.def.schedule[0].at;
-      if (n.def.when && !n.def.when(this)) { n.model.root.visible = false; n.placed = false; continue; }
+      if (n.def.when && !n.def.when(this)) { n.shown = false; n.placed = false; continue; }
       // (somebody who's had a few: round and round, never quite over, with a catch now and then)
-      if (n.def.sways) { const t = this.elapsed, k = n.def.sways(this) ? 1 : 0, R = n.model.root.rotation; R.z = k * (Math.sin(t * 1.15) * 0.06 + Math.sin(t * 2.7) * 0.018); R.x = k * (Math.cos(t * 0.95) * 0.045 + Math.max(0, Math.sin(t * 0.41) - 0.85) * 0.5); }
+      if (n.def.sways && n.built) { const t = this.elapsed, k = n.def.sways(this) ? 1 : 0, R = n.model.root.rotation; R.z = k * (Math.sin(t * 1.15) * 0.06 + Math.sin(t * 2.7) * 0.018); R.x = k * (Math.cos(t * 0.95) * 0.045 + Math.max(0, Math.sin(t * 0.41) - 0.85) * 0.5); }
       // An NPC not yet placed still sits at the origin, so only its home chunk matters until it is.
-      if (!this.world.voxels.isLoaded(home[0], home[1]) || (n.placed && !this.world.voxels.isLoaded(n.pos.x, n.pos.z))) { n.model.root.visible = false; n.placed = false; continue; }
+      if (!this.world.voxels.isLoaded(home[0], home[1]) || (n.placed && !this.world.voxels.isLoaded(n.pos.x, n.pos.z))) { n.shown = false; n.placed = false; continue; }
       if (!n.placed) { n.place(this.world.sky.hour); n.placed = true; }
-      n.model.root.visible = true;
+      if (!n.built && !n.def.aboard) { const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z); if (d > 130 || (d > 24 && make-- <= 0)) continue; }
+      n.shown = true;
       n.update(dt, this.world.sky.hour, P);
       characterDetail(n.model.root, n.pos.distanceTo(this.camera.position), STREET_JOIN);
       if (n.striking && n.pos.distanceTo(P) < 18) {
@@ -11749,7 +11773,7 @@ export class Game implements GameApi {
       const cap = this.save.settings.fpsCap ?? 0;
       if (this.mode === 'play' && this.save.settings.finePicture !== false && !this.flag('pictureEased') && (!cap || cap > 40)) {
         this.slowT = fps < 35 ? this.slowT + (now - this.fpsAt) : 0;
-        if (this.slowT > 10_000) { this.save.settings.finePicture = false; this.setFlag('pictureEased', 1); this.hud.system('The light shafts, bloom and colour were turned off to keep the game smooth on this computer. Turn them on again in the options (Picture).'); this.persist(); }
+        if (this.slowT > 10_000) { this.save.settings.finePicture = false; this.keepVideo(); this.setFlag('pictureEased', 1); this.hud.system('The light shafts, bloom and colour were turned off to keep the game smooth on this computer. Turn them on again in the options (Picture).'); this.persist(); }
       }
       this.fpsN = 0; this.fpsAt = now;
     }
@@ -11990,7 +12014,7 @@ export class Game implements GameApi {
       if (hit) { const d = hit.distanceTo(this.camera.position); if (d < bestD) { bestD = d; best = ref; } }
     };
     for (const e of this.enemies) if (e.alive) test(e.model.root, tmpV2.copy(e.pos).setY(e.pos.y + 0.6), e.def.elite ? 1.4 : 0.9, e);
-    for (const n of this.npcs) test(n.model.root, new THREE.Vector3(n.pos.x, n.pos.y + 1.1, n.pos.z), 0.75, n);
+    for (const n of this.npcs) if (n.shown) test(n.model.root, new THREE.Vector3(n.pos.x, n.pos.y + 1.1, n.pos.z), 0.75, n);
     return best;
   }
 
@@ -13315,7 +13339,7 @@ export class Game implements GameApi {
     };
     for (const n of this.npcs) {
       const d = n.pos.distanceTo(P);
-      if (d > 28 || !n.model.root.visible || buried('n' + n.id, n.pos.x, n.pos.y, n.pos.z)) continue;
+      if (d > 28 || !n.shown || buried('n' + n.id, n.pos.x, n.pos.y, n.pos.z)) continue;
       const s = project(n.pos.x, n.pos.y + 2.3 * FIGURE * (n.def.look.height ?? 1), n.pos.z);
       const mark = this.npcMark(n);
       // (names over people off in the options: a quest's mark still shows)

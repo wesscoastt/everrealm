@@ -1,0 +1,145 @@
+/* Phones and tablets (TouchControls.ts, touchTips.ts). Loaded last, so it has the final word on a touch screen.
+   The right thumb has the skills, in two arcs round Attack; the left has the stick; the panels' buttons are in the
+   More sheet; everything keeps clear of a notch and of the bar at the bottom of an iPhone. */
+:root { --tk: 1; }
+body.touch {
+  --sl: max(10px, env(safe-area-inset-left)); --sr: max(10px, env(safe-area-inset-right)); --st: max(8px, env(safe-area-inset-top)); --sb: max(8px, env(safe-area-inset-bottom));
+  /* the middle of Attack, from the right and the bottom; the two arcs; a skill's size */
+  --cx: calc(var(--sr) + 42px * var(--tk)); --cy: calc(var(--sb) + 44px * var(--tk));
+  --r1: calc(86px * var(--tk)); --r2: calc(142px * var(--tk)); --sz: calc(46px * var(--tk)); --row: calc(40px * var(--tk));
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+body.touch input, body.touch textarea { -webkit-user-select: text; user-select: text; font-size: 16px; } /* (under 16 an iPhone zooms the page in to type) */
+body.touch #micromenu { display: none !important; }
+body.touch button, body.touch .slot, body.touch .tab, body.touch .opt { touch-action: manipulation; }
+body.touch .panel, body.touch .panel * { overscroll-behavior: contain; }
+
+/* ---- the skills: the action bar's own slots, in their arcs */
+body.touch #actionbar { position: absolute; inset: 0 !important; width: auto; transform: none; display: block; pointer-events: none; }
+body.touch #ui .ab-plate { position: static; display: block; padding: 0; background: none; border: 0; box-shadow: none; filter: none; width: auto; }
+body.touch #ui .ab-plate::before, body.touch #ui .ab-plate::after, body.touch #ui .ab-sep { display: none; }
+body.touch #ui .ab-slot {
+  position: absolute; pointer-events: auto; width: var(--sz); height: var(--sz); border-radius: 50%; overflow: hidden; touch-action: none;
+  right: calc(var(--cx) - cos(var(--a)) * var(--r) - var(--sz) / 2); bottom: calc(var(--cy) + sin(var(--a)) * var(--r) - var(--sz) / 2);
+  border: 2px solid #1a120c; box-shadow: 0 0 0 1.5px #b9854a, 0 3px 8px rgba(0, 0, 0, 0.5); transition: transform 0.07s;
+}
+body.touch #ui .ab-slot.down { transform: scale(0.9); filter: brightness(1.35); }
+body.touch #ui .ab-slot .key { display: none; }
+body.touch #ui .ab-slot img { inset: 0; width: 100%; height: 100%; }
+body.touch #ui .ab-slot .cd { left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); border-radius: 0; }
+body.touch #ui .ab-slot .pip { right: 50%; top: auto; bottom: 1px; transform: translateX(50%); }
+body.touch #ui .ab-slot .count { right: 50%; transform: translateX(50%); top: auto; bottom: 0; }
+body.touch #ui .ab-slot.alert { box-shadow: 0 0 0 3px #ffd86a, 0 0 18px #ffb02a; }
+body.touch #ui .ab-slot.on { box-shadow: 0 0 0 2.5px #ffcf6a, 0 0 12px rgba(255, 180, 60, 0.6); }
+body.touch #ui .ab-slot[data-ab='0'] { --r: 0px; --a: 90deg; width: calc(74px * var(--tk)); height: calc(74px * var(--tk)); right: calc(var(--cx) - 37px * var(--tk)); bottom: calc(var(--cy) - 37px * var(--tk)); }
+body.touch #ui .ab-slot[data-ab='1'] { --r: var(--r1); --a: 184deg; } body.touch #ui .ab-slot[data-ab='2'] { --r: var(--r1); --a: 152deg; }
+body.touch #ui .ab-slot[data-ab='3'] { --r: var(--r1); --a: 120deg; } body.touch #ui .ab-slot[data-ab='8'] { --r: var(--r1); --a: 88deg; }
+body.touch #ui .ab-slot[data-ab='4'] { --r: var(--r2); --a: 126deg; } body.touch #ui .ab-slot[data-ab='5'] { --r: var(--r2); --a: 107deg; }
+body.touch #ui .ab-slot[data-ab='6'] { --r: var(--r2); --a: 88deg; } body.touch #ui .ab-slot[data-ab='7'] { --r: calc(var(--r2) + 54px * var(--tk)); --a: 163deg; }
+body.touch #ui .ab-slot[data-ab='10'] { --r: calc(var(--r2) + 54px * var(--tk)); --a: 146deg; }
+body.touch #ui .ab-slot[data-ab='9'] { --i: 0; right: calc(var(--cx) + var(--r2) + 34px * var(--tk)); bottom: var(--sb); width: var(--row); height: var(--row); }
+/* what you haven't learned yet isn't a button */
+body.touch #ui .ab-slot.locked { display: none; }
+/* in the saddle, at a helm, an oar or a saw, the thumb has other things to do */
+body.touch:not([data-touch='foot']):not([data-touch='swim']) #ui .ab-slot, body.touch[data-touch='off'] #ab-gauge, body.touch[data-touch='helm'] #ab-gauge, body.touch[data-touch='row'] #ab-gauge, body.touch[data-touch='build'] #ab-gauge { display: none; }
+body.touch #ab-gauge { position: absolute; left: 50%; bottom: calc(var(--sb) + var(--row) + 66px); transform: translateX(-50%) scale(0.86); margin: 0; }
+body.touch #xpbar { display: none; }
+
+/* ---- the buttons beside them */
+body.touch #touch .tbtns { position: static; display: block; }
+body.touch #touch .tb {
+  position: absolute; width: var(--sz); height: var(--sz); margin: 0; padding: 0; border-radius: 50%; touch-action: none; pointer-events: auto; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 28%, rgba(52, 74, 62, 0.94), rgba(20, 30, 25, 0.94) 78%); border: 2px solid #120d08; box-shadow: 0 0 0 1.5px #b9854a, 0 3px 8px rgba(0, 0, 0, 0.5); transition: transform 0.07s;
+}
+body.touch #touch .tb svg { width: 54%; height: 54%; fill: #ffe2b0; filter: drop-shadow(0 1px 0 #000); }
+body.touch #touch .tb b { position: absolute; left: 50%; top: calc(100% - 7px); transform: translateX(-50%); padding: 0 4px; font: 700 9px/12px var(--px); letter-spacing: 0.3px; text-transform: none; white-space: nowrap; color: #ffe9c4; text-shadow: 0 1px 2px #000, 0 0 3px #000; opacity: 0; pointer-events: none; }
+body.touch #touch .tb.down { transform: scale(0.9); filter: brightness(1.3); } body.touch #touch .tb.down b { opacity: 1; }
+body.touch #touch .tb.on { box-shadow: 0 0 0 2.5px #9fd8f0, 0 0 12px rgba(120, 200, 240, 0.6); }
+body.touch #touch .tb.arc { right: calc(var(--cx) - cos(var(--a)) * var(--r) - var(--sz) / 2); bottom: calc(var(--cy) + sin(var(--a)) * var(--r) - var(--sz) / 2); }
+body.touch #touch .tb.r1 { --r: var(--r1); } body.touch #touch .tb.r2 { --r: var(--r2); }
+body.touch #touch .tb.big { width: calc(74px * var(--tk)); height: calc(74px * var(--tk)); right: calc(var(--cx) - 37px * var(--tk)); bottom: calc(var(--cy) - 37px * var(--tk)); }
+body.touch #touch .tb.row { width: var(--row); height: var(--row); bottom: var(--sb); right: calc(var(--cx) + var(--r2) + 34px * var(--tk) + var(--i) * (var(--row) + 8px)); }
+body.touch[data-touch='helm'] #touch .tb b, body.touch[data-touch='ride'] #touch .tb b, body.touch[data-touch='build'] #touch .tb b, body.touch[data-touch='row'] #touch .tb b, body.touch[data-touch='cocky'] #touch .tb b { opacity: 1; }
+body.touch[data-touch='helm'], body.touch[data-touch='build'], body.touch[data-touch='ride'] { --r1: calc(98px * var(--tk)); --r2: calc(160px * var(--tk)); }
+body.touch[data-touch='off'] #touch .stick, body.touch[data-touch='off'] #touch .more { display: none; }
+body.touch #touch .stick { left: calc(var(--sl) + 76px * var(--tk)); top: calc(100% - var(--sb) - 78px * var(--tk)); width: calc(112px * var(--tk)); height: calc(112px * var(--tk)); margin: calc(-56px * var(--tk)) 0 0 calc(-56px * var(--tk)); }
+
+/* ---- More: every window, and what else has a key */
+body.touch #touch .more { top: var(--st); right: calc(var(--sr) + 124px); width: 40px; height: 40px; border-radius: 10px; }
+.tsheet { display: none; } .tsheet.show { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: auto; background: rgba(6, 10, 8, 0.55); }
+.tsheet .ts-in { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 16px 18px 20px; max-width: calc(100vw - 28px); }
+.tsheet button { width: 74px; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 4px 2px; background: #17211d; border: 0; box-shadow: 0 0 0 1px #0d0a07, 0 0 0 2px #8e4a22, 0 0 0 3px #0d0a07; color: #ffe2b0; }
+.tsheet button:active { filter: brightness(1.4); }
+.tsheet button svg, .tsheet button .gly { width: 30px; height: 30px; fill: #ffcf8a; }
+.tsheet button b { font: 700 11px/1.1 var(--px); text-align: center; }
+@media (max-width: 720px) { .tsheet .ts-in { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- what's read: round the edges, out of both thumbs' way */
+body.touch .unit-frame, body.touch #player-frame { left: var(--sl); top: var(--st); transform-origin: 0 0; }
+body.touch .minimap-wrap { top: var(--st); right: var(--sr); width: 112px; }
+body.touch .minimap { width: 112px; height: 112px; padding: 6px; }
+body.touch #prompt { left: auto; right: calc(var(--cx) + var(--r2) + 84px * var(--tk)); bottom: calc(var(--sb) + var(--row) + 14px); transform: none; max-width: calc(100vw - var(--cx) - var(--r2) - 110px); pointer-events: auto; touch-action: none; min-height: 44px; }
+body.touch #prompt.down { filter: brightness(1.3); }
+body.touch #ui .event-panel { top: var(--st); right: calc(var(--sr) + 172px); width: 190px; padding: 6px 10px 7px; } body.touch #ui .event-panel .ev-goal { display: none; }
+
+/* the quest marker, when it's only pointing off the side: how far, and no more */
+body.touch .obj-pin.edge .op-text em { display: none; }
+/* the ship's panel sits along the top, clear of her guns */
+body.touch #shippanel kbd { display: none; }
+@media (max-height: 500px) { body.touch #shippanel { top: var(--st); bottom: auto; left: calc(50% + 40px); transform: translateX(-50%) scale(0.62); transform-origin: 50% 0; } }
+@media (max-height: 500px) and (max-width: 790px) { body.touch #shippanel { left: var(--sl); transform: scale(0.6); transform-origin: 0 0; } body.touch[data-touch='helm'] .unit-frame, body.touch[data-touch='helm'] #player-frame, body.touch[data-touch='helm'] #tracker { display: none; } }
+
+/* ---- tips that answer a tap */
+body.touch #tooltip { pointer-events: auto; z-index: 60; max-height: calc(100vh - 16px); overflow-y: auto; }
+.tipacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .tipacts .btn { flex: 1 1 auto; min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.slot.tipped { outline: 2px solid #ffcf6a; outline-offset: 2px; }
+
+.tl-again { margin-top: 8px; font: 700 13px var(--body); color: #ffcf6a; }
+/* the close button is big enough to hit */
+body.touch #ui .panel > header .x { width: 38px; height: 38px; font-size: 16px; }
+
+/* ---- a phone on its side: windows fill the screen */
+@media (max-height: 500px) {
+  body.touch #ui .panel { top: var(--st) !important; bottom: var(--sb) !important; max-height: none !important; z-index: 30; }
+  body.touch #ui .panel > .body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+  body.touch #ui .panel > header { margin-bottom: 4px; }
+  /* the small map keeps to its corner, over the skills */
+  body.touch .minimap-wrap { width: 96px; } body.touch .minimap { width: 96px; height: 96px; padding: 5px; }
+  body.touch #ui .minimap-wrap .zone-label { height: auto; min-height: 0; padding: 5px 4px 6px; margin: 0 -2px -3px; font-size: 11px; line-height: 12px; border-width: 4px; } body.touch #ui .minimap-wrap .zone-label * { font-size: 11px; line-height: 12px; } body.touch .mm-row, body.touch .mm-rot { display: none !important; }
+  body.touch #touch .more { right: calc(var(--sr) + 108px); } body.touch #ui .event-panel { right: calc(var(--sr) + 156px); }
+  /* what you're after, and the last thing said, under your own bars */
+  body.touch #tracker { left: var(--sl); top: 94px; right: auto; width: 220px; max-height: 62px; overflow: hidden; padding: 4px 8px; }
+  body.touch #tracker .q.side { display: none; }
+  body.touch #chatbox { left: var(--sl); top: 162px; width: 220px; } body.touch #chatbox.idle .cb-tabs { display: none; } body.touch #chatbox.idle .cb-log { max-height: 44px; }
+  /* the pack: you on the left, your things on the right, each scrolled by itself */
+  body.touch #ui #inv-panel > .body { overflow: hidden; }
+  body.touch #ui #inv-panel .inv-layout { grid-template-columns: minmax(230px, 34%) 1fr; height: 100%; gap: 12px; } body.touch #ui .inv-char, body.touch #ui .inv-bag { min-height: 0; max-height: 100%; overflow-y: auto; }
+  body.touch #ui #finder-panel .gf-list { max-height: none; height: auto; overflow: visible; }
+  body.touch #ui #craft-panel, body.touch #ui #shop-panel, body.touch #ui #exchange-panel, body.touch #ui #trade-panel, body.touch #ui #travel-panel { width: auto; max-width: none; left: max(8px, var(--sl)) !important; right: max(8px, var(--sr)) !important; transform: none !important; }
+  body.touch #ui #skills-panel { left: max(8px, calc(50% - 380px)); right: auto; }
+}
+/* ---- a tablet: what you're after goes under the small map and the hour */
+@media (min-width: 521px) and (min-height: 501px) { body.touch #ui #tracker { top: 236px; } }
+/* ---- upright: the skills sit higher, the row under them */
+@media (max-width: 520px) and (min-height: 501px) {
+  body.touch { --cy: calc(var(--sb) + var(--row) + 64px * var(--tk)); --r1: calc(82px * var(--tk)); --r2: calc(136px * var(--tk)); --sz: calc(44px * var(--tk)); }
+  body.touch #ui .ab-slot[data-ab='9'] { right: var(--sr); }
+  body.touch #touch .tb.row { right: calc(var(--sr) + var(--i) * (var(--row) + 8px)); }
+  body.touch #touch .stick { top: calc(100% - var(--sb) - var(--row) - 96px * var(--tk)); }
+  body.touch #prompt { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--cy) + var(--r2) + 66px * var(--tk)) !important; max-width: 86vw; }
+  body.touch #ab-gauge { bottom: calc(var(--cy) + var(--r2) + 40px * var(--tk)); left: 30%; }
+  body.touch #ui .event-panel { top: 236px; right: 8px; width: 168px; }
+  .tsheet button { width: 78px; height: 78px; }
+  /* More goes under your own bars, where it's clear of the small map */
+  body.touch #touch .more { right: auto; left: var(--sl); top: calc(var(--st) + 98px); }
+  body.touch #prompt .sub { display: none; }
+  body.touch[data-touch='off'] #prompt { display: none; }
+  body.touch #ui #shop-panel .shop-row.buyrow, body.touch #ui #shop-panel .shop-row.sellrow { grid-template-columns: 46px minmax(0, 1fr) auto; }
+  body.touch #ui #shop-panel .shop-row > .qty { grid-column: 1 / 3; grid-row: 2; justify-self: stretch; min-width: 0; } body.touch #ui #shop-panel .qty .q-slide { flex: 1 1 0; width: 0; min-width: 40px; } body.touch #ui #shop-panel .shop-row > .btn { grid-column: 3; grid-row: 2; min-width: 84px; min-height: 40px; } body.touch #ui #shop-panel .shop-row:not(:has(> .qty)) > .btn { grid-row: auto; }
+  /* windows: nothing wider than the phone */
+  body.touch #ui .panel > .body { overflow-x: hidden; }
+  body.touch #ui .inv-bag { order: -1; } body.touch #ui .inv-bag .inv-grid { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); max-height: none; padding: 6px 2px; } body.touch #ui .inv-bag .inv-grid .slot { width: auto; height: auto; aspect-ratio: 1; }
+  body.touch #ui #finder-panel .bag-tabs, body.touch #ui #finder-panel .tabs { display: grid; grid-template-columns: repeat(4, 1fr); } body.touch #ui #finder-panel .bag-tab { min-width: 0; font-size: 12px; padding: 6px 4px; }
+  body.touch #ui #finder-panel .gf-list { max-height: 236px; }
+  body.touch #ui .tl-build { flex-wrap: wrap; } body.touch #ui .tl-build small { display: none; } body.touch #ui .tl-build .btn { flex: 1 1 100%; }
+}

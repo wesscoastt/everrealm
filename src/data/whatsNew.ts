@@ -6,12 +6,24 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 119, date: '1 January', title: 'Everrealm in your pocket',
+    items: [
+      ['Made for thumbs.', 'On a phone or a tablet, your skills now sit in two rings round a big Attack button. Walk with your left thumb and fight with your right, both at once.'],
+      ['Buttons that suit what you’re doing.', 'They change when you swim, ride, fly, row, build, or take the helm. A ship gets her guns, her chasers and her sails.'],
+      ['More.', 'The button by the small map opens every window, and your emotes, chat, light and songbook.'],
+      ['Tap to read, tap again to use.', 'Tap a thing in your pack and it tells you what it is, with buttons to wear it, lock it, mark it as junk or drop it. Hold your finger on any other button to hear what it’s for.'],
+      ['Quicker to get in, on everything.', 'The world is laid out once as you load, where it used to be done again for every helper behind the scenes. It loads sooner on any machine, and takes about half the memory.'],
+      ['Put it on your home screen.', 'Use “Add to Home Screen” in your browser’s menu. It gets its own picture and opens full screen.'],
+    ],
+  },
+  {
     v: 118, date: '1 January', title: 'Verandah Airport is open',
     items: [
       ['All departures are delayed.', 'Jory Tamblyn has a field, a strip and three birds on Verandah, beside the Airport waymark. Stay a while and you’ll see one have a go at it.'],
       ['Two new fliers.', 'He sells a copper griffin and a red-winged gull. They walk everywhere and fly in Serra, like the rest, once you’ve been taught at the eyrie above Stair.'],
       ['Tables at the Arena.', 'The stand on the terrace has a cook now. Loveday Pender does pasties and cider, Cubby Roe buys and sells other people’s luck, and they both play Quarters.'],
       ['Hob Treen’s gloves.', 'They’re on Cubby’s table. They’ve been there before.'],
+      ['Mind Fisherman Dave.', 'He isn’t steady on his feet when you first find him. Give him a reason to get up in the morning and he will be.'],
     ],
   },
   {
@@ -22,7 +34,6 @@ export const UPDATES: Update[] = [
       ['Play it with whoever’s about.', 'Players go in first, and your group’s asked along when you put your name down. The village makes up the numbers, so there’s always a match.'],
       ['Everybody’s blow counts the same.', 'It’s measured against your own level, so a beginner can put a veteran on their back. Nobody dies, and nothing’s lost.'],
       ['What’s in it for you.', 'Marks and experience for every match, more for your first win each day, a cap after your third, and three feats with titles.'],
-      ['Mind Fisherman Dave.', 'He isn’t steady on his feet when you first find him. Give him a reason to get up in the morning and he will be.'],
     ],
   },
   {

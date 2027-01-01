@@ -37,6 +37,10 @@ export interface Settings {
   /** Mouse look speed (1 is the old speed), and whether up on the mouse looks down. */
   mouseSens: number;
   invertY: boolean;
+  /** A phone buzzes under your thumb when you press a button (on unless turned off). */
+  buzz?: boolean;
+  /** Last played on a phone: its lighter picture isn't meant for a PC (Game.applySettings). */
+  onPhone?: boolean;
   /** Strong language in chat shows as asterisks. */
   filterChat: boolean;
   /** Strike keeps striking the foe you hit until it falls (GW2's auto-attack); off, every swing is a key press. Unset is on. */

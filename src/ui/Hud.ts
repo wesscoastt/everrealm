@@ -14,6 +14,7 @@ import { DYE_COST, DYE_SLOTS, type DyeChannel, type DyeSlot } from '../data/gear
 import type { Equip } from '../data/items';
 import './theme.css';
 import './hearth.css';
+import './mobile.css';
 import { glyph } from './glyphs';
 import type { EventCard, EventPanel } from '../game/Activities';
 import { MAP_TOWNS } from '../data/mapTowns';
@@ -2004,7 +2005,7 @@ export class Hud {
    * and stack what you pick up (ore, loot, quest items) just above the chat box, never over it.
    */
   private placeMenu(): void {
-    const m = document.getElementById('micromenu'), plate = this.root.querySelector<HTMLElement>('.ab-plate'), want = document.body.classList.contains('touch') ? plate : this.root;
+    const m = document.getElementById('micromenu'), want = this.root; // (a phone has it in the More sheet: TouchControls)
     if (m && want && m.parentElement !== want) want.append(m);
   }
   /** The strip's buttons are lit while their windows are open. */
@@ -2027,7 +2028,7 @@ export class Hud {
     if (p.classList.contains('show')) {
       // Only when they share a column: their boxes overlap side to side
       const a = p.getBoundingClientRect(), b = tr.getBoundingClientRect();
-      if (a.left < b.right && b.left < a.right) tr.style.top = `${p.offsetTop + p.offsetHeight + 8}px`;
+      if (a.left < b.right && b.left < a.right) tr.style.top = `${Math.max(tr.offsetTop, p.offsetTop + p.offsetHeight + 8)}px`;
     }
     // Quests that would run under the carved signs at the bottom right wait till there's room (the one you're following is first)
     const qs = [...tr.querySelectorAll<HTMLElement>('.q')], signs = document.getElementById('micromenu');
@@ -2806,18 +2807,23 @@ export class Hud {
     });
     body.querySelectorAll<HTMLElement>('[data-tal]').forEach((b) => {
       // The talent's card, floating beside it (to the left of it near the right edge)
-      b.addEventListener('pointerenter', () => {
+      // (by touch the first tap shows it, and the second learns it)
+      let told = false;
+      const tell = () => {
         this.talHover = b.dataset.tal!;
         const card = panel.querySelector<HTMLElement>('.tl-detail') ?? panel.appendChild(el('div', 'tl-detail'));
-        card.innerHTML = detailOf(this.talHover);
+        const byTouch = document.body.classList.contains('touch');
+        card.innerHTML = detailOf(this.talHover) + (byTouch ? '<div class="tl-again">Tap it again to learn a rank</div>' : '');
         const r = b.getBoundingClientRect(), pr = panel.getBoundingClientRect();
         const right = r.right + 360 < pr.right;
-        card.style.left = (right ? r.right - pr.left + 6 : r.left - pr.left - 356) + 'px';
-        card.style.top = Math.min(r.top - pr.top, pr.height - 150) + 'px';
+        card.style.left = (right ? r.right - pr.left + 6 : Math.max(6, r.left - pr.left - 356)) + 'px';
+        card.style.top = Math.min(r.top - pr.top, pr.height - (byTouch ? Math.min(card.offsetHeight + 12, pr.height - 8) : 150)) + 'px';
         card.classList.add('show');
-      });
-      b.addEventListener('pointerleave', () => panel.querySelector('.tl-detail')?.classList.remove('show'));
+      };
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') tell(); });
+      b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') panel.querySelector('.tl-detail')?.classList.remove('show'); });
       b.addEventListener('click', () => {
+        if (document.body.classList.contains('touch') && !this.padIn && !told) { tell(); told = true; const other = (ev: Event) => { if (!b.contains(ev.target as Node)) { told = false; panel.querySelector('.tl-detail')?.classList.remove('show'); document.removeEventListener('click', other, true); } }; document.addEventListener('click', other, true); return; }
         const why = this.ctx.learnTalent(b.dataset.tal!);
         if (why) { msg(why); return; }
         this.renderTalents();
@@ -4618,6 +4624,7 @@ export class Hud {
     const rest = `<div class="setting"><span>Shadows</span><input type="checkbox" ${st.shadows ? 'checked' : ''} data-k="shadows"><span></span></div>`
       + `<div class="setting"><span>Light shafts, bloom and colour (turn off on a slow computer)</span><input type="checkbox" ${st.finePicture !== false ? 'checked' : ''} data-k="finePicture"><span></span></div>`
       + `<div class="setting"><span>Invert mouse look</span><input type="checkbox" ${st.invertY ? 'checked' : ''} data-k="invertY"><span></span></div>`
+      + (document.body.classList.contains('touch') && 'vibrate' in navigator ? `<div class="setting"><span>Buzz under your thumb</span><input type="checkbox" ${st.buzz !== false ? 'checked' : ''} data-k="buzz"><span></span></div>` : '')
       + `<div class="setting"><span>Auto-attack: Strike keeps striking your target</span><input type="checkbox" ${st.autoAttack !== false ? 'checked' : ''} data-k="autoAttack"><span></span></div>`
       + `<div class="setting"><span>Show the Trade channel (/trade)</span><input type="checkbox" ${st.hideTrade ? '' : 'checked'} data-trade><span></span></div>`
       + `<div class="setting"><span>Filter strong language</span><input type="checkbox" ${st.filterChat ? 'checked' : ''} data-k="filterChat"><span></span></div>`
@@ -4826,7 +4833,7 @@ export class Hud {
     d.querySelector('.who')!.innerHTML = `${esc(v.speaker)}${v.title ? `<small>${esc(v.title)}</small>` : ''}`;
     const line = d.querySelector('.line')!;
     line.className = 'line' + (v.narrator ? ' narr' : '');
-    line.textContent = v.text;
+    line.textContent = /\bW and S\b|\b[Pp]ress [A-Z]\b/.test(v.text) ? padWords(v.text) : v.text; // (only where somebody's telling you which keys)
     const opts = d.querySelector('.opts')!;
     opts.innerHTML = '';
     this.dlgOptions = v.options.map((o, i) => {

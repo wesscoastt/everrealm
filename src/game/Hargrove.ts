@@ -41,7 +41,7 @@ export class Hargrove {
   private active(): { n: Npc; spot: OmhSpot } | null {
     for (const n of this.host.npcs()) {
       const id = OMH_NPC_SPOT[n.id];
-      if (!id || !n.placed || !n.model.root.visible) continue;
+      if (!id || !n.placed || !n.shown) continue;
       const spot = OMH_SPOTS.find((s) => s.id === id);
       if (spot) return { n, spot };
     }

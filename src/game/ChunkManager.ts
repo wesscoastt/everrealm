@@ -1,5 +1,8 @@
 import { takeScreen } from '../core/ScreenCopy';
 import * as THREE from 'three';
+import { freeOnUpload } from '../world/slimGeometry';
+import { planned } from '../world/planned';
+import { flattenZones } from '../world/terrain';
 import type { ChunkResult } from '../world/chunkgen';
 import type { MeshArrays } from '../world/meshCore';
 import { PAD } from '../world/meshCore';
@@ -14,11 +17,6 @@ import { CHUNK, chunkInWorld, chunkKey, keyChunk, MINY, SPAN, SY, VoxelWorld } f
  * by the voxels), yet it was kept: a second copy of every mesh, some 250 MB at the default view and over 600 MB at
  * the furthest, enough to run an 8 GB laptop's browser out of memory. Each array is let go once it's uploaded.
  */
-function freeOnUpload(g: THREE.BufferGeometry): void {
-  const free = function (this: THREE.BufferAttribute) { (this as unknown as { array: null }).array = null; };
-  for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).onUpload(free);
-  g.index?.onUpload(free);
-}
 
 // Streams the continent around the player: generation and meshing run in workers, chunks
 // beyond the view distance are dropped, and the authored Hollindale chunks are copied from
@@ -112,7 +110,9 @@ export class ChunkManager {
     private gw: GreenwakeSource,
     private events: ChunkEvents,
   ) {
-    const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
+    // (each keeps the lie of the land to itself: one is plenty for a phone's memory)
+    const n = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
+    const P = planned();
     for (let i = 0; i < n; i++) {
       // (named for the land, so the worker builds that land's plan: world/land.ts)
       const w = new Worker(new URL('../world/worldWorker.ts', import.meta.url), { type: 'module' });
@@ -121,6 +121,7 @@ export class ChunkManager {
         this.jobs.delete(e.data.id);
         fn?.(e.data);
       };
+      w.postMessage({ type: 'plan', flatten: flattenZones(), rects: P.rects, safe: P.safe });
       this.workers.push(w);
     }
   }
@@ -187,7 +188,7 @@ export class ChunkManager {
       const key = this.mapOnlyQueue.shift()!;
       const [cx, cz] = keyChunk(key);
       if (this.gw.isGreenwake(cx, cz)) this.events.onMapTile(cx, cz, null);
-      else this.post({ type: 'gen', cx, cz }).then((d) => this.events.onMapTile(cx, cz, (d.result as ChunkResult).map));
+      else this.post({ type: 'gen', cx, cz, ov: planned().writes(chunkKey(cx, cz)) }).then((d) => this.events.onMapTile(cx, cz, (d.result as ChunkResult).map));
     }
 
     // Mesh chunks whose neighbours are all present
@@ -240,7 +241,7 @@ export class ChunkManager {
     const key = chunkKey(cx, cz);
     this.genInFlight.add(key);
     const t0 = performance.now();
-    this.post({ type: 'gen', cx, cz }).then((d) => {
+    this.post({ type: 'gen', cx, cz, ov: planned().writes(chunkKey(cx, cz)) }).then((d) => {
       this.genInFlight.delete(key);
       this.stats.generated++;
       this.stats.genMs += performance.now() - t0;

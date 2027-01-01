@@ -8,7 +8,22 @@ import { B } from '../world/blocks';
 const LEAVES = LEAF_BLOCKS;
 
 export class Npc {
-  readonly model: Humanoid;
+  /**
+   * Their body, made the first time anything asks for it: there are over a thousand people in the world and most of
+   * them are towns away, and making every one as the game loaded was a fifth of a phone's memory. Ask `shown` and
+   * `built` first, in anything that goes round everybody.
+   */
+  private figure: Humanoid | null = null;
+  /** Puts a new body in the scene (game/Game.ts). */
+  static onBuilt: ((n: Npc) => void) | null = null;
+  get model(): Humanoid {
+    if (!this.figure) { this.figure = new Humanoid(this.def.look); this.figure.root.visible = false; this.figure.root.position.copy(this.pos); this.figure.root.rotation.y = this.yaw; Npc.onBuilt?.(this); }
+    return this.figure;
+  }
+  get built(): boolean { return !!this.figure; }
+  /** Whether they're there to be seen. */
+  get shown(): boolean { return !!this.figure && this.figure.root.visible; }
+  set shown(on: boolean) { if (on || this.figure) this.model.root.visible = on; }
   readonly pos = new THREE.Vector3();
   private slot: ScheduleSlot | null = null;
   private route: [number, number][] = [];
@@ -24,16 +39,14 @@ export class Npc {
   /** Joining in with somebody's emote for a moment: facing them, once `wait` is up (game/Game.ts townJoins). */
   react: { anim: AnimState; wait: number; left: number; to: { x: number; z: number } } | null = null;
   /** Standing about with nothing in hand, so there's nothing to stop them. */
-  get idle(): boolean { return this.placed && !this.talking && !this.stage && !this.override && !this.route.length && this.model.root.visible && ['idle', 'talk'].includes(this.model.state); }
+  get idle(): boolean { return this.placed && !this.talking && !this.stage && !this.override && !this.route.length && this.shown && ['idle', 'talk'].includes(this.model.state); }
   /** A staged scene's direction (game/Scenes.ts): where to stand, which way to face and what to do there; null to go back to the day. */
   stage: { at: [number, number]; face?: [number, number]; anim?: AnimState } | null = null;
   private staged: Npc['stage'] = null;
   /** At the mark a scene gave them. */
   get arrived(): boolean { return !!this.stage && this.route.length === 0 && Math.hypot(this.stage.at[0] - this.pos.x, this.stage.at[1] - this.pos.z) < 0.4; }
 
-  constructor(readonly def: NpcDef, private world: VoxelWorld) {
-    this.model = new Humanoid(def.look);
-  }
+  constructor(readonly def: NpcDef, private world: VoxelWorld) {}
 
   get id(): string { return this.def.id; }
   /** The seats in the world, for anyone sitting (game/Game.ts sets it): the nearest within reach, where to sit and which way to face. */
@@ -90,7 +103,7 @@ export class Npc {
 
   /** The tunes this person is playing now, if they're at their post with an instrument out (game/Stage.ts). */
   get performing(): ScheduleSlot['play'] | null {
-    return this.slot?.play && !this.talking && this.model.state === 'perform' ? this.slot.play : null;
+    return this.slot?.play && !this.talking && this.built && this.model.state === 'perform' ? this.slot.play : null;
   }
 
   private slotFor(hour: number): ScheduleSlot {

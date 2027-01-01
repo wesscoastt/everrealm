@@ -1,25 +1,31 @@
 /// <reference lib="webworker" />
 import { generateChunk, generateFarTrees, generateLod } from './chunkgen';
 import { meshPadded } from './meshCore';
-import { plan } from './sites';
+import { usePlan, type Planned } from './planned';
+import { setFlattenZones } from './terrain';
 import { MINY, SPAN } from './VoxelWorld';
 import { mcChunk, mcLoad } from './mcland';
 
 // Generation and meshing off the main thread. Messages:
-//   { type: 'gen', id, cx, cz }            -> ChunkResult
+//   { type: 'plan', flatten, rects, safe } (first: the plan, laid out once, on the page)
+//   { type: 'gen', id, cx, cz, ov }        -> ChunkResult (ov: what's built there)
 //   { type: 'mesh', id, key, pad, tint, ox, oz } -> MeshArrays
 //   { type: 'woods', id, x0, z0 }         -> the trees of a square of the world, summed up for drawing far off
 //   { type: 'lod', id, step, x0 }          -> heights + colours (one square of the world, from x0)
 
 declare const self: DedicatedWorkerGlobalScope;
 
-plan();
+let ov: Uint32Array | undefined;
 
 self.onmessage = (e: MessageEvent) => {
   const m = e.data;
-  if (m.type === 'gen') {
+  if (m.type === 'plan') {
+    setFlattenZones(m.flatten);
+    usePlan({ rects: m.rects as Planned['rects'], safe: m.safe, writes: () => ov });
+  } else if (m.type === 'gen') {
     const t0 = performance.now();
     const gen = () => {
+      ov = m.ov;
       const r = generateChunk(m.cx, m.cz);
       self.postMessage({ type: 'gen', id: m.id, result: r, ms: performance.now() - t0 }, [r.data.buffer, r.tint.buffer, r.veg.buffer, r.steps.buffer, r.map.buffer, ...(r.shapes ? [r.shapes.buffer] : [])]);
     };

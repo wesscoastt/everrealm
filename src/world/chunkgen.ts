@@ -6,7 +6,7 @@ import { growTree, TreeKind } from './generate';
 import { woodOf } from '../data/woodsAndOres';
 import { fbm2, hash2 } from './noise';
 import { inPitch, pitchWet } from './serra';
-import { chunkRects, inRects, plan, safeZones } from './sites';
+import { chunkRects, inRects, planned, safeZones, writeAt, writeId } from './planned';
 import { columnBlocks, columnNoise, deepBlock, GW, heightAt, regionAt, RegionId, RegionSample, REGION_INFO, roadDist, SEA, tintAt } from './terrain';
 import { BASEMENT, CHUNK, CHUNK_VOL, chunkKey, idxY, localIdx, SY, WMIN, WSIZE } from './VoxelWorld';
 import { createSeededRandom } from '../utils/random';
@@ -145,7 +145,7 @@ const mark = (k: string) => { const n = performance.now(); genProfile[k] = (genP
 
 export function generateChunk(cx: number, cz: number): ChunkResult {
   _pt = performance.now();
-  plan();
+  planned();
   const ox = cx * CHUNK, oz = cz * CHUNK;
   const data = new Uint8Array(CHUNK_VOL);
   data.fill(B.Stone, 0, BASEMENT); // (rock under the world's old foot)
@@ -281,13 +281,12 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
 
   mark("trees");
   // ------------------------------------------------------------ Sites (buildings carve trees and terrain)
-  const ov = plan().overrides.map.get(chunkKey(cx, cz));
+  const ov = planned().writes(chunkKey(cx, cz));
   if (ov) {
-    for (let i = 0; i < ov.length; i += 2) {
-      data[ov[i]] = ov[i + 1];
-      const id = ov[i + 1];
+    for (const w of ov) {
+      const li = writeAt(w), id = writeId(w);
+      data[li] = id;
       if (id === B.CopperOre || id === B.TinOre || id === B.SilverOre || id === B.IronOre) {
-        const li = ov[i];
         const lx = li % CHUNK, lz = Math.floor(li / CHUNK) % CHUNK, y = idxY(li);
         ores.push({ kind: id === B.CopperOre ? 'copper' : id === B.TinOre ? 'tin' : id === B.SilverOre ? 'silver' : 'iron', x: ox + lx, y, z: oz + lz });
       }
@@ -483,7 +482,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
 
 /** Coarse heights and colours for the far-terrain mesh: a sample every step blocks over one square of the world (from x0: WMIN, or WMAX for Morrow's). */
 export function generateLod(step: number, x0 = WMIN, z0 = WMIN): { heights: Float32Array; colors: Uint8Array; n: number } {
-  plan();
+  planned();
   const n = Math.floor(WSIZE / step) + 1;
   const heights = new Float32Array(n * n);
   const colors = new Uint8Array(n * n * 3);
@@ -532,7 +531,7 @@ export function sumUp(t: { x: number; y: number; z: number; leaves: ArrayLike<nu
 }
 /** Every tree in a square of the world as it will stand when its chunk is made, TREE_NUMS numbers each. */
 export function generateFarTrees(x0: number, z0: number): Float32Array {
-  plan();
+  planned();
   const out: number[] = [], put = new Map<number, number>(), key = (x: number, y: number, z: number) => ((x + 8192) * 32768 + z + 8192) * 512 + y + 64;
   const sink = { get: (x: number, y: number, z: number) => put.get(key(x, y, z)) ?? B.Air, put: (x: number, y: number, z: number, id: number) => { put.set(key(x, y, z), id); } };
   for (let gz = Math.floor(z0 / CELLT); gz * CELLT < z0 + WOOD; gz++) for (let gx = Math.floor(x0 / CELLT); gx * CELLT < x0 + WOOD; gx++) {
