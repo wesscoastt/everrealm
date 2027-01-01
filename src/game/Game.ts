@@ -17,6 +17,7 @@ import { PETS } from '../data/pets';
 import { Companion } from '../entities/Companion';
 import { BRIDGE_NEED, BRIDGES, canLearn, pointsAt, rankOf, spent, TALENTS, TIER_GATE, TREES } from '../data/talents';
 import { landAt, landOf, type LandId } from '../world/land';
+import { ArenaCrowd } from './ArenaCrowd';
 import { StoryProps } from './StoryProps';
 import { MORROW_OX } from '../world/morrow';
 import { vikingDist } from '../world/morrowLocal';
@@ -1217,6 +1218,8 @@ export class Game implements GameApi {
   /** Quest clues drawn where they lie (game/Clues.ts). */
   private clues!: Clues;
   private storyProps!: StoryProps;
+  /** Who's in the seats at Verrum's Arena (game/ArenaCrowd.ts): for a bout, and for the Hare. */
+  private arenaCrowd!: ArenaCrowd;
   private birds!: Birds;
   /** Every bench, chair and stool in the world (sit on one with E), and the seat you're on. */
   private seats: { x: number; y: number; z: number; ry: number; half: number; both: boolean; h: number }[] = [];
@@ -1722,6 +1725,9 @@ export class Game implements GameApi {
     this.seaLife.bubble = (x, y, z, n) => this.deep.let(x, y, z, n, 0.15, 0.8);
     this.seaLife.voice = (name, x, y, z) => this.audio.playFrom(name, x, y, z, 0.8, 4);
     this.storyProps = new StoryProps(this.scene, () => this.world.props, this, (x, z) => this.world.voxels.isLoaded(x, z));
+    const hare = () => ['show', 'choose'].includes(String(this.stage('gfHare')));
+    this.arenaCrowd = new ArenaCrowd(this.scene, () => !!this.arena.fight || hare(), (v) => this.sfx('cheer', v),
+      () => (this.arena.fight ? this.arena.fight.all.filter((e) => !e.alive).length + (this.arena.fight.state === 'won' ? 1 : 0) : Number(this.flag('gfLaughs') ?? 0) + (this.stage('gfHare') === 'choose' ? 1 : 0)));
     this.clues = new Clues({
       scene: this.scene, api: this, player: () => this.player.position,
       ground: (wt, nearY) => this.thingGround(wt, nearY),
@@ -11826,6 +11832,7 @@ export class Game implements GameApi {
     this.breaths();
     this.clues.update(dt, WORLD_THINGS);
     this.storyProps.update(dt, P);
+    this.arenaCrowd.update(dt, P);
     if (this.flag('apprentice') !== this.appliedApprentice) this.applyCalling();
     if (this.flag('talentsRedrawn')) {
       this.setFlag('talentsRedrawn', 0);

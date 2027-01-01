@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 140, date: '1 January', title: 'One Good Tern',
+    items: [
+      ['In Ostra, the Mage of the City is drawn by lot. This year she makes baskets.', 'Tomorrow she’s got to turn a bronze bird round without touching it, and it won’t go. Osk Tamaris would like a word. He’s in the Mages’ Guild’s new reading room, at the south end of the High Town.'],
+      ['Somebody’s hitting the Sword-mistress of Verrum.', 'She says it was a door. Sexta Moll has a list. She’s at the gate of the Fighters’ Guild’s new school, outside the south wall, on the road to the Arena.'],
+      ['People come to the Arena now.', 'The seats at Verrum used to be empty while you fought. There’s about a thousand in them for every bout on the card, alone or with your group, and they get up when somebody goes down.'],
+    ],
+  },
+  {
     v: 139, date: '1 January', title: 'The Next Boat',
     items: [
       ['There’s a real ship to Verandah now.', 'The Dunlin sails from the long jetty on the beach at Gullmouth, north of the quay, and ties up at the end of Verandah’s boardwalk. It’s about six minutes round the south coast, and it costs nothing. If you’d sooner be there directly, the Charter Post still sells you a place.'],

@@ -16,3 +16,12 @@ export const GUILD_HOUSES = {
 export const WARM_STEP = { x: 872.5, z: 171.2 };
 /** Three of Peder's eleven doorstones, on the Low Rows by Callis's south docks: [x, z]. */
 export const LOW_ROWS: [number, number][] = [[8640.1, 1207.5], [8643.9, 1228.5], [8640.1, 1264.5]];
+
+/**
+ * The Guilds in Serra's two old cities, a house for each where it fits best (data/content/goodTern.ts, data/content/theHare.ts):
+ * the Mages' reading room at the south end of Ostra's High Town, with the bronze Tern across the lane from it and the old
+ * pillar beside that; and the Fighters' school outside Verrum's south wall, on the road to the Arena.
+ */
+export const READING_ROOM = { x0: 2810, z0: 6203, w: 14, d: 14, y: 42 };
+export const TERN = { x: 2835.5, z: 6209.5, y: 42, pillar: { x: 2830.5, z: 6213.5 }, hold: { x: 2830.5, z: 6215 }, cross: { x: 2833.2, z: 6208.6 } };
+export const FIGHT_SCHOOL = { x0: 1838, z0: 8127, w: 35, d: 21, y: 27 };

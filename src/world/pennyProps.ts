@@ -164,6 +164,105 @@ export function pennyFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_chalkwell': return chalkWell(M);
     case 'sv_eggs': return eggs(M, n);
     case 'sv_linecoil': return lineCoil(M, n);
+    case 'sv_tern': return tern();
+    case 'sv_teo': return teosBook();
+    case 'sv_readers': return readers();
+    case 'sv_boots': return boots();
+    case 'sv_hamper': return hamper(n);
+    case 'sv_harebucket': return hareBucket();
+    case 'sv_haredrawing': return hareDrawing();
     default: return null;
   }
+}
+
+// ---------------------------------------------------------------- Ostra's Tern (data/content/goodTern.ts)
+
+/** One of its wings: up and out from the shoulder, then swept back to a point; `deep` of the way to the back edge, which is cut in feathers. */
+function wing(s: number, deep: number, lift: number): THREE.BufferGeometry {
+  const N = 26, pos: number[] = [], ix: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = 0.1 + t * 1.02, y = 0.62 + Math.sin(Math.min(1, t * 1.5) * PI / 2) * 0.36 + t * t * 0.12, lead = 0.2 + Math.sin(Math.min(1, t * 2.4) * PI) * 0.06 - Math.max(0, t - 0.4) * 1.05;
+    const chord = (0.42 * (1 - t) ** 0.62 + 0.03) * deep * (i % 2 ? 1 : 0.86);
+    for (const top of [1, 0]) pos.push(s * x, y + lift + (top ? 0.014 : -0.01), lead, s * x, y + lift * 0.4 + (top ? 0.004 : -0.004) - chord * 0.12, lead - chord);
+  }
+  for (let i = 0; i < N; i++) { const a = i * 4, b = a + 4; const q = (p: number, r: number, t: number, u: number) => (s > 0 ? ix.push(p, r, t, r, u, t) : ix.push(p, t, r, r, t, u)); q(a, b, a + 1, b + 1); q(a + 2, a + 3, b + 2, b + 3); q(a, a + 2, b, b + 2); q(a + 1, b + 1, a + 3, b + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+  const o = g.toNonIndexed(); o.computeVertexNormals(); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(o.getAttribute('position').count * 2), 2)); return o;
+}
+/** The bronze Tern on its pin, wings up as if it had just come down, green where the rain sits. It looks along +z. */
+function tern(): THREE.Group {
+  const g = new THREE.Group(), bronze = flat('#9a7440'), lit = flat('#b88f52'), green = flat('#5f8a74'), dark = flat('#4a3a28');
+  g.add(P(cyl(0.07, 0.1, 0.34, 10), dark, 0, 0.17, 0), P(cyl(0.16, 0.19, 0.06, 14), green, 0, 0.03, 0));
+  const body = P(new THREE.SphereGeometry(0.2, 14, 10), bronze, 0, 0.56, 0); body.scale.set(0.82, 0.86, 2.1); g.add(body);
+  const belly = P(new THREE.SphereGeometry(0.17, 12, 8), lit, 0, 0.51, 0.06); belly.scale.set(0.8, 0.8, 1.9); g.add(belly);
+  g.add(P(new THREE.SphereGeometry(0.135, 12, 10), bronze, 0, 0.72, 0.46), P(new THREE.ConeGeometry(0.05, 0.36, 7), lit, 0, 0.69, 0.74, 0, PI / 2));
+  const cap = P(new THREE.SphereGeometry(0.139, 12, 8, 0, PI * 2, 0, PI / 2.3), dark, 0, 0.725, 0.455); g.add(cap);
+  for (const s of [-1, 1]) {
+    g.add(P(new THREE.SphereGeometry(0.02, 6, 5), flat('#e8d8a8'), s * 0.105, 0.74, 0.54));
+    // the wing: the long feathers, and a shorter row laid over them, green down where the rain runs to
+    g.add(P(wing(s, 1, 0), bronze), P(wing(s, 0.6, 0.014), lit), P(wing(s, 0.28, 0.028), green));
+    const fork = P(box(0.055, 0.02, 0.46), bronze, s * 0.085, 0.6, -0.56, s * 0.22, 0.12); g.add(fork);
+  }
+  g.scale.setScalar(1.25);
+  return g;
+}
+/** The book Teo Marl had got to page ninety of, open, with a fishbone across it. */
+function teosBook(): THREE.Group {
+  const g = new THREE.Group(), bone = flat('#f4efe2');
+  g.add(P(box(0.44, 0.02, 0.3), flat('#6a3a2e'), 0, 0.01, 0));
+  for (const s of [-1, 1]) g.add(P(box(0.2, 0.03, 0.27), flat('#efe4c8'), s * 0.103, 0.034, 0, 0, 0, s * -0.08));
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) g.add(P(box(0.14 - (i === 6 ? 0.06 : 0), 0.002, 0.008), flat('#8a7e6a'), s * 0.105 - (i === 6 ? 0.03 : 0), 0.051 + s * 0.0, -0.1 + i * 0.032));
+  g.add(P(box(0.24, 0.008, 0.01), bone, 0.02, 0.064, 0.05, 0.5)); for (let i = 0; i < 6; i++) g.add(P(box(0.005, 0.006, 0.07 - i * 0.006), bone, -0.05 + i * 0.034, 0.064, 0.072 - i * 0.018, 0.5));
+  return g;
+}
+/** Lissa Orne's cutting, on the front of the pillar: the ones who stood behind. */
+function readers(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(P(box(0.78, 1.3, 0.05), flat('#d8d2c4'), 0, 0.65, 0), P(card(0.72, 1.24), picture('gt_readers', 288, 496, false, (c) => {
+    c.fillStyle = '#dcd6c8'; c.fillRect(0, 0, 288, 496); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4a4238';
+    c.font = serif(25, 'bold'); c.fillText('BEHIND HERE', 144, 40); c.font = serif(21); c.fillText('STOOD', 144, 70);
+    c.font = serif(22, 'bold'); ['HESPER LUNE', 'PHAON TELL', 'IDA MARSH', 'KORIN VEY', 'ODO SARN', 'OSK TAMARIS'].forEach((t, i) => c.fillText(t, 144, 124 + i * 42));
+    c.font = serif(19, 'italic'); c.fillText('just this once', 144, 400); c.fillRect(60, 430, 168, 3); c.font = serif(16); c.fillText('L. ORNE CUT THIS', 144, 458);
+  }), 0, 0.65, 0.027));
+  return g;
+}
+
+// ---------------------------------------------------------------- The Guild's school in Verrum (data/content/theHare.ts)
+
+/** The Mistress's boots: side by side, clean, with yellow sand in the welts. */
+function boots(): THREE.Group {
+  const g = new THREE.Group(), hide = flat('#4a3226'), sole = flat('#2a1e18'), dust = flat('#d8b868');
+  for (const s of [-1, 1]) g.add(P(box(0.12, 0.025, 0.3), sole, s * 0.085, 0.013, 0.04), P(box(0.126, 0.012, 0.306), dust, s * 0.085, 0.031, 0.04), P(box(0.11, 0.1, 0.27), hide, s * 0.085, 0.085, 0.045), P(cyl(0.062, 0.056, 0.3, 10), hide, s * 0.085, 0.26, -0.03), P(new THREE.TorusGeometry(0.063, 0.01, 5, 12), sole, s * 0.085, 0.405, -0.03, 0, PI / 2));
+  for (let i = 0; i < 7; i++) g.add(P(new THREE.SphereGeometry(0.012, 5, 4), dust, -0.2 + i * 0.062, 0.006, 0.2 + (i % 3) * 0.03));
+  return g;
+}
+/** The wash: two shirts in a hamper, and (n: 1) what's under them not quite under them. */
+function hamper(n: number): THREE.Group {
+  const g = new THREE.Group(), cane = flat('#b8945a'), edge = flat('#8a6a3a'), linen = flat('#ece6da'), fur = flat('#6f675f');
+  g.add(P(cyl(0.34, 0.27, 0.42, 14), cane, 0, 0.21, 0)); for (const y of [0.06, 0.16, 0.26, 0.36]) g.add(P(new THREE.TorusGeometry(0.272 + y * 0.165, 0.013, 5, 20), edge, 0, y, 0, 0, PI / 2)); g.add(P(new THREE.TorusGeometry(0.335, 0.028, 6, 20), edge, 0, 0.42, 0, 0, PI / 2));
+  for (const [x, z, a] of [[-0.08, 0.05, 0.3], [0.11, -0.06, -0.5], [0.02, 0.12, 1.2]] as const) g.add(P(box(0.34, 0.09, 0.25), linen, x, 0.44 + Math.abs(x) * 0.3, z, a, 0.08));
+  g.add(P(box(0.09, 0.04, 0.3), linen, 0.3, 0.38, 0.1, 0.2, 0.8));
+  if (n) g.add(P(box(0.1, 0.03, 0.3), fur, -0.27, 0.45, -0.12, 0.7, -0.15), P(box(0.1, 0.03, 0.2), fur, -0.4, 0.38, -0.27, 0.7, 0.9), P(box(0.05, 0.006, 0.26), flat('#c88a80'), -0.265, 0.468, -0.12, 0.7, -0.15));
+  return g;
+}
+/** The Hare's bucket, full, in a wet patch of its own making; and some carrots, of which several are real. */
+function hareBucket(): THREE.Group {
+  const g = new THREE.Group(), tin = flat('#8a9298'), band = flat('#b83a2e'), wet = flat('#a88c50'), top = flat('#7ab0c0'), car = flat('#e07a2a'), leaf = flat('#4a8a3a');
+  g.add(P(cyl(0.8, 0.8, 0.012, 20), wet, 0.1, 0.007, 0.05), P(cyl(0.27, 0.2, 0.44, 16), tin, 0, 0.22, 0), P(cyl(0.262, 0.245, 0.1, 16), band, 0, 0.3, 0), P(new THREE.TorusGeometry(0.27, 0.018, 6, 20), tin, 0, 0.44, 0, 0, PI / 2), P(cyl(0.25, 0.25, 0.01, 16), top, 0, 0.425, 0));
+  for (const [x, z, a] of [[0.7, -0.3, 0.6], [-0.6, 0.5, 2.4], [0.5, 0.7, -0.9], [-0.9, -0.4, 1.5], [1.2, 0.3, 3.6]] as const) { const c = P(new THREE.ConeGeometry(0.05, 0.28, 7), car, x, 0.05, z, a, PI / 2); g.add(c, P(box(0.03, 0.02, 0.14), leaf, x - Math.sin(a) * 0.2, 0.05, z - Math.cos(a) * 0.2, a)); }
+  return g;
+}
+/** Nico's drawing. It's her. It's got a carrot. */
+function hareDrawing(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(P(card(0.62, 0.78), picture('gf_drawing', 248, 312, false, (c) => {
+    c.fillStyle = '#f0e6cc'; c.fillRect(0, 0, 248, 312); c.strokeStyle = '#4a4238'; c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.ellipse(118, 122, 40, 36, 0, 0, PI * 2); c.stroke(); c.beginPath(); c.moveTo(100, 90); c.lineTo(92, 30); c.lineTo(112, 86); c.moveTo(134, 90); c.lineTo(150, 40); c.lineTo(182, 52); c.stroke();
+    c.beginPath(); c.moveTo(118, 158); c.lineTo(118, 238); c.moveTo(118, 238); c.lineTo(88, 284); c.moveTo(118, 238); c.lineTo(150, 284); c.moveTo(118, 182); c.lineTo(70, 200); c.moveTo(118, 182); c.lineTo(176, 166); c.stroke();
+    c.fillStyle = '#e07a2a'; c.beginPath(); c.moveTo(170, 158); c.lineTo(226, 178); c.lineTo(172, 180); c.fill(); c.strokeStyle = '#4a8a3a'; c.lineWidth = 5; c.beginPath(); c.moveTo(170, 166); c.lineTo(152, 152); c.moveTo(170, 170); c.lineTo(150, 172); c.stroke();
+    c.fillStyle = '#4a4238'; c.beginPath(); c.arc(104, 116, 5, 0, PI * 2); c.arc(132, 118, 5, 0, PI * 2); c.fill(); c.lineWidth = 4; c.strokeStyle = '#4a4238'; c.beginPath(); c.arc(118, 126, 18, 0.3, PI - 0.3); c.stroke();
+    c.strokeStyle = '#3a6a9a'; c.strokeRect(26, 256, 40, 32); c.font = 'bold 20px Georgia, serif'; c.textAlign = 'center'; c.fillText('MISTRES', 176, 302);
+  }), 0, 0, 0.012), P(box(0.64, 0.8, 0.008), flat('#d8caa4'), 0, 0, 0));
+  for (const s of [-1, 1]) g.add(P(new THREE.SphereGeometry(0.014, 6, 5), flat('#8a8e92'), s * 0.26, 0.35, 0.02));
+  return g;
 }

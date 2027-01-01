@@ -110,7 +110,9 @@ export interface Appearance {
     /** The Frostfair's (data/costumes.ts): Father Christmas's cap, a toy soldier's bearskin, a whole snowman's head. */
     | 'santa' | 'bearskin' | 'snowhead'
     /** New Year's (game/NewYear.ts): a crown out of coloured paper, a size too big. */
-    | 'papercrown' | 'quarrel';
+    | 'papercrown' | 'quarrel'
+    /** The clown's at Verrum's Arena (data/content/theHare.ts): a hare's whole head in patched fur, one ear bent. */
+    | 'harehead';
   hatColor?: string;
   /** A black patch over the left eye, on a band. */
   patch?: boolean;
@@ -157,6 +159,8 @@ export interface Appearance {
   choker?: string | null;
   freckles?: boolean;
   scar?: boolean;
+  /** A black eye: the one (1), or the pair (2). */
+  bruise?: 1 | 2;
   /** Face paint colour (a band across the eyes), or none. */
   paint?: string | null;
   /** Earring metal, or none. */
@@ -371,7 +375,7 @@ function shade(hex: string, f: number): string {
  *  browser had no more to give). */
 const FACES = new Map<string, THREE.CanvasTexture>();
 function faceTexture(a: Appearance): THREE.CanvasTexture {
-  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, a.patch ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0, a.race ?? '', a.marks ?? ''].join('|');
+  const key = [a.skin, a.hair, a.eyes, a.frame, a.age ?? 0, a.brows ?? 0, a.browColor ?? '', a.eyeShape ?? 0, a.paint ?? '', a.kohl ? 1 : 0, a.lashes ? 1 : 0, a.lips ?? '', a.freckles ? 1 : 0, a.scar ? 1 : 0, a.patch ? 1 : 0, facialOf(a), a.glasses ?? '', a.smile ? 1 : 0, a.race ?? '', a.marks ?? '', a.bruise ?? 0].join('|');
   const had = FACES.get(key);
   if (had) return had;
   const t = paintFace(a);
@@ -485,6 +489,7 @@ function paintFace(a: Appearance): THREE.CanvasTexture {
   if (age > 0.65) { px(shade(a.skin, 0.86), 16, 13, 32, 1); px(shade(a.skin, 0.86), 20, 15, 24, 1); px(shade(a.skin, 0.84), 9, 29, 2, 1); px(shade(a.skin, 0.84), 53, 29, 2, 1); }
   if (a.freckles) for (const [fx, fy] of [[14, 35], [17, 37], [21, 35], [12, 38], [43, 35], [46, 37], [50, 35], [52, 38], [29, 36], [34, 36]]) px(shade(a.skin, 0.76), fx, fy, 1, 1);
   if (a.scar) { for (let i = 0; i < 9; i++) px(shade(a.skin, 0.66), 47 - Math.floor(i / 3), 15 + i * 2, 1, 2); }
+  for (let i = 0; i < (a.bruise ?? 0); i++) { const c = i ? 19 : 45; x.fillStyle = 'rgba(74,38,92,0.5)'; x.fillRect(c - 7, 31, 14, 4); x.fillRect(c - 5, 35, 10, 2); x.fillStyle = 'rgba(74,38,92,0.34)'; x.fillRect(c - 7, 20, 14, 3); x.fillRect(c + (i ? -9 : 7), 22, 2, 11); x.fillStyle = 'rgba(150,140,40,0.3)'; x.fillRect(c - 6, 37, 12, 2); }
   // Facial hair is mostly built in 3D; stubble and the shadow under a full beard are painted
   const fh = facialOf(a), hc = shade(a.hair, 0.9);
   if (fh === 2) { x.fillStyle = 'rgba(40,28,20,0.3)'; x.fillRect(6, 43, 52, 21); x.fillRect(22, 41, 20, 3); }
@@ -1544,7 +1549,7 @@ export class Humanoid {
     else {
       // An elf's: long, swept up and back to a point past the crown's height, the inside a shade darker;
       // under a helm or a close hood only the root shows
-      const hid = !!look.helm || ['hood', 'coif', 'cowl', 'sealhood', 'sabrehood', 'sheet', 'sack', 'skull', 'turnip', 'pumpkin', 'snowhead'].includes(look.hat ?? 'none');
+      const hid = !!look.helm || ['hood', 'coif', 'cowl', 'sealhood', 'sabrehood', 'sheet', 'sack', 'skull', 'turnip', 'pumpkin', 'snowhead', 'harehead'].includes(look.hat ?? 'none');
       for (const side of [1, -1]) {
         part(this.head, rbox(0.055, 0.13, 0.09, 0.02), look.skin, side * 0.232, 0.26, -0.005);
         if (hid) continue;
@@ -2364,6 +2369,27 @@ export class Humanoid {
       for (const sx of [-0.13, 0.13]) part(this.head, rbox(0.11, 0.09, 0.03, 0.01), glow, sx, 0.35, 0.335);
       part(this.head, rbox(0.3, 0.06, 0.03, 0.01), glow, 0, 0.16, 0.335);
       for (const sx of [-0.1, 0, 0.1]) part(this.head, rbox(0.05, 0.04, 0.03, 0.01), glow, sx, 0.2, 0.335);
+      return;
+    }
+    if (hat === 'harehead') {
+      const fur = this.look.hatColor ?? '#9a928a', pale = '#e8dcc8', pink = '#c88a80', ink = '#1c1614', dk = shade(fur, 0.78);
+      part(this.head, rbox(0.66, 0.6, 0.64, 0.2), fur, 0, 0.32, 0);
+      part(this.head, rbox(0.36, 0.28, 0.24, 0.1), pale, 0, 0.2, 0.34);                  // the muzzle
+      part(this.head, rbox(0.12, 0.08, 0.06, 0.025), pink, 0, 0.31, 0.46);               // the nose, and two teeth a good deal too big
+      for (const sd of [1, -1]) part(this.head, rbox(0.065, 0.12, 0.03, 0.012), '#f8f4ea', sd * 0.037, 0.07, 0.44);
+      for (const sd of [1, -1]) {
+        part(this.head, rbox(0.15, 0.19, 0.07, 0.05), '#f8f4ea', sd * 0.19, 0.42, 0.31);  // eyes that look in different directions
+        part(this.head, rbox(0.06, 0.08, 0.03, 0.02), ink, sd * 0.19 + 0.025, 0.4 + sd * 0.025, 0.35);
+        for (const k of [-1, 0, 1]) { const wh = part(this.head, rbox(0.2, 0.012, 0.012, 0.004), ink, sd * 0.25, 0.2 + k * 0.05, 0.42); wh.rotation.z = sd * k * 0.22; }
+      }
+      // the ears: one up, and one that goes up and thinks better of it
+      const up = part(this.head, rbox(0.17, 0.62, 0.08, 0.06), fur, 0.16, 0.9, -0.04); up.rotation.z = -0.12;
+      const ui = part(this.head, rbox(0.09, 0.46, 0.02, 0.03), pink, 0.165, 0.9, 0.005); ui.rotation.z = -0.12;
+      const lo = part(this.head, rbox(0.17, 0.32, 0.08, 0.06), fur, -0.17, 0.75, -0.04); lo.rotation.z = 0.16;
+      const li = part(this.head, rbox(0.09, 0.24, 0.02, 0.03), pink, -0.17, 0.76, 0.005); li.rotation.z = 0.16;
+      const bend = part(this.head, rbox(0.17, 0.34, 0.08, 0.06), dk, -0.33, 0.83, -0.02); bend.rotation.z = 2.1;
+      part(this.head, rbox(0.15, 0.13, 0.03, 0.02), '#8a5a4a', 0.2, 0.56, 0.3);           // a patch, and its stitches
+      for (const k of [-1, 1]) part(this.head, rbox(0.03, 0.01, 0.012, 0.003), pale, 0.2 + k * 0.075, 0.56, 0.316);
       return;
     }
     if (hat === 'snowhead') {

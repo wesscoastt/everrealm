@@ -80,7 +80,7 @@ import { POTTERY, POTTERY_D, POTTERY_W, potteryAt } from '../data/pottery';
 import * as SK from '../data/skua';
 import * as FKI from './arenaIsle';
 import { MIRADOR_GATE, MIRADOR_LANE, MIRADOR_LOOKOUT, VILLAS, villaBack, villaDoor, type Villa } from '../data/mirador';
-import { GUILD_HOUSES } from '../data/guildHouses';
+import { FIGHT_SCHOOL, GUILD_HOUSES, READING_ROOM, TERN } from '../data/guildHouses';
 import { HALL_CLERK, HALL_LANE, HALLS, hallAt, hallFacing, type Hall } from '../data/guildhalls';
 import type { BannerKind } from './props';
 import type { RoofLook, RoofMat } from './houseRoofs';
@@ -1570,7 +1570,7 @@ function* planBody(): Generator<string, Plan> {
   // Serra's, last, so everyone else's keep their ids (world/serraWayside.ts)
   const SCELL = 330, taken: Record<string, number> = {};
   /** How far out each town's own building reaches: they shape their own ground, so the planner's r1 doesn't say. */
-  const TOWN_R: Record<string, number> = { ambry: 530, ostra: 290, verrum: 330, 'verrum-arena': 120, stair: 160, perch: 170, 'pitch-landing': 150, cullet: 140, kleft: 160, 'ambry-mouth': 170, 'long-quiet': 150, 'long-row': 110, 'cellar-row': 120 };
+  const TOWN_R: Record<string, number> = { ambry: 530, ostra: 290, verrum: 330, 'verrum-arena': 120, 'verrum-school': 60, stair: 160, perch: 170, 'pitch-landing': 150, cullet: 140, kleft: 160, 'ambry-mouth': 170, 'long-quiet': 150, 'long-row': 110, 'cellar-row': 120 };
   for (let cz = Math.floor(WMAX / SCELL); cz * SCELL < WMAX_Z; cz++) for (let cx = Math.floor(WMIN / SCELL); cx * SCELL < WMAX; cx++) {
     for (let k = 0; k < 4; k++) {
       const x = Math.floor(cx * SCELL + 25 + hash2(cx, cz, 971 + k * 2) * (SCELL - 50)), z = Math.floor(cz * SCELL + 25 + hash2(cx, cz, 972 + k * 2) * (SCELL - 50));
@@ -1731,6 +1731,7 @@ function* planBody(): Generator<string, Plan> {
       { id: 'verrum', name: 'Verrum', x: VERRUM.x, z: VERRUM.z, r0: 0, r1: 0, build: (st) => buildVerrum(st) },
       ...VERRUM_VILLAS.map((V) => ({ id: 'verrum-villa-' + V.id, name: 'The ' + V.who.replace(/^the /, '').replace(/ family$/, '') + ' villa', x: V.x, z: V.z, r0: 0, r1: 0, build: (st: Site) => buildVerrumVilla(st, V) })),
       { id: 'verrum-arena', name: 'The Arena of Verrum', x: ARENA.x, z: ARENA.z, r0: 0, r1: 0, build: (st) => buildVerrumArena(st) },
+      { id: 'verrum-school', name: 'The Guild’s School', x: FIGHT_SCHOOL.x0 + FIGHT_SCHOOL.w / 2, z: FIGHT_SCHOOL.z0 + FIGHT_SCHOOL.d / 2, r0: 0, r1: 0, build: (st) => buildFightSchool(st) },
       { id: 'verrum-aqueduct', name: 'The Verrum aqueduct', x: (AQUEDUCT.x0 + SPRING_HOUSE.x1) / 2, z: AQUEDUCT.z, r0: 0, r1: 0, build: (st) => buildVerrumAqueduct(st) },
       // The Long Quiet, the Far Folk's ship, down on the east down above Stair (Act VII): no far-off box for it, so
       // nobody sees it from the fold before the night it comes down
@@ -5199,6 +5200,7 @@ function* planBody(): Generator<string, Plan> {
     for (const hm of OSTRA_HOMES) ostraHouse(s, hm);
     ostraLotHall(s);
     ostraArchive(s);
+    ostraReading(s);
     ostraGate(s);
     ostraLampHouse(s);
     ostraTip(s);
@@ -5624,6 +5626,55 @@ function* planBody(): Generator<string, Plan> {
     for (const dz of [-4, 4]) s.props.push({ t: 'furn', item: 'stool', x: x0 + 5.5, y: g, z: zc + dz + 0.5, ry: 0 });
     s.props.push({ t: 'glow', x: x0 + 5.5, y: g + 3.5, z: zc + 0.5, r: 8, color: '#ffd090', lit: true } as PropDesc);
     s.props.push({ t: 'sign', x: x1 + 3.5, y: g, z: zc - 3.5, ry: Math.PI / 2, text: 'The Archive\nCitizens may read the rolls on any day but a Lot day' });
+  }
+
+  /**
+   * The Mages' Guild's reading room, at the quiet south end of the High Town (data/guildHouses.ts READING_ROOM): limed walls
+   * on ashlar, a wide doorway with two columns and no door in it, and a roof left open over a square of water in the middle,
+   * which is why it's cool in there, and why people come in. Shelves down both sides, a long table under each. Across the
+   * lane from it the bronze Tern stands on its stone at the terrace's edge (data/storyProps.ts turns it), and by that an old
+   * pillar from a porch that's gone, with room for one person behind it.
+   */
+  function ostraReading(s: Site) {
+    const { x0, z0, w, d, y: g } = READING_ROOM, x1 = x0 + w - 1, z1 = z0 + d - 1, zc = z0 + 6, H = g + 5;
+    rect(s, x0 - 1, z0 - 1, x1 + 3, z1 + 1);
+    const pool = (x: number, z: number) => x >= x0 + 6 && x <= x0 + 8 && z >= z0 + 5 && z <= z0 + 8;
+    const rim = (x: number, z: number) => !pool(x, z) && x >= x0 + 5 && x <= x0 + 9 && z >= z0 + 4 && z <= z0 + 9;
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 2; x++) clearUp(x, z, g, g + 16);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      for (let y = Math.min(heightAt(x, z), g) - 2; y < g - 1; y++) O.set(x, y, z, B.Ashlar);
+      O.set(x, g - 1, z, rim(x, z) ? B.Marble : pool(x, z) ? B.Water : (x - x0) % 4 === 0 || (z - z0) % 4 === 1 ? B.Marble : B.Ashlar);
+      const e = Math.min(x - x0, x1 - x, z - z0, z1 - z), corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+      if (e === 0) for (let y = g; y < H; y++) {
+        const door = x === x1 && z >= zc - 1 && z <= zc + 2 && y < g + 4;
+        const win = y === g + 3 && !corner && (x === x0 ? (z - z0) % 4 === 2 : x === x1 ? z === z0 + 2 || z === z1 - 2 : false);
+        if (door) continue;
+        O.set(x, y, z, win ? B.Bars : y === g || corner ? B.Ashlar : y === H - 1 ? B.Marble : B.Lime);
+      } else if ((z === z0 + 1 || z === z1 - 1) && x < x1 - 1) for (let y = g; y < g + 4; y++) O.set(x, y, z, (x - x0) % 4 === 1 ? B.Marble : B.Bookshelf); // the shelves, in bays
+      // the roof: flat slabs, a marble edge all round it and round the opening over the water
+      if (!pool(x, z)) O.set(x, H, z, e === 0 || rim(x, z) ? B.Marble : B.Ashlar);
+      if (e === 0 || (rim(x, z) && (x + z) % 2 === 0)) O.set(x, H + 1, z, e === 0 && (x + z) % 2 === 0 ? B.Marble : B.Ashlar);
+    }
+    // the doorway's two columns, out on the lane, and the stone over them
+    for (const z of [zc - 2, zc + 3]) { O.set(x1 + 2, g, z, B.Marble); for (let y = g + 1; y < g + 4; y++) O.set(x1 + 2, y, z, B.Fluted); O.set(x1 + 2, g + 4, z, B.Marble); }
+    for (let z = zc - 2; z <= zc + 3; z++) for (const x of [x1 + 1, x1 + 2]) { O.set(x, g - 1, z, B.Marble); O.set(x, H, z, x === x1 + 2 ? B.CarvedStone : B.Marble); }
+    const furn = (item: string, x: number, z: number, ry = 0) => s.props.push({ t: 'furn', item, x: x0 + x, y: g, z: z0 + z, ry } as PropDesc);
+    // the Reader's desk, facing the door across the water; a long table under the shelves on either side, and stools to them
+    furn('desk', 3.6, 6.5, Math.PI / 2); furn('globe', 1.9, 3.4); furn('strongbox', 1.8, 10.4, Math.PI / 2);
+    for (const [z, in1] of [[3, 1], [11, -1]] as const) {
+      furn('table', 5, z); furn('table', 9.5, z);
+      for (const x of [4.2, 5.8, 8.8, 10.3]) furn('stool', x, z + in1 * 1.05);
+    }
+    for (const z of [3, 11]) s.props.push({ t: 'glow', x: x0 + 7.2, y: g + 2.6, z: z0 + z, r: 7, color: '#ffd090', lit: true } as PropDesc);
+    s.props.push({ t: 'sign', x: x1 + 3.5, y: g, z: z0 + 2.5, ry: Math.PI / 2, text: 'The Reading Room\nof the Guild of Mages\nIt’s cool inside. Spines out, please' });
+    for (const z of [zc - 2, zc + 3]) s.props.push({ t: 'lantern', x: x1 + 3.5, y: g, z: z + 0.5, ry: 0 });
+    // ---- across the lane: the Tern's stone (the bird's a story's, and turns), a round of marble in the flags, and the pillar
+    const TX = Math.floor(TERN.x), TZ = Math.floor(TERN.z), PX = Math.floor(TERN.pillar.x), PZ = Math.floor(TERN.pillar.z);
+    rect(s, PX - 2, TZ - 9, TX + 2, PZ + 3);
+    for (let z = TZ - 3; z <= TZ + 3; z++) for (let x = TX - 3; x <= TX + 3; x++) { const q = Math.hypot(x - TX, z - TZ); if (q < 3.3 && x <= TX + 2) O.set(x, g - 1, z, q > 2.3 ? B.Ashlar : B.Marble); }
+    O.set(TX, g, TZ, B.Ashlar); O.set(TX, g + 1, TZ, B.Marble);
+    O.set(PX, g, PZ, B.Marble); for (let y = g + 1; y < g + 4; y++) O.set(PX, y, PZ, B.Fluted); O.set(PX, g + 4, PZ, B.CarvedStone);
+    s.props.push({ t: 'bench', x: TX + 0.5, y: g, z: TZ - 7.5, ry: 0 });
   }
 
   /**
@@ -6836,6 +6887,70 @@ function* planBody(): Generator<string, Plan> {
     // the armoury, off the court
     for (let v = YARD + 2; v < D - 7; v += 3) f.prop({ t: 'furn', item: 'f_weaponrack', y: Y, ry: -Math.PI / 2 }, W - 3, v);
     quarterRoof(f, (u, v) => v >= YARD && !(u >= 6 && u <= W - 7 && v >= YARD + 5 && v <= D - 9), H + 1);
+  }
+
+  /**
+   * The Fighters' Guild's school (data/guildHouses.ts FIGHT_SCHOOL), outside Verrum's south wall on the way to the Arena: one
+   * storey of thin brick round a yard of red sand, a covered walk on columns all the way round it. The gate's east, on the
+   * road. Across the yard from it, the hall with the Mistress's desk; the bunks on its north side, the kitchen and the
+   * wash-house on its south. In the yard, four posts to hit, and a square of straw to fall on.
+   */
+  function buildFightSchool(s: Site) {
+    const { x0, z0, w: W, d: D, y: Y } = FIGHT_SCHOOL, H = Y + 4, VC = 10, IN = 9, CU0 = 11, CU1 = W - 4, CV0 = 3, CV1 = D - 4;
+    s.r = 34;
+    rect(s, x0 - 1, z0 - 1, x0 + W + 7, z0 + D + 1);
+    const set = (u: number, v: number, y: number, id: number) => O.set(x0 + u, y, z0 + v, id);
+    const furn = (item: string, u: number, v: number, ry = 0) => s.props.push({ t: 'furn', item, x: x0 + u, y: Y, z: z0 + v, ry } as PropDesc);
+    const gate = (v: number) => Math.abs(v - VC) <= 1;
+    for (let v = -1; v <= D; v++) for (let u = -1; u <= W; u++) clearUp(x0 + u, z0 + v, Y, Y + 16);
+    for (let v = 0; v < D; v++) for (let u = 0; u < W; u++) {
+      const x = x0 + u, z = z0 + v;
+      for (let y = Math.min(heightAt(x, z), Y) - 2; y < Y - 1; y++) O.set(x, y, z, B.ThinBrick);
+      const west = u <= IN, yard = u > CU0 && u < CU1 && v > CV0 && v < CV1;
+      const col = !west && !yard && u >= CU0 && u <= CU1 && v >= CV0 && v <= CV1;
+      const straw = u >= 18 && u <= 21 && v >= 8 && v <= 11;
+      set(u, v, Y - 1, yard ? (straw ? B.Hay : B.RedSand) : west ? (v > 6 && v < 14 ? ((u + v) % 2 ? B.Travertine : B.BrickPave) : B.BrickPave) : col ? B.Travertine : B.BrickPave);
+      const outer = u === 0 || u === W - 1 || v === 0 || v === D - 1, part = west && (v === 6 || v === 14), inner = u === IN;
+      if (outer || part || inner) for (let y = Y; y <= H; y++) {
+        const door = (u === W - 1 && gate(v) && y < Y + 4) || (inner && y < Y + 3 && ((v >= 9 && v <= 11) || v === 3 || v === 17));
+        const win = y === Y + 2 && ((u === 0 && v % 3 === 2 && v !== 14) || (west && (v === 0 || v === D - 1) && u % 3 === 1 && u > 0 && u < IN) || (inner && (v === 7 || v === 13)));
+        if (door) continue;
+        // (the front's piers and its cornice in travertine, and the arch over the gate)
+        const pier = u === W - 1 && (v % 4 === 0 || Math.abs(v - VC) === 2);
+        set(u, v, y, win ? B.Bars : y === H || pier ? B.Travertine : part && u > 0 && u < IN && y > Y ? B.OchrePlaster : B.ThinBrick); // (painted, between the rooms)
+      }
+      if (col && (v === CV0 || v === CV1 ? (u - CU0) % 4 === 0 : v === VC - 3 || v === VC + 3)) for (let y = Y; y < H; y++) set(u, v, y, y === Y || y === H - 1 ? B.Travertine : B.Fluted);
+      if (col) set(u, v, H, B.Travertine);
+      // the roof: a low ridge down the west range, and the walk's falling in toward the yard on the other three sides
+      if (yard) continue;
+      const rise = u < CU0 - 1 ? Math.floor(Math.min(CU0 - 1 - u, u + 1) / 2) : Math.min(2, Math.max(CU0 - u, u - CU1, CV0 - v, v - CV1, 0)) >> 1;
+      set(u, v, H + 1 + rise, B.TerraOrange);
+      if (outer || inner) for (let y = H + 1; y < H + 1 + rise; y++) set(u, v, y, B.ThinBrick);
+    }
+    // the gate's gable, and the swords cut over it; the apron outside, and the way out to the road
+    for (let v = VC - 3; v <= VC + 3; v++) for (let y = H + 1; y <= H + 4 - Math.floor(Math.abs(v - VC) / 1.5); y++) set(W - 1, v, y, y === H + 1 || y === H + 4 - Math.floor(Math.abs(v - VC) / 1.5) ? B.Travertine : Math.abs(v - VC) < 2 ? B.CarvedStone : B.ThinBrick);
+    for (let v = VC - 5; v <= VC + 5; v++) for (let u = W; u <= W + 5; u++) {
+      const x = x0 + u, z = z0 + v;
+      for (let y = Math.min(heightAt(x, z), Y) - 1; y < Y - 1; y++) O.set(x, y, z, B.ThinBrick);
+      set(u, v, Y - 1, u === W + 5 || Math.abs(v - VC) === 5 ? B.Travertine : B.BrickPave); clearUp(x, z, Y, Y + 8);
+    }
+    for (let x = x0 + W + 6; x < VERRUM.x - GREAT_HW; x++) for (let v = VC - 1; v <= VC + 1; v++) { const h = heightAt(x, z0 + v); O.set(x, h - 1, z0 + v, hash2(x, v, 4410) < 0.75 ? B.BrickPave : B.Gravel); clearUp(x, z0 + v, h, h + 6); }
+    // ---- the yard: four posts, with a crosspiece to each at the height of somebody's elbow
+    for (const [u, v] of [[15, 7], [15, 13], [25, 7], [25, 13]]) { for (let y = Y; y < Y + 2; y++) set(u, v, y, B.OakLog); set(u, v, Y + 2, B.Hay); }
+    s.props.push({ t: 'well', x: x0 + 28.5, y: Y, z: z0 + 14.5 } as PropDesc);
+    // the walk: benches, sticks in the rack, blunt ones and sharp ones, and the armour they take turns in
+    for (const u of [14.5, 20.5, 26.5]) s.props.push({ t: 'bench', x: x0 + u, y: Y, z: z0 + 1.7, ry: 0 });
+    for (const u of [15.5, 19.5, 23.5]) furn('f_weaponrack', u, D - 1.6, Math.PI);
+    furn('f_armourstand', 27.5, D - 1.7, Math.PI); furn('f_armourstand', 29, D - 1.7, Math.PI);
+    // the bunks; the hall; the kitchen, with the wash-house corner
+    for (const [u, v] of [[1.6, 2.2], [1.6, 4.6], [4.4, 1.7], [7, 1.7]] as const) furn('f_bunk', u, v, u < 2 ? Math.PI / 2 : 0);
+    furn('desk', 2.4, 9.5, Math.PI / 2); furn('chair', 1.4, 9.5, Math.PI / 2); furn('f_weaponrack', 4.6, 7.6); furn('f_armourstand', 7, 7.6); furn('bookcase', 4.6, 13.3, Math.PI); furn('strongbox', 1.6, 12.6, Math.PI / 2);
+    furn('rug', 5.4, 10.4); furn('f_candelabra', 1.7, 7.7); furn('f_candelabra', 7.6, 13.3); furn('f_coatrack', 7.9, 12); furn('f_washstand', 8.3, 1.6); furn('candles', 1.5, 3.4);
+    furn('table', 6.4, 16.6); for (const u of [5.6, 7.2]) { furn('stool', u, 15.7); furn('stool', u, 17.6); }
+    furn('hearth', 1.3, 16.4, Math.PI / 2); furn('crocks', 2.6, 19.3, Math.PI); furn('f_cupboard', 3.6, 15.5); furn('f_logbasket', 1.3, 18.6); furn('f_candelabra', 8.3, 19.3);
+    for (const [u, v] of [[5, 3.5], [5, 10.5], [5, 17]] as const) s.props.push({ t: 'glow', x: x0 + u, y: Y + 3, z: z0 + v, r: 9, color: '#ffcf90', lit: true } as PropDesc);
+    for (const v of [VC - 3.5, VC + 4.5]) s.props.push({ t: 'lantern', x: x0 + W + 1.5, y: Y, z: z0 + v, ry: 0 });
+    s.props.push({ t: 'sign', x: x0 + W + 1.5, y: Y, z: z0 + 5.5, ry: Math.PI / 2, text: 'The Guild of Fighters\nThe School, T. Brask\nFalling taught first' });
   }
 
   /**

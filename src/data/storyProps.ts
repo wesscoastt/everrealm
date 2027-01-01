@@ -3,7 +3,8 @@ import { CREEK, LOST, OUTWORK, PIER } from './morrowPeople';
 import { SCALE, YARD } from './worksTime';
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
-import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
+import { ARENA } from '../world/verrum';
+import { FIGHT_SCHOOL, GUILD_HOUSES, LOW_ROWS, READING_ROOM, TERN, WARM_STEP } from './guildHouses';
 import { BARN, PORCH, RAIL } from './mizuholm';
 import { AMBRY_SEAT, BAG, CHALK, CUL, LAN, LIST_BOARD, MIJNTJE, PER, ROPES, ROW_SCALE, SACK, SHOES, SLAB, YARD_WALL } from './serraPeople';
 
@@ -16,6 +17,13 @@ export interface StorySet { id: string; land?: LandId; /** Where it is, to know 
 const AF = GUILD_HOUSES.ansFighters, AM = GUILD_HOUSES.ansMages, UP = AF.y + 4, S = WARM_STEP;
 const up = (item: string, x: number, z: number, ry = 0, tint?: number): StoryProp => ({ item, x: AF.x0 + x, y: UP, z: AF.z0 + z, ry, tint });
 const PI = Math.PI;
+/** The height of a table's top. */
+const TABLE = 0.8;
+// (the two Serran stories' ends, read from their flags so as not to bring their whole casts in here)
+const gtEnd = (g: GameApi) => (g.stage('gtMage') === 'done' ? String(g.flag('gtHow') ?? '') : '');
+const ternTurned = (g: GameApi) => gtEnd(g) === 'pillar' || gtEnd(g) === 'told' || !!g.flag('gtHeld');
+/** Her boots by the hall door, the wash in the wash-house. */
+const GF_THINGS = { boots: { x: FIGHT_SCHOOL.x0 + 10.6, z: FIGHT_SCHOOL.z0 + 8.4 }, wash: { x: FIGHT_SCHOOL.x0 + 4.5, z: FIGHT_SCHOOL.z0 + 18.6 } };
 const families = (g: GameApi) => g.stage('ghRent') !== 'done' || g.flag('ghHouse') !== 'out';
 const lifted = (g: GameApi) => g.stage('ghStep') === 'lifted' || g.flag('ghStone') === 'hall';
 
@@ -65,6 +73,15 @@ export const STORY_SETS: StorySet[] = [
   // The Dunlin's jetties: Digory's bag and the breakfast on Gullmouth's beach, and Keren's lines at Verandah
   { id: 'nbBag', x: PACKET.bag.x, z: PACKET.bag.z, when: (g) => !nbGone(g), props: [{ item: 'sv_bag', ...PACKET.bag, ry: 0.9 }] },
   ...[2, 3, 1].map((n): StorySet => ({ id: 'nbEggs' + n, x: PACKET.breakfast.x, z: PACKET.breakfast.z, floor: PACKET.breakfast.y, when: (g) => (nbEnd(g) === 'took' ? 3 : nbGone(g) ? 1 : 2) === n, solids: [[PACKET.breakfast.x, PACKET.breakfast.z, 0.9, 0.6, 0.5]], props: [{ item: 'sv_eggs', ...PACKET.breakfast, ry: PI / 2, tint: n }] })),
+  // Ostra's Tern: looking in at the reading room all winter; out to sea; or where Anthe's got it to (data/content/goodTern.ts)
+  ...([['gtIn', -PI / 2, (g: GameApi) => !ternTurned(g) && gtEnd(g) !== 'taught'], ['gtSea', PI / 2, ternTurned], ['gtOdd', 2.75, (g: GameApi) => gtEnd(g) === 'taught']] as const).map(([id, ry, when]): StorySet => ({ id, land: 'serra', x: TERN.x, z: TERN.z, when, props: [{ item: 'sv_tern', x: TERN.x, y: TERN.y + 2, z: TERN.z, ry }] })),
+  { id: 'gtTeo', land: 'serra', x: READING_ROOM.x0 + 9.5, z: READING_ROOM.z0 + 3, when: () => true, props: [{ item: 'sv_teo', x: READING_ROOM.x0 + 10.2, y: READING_ROOM.y + TABLE, z: READING_ROOM.z0 + 3, ry: 0.15 }] },
+  { id: 'gtReaders', land: 'serra', x: TERN.pillar.x, z: TERN.pillar.z, when: (g) => gtEnd(g) === 'told', props: [{ item: 'sv_readers', x: TERN.pillar.x, y: TERN.y + 1.2, z: TERN.pillar.z - 0.53, ry: PI }] },
+  // The Guild's school in Verrum: what Tulla Brask left lying about, and what's pinned up after (data/content/theHare.ts)
+  { id: 'gfBootsOut', land: 'serra', x: GF_THINGS.boots.x, z: GF_THINGS.boots.z, when: () => true, props: [{ item: 'sv_boots', x: GF_THINGS.boots.x, y: FIGHT_SCHOOL.y, z: GF_THINGS.boots.z, ry: PI / 2 }] },
+  ...[0, 1].map((n): StorySet => ({ id: 'gfHamper' + n, land: 'serra', x: GF_THINGS.wash.x, z: GF_THINGS.wash.z, floor: FIGHT_SCHOOL.y, when: (g) => (n === 1) === (g.stage('gfHare') !== 'done' && !g.flag('gfWash')), solids: [[GF_THINGS.wash.x, GF_THINGS.wash.z, 0.6, 0.6, 0.5]], props: [{ item: 'sv_hamper', x: GF_THINGS.wash.x, y: FIGHT_SCHOOL.y, z: GF_THINGS.wash.z, tint: n }] })),
+  { id: 'gfBucket', land: 'serra', x: ARENA.x + 10.5, z: ARENA.z + 4, when: (g) => g.stage('gfHare') === 'show', props: [{ item: 'sv_harebucket', x: ARENA.x + 10.5, y: ARENA.floorY, z: ARENA.z + 4 }] },
+  { id: 'gfDrawing', land: 'serra', x: FIGHT_SCHOOL.x0 + 19.5, z: FIGHT_SCHOOL.z0 + FIGHT_SCHOOL.d - 1, when: (g) => g.stage('gfHare') === 'done' && g.flag('gfHow') === 'front', props: [{ item: 'sv_haredrawing', x: FIGHT_SCHOOL.x0 + 17.5, y: FIGHT_SCHOOL.y + 1.7, z: FIGHT_SCHOOL.z0 + FIGHT_SCHOOL.d - 1.03, ry: PI }] },
   ...([1, 2] as const).flatMap((n) => [0, 1].map((c): StorySet => { const L = n === 1 ? PACKET.line1 : PACKET.line2; return { id: 'nbLine' + n + c, x: L.x, z: L.z, when: (g) => nbCoiled(g, n) === !!c, props: [{ item: 'sv_linecoil', ...L, ry: n * 2, tint: c * 2 + (n - 1) }] }; })),
   // Amos Hollis's stall in Ansbury, and page nineteen (data/content/pennyPlain.ts)
   ...[0, 1, 2, 3, 4].map((n): StorySet => ({ id: 'anStall' + n, x: PRINT.stall.x, z: PRINT.stall.z, floor: PRINT.stall.y, when: (g) => onStall(g) === n, solids: [[PRINT.stall.x, PRINT.stall.z, 2.3, 0.74, 1]], props: [{ item: 'sv_amosstall', ...PRINT.stall, ry: PI, tint: n }] })),
