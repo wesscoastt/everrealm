@@ -1,5 +1,5 @@
 import { BRA, TOR } from './countyPeople';
-import { LOST, PIER } from './morrowPeople';
+import { CREEK, LOST, OUTWORK, PIER } from './morrowPeople';
 import { SCALE, YARD } from './worksTime';
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
@@ -63,6 +63,16 @@ export const STORY_SETS: StorySet[] = [
   { id: 'snCradle', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') !== 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI }] },
   { id: 'snCradleOut', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') === 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI, tint: 1 }] },
   ...[11, 9].map((n): StorySet => ({ id: 'snHeap' + n, land: 'morrow', x: SCALE.stones.x, z: SCALE.stones.z, floor: SCALE.stones.y, when: (g) => (g.flag('snStonesEnd') === 'keep' ? 9 : 11) === n && g.flag('snStonesEnd') !== 'told', solids: [[SCALE.stones.x, SCALE.stones.z, 1.9, 0.4, 0.6]], props: [{ item: 'sv_heap', ...SCALE.stones, ry: PI, tint: n }] })),
+  // Northgate's outwork, and the creek under Reedwater (data/content/nightShift.ts)
+  { id: 'owOld', land: 'morrow', x: OUTWORK.old.x, z: OUTWORK.old.z, floor: 40, when: () => true, solids: [[OUTWORK.old.x + 1, OUTWORK.old.z, 4.8, 0.9, 1.5]], props: [{ item: 'sv_oldwall', ...OUTWORK.old }] },
+  ...[0, 1].map((n): StorySet => ({ id: 'owWall' + n, land: 'morrow', x: OUTWORK.wall.x, z: OUTWORK.wall.z, floor: 40, when: (g) => (['last', 'both'].includes(String(g.flag('hdShiftEnd') ?? '')) ? 1 : 0) === n, solids: [[OUTWORK.wall.x, OUTWORK.wall.z, 14, 0.9, 2.3]], props: [{ item: 'sv_newwall', ...OUTWORK.wall, tint: n }, ...(n ? [{ item: 'sv_gellgrave', ...OUTWORK.grave }] : [{ item: 'sv_sorted', ...OUTWORK.heap }])] })),
+  { id: 'owMore', land: 'morrow', x: OUTWORK.more.x, z: OUTWORK.more.z, floor: 40, when: (g) => g.flag('hdShiftEnd') === 'on', solids: [[OUTWORK.more.x - 1.4, OUTWORK.more.z, 4.8, 0.9, 1.6]], props: [{ item: 'sv_newwall', ...OUTWORK.more, tint: 2 }] },
+  { id: 'owHob', land: 'morrow', x: OUTWORK.own.x, z: OUTWORK.own.z, floor: 41, when: (g) => g.flag('hdShiftEnd') === 'both', solids: [[OUTWORK.own.x, OUTWORK.own.z, 3.9, 0.6, 0.5]], props: [{ item: 'sv_hobwall', ...OUTWORK.own }] },
+  ...[0, 1].map((n): StorySet => ({ id: 'owCart' + n, land: 'morrow', x: OUTWORK.cart.x, z: OUTWORK.cart.z, floor: 40, when: (g) => (['last', 'both'].includes(String(g.flag('hdShiftEnd') ?? '')) ? 1 : 0) === n, solids: [[OUTWORK.cart.x, OUTWORK.cart.z, 1.3, 0.9, 0.8]], props: [{ item: 'sv_handcart', ...OUTWORK.cart, ry: PI + 0.25, tint: n }] })),
+  { id: 'rcPunt', land: 'morrow', x: CREEK.school.x, z: CREEK.school.z, floor: 15, when: () => true, solids: [[CREEK.punter.x, CREEK.punter.z, 1.3, 1.7, 1.07], [CREEK.school.x, CREEK.school.z, 1.3, 1.6, 1.07], [CREEK.front.x, CREEK.front.z, 1.3, 1.6, 1.07], [CREEK.steps.x + 0.22, CREEK.steps.z, 0.45, 1.2, 2.45], [CREEK.steps.x - 0.24, CREEK.steps.z, 0.45, 1.2, 1.8]], props: [{ item: 'sv_schoolpunt', ...CREEK.school }, { item: 'sv_steps', ...CREEK.steps }, { item: 'sv_mooring', ...CREEK.post }, { item: 'sv_mooring', x: CREEK.corner.x, y: CREEK.corner.y - 0.3, z: CREEK.corner.z, ry: -0.6, tint: 1 }] },
+  ...[0, 1].map((n): StorySet => ({ id: 'rcString' + n, land: 'morrow', x: CREEK.string.x, z: CREEK.string.z, when: (g) => (g.flag('gdCoughEnd') === 'said' ? 1 : 0) === n, props: [{ item: 'sv_handstring', ...CREEK.string, tint: n }] })),
+  { id: 'rcDuel', land: 'morrow', x: CREEK.puntE.x, z: CREEK.puntE.z, floor: 15, when: (g) => g.stage('gdCough') === 'duel', solids: [[CREEK.puntE.x, CREEK.puntE.z, 1.9, 1.6, 1.07], [CREEK.puntB.x, CREEK.puntB.z, 1.9, 1.6, 1.07]], props: [{ item: 'sv_duelpunt', ...CREEK.puntE }, { item: 'sv_duelpunt', ...CREEK.puntB, tint: 1 }] },
+  { id: 'rcChair', land: 'morrow', x: CREEK.chair.x, z: CREEK.chair.z, when: (g) => g.flag('gdCoughEnd') === 'lost', props: [{ item: 'sv_wallseat', ...CREEK.chair, x: CREEK.chair.x + 0.1, ry: -PI / 2 }] },
   ransom(0), ransom(1), ransom(2), ransom(3), ransom(4), lostOffice(0), lostOffice(1),
   { id: 'spBench', land: 'morrow', x: PIER.bench.x, z: PIER.bench.z, floor: PIER.bench.y, when: (g) => g.flag('spPriceEnd') === 'home', solids: [[PIER.bench.x, PIER.bench.z, 3.2, 0.5, 0.5]], props: [{ item: 'sv_pierbench', ...PIER.bench }] },
   { id: 'spLamp', land: 'morrow', x: LOST.pier.x, z: LOST.pier.z, when: (g) => g.flag('spLostEnd') === 'ship', props: [{ item: 'sv_pierlamp', x: LOST.pier.x - 0.3, y: LOST.pier.y, z: LOST.pier.z + 1.1 }] },

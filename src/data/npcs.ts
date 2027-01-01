@@ -20,6 +20,8 @@ export interface ScheduleSlot {
   path?: [number, number][];
   /** Hidden indoors. */
   indoors?: boolean;
+  /** Standing in something that isn't made of blocks (a punt), its floor at this height: otherwise their feet find the creek bed. */
+  deck?: number;
   /** The floor to stand on, where looking down from the sky would find the wrong one (under an upper floor, a canopy). */
   y?: number;
 }

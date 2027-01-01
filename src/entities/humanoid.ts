@@ -227,7 +227,7 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby' | 'pole' | 'span';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
 export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
@@ -1166,7 +1166,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby', 'pole', 'span']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1222,6 +1222,10 @@ function heldMesh(kind: HeldItem): THREE.Group {
       put(new THREE.CylinderGeometry(0.215, 0.215, 0.022, 16), felt, -0.05); put(new THREE.CylinderGeometry(0.135, 0.115, 0.15, 14), felt, -0.13); put(new THREE.CylinderGeometry(0.139, 0.137, 0.035, 14), '#8a7a52', -0.075);
       break;
     }
+    case 'span': break; // (nothing: he's holding his hands out to show how wide it is, and the standing pose looks for it)
+    case 'pole': // a punt's pole, stood on its end in the hand
+      add(new THREE.CylinderGeometry(0.024, 0.028, 3.3, 7), '#b8935a', 0, 0.75, 0); add(new THREE.CylinderGeometry(0.034, 0.026, 0.16, 7), dark, 0, -0.86, 0); add(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 7), '#efe2bc', 0, 1.9, 0);
+      break;
     case 'baby': {
       // somebody very small, in a shawl, across a lap (the seated pose makes room for her)
       const q = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; q.add(m); };
@@ -3137,6 +3141,15 @@ export class Humanoid {
           P.armR.rotation.x = -0.32 + turn; P.foreR.rotation.x = -1.02; P.armR.rotation.z = 0.2;
           P.armL.rotation.x = -0.32 - turn; P.foreL.rotation.x = -1.02; P.armL.rotation.z = -0.2;
           P.head.rotation.x = 0.1; break;
+        }
+        if (this.heldKind === 'span') {
+          // hands out, so far apart, and not moving; he looks at the one, and then at the other
+          P.armL.rotation.x = P.armR.rotation.x = -0.78; P.foreL.rotation.x = P.foreR.rotation.x = -0.62; P.armL.rotation.z = -0.06; P.armR.rotation.z = 0.06;
+          P.head.rotation.x = 0.24; P.head.rotation.y = Math.sin(performance.now() * 0.0005 + this.phase) * 0.22; break;
+        }
+        if (this.heldKind === 'pole') {
+          // the pole upright beside him, and his weight a bit on it
+          P.armR.rotation.x = -0.42 + breathe; P.foreR.rotation.x = -0.95; P.armR.rotation.z = -0.16; P.torso.rotation.z = -0.03; break;
         }
         if (this.state === 'talk') {
           P.armR.rotation.x = -0.6 - Math.sin(t * 3) * 0.25;

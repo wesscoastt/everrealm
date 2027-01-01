@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
+import { nightFurniture } from './nightProps';
 
 // Furniture for Harrowgate Works' clocks and hooter, and the weighing scale at Liftwick's lift (data/content/tenToSix.ts; where it stands is data/worksTime.ts).
 
@@ -108,6 +109,6 @@ export function worksFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_heap': return stoneHeap(M, n);
     case 'sv_cradle': return cradle(M, n);
     case 'sv_wallseat': return wallSeat(M);
-    default: return null;
+    default: return nightFurniture(M, item, n);
   }
 }

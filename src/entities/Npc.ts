@@ -183,7 +183,7 @@ export class Npc {
         } else this.wanderTarget = null;
       }
     }
-    const g = this.world.groundBelow(this.pos.x, this.pos.y + 1.2, this.pos.z);
+    const g = s.deck ?? this.world.groundBelow(this.pos.x, this.pos.y + 1.2, this.pos.z);
     this.pos.y += (g - this.pos.y) * Math.min(1, dt * 10);
 
     const atPost = this.route.length === 0 && (!this.def.wander || !!st);

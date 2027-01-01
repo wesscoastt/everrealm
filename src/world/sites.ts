@@ -824,6 +824,9 @@ function hideChests(O: Overrides, sites: Site[]): HiddenChest[] {
  *  a timber bridge, three planks wide, level with the graded road on either bank, on posts down to the bed,
  *  with a post standing up at the side every four blocks. */
 function lakeBridges(O: Overrides): void {
+  // A creek's neither a lake nor a river, but it's wet: water with a bank again inside sixteen strides both ways along the road
+  const bank = (x: number, z: number, ux: number, uz: number): boolean => { for (let k = 1; k <= 16; k++) if (heightAt(Math.floor(x + ux * k), Math.floor(z + uz * k)) > SEA) return true; return false; };
+  const keys = WORLD_ROADS.find((r) => r.length > 5 && Math.hypot(r[r.length - 1][0] - SALT_LANDING.x, r[r.length - 1][1] - SALT_LANDING.z) < 40); // (which has its causeway)
   for (const line of WORLD_ROADS) for (let i = 0; i < line.length - 1; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1];
     const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
@@ -833,7 +836,7 @@ function lakeBridges(O: Overrides): void {
       if (cx < GW + 2 && cz < GW + 2) continue;
       // Out to a block past the water each side, so the deck meets the bank
       const wet = [-1.5, 0, 1.5].some((k) => heightAt(Math.floor(cx + ux * k), Math.floor(cz + uz * k)) <= SEA);
-      if (!wet || (lakeDist(cx, cz) > 6 && riverDist(cx, cz) > 8)) continue;
+      if (!wet || (lakeDist(cx, cz) > 6 && riverDist(cx, cz) > 8 && (line === keys || !bank(cx, cz, ux, uz) || !bank(cx, cz, -ux, -uz)))) continue;
       const rg = roadGrade(Math.floor(cx), Math.floor(cz));
       const deck = Math.max(SEA, Math.round(rg?.h ?? SEA + 1) - 1);
       for (let w = -1.5; w <= 1.5; w += 0.5) {

@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 135, date: '1 January', title: 'The Night Shift',
+    items: [
+      ['The Night Shift, outside Northgate’s gate.', 'Hobart Lisle’s been paid by the yard to finish a wall, and it’s lovely work. He’d like to know why it’s stopped. You’ll need to have finished Lie Still first.'],
+      ['One Cough for Left, in Reedwater.', 'Two old men are going to fight a duel, with poles, on punts, when it gets light. They’d both like you to be their second. Go down under the west walk, to the creek.'],
+      ['The road from Callis to the Glades keeps out of the water.', 'It used to go straight over the bay, along the bottom of it. It goes round by the shore now, and there’s a plank bridge at every creek.'],
+    ],
+  },
+  {
     v: 134, date: '1 January', title: 'Ten to Six',
     items: [
       ['Ten to Six, in Harrowgate Works.', 'The coach is on time at every stop in the Counties but one. The Charter’s timekeeper is stood in the gateway with a watch in each hand, and he’s sacked four drivers over it.'],

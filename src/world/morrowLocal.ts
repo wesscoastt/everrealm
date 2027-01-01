@@ -300,7 +300,8 @@ export const MORROW_ROADS: [number, number][][] = [
   // Callis north along the coast, inland across the Sunder by the bridge, over the Flats, to Northgate
   [[2080, 1150], [1960, 900], [1840, 640], [1600, 430], [1300, 300], [1080, 40], [980, -300], [880, -640], [760, -980], [620, -1240], [NORTHGATE.x, NORTHGATE.z + 20]],
   // Callis south along the coast to the Glades
-  [[2080, 1180], [1980, 1500], [1840, 1820], [1640, 2180], [1360, 2460], [1000, 2640]],
+  // (round the head of the bay by the shore: it went straight over, along the bottom)
+  [[2080, 1180], [1980, 1500], [1840, 1820], [1714, 2046], [1722, 2100], [1732, 2150], [1736, 2230], [1710, 2285], [1640, 2326], [1360, 2460], [1000, 2640]],
   // The old road west through the Amberwold, up toward the spine
   [[1840, 1290], [1400, 1420], [960, 1560], [520, 1700], [120, 1780], [-260, 1820]],
   // On north through Northgate's gate, over the Held's plateau to Kingsbarrow
