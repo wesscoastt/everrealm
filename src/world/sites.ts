@@ -104,6 +104,7 @@ import { BANK_VAULT_PROPS, CITY_HALL_PROPS } from '../data/content/verandahHalls
 import { AWSCHITZ_DOCK_PROPS, AWSCHITZ_NAVY_PROPS, AWSCHITZ_YARD_PROPS, AWSCHITZ_PROPS } from '../data/content/awschitz';
 import { GORRAN_PROPS, GORRAN_WAYMARK } from '../data/content/gorran';
 import { SQUARE_STALLS } from '../data/content/verandahSquare';
+import { AIRPORT, ARENA_TABLES } from '../data/content/airport';
 import { STAGE_PROPS } from '../data/content/verandahStage';
 import { QUARRY_PROPS, LUMBERYARD_PROPS, TIMBERYARD_PROPS, PORT_WAREHOUSE_PROPS, FARM_WAREHOUSE_PROPS, QUAY_PROPS } from '../data/content/verandahWork';
 import { BUTTS_PROPS, OUTPOST_PROPS } from '../data/content/verandahGuards';
@@ -1251,6 +1252,24 @@ function* planBody(): Generator<string, Plan> {
       s.props.push({ t: 'furn', item: 'chest', x: -3384.5, y: 48, z: 2110.5, ry: 0 });
     } },
     { id: 'ver-stage', name: '', x: -2866, z: 2040, r0: 0, r1: 0, build: (s: Site) => { for (const p of STAGE_PROPS) s.props.push({ ...p } as PropDesc); } },
+    // Verandah Airport (data/content/airport.ts): a strip marked out on the field, three gates, somewhere to wait, and everybody's luggage
+    { id: 'ver-airport', name: '', x: -3068, z: 2357, r0: 0, r1: 0, build: (s: Site) => {
+      const Y = 24, { x: SX, z: SZ, len } = AIRPORT.strip;
+      for (let x = SX - len / 2; x <= SX + len / 2; x++) { if ((x - SX + len) % 5 === 0) for (const z of [SZ - 3, SZ + 3]) O.set(x, Y - 1, z, B.Whitestone); if ((x - SX + len) % 4 < 2) O.set(x, Y - 1, SZ, B.Whitestone); }
+      for (const end of [-1, 1]) for (const z of [-2, -1, 1, 2]) for (const k of [0, 1]) O.set(SX + end * (len / 2 - k), Y - 1, SZ + z, B.Whitestone);
+      for (const x of [SX - 18, SX - 6, SX + 6, SX + 18]) s.props.push({ t: 'lantern', x: x + 0.5, y: Y, z: SZ - 4.5, ry: 0 }); for (const x of [SX - 18, SX + 18]) s.props.push({ t: 'lantern', x: x + 0.5, y: Y, z: SZ + 4.5, ry: Math.PI });
+      s.props.push({ t: 'desk', x: -3078.5, y: Y, z: 2364, ry: 0 }, { t: 'notice', x: AIRPORT.board.x, y: Y, z: AIRPORT.board.z, ry: 0 }, { t: 'bench', x: -3068.5, y: Y, z: 2363.4, ry: 0 }, { t: 'bench', x: -3071.6, y: Y, z: 2363.4, ry: 0 },
+        { t: 'crate', x: -3081.5, y: Y, z: 2361.5 }, { t: 'crate', x: -3082.4, y: Y, z: 2362.4, ry: 0.4 }, { t: 'crate', x: -3081.6, y: Y + 0.9, z: 2361.7, ry: 0.7 }, { t: 'barrel', x: -3083.2, y: Y, z: 2361.4 }, { t: 'trough', x: -3047.5, y: Y, z: 2361.5, ry: Math.PI / 2 },
+        { t: 'sign', x: -3082.5, y: Y, z: 2366.6, ry: 0, text: 'VERANDAH AIRPORT\nAll departures are delayed' });
+      for (const [i, [x, z]] of AIRPORT.birds.entries()) { s.props.push({ t: 'sign', x: x + 0.5, y: Y, z: z + 5, ry: 0, text: ['GATE 1\nStair', 'GATE 2\nCallis', 'GATE 3\nDo not feed Gate 3'][i] }); O.set(x + 2, Y, z + 3, B.Hay); }
+    } },
+    // The Arena's terrace: the owner's stand has its cook, and there are more tables, a fire and Cubby's stall (data/content/airport.ts)
+    { id: 'ver-arena-tables', name: '', x: -3203, z: 2249, r0: 0, r1: 0, build: (s: Site) => {
+      const Y = ARENA_TABLES.y;
+      for (const [x, z, c] of [[-3212.5, 2246.5, '#a8382c'], [-3207.5, 2245.5, '#e8dcc0'], [-3212.5, 2252.5, '#2f5a8a']] as const) s.props.push({ t: 'furn', item: 'table', x, y: Y, z, ry: 0 }, { t: 'furn', item: 'chair', x, y: Y, z: z - 1, ry: Math.PI }, { t: 'furn', item: 'chair', x, y: Y, z: z + 1, ry: 0 }, { t: 'parasol', x: x - 1, y: Y, z, color: c });
+      s.props.push({ t: 'firepit', x: -3203.5, y: Y, z: 2252.5 }, { t: 'bench', x: -3203.5, y: Y, z: 2255, ry: Math.PI }, { t: 'bench', x: -3206.2, y: Y, z: 2252.5, ry: Math.PI / 2 },
+        { t: 'stall', x: -3197.5, y: Y, z: 2248.5, ry: -Math.PI / 2, color: '#6a5a3a' }, { t: 'crate', x: -3194.5, y: Y, z: 2245.5 }, { t: 'barrel', x: -3194.5, y: Y, z: 2251.5 }, { t: 'sign', x: -3199.5, y: Y, z: 2244.5, ry: -Math.PI / 2, text: 'LUCK\nBought and sold' });
+    } },
     { id: 'ver-square', name: '', x: -3123, z: 2099, r0: 0, r1: 0, build: (s: Site) => { for (const p of SQUARE_STALLS) s.props.push({ t: 'stall', ...p }); } },
     { id: 'ver-gorran', name: '', x: -3376, z: 2298, r0: 0, r1: 0, build: (s: Site) => { for (const p of GORRAN_PROPS) s.props.push({ ...p }); } },
     { id: 'ver-bankvault', name: '', x: -2995, z: 2113, r0: 0, r1: 0, build: (s: Site) => { for (const p of BANK_VAULT_PROPS) s.props.push({ t: 'furn', item: p.item as PropDesc['item'], x: p.x, y: 15, z: p.z, ry: p.ry }); s.props.push({ t: 'lantern', x: -2992.5, y: 15, z: 2111.5, ry: 0 }); } },
@@ -15191,7 +15210,7 @@ function* planBody(): Generator<string, Plan> {
     for (const bz of [-17, 17]) for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) { const h = Math.round(2.4 - Math.abs(dx) * 0.5 - Math.abs(dz) * 0.7 + hash2(dx + 9, dz + bz, 2233) * 0.8); for (let y = 0; y < h; y++) O.set(X + dx, Y + y, Z + bz + dz, hash2(dx, dz + y * 5, 2234) < 0.4 ? B.MossyCobble : B.Cobble); }
     for (const [bx, bz] of [[-31, -20], [31, 20], [31, -20], [-31, 20]]) plantTree(X + bx, Z + bz, Y, 1);
     // ---- The Pound: Judgement's pen, its back to the wall, and the flagged standing where the flag goes
-    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const r = Math.max(Math.abs(dx), Math.abs(dz)); if (r === 3) { O.set(X - 39 + dx, Y, Z + dz, B.Cobble); if (Math.abs(dx) === 3 && Math.abs(dz) === 3) O.set(X - 39 + dx, Y + 1, Z + dz, B.MossyCobble); } else O.set(X - 39 + dx, Y - 1, Z + dz, hash2(dx, dz, 2235) < 0.5 ? B.Dirt : B.Grass); }
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const r = Math.max(Math.abs(dx), Math.abs(dz)); if (r === 3 && dz === -3) continue; if (r === 3) { O.set(X - 39 + dx, Y, Z + dz, B.Cobble); if (Math.abs(dx) === 3 && dz === 3) O.set(X - 39 + dx, Y + 1, Z + dz, B.MossyCobble); } else O.set(X - 39 + dx, Y - 1, Z + dz, hash2(dx, dz, 2235) < 0.5 ? B.Dirt : B.Grass); }
     fence(s, X - 42, Z - 3, X - 36, Z - 3); 
     s.props.push({ t: 'trough', x: X - 40.5, y: Y, z: Z - 1.2, ry: 0 }, { t: 'sign', x: X - 34.6, y: Y, z: Z - 4.4, ry: Math.PI / 2, text: 'Judgement\nDo not feed her\nDo not introduce her to anybody' });
     s.animals = [{ kind: 'cow', x: X - 38.5, z: Z + 0.8, r: 1.1, pal: { a: '#8a3a24', b: '#f0e6d4' } }];

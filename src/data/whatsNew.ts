@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 118, date: '1 January', title: 'Verandah Airport is open',
+    items: [
+      ['All departures are delayed.', 'Jory Tamblyn has a field, a strip and three birds on Verandah, beside the Airport waymark. Stay a while and you’ll see one have a go at it.'],
+      ['Two new fliers.', 'He sells a copper griffin and a red-winged gull. They walk everywhere and fly in Serra, like the rest, once you’ve been taught at the eyrie above Stair.'],
+      ['Tables at the Arena.', 'The stand on the terrace has a cook now. Loveday Pender does pasties and cider, Cubby Roe buys and sells other people’s luck, and they both play Quarters.'],
+      ['Hob Treen’s gloves.', 'They’re on Cubby’s table. They’ve been there before.'],
+    ],
+  },
+  {
     v: 117, date: '1 January', title: 'The Quarrel',
     items: [
       ['Five a side, over a cow.', 'The two ends of Nether Quarrel have fought over the same field for two hundred years. They’re short of people. Put your name down with Wat Sibley at the gate, or from the Group Finder (P), anywhere you are.'],

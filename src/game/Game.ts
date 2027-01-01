@@ -263,6 +263,7 @@ import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
 import { CanopyRun } from './CanopyRun';
 import { War } from './War';
+import { Airport } from './Airport';
 import { Bouts } from './Bouts';
 import { Quarrel } from './Quarrel';
 import { brokenHallSold } from '../world/longQuiet';
@@ -2036,6 +2037,7 @@ export class Game implements GameApi {
     }
     this.stables = new Stables(this.scene, this.world.voxels);
     this.postStations = new PostStations(this.scene, this.world.voxels);
+    this.airport = new Airport(this.scene, this.world.voxels);
     this.wallWatch = new WallWatch(this.scene, this.world.voxels);
     // Dogs and cats about the towns: by every Charter Post sign and in Hollin Ford, coats from a few kinds
     {
@@ -3281,6 +3283,8 @@ export class Game implements GameApi {
   private svUi!: SurvivalUi;
   /** Out of the match you're in on the isle, watching: neither down nor up (game/Survival.ts). */
   private survivalOut = false;
+  /** Verandah Airport's birds, pottering about the field (game/Airport.ts). */
+  private airport!: Airport;
   private loginTold = '';
   /** The Arena of Verrum's weekly card (game/Arena.ts, data/arena.ts). */
   arena!: Arena;
@@ -11409,6 +11413,7 @@ export class Game implements GameApi {
     if ((this.compJobsClock += dt) > 5) { this.compJobsClock = 0; this.compJobsTick(); if (this.player.position.z >= 4096) this.hallGone(); }
     if ((this.compSelfClock += dt) > 1) { this.compSelfClock = 0; this.compSelfTick(); }
     this.bouts.update(dt);
+    this.airport.update(dt, this.player.position);
     this.quarrelT?.update(dt);
     if (this.reckoning.active) { if (this.reckoning.tooFar()) { this.reckoning.cancel(); this.hud.system('You walked away. The fight is off, for now.'); } else this.reckoning.update(dt); }
     this.updateQuests(dt);
