@@ -111,6 +111,9 @@ export interface SceneBeat {
   effect?: (g: GameApi) => void;
   /** Hold here until this is true (a fight won, a thing picked up). */
   until?: (g: GameApi) => boolean;
+  /** How it's framed, in a scene with `shots` (otherwise over the shoulder of whoever it's said to), and who it's said to. */
+  shot?: import('../../game/SceneCam').Shot;
+  with?: string;
 }
 
 /** A staged scene: played in the world, once a character, when `when` holds and you're within `r` of `at`. */
@@ -121,6 +124,8 @@ export interface SceneDef {
   r?: number;
   when: (g: GameApi) => boolean;
   beats: SceneBeat[];
+  /** The camera goes to whoever's speaking, with the lines along the bottom (game/SceneCam.ts); walk off and it's yours again. */
+  shots?: boolean;
   /** Leave the actors where the last beat put them, rather than sending them back to their day. */
   stay?: boolean;
   done?: (g: GameApi) => void;

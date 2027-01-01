@@ -265,12 +265,14 @@ function crossGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** Snow (world/snow.ts) on the grass: the low of it's buried, and the tips carry some. */
+/** Snow (world/snow.ts) on the grass: the tips carry some. (The foot of it used to be cut away as buried; but the snow's
+ *  thin on turned soil and trodden ground, and wheat there stood on nothing. Owner, New Year's Day 2027.) */
 const SNOW_BLADE = `if (uSnow > 0.01) {
   float lies = snowLies(vSnP.xz) * snowOpen(vSnP + vec3(0.0, 0.7, 0.0));
   if (lies > 0.02) {
-    if (vUpBlade < 0.26 * lies) discard;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), lies * smoothstep(0.1, 0.85, vUpBlade + (snH(floor(vMapUv * 512.0)) - 0.4) * 0.4) * 0.9);
+    // (what stands tall, wheat, reeds, corn and vines, has it on the heads and no more: white all down, a field was a sheet of it in the air)
+    float kind = floor(vMapUv.x * ${CELLS.toFixed(1)}); bool tall = kind == 6.0 || kind == 7.0 || kind == 15.0 || kind == 16.0;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), lies * smoothstep(tall ? 0.7 : 0.35, 1.05, vUpBlade + (snH(floor(vMapUv * 512.0)) - 0.4) * 0.4) * (tall ? 0.7 : 0.85));
   }
 }`;
 let sharedMat: THREE.MeshLambertMaterial | null = null;

@@ -7,7 +7,7 @@ import type { EmoteWheel } from '../ui/emoteWheel';
 // match ESO controls"). It drives the game through the same keys the keyboard does (Input.hold / tap), so everything the
 // keyboard can do, the pad can, and the options' key moves follow it.
 //
-//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: first person and back (a click, as most games' camera button); held, the next target.
+//   Left stick: move. Right stick: the camera. L3: sprint (toggle). R3: first person and back (a click, as most games' camera button); held, the next target; held and pushed up or down, the camera closer or further.
 //   RT: attack (skill 1). LT: block, held. LT + A: dodge roll.
 //   X, Y, B, RB: skills 2 to 5. Hold LB: X, Y, B are skills 6 to 8; LB + RB is skill 8 (the ultimate, as ESO's).
 //   A: talk to or use what's in reach, or jump. D-pad: up, the quick slot (food); down, the horse; left, your light;
@@ -107,6 +107,13 @@ export class Gamepad {
   private dlgRepeat = -1;
   /** Seconds R3 has been held: a click is the view, held it is the next target. */
   private r3Held = -1;
+  /** R3 let go of: first person or back. Held still a while: the next target. Pushed up or down while it's held: closer or further (update). */
+  private clickView(held: boolean, pressed: boolean, dt: number, target: boolean): void {
+    if (pressed) this.r3Held = 0;
+    if (this.r3Held < 0) return;
+    if (!held) { this.host.toggleView?.(); this.r3Held = -1; }
+    else if ((this.r3Held += dt) >= 0.45) { if (target) this.input.tap('Tab'); this.r3Held = -1; }
+  }
   private zoomT = 0;
   /** Seconds till a held right stick turns the journal's next page. */
   private leafT = 0;
@@ -277,7 +284,10 @@ export class Gamepad {
     if (!I.stick) { I.moveX = ax(0); I.moveY = ax(1); }
     const rx = ax(2), ry = ax(3);
     // (LB held, up and down on the right stick brings the camera in and out)
-    if (btn(LB) && Math.abs(ry) > 0.4 && Math.abs(ry) > Math.abs(rx)) { if ((this.zoomT -= dt) <= 0) { this.host.zoom?.(Math.sign(ry)); this.zoomT = 0.09; } }
+    // (so does the stick held in and pushed up or down: owner, New Year's Day 2027, "like in eso on controller")
+    const inOut = (btn(LB) || btn(R3)) && Math.abs(ry) > 0.4 && Math.abs(ry) > Math.abs(rx);
+    if (inOut && btn(R3)) this.r3Held = -1;
+    if (inOut) { if ((this.zoomT -= dt) <= 0) { this.host.zoom?.(Math.sign(ry)); this.zoomT = 0.09; } }
     else { this.zoomT = 0; if (rx || ry) this.host.rotate(rx * 650 * dt, ry * 420 * dt); }
     if (down(L3) && !btn(LB)) this.sprint = !this.sprint;
     if (Math.hypot(ax(0), ax(1)) < 0.1) this.sprint = false;
@@ -295,7 +305,7 @@ export class Gamepad {
       if (steer === 'helm') { if (down(X)) I.tap('KeyZ'); if (down(B)) I.tap('KeyC'); if (down(RT)) I.tap('KeyF'); if (down(Y)) I.tap('KeyR'); }
       if (steer === 'cocky' && down(B)) I.tap('Escape');
       if (down(A) && steer !== 'cocky') { if (!btn(LB)) I.tap('Space'); else if (!(this.reach = popup())) I.tap('Enter'); }
-      if (down(R3) && steer !== 'cocky') this.host.toggleView?.();
+      if (steer !== 'cocky') this.clickView(btn(R3), down(R3), dt, false);
       if (down(START)) I.tap('Escape');
       if (down(VIEW)) I.tap('KeyM');
       this.remember(pad);
@@ -356,11 +366,7 @@ export class Gamepad {
     // R3: clicked, into first person or out of it (owner 2026-12-18: "controller button for pov"; held was too hidden);
     // held a third of a second, the next target; with LB, sneak
     if (down(R3) && lb) I.tap('ControlLeft');
-    else if (down(R3)) this.r3Held = 0;
-    if (this.r3Held >= 0) {
-      if (btn(R3)) { this.r3Held += dt; if (this.r3Held >= 0.33) { I.tap('Tab'); this.r3Held = -1; } }
-      else { this.host.toggleView?.(); this.r3Held = -1; }
-    }
+    else this.clickView(btn(R3), down(R3) && !inOut, dt, true);
     if (down(START)) I.tap(lb ? 'KeyI' : 'Escape');
     if (down(VIEW)) I.tap(lb ? 'KeyJ' : 'KeyM');
     this.remember(pad);

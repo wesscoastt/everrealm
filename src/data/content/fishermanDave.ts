@@ -83,6 +83,7 @@ const items: ItemDef[] = [
 ];
 
 // (to the owner's concept art, 2026-11-11: long full curls to the waist, glasses, a corset laced over a pale chemise, a gown)
+const CURSE_LOOK = { skin: '#e8e4dc', hair: '#e8e4dc', hairStyle: 3, eyes: '#b060ff', bones: true, tunic: '#141218', trim: '#4a3a5a', shirt: '#1e1a22', top: 7, trousers: '#141218', boots: '#0e0c10', cape: '#141218', gear: { glow: '#a050ff', tatters: '#2a1a3a', pauldron: 'skulls' as const } };
 const BECKY_GHOST = { frame: 'f' as const, skin: '#d8dce8', hair: '#1a0a0e', hairStyle: 14, hairStreaks: ['#c8141e', '#e02028', '#7a0a12', '#c8141e'], eyes: '#2a2a32', browColor: '#2a1a1e', brows: 1, glasses: '#0e0e10', tunic: '#9a9aa6', trim: '#b8b8c4', shirt: '#e8e8f0', sleeves: '#e4e4ee', puff: true, bodice: '#5a5a66', underskirt: '#d8d8e2', top: 5, trousers: '#c8c8d4', boots: '#9a9aa8', lashes: true, smile: true, ghost: '#ff2a3a', age: 0.35, build: 1.18 };
 const BECKY_HUMAN = { frame: 'f' as const, skin: '#e8c4a4', hair: '#6a2a9a', hairStyle: 14, hairStreaks: ['#e0206e', '#e8642a', '#3aa060', '#3a6ac8'], eyes: '#2a1a14', browColor: '#3a2416', brows: 1, glasses: '#0e0e10', tunic: '#5a2a7a', trim: '#c8902a', shirt: '#ece4d4', sleeves: '#ece4d4', puff: true, bodice: '#6a3a1e', underskirt: '#ece4d4', top: 5, trousers: '#ece4d4', boots: '#4a2a1a', shoes: 2, lashes: true, smile: true, age: 0.35, build: 1.18 };
 
@@ -135,6 +136,17 @@ const npcs: NpcDef[] = [
     schedule: [{ from: 0, to: 24, at: [CURSE_ROAD[0] + 1.5, CURSE_ROAD[1] + 1], face: [CURSE_ROAD[0], CURSE_ROAD[1]], anim: 'idle' }],
     barks: ['I\'m human again!'],
     when: (g) => stage(g) === 'freed',
+  },
+  // (the two of them on the road, while the Cursekeeper says its piece: the scene below)
+  {
+    id: 'fd_keeper', name: 'The Cursekeeper', title: '', look: CURSE_LOOK,
+    schedule: [{ from: 0, to: 24, at: CURSE_ROAD, face: RUIN, anim: 'idle' }], barks: [],
+    when: (g) => stage(g) === 'curse' && Number(g.flag('fd:standoff') ?? 0) >= 2 && !g.flag('fd:curseMet'),
+  },
+  {
+    id: 'fd_shade', name: 'Becky White', title: '', look: { ...BECKY_GHOST, smile: false },
+    schedule: [{ from: 0, to: 24, at: [CURSE_ROAD[0], CURSE_ROAD[1] - 4], face: RUIN, anim: 'idle' }], barks: [],
+    when: (g) => stage(g) === 'curse' && Number(g.flag('fd:standoff') ?? 0) >= 3 && !g.flag('fd:curseMet'),
   },
   {
     id: 'fd_becky', name: 'Becky White', title: 'Gullmouth',
@@ -448,7 +460,6 @@ const becky: DialogueTree = {
 
 // ==================================================================== X. The Magical Pilgrim Hat (a scene, under the arch)
 const DAVE_LOOK = { frame: 'm' as const, skin: '#e8c4a4', hair: '#6a3a1e', hairStyle: 0, facial: 1, eyes: '#3a5a7a', glasses: '#141414', tunic: '#d8a020', trim: '#c08a18', shirt: '#5a6a2a', top: 4, braces: '#2a1e14', trousers: '#22305a', boots: '#6a1e1a', shoes: 1, hat: 'flatcap' as const, hatColor: '#5a7a2a' };
-const CURSE_LOOK = { skin: '#e8e4dc', hair: '#e8e4dc', hairStyle: 3, eyes: '#b060ff', bones: true, tunic: '#141218', trim: '#4a3a5a', shirt: '#1e1a22', top: 7, trousers: '#141218', boots: '#0e0c10', cape: '#141218', gear: { glow: '#a050ff', tatters: '#2a1a3a', pauldron: 'skulls' as const } };
 const sceneHat: DialogueTree = {
   start: () => 'a',
   nodes: {
@@ -594,8 +605,36 @@ export const FISHERMAN_DAVE: RegionContent = {
       id: 'fdCurse', x: CURSE_ROAD[0], z: CURSE_ROAD[1], label: 'Something is wrong on the road', radius: 9,
       when: (g: GameApi) => stage(g) === 'curse' && !g.flag('fd:curseMet'),
       use: (g: GameApi) => {
-        g.playScene('fd_scene_curse', { name: 'The Cursekeeper', title: '', look: CURSE_LOOK });
+        // (played out on the road with Dave there; told, if he isn't)
+        if (daveWith(g)) g.setFlag('fd:standoff', 1);
+        else g.playScene('fd_scene_curse', { name: 'The Cursekeeper', title: '', look: CURSE_LOOK });
       },
     },
   ],
+  scenes: [{
+    // XI, staged: the same words as sceneCurse, said by the people who say them
+    id: 'fdStandoff', at: CURSE_ROAD, r: 26, shots: true,
+    when: (g: GameApi) => stage(g) === 'curse' && !!g.flag('fd:standoff') && !g.flag('fd:curseMet'),
+    beats: [
+      { who: 'comp', say: 'Hold on. Something\'s wrong.', shot: 'close' },
+      { who: 'you', say: 'What is it?' },
+      { who: 'comp', say: 'I don\'t know. But I don\'t think we\'re alone.', effect: (g) => g.setFlag('fd:standoff', 2) },
+      { who: 'fd_keeper', face: 'you', shot: 'wide', wait: 2.6 },
+      { who: 'fd_keeper', face: 'you', say: 'So. You\'ve finally found the hat.', shot: 'low' },
+      { who: 'comp', with: 'fd_keeper', say: 'Who are you?' },
+      { who: 'fd_keeper', say: 'Someone who knows exactly what you\'re attempting to do.', with: 'comp' },
+      { who: 'you', with: 'fd_keeper', say: 'Where\'s Becky?' },
+      { who: 'fd_keeper', face: 'you', say: 'Becky White? She\'s no longer your concern.', shot: 'close' },
+      { who: 'comp', with: 'fd_keeper', say: 'Where is she?', shot: 'close' },
+      { who: 'fd_keeper', with: 'comp', say: 'She belongs to the curse. And the curse belongs to me.', shot: 'low' },
+      { who: 'comp', with: 'fd_keeper', say: 'Well, I don\'t remember asking you.' },
+      { who: 'fd_keeper', with: 'comp', say: 'You cannot undo what has already been written.' },
+      { who: 'you', with: 'fd_keeper', say: 'We\'ll see about that.' },
+      { who: 'fd_keeper', face: 'you', say: 'You have no understanding of the forces you are challenging.', shot: 'low', effect: (g) => g.setFlag('fd:standoff', 3) },
+      { who: 'fd_shade', with: 'comp', shot: 'low', wait: 3.4 },
+      { who: 'comp', with: 'fd_shade', say: 'You took her? Give her back.', shot: 'close' },
+      { who: 'fd_keeper', with: 'comp', anim: 'cast', say: 'Come and take her.', shot: 'close' },
+    ],
+    done: (g: GameApi) => g.setFlag('fd:curseMet', 1),
+  }],
 };

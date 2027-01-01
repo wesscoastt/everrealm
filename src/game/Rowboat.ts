@@ -15,7 +15,7 @@ const SEAT = new THREE.Vector3(-0.3, 0.12, 0);
 
 /** Her hull alone, as everyone else sees it under someone rowing (multiplayer: net/Online.ts). */
 export function rowboatModel(M: P.PropMaterials): THREE.Group {
-  const g = new THREE.Group(), hull = P.boat(M);
+  const g = new THREE.Group(), hull = P.boat(M, undefined, false);
   hull.rotation.y = -Math.PI / 2;
   g.add(hull);
   return g;
@@ -59,7 +59,7 @@ export class Rowboat {
   private surf = 0;
 
   constructor(scene: THREE.Object3D, private readonly voxels: VoxelWorld, M: P.PropMaterials) {
-    const hull = P.boat(M);
+    const hull = P.boat(M, undefined, false);
     // The model's bow is +x; she's turned so it points along her heading
     hull.rotation.y = -Math.PI / 2;
     const body = new THREE.Group();

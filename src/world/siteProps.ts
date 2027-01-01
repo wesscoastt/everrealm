@@ -10,6 +10,8 @@ import { waymarkShrine } from './shrines';
 import { flameAt } from './flames';
 import { Door, makeDoor } from './Doors';
 import { ImpostorBox, Site } from './sites';
+import { isAfloat, setAfloat } from './afloat';
+import { SEA } from './terrain';
 import { festivalAt } from '../data/festivals';
 import { glassBed, glassChandelier, glassTree, poppy } from './glassworks';
 import { cresset, lightBeam, seaLens } from './seaLights';
@@ -174,6 +176,14 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
   const roofMat = roofSkin;
   const saleSigns: BuiltSite['saleSigns'] = [];
   const place = (g: THREE.Object3D, x: number, y: number, z: number, ry = 0) => batch.addGroup(g, P.mat4(x, y, z, ry));
+  /** What's moored rides the water, in a batch of its own (world/afloat.ts). */
+  let moored: P.Batcher | null = null;
+  const moor = (d: Site['props'][number], g: THREE.Object3D, y: number, lively: number) => {
+    if (!isAfloat(d)) { place(g, d.x, y, d.z, d.ry); return; }
+    moored ??= new P.Batcher();
+    moored.float = [d.x, d.z, d.ry ?? 0, lively];
+    moored.addGroup(g, P.mat4(d.x, y, d.z, d.ry ?? 0));
+  };
   const gPos: number[] = [], gSize: number[] = [], gCol: number[] = [];
   const _c = new THREE.Color();
   const glow = (x: number, y: number, z: number, scale = 2.4, color?: string) => {
@@ -217,11 +227,12 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         place(P.stall(M, mat), d.x, d.y, d.z, d.ry);
         break;
       }
-      case 'boat': place(P.boat(M), d.x, d.y, d.z, d.ry); break;
+      // (afloat, she sits at her waterline whatever height she was given: some had their keels on top of the water)
+      case 'boat': moor(d, P.boat(M, d.color ?? P.boatPaint(d.x, d.z)), isAfloat(d) ? SEA - 0.5 : d.y, 1); break;
       case 'ship': {
         const kind = d.ship ?? 'carrack';
         // (her deck on a whole block, where the planner made it solid to: sites.propCollision)
-        place(shipModel(M, kind, { sails: d.sails ?? 'furled', wale: d.color, hull: d.hull, sail: d.sail }), d.x, shipDeckY(kind, d.y, d.deck) - SHIPS[kind].deck, d.z, d.ry);
+        moor(d, shipModel(M, kind, { sails: d.sails ?? 'furled', wale: d.color, hull: d.hull, sail: d.sail }), shipDeckY(kind, d.y, d.deck) - SHIPS[kind].deck, 0.24);
         break;
       }
       case 'keelRoof': place(keelRoof(M, d.len ?? 14, d.span ?? 10, d.rise ?? 5, { hull: d.hull, wale: d.color, name: d.text }), d.x, d.y, d.z, d.ry); break;
@@ -436,7 +447,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'dyePlume': group.add(dyePlume(d.x, d.y, d.z, d.ry ?? 0, d.len ?? 20, d.r ?? 8)); break;
       case 'dyeVat': place(P.dyeVat(M, d.color ?? '#2e4f9a', h3(d.x, d.z, 61)), d.x, d.y, d.z, d.ry); break;
       case 'press': place(P.press(M), d.x, d.y, d.z, d.ry); break;
-      case 'dyeBarge': place(P.dyeBarge(M), d.x, d.y, d.z, d.ry); break;
+      case 'dyeBarge': moor(d, P.dyeBarge(M), d.y, 0.35); break;
       case 'fruit': place(P.fruit(M, d.r ?? 2.2, d.color ?? '#c8302a', d.h ?? 4, h3(d.x, d.z, 67)), d.x, d.y, d.z, d.ry); break;
       case 'citrusTub': place(P.citrusTub(M, d.tint ?? 0, h3(d.x, d.z, 69)), d.x, d.y, d.z, d.ry); break;
       case 'bedPlants': place(P.bedPlants(M, d.len ?? 4, d.tint ?? 0, h3(d.x, d.z, 71)), d.x, d.y, d.z, d.ry); break;
@@ -452,6 +463,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
     group.add(b);
   }
   group.add(batch.build(true));
+  if (moored) group.add(setAfloat((moored as P.Batcher).build(true), time));
   return { group, glows, lamps, smoke, fires, doors, sails, gulls, saleSigns };
 }
 

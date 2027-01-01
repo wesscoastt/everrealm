@@ -429,7 +429,7 @@ export interface ShopView {
 
 /** The controller's buttons, for the Controls page while you're using one (systems/Gamepad.ts). */
 const PAD_HELP: [string, string][] = [
-  ['Left stick', 'Move; click it to sprint'], ['Right stick', 'Look; click it for first person, hold it for the next target'], ['LB + right stick', 'Bring the camera in or out'],
+  ['Left stick', 'Move; click it to sprint'], ['Right stick', 'Look; click it for first person, hold it for the next target'], ['Right stick, held in and pushed up or down', 'Bring the camera in or out'],
   ['RT', 'Strike'], ['LT', 'Hold to block; with A, dodge. In the water or the air, down'], ['X Y B RB', 'Skills 2 to 5; with LB held, 6 to 9'], ['A', 'Talk, use, gather, or jump; hold it to reel in a fish'],
   ['LB + A', 'Answer an invite or a roll for loot; the player in front of you; or the chat, with the emotes'], ['LB + RT', 'Songbook'], ['LB + LT', 'Hold for the emote wheel: the right stick picks, let go to do it'],
   ['▲ ▼ ◀ ▶', 'Food, horse, light, weapon away'], ['LB + ▲ ▼ ◀ ▶', 'Skills, group finder, companions, social'], ['LB + left stick', 'Click it for talents'], ['LB + right stick', 'Click it to sneak'],
@@ -1768,6 +1768,13 @@ export class Hud {
   }
 
   private cinemaHeld = false;
+  /** What's being said in a staged scene with the camera on it: along the bottom, over the bar. */
+  subtitle(who: string, text: string): void {
+    let s = this.q('#subtitle');
+    if (!s) { if (!text) return; s = el('div'); s.id = 'subtitle'; this.root.append(s); }
+    s.classList.toggle('show', !!text);
+    if (text) s.innerHTML = `<b>${esc(who)}</b><span>${esc(text)}</span>`;
+  }
   /** Letterbox bars, held while a story conversation is open. */
   setCinema(on: boolean, hold = false): void {
     if (hold) this.cinemaHeld = on;
@@ -4816,6 +4823,7 @@ export class Hud {
     e.style.display = '';
     e.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     e.classList.toggle('edge', p.edge);
+    e.classList.toggle('lt', p.edge && p.x < 150); e.classList.toggle('rt', p.edge && p.x > window.innerWidth - 150);
     (e.querySelector('.op-arrow') as HTMLElement).style.transform = `rotate(${p.angle}rad)`;
     const t = e.querySelector('em')!, d = e.querySelector('small')!;
     if (t.textContent !== p.label) t.textContent = p.label;

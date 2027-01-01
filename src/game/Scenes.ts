@@ -25,6 +25,10 @@ export interface SceneHost {
   busy(): boolean;
   /** Is this scene's ground loaded (so its actors stand on something)? */
   loaded(x: number, z: number): boolean;
+  /** A scene that wants the camera: it's starting, each beat of it, and it's over. */
+  roll(): void;
+  shot(b: SceneBeat, who: string, pos: THREE.Vector3, other: THREE.Vector3, text: string | undefined): void;
+  over(): void;
 }
 
 interface Run { def: SceneDef; i: number; phase: 'walk' | 'hold' | 'until'; t: number; cast: Set<string> }
@@ -45,6 +49,7 @@ export class Scenes {
   abort(): void {
     if (!this.run) return;
     this.release(this.run);
+    if (this.run.def.shots) this.host.over();
     this.run = null;
   }
 
@@ -57,6 +62,7 @@ export class Scenes {
       const def = this.defs.find((d) => !g.flag('scene:' + d.id) && Math.hypot(d.at[0] - p.x, d.at[1] - p.z) < (d.r ?? 22) && H.loaded(d.at[0], d.at[1]) && d.when(g));
       if (!def) return;
       this.run = { def, i: -1, phase: 'hold', t: 0, cast: new Set() };
+      if (def.shots) H.roll();
       this.next();
       return;
     }
@@ -123,6 +129,10 @@ export class Scenes {
       else if (b.who === 'comp') { const c = H.comp(); if (c) { H.float(c.pos, 2.4, text); H.chat(c.name, text); } }
       else { const n = H.npc(b.who); if (n) { H.float(n.pos, 2.35, text); H.chat(n.def.name, text); } }
     }
+    if (R.def.shots && (text || b.shot)) {
+      const a = this.place(b.who), o = this.place(b.with ?? (typeof b.face === 'string' ? b.face : b.who === 'you' ? 'comp' : 'you')) ?? { pos: H.you(), name: '' };
+      if (a) H.shot(b, a.name, a.pos, o.pos, text);
+    }
     // A late face to whoever spoke last, now they're all in place
     const n = this.actor(b.who);
     if (n && n.stage && b.face && !Array.isArray(b.face)) n.stage = { ...n.stage, face: this.faceOf(b, n) };
@@ -130,8 +140,16 @@ export class Scenes {
     R.t = b.wait ?? (text ? readTime(text) : 0.6);
   }
 
+  private place(who: string): { pos: THREE.Vector3; name: string } | null {
+    if (who === 'you') return { pos: this.host.you(), name: this.host.yourName() };
+    if (who === 'comp') return this.host.comp();
+    const n = this.host.npc(who);
+    return n ? { pos: n.pos, name: n.def.name } : null;
+  }
+
   private finish(): void {
     const R = this.run!;
+    if (R.def.shots) this.host.over();
     this.host.api.setFlag('scene:' + R.def.id, 1);
     if (!R.def.stay) this.release(R);
     this.run = null;

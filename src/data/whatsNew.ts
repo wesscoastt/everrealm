@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 124, date: '1 January', title: 'At their ropes',
+    items: [
+      ['Boats bob.', 'Everything tied up in a harbour moves with the water now. The rowing boats are new too: planked, painted, and with somewhere to sit.'],
+      ['Zoom on a controller.', 'Hold the right stick in and push it up or down. All the way in is first person.'],
+      ['Wheat stands in its field.', 'With snow about, it was floating over it.'],
+      ['The Cursekeeper.', 'Fisherman Dave’s meeting on the road plays out in front of you, and the camera goes to whoever’s talking. Walk off and you have it back.'],
+    ],
+  },
+  {
     v: 123, date: '1 January', title: 'Stand still a minute',
     items: [
       ['Every land has its own sound.', 'Serra and Verandah used to borrow Hollindale’s birds. Now there are hoopoes on the Hill, parrots in the cane, choughs over Verandah, and the Pitch turning over in its sleep.'],

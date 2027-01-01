@@ -228,6 +228,8 @@ export class Batcher {
   private texts: { geo: THREE.BufferGeometry; canvas: HTMLCanvasElement }[] = [];
   /** Meshes that can't be merged are kept as-is (nothing currently needs this). */
   readonly loose = new THREE.Group();
+  /** Set for a batch of things on the water (world/afloat.ts): where the one being added lies, its heading, how lively it is. */
+  float: [number, number, number, number] | null = null;
 
   add(geo: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4): void {
     const g = this.prepare(geo, m);
@@ -249,6 +251,11 @@ export class Batcher {
     if (!g.attributes.color) {
       const c = new Float32Array(g.attributes.position.count * 3).fill(1);
       g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    }
+    if (this.float) {
+      const n = g.attributes.position.count, f = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) f.set(this.float, i * 4);
+      g.setAttribute('aFloat', new THREE.BufferAttribute(f, 4));
     }
     g.clearGroups();
     return g;
@@ -757,21 +764,67 @@ export function stall(M: PropMaterials, awning: THREE.Material): THREE.Group {
   return g;
 }
 
-export function boat(M: PropMaterials): THREE.Group {
-  const g = new THREE.Group();
-  const hull = new THREE.Shape();
-  hull.moveTo(-1.6, 0.0);
-  hull.quadraticCurveTo(-1.2, -0.5, 0, -0.55);
-  hull.quadraticCurveTo(1.2, -0.5, 1.7, 0.15);
-  hull.lineTo(-1.6, 0.15);
-  const geo = new THREE.ExtrudeGeometry(hull, { depth: 1.1, bevelEnabled: false });
-  geo.translate(0, 0.5, -0.55);
-  g.add(mesh(geo, M.wood));
-  // Bottom boards above the waterline: a boat afloat is dry inside, not open to the sea under her
-  g.add(mesh(box(2.7, 0.05, 1.02), M.darkWood, 0.05, 0.47, 0));
-  g.add(mesh(box(0.2, 0.06, 1.0), M.darkWood, -0.3, 0.55, 0));
-  g.add(mesh(box(0.2, 0.06, 1.0), M.darkWood, 0.6, 0.55, 0));
-  g.add(mesh(box(2.2, 0.04, 0.05), M.darkWood, 0.3, 0.75, 0.5, 0, 0, 0.25));
+const BOAT_PAINT = ['#2f5a78', '#8a2f26', '#3f6a48', '#c9a24a', '#e4dcc8'];
+/** The colour a boat's top planks are painted, from where she lies (so she's the same for everybody). */
+export const boatPaint = (x: number, z: number): string => BOAT_PAINT[Math.abs(Math.round(x * 7 + z * 13)) % BOAT_PAINT.length];
+
+/**
+ * A clinker rowing boat, bow to +x (New Year's Day 2027: it had been a slab of planks with an oar laid on it, all hundred
+ * and thirty of them). Five planks a side, each lapping the one below; the top one painted. Ribs, three seats, a
+ * transom and a stem; her oars shipped and a rope in the bow, unless somebody's rowing her. Her bottom boards stand
+ * above the waterline (0.45 up): a boat afloat is dry inside, and the sea would draw through her if they didn't.
+ */
+export function boat(M: PropMaterials, paint = BOAT_PAINT[0], oars = true): THREE.Group {
+  const g = new THREE.Group(), N = 10, K = 5, L0 = -1.55, L1 = 1.75;
+  const beam = (t: number) => 0.6 * (t < 0.45 ? 0.72 + 0.28 * Math.sin((t / 0.45) * Math.PI / 2) : Math.pow(Math.cos(((t - 0.45) / 0.55) * Math.PI / 2), 0.62));
+  const sheer = (t: number) => 0.74 + 0.1 * Math.pow(1 - Math.min(1, t / 0.5), 2) + 0.3 * Math.pow(Math.max(0, (t - 0.45) / 0.55), 2);
+  const keel = (t: number) => 0.05 + 0.5 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 2.2) + 0.06 * Math.pow(Math.max(0, 1 - t / 0.25), 2);
+  /** A point on her skin: t from stern to bow, u from keel to gunwale; `out` stands it off the skin. */
+  const at = (t: number, u: number, sd: number, out = 0): number[] => {
+    const b = Math.max(0.025, beam(t)), a = u * Math.PI / 2, y = keel(t) + (sheer(t) - keel(t)) * (1 - Math.cos(a)) ** 0.8, z = b * Math.sin(a) ** 0.85;
+    return [L0 + (L1 - L0) * t + (u - 1) * 0.16 * Math.max(0, (t - 0.8) / 0.2), y - out * Math.cos(a), sd * Math.max(0.012, z + out * Math.sin(a))];
+  };
+  const skin = (from: number, to: number): THREE.BufferGeometry => {
+    const pos: number[] = [], uv: number[] = [];
+    const quad = (a: number[], b: number[], c: number[], d: number[], flip: boolean, v0: number, v1: number, x0: number, x1: number) => {
+      const q = flip ? [[a, x0, v0], [c, x1, v1], [b, x1, v0], [a, x0, v0], [d, x0, v1], [c, x1, v1]] : [[a, x0, v0], [b, x1, v0], [c, x1, v1], [a, x0, v0], [c, x1, v1], [d, x0, v1]];
+      for (const [pt, s, v] of q as [number[], number, number][]) { pos.push(...pt); uv.push(s, v); }
+    };
+    for (const sd of [1, -1]) for (let k = from; k < to; k++) for (let n = 0; n < N; n++) {
+      const t0 = n / N, t1 = (n + 1) / N, u0 = k / K, u1 = (k + 1) / K, x0 = t0 * 1.6, x1 = t1 * 1.6, v0 = k * 0.25, v1 = v0 + 0.24;
+      // (the foot of each plank stands proud of the one below; then the same again inside, facing in)
+      quad(at(t0, u0, sd, 0.034), at(t1, u0, sd, 0.034), at(t1, u1, sd, 0.006), at(t0, u1, sd, 0.006), sd < 0, v0, v1, x0, x1);
+      if (k) quad(at(t0, u0, sd, 0), at(t1, u0, sd, 0), at(t1, u0, sd, 0.034), at(t0, u0, sd, 0.034), sd < 0, v0, v0 + 0.03, x0, x1);
+      quad(at(t0, u0, sd, -0.03), at(t1, u0, sd, -0.03), at(t1, u1, sd, -0.03), at(t0, u1, sd, -0.03), sd > 0, v0, v1, x0, x1);
+      if (k === K - 1) quad(at(t0, 1, sd, 0.05), at(t1, 1, sd, 0.05), at(t1, 1, sd, -0.06), at(t0, 1, sd, -0.06), sd < 0, 0, 0.1, x0, x1); // (the gunwale)
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    return geo;
+  };
+  g.add(mesh(skin(0, K - 1), M.wood), mesh(skin(K - 1, K), flat(paint)));
+  // The transom at her stern, the stem at her bow, and her keel under her
+  const tr = new THREE.Shape(); tr.moveTo(0, at(0, 0, 1)[1]);
+  for (let k = 1; k <= 6; k++) { const q = at(0, k / 6, 1); tr.lineTo(q[2], q[1]); }
+  for (let k = 6; k >= 1; k--) { const q = at(0, k / 6, 1); tr.lineTo(-q[2], q[1]); }
+  const trG = new THREE.ExtrudeGeometry(tr, { depth: 0.07, bevelEnabled: false }); trG.rotateY(Math.PI / 2); trG.translate(L0 - 0.04, 0, 0);
+  g.add(mesh(trG, M.darkWood));
+  g.add(mesh(box(0.09, 0.66, 0.08), M.darkWood, L1 - 0.02, 0.84, 0, 0, 0, -0.16), mesh(box(2.5, 0.1, 0.07), M.darkWood, -0.25, 0.04, 0));
+  // Inside: the bottom boards, ribs up her sides, seats, and a rowlock each side
+  for (const [z, l] of [[0, 2.7], [0.2, 2.35], [-0.2, 2.35], [0.38, 1.7], [-0.38, 1.7]] as const) g.add(mesh(box(l, 0.04, 0.17), M.darkWood, -0.18 - (2.7 - l) * 0.12, 0.51, z));
+  for (const t of [0.14, 0.32, 0.5, 0.67, 0.82]) for (const sd of [1, -1]) {
+    const a = at(t, 0.66, sd, -0.05), b = at(t, 0.97, sd, -0.05), h = Math.hypot(b[1] - a[1], b[2] - a[2]);
+    g.add(mesh(box(0.06, h, 0.045), M.darkWood, a[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0, Math.atan2(b[2] - a[2], b[1] - a[1])));
+  }
+  for (const t of [0.1, 0.42, 0.72]) g.add(mesh(box(t < 0.2 ? 0.34 : 0.22, 0.045, beam(t) * 2 - 0.1), M.wood, L0 + (L1 - L0) * t, 0.62, 0));
+  for (const sd of [1, -1]) { const q = at(0.38, 1, sd); for (const dx of [-0.06, 0.06]) g.add(mesh(box(0.03, 0.12, 0.03), M.iron, q[0] + dx, q[1] + 0.05, q[2])); }
+  if (!oars) return g;
+  for (const sd of [1, -1]) {
+    // (shipped: looms across the seats, blades forward over the bow seat)
+    g.add(mesh(box(1.95, 0.05, 0.05), M.wood, 0.02, 0.68, sd * 0.2, sd * 0.05), mesh(box(0.5, 0.025, 0.14), flat(paint), 1.12, 0.69, sd * 0.145, sd * 0.05));
+  }
+  const coil = new THREE.TorusGeometry(0.13, 0.035, 4, 9); coil.rotateX(Math.PI / 2);
+  g.add(mesh(coil, M.rope, 1.28, 0.53, 0), mesh(coil, M.rope, 1.28, 0.585, 0.01));
   return g;
 }
 

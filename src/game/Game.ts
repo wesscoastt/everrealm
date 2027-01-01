@@ -119,6 +119,7 @@ import { Sailing, type Ship, type ShipState } from './Sailing';
 import { Boarding, type BoardState } from './Boarding';
 import { Freight } from './Freight';
 import { Soundmarks } from './Soundmarks';
+import { SceneCam } from './SceneCam';
 import { goodOf, portOf } from '../data/freight';
 import { type Hand, handOf, MATES, PRIZE, PRIZE_MS } from '../data/shipCrew';
 import { BERTHS, HULL_PAINTS, HULLS, RAIDERS, SAIL_CLOTHS, SALVAGE, WALE_PAINTS, type HullId, type Livery } from '../data/naval';
@@ -808,6 +809,9 @@ export class Game implements GameApi {
   sailing!: Sailing;
   boarding!: Boarding;
   private soundmarks?: Soundmarks;
+  /** How far down the quest pointer can come before it's over the skill bar, and when that was last measured. */
+  private barTop = 1e6; private barHalf = 0; private barSeen = -9;
+  private readonly sceneCam = new SceneCam(() => this.world.voxels);
   private touchPad?: TouchControls;
   freight!: Freight;
   /** Cocky Road (game/CockyRoad.ts): the Henwife's curse, a run down the old drove road as a cockerel. */
@@ -1406,7 +1410,7 @@ export class Game implements GameApi {
       openWheel: () => this.openWheel(true),
       label: (b) => this.hud?.padButton(b) ?? b,
       toggleView: () => { if (this.mode === 'play' && !this.dialogue) this.rig.toggleView(); },
-      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target). LB and A opens the chat. In a window the D-pad moves a gold ring and A presses what it’s on. The rest is in the menu, under Controls.'),
+      hello: () => this.hud?.system('A controller, laid out as ESO\'s: left stick to move, right stick to look, RT to attack, LT to block (LT and A to dodge), X, Y, B and RB for skills 2 to 5 (hold LB for 6 to 8; LB and RB together for 8), A to talk, use or jump, the D-pad for food, your horse, your light and your weapon, Start for the menu, View for the map, R3 for first person (held, the next target; held and pushed up or down, the camera closer or further). LB and A opens the chat. In a window the D-pad moves a gold ring and A presses what it’s on. The rest is in the menu, under Controls.'),
     });
     // The last character played, so the menus start on them and their settings apply
     const chars = listCharacters();
@@ -2197,6 +2201,9 @@ export class Game implements GameApi {
       chat: (from, text) => this.hud.chat(from, text, 'local'),
       loaded: (x, z) => this.world.voxels.isLoaded(x, z),
       busy: () => !!this.dialogue,
+      roll: () => this.sceneCam.begin(this.player.position, this.hp),
+      shot: (b, who, pos, other, text) => { this.sceneCam.cut(pos, other, b.shot ?? 'over'); if (this.sceneCam.on) { this.hud.setCinema(true, true); this.hud.subtitle(who, text ?? ''); } },
+      over: () => { this.sceneCam.end(); this.hud.setCinema(false, true); this.hud.subtitle('', ''); },
     }, SCENES);
     this.tower = new Tower({
       scene: this.scene, voxels: this.world.voxels, player: () => this.player.position, dead: () => this.dead,
@@ -8272,6 +8279,11 @@ export class Game implements GameApi {
     }
     // (at the helm the ship's display has the foot of the screen: ui/shipPanel.ts)
     if (this.sailing.atHelm && y > H - 200 && Math.abs(x - W / 2) < 420) y = H - 200;
+    // (nor over the skill bar, or the line over that saying what E does: when what you're after is behind you, that's where it pointed)
+    else if (off) {
+      if (this.elapsed - this.barSeen > 1) { this.barSeen = this.elapsed; const r = document.getElementById('xpbar')?.getBoundingClientRect(); this.barTop = r && r.height ? r.top - 95 : H; this.barHalf = r && r.height ? r.width / 2 + 140 : 0; }
+      if (y > this.barTop && x > W / 2 - this.barHalf) y = this.barTop; // (the menu's buttons are along from it)
+    }
     this.hud.objectivePin({ x, y, edge: off, angle, label: m.sub ?? m.label ?? '', dist });
   }
   /** What kind of water this is, for the fish (data/fish.ts): sea at sea level away from rivers and lakes,
@@ -11859,6 +11871,7 @@ export class Game implements GameApi {
       this.camera.lookAt(lx, ly, lz);
       if (c.t >= DUR) { this.cine = null; this.player.locked = false; this.hud.setHudHidden(false); c.then(); }
     }
+    if (this.sceneCam.on) { this.sceneCam.update(dt, this.camera, P, this.dead ? -1 : this.hp); if (!this.sceneCam.on) { this.hud.setCinema(false, true); this.hud.subtitle('', ''); } }
     // Out among the waves the camera keeps its head above them, unless you're under yourself
     if (!this.player.underwater && !this.cine) { const c = this.camera.position; if (c.y < 24 && swellSize(c.x, c.z) > 0.3) { const low = 15.86 + swellAt(c.x, c.z) + (sh && !fp ? 2.6 : 0.55); if (c.y < low && c.y > 9) c.y = low; } }
     this.updateEye(dt);
@@ -13398,7 +13411,7 @@ export class Game implements GameApi {
    * bar, so a cast can be read and broken without looking up; and the edges go red while you stand in a telegraph.
    */
   private updateCrosshair(): void {
-    const on = this.rig.firstPerson && this.mode === 'play' && !this.dialogue && !this.dead && !this.horse && !this.cine && !this.eyeLook;
+    const on = this.rig.firstPerson && this.mode === 'play' && !this.dialogue && !this.dead && !this.horse && !this.cine && !this.sceneCam.on && !this.eyeLook;
     this.fpAim = null;
     if (!on) { this.hud.setCrosshair(null); return; }
     // What's under the crosshair: the line of sight against each foe's body (feet, middle, head), so a wolf at

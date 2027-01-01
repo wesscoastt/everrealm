@@ -342,6 +342,9 @@
 .obj-pin .op-arrow::after { content: ''; position: absolute; left: 22px; top: 6px; border-left: 16px solid #ffd060; border-top: 10px solid transparent; border-bottom: 10px solid transparent; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); }
 .obj-pin.edge .op-arrow { display: block; }
 .obj-pin.edge .op-text { top: 18px; }
+/* (at the sides of the screen its words lie inward of it, not off the edge) */
+.obj-pin.rt .op-text { transform: translateX(-100%); left: 20px; align-items: flex-end; }
+.obj-pin.lt .op-text { transform: none; left: -20px; align-items: flex-start; }
 .hidden-hud .obj-pin { display: none !important; }
 
 /* The fight on the line (Hud.setReel) */
