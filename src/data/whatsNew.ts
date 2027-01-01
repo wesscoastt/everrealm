@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 143, date: '1 January', title: 'Only Getting Ready',
+    items: [
+      ['The Warm Sand, at the west end of the Burnt Reach.', 'You’re put in up to the neck, and it does your back. Jacoba Pell’s put in five people today. There are six heads.'],
+      ['Twenty Acres, on the west side of the Cane Coast.', 'It’s been left to Mrs. Tolliver. Evariste Crumb’s got a letter for her, and he’s got to put it in her hand. She hasn’t got a hand.'],
+      ['Left Beach, on Serra’s north shore, west of Stair.', 'Every boot that comes in there’s a left one. The rights all go to a man across the creek, and he won’t swap. Jetske Boon would like you to ask him why.'],
+    ],
+  },
+  {
     v: 142, date: '1 January', title: 'Fourteen Present',
     items: [
       ['Skell School, in the far west of the Held Country.', 'It’s paid for if it’s got fourteen children in it. The Inspector’s coming at noon, and Hild Arkle would like to know if you can be nine.'],

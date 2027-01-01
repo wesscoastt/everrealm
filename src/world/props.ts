@@ -14,6 +14,7 @@ import { verandahFurniture } from './verandahProps';
 import { serraFurniture } from './serraProps';
 import { farFurniture } from './farProps';
 import { morrowFurniture } from './morrowProps';
+import { warmFurniture } from './warmProps';
 
 // Authored (non-voxel) props. Static pieces are batched per material into single meshes.
 
@@ -3238,6 +3239,7 @@ export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group
   if (item.startsWith('sv_')) return serraFurniture(M, item, tint);
   if (item.startsWith('fs_')) return farFurniture(M, item, tint);
   if (item.startsWith('mw_')) return morrowFurniture(M, item, tint);
+  if (item.startsWith('wr_')) return warmFurniture(M, item, tint);
   // A trophy for the wall: "head:<kind>:<coat>:<second colour>" (data/trophyMounts.ts)
   if (item.startsWith('head:')) { const [, kind, a, b, horn, ruff] = item.split(':'); return mountedHead(kind, a, b, horn, ruff); }
   switch (item) {

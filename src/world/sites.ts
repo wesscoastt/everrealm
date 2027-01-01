@@ -9,6 +9,8 @@ import { CRAKES, GOOSE, PEAT, STACK } from '../data/farSteads';
 import { buildCrakesDrop, buildGooseHouse, buildNineteenFoot, buildStack } from './farSteads';
 import { MOLL, PITCH, SKELL } from '../data/morrowSteads';
 import { buildMollsPool, buildPitch, buildSkell, MOLL_FLATS } from './morrowSteads';
+import { ACRES, LEFTS, WARM } from '../data/serraSteads';
+import { ACRES_FLATS, buildLeftBeach, buildTwentyAcres, buildWarmSand, LEFT_FLATS } from './serraSteads';
 import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
 import { buildConchKey, buildTenwellsYard } from './morrowTowns';
 import { SHARDFALLS, WORLD_BOSSES } from '../data/activities';
@@ -1749,6 +1751,10 @@ function* planBody(): Generator<string, Plan> {
       { id: 'sallow-door', name: 'The Door Trees', x: Math.round(DOOR_FLAT.x), z: Math.round(DOOR_FLAT.z), r0: DOOR_FLAT.r0, r1: DOOR_FLAT.r1, h: DOOR.y, build: (st) => buildSallowDoorSite(st) },
       // The carved oak, north of the west road (Act VII, What the Wood Remembers; world/sallowOak.ts)
       { id: 'sallow-oak', name: 'The Carved Oak', x: OAK_FLAT.x, z: OAK_FLAT.z, r0: OAK_FLAT.r0, r1: OAK_FLAT.r1, h: OAK.y, build: (st) => buildSallowOakSite(st) },
+      // Three places in Serra's empty corners (data/serraSteads.ts, world/serraSteads.ts): sand for your back, a pig's twenty acres, and boots
+      { id: 'warm-sand', name: 'The Warm Sand', x: WARM.x, z: WARM.z, r0: 26, r1: 38, h: WARM.y, build: (s, b) => buildWarmSand(countyKit(s), b) },
+      { id: 'twenty-acres', name: 'Twenty Acres', x: ACRES.x, z: ACRES.z, r0: 0, r1: 0, h: ACRES.y, flats: ACRES_FLATS, build: (s) => buildTwentyAcres(countyKit(s), ACRES.y) },
+      { id: 'left-beach', name: 'Left Beach', x: LEFTS.x, z: LEFTS.z, r0: 0, r1: 0, h: LEFTS.y, flats: LEFT_FLATS, build: (s) => buildLeftBeach(countyKit(s), LEFTS.y) },
       // The Long Row, a cane cutters' settlement on the Cane Coast road (Act VII, The Brood; world/longRow.ts)
       { id: 'long-row', name: 'The Long Row', x: ROW_FLAT.x, z: ROW_FLAT.z, r0: ROW_FLAT.r0, r1: ROW_FLAT.r1, build: (st) => buildLongRowSite(st) },
       // Cellar Row, Ambry's oldest quarter, round the hole the dragon left (Act VIII, The Empty Hill; world/cellarRow.ts)
@@ -18095,7 +18101,7 @@ const ROOF_TONE: Record<string, string> = { russet: '#94593a', stonetile: '#8c82
 
 /** Settlements where hostile creatures never spawn: [x, z, radius]. */
 const SAFE_R: Record<string, number> = { cragsby: 64, holme: 60, scarrow: 64, aldermere: 270, cotters: 34, waystation: 30, gullmouth: 125, harrowgate: 95, coldhearth: 34, starwatch: 26, lighthouse: 18, hollowoak: 16, woodcamp: 20,
-  'goose-house': 42, 'nineteen-foot': 44, 'the-stack': 28, 'crakes-drop': 40, 'skell-school': 36, 'brus-pitch': 36, 'molls-pool': 36 };
+  'goose-house': 42, 'nineteen-foot': 44, 'the-stack': 28, 'crakes-drop': 40, 'skell-school': 36, 'brus-pitch': 36, 'molls-pool': 36, 'warm-sand': 42, 'twenty-acres': 44, 'left-beach': 60 };
 planFrom(() => {
   const P = plan();
   return { rects: P.rectsByChunk, safe: P.sites.filter((s) => SAFE_R[s.id]).map((s) => [s.x, s.z, SAFE_R[s.id]]), writes: (k) => P.overrides.packed(k) };

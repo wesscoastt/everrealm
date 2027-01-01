@@ -48,6 +48,8 @@ export interface NpcDef {
    * read afresh every frame as she swims, with each slot's y the deck's height there. They keep to their posts.
    */
   aboard?: boolean;
+  /** In the ground up to here (blocks): the Warm Sand's guests, who're put in to the neck. */
+  sunk?: number;
 }
 
 export const NPCS: NpcDef[] = [

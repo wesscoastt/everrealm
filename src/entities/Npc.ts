@@ -223,7 +223,7 @@ export class Npc {
 
     this.model.update(dt, speed);
     this.model.root.position.copy(this.pos);
-    this.model.root.position.y += this.seatLift;
+    this.model.root.position.y += this.seatLift - (this.def.sunk ?? 0);
     let dy = this.yaw - this.model.root.rotation.y;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
