@@ -23,6 +23,8 @@ export interface Settings {
   fov?: number;
   fpsCap?: number;
   /** The buttons the prompts show (owner 2026-11-13: "have in settings where you select your controller type for the prompts, so it's not two at once"): 'auto' follows what you last used. */
+  /** The thumb buttons on a touch screen: when a finger's in use (the default), always, or never. */
+  touchButtons?: 'auto' | 'always' | 'never';
   padPrompts?: 'auto' | 'keys' | 'xbox' | 'ps' | 'nintendo';
   showFps?: boolean;
   playerNames?: boolean;

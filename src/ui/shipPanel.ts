@@ -10,6 +10,8 @@ export interface HelmState {
   /** How much of each broadside is loaded, 0 to 1, and the seconds left; the chasers', or null if she has none. */
   guns: [{ u: number; s: number }, { u: number; s: number }] | null; chase: number | null;
   foe: { name: string; off: number; bearing: number } | null;
+  /** Something the bosun wants you to know (near enough to board, and the like). */
+  word?: string | null;
   /** 0 to 1: how much of a gale it is. */
   gale: number;
   /** What to press for a key: itself, or a controller's button. */
@@ -32,7 +34,7 @@ export class ShipPanel {
 
   show(s: HelmState): void {
     if (!this.root) this.make();
-    const key = JSON.stringify([s.name, Math.round(s.hp), s.max, s.rig.toFixed(2), s.sails, s.knots.toFixed(1), s.wind.toFixed(2), s.force.toFixed(2), s.guns?.map((g) => g.u.toFixed(2)), s.chase?.toFixed(2), s.foe && [s.foe.name, Math.round(s.foe.off), s.foe.bearing.toFixed(1)], s.gale > 0.45, s.label('Z'), s.label('W')]);
+    const key = JSON.stringify([s.name, Math.round(s.hp), s.max, s.rig.toFixed(2), s.sails, s.knots.toFixed(1), s.wind.toFixed(2), s.force.toFixed(2), s.guns?.map((g) => g.u.toFixed(2)), s.chase?.toFixed(2), s.word, s.foe && [s.foe.name, Math.round(s.foe.off), s.foe.bearing.toFixed(1)], s.gale > 0.45, s.label('Z'), s.label('W')]);
     if (key === this.last) return;
     this.last = key;
     const text = (sel: string, t: string) => { const e = this.q(sel); if (e.textContent !== t) e.textContent = t; };
@@ -75,8 +77,8 @@ export class ShipPanel {
     foe.style.display = s.foe ? '' : 'none';
     if (s.foe) foe.setAttribute('transform', `rotate(${((s.foe.bearing * 180) / Math.PI).toFixed(1)} ${C} ${C})`);
     const warn = s.gale > 0.45 && s.sails === 2;
-    note.hidden = !s.foe && !warn; note.classList.toggle('warn', warn);
-    text('.sh-note', warn ? 'Too much sail for this wind. Take some in' : s.foe ? `${s.foe.name}, ${Math.round(s.foe.off)} off` : '');
+    note.hidden = !s.foe && !warn && !s.word; note.classList.toggle('warn', warn);
+    text('.sh-note', s.word ? s.word : warn ? 'Too much sail for this wind. Take some in' : s.foe ? `${s.foe.name}, ${Math.round(s.foe.off)} off` : '');
   }
 
   private make(): void {

@@ -100,7 +100,15 @@ export class VoxelWorld {
     return this.chunks.has(chunkKey(Math.floor(x) >> 5, Math.floor(z) >> 5));
   }
 
+  /**
+   * Cells laid over the world that only footing, blows and lookups feel, and nothing draws: two ships' decks while
+   * they're lashed together out at sea (game/Boarding.ts). Null nearly always.
+   */
+  over: Map<number, number> | null = null;
+  readonly overKey = (x: number, y: number, z: number) => ((x + 8192) * 32768 + (z + 8192)) * 256 + (y - MINY);
+
   get(x: number, y: number, z: number): number {
+    if (this.over) { const o = this.over.get(this.overKey(x, y, z)); if (o !== undefined) return o; }
     if (!inWorld(x, z)) return B.Stone; // walls of the world
     if (y < MINY) return B.Stone;
     if (y >= SY) return B.Air;

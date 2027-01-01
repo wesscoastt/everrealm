@@ -45,3 +45,16 @@ new design at the yard for the difference.
 - Raiders get designs of their own (Brethren carronade brigs, revenue cutters with chasers), so the lanes have
   ships worth fitting out against.
 - The realm passes the design string with each ship, and its hit limits rise to fit carronades.
+
+## Boarding, hands and cargo [built 2026-12-31]
+
+- **Boarding** (game/Boarding.ts): a raider at half hull or torn to 0.4 rigging, within 13 blocks of your side, no storm.
+  Both ships are eased square to the compass with their decks at whole heights; `VoxelWorld.over` lays a few hundred
+  cells over the sea that only footing and blows can feel (planks for decks, barriers for rails and castles), and is null
+  the rest of the time. `Ship.lash` holds a ship still and level. Foes are ordinary enemies with names of their own
+  (`board_i@x,z`), so game/SharedMobs.ts shares them between players.
+- **With a group**: ShipState.b (checked in server/naval.mjs) says how two ships are lashed; group members near lay the
+  same decks. Each gets their own reward. The realm must be running the same version for this.
+- **Hands** (data/shipCrew.ts, content/shipCrew.ts): flags `hands` (signed), `handsAboard`, `handsAway` (with a prize),
+  `prizes`. Perks reach the ship through `Ship.mates`.
+- **Cargo** (data/freight.ts, game/Freight.ts): flags `freight`, `freightDone`. Ports are the yards and the ferries' docks.

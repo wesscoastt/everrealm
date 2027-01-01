@@ -26,6 +26,12 @@ export function navalInit(ctx) {
   const inFree = (s) => s.x >= FREE.x0 && s.x <= FREE.x1 && s.z >= FREE.z0 && s.z <= FREE.z1;
   const byName = (name) => { const n = String(name ?? '').toLowerCase(); return [...players.values()].find((p) => p.name.toLowerCase() === n) ?? null; };
 
+  /** How she's lashed to a raider, if she is (src/game/Boarding.ts BoardState): for her captain's group to board too. */
+  function board(b) {
+    if (!b || typeof b !== 'object' || !/^[a-z]{1,16}$/.test(b.k) || !NAME.test(b.n)) return undefined;
+    const n = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : 0);
+    return { k: b.k, n: b.n, side: b.side === -1 ? -1 : 1, flip: b.flip ? 1 : 0, h: n(b.h, 1, 100), c: n(b.c, 1, 20), x: n(b.x, -3584, 11776), z: n(b.z, -3584, 11776), y: n(b.y, 0, 3), w: b.w ? 1 : 0 };
+  }
   /** A ship's state as the client sends it, kept to the shape the others read. */
   function clean(st) {
     if (!st || typeof st !== 'object' || !HULLS.has(st.hull)) return null;
@@ -37,6 +43,7 @@ export function navalInit(ctx) {
       hull: st.hull, x, z, yaw, hp: Math.round(hp), sails: Math.round(sails), sinking: !!st.sinking,
       // her design (src/data/shipParts.ts), for the others to see her as she was built
       d: typeof st.d === 'string' && /^[a-z]+:[a-z0-9_=,]{0,240}$/.test(st.d) ? st.d : undefined,
+      b: board(st.b),
       livery: { hull: HEX.test(L.hull) ? L.hull : '#3a2a1e', wale: HEX.test(L.wale) ? L.wale : '#2f528f', sail: HEX.test(L.sail) ? L.sail : '#efe3c4', name: typeof L.name === 'string' && NAME.test(L.name) ? L.name : 'Unnamed' },
     };
   }

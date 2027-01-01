@@ -48,7 +48,11 @@ export interface GameApi {
   leaseHall(id: string): void;
   /** The guild panel, open on its hall page. */
   openHallPage(): void;
-  naval(action: 'hire' | 'build' | 'call' | 'salvage' | 'paint' | 'sail' | 'name' | 'below' | 'refit', arg?: string): void;
+  naval(action: 'hire' | 'build' | 'call' | 'salvage' | 'paint' | 'sail' | 'name' | 'below' | 'refit' | 'hand' | 'prize' | 'load', arg?: string): void;
+  /** Loads wanting a ship at a yard today (game/Freight.ts); the hold you've free; and whether you've a ship in the water. */
+  cargoOffers?(port: string): { key: string; good: string; to: string; pay: number }[];
+  cargoRoom?(): number;
+  shipOut?(): boolean;
   fairOn(): boolean;
   fairPlay(game: string): void;
   fairPlaysLeft(game: string): number;

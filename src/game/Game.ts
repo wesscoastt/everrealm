@@ -115,8 +115,12 @@ import { MASTERY, MASTERY_BY_ID, masteryEarned, readMastery, type MasteryId } fr
 import { CockyRoad } from './CockyRoad';
 import { FirstPerson, moveFor } from './FirstPerson';
 import { COCKY, COCKY_BACK } from '../data/cockyRoad';
-import { Sailing, type ShipState } from './Sailing';
-import { BERTHS, HULL_PAINTS, HULLS, SAIL_CLOTHS, SALVAGE, WALE_PAINTS, type HullId, type Livery } from '../data/naval';
+import { Sailing, type Ship, type ShipState } from './Sailing';
+import { Boarding, type BoardState } from './Boarding';
+import { Freight } from './Freight';
+import { goodOf, portOf } from '../data/freight';
+import { type Hand, handOf, MATES, PRIZE, PRIZE_MS } from '../data/shipCrew';
+import { BERTHS, HULL_PAINTS, HULLS, RAIDERS, SAIL_CLOTHS, SALVAGE, WALE_PAINTS, type HullId, type Livery } from '../data/naval';
 import { buildShip, decodeDesign, PARTS, slotsOf } from '../data/shipParts';
 import { applyColourVision } from '../ui/colourVision';
 import { ATTACK_WAYS, BEAST_NOTES, BEAST_TIERS, bestiaryRoster, ROLE_WAYS } from '../data/bestiary';
@@ -799,6 +803,9 @@ export class Game implements GameApi {
   voyage!: Voyage;
   /** Ships of your own under sail, the raiders and the guns (game/Sailing.ts). */
   sailing!: Sailing;
+  boarding!: Boarding;
+  private touchPad?: TouchControls;
+  freight!: Freight;
   /** Cocky Road (game/CockyRoad.ts): the Henwife's curse, a run down the old drove road as a cockerel. */
   cocky!: CockyRoad;
   /** Your own hands in first person (game/FirstPerson.ts), drawn over the frame. */
@@ -1380,7 +1387,7 @@ export class Game implements GameApi {
       steering: () => (this.cocky?.active ? 'cocky' : this.sailing?.mine && this.sailing.atHelm ? 'helm' : this.boat?.aboard ? 'row' : null),
       building: () => !!this.lotBuild?.active || !!this.home?.active || !!this.cabin?.active,
       swimming: () => !!this.player?.swimming,
-      padMode: (on, id) => this.hud?.padUsed(on, id),
+      padMode: (on, id) => { this.hud?.padUsed(on, id); if (on) this.touchPad?.other(); },
       canInteract: () => !!this.candidate,
       snowballs: () => !!this.frost?.snowballs,
       flying: () => !!this.player?.flying,
@@ -1419,7 +1426,8 @@ export class Game implements GameApi {
       key: () => this.hud.keyLabel('Z'),
       touch: () => document.body.classList.contains('touch'),
     });
-    new TouchControls(this.input, this.hud.root, {
+    this.touchPad = new TouchControls(this.input, this.hud.root, {
+      show: () => this.save?.settings.touchButtons ?? 'auto',
       mode: () => (this.mode !== 'play' || this.dialogue || this.dead || this.hud.anyOpen() || this.emoteWheel.open ? 'off'
         : this.cocky?.active ? 'cocky' : this.sailing?.mine && this.sailing.atHelm ? 'helm' : this.boat?.aboard ? 'row'
         : this.lotBuild?.active || this.home?.active || this.cabin?.active ? 'build' : this.horse ? 'ride' : this.player?.swimming ? 'swim' : 'foot'),
@@ -1584,6 +1592,32 @@ export class Game implements GameApi {
       sendHit: (name, dmg) => { if (this.online.online) this.online.shipHit(name, dmg); },
       sendSunk: (by) => { if (this.online.online) this.online.shipSunk(by); },
       spoutShot: (at, mine) => this.storms.shot(at, mine),
+      boarding: () => this.boarding?.state() ?? null,
+      boardingBy: (name, s, b) => this.boardingBy(name, s, b),
+    });
+    this.freight = new Freight({
+      ship: () => this.sailing.mine, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      day: () => new Date().toISOString().slice(0, 10), gale: () => this.storms.k, far: () => this.save.discovered.includes('callis') || !!this.flag('metPau'),
+      pay: (m) => { this.addMarks(m); this.hud.refresh(); },
+      seek: () => { if (this.sailing.seekYou('revenue')) { this.hud.banner('A revenue cutter', 'She’s heard about the vinegar', true); this.sfx('bell'); } },
+      system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s, true), sfx: (n, v) => this.sfx(n as Sfx, v), save: () => this.persist(),
+    });
+    this.boarding = new Boarding({
+      scene: this.scene, voxels: this.world.voxels,
+      player: () => ({ pos: this.player.position, dead: this.dead, level: this.level('melee'), hp: this.hp, max: this.maxHp, swimming: this.player.swimming }),
+      put: (x, y, z, yaw) => { const P = this.player; P.teleport(x, y, z); P.velocity.set(0, 0, 0); P.fallStartY = y; P.yaw = yaw; this.rig.yaw = yaw + Math.PI; },
+      offHelm: () => this.offHelm(), takeHelm: () => this.takeHelm(),
+      addFoe: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); if (!this.target?.alive) this.target = e; },
+      dropFoe: (e) => this.dropCalled(e),
+      hit: (e, d) => this.dealDamage(e, d * (0.9 + Math.random() * 0.2), Math.random() < 0.1, true),
+      heal: (n) => { if (this.dead) return; const h = Math.min(this.maxHp - this.hp, Math.round(n)); if (h > 0) { this.hp += h; this.floatAt(this.player.position, 2.2, `+${h}`, 'heal'); } },
+      hands: () => this.shipHands(),
+      say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'),
+      system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s, true), sfx: (n, v) => this.sfx(n as Sfx, v),
+      won: (s) => { const k = s.npc!.kind; this.raiderSunk(k.id, k.name, k.level, k.marks, k.plunder, s.npc!.name, s.pos, true); },
+      plunder: (s) => this.plunderShip(s),
+      prize: (s) => this.sendPrize(s),
+      scuttle: (s) => this.sailing.scuttle(s), drop: (s) => this.sailing.drop(s),
     });
     this.justice = new Justice({
       confiscate: () => { const n = this.thief.confiscate((id, k) => this.inv.remove(id, k), (id) => this.inv.count(id)); if (n) { this.hud.system(`The watch goes through your pack and takes back ${n} stolen thing${n === 1 ? '' : 's'}.`); this.hud.refresh('inv'); } },
@@ -2015,7 +2049,7 @@ export class Game implements GameApi {
       setFlag: (k, v) => this.setFlag(k, v),
       discovered: (id) => this.save.discovered.includes(id),
       cinematic: (view, then) => { this.cine = { view, t: 0, then }; this.player.locked = true; this.hud.setHudHidden(true); },
-      setEvent: (panel) => { this.actPanel = panel; this.hud.setEvent(panel ?? this.anglPanel); },
+      setEvent: (panel) => { this.actPanel = panel; this.hud.setEvent(this.boardPanel ?? panel ?? this.anglPanel); },
       fx: { smoke: (at) => this.particles.smoke(at, this.world.sky.night), splash: (at, n) => this.particles.splash(at, n), fire: (at) => this.particles.fire(at), dust: (at) => this.particles.dust(at, 5) },
       nearbyPlayers: (x, z, r) => { let n = 0; for (const p of this.online?.remotes.values() ?? []) if (Math.hypot(p.model.root.position.x - x, p.model.root.position.z - z) < r) n++; return n; },
       say: (who, text, bubble) => {
@@ -4762,7 +4796,7 @@ export class Game implements GameApi {
   private nearestBerth() { const P = this.player.position; return BERTHS.slice().sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; }
   private defaultLivery(id: HullId): Livery { return { hull: HULL_PAINTS[0], wale: WALE_PAINTS[0], sail: SAIL_CLOTHS[0], name: `${this.save.name}'s ${HULLS[id].name}` }; }
 
-  naval(action: 'hire' | 'build' | 'call' | 'salvage' | 'paint' | 'sail' | 'name' | 'below' | 'refit', arg?: string): void {
+  naval(action: 'hire' | 'build' | 'call' | 'salvage' | 'paint' | 'sail' | 'name' | 'below' | 'refit' | 'hand' | 'prize' | 'load', arg?: string): void {
     const berth = this.nearestBerth(), ships = this.myShips();
     const sailOut = (hull: HullId, livery: Livery, hp?: number, design?: string) => {
       if (this.horse) this.dismount(true);
@@ -4836,6 +4870,30 @@ export class Game implements GameApi {
       this.hud.system('Ask at any shipwright to bring her round, paint her or name her.');
       this.hud.refresh();
       this.persist();
+      return;
+    }
+    // A hand who's signed on: aboard, or ashore
+    if (action === 'hand') {
+      const h = handOf(String(arg)), list = (k: string) => (Array.isArray(this.flag(k)) ? this.flag(k) as string[] : []);
+      if (!h) return;
+      if (!list('hands').includes(h.id)) {
+        if (this.save.marks < h.fee) { this.hud.system(`${h.name} wants ${h.fee} marks to sign on, and you have ${this.save.marks.toLocaleString()}.`); this.sfx('fail'); return; }
+        this.addMarks(-h.fee);
+        this.setFlag('hands', [...list('hands'), h.id]); this.setFlag('handsAboard', [...list('handsAboard'), h.id]);
+        this.hud.banner(`${h.name} signs on`, h.title, true); this.hud.system(`${h.name}: "${h.says.sign[0]}"`); this.sfx('quest');
+      } else if (list('handsAboard').includes(h.id)) { this.setFlag('handsAboard', list('handsAboard').filter((x) => x !== h.id)); this.hud.system(`${h.name} stays ashore.`); }
+      else { this.setFlag('handsAboard', [...list('handsAboard'), h.id]); this.hud.system(`${h.name} sails with you. The first you chose go aboard first, as many as there’s room for.`); }
+      this.persist();
+      return;
+    }
+    // A load from the yard: which of the three
+    if (action === 'load') { const o = this.freight.offers(String(arg).split(':')[0]).find((q) => q.key.endsWith(':' + String(arg).split(':')[1])); if (o) this.freight.take(o); return; }
+    if (action === 'prize') {
+      const all = this.prizes(), due = all.filter((p) => p.at <= Date.now());
+      if (!due.length) return;
+      const m = due.reduce((a, p) => a + p.worth, 0);
+      this.addMarks(m); this.setFlag('prizes', all.filter((p) => p.at > Date.now()));
+      this.hud.system(`The yard counts out ${m.toLocaleString()} marks for the ${due.map((p) => p.name).join(' and the ')}.`); this.sfx('coin' as Sfx); this.persist();
       return;
     }
     const i = Math.max(0, Math.min(ships.length - 1, Number(arg ?? 0) || 0)), sh = ships[i];
@@ -5031,20 +5089,119 @@ export class Game implements GameApi {
   }
 
   /** A raider sunk by your guns: what floats up, what the Charter pays for it, and the feat. */
-  private raiderSunk(id: string, kindName: string, level: number, marks: [number, number], plunder: [string, number, number][], name: string, _at: THREE.Vector3): void {
+  private raiderSunk(id: string, kindName: string, level: number, marks: [number, number], plunder: [string, number, number][], name: string, _at: THREE.Vector3, taken = false): void {
     const m = marks[0] + Math.floor(Math.random() * (marks[1] - marks[0] + 1));
     this.addMarks(m);
     const got: string[] = [];
-    for (const [it, a, b] of plunder) { const n = a + Math.floor(Math.random() * (b - a + 1)); if (n > 0 && ITEMS[it] && this.give(it, n)) got.push(`${n} ${ITEMS[it].name}`); }
+    if (!taken) for (const [it, a, b] of plunder) { const n = a + Math.floor(Math.random() * (b - a + 1)); if (n > 0 && ITEMS[it] && this.give(it, n)) got.push(`${n} ${ITEMS[it].name}`); }
     // (in kills' worth at your level, as fighting on land is: the XP audit, 2026-11-12; it was a flat level * 18)
     this.addXp('melee', Math.round(killXp(this.level('melee')) * (level >= 40 ? 10 : 8)));
     this.setFlag('raidersSunk', Number(this.flag('raidersSunk') ?? 0) + 1);
-    if (name === 'Black Hen' && this.stage('gullMargery') === 'hen' && this.give('margery_bell', 1)) { this.setStage('gullMargery', 'nessa'); this.hud.system('Floating up out of the Black Hen as she goes: a ship\'s bell on a broken plank. MARGERY GULLMOUTH, cut round the lip.'); }
+    if (name === 'Black Hen' && this.stage('gullMargery') === 'hen' && this.give('margery_bell', 1)) { this.setStage('gullMargery', 'nessa'); this.hud.system(taken ? 'Hanging by the Black Hen’s wheel, with a tea towel over it: a ship’s bell. MARGERY GULLMOUTH, cut round the lip.' : 'Floating up out of the Black Hen as she goes: a ship\'s bell on a broken plank. MARGERY GULLMOUTH, cut round the lip.'); }
     this.setFlag('sunk:' + id, Number(this.flag('sunk:' + id) ?? 0) + 1);
-    this.hud.banner(`The ${name} is going down`, `${kindName}, sunk`, true);
-    this.hud.system(`You pick ${m} marks${got.length ? ' and ' + got.join(', ') : ''} out of the wreckage.`);
+    if (taken) this.setFlag('raidersTaken', Number(this.flag('raidersTaken') ?? 0) + 1);
+    this.hud.banner(taken ? `The ${name} strikes her colours` : `The ${name} is going down`, `${kindName}, ${taken ? 'taken' : 'sunk'}`, true);
+    this.hud.system(taken ? `There are ${m} marks in her captain’s cabin. Her cargo’s under the hatch.` : `You pick ${m} marks${got.length ? ' and ' + got.join(', ') : ''} out of the wreckage.`);
     this.sfx('quest');
     this.hud.setTracker(this.questEntries());
+  }
+
+  // ------------------------------------------------------------------- boarding, and the hands who sail with you
+  /** Everyone you've signed on, and who of them sails with you; those gone off with a prize aren't here till she's in. */
+  private shipHands(): Hand[] {
+    const ids = this.flag('handsAboard'), away = this.flag('handsAway') as { ids: string[]; until: number } | null;
+    if (!Array.isArray(ids)) return [];
+    const sh = this.sailing.mine, berths = Object.values((sh?.hull as Partial<BuiltShip> | undefined)?.design?.parts ?? {}).includes('berths') ? 1 : 0;
+    return (ids as string[]).filter((id) => !(away && away.until > Date.now() && away.ids.includes(id))).map(handOf).filter((h): h is Hand => !!h).slice(0, sh ? MATES[sh.hull.id] + berths : 5);
+  }
+  /** The nearest ship you might throw a line to, and what's in the way of it. */
+  private boardable(): { s: Ship; no: string | null } | null {
+    const me = this.sailing.mine;
+    if (!me || me.sinking >= 0 || this.boarding.active) return null;
+    let best: { s: Ship; no: string | null } | null = null, bd = 60;
+    for (const s of this.sailing.ships) { if (!s.npc || s.sinking >= 0 || s.spared) continue; const d = s.pos.distanceTo(me.pos); if (d < bd) { bd = d; best = { s, no: Boarding.ripe(me, s, this.storms.k) }; } }
+    return best;
+  }
+  private boardWord(): string | null {
+    const q = this.boardable();
+    if (!q) return null;
+    const n = q.s.npc!.name;
+    if (!q.no) return `Near enough to board the ${n}`;
+    if (q.no === 'fast') return 'Take in sail to board her';
+    if (q.no === 'storm') return 'Too much sea running to board her';
+    if (q.no === 'far') return q.s.hp <= q.s.hull.hp * 0.5 || q.s.rig <= 0.4 ? `The ${n} is beaten. Lay alongside to board her` : null;
+    return 'Beat her down to half before you board her';
+  }
+  cargoOffers(port: string) { return this.freight.offers(port); }
+  cargoRoom(): number { return this.freight.room(); }
+  shipOut(): boolean { return !!this.sailing.mine; }
+  private handTick = 0;
+  /** The last boarding of a friend's you were in on: once you're out of it, you're out. */
+  private boardSeen = '';
+  private sightedAt = -999;
+  private updateBoarding(dt: number): void {
+    const sh = this.sailing.mine;
+    this.boarding.update(dt, sh);
+    if (this.sailing.volleys) { this.sailing.volleys = 0; this.freight.fired(); }
+    this.freight.update(dt);
+    if ((this.handTick -= dt) > 0) return;
+    this.handTick = 0.3;
+    // What the hands aboard do for her
+    if (sh) {
+      const H = this.shipHands(), mul = (k: 'reload' | 'mend' | 'turn' | 'speed') => H.reduce((a, h) => a * (h.perk[k] ?? 1), 1), sum = (k: 'repair' | 'upwind') => H.reduce((a, h) => a + (h.perk[k] ?? 0), 0);
+      Object.assign(sh.mates, { reload: mul('reload'), mend: mul('mend'), turn: mul('turn'), speed: mul('speed') * this.freight.drag(), repair: sum('repair'), upwind: sum('upwind') });
+      const foe = this.sailing.nearestFoe();
+      if (foe?.ship.npc && !foe.ship.spared && foe.d < 170 && this.elapsed - this.sightedAt > 90) this.boarding.saySome('sight');
+      if (foe?.ship.npc && foe.d < 170) this.sightedAt = this.elapsed;
+      if (this.storms.k > 0.45 && Math.random() < 0.006) this.boarding.saySome('storm');
+    }
+    // Word from the yard: a prize is in
+    const prizes = this.prizes();
+    for (const p of prizes) if (!p.told && p.at <= Date.now()) { p.told = true; this.setFlag('prizes', prizes); this.hud.system(`The ${p.name} is in, and your hands are back. Any shipwright has ${p.worth.toLocaleString()} marks for you.`); this.sfx('quest'); break; }
+    const note = this.boarding.note;
+    if (note || this.boardPanel) {
+      const all = this.boarding.foes.length, down = this.boarding.foes.filter((e) => !e.alive).length;
+      this.boardPanel = note ? { kind: 'event', title: note.title, goal: note.sub, progress: this.boarding.phase === 'won' ? 1 : all ? down / (down + this.boarding.left) : 0, count: this.boarding.phase === 'won' ? 'Taken' : `${down} down` } : null;
+      this.hud.setEvent(this.boardPanel ?? this.actPanel ?? this.anglPanel);
+    }
+  }
+  private prizes(): { name: string; worth: number; at: number; told?: boolean }[] { const v = this.flag('prizes'); return Array.isArray(v) ? v as { name: string; worth: number; at: number; told?: boolean }[] : []; }
+  /** Her hold, up through the hatch: twice what floats up when she's sunk, and some of it in coin. */
+  private plunderShip(s: Ship): void {
+    const k = s.npc?.kind;
+    if (!k) return;
+    const got: string[] = [], m = Math.round((k.marks[0] + Math.random() * (k.marks[1] - k.marks[0])) * 0.6);
+    this.addMarks(m);
+    for (const [it, a, b] of k.plunder) { const n = (a + Math.floor(Math.random() * (b - a + 1))) * 2; if (n > 0 && ITEMS[it] && this.give(it, n)) got.push(`${n} ${ITEMS[it].name}`); }
+    this.hud.system(`Up out of her hold: ${m} marks${got.length ? ', ' + got.join(', ') : ''}.`);
+    this.sfx('pickup' as Sfx); this.hud.refresh(); this.persist();
+  }
+  /** Two of yours take her in to the yard. What's in the way, or null if they're off. */
+  private sendPrize(s: Ship): string | null {
+    const H = this.shipHands(), busy = this.flag('handsAway') as { until: number } | null;
+    if (busy && busy.until > Date.now()) return 'You’ve a prize crew away already. Wait till they’re back.';
+    if (H.length < 2) return 'It takes two hands to sail her in, and you’d need them aboard. Sign some on at the quays.';
+    const go = H.slice(-2), name = s.npc?.name ?? s.livery.name, worth = Math.round(PRIZE[s.hull.id] * (0.75 + 0.5 * Math.max(0, s.hp / s.hull.hp))), at = Date.now() + PRIZE_MS;
+    this.setFlag('handsAway', { ids: go.map((h) => h.id), until: at });
+    this.setFlag('prizes', [...this.prizes(), { name, worth, at }]);
+    this.hud.system(`${go[0].name} and ${go[1].name} take the ${name} in. They’ll be about twelve minutes, and the yard will give you ${worth.toLocaleString()} marks for her.`);
+    this.sfx('bell' as Sfx, 0.6); this.persist();
+    return null;
+  }
+  /** Somebody in your group has lines on a raider near you: the same decks, the same people to fight (or that's over). */
+  private boardingBy(name: string, s: Ship, b: BoardState | null): void {
+    const B0 = this.boarding;
+    if (!B0) return;
+    if (!b || typeof b.x !== 'number') { if (B0.active && B0.guest && B0.mine === s) B0.guestOver(); return; }
+    const key = `${b.n}@${b.x},${b.z}`;
+    if (B0.active || b.w || this.dead || this.boardSeen === key || !(this.social.group?.members ?? []).some((m) => m.name === name) || this.player.position.distanceTo(s.pos) > 140) return;
+    const kind = RAIDERS.find((r) => r.id === b.k);
+    if (!kind) return;
+    const foe = this.sailing.raider(kind, String(b.n).slice(0, 32), s.pos.x, s.pos.z, s.yaw, 0);
+    foe.hp = foe.hull.hp * Math.max(0.05, Math.min(1, b.h / 100));
+    this.boardSeen = key;
+    if (B0.lay(s, foe, b, true)) { this.sailing.drop(foe); return; }
+    this.hud.system(`${name} is boarding the ${b.n}. Swim or sail alongside and climb up.`);
   }
 
   /** Your ship went down under you: you're in the sea where she was; your own goes on the yard's books to be raised. */
@@ -5054,6 +5211,7 @@ export class Game implements GameApi {
     if (out >= 0 && ships[out]) this.setFlag('ships', ships.map((x, k) => (k === out ? { ...x, sunk: true, hp: 0 } : x)));
     this.setFlag('shipOut', null);
     this.setFlag('shipHire', null);
+    this.freight.lost();
     this.player.velocity.set(0, 0, 0);
     this.hud.system(out >= 0 ? 'She\'s gone. Swim for it. Any shipwright can raise her again, for a tenth of what she cost.' : 'The yard\'s ship is gone, and the yard will want words. Swim for it.');
     this.persist();
@@ -5072,7 +5230,7 @@ export class Game implements GameApi {
     this.shipPanel.show({
       name: sh.livery.name, hp: sh.hp, max: sh.hull.hp, rig: sh.rig, sails: sh.sails, knots: Math.max(0, sh.speed * 0.9), wind: sh.yaw - w.dir, force: Math.min(1, w.strength),
       guns: load, chase: h.bowChaser || h.sternChaser ? sh.chaserReload : null,
-      foe: foe && foe.d < 300 ? { name: foe.ship.npc?.name ?? foe.ship.remote ?? 'A ship', off: foe.d, bearing: sh.yaw - to } : null, gale: this.storms.k, label: (key) => this.hud.keyLabel(key),
+      foe: foe && foe.d < 300 ? { name: foe.ship.npc?.name ?? foe.ship.remote ?? 'A ship', off: foe.d, bearing: sh.yaw - to } : null, gale: this.storms.k, label: (key) => this.hud.keyLabel(key), word: this.boardWord() ?? this.freight.word(sh.pos.x, sh.pos.z),
     });
   }
 
@@ -6819,6 +6977,7 @@ export class Game implements GameApi {
 
   /** Called once the chunks around the player are generated and meshed. */
   private finishStart(fresh: boolean): void {
+    dispatchEvent(new Event('touchbuttons')); // (a phone that's set to show them always, or never)
     this.startPending = null;
     this.mode = 'play';
     warmIcons(this.inv.slots.flatMap((s) => (s ? [s.id] : []))); // (the pack's pictures, ready for when it's opened)
@@ -7955,6 +8114,8 @@ export class Game implements GameApi {
     const co = this.save.flags['co:job'] as Contract | false | undefined;
     if (co && typeof co === 'object') out.push({ id: 'company', name: 'The Counting House: ' + contractTitle(co), notes: '', objectives: contractSteps(co, (it) => this.inv.count(it) > 0).map((text) => ({ text })), done: false, tracked: true, focus: !tw });
     const hidden = this.questHidden(), focus = this.questFocus();
+    // What's in your hold (data/freight.ts)
+    for (const l of this.freight?.loads ?? []) { const q = portOf(l.to), d = goodOf(l.good); if (q && d) out.push({ id: 'freight:' + l.key, name: `Cargo: ${d.name} for ${q.name}`, notes: `${d.blurb} ${d.care} ${l.pay.toLocaleString()} marks for the whole of it.`, objectives: [{ text: `Sail ${d.name} to ${q.name}, and furl your sails near the quay` }], done: false, onMap: true, tracked: true }); }
     for (const [id, stage] of Object.entries(this.save.quests)) {
       const def = QUESTS[id];
       if (!def) continue;
@@ -8193,6 +8354,8 @@ export class Game implements GameApi {
   private questMarkers(): { p: THREE.Vector3; giver?: boolean; label?: string; sub?: string; focus?: boolean }[] {
     const out: { p: THREE.Vector3; giver?: boolean; label?: string; sub?: string; focus?: boolean }[] = [];
     const hidden = this.questHidden(), focus = this.questFocus();
+    // (what's in your hold, and where it's wanted)
+    for (const l of this.freight?.loads ?? []) { const q = portOf(l.to); if (q && this.sailing.mine) out.push({ p: new THREE.Vector3(q.x, SEA + 1, q.z), label: `${goodOf(l.good)?.name.replace(/^./, (c) => c.toUpperCase())} for ${q.name}`, sub: 'Bring her in near the quay and furl your sails' }); }
     for (const [id, stage] of Object.entries(this.save.quests)) {
       const def = QUESTS[id];
       if (!def || hidden.includes(id)) continue;
@@ -8495,8 +8658,12 @@ export class Game implements GameApi {
     }
     // Your ship: step ashore when she's alongside, take her helm again when she's moored and you're by her
     {
-      const sh = this.sailing.mine;
+      const sh = this.boarding.active ? null : this.sailing.mine;
+      for (const q of this.boarding.prompts(p)) consider({ kind: 'act', label: q.label, sub: q.sub, pos: q.pos, act: q.act }, q.d);
       if (sh && this.sailing.atHelm && sh.sinking < 0) {
+        const prey = this.boardable();
+        if (prey && !prey.no) consider({ kind: 'act', label: `Throw the grapples at the ${prey.s.npc!.name}`, sub: 'Board her', pos: sh.helm(new THREE.Vector3()).setY(p.y + 1.4), act: () => { const no = this.boarding.begin(sh, prey.s); if (no) { this.hud.system(no); this.sfx('fail'); } } }, 0.01);
+        for (const q of this.freight.prompts()) consider({ kind: 'act', label: q.label, sub: q.sub, pos: sh.helm(new THREE.Vector3()).setY(p.y + 1.4), act: q.act }, 0.05);
         const to = this.shipShore();
         if (to) consider({ kind: 'act', label: 'Step ashore', pos: to.clone().setY(to.y + 0.6), act: () => this.leaveHelm(to) }, 0.1);
       } else if (sh && !this.sailing.atHelm && sh.sinking < 0) {
@@ -9075,6 +9242,7 @@ export class Game implements GameApi {
   private anglShown = false;
   private anglPanel: EventPanel | null = null;
   private actPanel: EventPanel | null = null;
+  private boardPanel: EventPanel | null = null;
   private anglT = 0;
 
   private logCatch(id: string, name: string, lb: number): void {
@@ -11472,7 +11640,7 @@ export class Game implements GameApi {
       const d = e.pos.distanceTo(P);
       if (d > 90 && e.state !== 'dead' && e.questTag !== 'sv') { e.model.root.visible = false; continue; }
       e.model.root.visible = e.state !== 'dead' || e.model.root.visible;
-      e.update(dt, this.survival.ctxFor(e, ctx) ?? this.dungeons.ctxFor(e, ctx) ?? this.activities.escorts.ctxFor(e, ctx) ?? this.activities.ctxFor(e, ctx) ?? this.raisedCtx(e, ctx) ?? this.shared.ctxFor(e, ctx) ?? ctx);
+      e.update(dt, this.boarding.ctxFor(e, ctx) ?? this.survival.ctxFor(e, ctx) ?? this.dungeons.ctxFor(e, ctx) ?? this.activities.escorts.ctxFor(e, ctx) ?? this.activities.ctxFor(e, ctx) ?? this.raisedCtx(e, ctx) ?? this.shared.ctxFor(e, ctx) ?? ctx);
       if (e.interrupted) { e.interrupted = false; this.floatAt(e.pos, 2.8, 'Interrupted!', 'crit'); this.sfx('hitHeavy', 0.6); }
       if (e.resisted) { e.resisted = false; this.floatAt(e.pos, 2.6, 'Resisted', 'dodge'); }
       this.foeDid(e);
@@ -11664,6 +11832,7 @@ export class Game implements GameApi {
     this.othersHeard();
     this.voyage.update(dt);
     this.sailing.update(dt, P);
+    this.updateBoarding(dt);
     this.storms.update(dt);
     this.world.sky.gloom = this.storms.k;
     if (this.horse && !this.dead) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
@@ -12207,7 +12376,7 @@ export class Game implements GameApi {
       P.model.root.position.copy(P.position);
       P.model.root.rotation.y = sh.yaw;
       fall = 0;
-      if (jump) this.leaveHelm(null);
+      if (jump && !sh.lash) this.leaveHelm(null);
     } else if (this.boat.aboard) {
       // Rowing: W and S pull and back the oars, A and D turn her, Space over the side (game/Rowboat.ts)
       const b = this.boat, I = this.input, free = !this.dialogue && !this.atFair;

@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 122, date: '1 January', title: 'Over the rail',
+    items: [
+      ['Board them.', 'Beat a raider down to half, lay your ship alongside with the sails in, and throw the grapples. The two ships are hauled together and you fight it out across both decks.'],
+      ['She’s yours.', 'Once her captain’s beaten, bring up her cargo. Then send her to the yard with a prize crew for marks, light her magazine, or cut her loose.'],
+      ['Eight hands looking for a ship.', 'You’ll find them on the quays at Gullmouth, the Careen and Callis. Each is good at one thing aboard, and they’ll all go over the rail with you.'],
+      ['Cargo runs.', 'Ask a shipwright what’s going. Mail is in a hurry, glass breaks, bees don’t like to be leaned, and the vinegar isn’t vinegar. Other harbours will have something for the way back.'],
+      ['Bring your friends.', 'When someone in your group boards a raider, you can climb up and fight on the same decks.'],
+      ['Handhelds.', 'The touch buttons step aside as soon as you use the sticks, a mouse or the keys, and the quest list no longer hides under them. You can also choose in Settings, Controls.'],
+    ],
+  },
+  {
     v: 121, date: '1 January', title: 'Things in the hedges',
     items: [
       ['New bodies for old beasts.', 'Jellies, rustbacks, lizards, moths, eels and sea jellies have all been sculpted afresh. Look into a jelly and you’ll see what it’s been eating.'],

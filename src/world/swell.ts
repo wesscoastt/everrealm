@@ -142,7 +142,9 @@ const FAIR = 1.6, STORM = 4.6;
 
 /** Quiet water: a ferry's or an island's own lee (x, z, how far). The deck people walk on doesn't move with the sea. */
 const calm = [0, 1, 2, 3].map(() => new THREE.Vector4(1e7, 1e7, 1, 0));
-export function calmSpots(list: { x: number; z: number; r: number }[]): void { calm.forEach((c, i) => { const s = list[i]; c.set(s?.x ?? 1e7, s?.z ?? 1e7, s?.r ?? 1, 0); }); }
+/** Two ships lashed together make a lee of their own (game/Boarding.ts): it comes before the others. */
+export const lashedAt: { spot: { x: number; z: number; r: number } | null } = { spot: null };
+export function calmSpots(list: { x: number; z: number; r: number }[]): void { if (lashedAt.spot) list = [lashedAt.spot, ...list]; calm.forEach((c, i) => { const s = list[i]; c.set(s?.x ?? 1e7, s?.z ?? 1e7, s?.r ?? 1, 0); }); }
 
 export const SWELL = {
   uOpenMap: { value: OPEN_MAP as THREE.Texture },

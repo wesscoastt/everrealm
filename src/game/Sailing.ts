@@ -1,3 +1,4 @@
+import type { BoardState } from './Boarding';
 import * as THREE from 'three';
 import { HULLS, inFreewater, LANES, pointOfSail, RAIDERS, REVENUE_PRICE, windAt, type Hull, type HullId, type Livery, type RaiderKind } from '../data/naval';
 import { B, isSolid } from '../world/blocks';
@@ -43,12 +44,15 @@ export interface SailingHost {
   sendState?(s: ShipState | null): void;
   sendHit?(name: string, dmg: number): void;
   sendSunk?(by: string | null): void;
+  /** A boarding of yours under way, for the others; and word of somebody else's. */
+  boarding?(): BoardState | null;
+  boardingBy?(name: string, s: Ship, b: BoardState | null): void;
   /** Does a ball strike a waterspout here (game/SeaStorms.ts)? */
   spoutShot?(at: THREE.Vector3, mine: boolean): boolean;
 }
 
 /** A ship as the realm passes it between players. */
-export interface ShipState { hull: HullId; livery: Livery; x: number; z: number; yaw: number; sails: number; hp: number; sinking: boolean; /** Her design (data/shipParts.ts), if she was built to one. */ d?: string }
+export interface ShipState { hull: HullId; livery: Livery; x: number; z: number; yaw: number; sails: number; hp: number; sinking: boolean; /** Her design (data/shipParts.ts), if she was built to one. */ d?: string; /** She's lashed to a raider, and how (game/Boarding.ts). */ b?: BoardState }
 
 const SAIL_SET = [0, 0.55, 1];
 const V = () => new THREE.Vector3();
@@ -92,7 +96,7 @@ export class Ship {
   /** Seconds to each broadside: [port, starboard]. */
   readonly reload: [number, number] = [0, 0];
   /** How she lies on the sea: rolled over to one side, and her bow up. */
-  private roll = 0;
+  roll = 0;
   private pitch = 0;
   /** Going down: seconds since she started, or -1 afloat. */
   sinking = -1;
@@ -105,6 +109,14 @@ export class Ship {
   chaserReload = 0;
   /** Her rigging, whole at 1: shot that cuts it (chain shot above all) slows her till it's mended. */
   rig = 1;
+  /** Lashed alongside another (game/Boarding.ts): how high she lies, and how nearly she's there. */
+  lash: { y: number; k: number } | null = null;
+  /** A prize, sailing for the yard under your hands: seconds till she's out of sight. */
+  prize = 0;
+  /** You had her beaten and let her go: nobody's paid for sinking her after that. */
+  spared = false;
+  /** What the hands aboard do for her (data/shipCrew.ts). */
+  mates: { reload: number; mend: number; repair: number; turn: number; upwind: number; speed: number } = { reload: 1, mend: 1, repair: 0, turn: 1, upwind: 0, speed: 1 };
   /** Seconds since she last fired or was struck: once it's quiet her carpenter and bosun get to work. */
   quiet = 0;
   ramCd = 0;
@@ -117,7 +129,7 @@ export class Ship {
     const all = Math.max(...b.map((x) => x.gun.reload)) * this.reloadMul(), one = (i: 0 | 1) => ({ u: 1 - Math.min(1, this.reload[i] / all), s: this.reload[i] });
     return [one(0), one(1)];
   }
-  reloadMul(): number { return (this.hull as BuiltShip).reloadMul ?? 1; }
+  reloadMul(): number { return ((this.hull as BuiltShip).reloadMul ?? 1) * this.mates.reload; }
   /** Where a remote ship is heading, for smoothing. */
   readonly goal = V();
   goalYaw = 0;
@@ -177,9 +189,9 @@ export class Ship {
     // (her rig decides how close to the wind she points and how she runs before it; torn rigging, how much of it draws)
     const b = h as BuiltShip, off = Math.atan2(Math.sin(wind.dir - this.yaw), Math.cos(wind.dir - this.yaw));
     const running = Math.abs(off) < 0.9 ? (b.downwind ?? 1) : 1;
-    const want = h.speed * SAIL_SET[this.sails] * pointOfSail(off - Math.sign(off || 1) * (b.upwind ?? 0)) * running * (0.55 + 0.45 * wind.strength) * (0.35 + 0.65 * this.rig);
+    const want = h.speed * SAIL_SET[this.sails] * this.mates.speed * pointOfSail(off - Math.sign(off || 1) * ((b.upwind ?? 0) + this.mates.upwind)) * running * (0.55 + 0.45 * wind.strength) * (0.35 + 0.65 * this.rig);
     this.speed += (want - this.speed) * Math.min(1, dt * (want > this.speed ? 0.3 : 0.6));
-    this.yaw += turn * h.turn * dt * (0.3 + 0.7 * Math.min(1, this.speed / h.speed));
+    this.yaw += turn * h.turn * this.mates.turn * dt * (0.3 + 0.7 * Math.min(1, this.speed / h.speed));
     // (slower up the face of a big wave, and away down its back)
     const f = this.fwd, step = this.speed * dt * (1 - Math.max(-0.5, Math.min(0.5, this.pitch * 1.6)));
     const nx = this.pos.x + f.x * step, nz = this.pos.z + f.z * step;
@@ -202,6 +214,8 @@ export class Ship {
       const lie = Math.max((mid * 2 + bow + aft) / 4, mid - this.deck * 0.45);
       y += lie; pitch += Math.atan2(bow - aft, a * 2) * 0.9; roll += Math.max(-0.4, Math.min(0.4, Math.atan2(port - stb, b * 2) * 0.7));
     }
+    // (made fast to another ship: the two lie still together, near enough, at a height a body can stand on)
+    if (this.lash) { const k = this.lash.k; y += (this.lash.y - y) * k; pitch *= 1 - k * 0.94; roll *= 1 - k * 0.94; }
     this.roll = roll; this.pitch = pitch;
     if (this.sinking >= 0) { const k = Math.min(1, this.sinking / 6); y -= k * k * (this.deck + 6); pitch -= k * 0.35; roll += k * 0.3; }
     this.root.position.set(this.pos.x, y, this.pos.z);
@@ -343,7 +357,7 @@ export class Sailing {
   /** At the helm, each frame: sails (+1 set more, -1 take in), helm (-1..1), and a broadside wanted (-1 port, 1 starboard, 0 none). */
   steer(dt: number, sails: number, turn: number, fire: -1 | 0 | 1, chase = false): void {
     const s = this.mine;
-    if (!s || s.sinking >= 0) return;
+    if (!s || s.sinking >= 0 || s.lash) return;
     if (sails) { const was = s.sails; s.setSails(s.sails + sails); if (s.sails !== was) this.host.sfx(s.sails > was ? 'open' : 'close', 0.6); }
     s.turnWheel(dt, turn);
     s.sail(dt, turn, this.host.voxels, this.wind(s));
@@ -352,6 +366,8 @@ export class Sailing {
   }
 
   /** Fire a broadside, if her guns on that side are loaded. */
+  /** How many times your guns have gone (a load below may mind: game/Freight.ts). */
+  volleys = 0;
   broadside(s: Ship, sd: -1 | 1): boolean {
     const i = sd < 0 ? 0 : 1;
     if (s.sinking >= 0) return false;
@@ -361,7 +377,7 @@ export class Sailing {
     bats.forEach((bt, bi) => {
       if ((s.deckReload[i][bi] ?? 0) > 0) return;
       s.deckReload[i][bi] = bt.gun.reload * s.reloadMul();
-      fired = true;
+      fired = true; if (s === this.mine && bi === 0) this.volleys++;
       const n = bt.n, y = s.root.position.y + s.deck + 0.55 + bi * 0.45;
       for (let g = 0; g < n; g++) {
         const along = (n === 1 ? 0 : (g / (n - 1) - 0.5) * s.hull.len * 0.62) + (bi % 2 ? 0.7 : 0);
@@ -398,10 +414,10 @@ export class Sailing {
     s.ramCd = Math.max(0, s.ramCd - dt);
     s.quiet += dt;
     if (s.sinking < 0 && s.quiet > 8 && !s.remote) {
-      const rep = (s.hull as BuiltShip).repair ?? 0;
+      const rep = ((s.hull as BuiltShip).repair ?? 0) + s.mates.repair;
       if (rep && s.hp < s.hull.hp) s.hp = Math.min(s.hull.hp, s.hp + rep * dt);
       while (s.fires.length > s.firesFor()) s.douse();
-      s.rig = Math.min(1, s.rig + dt * 0.012 * (1 + rep / 4));
+      s.rig = Math.min(1, s.rig + dt * 0.012 * (1 + rep / 4) * s.mates.mend);
     }
   }
 
@@ -477,8 +493,11 @@ export class Sailing {
     if (s.hp <= 0) { this.host.sendSunk?.(from); this.sink(s, null); }
   }
 
+  /** Her own magazine, lit by whoever's just left her. */
+  scuttle(s: Ship): void { s.npc = null; this.sink(s, null); }
   private sink(s: Ship, by: Ship | null): void {
     if (s.sinking >= 0) return;
+    s.lash = null;
     s.sinking = 0;
     s.speed = 0;
     s.setSails(0);
@@ -499,7 +518,7 @@ export class Sailing {
       this.host.scene.add(mesh);
       this.wreck.push({ mesh, vel: V().set((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3), spin: (Math.random() - 0.5) * 0.6, life: 30 + Math.random() * 20 });
     }
-    if (s.npc && by === this.mine) this.host.sank(s.npc.kind, s.npc.name, s.pos.clone());
+    if (s.npc && !s.spared && by === this.mine) this.host.sank(s.npc.kind, s.npc.name, s.pos.clone());
     if (s === this.mine) { this.host.banner('She\'s going down', `${s.livery.name} is sinking`); if (!by?.remote) this.host.sendSunk?.(null); }
   }
 
@@ -519,22 +538,41 @@ export class Sailing {
         if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1 || !openSea(this.host.voxels, x, z)) continue;
         const wanted = this.host.raiderName?.(li);
         const name = wanted && !this.ships.some((x) => x.npc?.name === wanted && x.sinking < 0) ? wanted : kind.names[Math.floor(Math.random() * kind.names.length)];
-        const s = new Ship(this.host.props, kind.design ? buildShip(decodeDesign(kind.design) ?? baseDesign(kind.hull)) : HULLS[kind.hull], { ...kind.livery, name });
-        s.pos.set(x, SEA, z);
-        s.yaw = Math.atan2(P.x - x, P.z - z) + (Math.random() - 0.5);
-        s.setSails(2);
-        s.npc = { kind, name, flee: false, think: 0, goal: V().set(x, SEA, z), lane: li };
-        this.host.scene.add(s.root);
-        this.ships.push(s);
+        this.raider(kind, name, x, z, Math.atan2(P.x - x, P.z - z) + (Math.random() - 0.5), li).setSails(2);
         break;
       }
     });
   }
 
+  /** Put a raider in the water. */
+  raider(kind: RaiderKind, name: string, x: number, z: number, yaw: number, lane = 0): Ship {
+    const s = new Ship(this.host.props, kind.design ? buildShip(decodeDesign(kind.design) ?? baseDesign(kind.hull)) : HULLS[kind.hull], { ...kind.livery, name });
+    s.pos.set(x, SEA, z);
+    s.yaw = yaw;
+    s.npc = { kind, name, flee: false, think: 0, goal: V().set(x, SEA, z), lane };
+    this.host.scene.add(s.root);
+    this.ships.push(s);
+    return s;
+  }
+  /** One particular raider, come looking for you: in off the open water somewhere near, if there's room for her. */
+  seekYou(id: string): boolean {
+    const kind = RAIDERS.find((r) => r.id === id), me = this.mine;
+    if (!kind || !me || this.ships.some((s) => s.npc?.kind.id === id)) return false;
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2, x = me.pos.x + Math.sin(a) * 130, z = me.pos.z + Math.cos(a) * 130, V2 = this.host.voxels;
+      if ([[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dz]) => !V2.isLoaded(Math.floor(x + dx), Math.floor(z + dz)) || V2.get(Math.floor(x + dx), SEA - 1, Math.floor(z + dz)) !== B.Water)) continue;
+      this.raider(kind, kind.names[Math.floor(Math.random() * kind.names.length)], x, z, a + Math.PI).setSails(3);
+      return true;
+    }
+    return false;
+  }
+  drop(s: Ship): void { this.host.scene.remove(s.root); const i = this.ships.indexOf(s); if (i >= 0) this.ships.splice(i, 1); }
+
   /** A raider's turn: hunt you down and lay alongside to fire, or run when she's beaten. */
   private think(s: Ship, dt: number): void {
     const n = s.npc!, me = this.mine;
-    const prey = me && me.sinking < 0 ? me : null;
+    // (two ships lashed together are nobody's business: a ball would as likely hit their own)
+    const prey = me && me.sinking < 0 && !me.lash ? me : null;
     let turn = 0;
     if (prey) {
       const dx = prey.pos.x - s.pos.x, dz = prey.pos.z - s.pos.z, d = Math.hypot(dx, dz), bearing = Math.atan2(dx, dz);
@@ -592,6 +630,7 @@ export class Sailing {
     s.goalYaw = st.yaw;
     s.setSails(st.sails);
     s.hp = st.hp;
+    this.host.boardingBy?.(name, s, st.b ?? null);
     if (st.sinking && s.sinking < 0) s.sinking = 0;
   }
 
@@ -601,7 +640,7 @@ export class Sailing {
     const wind = this.wind(), me = this.mine;
     // The raiders come when you're at sea in a lane, and go when you've left them far behind
     this.spawnT -= dt;
-    if (me && me.sinking < 0 && this.spawnT <= 0) { this.spawnT = 8; this.spawn(me.pos); }
+    if (me && me.sinking < 0 && !me.lash && this.spawnT <= 0) { this.spawnT = 8; this.spawn(me.pos); }
     for (const s of [...this.ships]) {
       this.tick(s, dt);
       if (s.sinking >= 0) {
@@ -609,8 +648,12 @@ export class Sailing {
         if (s.sinking > 7) { this.host.scene.remove(s.root); this.ships.splice(this.ships.indexOf(s), 1); continue; }
       } else if (s.npc) {
         if (s.pos.distanceTo(player) > 480) { this.host.scene.remove(s.root); this.ships.splice(this.ships.indexOf(s), 1); continue; }
-        this.think(s, dt);
-      } else if (s.remote) {
+        if (!s.lash) this.think(s, dt);
+      } else if (s.prize) {
+        // A prize: away with the wind on her good side till she's out of sight
+        if ((s.prize -= dt) <= 0) { this.host.scene.remove(s.root); this.ships.splice(this.ships.indexOf(s), 1); continue; }
+        const w = this.wind(s); s.sail(dt, Math.max(-1, Math.min(1, angleTo(s.yaw, w.dir + 0.9) * 2)), this.host.voxels, w);
+      } else if (s.remote && !s.lash) {
         // Toward where the realm last said she was
         s.pos.lerp(s.goal, Math.min(1, dt * 3));
         s.yaw += angleTo(s.yaw, s.goalYaw) * Math.min(1, dt * 3);
@@ -643,7 +686,7 @@ export class Sailing {
       this.sendT -= dt;
       if (this.mine === me && this.sendT <= 0 && this.host.sendState) {
         this.sendT = 0.25;
-        this.host.sendState({ hull: me.hull.id, d: (me.hull as BuiltShip).code, livery: me.livery, x: Math.round(me.pos.x * 10) / 10, z: Math.round(me.pos.z * 10) / 10, yaw: Math.round(me.yaw * 100) / 100, sails: me.sails, hp: Math.round(me.hp), sinking: me.sinking >= 0 });
+        this.host.sendState({ hull: me.hull.id, d: (me.hull as BuiltShip).code, livery: me.livery, x: Math.round(me.pos.x * 10) / 10, z: Math.round(me.pos.z * 10) / 10, yaw: Math.round(me.yaw * 100) / 100, sails: me.sails, hp: Math.round(me.hp), b: this.host.boarding?.() ?? undefined, sinking: me.sinking >= 0 });
       }
     }
     // Shot in the air: falling, striking a hull, into the sea, or into the land

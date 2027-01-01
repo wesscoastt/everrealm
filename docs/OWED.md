@@ -181,7 +181,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 ## B. Owed from earlier, still open
 
 7. DONE (seen 2026-12-31: decks, cabins and ship design are all in) **Ships**: walkable decks on moored ships everywhere, ship interiors (owner 2026-10-23).
-8. **Naval warfare, next**: crews, cargo runs, ship upgrades, boarding (item 7 of the 2026-10-23 list).
+8. ~~**Naval warfare, next**: crews, cargo runs, ship upgrades, boarding (item 7 of the 2026-10-23 list).~~ [done 2026-12-31: boarding (game/Boarding.ts), eight hands (data/shipCrew.ts), prizes, cargo runs (game/Freight.ts), boarding with your group; upgrades were the shipyard's refits already]
 9. DONE 2026-12-31 (terrain.ts MORROW_SIDE_ROADS; sites.ts longCauseway) **Morrow roads**: real roads to Cold Harbour and Cala, a cart way into Saltpenny (the Post sets you
    down at the sign there today).
 10. DONE 2026-12-31 (Oakes's Orchard; a daily order at all ten keepers, data/content/businesses.ts ORDERS) **Businesses**: daily tasks at each trade, a cider orchard (owner 2026-10-24: "all kinds of unique

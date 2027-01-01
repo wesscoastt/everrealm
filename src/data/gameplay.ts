@@ -2,6 +2,7 @@ import { MOUNT_DROPS } from './content/mounts';
 import type { CreatureKind, Palette } from '../entities/creatures';
 import type { Appearance, HeldItem, OffhandModel } from '../entities/humanoid';
 import { COUNTY_BEAST_LAND, COUNTY_BEASTS, type CountyBeast } from './countyBeasts';
+import { BOARDERS, type BoarderType } from './shipCrew';
 import { FOE_KIND_REGION, FOE_KINDS, type FoeKindType } from './foeKinds';
 import { ARENA_FOES, type ArenaFoeType } from './arena';
 import { UNDERHILL_FOES, type UnderhillFoeType } from './underhill';
@@ -425,6 +426,8 @@ export type EnemyType = QuarryId | TrophyBeastId | 'dg_linkman' | 'dg_linkthrowe
   | FoeKindType
   // The small local things that fill out the thin countries (data/countyBeasts.ts)
   | CountyBeast
+  // A raider's people, met when you board her (data/shipCrew.ts)
+  | BoarderType
   // The Arena of Verrum's beasts, fighters and champions (data/arena.ts)
   | ArenaFoeType
   // Under the Hill, the raid (data/underhill.ts)
@@ -800,6 +803,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   cavebear: { type: 'cavebear', model: 'bear', palette: { a: '#4a3a30', b: '#2e241e', c: '#7a6a58' }, scale: 1.35, level: 94, hp: 3400, damage: 92, xp: 1500, marks: [18, 32], name: 'Cave bear', speed: 5, aggro: 11, leash: 30, attack: 'slam', windup: 0.85, range: 3.4, cooldown: 2.4, loot: [{ item: 'bear_pelt', chance: 1 }, { item: 'bear_pelt', chance: 0.4 }], respawn: 160 },
   ...FOE_KINDS,
   ...COUNTY_BEASTS,
+  ...BOARDERS,
   ...ARENA_FOES,
   ...UNDERHILL_FOES,
   ...SERRA_FOES,

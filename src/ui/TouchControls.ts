@@ -20,6 +20,8 @@ export interface TouchHost {
   more(what: string): void;
   /** First person and out again. */
   view(): void;
+  /** When the thumb buttons show (a setting). */
+  show(): 'auto' | 'always' | 'never';
   buzz(): boolean;
 }
 
@@ -131,8 +133,16 @@ export class TouchControls {
     new TouchTips(hudRoot);
     touchPanels(hudRoot);
 
-    input.onTouchSeen = () => this.enable();
-    if (matchMedia('(pointer: coarse)').matches) this.enable();
+    input.onTouchSeen = () => this.wanted();
+    // A handheld has a touch screen and sticks of its own (owner, 2026-12-31: the thumb buttons sat over the quest list
+    // on one). So the buttons are for as long as fingers are what's being used: a controller, a mouse or the keys put
+    // them away, and a finger on the world brings them back once those have been still a while.
+    window.addEventListener('pointermove', (e: PointerEvent) => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) this.other(); }, { passive: true });
+    addEventListener('keydown', (e) => { if (e.isTrusted && !(e.target as HTMLElement).closest?.('input, textarea')) this.other(); }, true);
+    addEventListener('gamepadconnected', () => this.other());
+    addEventListener('touchbuttons', () => this.settle());
+    if (matchMedia('(pointer: coarse)').matches && !(navigator.getGamepads?.() ?? []).some((p) => p?.connected)) this.wanted();
+    if (this.host.show() === 'always') this.enable();
     addEventListener('resize', () => this.fit());
     this.fit();
   }
@@ -146,7 +156,7 @@ export class TouchControls {
     };
     b.addEventListener('touchstart', (e) => {
       e.preventDefault(); e.stopPropagation();
-      this.input.touch = true; this.enable();
+      this.input.touch = true; this.wanted();
       const t = e.changedTouches[0]; id = t.identifier; x = t.clientX; y = t.clientY;
       b.classList.add('down');
       if (this.host.buzz()) try { navigator.vibrate?.(8); } catch { /* not on this one */ }
@@ -201,10 +211,30 @@ export class TouchControls {
     document.documentElement.style.setProperty('--tk', Math.min(1.3, Math.max(0.82, s / 390)).toFixed(3));
   }
 
+  private otherAt = -1e9;
+  /** A controller, a mouse or a key is in use: no call for thumb buttons. */
+  other(): void {
+    this.otherAt = performance.now();
+    if (this.host.show() === 'always' || !document.body.classList.contains('touch')) return;
+    this.letGo(); this.showSheet(false);
+    this.input.touch = false;
+    document.body.classList.remove('touch');
+    dispatchEvent(new Event('resize'));
+  }
+  /** A finger's down: the buttons, unless something else was in use a moment ago (a tap on a handheld's screen between sticks). */
+  private wanted(): void {
+    const show = this.host.show();
+    if (show === 'never' || (show !== 'always' && performance.now() - this.otherAt < 5000)) { this.input.touch = false; return; }
+    this.enable();
+  }
+  /** The setting's been changed. */
+  settle(): void { if (this.host.show() === 'always') this.enable(); else if (this.host.show() === 'never') this.other(); }
+
   private enable(): void {
     if (document.body.classList.contains('touch')) return;
     document.body.classList.add('touch');
-    const tick = () => { this.draw(); requestAnimationFrame(tick); };
+    dispatchEvent(new Event('resize'));
+    const tick = () => { if (!document.body.classList.contains('touch')) return; this.draw(); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
 

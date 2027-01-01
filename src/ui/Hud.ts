@@ -2037,8 +2037,11 @@ export class Hud {
     // Quests that would run under the carved signs at the bottom right wait till there's room (the one you're following is first)
     const qs = [...tr.querySelectorAll<HTMLElement>('.q')], signs = document.getElementById('micromenu');
     for (const q of qs) q.style.display = '';
-    if (!signs || document.body.classList.contains('touch')) return;
-    const top = signs.getBoundingClientRect().top;
+    const touch = document.body.classList.contains('touch');
+    if (touch ? window.innerHeight <= 500 : !signs) return;
+    // (on a tablet or a handheld it's the thumb's arcs of skills they mustn't run under)
+    const top = touch ? Math.min(...[...document.querySelectorAll('#actionbar .ab-slot:not(.locked), #touch .tb.arc')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.right > tr.getBoundingClientRect().left).map((r) => r.top), window.innerHeight) : signs!.getBoundingClientRect().top;
+    tr.style.maxHeight = touch && top > 0 ? `${Math.max(60, Math.round(top - 6 - tr.getBoundingClientRect().top))}px` : ''; tr.style.overflow = touch ? 'hidden' : '';
     if (top > 0) for (const [i, q] of qs.entries()) if (i && q.getBoundingClientRect().bottom > top - 4) q.style.display = 'none';
   }
 
@@ -4583,7 +4586,8 @@ export class Hud {
     const tick = (k: string, label: string) => `<div class="setting"><span>${label}</span><input type="checkbox" ${(st as unknown as Record<string, unknown>)[k] !== false && (k !== 'showFps' || st.showFps) ? 'checked' : ''} data-k="${k}"><span></span></div>`;
     if (st.fov === undefined) st.fov = 58;
     const presets = `<div class="setting"><span>Quality</span><span class="set-q">${(['Low', 'Medium', 'High', 'Ultra'] as const).map((q) => `<button class="btn sm ghost" data-q="${q}">${q}</button>`).join('')}</span><span></span></div>`;
-    const padP = `<div class="setting"><span>Button prompts</span><select data-padp>${([['auto', 'Whatever you are using'], ['keys', 'Keyboard and mouse'], ['xbox', 'Xbox controller'], ['ps', 'PlayStation controller'], ['nintendo', 'Nintendo controller']] as const).map(([v, n]) => `<option value="${v}"${(st.padPrompts ?? 'auto') === v ? ' selected' : ''}>${n}</option>`).join('')}</select><span></span></div>`;
+    const touchB = navigator.maxTouchPoints > 0 ? `<div class="setting"><span>Touch buttons</span><select data-touchb>${([['auto', 'While you use the touch screen'], ['always', 'Always'], ['never', 'Never']] as const).map(([v, n]) => `<option value="${v}"${(st.touchButtons ?? 'auto') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : '';
+    const padP = touchB + `<div class="setting"><span>Button prompts</span><select data-padp>${([['auto', 'Whatever you are using'], ['keys', 'Keyboard and mouse'], ['xbox', 'Xbox controller'], ['ps', 'PlayStation controller'], ['nintendo', 'Nintendo controller']] as const).map(([v, n]) => `<option value="${v}"${(st.padPrompts ?? 'auto') === v ? ' selected' : ''}>${n}</option>`).join('')}</select><span></span></div>`;
     const cap = `<div class="setting"><span>Frame rate limit</span><select data-cap>${[0, 30, 60, 120, 144].map((n) => `<option value="${n}"${(st.fpsCap ?? 0) === n ? ' selected' : ''}>${n ? n + ' a second' : 'None'}</option>`).join('')}</select><span></span></div>`;
     const bindRows = KEY_ACTIONS.map(([code, label]) => { const now = st.keys?.[code] ?? code; return `<div class="setting key-row"><span>${label}</span><button class="btn sm ghost key-b${now !== code ? ' moved' : ''}" data-bind="${code}">${keyName(now)}</button><span></span></div>`; }).join('');
     const pages: Record<string, [string, string]> = {
@@ -4604,6 +4608,7 @@ export class Hud {
     body.querySelectorAll<HTMLElement>("[data-sett]").forEach((b) => b.addEventListener("click", () => { this.settingsTab = b.dataset.sett!; this.renderSettings(); }));
     body.querySelector<HTMLInputElement>('input[data-trade]')?.addEventListener('change', (e) => { st.hideTrade = !(e.target as HTMLInputElement).checked; this.ctx.settingsChanged(); });
     body.querySelector<HTMLSelectElement>('select[data-cap]')?.addEventListener('change', (e) => { st.fpsCap = Number((e.target as HTMLSelectElement).value); this.ctx.settingsChanged(); });
+    body.querySelector<HTMLSelectElement>('select[data-touchb]')?.addEventListener('change', (e) => { st.touchButtons = (e.target as HTMLSelectElement).value as typeof st.touchButtons; this.ctx.settingsChanged(); dispatchEvent(new Event('touchbuttons')); });
     body.querySelector<HTMLSelectElement>('select[data-padp]')?.addEventListener('change', (e) => { st.padPrompts = (e.target as HTMLSelectElement).value as typeof st.padPrompts; this.ctx.settingsChanged(); this.applyPadPrompts(); });
     body.querySelectorAll<HTMLElement>('[data-q]').forEach((b) => b.addEventListener('click', () => {
       const q = b.dataset.q as 'Low' | 'Medium' | 'High' | 'Ultra';

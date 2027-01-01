@@ -81,7 +81,7 @@ const npcs: NpcDef[] = [
   {
     land: 'morrow', id: 'kester_bligh', name: 'Kester Bligh', title: 'Shipwright, the Careen',
     look: { ...BRETHREN, hair: '#a8a090', hairStyle: 1, beard: true, tunic: '#4a4a3a', trim: '#8a7a5a', apron: true, build: 1.1, age: 0.75 } as NpcDef['look'],
-    schedule: [{ from: 0, to: 24, at: [CAREEN.x - 2.5, CAREEN.z - 7.5], face: [CAREEN.x, CAREEN.z + 2], anim: 'hammer' }],
+    schedule: [{ from: 0, to: 24, y: CAREEN.y, at: [CAREEN.x - 2.5, CAREEN.z - 7.5], face: [CAREEN.x, CAREEN.z + 2], anim: 'hammer' }],
     barks: ['Four days to the spring tide.', 'Hand me that. No, the other that.'],
   },
   {
