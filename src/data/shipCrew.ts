@@ -157,6 +157,6 @@ export const SHIPS_COMPANY: Record<string, { n: number; who: BoarderType[]; capt
   revenue: { n: 6, who: ['revenuehand', 'revenuehand', 'revenuesergeant', 'revenuehand', 'revenuehand', 'revenuehand'], captain: 'revenuecaptain' },
 };
 /** What a taken ship fetches from the yard, by her keel. */
-export const PRIZE: Record<HullId, number> = { cutter: 420, brig: 1100, frigate: 2400 };
+export const PRIZE: Record<HullId, number> = { cutter: 220, brig: 450, frigate: 850 };
 /** How long a prize crew takes to bring her in. */
 export const PRIZE_MS = 12 * 60_000;

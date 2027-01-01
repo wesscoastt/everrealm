@@ -61,6 +61,7 @@ export interface Load extends Offer { /** How much of it is left, 0 to 1. */ c: 
 
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+// (the pay is set against an hour's fighting, scripts/economy.ts: a bit better than that at level 35, for a ship and some nerve)
 /** What's wanting a ship at a harbour today: the same for everybody, three at a yard and one elsewhere. `far`: you've been over the water. */
 export function offersAt(port: string, day: string, far: boolean): Offer[] {
   const p = portOf(port);
@@ -73,7 +74,7 @@ export function offersAt(port: string, day: string, far: boolean): Offer[] {
     // (small loads first, so there's always something a cutter can carry)
     const pool = GOODS.filter((g) => !out.some((o) => o.good === g.id) && (i === 0 ? g.size <= 6 : true) && !(long && g.rule === 'fresh')), g = pool[Math.floor(r('good') * pool.length)];
     const d = Math.hypot(to.x - p.x, to.z - p.z);
-    out.push({ key: `${day}:${port}:${i}`, good: g.id, from: p.id, to: to.id, pay: Math.round((60 + d * 0.06 * (1 + g.size / 10)) * g.rate / 5) * 5, secs: Math.round(50 + d / 6.5) });
+    out.push({ key: `${day}:${port}:${i}`, good: g.id, from: p.id, to: to.id, pay: Math.round((25 + d * 0.026 * (1 + g.size / 10)) * g.rate / 5) * 5, secs: Math.round(50 + d / 6.5) });
   }
   return out;
 }

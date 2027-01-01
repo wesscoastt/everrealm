@@ -1,3 +1,4 @@
+import { type Mark, type PlaceCall, placeCall, placeMark, type PlaceParts, strike } from './placeVoices';
 import { MusicContext, Score, Sting } from './music/Score';
 import { Instruments } from './music/Instruments';
 import { foley, type FoleySfx, type Parts } from './Foley';
@@ -85,12 +86,13 @@ export function voiceOf(model: string, what: 'aggro' | 'hurt' | 'die' | 'attack'
 }
 
 /** Where the listener is, for the ambience: each 0 (not at all) to 1. */
-export interface Soundscape { /** How big the open sea's waves run here, how hard a storm blows, and how near a waterspout is: each 0 to 1. */ seas?: number; gale?: number; spout?: number; night: number; river: number; fire: number; underground: boolean; inTown: boolean; rain?: number; coast?: number; forest?: number; falls?: number; crowd?: number; indoors?: boolean; /** Which way the river, the sea, the nearest fire and the falls lie: a bearing, as Math.atan2(dx, dz). */ riverAt?: number; dawn?: boolean; seaAt?: number; fireAt?: number; fallsAt?: number; bed?: Bed; /** How deep under the water you are, in blocks (0 above it). */ underwater?: number }
+export interface Soundscape { /** How big the open sea's waves run here, how hard a storm blows, and how near a waterspout is: each 0 to 1. */ seas?: number; gale?: number; spout?: number; night: number; river: number; fire: number; underground: boolean; inTown: boolean; rain?: number; coast?: number; forest?: number; falls?: number; crowd?: number; indoors?: boolean; /** Which way the river, the sea, the nearest fire and the falls lie: a bearing, as Math.atan2(dx, dz). */ riverAt?: number; dawn?: boolean; dusk?: boolean; seaAt?: number; fireAt?: number; fallsAt?: number; bed?: Bed; /** How deep under the water you are, in blocks (0 above it). */ underwater?: number }
 
 /** A land's own sound, under everything else there: what hangs in the air, and what calls now and then. */
-export type Bed = 'vale' | 'farm' | 'wood' | 'autumn' | 'moor' | 'barrens' | 'glass' | 'cliffs' | 'marsh' | 'works' | 'ice' | 'isles' | 'rift' | 'waste';
+export type Bed = 'vale' | 'farm' | 'wood' | 'autumn' | 'moor' | 'barrens' | 'glass' | 'cliffs' | 'marsh' | 'works' | 'ice' | 'isles' | 'rift' | 'waste'
+  | 'shore' | 'shingle' | 'sallow' | 'hill' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'war';
 type Call = 'skylark' | 'sheep' | 'bees' | 'wren' | 'creak' | 'leaves' | 'nightjar' | 'curlew' | 'raven' | 'kestrel' | 'cicadas' | 'ting' | 'kittiwakes'
-  | 'bittern' | 'bubbles' | 'clank' | 'steam' | 'icecrack' | 'groan' | 'doves' | 'treefrogs' | 'crystal';
+  | 'bittern' | 'bubbles' | 'clank' | 'steam' | 'icecrack' | 'groan' | 'doves' | 'treefrogs' | 'crystal' | PlaceCall;
 /** A held layer: its filter's centre and sharpness, its level, its level at full night (n, as a multiple), and how far the gusts move it (wander). */
 interface Layer { f: number; q: number; v: number; n?: number; wander?: number }
 const BEDS: Record<Bed, { hiss?: Layer; whine?: Layer; hum?: Layer; birds: number; day: Call[]; night: Call[] }> = {
@@ -123,6 +125,24 @@ const BEDS: Record<Bed, { hiss?: Layer; whine?: Layer; hum?: Layer; birds: numbe
   rift: { whine: { f: 1300, q: 10, v: 0.012, wander: 0.4 }, birds: 0.5, day: ['crystal', 'raven'], night: ['crystal', 'crystal'] },
   // The Greywaste: almost nothing; a low drone, a far groan, no birds at all
   waste: { hum: { f: 55, q: 1, v: 0.04 }, whine: { f: 420, q: 22, v: 0.005 }, birds: 0, day: ['groan'], night: ['groan'] },
+  // Verandah: short grass over the sea, choughs about the cliffs, bees in the thrift
+  shore: { hiss: { f: 2800, q: 0.5, v: 0.01, wander: 0.3 }, birds: 0.7, day: ['choughs', 'choughs', 'kittiwakes', 'bees'], night: ['nightjar'] },
+  // Serra (docs/CONTINENT3.md). The Shingle Coast: a cold wind off the water, the beach dragged back by every wave
+  shingle: { hiss: { f: 1500, q: 0.6, v: 0.012, wander: 0.5 }, whine: { f: 950, q: 9, v: 0.008, wander: 0.4 }, birds: 0.3, day: ['pebbles', 'pebbles', 'oystercatcher', 'kittiwakes'], night: ['pebbles', 'curlew'] },
+  // The Sallow Wood: leaves a long way up, boughs the size of ships easing, and the green, if you stand still
+  sallow: { hiss: { f: 2000, q: 0.6, v: 0.028, wander: 0.5 }, whine: { f: 740, q: 18, v: 0.003, n: 1.8 }, birds: 0.8, day: ['warbler', 'warbler', 'bough', 'greenhum'], night: ['greenhum', 'greenhum', 'bough'] },
+  // The Hill Country: olives and dry grass, hoopoes, flocks with bells on; one small owl saying one small thing all night
+  hill: { hiss: { f: 3200, q: 0.5, v: 0.011, wander: 0.3 }, birds: 0.9, day: ['hoopoe', 'sheepbells', 'bees', 'swifts'], night: ['scops', 'scops'] },
+  // The Shelves: wind along the gorges, stones let go by something you didn't see
+  shelves: { whine: { f: 900, q: 9, v: 0.014, wander: 0.5 }, birds: 0.3, day: ['rockfall', 'sheepbells', 'swifts', 'kestrel'], night: ['rockfall', 'scops'] },
+  // The Cane Coast: the cane rattling, parrots, insects thick as soup after dark
+  cane: { hiss: { f: 3600, q: 0.6, v: 0.018, wander: 0.5 }, whine: { f: 4300, q: 6, v: 0.003, n: 3 }, birds: 0.7, day: ['parrots', 'parrots', 'cicadas', 'canerattle'], night: ['treefrogs', 'treefrogs', 'canerattle'] },
+  // The Pitch: a lake of tar turning over in its sleep
+  pitch: { hum: { f: 80, q: 1, v: 0.032 }, whine: { f: 4800, q: 6, v: 0.003, n: 2.5 }, birds: 0.3, day: ['tarblorp', 'tarblorp', 'parrots'], night: ['tarblorp', 'tarblorp', 'treefrogs'] },
+  // The Burnt Reach: no birds; the ground breathing out, and the rock ticking as it cools
+  burnt: { hum: { f: 60, q: 1.1, v: 0.036 }, hiss: { f: 1900, q: 0.5, v: 0.01, wander: 0.4 }, birds: 0, day: ['vent', 'vent', 'lavatick', 'groan'], night: ['vent', 'lavatick'] },
+  // The Debatable Land: crows, and somebody else's drums
+  war: { whine: { f: 1000, q: 9, v: 0.01, wander: 0.4 }, birds: 0.25, day: ['crows', 'crows', 'fardrum', 'farhorn', 'curlew'], night: ['fardrum', 'raven'] },
 };
 
 /**
@@ -243,6 +263,8 @@ export class AudioSystem {
     cry: (...a) => this.cry(...a), whoosh: (...a) => this.whoosh(...a), impact: (...a) => this.impact(...a),
     rec: (n, v, r) => this.playRec(n as Sfx, v, r),
   };
+  /** The same, and a note that swells, for what places sound like (systems/placeVoices.ts). */
+  private readonly placeParts: PlaceParts = { ...this.parts, swell: (f, ty, d, p, w, s) => this.swellTone(f, ty, d, p, w, s, this.dest ?? this.amb) };
   private nextBird = 0;
   private nextCall = 0;
   private nextDrip = 0;
@@ -1063,6 +1085,11 @@ export class AudioSystem {
     this.place(x, y, z, vol, big, (v) => this.play(name, v));
   }
 
+  /** Something standing in the world that sounds of its own accord (game/Soundmarks.ts): it goes with the ambience, and the music takes no notice. */
+  mark(m: Mark, x: number, y: number, z: number, vol: number, big: number): void { this.place(x, y, z, vol, big, (v) => placeMark(m, v, this.placeParts), this.amb, 7); }
+  /** A chapel bell, a long way off or overhead. */
+  strike(f: number, n: number, x: number, y: number, z: number): void { this.place(x, y, z, 1, 4.6, (v) => strike(f, n, v, this.placeParts), this.amb, n * 2.1 + 5); }
+
   /** How much is left of a sound this far away: all of it close by, about half at twelve blocks, nothing at the end of its reach. */
   private static falloff(d: number, big = 1): number {
     const reach = CARRY * big;
@@ -1072,7 +1099,7 @@ export class AudioSystem {
   }
 
   /** Play something at a place in the world: make() is called with its loudness, and everything it plays goes there. */
-  private place(x: number, y: number, z: number, vol: number, big: number, make: (v: number) => void): void {
+  private place(x: number, y: number, z: number, vol: number, big: number, make: (v: number) => void, bus?: AudioNode, secs = 5): void {
     if (!this.ctx || this.placed >= PLACED) return;
     const e = this.ears, dx = x - e.x, dy = y - e.y, dz = z - e.z, d = Math.hypot(dx, dy, dz);
     // (a floor or a hill between you takes more off it than the same distance on the level)
@@ -1084,11 +1111,11 @@ export class AudioSystem {
     dull.frequency.value = Math.max(900, 17000 * Math.exp(-d / (17 * big)) * (behind ? 0.62 : 1));
     // (never hard over to one ear, and dead centre when it's on top of you)
     pan.pan.value = this.side(bearing) * 0.85 * Math.min(1, flat / 3);
-    dull.connect(pan).connect(this.sfx);
+    dull.connect(pan).connect(bus ?? this.sfx);
     const was = this.dest;
     this.dest = dull; this.placed++;
     try { make(v); } finally { this.dest = was; }
-    setTimeout(() => { this.placed--; pan.disconnect(); }, 5000);
+    setTimeout(() => { this.placed--; pan.disconnect(); }, secs * 1000);
   }
 
   ambience(dt: number, opts: Soundscape): void {
@@ -1183,7 +1210,10 @@ export class AudioSystem {
     this.nextBird -= dt;
     if (this.nextBird <= 0 && !opts.underground && rain < 0.3) {
       this.nextBird = 1.5 + Math.random() * 4;
+      // (first thing in the morning they all go at once, and there's one still at it at dusk)
+      if (bed.birds > 0.4 && opts.dawn) this.nextBird *= 0.4;
       if (Math.random() >= bed.birds) { /* fewer, or none, here */ }
+      else if (bed.birds > 0.4 && (opts.dawn || opts.dusk) && Math.random() < (opts.dawn ? 0.3 : 0.35)) this.call(Math.random() < 0.6 ? 'blackbird' : 'thrush', opts.indoors ? 0.3 : opts.inTown ? 0.7 : 1);
       else if (day) this.birdCall();
       else this.cricket();
     }
@@ -1248,7 +1278,10 @@ export class AudioSystem {
 
   /** One of a land's calls (BEDS), at v of its usual loudness. */
   private call(c: Call, v: number): void {
-    const R = Math.random, A = this.amb, E = this.echo;
+    // (from some way round you, not from the middle of your head)
+    const R = Math.random, ctx = this.ctx!, side = R() * 1.7 - 0.85, A = ctx.createStereoPanner(), E = ctx.createStereoPanner();
+    A.pan.value = E.pan.value = side; A.connect(this.amb); E.connect(this.echo);
+    setTimeout(() => { A.disconnect(); E.disconnect(); }, 12000);
     switch (c) {
       case 'skylark': { // high overhead, a long run of quick warbled notes
         const base = 2600 + R() * 900; let at = 0;
@@ -1298,15 +1331,16 @@ export class AudioSystem {
       case 'doves': for (const [at, d, f] of [[0, 0.32, 520], [0.4, 0.5, 600], [1.0, 0.36, 520]]) this.swellTone(f, 'sine', d, 0.02 * v, at, f * 0.92, A); break;
       case 'treefrogs': { const n = 3 + Math.floor(R() * 5), f = 1800 + R() * 900; for (let i = 0; i < n; i++) this.tone(f, 'square', 0.04, 0.02 * v, i * 0.16, f * 0.8, A); break; }
       case 'crystal': { const f = [523, 659, 784, 1047][Math.floor(R() * 4)] * (R() < 0.5 ? 1 : 2); this.swellTone(f, 'sine', 3, 0.012 * v, 0, undefined, E); this.swellTone(f * 1.5, 'sine', 2.4, 0.005 * v, 0.4, undefined, E); break; }
+      default: { const was = this.dest; this.dest = E; try { placeCall(c, v, this.placeParts); } finally { this.dest = was; } }
     }
   }
 
   private birdCall(): void {
     const ctx = this.ctx!;
+    const out = ctx.createStereoPanner(); out.pan.value = Math.random() * 1.6 - 0.8; out.connect(this.amb); setTimeout(() => out.disconnect(), 3000);
     const base = 2200 + Math.random() * 1600;
     const n = 2 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < n; i++) this.tone(base * (1 + (Math.random() - 0.5) * 0.2), 'sine', 0.06, 0.035, i * 0.09, base * 1.3, this.amb);
-    void ctx;
+    for (let i = 0; i < n; i++) this.tone(base * (1 + (Math.random() - 0.5) * 0.2), 'sine', 0.06, 0.035, i * 0.09, base * 1.3, out);
   }
 
   private cricket(): void {

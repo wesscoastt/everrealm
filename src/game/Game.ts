@@ -118,6 +118,7 @@ import { COCKY, COCKY_BACK } from '../data/cockyRoad';
 import { Sailing, type Ship, type ShipState } from './Sailing';
 import { Boarding, type BoardState } from './Boarding';
 import { Freight } from './Freight';
+import { Soundmarks } from './Soundmarks';
 import { goodOf, portOf } from '../data/freight';
 import { type Hand, handOf, MATES, PRIZE, PRIZE_MS } from '../data/shipCrew';
 import { BERTHS, HULL_PAINTS, HULLS, RAIDERS, SAIL_CLOTHS, SALVAGE, WALE_PAINTS, type HullId, type Livery } from '../data/naval';
@@ -306,11 +307,13 @@ type Mode = 'loading' | 'title' | 'creator' | 'intro' | 'play';
 
 /** Where the selected or new character stands on the menus, and the way the camera looks at them. */
 const STAGE = { x: 153, z: 187, dir: new THREE.Vector3(4.2, 0, 0.9).normalize() };
+const xyz = (v: THREE.Vector3) => ({ x: v.x, y: v.y, z: v.z });
 /** Each land's own sound bed (systems/Audio.ts BEDS): what hangs in the air there, and what calls. */
 const REGION_BED: Partial<Record<RegionId, Bed>> = {
   crownroad: 'farm', brambledeep: 'wood', glades: 'wood', amberwold: 'autumn', starfall: 'moor', tolmen: 'moor', held: 'moor',
   redstone: 'barrens', glassflats: 'glass', gannet: 'cliffs', saltwind: 'cliffs', wrath: 'marsh', inkholm: 'marsh', kell: 'works',
   sickle: 'ice', keys: 'isles', bright: 'isles', sunder: 'rift', greywaste: 'waste',
+  verandah: 'shore', shingle: 'shingle', sallow: 'sallow', hill: 'hill', shelves: 'shelves', cane: 'cane', pitch: 'pitch', burnt: 'burnt', debatable: 'war',
 };
 /** Where a place has a second piece of its own, the two take turns (Ansbury's market day, Gullmouth's shanty). */
 const PLACE_PIECE: Partial<Record<ThemeId, ThemeId[]>> = { ansbury: ['charter', 'crown'], harbour: ['shanty', 'crossing'], night: ['rainfall'] };
@@ -804,6 +807,7 @@ export class Game implements GameApi {
   /** Ships of your own under sail, the raiders and the guns (game/Sailing.ts). */
   sailing!: Sailing;
   boarding!: Boarding;
+  private soundmarks?: Soundmarks;
   private touchPad?: TouchControls;
   freight!: Freight;
   /** Cocky Road (game/CockyRoad.ts): the Henwife's curse, a run down the old drove road as a cockerel. */
@@ -12724,6 +12728,8 @@ export class Game implements GameApi {
     this.listenT -= dt;
     if (this.listenT <= 0) { this.listenT = 1; this.listen(P, sky.night, sky.sheltered); }
     this.audio.ambience(dt, { night: sky.night, river, fire, underground, inTown: this.currentRegion === 'hollin' || (this.scape.crowd ?? 0) > 0, rain: underground ? 0 : wet * (sky.sheltered ? 0.6 : 1), ...this.scape, seas: P.y < 60 ? Math.min(1, swellSize(P.x, P.z) * 0.7) : 0, gale: this.storms.k, spout: this.storms.roar, underwater: this.waterAbove() });
+    this.soundmarks ??= new Soundmarks(this.audio, () => { const S = this.world.structures, at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()); return [{ kind: 'mill' as const, ...xyz(at(S.sails)) }, { kind: 'wheel' as const, ...xyz(at(S.wheel)) }]; });
+    this.soundmarks.update(dt, P, sky.hour, wet, Math.max(sky.weather.mist ?? 0, this.storms.k), underground);
     this.audio.musicContext({ theme: this.musicTheme(underground), combat: this.inCombat(), boss: this.bossFight(), land: landAt(this.player.position.x, this.player.position.z) });
   }
 
@@ -12858,7 +12864,7 @@ export class Game implements GameApi {
       crowd: town ? (night < 0.5 ? (town.r > 100 ? 1 : 0.6) : sheltered ? 0.9 : 0.1) : 0,
       indoors: sheltered,
       riverAt, seaAt: sx || sz ? Math.atan2(sx, sz) : undefined, fireAt: flame?.at, fallsAt: Math.atan2(94 - P.x, 95 - P.z),
-      dawn: this.world.sky.hour > 4.8 && this.world.sky.hour < 8,
+      dawn: this.world.sky.hour > 4.8 && this.world.sky.hour < 8, dusk: this.world.sky.hour > 18 && this.world.sky.hour < 20.5,
       bed: this.currentRegion === 'hollin' ? 'vale' : (() => { const r = regionAt(P.x, P.z); return REGION_BED[r.t < 0.5 ? r.a : r.b] ?? 'vale'; })(),
     };
   }

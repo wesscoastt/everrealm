@@ -10,6 +10,9 @@
 import { ENEMIES, MAX_LEVEL, ORE_INFO, REGION_SPAWNS, TREE_INFO, xpForLevel } from '../src/data/gameplay';
 import { VILLAS } from '../src/data/mirador';
 import { HULLS } from '../src/data/naval';
+import { goodOf, offersAt, portOf, PORTS } from '../src/data/freight';
+import { PRIZE } from '../src/data/shipCrew';
+import { KEELS } from '../src/data/shipParts';
 import { ITEMS } from '../src/data/items';
 import { KILLS_PER_HOUR, killsForLevel, killXp, QUEST_KILLS } from '../src/data/pacing';
 import { QUESTS } from '../src/data/quests';
@@ -102,6 +105,19 @@ for (const g of goals) {
   const hrs = g.price / perHour(g.at);
   console.log(`  ${g.what.padEnd(46)} ${String(g.price).padStart(6)} marks: ${h(hrs)} at level ${g.at}`);
   want(hrs >= g.lo && hrs <= g.hi, `${g.what}: ${h(hrs)} of play at level ${g.at}, want ${g.lo} to ${g.hi} hours`);
+}
+
+// What a ship earns, against an hour's fighting at the level you'd likely have her: a month of every harbour's offers, each
+// sailed at three quarters of the ship's best with a minute and a bit to load and land; and three prizes an hour
+console.log('\nA SHIP\'S LIVING');
+const loads = Array.from({ length: 30 }, (_, k) => PORTS.flatMap((p) => offersAt(p.id, `2027-01-${String(k + 1).padStart(2, '0')}`, true))).flat();
+for (const [id, at] of [['cutter', 25], ['brig', 40], ['frigate', 60]] as const) {
+  let secs = 0, pay = 0;
+  for (const o of loads) { const a = portOf(o.from)!, b = portOf(o.to)!; if (goodOf(o.good)!.size > KEELS[id].cargo + 4) continue; secs += 75 + Math.hypot(a.x - b.x, a.z - b.z) / (HULLS[id].speed * 0.75); pay += o.pay; }
+  const cargo = pay / secs * 3600, prizes = PRIZE[id] * 3, fight = perHour(at);
+  console.log(`  ${id.padEnd(8)} cargo ${Math.round(cargo).toLocaleString().padStart(6)} marks an hour, prizes ${Math.round(prizes).toLocaleString().padStart(6)} (fighting at level ${at}: ${Math.round(fight).toLocaleString()})`);
+  want(cargo >= fight * 0.6 && cargo <= fight * 1.7, `${id} cargo runs: ${Math.round(cargo)} marks an hour, want 0.6 to 1.7 times what fighting earns`);
+  want(prizes >= fight * 0.4 && prizes <= fight * 2, `${id} prizes: ${Math.round(prizes)} marks an hour, want 0.4 to 2 times what fighting earns`);
 }
 
 if (problems.length) { console.log(`\n${problems.length} problem(s):`); for (const p of problems) console.log('  ' + p); process.exitCode = 1; }

@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 123, date: '1 January', title: 'Stand still a minute',
+    items: [
+      ['Every land has its own sound.', 'Serra and Verandah used to borrow Hollindale’s birds. Now there are hoopoes on the Hill, parrots in the cane, choughs over Verandah, and the Pitch turning over in its sleep.'],
+      ['Things make the noise they ought to.', 'Mills, looms, cranes, pumps, beehives and boats at their ropes can be heard from where they stand. Walk toward one and it gets nearer.'],
+      ['The chapels strike.', 'At six, at noon and at six again. Each has a bell of its own.'],
+      ['Cargo and prizes pay less.', 'We’d set them far too high: three times what anything else earned. They’re still a good living. Loads you’ve already taken keep their price.'],
+      ['Get up early.', 'The birds all go at once at first light. One or two are still at it at dusk.'],
+    ],
+  },
+  {
     v: 122, date: '1 January', title: 'Over the rail',
     items: [
       ['Board them.', 'Beat a raider down to half, lay your ship alongside with the sails in, and throw the grapples. The two ships are hauled together and you fight it out across both decks.'],
