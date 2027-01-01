@@ -86,6 +86,11 @@ const heard = heardOf(readBook(g.flag('moral')), { id: 'tamsin', region: 'greenw
 deed is written; a save from before the book gets its old choices written in once when it loads. Add to it when you
 give an old quest's choice moral weight. New content uses `moral` on options instead.
 
+The main story's choices, the companions', the guilds' and the older towns' are in `src/data/oldChoices.ts` (2027-01-01),
+one line each: value, alignment, traits, how the record tells it, and who cares. A kindness there is 1 or 2, because
+there are over a hundred of them; `npm run morality` adds them up and fails if picking at random would make a hero of
+anybody. Before adding a line, check the quest has no `moral` on the option already: the same choice must not count twice.
+
 ## Companions
 
 `src/data/companionMorals.ts`: how much each companion cares about light and dark (`light`, negative for those who

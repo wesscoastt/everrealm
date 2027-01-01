@@ -17,6 +17,7 @@
 // district once the gossip has had time, a group's members once word has gone round, and everyone if it was cried.
 
 import type { RegionId } from '../world/terrain';
+import { OLD_CHOICES } from './oldChoices';
 
 // ================================================================ Alignment
 
@@ -62,6 +63,8 @@ export interface Group { id: string; name: string; kind: GroupKind; blurb: strin
 export const GROUPS: Group[] = [
   { id: 'charter', name: 'The Charter', kind: 'kingdom', blurb: 'The Counties\' government, sealed at Ansbury: reeves, courts, the Post and the Weighhouse.' },
   { id: 'verandah', name: 'The Court of Verandah', kind: 'kingdom', blurb: 'The King of Verandah, his merchant houses and his forts.', region: 'verandah' },
+  { id: 'assembly', name: 'The Assembly of Callis', kind: 'kingdom', blurb: 'The elected house that governs Callis and its coast, and signs for its debts.' },
+  { id: 'ambry', name: 'Ambry', kind: 'kingdom', blurb: 'The city on the Hill in Serra, and the Council that changes hands every winter.', region: 'hill' },
   { id: 'ansbury', name: 'Ansbury', kind: 'town', blurb: 'The Counties\' great city.', region: 'greenwake' },
   { id: 'gullmouth', name: 'Gullmouth', kind: 'town', blurb: 'The port on the Fleet.', region: 'saltwind' },
   { id: 'hollinford', name: 'Hollin Ford', kind: 'town', blurb: 'The village in Hollindale where most people start.', region: 'greenwake' },
@@ -70,6 +73,11 @@ export const GROUPS: Group[] = [
   { id: 'cragsby', name: 'Cragsby', kind: 'town', blurb: 'Fowlers on the Gannet Cliffs.', region: 'gannet' },
   { id: 'scarrow', name: 'Scarrow Tor', kind: 'town', blurb: 'Tinners and moormen under the tor.', region: 'tolmen' },
   { id: 'callis', name: 'Callis', kind: 'town', blurb: 'The city over the sea.' },
+  { id: 'northgate', name: 'Northgate', kind: 'town', blurb: 'The wall at the top of Morrow, and the Gatekeepers who hold it against the Held.', region: 'greywaste' },
+  { id: 'sallows', name: 'The Sallows', kind: 'town', blurb: 'The wood elves of Serra, who know when they\'re being lied to.', region: 'sallow' },
+  { id: 'farfolk', name: 'The Far Folk', kind: 'town', blurb: 'Three thousand people off a ship that came down on the shingle.', region: 'shingle' },
+  { id: 'corvo', name: 'The Corvo', kind: 'guild', blurb: 'The older of Ambry\'s two great banks. It remembers what it lent you.' },
+  { id: 'bassa', name: 'The Bassa', kind: 'guild', blurb: 'The bank across the square from the Corvo, and the one that smiles.' },
   { id: 'company', name: 'Harrowgate & Daughters', kind: 'guild', blurb: 'The company: pits, drains, quarries and carts, and a hand in most things.' },
   { id: 'fighters', name: 'The Fighters Guild', kind: 'guild', blurb: 'Swords for hire, and the rules for hiring them.' },
   { id: 'mages', name: 'The Mages Guild', kind: 'guild', blurb: 'The learned art, and its arguments.' },
@@ -286,5 +294,7 @@ export const CHOICE_DEEDS: { flag: string; value: string; deed: Omit<DeedInput, 
   { flag: 'hwShort', value: 'delia', deed: { a: 2, tr: { honesty: 3, courage: 2 }, rep: { company: 4 }, note: 'Took the carter\'s chits to Delia Harrowgate, and the fellers were paid what they were owed.' } },
   { flag: 'hwShort', value: 'keep', deed: { tr: { loyalty: 2 } } },
   { flag: 'hwShort', value: 'pad', deed: { a: -2, tr: { deception: 3 } } },
+  // The main story's, the companions', the guilds' and the rest of the towns'
+  ...OLD_CHOICES,
 ];
 export const choiceDeedId = (flag: string, value: string) => `choice:${flag}=${value}`;

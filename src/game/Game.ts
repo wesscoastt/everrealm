@@ -2744,7 +2744,8 @@ export class Game implements GameApi {
       align: m.align, band: band.name, blurb: band.blurb,
       traits: TRAITS.map((t) => ({ name: TRAIT_NAMES[t], word: traitWord(t, m.traits[t]) })),
       regard: GROUPS.filter((g) => g.id in m.regard).map((g) => ({ name: g.name, kind: g.kind, word: regardWord(m.regard[g.id]), value: m.regard[g.id] })),
-      people: Object.entries(m.feel).filter(([, v]) => Math.abs(v) >= 15).map(([id, v]) => ({ name: nameOf(id) ?? '', word: v > 0 ? feelWord(v) : feelWord(v), value: v })).filter((p) => p.name).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 10),
+      // Nobody who has died since is on the list
+      people: Object.entries(m.feel).filter(([id, v]) => Math.abs(v) >= 15 && !(id === 'joan' && this.flag('lastWord'))).map(([id, v]) => ({ name: nameOf(id) ?? '', word: v > 0 ? feelWord(v) : feelWord(v), value: v })).filter((p) => p.name).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 10),
       decisions: book.deeds.filter((d) => d.major && d.note).map((d) => d.note!).reverse(),
       history: book.deeds.filter((d) => d.note && !d.major).map((d) => d.note!).reverse().slice(0, 12),
     };

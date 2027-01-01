@@ -902,7 +902,7 @@ body.pad .ab-slot .key { white-space: nowrap; }
 .jbody .align-card .ft { display: flex; justify-content: space-between; align-items: baseline; font: 700 17px var(--body); color: #2a1a08; }
 .jbody .align-scale { position: relative; display: flex; height: 12px; border: 1px solid #5a3e1c; border-radius: 6px; overflow: visible; margin: 6px 0 2px; }
 .jbody .align-scale i { flex: 1; height: 100%; }
-.jbody .align-scale i.ev { flex: 25; background: #5a1414; border-radius: 5px 0 0 5px; } .jbody .align-scale i.bd { flex: 50; background: #9a5a3a; }
+.jbody .align-scale i.ev { flex: 25; background: #5a1414; border-radius: 5px 0 0 5px; } .jbody .align-scale i.bad { flex: 50; background: #9a5a3a; }
 .jbody .align-scale i.nt { flex: 51; background: #b8a888; } .jbody .align-scale i.gd { flex: 50; background: #8aaac8; }
 .jbody .align-scale i.hr { flex: 25; background: #e8c860; border-radius: 0 5px 5px 0; }
 .jbody .align-scale b { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; background: #1e1408; box-shadow: 0 0 0 2px #f4e8c8; border-radius: 2px; }

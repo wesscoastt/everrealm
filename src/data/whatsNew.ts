@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 138, date: '1 January', title: 'They Remember',
+    items: [
+      ['What you chose in the story counts now.', 'The main story’s choices, your companions’ and nearly all the old side quests’ now count toward your alignment, your temperament and who thinks what of you. If you’ve already made them, they’ve been added up for you. It may be worth a look.'],
+      ['You’ll find it in your journal (J), on the Character page.', 'The big decisions are listed there. So is what Northgate, the Assembly of Callis, Ambry, the Sallows, the Far Folk and the two banks make of you. And people in the street have heard about some of it.'],
+      ['The Character page has lost its brown square.', 'It was sitting on the word “Bad”, and nobody had said anything.'],
+    ],
+  },
+  {
     v: 137, date: '1 January', title: 'Penny Plain',
     items: [
       ['Penny Plain, a story for Ned Applegarth.', 'There’s a book about you on sale in Ansbury’s market. You’re nine foot tall in it, and you’ve no neck. Bring Ned along until he knows you a bit, and then go and see Amos Hollis. He’ll be by the Weighhouse, with a pile of them.'],

@@ -3303,7 +3303,7 @@ export class Hud {
       const pos = ((c.align + 100) / 200) * 100;
       page.innerHTML = '<h4>Character</h4><div class="feat-sum">Who you have become, by what you have done. Nothing here is fixed: a hero can fall, and anyone can come back.</div>'
         + `<div class="align-card"><div class="ft"><b>${esc(c.band)}</b><span>${c.align > 0 ? '+' : ''}${c.align}</span></div>`
-        + `<div class="align-scale"><i class="ev"></i><i class="bd"></i><i class="nt"></i><i class="gd"></i><i class="hr"></i><b style="left:${pos}%"></b></div>`
+        + `<div class="align-scale"><i class="ev"></i><i class="bad"></i><i class="nt"></i><i class="gd"></i><i class="hr"></i><b style="left:${pos}%"></b></div>`
         + '<div class="align-names"><span>Evil</span><span>Bad</span><span>Neutral</span><span>Good</span><span>Heroic</span></div>'
         + `<div class="fd">${esc(c.blurb)}</div></div>`
         + '<h5>Temperament</h5><div class="trait-grid">' + c.traits.map((t) => `<div><span>${esc(t.name)}</span><b>${esc(t.word)}</b></div>`).join('') + '</div>'

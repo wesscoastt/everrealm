@@ -74,6 +74,19 @@ const fresh = (): MoralBook => ({ v: 1, deeds: [] });
   addDeed(b, { id: choiceDeedId('hwWat', 'ask'), ...wat.deed });
   ok(derive(b).feel.hw_jethro > 0 && derive(b).align > 0, 'a quest choice moves alignment and a person\'s feeling');
 }
+// 7b. The older choices (data/oldChoices.ts): known groups, a modest weight each, and every group a deed names exists
+{
+  const groups = new Set(GROUPS.map((g) => g.id)), flags = new Map<string, number[]>();
+  for (const c of CHOICE_DEEDS) {
+    for (const k of Object.keys(c.deed.rep ?? {})) ok(groups.has(k), `${c.flag}=${c.value}: no group called ${k}`);
+    ok(Math.abs(c.deed.a ?? 0) <= 8, `${c.flag}=${c.value}: too heavy for a choice made without knowing it counted`);
+    flags.set(c.flag, [...(flags.get(c.flag) ?? []), c.deed.a ?? 0]);
+  }
+  const sum = (f: (v: number[]) => number) => [...flags.values()].reduce((n, v) => n + f(v), 0);
+  const best = sum((v) => Math.max(...v)), worst = sum((v) => Math.min(...v)), mid = sum((v) => v.reduce((x, y) => x + y, 0) / v.length);
+  console.log(`older choices: ${CHOICE_DEEDS.length} on ${flags.size} flags; kindest ${best}, worst ${worst}, picked at random ${mid.toFixed(0)}`);
+  ok(best < 170 && worst < -50 && mid < 75, 'the older choices lean kind, but not enough to make a hero of anybody by themselves');
+}
 // 8. Word gets about believably
 {
   const t0 = 1_000_000;

@@ -256,7 +256,10 @@ function moralCheck(next, kept) {
     const now = new Map(book.deeds.map((d) => [d.id, d]));
     const same = (x, y) => JSON.stringify([x.a ?? 0, x.tr ?? null, x.rep ?? null, x.npc ?? null]) === JSON.stringify([y.a ?? 0, y.tr ?? null, y.rep ?? null, y.npc ?? null]);
     for (const d of old) { const n = now.get(d.id); if (!n || !same(n, d)) return 'a deed already written was changed or taken out'; }
-    if (book.deeds.length - old.length > 80) return 'too many deeds at once';
+    // Choices made long ago are written in all at once, the first time a save loads after they're given weight (their ids
+    // start 'choice:'; src/data/oldChoices.ts has about 130 a character can hold). Only what's done in play is counted here.
+    const had = new Set(old.map((d) => d.id)), fresh = book.deeds.filter((d) => !had.has(d.id)), past = fresh.filter((d) => d.id.startsWith('choice:')).length;
+    if (fresh.length - past > 80 || past > 400) return 'too many deeds at once';
   }
   return null;
 }
