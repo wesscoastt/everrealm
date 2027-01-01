@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 117, date: '1 January', title: 'The Quarrel',
+    items: [
+      ['Five a side, over a cow.', 'The two ends of Nether Quarrel have fought over the same field for two hundred years. They’re short of people. Put your name down with Wat Sibley at the gate, or from the Group Finder (P), anywhere you are.'],
+      ['Three posts and a slate.', 'Hold the Pound, the Cart and the Mill for a point a second each. Put somebody on their back for five. First to four hundred wins, and it takes about five minutes.'],
+      ['Play it with whoever’s about.', 'Players go in first, and your group’s asked along when you put your name down. The village makes up the numbers, so there’s always a match.'],
+      ['Everybody’s blow counts the same.', 'It’s measured against your own level, so a beginner can put a veteran on their back. Nobody dies, and nothing’s lost.'],
+      ['What’s in it for you.', 'Marks and experience for every match, more for your first win each day, a cap after your third, and three feats with titles.'],
+    ],
+  },
+  {
     v: 116, date: '31 December', title: 'Letting the Year In',
     items: [
       ['Fireworks over every city.', 'No two clocks in the realm agree, so the year’s let in on every hour until everybody’s had their midnight. That includes yours. It goes on through New Year’s Day.'],

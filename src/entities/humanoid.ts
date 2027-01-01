@@ -110,7 +110,7 @@ export interface Appearance {
     /** The Frostfair's (data/costumes.ts): Father Christmas's cap, a toy soldier's bearskin, a whole snowman's head. */
     | 'santa' | 'bearskin' | 'snowhead'
     /** New Year's (game/NewYear.ts): a crown out of coloured paper, a size too big. */
-    | 'papercrown';
+    | 'papercrown' | 'quarrel';
   hatColor?: string;
   /** A black patch over the left eye, on a band. */
   patch?: boolean;
@@ -2787,6 +2787,11 @@ export class Humanoid {
       part(this.head, rbox(0.52, 0.62, 0.5, 0.14), c, 0, 0.82, -0.01); part(this.head, rbox(0.54, 0.07, 0.52, 0.02), '#e0b040', 0, 0.52, -0.01); part(this.head, rbox(0.4, 0.03, 0.14, 0.01), '#1c1a1c', 0, 0.5, 0.29);
       part(this.head, rbox(0.14, 0.18, 0.03, 0.01), '#e0b040', 0, 0.72, 0.245); part(this.head, rbox(0.08, 0.26, 0.08, 0.03), '#b0202a', 0.2, 1.1, 0.04);
       for (const s of [1, -1]) part(this.head, rbox(0.02, 0.36, 0.03, 0.005), '#e0b040', s * 0.245, 0.3, 0.1);
+    }
+    if (hat === 'quarrel') {
+      // Half the Uppers' red, half the Downers' blue, with a peak and a button
+      for (const [c, s] of [['#c8402e', 1], ['#3a72b8', -1]] as const) { part(this.head, rbox(0.27, 0.15, 0.56, 0.06), c, s * 0.135, 0.6, 0.0); part(this.head, rbox(0.255, 0.06, 0.52, 0.02), c, s * 0.128, 0.52, -0.005); part(this.head, rbox(0.23, 0.035, 0.16, 0.015), c, s * 0.115, 0.505, 0.32); }
+      part(this.head, rbox(0.09, 0.05, 0.09, 0.02), '#efe6d0', 0, 0.69, 0);
     }
     if (hat === 'papercrown') {
       const c = this.look.hatColor ?? '#d84a3a';

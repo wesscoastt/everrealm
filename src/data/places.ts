@@ -41,6 +41,7 @@ export function places(): Place[] {
     if (!s.named || !s.name) continue; // (a site with no name of its own, the furniture of the owner's buildings and the like, isn't a place: owner 2026-11-06, "all the yellow stars say Verandah")
     const door = s.act?.kind === 'group' ? DUNGEON_BY_ID[s.id]?.door : undefined;
     if (door) { out.push({ id: s.id, name: s.name, sub: 'Group dungeon', x: door[0], z: door[2], r: 8, kind: 'place', what: 'group' }); continue; }
+    if (s.id === 'nether-quarrel') { out.push({ id: s.id, name: s.name, sub: 'The Quarrel: five a side, over a cow', x: s.x, z: s.z - 20, r: 44, kind: 'place', what: 'arena' }); continue; }
     // (the Forgotten Kingdom is its own isle: its name over all of it, not the nearest region's)
     if (s.id === 'fk-isle') { out.push({ id: s.id, name: s.name, sub: 'The Survival Games', x: s.x, z: s.z, r: 130, kind: 'place' }); continue; }
     out.push({ id: s.id, name: s.name, sub: REGION_INFO[s.region].name, x: s.x, z: s.z, r: s.id === 'aldermere' ? 80 : s.id === 'skyisles' ? 70 : 34, kind: 'place', what: s.act?.kind ?? s.id.split('-')[0] });

@@ -200,6 +200,8 @@ export interface OnlineHooks {
   revived?(by: string): void;
   /** The Arena at Verandah (server/arena.mjs; game/Arena.ts): challenges, matches, hits, the board. */
   pvp?(m: Record<string, unknown>): void;
+  /** The Quarrel, five a side (server/quarrel.mjs; game/Quarrel.ts). */
+  quarrel?(m: Record<string, unknown>): void;
   rocket?(k: number, x: number, y: number, z: number): void;
   /** The war in the Debatable Land (server/war.mjs; game/War.ts): who's on which side, and blows between them. */
   war?(m: Record<string, unknown>): void;
@@ -509,6 +511,7 @@ export class Online {
       case 'rocket': this.hooks.rocket?.(Number(m.k) | 0, Number(m.x) || 0, Number(m.y) || 0, Number(m.z) || 0); break;
       case 'revived': this.hooks.revived?.(String(m.by)); break;
       case 'pvpInvite': case 'pvpNo': case 'pvpStart': case 'pvpHurt': case 'pvpBoard': case 'pvpEnd': this.hooks.pvp?.(m); break;
+      case 'qWait': case 'qAsk': case 'qStart': case 'qBoard': case 'qHurt': case 'qUp': case 'qKo': case 'qPost': case 'qSides': case 'qEnd': case 'qIn': case 'qRows': case 'qOut': this.hooks.quarrel?.(m); break;
       case 'projAll': case 'projOne': case 'projTook': this.hooks.project?.(m); break;
       case 'warSides': case 'warHurt': case 'warHp': case 'warFell': this.hooks.war?.(m); break;
       case 'gKill': if (typeof m.type === 'string') this.hooks.groupKill?.(m.type, String(m.from)); break;

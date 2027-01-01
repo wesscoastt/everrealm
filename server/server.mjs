@@ -74,6 +74,7 @@ import { gardensInit } from './gardens.mjs';
 import { projectsInit } from './projects.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
+import { quarrelInit } from './quarrel.mjs';
 import { warInit } from './war.mjs';
 import { hubInit } from './hub.mjs';
 import { galleryInit } from './gallery.mjs';
@@ -796,6 +797,8 @@ const plots = plotsInit({ players, send, readJson, writeJson, dataDir: DATA, soc
 const gardens = gardensInit({ players, send, readJson, writeJson, dataDir: DATA, social, log });
 // The Arena at Verandah: duels, one to one or two against two (server/arena.mjs)
 const arena = arenaInit({ players, send, social, log });
+// The Quarrel: five a side, three posts, and the village to fill the empty places (server/quarrel.mjs)
+const quarrel = quarrelInit({ players, send, groupOf: (p) => social.groupIds(p)?.members ?? null, log });
 // The war in the Debatable Land: what's been taken, kept, and blows between the sides (server/war.mjs)
 // What the towns are building between them (server/projects.mjs)
 const projects = projectsInit({ players, send, readJson, writeJson, dataDir: DATA, log });
@@ -809,6 +812,7 @@ function dropPlayer(p) {
   finder.leave(p);
   naval.leave(p);
   arena.leave(p);
+  quarrel.leave(p);
   war.leave(p);
   social.leave(p);
   guilds.leave(p);
@@ -894,7 +898,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
+    if (arena.handle(me, msg) || quarrel.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);

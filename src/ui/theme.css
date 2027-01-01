@@ -583,7 +583,8 @@
 .gf-item:hover { background: rgba(255, 255, 255, 0.06); }
 .gf-item.sel { border-color: var(--gild-line); background: rgba(243, 213, 138, 0.1); }
 .gf-one > .gf-card { margin: 0; animation: tip-in 0.16s ease; }
-.gf-one > .gf-card p { -webkit-line-clamp: unset; }
+.gf-one > .gf-card p, .gf-card.gf-wide p { -webkit-line-clamp: unset; }
+.gf-page > .gf-wide { grid-column: 1 / -1; }
 @media (max-width: 760px) { .gf-split { grid-template-columns: 1fr; } }
 #inv-panel .body { padding-bottom: 0; } .bag-bar { gap: 4px; }
 

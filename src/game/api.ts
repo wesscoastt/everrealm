@@ -138,6 +138,8 @@ export interface GameApi {
   warCamp?(side: import('../data/war').Side): void;
   /** Up to the steps of Verandah's Arena, or down to its gate (game/Bouts.ts). */
   arenaWalk?(to: 'steps' | 'gate'): void;
+  /** The Quarrel, five a side (game/Quarrel.ts). */
+  quarrelGo?(what: 'join' | 'leave'): void;
   /** The hour of the day, 0 to 24. */
   hour?(): number;
   /** The looking glass in a big town (ui/LookingGlass.ts): change body, face and hair, for nothing. Who keeps it, and what they say. */

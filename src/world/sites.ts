@@ -20,6 +20,7 @@ import { roofApex, roofOverhang, roofRise } from './roofShape';
 import { chimneyCell, fitOut, FURN_SIZE, openDoorPlace, Role, type FurnItem } from './interiors';
 import { baseHeight, rememberHeights, Flatten, GW, HEART_ROADS, heartRoadDist, heightAt, lakeDist, regionAt, RegionId, riverDist, roadDist, roadGrade, SEA, setFlattenZones, coastX, coastDist, WORLD_ROADS } from './terrain';
 import { LONG_QUIET, STAIR, STAIR_LANDING } from './serra';
+import { FIELD as QUARREL, POSTS as QUARREL_POSTS } from '../../server/quarrel.mjs';
 import { buildLongQuiet, lqRects } from './longQuiet';
 import { buildSallowDoor, DOOR, DOOR_FLAT, MOOT } from './sallowDoor';
 import { buildSallowOak, OAK, OAK_FLAT } from './sallowOak';
@@ -1078,6 +1079,8 @@ function* planBody(): Generator<string, Plan> {
     { id: 'harrowgate', name: 'Harrowgate Works', x: 1000, z: 1000, r0: 30, r1: 46, build: (s, b) => buildHarrowgate(s, b) },
     { id: 'mesafort', name: 'Gallows Knap', x: 1250, z: 1250, r0: 16, r1: 26, build: (s, b) => buildFort(s, b) },
     // King Shep's Fold: a great wool ram lying in the Crownroad's meadows south of Ansbury with a king in its belly (data/content/kingShep.ts)
+    // Nether Quarrel: the field two ends of one village have fought over for two hundred years (server/quarrel.mjs, game/Quarrel.ts)
+    { id: 'nether-quarrel', name: 'Nether Quarrel', x: QUARREL.x, z: QUARREL.z, r0: 56, r1: 70, h: QUARREL.y, build: (s) => buildQuarrel(s) },
     { id: 'kingshep', name: 'King Shep\'s Fold', x: 610, z: 680, r0: 14, r1: 30, build: (s, b) => buildKingShep(s, b) },
     // The owner's Minecraft builds (world/mcland.ts streams their blocks): Verandah, their port town, named
     // for the island; and the signs that name its buildings, as they wrote them, gathered by the neighbourhood
@@ -15167,6 +15170,46 @@ function* planBody(): Generator<string, Plan> {
    * Jethro Bevin's charcoal clamp, east of the Colliers' Clearing (data/content/hagwormColliers.ts): a long turfed mound
    * smoking from its vents, his turf hut, the cordwood waiting for the next burn, and the bank he cuts turves from.
    */
+  function buildQuarrel(s: Site) {
+    const { x: X, z: Z, y: Y, hw, hd } = QUARREL, x0 = X - hw, x1 = X + hw, z0 = Z - hd, z1 = Z + hd;
+    rect(s, x0 - 8, z0 - 6, x1 + 8, z1 + 6);
+    // The turf, mown in stripes by sheep that weren't asked, and worn bare round the posts and down the middle
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      foundation(x, z, Y, B.Dirt); clearUp(x, z, Y, Y + 14);
+      const post = Math.min(...QUARREL_POSTS.map((p) => Math.hypot(x - X - p.x, z - Z - p.z))), worn = post < 5.2 ? 0.75 - post * 0.1 : Math.abs(z - Z) < 2.5 ? 0.3 : Math.abs(x - X) < 2 && Math.abs(z - Z) > 20 ? 0.35 : 0.02;
+      O.set(x, Y - 1, z, hash2(x, z, 2231) < worn ? (hash2(x, z, 2232) < 0.5 ? B.Path : B.Dirt) : B.Grass);
+    }
+    // Round it, a drystone wall with a gate in each side, and a stile's worth of gap where people always climb over
+    const gate: [number, number][] = [[X - 1, z0], [X + 1, z0]], low: [number, number][] = [[X - 1, z1], [X + 1, z1]];
+    drystone(x0, z0, x1, z0, gate); drystone(x0, z1, x1, z1, low); drystone(x0, z0, x0, z1, [[x0, Z - 12]]); drystone(x1, z0, x1, z1, [[x1, Z + 12]]);
+    for (const [gx, gz] of [[X - 3, z0], [X + 3, z0], [X - 3, z1], [X + 3, z1]]) { for (let y = Y; y < Y + 4; y++) O.set(gx, y, gz, B.OakLog); s.props.push({ t: 'lantern', x: gx + 0.5, y: Y, z: gz + (gz === z0 ? -1.5 : 2.5) }); }
+    s.props.push({ t: 'bunting', x: X + 0.5, y: Y + 3.8, z: z0 + 0.5, len: 6, ry: 0, color: '#c8402e' }, { t: 'bunting', x: X + 0.5, y: Y + 3.8, z: z1 + 0.5, len: 6, ry: 0, color: '#3a72b8' });
+    // ---- What's in the way: the numbers are the match's own (BLOCKS), so the villagers go round what you see
+    const rick = (bx: number, bz: number) => { const cx = X + bx, cz = Z + bz; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const d = Math.hypot(dx, dz), h = d < 1.2 ? 4 : d < 2.3 ? 3 : 0; for (let y = 0; y < h; y++) O.set(cx + dx, Y + y, cz + dz, B.Hay); } s.props.push({ t: 'cone', x: cx + 0.5, y: Y + 3.9, z: cz + 0.5, r: 2.5, h: 1.7, mat: 'thatch' }); };
+    for (const [bx, bz] of [[-14, -13], [14, 13], [14, -13], [-14, 13]]) rick(bx, bz);
+    // (either end of the middle, a heap of old wall the two ends each say the other knocked down)
+    for (const bz of [-17, 17]) for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) { const h = Math.round(2.4 - Math.abs(dx) * 0.5 - Math.abs(dz) * 0.7 + hash2(dx + 9, dz + bz, 2233) * 0.8); for (let y = 0; y < h; y++) O.set(X + dx, Y + y, Z + bz + dz, hash2(dx, dz + y * 5, 2234) < 0.4 ? B.MossyCobble : B.Cobble); }
+    for (const [bx, bz] of [[-31, -20], [31, 20], [31, -20], [-31, 20]]) plantTree(X + bx, Z + bz, Y, 1);
+    // ---- The Pound: Judgement's pen, its back to the wall, and the flagged standing where the flag goes
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const r = Math.max(Math.abs(dx), Math.abs(dz)); if (r === 3) { O.set(X - 39 + dx, Y, Z + dz, B.Cobble); if (Math.abs(dx) === 3 && Math.abs(dz) === 3) O.set(X - 39 + dx, Y + 1, Z + dz, B.MossyCobble); } else O.set(X - 39 + dx, Y - 1, Z + dz, hash2(dx, dz, 2235) < 0.5 ? B.Dirt : B.Grass); }
+    fence(s, X - 42, Z - 3, X - 36, Z - 3); 
+    s.props.push({ t: 'trough', x: X - 40.5, y: Y, z: Z - 1.2, ry: 0 }, { t: 'sign', x: X - 34.6, y: Y, z: Z - 4.4, ry: Math.PI / 2, text: 'Judgement\nDo not feed her\nDo not introduce her to anybody' });
+    s.animals = [{ kind: 'cow', x: X - 38.5, z: Z + 0.8, r: 1.1, pal: { a: '#8a3a24', b: '#f0e6d4' } }];
+    // ---- The Cart: it's been in the middle since it lost a wheel in the year of the eels
+    s.props.push({ t: 'cart', x: X + 0.5, y: Y, z: Z + 0.5, ry: 0.5 }); for (const [dx, dz] of [[0, 0], [1, 0], [0, 1]]) { O.set(X + dx, Y, Z + dz, B.Barrier); O.set(X + dx, Y + 1, Z + dz, B.Barrier); }
+    // ---- The Mill, which both ends use, on different days
+    windmill(s, X + 39, Z, -Math.PI / 2);
+    s.props.push({ t: 'crate', x: X + 35.5, y: Y, z: Z - 4.5 }, { t: 'barrel', x: X + 36.5, y: Y, z: Z + 5.5 });
+    // ---- Each end: where its side gets up again, a bench, a barrel, its colours
+    for (const [ez, c, k] of [[z0 + 2, '#c8402e', 1], [z1 - 2, '#3a72b8', -1]] as const) {
+      for (const dx of [-9, 9]) s.props.push({ t: 'tent', x: X + dx + 0.5, y: Y, z: ez + k * 0.8, ry: k > 0 ? 0 : Math.PI, color: c });
+      for (const dx of [-5, 5]) s.props.push({ t: 'bench', x: X + dx + 0.5, y: Y, z: ez - k * 0.4, ry: 0 }, { t: 'barrel', x: X + dx * 1.4 + 0.5, y: Y, z: ez });
+    }
+    // ---- Outside the north gate: Wat's table and slate, and the two benches on the two sides of it
+    s.props.push({ t: 'desk', x: X + 5, y: Y, z: z0 - 2.4, ry: Math.PI }, { t: 'notice', x: X + 7.5, y: Y, z: z0 - 3, ry: Math.PI }, { t: 'bench', x: X - 10.5, y: Y, z: z0 - 1.4, ry: 0 }, { t: 'bench', x: X + 15.5, y: Y, z: z0 - 1.4, ry: 0 });
+    s.props.push({ t: 'sign', x: X - 4.5, y: Y, z: z0 - 3.6, ry: Math.PI, text: 'Nether Quarrel\nFive a side, every day\nAsk for Wat. Mind the cow' });
+  }
+
   function buildCollierClamp(s: Site, base: number) {
     const x = Math.round(s.x), z = Math.round(s.z);
     for (let dx = -5; dx <= 5; dx++) for (let dz = -4; dz <= 4; dz++) {

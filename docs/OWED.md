@@ -195,8 +195,7 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 13. DONE 2026-12-31 (open-world called foes shared, Game.ts callUp) **Combat gaps**: called foes and boss adds shared between players; the balance sim fights the new
     foe kinds.
 14. **Lantern Wake**: GW2-style festival minigames (later).
-15. **Ideas backlog the owner approved**: a 5v5 objective battleground; a card-collector side story for
-    Quarters; the first raid (Under the Hill, with continent 3).
+15. DONE 2026-12-31: the 5v5 objective battleground is the Quarrel (server/quarrel.mjs runs the match, game/Quarrel.ts is your side of it, the field is `nether-quarrel` in world/sites.ts, Wat Sibley in content/quarrel.ts; `node scripts/quarrelbot.mjs` plays 300 matches for balance); the card-collector story is Lambert Cheal's hen; the raid was built with Serra.
 16. **Pacing**: rerun the economy and XP check after each big content batch (max level takes weeks).
 
 16b. DONE 2026-11-12 (world/sites.ts buildSkuaRock): the top bare rock and gravel; a curtain ten high across the west with a gatehouse on the path from the Steps and along the south over the cliff (the north is the cliff, the vent's way out kept open); three guard towers with lamps; iron bars in the cellhouse windows; the warden's house grey stone and slate; a warning to boats on the landing. Was: **Skua Rock, the prison island** (owner 2026-11-04, added to the bottom of the list): its waymark floats (off the ground: seat it on the rock). And the prison is underwhelming, not intimidating the way Alcatraz is: make it a real fortress prison on the rock in the bay off Gullmouth (world/sites.ts, data/skua.ts) with high blank walls, a cell block, a lighthouse or a watch tower, the guards, the cold and the sea round it, so it reads as somewhere nobody gets out of.

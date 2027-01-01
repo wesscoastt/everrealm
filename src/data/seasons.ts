@@ -13,7 +13,7 @@ import type { ItemDef } from './items';
 //   - the decorations on the doors near every Post.
 // Everything is for fun or for looks: tokens, food, dyes and hats, never power.
 
-export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn' | 'horned' | 'santa' | 'bearskin' | 'snowhead' | 'papercrown';
+export type HatStyle = 'fool' | 'garland' | 'antlers' | 'sheaf' | 'turnip' | 'feathered' | 'bobble' | 'pumpkin' | 'pilgrim' | 'tricorn' | 'horned' | 'santa' | 'bearskin' | 'snowhead' | 'papercrown' | 'quarrel';
 /** What a round's spot looks like: a griddle, a painted egg, a stack for a watch-fire, a sheaf, a candle at a door, a loose goose, a wreath on a door. */
 export type SpotKind = 'griddle' | 'egg' | 'firestack' | 'sheaf' | 'candle' | 'goose' | 'wreath';
 export type DecorKind = 'garland' | 'birch' | 'dolly' | 'turnip' | 'wreath';
@@ -173,5 +173,6 @@ export const SEASON_ITEMS: ItemDef[] = [
   hat('turnip', 'Turnip lantern', '#e8dcc0', '#e8701a', 'A turnip, carved and lit. You can see out of it. It can see out of it too.'),
   hat('feathered', 'Goose Fair hat', '#2a2420', '#f4f0e4', 'Tall, black, a buckle on the band, and a goose quill stuck through it by someone who won it off you.'),
   hat('papercrown', 'Paper crown', '#d84a3a', '#ffd852', 'Folded out of last year’s bill of fare, coloured in, and glued. It’s a size too big. They all are.'),
+  hat('quarrel', 'The Quarrel cap', '#c8402e', '#3a72b8', 'Red on one side and blue on the other. Wat Sibley’s mother makes them, for people who have to live there afterwards.'),
   hat('bobble', 'Frostfair bobble hat', '#b0202a', '#f4f8fc', 'Knitted on the ice by a woman who sells them faster than she can make them.'),
 ];

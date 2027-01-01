@@ -264,6 +264,7 @@ import { Skyward } from './Skyward';
 import { CanopyRun } from './CanopyRun';
 import { War } from './War';
 import { Bouts } from './Bouts';
+import { Quarrel } from './Quarrel';
 import { brokenHallSold } from '../world/longQuiet';
 import { LONG_QUIET } from '../world/serra';
 import { SIDE, type Side } from '../data/war';
@@ -572,6 +573,25 @@ export class Game implements GameApi {
     });
   }
   arenaWalk(to: 'steps' | 'gate'): void { this.bouts.walk(to); }
+  /** The Quarrel, five a side at Nether Quarrel (game/Quarrel.ts). */
+  private quarrelT: Quarrel | null = null;
+  get quarrel(): Quarrel {
+    return (this.quarrelT ??= new Quarrel({
+      scene: this.scene, voxels: this.world.voxels, ui: this.hud.root, at: () => this.player.position, yaw: () => this.player.yaw, alive: () => !this.dead, online: () => this.online.online, me: () => this.online.myId ?? -1, level: () => this.level('melee'),
+      why: () => this.dead ? 'You are down.' : this.inInstance() ? `You are in ${this.inInstance()}.` : this.bouts.fighting || this.reckoning.active || this.activities.duels.active ? 'You are in a fight already.' : this.boat.aboard || this.voyage.active || this.post.active ? 'Finish your journey first.' : this.startPending ? 'You are on your way somewhere.' : null,
+      hp: () => this.hp / this.maxHp, heal: () => { this.hp = this.maxHp; this.energy = 100; this.harms.clear(); }, lock: (on) => { this.player.locked = on || this.dead; }, loading: () => !!this.startPending || this.mode !== 'play',
+      down: (on) => { this.attack = null; this.cancelActions(); if (on) { this.spell = null; this.autoFoe = null; this.target = null; this.sfx('death', 0.6); } else this.iframes = 2; },
+      put: (x, y, z, yaw) => { this.target = null; this.player.teleport(x, y, z); this.player.yaw = yaw; this.rig.yaw = yaw + Math.PI; this.rig.snap(this.player.position); },
+      travel: (at, yaw, banner, sub, loading) => { this.endDialogue(); this.travelInto(at, yaw, banner, sub, loading); },
+      rivals: () => [...this.online.remotes.values()].map((r) => ({ id: r.id, name: r.name, x: r.model.root.position.x, y: r.model.root.position.y, z: r.model.root.position.z, riding: !!r.mount })),
+      send: (m) => this.online.pvp(m), hurt: (share, from) => { const d = this.armour.defense; this.hitPlayer(share * this.maxHp * (1 + d / 40), from); },
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); }, removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
+      ask: (t, y, n, s) => this.hud.ask(t, y, n, s), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n) => this.sfx(n),
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), give: (i, n) => this.give(i, n), persist: () => this.persist(),
+    }));
+  }
+  /** Put your name down for it, or take it off (Wat Sibley, and the Group Finder). */
+  quarrelGo(what: 'join' | 'leave'): void { if (what === 'join') this.quarrel.join(); else this.quarrel.leave(); this.hud.refresh('finder'); }
   /** The Far Folk's broken hall, once they've sold it and it's been carted off (world/longQuiet.ts): taken out of each piece of ground as it loads. */
   private soldHall: Map<string, [number, number, number, number][]> | null = null;
   private hallGone(cx?: number, cz?: number): void {
@@ -2452,6 +2472,7 @@ export class Game implements GameApi {
       war: (m) => this.war.message(m),
       project: (m) => this.projects.message(m),
       pvp: (m) => this.bouts.message(m),
+      quarrel: (m) => this.quarrel.message(m),
       eventCool: (id, left) => this.activities.eventCool(id, left),
       newerSave: (save) => {
         // Another browser played this character further. Take the server's copy and restart on it.
@@ -3260,6 +3281,7 @@ export class Game implements GameApi {
   private svUi!: SurvivalUi;
   /** Out of the match you're in on the isle, watching: neither down nor up (game/Survival.ts). */
   private survivalOut = false;
+  private loginTold = '';
   /** The Arena of Verrum's weekly card (game/Arena.ts, data/arena.ts). */
   arena!: Arena;
   arenaBegin(n: number): string | null { return this.inInstance() && !this.arena.fight ? `You are in ${this.inInstance()}.` : this.arena.begin(n); }
@@ -6081,6 +6103,8 @@ export class Game implements GameApi {
       towerView: () => { void loadClimbers(); const t = g.tower.tally(); return { best: g.tower.best(), reached: g.tower.reached(), climbing: g.tower.run?.floor ?? null, day: [t.day.floors, TOWER_DAILY.floors, t.day.paid] as [number, number, boolean], week: [t.week.floors, TOWER_WEEKLY.floors, t.week.paid] as [number, number, boolean], board: climbers.list }; },
       survivalPage: () => survivalTab(g.survival.view(), g.survival.active ? null : g.survivalBusy()),
       survivalDo: (what: 'go' | 'leave', id?: string) => g.survivalGo(what, id),
+      quarrelView: () => g.quarrel.view(),
+      quarrelDo: (what: 'join' | 'leave') => g.quarrelGo(what),
       shop: () => g.shopView(),
       travel: () => g.travelView(),
       project: () => g.projects?.view() ?? null,
@@ -6822,8 +6846,10 @@ export class Game implements GameApi {
     if (this.online.enabled && this.online.status === 'off') this.online.connect(this.save.name, this.wornLook(), this.save.playTime);
     // The day's login reward, waiting in the journal. A new character gets to see the world first;
     // someone coming back gets the journal opened for them, as long as nothing else is on screen.
-    if (this.dailies.loginReady) setTimeout(() => {
+    // (and told once a day, not after every journey)
+    if (this.dailies.loginReady && this.loginTold !== this.save.name + new Date().toDateString()) setTimeout(() => {
       if (this.mode !== 'play' || !this.dailies.loginReady) return;
+      this.loginTold = this.save.name + new Date().toDateString();
       this.hud.setJournalAlert(true);
       this.hud.system('A login reward is waiting in your journal (J), under Today.');
       if (!fresh && this.save.playTime > 600 && !this.dialogue && !this.hud.anyOpen()) this.hud.openJournalAt('login');
@@ -7753,6 +7779,7 @@ export class Game implements GameApi {
   /** Out of the dungeon or the Endless Tower you're in, ESO's way (owner 2026-11-13: "add a way to leave dungeons like ESO"); false when you're in neither. */
   leaveInstance(): boolean {
     if (this.survival.active) { this.survival.leave(true); return true; }
+    if (this.quarrelT?.fighting) { this.quarrelT.leave(); return true; }
     if (this.tower.run) { this.tower.leave('You walk out of the tower.'); return true; }
     if (this.arena.fight) { this.arena.leave(); return true; }
     if (this.dungeons.run) { this.dungeons.leave(); return true; }
@@ -7766,7 +7793,7 @@ export class Game implements GameApi {
     this.hud.close('finder');
   }
   survivalBusy(): string | null { return this.survival.why(); }
-  inInstance(): string | null { return this.survival.active ? 'the Survival Games' : this.tower.run ? 'the Endless Tower' : this.arena?.fight ? 'a bout in the Arena of Verrum' : this.dungeons.run ? 'the dungeon' : null; }
+  inInstance(): string | null { return this.survival.active ? 'the Survival Games' : this.quarrelT?.fighting ? 'the Quarrel' : this.tower.run ? 'the Endless Tower' : this.arena?.fight ? 'a bout in the Arena of Verrum' : this.dungeons.run ? 'the dungeon' : null; }
 
   /** A word from someone with no conversation of their own: one of their lines, or a nod. */
   private smallTalk(npc: Npc): (typeof DIALOGUE)[string] {
@@ -7879,6 +7906,8 @@ export class Game implements GameApi {
     // Two players on the sand at Verandah, for them and for whoever's watching (game/Bouts.ts)
     const bt = this.bouts?.tracker();
     if (bt) out.push({ id: 'bout', name: bt.title, notes: '', objectives: bt.lines.map((text) => ({ text })), done: false, tracked: true, focus: this.bouts.fighting });
+    const qr = this.quarrelT?.tracker();
+    if (qr) out.push({ id: 'quarrel', name: qr.title, notes: '', objectives: qr.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
     // A bout on the Arena of Verrum's card (game/Arena.ts)
     const ar = this.arena?.objective();
     if (ar) out.push({ id: 'arena', name: ar.title, notes: '', objectives: ar.lines.map((text) => ({ text })), done: false, tracked: true, focus: true });
@@ -9840,7 +9869,7 @@ export class Game implements GameApi {
   }
   /** Your companion steps out while the story has them, and comes back to you after. */
   private compSelfTick(): void {
-    if (this.dead || this.dungeons.run || this.tower.run || this.arena.fight || this.reckoning.active || this.bouts.fighting || this.survival.active) return;
+    if (this.dead || this.dungeons.run || this.tower.run || this.arena.fight || this.reckoning.active || this.bouts.fighting || this.quarrelT?.fighting || this.survival.active) return;
     const on = this.companions.active, wait = this.save.flags['comp:waiting'] as CompanionId | undefined;
     if (on && this.compInStory(on, 140)) {
       this.setFlag('comp:waiting', on); this.companions.dismiss(true);
@@ -10659,7 +10688,7 @@ export class Game implements GameApi {
     const dmg = Math.max(1, Math.round(this.kit.outgoing(e, raw, quiet) * (crit ? (this.gearSet === 'gallery' ? 1.84 : 1.6) : 1) * flank * elMult * (guarded ? 1 - FOE_RULES.guard.cut : 1) * (1 - this.harmed('weak'))));
     if (!quiet && elMult !== 1 && this.elapsed - this.elementSaid > 1.5) { this.elementSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.9, elMult > 1 ? 'Weak!' : 'Resisted', elMult > 1 ? 'crit' : 'dodge'); }
     if (guarded && !quiet && this.elapsed - this.guardSaid > 1.2) { this.guardSaid = this.elapsed; this.floatAt(e.pos, e.model.plateHeight + 0.6, 'Guarded', 'dodge'); this.sfx('hitHeavy', 0.4); }
-    const landed = this.bouts.beforeHit(e, this.war.beforeHit(e, this.activities.beforeHit(e, dmg)));
+    const hit0 = this.bouts.beforeHit(e, this.war.beforeHit(e, this.activities.beforeHit(e, dmg))), landed = this.quarrelT?.beforeHit(e, hit0) ?? hit0;
     e.takeDamage(landed, this.player.position, this.elapsed);
     this.shared.mine(e, landed);
     if (e.def.anchored && e.questTag !== 'rival') this.practiced(landed, crit);
@@ -10963,7 +10992,7 @@ export class Game implements GameApi {
 
   private hitPlayer(dmg: number, from: Enemy): void {
     if (this.dead || this.dev.god) return;
-    if (this.survivalOut) return;
+    if (this.survivalOut || this.quarrelT?.downed) return;
     this.lastFoe = from; this.lastFoeAt = this.elapsed;
     // Out of sight (a Prowler's hiding): the blow goes where you were; and a Prowler slips a share of the rest
     if (this.kit.hidden()) return;
@@ -11138,6 +11167,8 @@ export class Game implements GameApi {
     if (this.survival.onPlayerDown(this.elapsed - this.lastFoeAt < 3 ? this.lastFoe : null)) return;
     // (in the Arena at Verandah you yield, and nobody's hurt: game/Bouts.ts)
     if (this.bouts.onPlayerDown()) { this.hp = 1; return; }
+    // (in the Quarrel you're on your back a few seconds, then up at your own end: game/Quarrel.ts)
+    if (this.quarrelT?.onPlayerDown()) { this.hp = 1; return; }
     // (a spell gathering is lost, and the attack stops)
     this.spell = null; this.autoFoe = null; this.queuedSkill = -1;
     this.hud.combatLog(this.elapsed - this.lastFoeAt < 3 && this.lastFoe ? `Knocked out by ${this.lastFoe.name}.` : 'Knocked out.', 'hurt');
@@ -11373,11 +11404,12 @@ export class Game implements GameApi {
     this.updateCraft(dt);
     this.tickResearch(dt);
     // (Dave's companion body steps aside while the bout's Dave fights: game/Reckoning.ts)
-    if (this.dungeons.run || this.reckoning.active || this.bouts.fighting) { if (this.companions.body) this.companions.body.model.root.visible = false; }
+    if (this.dungeons.run || this.reckoning.active || this.bouts.fighting || this.quarrelT?.fighting) { if (this.companions.body) this.companions.body.model.root.visible = false; }
     else { if (this.companions.body) this.companions.body.model.root.visible = true; this.companions.update(dt); }
     if ((this.compJobsClock += dt) > 5) { this.compJobsClock = 0; this.compJobsTick(); if (this.player.position.z >= 4096) this.hallGone(); }
     if ((this.compSelfClock += dt) > 1) { this.compSelfClock = 0; this.compSelfTick(); }
     this.bouts.update(dt);
+    this.quarrelT?.update(dt);
     if (this.reckoning.active) { if (this.reckoning.tooFar()) { this.reckoning.cancel(); this.hud.system('You walked away. The fight is off, for now.'); } else this.reckoning.update(dt); }
     this.updateQuests(dt);
 
@@ -11967,6 +11999,12 @@ export class Game implements GameApi {
     if (this.doAnim && ((this.doAnim.left -= dt) <= 0 || this.player.speed > 0.6)) this.doAnim = null;
     this.kit.update(dt);
 
+    if (this.quarrelT?.downed && !this.dead) {
+      // (on your back in the Quarrel: everyone sees it, nobody has to help)
+      P.model.setState('dead'); P.update(dt, new THREE.Vector3(), 0, false); P.model.update(dt, 0);
+      this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: 'dead', held: 'none', mount: null, pillion: null });
+      return;
+    }
     if (this.dead) {
       this.deadTimer += dt;
       P.model.setState('dead');
@@ -13284,6 +13322,7 @@ export class Game implements GameApi {
       const s = project(g.x, g.y, g.z);
       if (s) plates.push({ key: 'rf' + g.id, x: s.x, y: s.y, name: g.name, sub: d < 12 ? g.sub : undefined, kind: 'npc' });
     }
+    for (const g of this.quarrelT?.plates() ?? []) { const s = Math.hypot(g.x - P.x, g.z - P.z) < 34 ? project(g.x, g.y, g.z) : null; if (s) plates.push({ key: 'qv' + g.id, x: s.x, y: s.y, name: g.name, sub: g.sub, kind: 'npc' }); }
     for (const g of [...this.wallWatch.plates(), ...this.activities.outlaws.plates()]) {
       const d = Math.hypot(g.x - P.x, g.y - P.y, g.z - P.z);
       if (d > 28) continue;

@@ -60,6 +60,7 @@ export class Festivals {
   private clock = 0;
   private fires: THREE.Vector3[] = [];
   private groundAt = 0;
+  private greeted = '';
 
   constructor(private host: FestivalHost) { setSnow(this.fest?.id === 'frostfair' ? 1 : 0, true); }
 
@@ -74,6 +75,9 @@ export class Festivals {
       this.host.setFlag(key, 1);
       this.host.banner(f.name, `On until ${fmt(closes)}`);
     }
+    // (once a session: every journey comes through here, and nobody needs telling twice)
+    if (this.greeted === f.id) return;
+    this.greeted = f.id;
     this.host.system(`${f.name} is on in the Charter Counties until ${fmt(closes)}. Look for the festival stall by any Charter Post; creatures drop ${f.tokenPlural}. Your journal (J) has the festival writ.`);
   }
 

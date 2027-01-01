@@ -1,4 +1,5 @@
 import { padWords, setPadWords } from './padWords';
+import { quarrelPage } from './quarrelUi';
 import { paintTree, talentSpot, TREE_Y } from './talentTree';
 import { hairChoices } from '../data/hairStyles';
 import type { Race } from '../data/peoples';
@@ -364,6 +365,9 @@ export interface UiCtx {
   towerView?(): { best: number; reached: number; climbing: number | null; day: [number, number, boolean]; week: [number, number, boolean]; board: { name: string; floor: number }[] };
   /** The Survival Games' tab (game/Survival.ts): its page, and what its buttons do. */
   survivalPage?(): string;
+  /** The Quarrel, five a side (game/Quarrel.ts), for its page in the finder. */
+  quarrelView?(): import('../game/Quarrel').QuarrelView;
+  quarrelDo?(what: 'join' | 'leave'): void;
   survivalDo?(what: 'go' | 'leave', id?: string): void;
   currentStation: Station | null;
   /** The trader whose panel is open. */
@@ -3683,6 +3687,7 @@ export class Hud {
     if (bosses.length) tabs.push(['bosses', `World bosses${bosses.some((b) => b.until < 0) ? ' (one is up)' : ''}`]);
     if (fires.length) tabs.push(['fires', 'Gatherings']);
     if (this.ctx.towerView) tabs.push(['tower', 'Endless Tower']);
+    if (this.ctx.quarrelView) tabs.push(['quarrel', 'The Quarrel']);
     if (this.ctx.survivalPage) tabs.push(['survival', 'Survival Games']);
     if (!tabs.some(([k]) => k === this.finderTab)) this.finderTab = 'dungeons';
     // The Endless Tower: your climb, its checkpoints, the day's and the week's, and the realm's highest (the brief's board)
@@ -3696,7 +3701,7 @@ export class Hud {
         ${goal('The day\'s climb', t.day)}${goal('The week\'s climb', t.week)}</div>
         <div class="gf-card gf-bosses"><h5>The realm's highest<small>Crowle's book</small></h5>${t.board.length ? t.board.slice(0, 10).map((c, i) => `<div class="gf-boss"><div><b>${i + 1}. ${esc(c.name)}</b></div><span class="gf-when">floor ${c.floor}</span></div>`).join('') : '<p class="gf-meta">The book is empty, or the realm isn\'t answering.</p>'}</div>`;
     })();
-    const page = this.finderTab === 'survival' ? this.ctx.survivalPage?.() ?? '' : this.finderTab === 'tower' ? towerPage : this.finderTab === 'world' ? lfgCard : this.finderTab === 'bosses' ? bossCard : this.finderTab === 'fires' ? fireCard
+    const page = this.finderTab === 'quarrel' ? quarrelPage(this.ctx.quarrelView!()) : this.finderTab === 'survival' ? this.ctx.survivalPage?.() ?? '' : this.finderTab === 'tower' ? towerPage : this.finderTab === 'world' ? lfgCard : this.finderTab === 'bosses' ? bossCard : this.finderTab === 'fires' ? fireCard
       : roles + vetRow + (() => {
         // the dungeons as a list, the one you pick beside it (WoW's dungeon finder): nothing to scroll past
         const pick = this.finderPick && (this.finderPick === 'random' || cardOf.has(this.finderPick)) ? this.finderPick : this.finderAt && cardOf.has(this.finderAt) ? this.finderAt : 'random';
@@ -3720,19 +3725,20 @@ export class Hud {
       body.dataset.gfShown = shown;
       this.finderRenders++;
     }
-    const foot = `<span>${document.body.classList.contains('touch') ? 'The Group button' : 'P'} opens this anywhere. Each also has a door to walk to: the boarded one in Sallow Pit's chamber, and the crack in the Kettle's north wall.</span>`;
+    const foot = `<span>${document.body.classList.contains('touch') ? 'The Group button' : 'P'} opens this anywhere. ${this.finderTab === 'quarrel' ? 'Wat Sibley takes names too, at the gate of the field.' : this.finderTab === 'dungeons' ? "Each also has a door to walk to: the boarded one in Sallow Pit's chamber, and the crack in the Kettle's north wall." : ''}</span>`;
     const footEl = this.q('#finder-panel .footer');
     if (footEl.innerHTML !== foot) footEl.innerHTML = foot;
     if (body.dataset.gfWired) return;
     // One listener for the panel (the buttons inside are patched, not remade, so they can't each carry their own)
     body.dataset.gfWired = '1';
     body.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-gfp],[data-gft],[data-sv],[data-role],[data-vet],[data-gf]');
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-gfp],[data-gft],[data-sv],[data-qr],[data-role],[data-vet],[data-gf]');
       if (!b || !body.contains(b) || b.disabled) return;
       this.ctx.sfx('click');
       const d = b.dataset;
       if (d.gfp) { this.finderPick = d.gfp; this.renderFinder(); }
       else if (d.gft) { this.finderTab = d.gft; this.renderFinder(); }
+      else if (d.qr) this.ctx.quarrelDo?.(d.qr as 'join' | 'leave');
       else if (d.sv) this.ctx.survivalDo?.(d.sv as 'go' | 'leave', d.id);
       else if (d.role) this.ctx.finderDo('role', d.role);
       else if (d.vet) this.ctx.finderDo('vet', d.vet);
