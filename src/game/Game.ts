@@ -17,6 +17,7 @@ import { PETS } from '../data/pets';
 import { Companion } from '../entities/Companion';
 import { BRIDGE_NEED, BRIDGES, canLearn, pointsAt, rankOf, spent, TALENTS, TIER_GATE, TREES } from '../data/talents';
 import { landAt, landOf, type LandId } from '../world/land';
+import { StoryProps } from './StoryProps';
 import { MORROW_OX } from '../world/morrow';
 import { vikingDist } from '../world/morrowLocal';
 import { CALLIS_PACKET } from '../world/morrow';
@@ -811,6 +812,8 @@ export class Game implements GameApi {
   private soundmarks?: Soundmarks;
   /** How far down the quest pointer can come before it's over the skill bar, and when that was last measured. */
   private barTop = 1e6; private barHalf = 0; private barSeen = -9;
+  /** The quest list down the right, under the map: its left side and its foot, so the pointer stands beside it. */
+  private listAt: [number, number] = [1e6, 0];
   private readonly sceneCam = new SceneCam(() => this.world.voxels);
   private touchPad?: TouchControls;
   freight!: Freight;
@@ -1210,6 +1213,7 @@ export class Game implements GameApi {
   private readonly breathAt = new WeakMap<object, number>();
   /** Quest clues drawn where they lie (game/Clues.ts). */
   private clues!: Clues;
+  private storyProps!: StoryProps;
   private birds!: Birds;
   /** Every bench, chair and stool in the world (sit on one with E), and the seat you're on. */
   private seats: { x: number; y: number; z: number; ry: number; half: number; both: boolean; h: number }[] = [];
@@ -1714,6 +1718,7 @@ export class Game implements GameApi {
     this.seaLife.splash = (x, y, z, n) => { this.particles.splash(new THREE.Vector3(x, y, z), n); if (n > 10) this.audio.playFrom('splash', x, y, z, 0.35, 5); };
     this.seaLife.bubble = (x, y, z, n) => this.deep.let(x, y, z, n, 0.15, 0.8);
     this.seaLife.voice = (name, x, y, z) => this.audio.playFrom(name, x, y, z, 0.8, 4);
+    this.storyProps = new StoryProps(this.scene, () => this.world.props, this, (x, z) => this.world.voxels.isLoaded(x, z));
     this.clues = new Clues({
       scene: this.scene, api: this, player: () => this.player.position,
       ground: (wt, nearY) => this.thingGround(wt, nearY),
@@ -8269,7 +8274,7 @@ export class Game implements GameApi {
     let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
     if (behind) { x = W - x; y = H - y; }
     const off = behind || x < pad || x > W - pad || y < pad || y > H - pad;
-    let angle = 0;
+    let angle = 0, beside = false;
     if (off) {
       // Pinned to the edge, on the line from the middle of the screen toward it; the arrow points along that line
       const cx = W / 2, cy = H / 2, dx = x - cx, dy = behind && Math.abs(y - cy) < 1 ? 1 : y - cy;
@@ -8281,10 +8286,12 @@ export class Game implements GameApi {
     if (this.sailing.atHelm && y > H - 200 && Math.abs(x - W / 2) < 420) y = H - 200;
     // (nor over the skill bar, or the line over that saying what E does: when what you're after is behind you, that's where it pointed)
     else if (off) {
-      if (this.elapsed - this.barSeen > 1) { this.barSeen = this.elapsed; const r = document.getElementById('xpbar')?.getBoundingClientRect(); this.barTop = r && r.height ? r.top - 95 : H; this.barHalf = r && r.height ? r.width / 2 + 140 : 0; }
+      if (this.elapsed - this.barSeen > 1) { this.barSeen = this.elapsed; const r = document.getElementById('xpbar')?.getBoundingClientRect(); this.barTop = r && r.height ? r.top - 95 : H; this.barHalf = r && r.height ? r.width / 2 + 140 : 0;
+        const t = document.getElementById('tracker')?.getBoundingClientRect(); this.listAt = t && t.height > 10 && t.left > W / 2 ? [t.left, t.bottom] : [1e6, 0]; }
       if (y > this.barTop && x > W / 2 - this.barHalf) y = this.barTop; // (the menu's buttons are along from it)
+      if (x > this.listAt[0] - 30 && y < this.listAt[1] + 24) { x = this.listAt[0] - 30; beside = true; }
     }
-    this.hud.objectivePin({ x, y, edge: off, angle, label: m.sub ?? m.label ?? '', dist });
+    this.hud.objectivePin({ x, y, edge: off, beside, angle, label: m.sub ?? m.label ?? '', dist });
   }
   /** What kind of water this is, for the fish (data/fish.ts): sea at sea level away from rivers and lakes,
    *  warm in the Keys and the Bright Coast, fen in the Levels and Inkholm, cold in the high country. */
@@ -11769,6 +11776,7 @@ export class Game implements GameApi {
     this.seaLife.update(dt, P, this.world.sky.night, this.world.sky.underwater);
     this.breaths();
     this.clues.update(dt, WORLD_THINGS);
+    this.storyProps.update(dt, P);
     if (this.flag('apprentice') !== this.appliedApprentice) this.applyCalling();
     if (this.flag('talentsRedrawn')) {
       this.setFlag('talentsRedrawn', 0);

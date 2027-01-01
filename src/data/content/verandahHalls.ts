@@ -41,6 +41,12 @@ const npcs: NpcDef[] = [
     at(-2998.5, 21, 2116.5, -2994.5, 2116.5), ['Deposits on the left, complaints to the king.', 'Every mark in the vault is counted twice a day. By me.'], 8, 18),
 ];
 
+// Once the Guild is the player's, Ancrum has gone home with his gaff; and Peder goes to Callis (content/guildHouses.ts)
+for (const n of npcs) {
+  if (n.id === 'ver_treneer') n.when = (g) => g.stage('fgWord') !== 'done';
+  if (n.id === 'ver_trembath') n.when = (g) => !g.stage('ghLunch');
+}
+
 const tree = (hello: string, opts: [string, string][]): DialogueTree => ({
   start: () => 'hello',
   nodes: {

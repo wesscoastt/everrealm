@@ -24,6 +24,8 @@ export interface FactionDef {
   open: boolean;
   /** A storyline that doesn't set the rank flag itself: chapters done needed for each rank (data/company.ts's "Short Weight"). */
   rankAt?: number[];
+  /** The rank that gives the title, where the storyline goes on past it (the Guilds' other houses): how many chapters. */
+  titleAt?: number;
 }
 
 export const FACTIONS: FactionDef[] = [
@@ -37,10 +39,10 @@ export const FACTIONS: FactionDef[] = [
     color: '#c8a050', open: true,
   },
   {
-    id: 'fighters', name: 'The Fighters Guild', where: 'The Fighters Guild, by the Vanguard Hospital, Verandah; a chapter house on the Gullmouth quay',
+    id: 'fighters', name: 'The Fighters Guild', where: 'The Fighters Guild, by the Vanguard Hospital, Verandah; halls in the Guild Ward, Ansbury, and on Guild Row, Callis; a chapter house on the Gullmouth quay',
     blurb: 'It trains the King\'s Guard and the caravan guards, and hires out to anyone with honest trouble. Its one rule is its word: a Guild sword is never hired to collect a debt or break a strike.',
-    join: 'Ancrum Treneer, Master of the Fighters Guild, takes on Initiates at the Guild in Verandah.', ranks: ['Initiate', 'Sword', 'Shieldbearer', 'Captain'], title: 'Captain of the Fighters Guild',
-    storyline: ['fgFeet', 'fgChapter', 'fgLights', 'fgWord'], color: '#5a2a24', open: true,
+    join: 'Ancrum Treneer, Master of the Fighters Guild, takes on Initiates at the Guild in Verandah.', ranks: ['Initiate', 'Sword', 'Shieldbearer', 'Captain', 'Marshal', 'Master'], titleAt: 4, title: 'Captain of the Fighters Guild',
+    storyline: ['fgFeet', 'fgChapter', 'fgLights', 'fgWord', 'ghRent', 'ghGrey'], color: '#5a2a24', open: true,
   },
   {
     // its ranks go up with the work you do, and the last is a masterpiece: any one of five (data/ambryGuilds.ts)
@@ -50,10 +52,10 @@ export const FACTIONS: FactionDef[] = [
     ranks: ['Apprentice', 'Journeyman', 'Master'], title: 'Master of Ambry', storyline: [], color: '#8a5a2a', open: true,
   },
   {
-    id: 'mages', name: 'The Mages Guild', where: 'The Mages Guild, by the Chapel, Verandah; readers who meet at Gullmouth',
+    id: 'mages', name: 'The Mages Guild', where: 'The Mages Guild, by the Chapel, Verandah; houses in the Guild Ward, Ansbury, and on Guild Row, Callis; readers who meet at Gullmouth',
     blurb: 'It keeps what the old kingdom cut into its standing stones, and teaches it slowly, because the last time it was taught quickly the old kingdom fell.',
-    join: 'Selina Pendarves, Warden of the Mages Guild, takes Novices at the Guild in Verandah. Bring her a rubbing.', ranks: ['Novice', 'Reader', 'Scribe', 'Magister'], title: 'Magister of the Mages Guild',
-    storyline: ['mgHum', 'mgPetition', 'mgSink', 'mgSlow'], color: '#2a3a6a', open: true,
+    join: 'Selina Pendarves, Warden of the Mages Guild, takes Novices at the Guild in Verandah. Bring her a rubbing.', ranks: ['Novice', 'Reader', 'Scribe', 'Magister', 'Lector', 'Keeper of the Marks'], titleAt: 4, title: 'Magister of the Mages Guild',
+    storyline: ['mgHum', 'mgPetition', 'mgSink', 'mgSlow', 'ghStep', 'ghLunch'], color: '#2a3a6a', open: true,
   },
   {
     // the Counting House (docs/COMPANY_BRIEF.md): its storyline, "Short Weight", raises you as its chapters close

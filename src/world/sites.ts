@@ -79,6 +79,7 @@ import { POTTERY, POTTERY_D, POTTERY_W, potteryAt } from '../data/pottery';
 import * as SK from '../data/skua';
 import * as FKI from './arenaIsle';
 import { MIRADOR_GATE, MIRADOR_LANE, MIRADOR_LOOKOUT, VILLAS, villaBack, villaDoor, type Villa } from '../data/mirador';
+import { GUILD_HOUSES } from '../data/guildHouses';
 import { HALL_CLERK, HALL_LANE, HALLS, hallAt, hallFacing, type Hall } from '../data/guildhalls';
 import type { BannerKind } from './props';
 import type { RoofLook, RoofMat } from './houseRoofs';
@@ -8442,6 +8443,31 @@ function* planBody(): Generator<string, Plan> {
     // two presses of books, the Librarian's desk, a sign (data/content/collegium.ts)
     north.props.push({ t: 'furn', item: 'shelves', x: 796.2, y: base, z: 188.6, ry: Math.PI }, { t: 'furn', item: 'shelves', x: 798.8, y: base, z: 188.6, ry: Math.PI }, { t: 'desk', x: 797.4, y: base, z: 185.0, ry: 0 }, { t: 'furn', item: 'letters', x: 797.4, y: base + 1.02, z: 185.0, ry: 0, tint: 1 }, { t: 'sign', x: 800.6, y: base, z: 187.6, ry: 0, text: 'The Collegium' });
 
+    // ---- The Guilds' houses on the avenue (data/guildHouses.ts): the Fighters' hall, shut eleven years and lived in, and
+    // the Mages' house beside it
+    {
+      const f = GUILD_HOUSES.ansFighters, m = GUILD_HOUSES.ansMages;
+      for (const h of [f, m]) claim(h.x0 - 1, h.z0, h.x0 + h.w, h.z0 + h.d - 1);
+      house(north, f.x0, f.z0, f.w, f.d, 2, base, 'slate', 'w', { role: 'vacant', wall: B.RedBrick, front: 'quoined', stone: B.StoneBrick, trim: ['hood'], doorKind: 'studded', signs: false, chimney: false });
+      const fu = (x: number, z: number, item: string, ry = 0, up = 0, tint = 0) => north.props.push({ t: 'furn', item, x: f.x0 + x, y: base + up, z: f.z0 + z, ry, tint });
+      // The ring, in dark oak, with a pale middle where the boots go
+      for (let x = 3; x <= 10; x++) for (let z = 3; z <= 7; z++) { const ex = x === 3 || x === 10, ez = z === 3 || z === 7; if (!(ex && ez)) O.set(f.x0 + x, base - 1, f.z0 + z, ex || ez ? B.DarkPlanks : B.Planks); }
+      fu(4.5, 1.05, 'gh_swords'); fu(7.3, 1.5, 'f_weaponrack'); fu(9.4, 1.5, 'f_armourstand'); fu(12.3, 1.02, 'gh_tally'); fu(1.5, 1.6, 'f_coatrack', Math.PI / 4);
+      fu(6.5, 9.4, 'bench', Math.PI); fu(3.5, 9.4, 'f_logbasket', Math.PI); fu(11.5, 9.4, 'f_washing', Math.PI); fu(9.6, 9.3, 'barrel'); fu(13.4, 4.6, 'gh_dummy', -Math.PI / 2); fu(12.4, 6.6, 'gh_dummy', -Math.PI / 2 + 0.2);
+      north.props.push({ t: 'banner', x: f.x0 + 1.2, y: base + 2.75, z: f.z0 + 7.6, kind: 'guild:Fighters Guild', ry: Math.PI / 2 }, { t: 'sign', x: f.x0 - 1.2, y: base, z: f.z0 + 2.5, ry: -Math.PI / 2, text: 'THE FIGHTERS GUILD\nAnsbury Hall' });
+      // (Upstairs is the families', or the Guild's, as the story leaves it: data/storyProps.ts)
+
+      house(north, m.x0, m.z0, m.w, m.d, 2, base, 'blue', 'w', { role: 'vacant', front: 'studded', stone: B.StoneBrick, trim: ['hood'], doorKind: 'panelled', doorPaint: '#2a3a6a', signs: false, chimney: false });
+      const mu = (x: number, z: number, item: string, ry = 0, up = 0) => north.props.push({ t: 'furn', item, x: m.x0 + x, y: base + up, z: m.z0 + z, ry });
+      for (const x of [2.5, 4.5, 6.5, 8.5]) mu(x, 1.5, 'f_bookcase');
+      mu(4.5, 8.4, 'table', 0); mu(4.5, 7.3, 'bench', 0); mu(4.5, 8.4, 'f_candelabra', 0, 1); mu(8.5, 8.3, 'f_bureau', Math.PI); mu(11.2, 8.2, 'f_globe'); mu(1.7, 2.4, 'f_coatrack', Math.PI / 2); mu(10.5, 1.6, 'f_settle');
+      north.props.push({ t: 'banner', x: m.x0 + 1.2, y: base + 2.75, z: m.z0 + 7.4, kind: 'guild:Mages Guild', ry: Math.PI / 2 }, { t: 'sign', x: m.x0 - 1.2, y: base, z: m.z0 + 2.5, ry: -Math.PI / 2, text: 'THE MAGES GUILD\nAnsbury House\nNo bootprints' });
+      // The reading room over it: long desks under the windows, and the readers' beds at the back
+      for (const x of [3.5, 6.5]) { mu(x, 4.6, 'desk', 0, 4); mu(x, 5.5, 'gh_chair', Math.PI, 4); }
+      for (const x of [2.5, 4.5, 6.5, 8.5]) mu(x, 1.5, 'f_bookcase', 0, 4);
+      mu(3, 8, 'bed', Math.PI, 4); mu(5, 8, 'bed', Math.PI, 4); mu(7.2, 8.4, 'f_washstand', Math.PI, 4); mu(9.6, 8.2, 'spyglass', 0, 4); mu(9.4, 4.8, 'rug', 0, 4);
+    }
+
     // ---- Tilt Ward: the tilt-yard, banked stands round a sanded oval with the tilt down the middle
     claim(922, 192, 994, 236);
     tiltYard(east, 958, 214, base);
@@ -11977,6 +12003,29 @@ function* planBody(): Generator<string, Plan> {
       for (let i = 0; i < 4; i++) towers.props.push({ t: 'crate', x: X0 + 3.5 + i * 2.2, y: FL, z: Z0 + 0.5, ry: 0 });
       for (const [x, z] of [[X0 + 2, Z0 + 2], [X1 - 2, Z1 - 2], [X0 + 2, Z1 - 1], [X1 - 2, Z0 + 8]] as const) towers.props.push({ t: 'lantern', x: x + 0.5, y: FL, z: z + 0.5, ry: 0 });
       towers.props.push({ t: 'sign', x: X0 + 3.5, y: base, z: PZ + 21.5, ry: 0, text: 'THE WORKS\nAssembly business only' });
+    }
+
+    // ---- Guild Row: the Fighters' house and the Mages' (data/guildHouses.ts), side by side on the cross street
+    {
+      const f = GUILD_HOUSES.calFighters, m = GUILD_HOUSES.calMages;
+      for (const h of [f, m]) { claim(h.x0 - 1, h.z0 - 1, h.x0 + h.w, h.z0 + h.d); walls.push([h.x0, h.z0, h.x0 + h.w - 1, h.z0 + h.d - 1]); }
+      house(guilds, f.x0, f.z0, f.w, f.d, 2, base, 'red', 'e', { role: 'vacant', front: 'white', trim: ['hood', 'shutters'], doorKind: 'studded', signs: false, chimney: false });
+      const fu = (x: number, z: number, item: string, ry = 0, up = 0) => guilds.props.push({ t: 'furn', item, x: f.x0 + x, y: base + up, z: f.z0 + z, ry });
+      // A square of pale tile to fight on, in a black border: the two stones again
+      for (let x = 5; x <= 11; x++) for (let z = 3; z <= 7; z++) O.set(f.x0 + x, base - 1, f.z0 + z, x === 5 || x === 11 || z === 3 || z === 7 ? B.Blackstone : (x + z) % 2 ? B.Whitestone : B.TerraCream);
+      fu(4.5, 1.5, 'f_armourstand'); fu(6, 1.5, 'f_armourstand'); fu(8.2, 1.5, 'f_weaponrack'); fu(10.6, 1.5, 'f_weaponrack'); fu(13.2, 1.7, 'f_plant');
+      fu(5.5, 9.4, 'bench', Math.PI); fu(8.5, 9.4, 'bench', Math.PI); fu(11.6, 9.2, 'barrel'); fu(12.8, 9.2, 'barrel'); fu(3.4, 4.2, 'gh_dummy', Math.PI / 2); fu(3.4, 6.3, 'gh_dummy', Math.PI / 2 - 0.2);
+      guilds.props.push({ t: 'banner', x: f.x0 + f.w - 1.2, y: base + 2.75, z: f.z0 + 7.6, kind: 'guild:Fighters Guild', ry: -Math.PI / 2 }, { t: 'sign', x: f.x0 + f.w + 1.2, y: base, z: f.z0 + 2.5, ry: Math.PI / 2, text: 'THE FIGHTERS GUILD\nCallis House\nNo debts' });
+      // Over it, the four swords' room: bunks, a long table, and everybody's boots
+      fu(4.5, 1.7, 'f_bunk', 0, 4); fu(7, 1.7, 'f_bunk', 0, 4); fu(9.5, 1.7, 'chest', 0, 4); fu(11, 1.7, 'chest', 0, 4); fu(8.5, 6, 'table', 0, 4); fu(8.5, 7.2, 'bench', Math.PI, 4); fu(8.5, 4.8, 'bench', 0, 4); fu(13.1, 9.2, 'f_coatrack', Math.PI, 4); fu(5, 9.3, 'f_sideboard', Math.PI, 4);
+
+      house(guilds, m.x0, m.z0, m.w, m.d, 2, base, 'blue', 'e', { role: 'vacant', front: 'white', trim: ['hood', 'boxes'], doorKind: 'painted', doorPaint: '#2a3a6a', signs: false, chimney: false });
+      const mu = (x: number, z: number, item: string, ry = 0, up = 0) => guilds.props.push({ t: 'furn', item, x: m.x0 + x, y: base + up, z: m.z0 + z, ry });
+      // Peder has moved all of it against one wall, to leave himself room: and eleven drawings down the other
+      mu(4.5, 9.4, 'f_bookcase', Math.PI); mu(6.5, 9.4, 'f_bookcase', Math.PI); mu(8.5, 9.3, 'desk', Math.PI); mu(8.5, 8.4, 'gh_chair', 0); mu(11.4, 9.2, 'stool'); mu(12.6, 9, 'f_globe');
+      for (let i = 0; i < 11; i++) guilds.props.push({ t: 'furn', item: 'gh_drawing', x: m.x0 + 2.2 + i * 1.04, y: base + 2.5, z: m.z0 + 1.02, ry: 0, tint: i + 1 });
+      guilds.props.push({ t: 'banner', x: m.x0 + m.w - 1.2, y: base + 2.75, z: m.z0 + 7.6, kind: 'guild:Mages Guild', ry: -Math.PI / 2 }, { t: 'sign', x: m.x0 + m.w + 1.2, y: base, z: m.z0 + 2.5, ry: Math.PI / 2, text: 'THE MAGES GUILD\nCallis House' });
+      mu(5, 2.8, 'bed', 0, 4); mu(8, 1.5, 'f_bookcase', 0, 4); mu(10, 1.5, 'f_bookcase', 0, 4); mu(8.5, 5.5, 'f_roundtable', 0, 4); mu(9.7, 5.5, 'f_armchair', -Math.PI / 2, 4); mu(7.3, 5.5, 'f_armchair', Math.PI / 2, 4); mu(12, 8.8, 'spyglass', 0, 4); mu(5, 9.3, 'f_washstand', Math.PI, 4);
     }
 
     // ---- The Market, south of the river: a square of stalls round a covered hall
@@ -18147,7 +18196,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
  * a ship's great cabin and a wreck stand on their own decks. scripts/sitecheck.ts and .walker/float.ts check it.
  */
 const STANDING = new Set<string>(['crate', 'barrel', 'bench', 'bollard', 'lantern', 'cart', 'fishBox', 'lobsterPots', 'netRack', 'woodpile', 'planter', 'trough', 'firepit', 'well', 'wellhead', 'anvil', 'bellows', 'tent', 'stall', 'butt', 'pump', 'sign', 'notice', 'desk', 'crane', 'barrelRack', 'cheeseRack', 'smokeRack', 'tanVat', 'hideFrame', 'potStill', 'winePress', 'washLine', 'beehive', 'scarecrow', 'hatch', 'postBox', 'statue', 'ringSeat', 'parasol', 'doorstep', 'furn']);
-const NOT_FLOOR_FURN = new Set<string>(['lamp', 'letters', 'candles', 'pinned', 'offering', 'ribbons', 'gull', 'spyglass']);
+const NOT_FLOOR_FURN = new Set<string>(['lamp', 'letters', 'candles', 'pinned', 'offering', 'ribbons', 'gull', 'spyglass', 'gh_drawing']);
 function settleProps(sites: Site[], O: Overrides): void {
   const index = new ChunkCells(O), cellOf = (x: number, y: number, z: number): number | undefined => index.at(x, y, z);
   const solid = (fx: number, fy: number, fz: number): boolean => {

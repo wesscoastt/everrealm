@@ -4812,7 +4812,7 @@ export class Hud {
    * behind you or off the side) the same at the screen's edge with an arrow pointing the way to turn.
    */
   private objPin: HTMLElement | null = null;
-  objectivePin(p: { x: number; y: number; edge: boolean; angle: number; label: string; dist: number } | null): void {
+  objectivePin(p: { x: number; y: number; edge: boolean; /** Standing to the left of the quest list: its words run the other way. */ beside?: boolean; angle: number; label: string; dist: number } | null): void {
     if (!p) { if (this.objPin) this.objPin.style.display = 'none'; return; }
     if (!this.objPin) {
       this.objPin = el('div', 'obj-pin');
@@ -4823,7 +4823,7 @@ export class Hud {
     e.style.display = '';
     e.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     e.classList.toggle('edge', p.edge);
-    e.classList.toggle('lt', p.edge && p.x < 150); e.classList.toggle('rt', p.edge && p.x > window.innerWidth - 150);
+    e.classList.toggle('lt', p.edge && p.x < 150); e.classList.toggle('rt', p.edge && (!!p.beside || p.x > window.innerWidth - 150));
     (e.querySelector('.op-arrow') as HTMLElement).style.transform = `rotate(${p.angle}rad)`;
     const t = e.querySelector('em')!, d = e.querySelector('small')!;
     if (t.textContent !== p.label) t.textContent = p.label;

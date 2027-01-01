@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 125, date: '1 January', title: 'The Guilds’ other houses',
+    items: [
+      ['Halls in Ansbury and Callis.', 'The Fighters Guild and the Mages Guild each have a house in both cities now: on the avenue in Ansbury’s Guild Ward, and on Guild Row in Callis. You can walk in whether you’ve joined or not.'],
+      ['Two more chapters for the Fighters.', 'A hall that’s been shut eleven years, with nine families living in it. And somebody in Guild grey, collecting debts. Hob Tresidder has the first letter, once you’re Captain.'],
+      ['Two more chapters for the Mages.', 'A doorstep that’s never cold, and eleven houses Peder says are perfectly safe. Selina Pendarves will send you, once you’re Magister.'],
+      ['Two more ranks in each.', 'Marshal and Master, Lector and Keeper of the Marks. If you’d finished a Guild’s story, you keep the title you earned.'],
+      ['The Guilds sell to their own.', 'Each house has a store. The higher you’ve climbed, the cheaper it is.'],
+      ['What you decide stays decided.', 'The rooms and doorsteps in these four stories change with what you chose.'],
+    ],
+  },
+  {
     v: 124, date: '1 January', title: 'At their ropes',
     items: [
       ['Boats bob.', 'Everything tied up in a harbour moves with the water now. The rowing boats are new too: planked, painted, and with somewhere to sit.'],
