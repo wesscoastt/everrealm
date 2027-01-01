@@ -7,6 +7,8 @@ import { inRects, packWrite, planFrom, writeAt, writeId } from './planned';
 import { CRAGSBY, HOLME, POSTS, postBoxOf, SCARROW } from '../data/travel';
 import { CRAKES, GOOSE, PEAT, STACK } from '../data/farSteads';
 import { buildCrakesDrop, buildGooseHouse, buildNineteenFoot, buildStack } from './farSteads';
+import { MOLL, PITCH, SKELL } from '../data/morrowSteads';
+import { buildMollsPool, buildPitch, buildSkell, MOLL_FLATS } from './morrowSteads';
 import { buildCottersEnd, buildCragsby, buildHolme, buildKelderby, buildScarrow, type TownKit } from './countyTowns';
 import { buildConchKey, buildTenwellsYard } from './morrowTowns';
 import { SHARDFALLS, WORLD_BOSSES } from '../data/activities';
@@ -5842,6 +5844,10 @@ function* planBody(): Generator<string, Plan> {
       // Inns and lodgings in Morrow (data/lodgings.ts), after the towns they stand in
       ...LODGINGS.filter((L) => landOf(L) === 'morrow').map((L): Named => ({ id: L.id, name: L.name, x: L.x, z: L.z, r0: 0, r1: 0, build: (s) => buildLodging(s, L) })),
       { id: 'saltpenny', name: 'Saltpenny Key', x: SALTPENNY.x, z: SALTPENNY.z, r0: 118, r1: 150, h: SALT_FLOOR, build: (s, b) => buildSaltpenny(s, b) },
+      // Three places in the empty corners (data/morrowSteads.ts)
+      { id: 'skell-school', name: 'Skell School', x: SKELL.x, z: SKELL.z, r0: 19, r1: 31, h: SKELL.y, build: (s, b) => buildSkell(countyKit(s), b) },
+      { id: 'brus-pitch', name: 'Bru\'s Pitch', x: PITCH.x, z: PITCH.z, r0: 15, r1: 21, h: PITCH.y, flats: [{ x: 5838, z: 266, r0: 5, r1: 6, h: PITCH.y }], build: (s, b) => buildPitch(countyKit(s), b) },
+      { id: 'molls-pool', name: 'Moll\'s Pool', x: 6349, z: 2735, r0: 16, r1: 24, h: MOLL.y, flats: MOLL_FLATS, build: (s, b) => buildMollsPool(countyKit(s), b) },
       { id: 'bight', name: 'Wreckers\' Bight', x: BIGHT.x, z: BIGHT.z, r0: 16, r1: 26, build: (s, b) => buildBight(s, b) },
       { id: 'coldharbour', name: 'Cold Harbour', x: COLD_HARBOUR.x, z: COLD_HARBOUR.z, r0: 26, r1: 42, h: SEA + 2, build: (s, b) => buildColdHarbour(s, b) },
       { id: 'hollowfell', name: 'Hollow Fell', x: HOLLOW_FELL.x, z: HOLLOW_FELL.z, r0: 0, r1: 0, build: (s) => buildHollowFell(s) },
@@ -18088,7 +18094,8 @@ function gradeRoads(): Flatten[] {
 const ROOF_TONE: Record<string, string> = { russet: '#94593a', stonetile: '#8c8270', shingle: '#786e64', reed: '#94815e', oldthatch: '#786c50', turf: '#6a8a40', snow: '#e8eef4', red: '#9a4a36', blue: '#3e5a86', slate: '#4a4e58', thatch: '#b89a58', copper: '#3e7a66' };
 
 /** Settlements where hostile creatures never spawn: [x, z, radius]. */
-const SAFE_R: Record<string, number> = { cragsby: 64, holme: 60, scarrow: 64, aldermere: 270, cotters: 34, waystation: 30, gullmouth: 125, harrowgate: 95, coldhearth: 34, starwatch: 26, lighthouse: 18, hollowoak: 16, woodcamp: 20 };
+const SAFE_R: Record<string, number> = { cragsby: 64, holme: 60, scarrow: 64, aldermere: 270, cotters: 34, waystation: 30, gullmouth: 125, harrowgate: 95, coldhearth: 34, starwatch: 26, lighthouse: 18, hollowoak: 16, woodcamp: 20,
+  'goose-house': 42, 'nineteen-foot': 44, 'the-stack': 28, 'crakes-drop': 40, 'skell-school': 36, 'brus-pitch': 36, 'molls-pool': 36 };
 planFrom(() => {
   const P = plan();
   return { rects: P.rectsByChunk, safe: P.sites.filter((s) => SAFE_R[s.id]).map((s) => [s.x, s.z, SAFE_R[s.id]]), writes: (k) => P.overrides.packed(k) };

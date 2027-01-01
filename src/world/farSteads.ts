@@ -13,7 +13,7 @@ const prop = (k: TownKit, ...p: PropDesc[]) => { k.s.props.push(...p); };
 const on = (k: TownKit, t: PropDesc['t'], x: number, z: number, more: Partial<PropDesc> = {}) => prop(k, { t, x, y: g(x, z), z, ...more });
 const item = (k: TownKit, name: string, x: number, y: number, z: number, ry = 0, tint = 0) => prop(k, { t: 'furn', item: name, x, y, z, ry, tint });
 /** Trodden ground from one point to the next, ragged at the edges. */
-function path(k: TownKit, pts: [number, number][], ids: number[], w = 2): void {
+export function path(k: TownKit, pts: [number, number][], ids: number[], w = 2): void {
   for (let i = 1; i < pts.length; i++) {
     const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
     for (let t = 0; t <= n; t++) for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) {
@@ -22,8 +22,13 @@ function path(k: TownKit, pts: [number, number][], ids: number[], w = 2): void {
     }
   }
 }
+/** Flags on a line between two posts, over people's heads. */
+export function flags(k: TownKit, x0: number, z0: number, x1: number, z1: number, color: string, up = 0): void {
+  const y = Math.max(g(x0, z0), g(x1, z1)) + up; for (const [x, z] of [[x0, z0], [x1, z1]]) prop(k, { t: 'linePost', x, y: g(x, z) + up, z, h: y - g(x, z) - up + 3.1 });
+  prop(k, { t: 'bunting', x: (x0 + x1) / 2, y: y + 3, z: (z0 + z1) / 2, len: Math.hypot(x1 - x0, z1 - z0), ry: -Math.atan2(z1 - z0, x1 - x0), color });
+}
 /** Trodden ground, where the long grass would hide something. */
-const bare = (k: TownKit, p: { x: number; z: number }, r: number, id: number): void => { for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) if (Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < r) k.set(x, g(x, z) - 1, z, id); };
+export const bare = (k: TownKit, p: { x: number; z: number }, r: number, id: number): void => { for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) if (Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < r) k.set(x, g(x, z) - 1, z, id); };
 /** A roof of slabs on posts, open to the front: lower at the back than it is at the front (or the other way, `dz` -1). */
 function shed(k: TownKit, x0: number, z0: number, w: number, d: number, y: number, back: number, roof: number, post: number): void {
   for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++) {
@@ -192,6 +197,6 @@ export function buildCrakesDrop(k: TownKit, G: number): void {
   // A table or two, and the donkey's corner
   for (const [x, z, r] of [[cx + 7.5, cz - 8, 0.2], [cx + 7, cz + 6.5, -0.3]] as const) { item(k, 'table', x, G, z, r); on(k, 'bench', x, z + 1.3, { ry: Math.PI + r }); on(k, 'bench', x, z - 1.3, { ry: r }); on(k, 'parasol', x + 1.9, z, { color: '#c8583a' }); }
   k.fence(cx - 15, cz + 8, cx - 6, cz + 8); k.fence(cx - 15, cz + 8, cx - 15, cz + 15); k.fence(cx - 15, cz + 15, cx - 6, cz + 15); on(k, 'cart', cx - 10, cz + 4.5, { ry: 1.5 }); k.haystack(cx - 13, cz + 13, 1);
-  on(k, 'lantern', cx - 11.5, cz - 5.6); on(k, 'lantern', cx + 11, cz + 2.5); on(k, 'lantern', cx + 11.5, cz - 13.5); on(k, 'barrel', cx - 6.3, cz - 7.8); on(k, 'woodpile', cx - 6.2, cz - 11, { len: 3, ry: Math.PI / 2 }); on(k, 'bunting', cx + 9, cz - 4, { len: 8, ry: 0.9 });
+  on(k, 'lantern', cx - 11.5, cz - 5.6); on(k, 'lantern', cx + 11, cz + 2.5); on(k, 'lantern', cx + 11.5, cz - 13.5); on(k, 'barrel', cx - 6.3, cz - 7.8); on(k, 'woodpile', cx - 6.2, cz - 11, { len: 3, ry: Math.PI / 2 }); flags(k, cx + 5.5, cz - 1.5, cx + 11.5, cz - 7.5, '#c8583a');
   k.s.impostor.push({ x: cx - 11, y: G + 3.5, z: cz - 10.5, w: 8, h: 8, d: 7, color: '#77736a' });
 }
