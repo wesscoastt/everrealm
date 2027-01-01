@@ -22,6 +22,7 @@ export const UPDATES: Update[] = [
       ['Play it with whoever’s about.', 'Players go in first, and your group’s asked along when you put your name down. The village makes up the numbers, so there’s always a match.'],
       ['Everybody’s blow counts the same.', 'It’s measured against your own level, so a beginner can put a veteran on their back. Nobody dies, and nothing’s lost.'],
       ['What’s in it for you.', 'Marks and experience for every match, more for your first win each day, a cap after your third, and three feats with titles.'],
+      ['Mind Fisherman Dave.', 'He isn’t steady on his feet when you first find him. Give him a reason to get up in the morning and he will be.'],
     ],
   },
   {

@@ -37,6 +37,8 @@ export interface NpcDef {
   wander?: number;
   /** Only in the world while this holds (someone who has left, or is only there during a quest). */
   when?: (g: GameApi) => boolean;
+  /** Not quite steady: they rock on their feet while this holds (Fisherman Dave, until he's given it up). */
+  sways?: (g: GameApi) => boolean;
   /**
    * Lives aboard Gammer, the great turtle (world/gammer.ts): the schedule's places are live ones (gammer.ts live()),
    * read afresh every frame as she swims, with each slot's y the deck's height there. They keep to their posts.

@@ -720,6 +720,8 @@ export const COMPANION_CONTENT: RegionContent = {
     const c = COMPANIONS[id];
     return {
       id: 'comp_' + id, name: c.name, title: c.title, look: c.look, land: c.home.land,
+      // (Dave, until somebody gives him a reason to get up in the morning)
+      ...(id === 'fdave' ? { sways: (g: GameApi) => ['', 'ford', 'dave'].includes(String(g.stage('fdQuest') ?? '')) } : {}),
       // (Fisherman Dave on the stool in his net shed)
       schedule: (() => { const home: Slot = { from: 0, to: 24, at: c.home.at, face: c.home.face, anim: id === 'fdave' ? 'seated' : 'idle' }; return ROUTINES[id]?.(home) ?? [home]; })(),
       barks: [],

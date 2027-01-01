@@ -11471,6 +11471,8 @@ export class Game implements GameApi {
     if (this.survivalOut) this.hp = this.maxHp; // (out and watching: nothing touches you, and the bar says so)
     this.survival.tick();
     this.setPieces.update(dt, this, this.player.position);
+      // (somebody who's had a few: round and round, never quite over, with a catch now and then)
+      if (n.def.sways) { const t = this.elapsed, k = n.def.sways(this) ? 1 : 0, R = n.model.root.rotation; R.z = k * (Math.sin(t * 1.15) * 0.06 + Math.sin(t * 2.7) * 0.018); R.x = k * (Math.cos(t * 0.95) * 0.045 + Math.max(0, Math.sin(t * 0.41) - 0.85) * 0.5); }
     this.hargrove.update(dt);
     if (!this.dead && !this.inInstance()) this.scenes.update(dt);
     this.shared.update(dt);
