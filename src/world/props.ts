@@ -11,6 +11,7 @@ import { guildArms } from '../data/guildhalls';
 import { furnishing } from './furnishings';
 import { guildFurniture } from './guildProps';
 import { verandahFurniture } from './verandahProps';
+import { serraFurniture } from './serraProps';
 
 // Authored (non-voxel) props. Static pieces are batched per material into single meshes.
 
@@ -3232,6 +3233,7 @@ export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group
   if (item.startsWith('x_')) return frostFurniture(item);
   if (item.startsWith('gh_')) return guildFurniture(M, item, tint);
   if (item.startsWith('vx_')) return verandahFurniture(M, item, tint);
+  if (item.startsWith('sv_')) return serraFurniture(M, item, tint);
   // A trophy for the wall: "head:<kind>:<coat>:<second colour>" (data/trophyMounts.ts)
   if (item.startsWith('head:')) { const [, kind, a, b, horn, ruff] = item.split(':'); return mountedHead(kind, a, b, horn, ruff); }
   switch (item) {

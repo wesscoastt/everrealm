@@ -31,8 +31,8 @@ const LOOK: Record<string, Appearance> = {
   sluis: { skin: '#d8a488', hair: '#8a5a34', hairStyle: 3, facial: 3, eyes: '#4a5a4a', tunic: '#4a5a3a', trim: '#c8b070', trousers: '#3a3428', boots: '#201a14', apron: true, build: 1.25, age: 0.5 },
   sprake: { frame: 'f', skin: '#d8b098', hair: '#e8e4dc', hairStyle: 5, eyes: '#5a6a80', tunic: '#5a2e34', trim: '#c8b8a0', trousers: '#3a2428', boots: '#1e1614', build: 0.86, age: 0.85 },
 };
-const who = (id: string, name: string, title: string, look: Appearance, p: P2, face: P2, barks: string[]): NpcDef =>
-  ({ land: 'serra', id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z], face: [face.x, face.z], anim: 'idle', y: DECK }], barks }) as NpcDef;
+const who = (id: string, name: string, title: string, look: Appearance, p: P2, face: P2, barks: string[], up = 0): NpcDef =>
+  ({ land: 'serra', id, name, title, look, schedule: [{ from: 0, to: 24, at: [p.x, p.z], face: [face.x, face.z], anim: 'idle', y: DECK + up }], barks }) as NpcDef;
 
 const kezia: DialogueTree = {
   start: (g) => { const s = at(g, Q); return all(g) && !f(g, 'pdShelf') ? 's1' : s === 'claims' ? (heard(g) === 3 ? 'v0' : 'w0') : s === 'choose' ? 'v0' : 'hi'; },
@@ -140,7 +140,7 @@ export const PITCH_DIVERS: RegionContent = {
   npcs: [
     who('pd_kezia', 'Kezia Ansah', 'The dive book', LOOK.kezia, KEZIA, pitchAt(LIFT.a, 0), ['Two tugs is up.', 'Who’s had my pencil?', 'That’s not a thing. That’s tar.', 'Butter’s for the eyes.']),
     who('pd_sluis', 'Cornelis Sluis', 'Chandler', LOOK.sluis, SLUIS, { x: SLUIS.x, z: SLUIS.z - 4 }, ['Rope, tar and candles.', 'You break it, you’ve bought it.', 'Four children, I’ve got.']),
-    who('pd_sprake', 'Augusta Sprake', 'On her step', LOOK.sprake, SPRAKE, { x: SPRAKE.x, z: SPRAKE.z + 4 }, ['Mind my wool.', 'They’ve got no business down there.', 'I can hear you, you know.']),
+    who('pd_sprake', 'Augusta Sprake', 'On her step', LOOK.sprake, SPRAKE, { x: SPRAKE.x, z: SPRAKE.z + 4 }, ['Mind my wool.', 'They’ve got no business down there.', 'I can hear you, you know.'], 2),
   ],
   dialogue: { pd_kezia: kezia, pd_sluis: sluis, pd_sprake: sprake },
   things: [

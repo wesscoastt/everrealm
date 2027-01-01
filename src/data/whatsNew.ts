@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 127, date: '1 January', title: 'Forty-Four',
+    items: [
+      ['Gerrit Daal’s list, in Stair.', 'The reeve has forty-four people still to find, and he won’t write any of them down as dead till he’s looked. Lijn Kok, in the chapel yard, would like you to ask him nicely. It opens once you’ve finished A Letter of Credit.'],
+      ['A man in his best coat, at Pitch Landing.', 'The tar has given somebody back. Mijntje Lam is outside the chandler’s, looking at candles, and not looking at him.'],
+      ['Stair remembers.', 'There’s a graveyard by the chapel now, and the list is up on a board. What it says is up to you.'],
+      ['Out of the tar.', 'Cornelis Sluis and Augusta Sprake are standing on their own steps again, and not beside them.'],
+    ],
+  },
+  {
     v: 126, date: '1 January', title: 'One Hundred and Twelve',
     items: [
       ['The Lamp House.', 'The big house hung with lanterns, on the shore south of Kestle on Verandah, has a keeper now. It has a lamp for everyone who went to sea and hasn’t come back. Lamorna Santo in Kestle has an errand there, and a bad foot.'],

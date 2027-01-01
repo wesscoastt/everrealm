@@ -2,6 +2,7 @@ import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
 import { BARN, PORCH, RAIL } from './mizuholm';
+import { AMBRY_SEAT, BAG, CHALK, LIST_BOARD, MIJNTJE, ROPES, SHOES, SLAB, YARD_WALL } from './serraPeople';
 
 // What a story has changed about a place: furniture and props that are there only while something holds (game/StoryProps.ts
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
@@ -22,7 +23,27 @@ const LINTEL: [number, number, number] = [BARN.hx - 0.08, 2.46, 0];
 const jambs: StorySet['solids'] = [-1, 1].map((s) => [BARN.x + BARN.hx - 0.15, BARN.z + s * 1.4, 0.3, 0.3, 2.4]);
 const posts: StorySet['solids'] = [0, 1, 2, 3].flatMap((i) => [-1, 1].map((s): [number, number, number, number, number] => [BARN.x - BARN.hx + 0.15 + i * (BARN.hx * 2 - 0.3) / 3, BARN.z + s * (BARN.hz - 0.05), 0.3, 0.3, 3]));
 
+// Stair after the fire, and the man the Pitch gave back (data/content/serraPeople.ts)
+const stairAfter = (g: GameApi) => g.stage('storyLetterCredit') === 'done';
+const listEnd = (g: GameApi) => String(g.flag('srListEnd') ?? '');
+const joop = (g: GameApi) => String(g.flag('pdJoopEnd') ?? '');
+const atBoard = (n: number): StoryProp[] => [{ item: 'sv_board', ...LIST_BOARD, ry: -PI / 2, tint: n }];
+const boardSolid: StorySet['solids'] = [[LIST_BOARD.x, LIST_BOARD.z, 0.4, 2.3, 2.4]];
+
 export const STORY_SETS: StorySet[] = [
+  { id: 'srGraves', x: YARD_WALL.x, z: (YARD_WALL.z0 + YARD_WALL.z1) / 2, floor: YARD_WALL.y, when: stairAfter, solids: [[YARD_WALL.x, (YARD_WALL.z0 + YARD_WALL.z1) / 2, 0.5, YARD_WALL.z1 - YARD_WALL.z0, 0.9]], props: [{ item: 'sv_graves', x: YARD_WALL.x, y: YARD_WALL.y, z: (YARD_WALL.z0 + YARD_WALL.z1) / 2 }] },
+  { id: 'srListFind', x: LIST_BOARD.x, z: LIST_BOARD.z, floor: LIST_BOARD.y, when: (g) => stairAfter(g) && !listEnd(g), solids: boardSolid, props: atBoard(0) },
+  { id: 'srListAll', x: LIST_BOARD.x, z: LIST_BOARD.z, floor: LIST_BOARD.y, when: (g) => ['all', 'you'].includes(listEnd(g)), solids: boardSolid, props: atBoard(1) },
+  { id: 'srListOne', x: LIST_BOARD.x, z: LIST_BOARD.z, floor: LIST_BOARD.y, when: (g) => listEnd(g) === 'one', solids: boardSolid, props: atBoard(2) },
+  // the shoes stay till the list's closed, and then somebody comes for them
+  { id: 'srShoes', x: SHOES.x, z: SHOES.z, when: (g) => stairAfter(g) && g.stage('srList') !== 'done', props: [{ item: 'sv_shoes', ...SHOES }] },
+  { id: 'srChalk', x: CHALK.x, z: CHALK.z, when: stairAfter, props: [{ item: 'sv_chalk', ...CHALK }] },
+  { id: 'srRopes', x: ROPES.x, z: ROPES.z, when: stairAfter, props: [{ item: 'sv_ropes', ...ROPES }] },
+  { id: 'pdMan', x: SLAB.x, z: SLAB.z, floor: SLAB.y, when: (g) => !joop(g) || joop(g) === 'bag', solids: [[SLAB.x, SLAB.z, 2, 0.6, 0.8]], props: [{ item: 'sv_man', ...SLAB }] },
+  { id: 'pdManSewn', x: SLAB.x, z: SLAB.z, floor: SLAB.y, when: (g) => joop(g) === 'kept', solids: [[SLAB.x, SLAB.z, 2, 0.6, 0.8]], props: [{ item: 'sv_man', ...SLAB, tint: 1 }] },
+  { id: 'pdBag', x: BAG.x, z: BAG.z, when: (g) => !joop(g), props: [{ item: 'sv_bag', ...BAG, ry: 0.5 }] },
+  { id: 'pdBagKept', x: MIJNTJE.x, z: MIJNTJE.z, when: (g) => joop(g) === 'bag', props: [{ item: 'stool', x: MIJNTJE.x + 1.15, y: MIJNTJE.y, z: MIJNTJE.z + 0.12 }, { item: 'sv_bag', x: MIJNTJE.x + 1.15, y: MIJNTJE.y + 0.52, z: MIJNTJE.z + 0.12, ry: PI }] },
+  { id: 'pdHoliday', x: AMBRY_SEAT.x, z: AMBRY_SEAT.z, when: (g) => joop(g) === 'told', props: [{ item: 'bench', x: AMBRY_SEAT.x - 0.2, y: AMBRY_SEAT.y, z: AMBRY_SEAT.z - 1.3 }, { item: 'sv_bag', x: AMBRY_SEAT.x - 0.7, y: AMBRY_SEAT.y + 0.5, z: AMBRY_SEAT.z - 1.3, ry: 0.2 }] },
   { id: 'mzFrame', x: BARN.x, z: BARN.z, floor: BARN.y, when: (g) => !raised(g), solids: [...posts, ...jambs], props: [inBarn('vx_frame'), inBarn('vx_pegs', BARN.hx + 0.02, 0.28, -1.75), inBarn('vx_work', 0.4, 0.05, 0.3, 0.1)] },
   { id: 'mzRuts', x: BARN.x, z: BARN.z, when: (g) => !raised(g), props: [{ item: 'vx_ruts', x: BARN.x - 8.1, y: BARN.y, z: 2726.3 }] },
   { id: 'mzBarn', x: BARN.x, z: BARN.z, floor: BARN.y, when: raised, props: [inBarn('vx_barn')], solids: [

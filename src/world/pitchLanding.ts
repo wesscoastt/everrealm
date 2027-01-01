@@ -29,7 +29,7 @@ export const HOUSES: House[] = [
   { id: 'clinic', a: 34, c: 11, w: 4, d: 3, up: 0, wall: B.Plaster, roof: B.Thatch, door: 'n' },
 ];
 /** Which way the houses' doors open onto their steps, for the people who stand outside them. */
-export const doorOf = (id: string) => { const h = HOUSES.find((x) => x.id === id)!, s = h.door === 's' ? 1 : -1; return pitchAt(h.a, h.c + s * (h.d + 1.6)); };
+export const doorOf = (id: string) => { const h = HOUSES.find((x) => x.id === id)!, s = h.door === 's' ? 1 : -1; return pitchAt(h.a, h.c + s * (h.d + 1.1)); };
 /** The Lift, at the end of the Plank: the frame over the hole. */
 export const LIFT = { a: 54, c: 0 };
 /** The second bell, past the Lift: the way down to what's at the bottom (data/serraDungeons.ts gd-pitch). */
