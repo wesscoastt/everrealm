@@ -199,7 +199,7 @@ const reinA = new THREE.Vector3(), reinB = new THREE.Vector3(), reinC = new THRE
 const SCALED: ReadonlySet<CreatureKind> = new Set(['crab', 'jelly', 'rustback', 'lizard', 'moth', 'bear', 'spider', 'bat', 'golem', 'drake', 'adder', 'dragon', 'bellcrab', 'stag', 'owlbear', 'monkey', 'goat']);
 
 export class CreatureModel {
-  readonly root = new THREE.Group();
+  readonly root = Object.assign(new THREE.Group(), { userData: { figure: true } as Record<string, unknown> });
   readonly body = new THREE.Group();
   legs: THREE.Object3D[] = [];
   head: THREE.Object3D | null = null;

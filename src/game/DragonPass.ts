@@ -1,6 +1,6 @@
 import type { LandId } from '../world/land';
 import * as THREE from 'three';
-import { CreatureModel } from '../entities/creatures';
+import { flyingMother, type FlyingMother } from './flyingMother';
 import { realmNow } from '../world/clock';
 import type { VoxelWorld } from '../world/VoxelWorld';
 import type { Sfx } from '../systems/Audio';
@@ -74,7 +74,7 @@ interface Pass { t: number; from: THREE.Vector3; dir: THREE.Vector3; overhead: b
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
 export class DragonPass {
-  private model: CreatureModel | null = null;
+  private model: FlyingMother | null = null;
   private shadow: THREE.Mesh | null = null;
   private pass: Pass | null = null;
   private lastCycle = -1;
@@ -95,7 +95,7 @@ export class DragonPass {
     const from = P.clone().add(side).addScaledVector(dir, -REACH);
     this.pass = { t: 0, from, dir, overhead: false, told: low, said: [], low };
     if (!this.model) {
-      this.model = new CreatureModel('dragon', { a: '#3b3030', b: '#8a3a22', c: '#ff8a3a' }, 13);
+      this.model = flyingMother();
       this.host.scene.add(this.model.root);
       const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
       sh.rotation.x = -Math.PI / 2;
@@ -125,15 +125,12 @@ export class DragonPass {
     const R = this.model.root;
     R.position.copy(pos);
     R.rotation.set(0.08 + Math.sin(p.t * 1.1) * 0.03, Math.atan2(p.dir.x, p.dir.z), Math.sin(p.t * 0.5) * 0.08);
-    this.model.update(dt, 0);
-    // Wings open and beating slow; legs drawn up under her
-    const beat = Math.sin(p.t * 2.1);
-    for (const w of this.model.segs) { const sd = w.userData.sd as number; w.rotation.set(0, sd * 0.2, sd * (0.42 + beat * 0.55)); }
-    for (const l of this.model.legs) l.rotation.x = 1.1;
+    // Her wings slow as a mill's, and now and then a long glide
+    this.model.pose(p.t * 2.1, 0.55 + 0.45 * Math.sin(p.t * 0.33), Math.sin(p.t * 0.21) * 0.25);
     // Her shadow on the ground, broad as her wings, soft and faint from that height
     const sh = this.shadow!;
     sh.position.set(pos.x, ground + 0.06, pos.z);
-    sh.scale.set(26, 14, 1); sh.rotation.z = -Math.atan2(p.dir.x, p.dir.z);
+    sh.scale.set(30, 17, 1); sh.rotation.z = -Math.atan2(p.dir.x, p.dir.z);
     // Overhead: the ground hums, a low roar, the chat says so, and the people look up
     const d = Math.hypot(pos.x - P.x, pos.z - P.z);
     if (!p.overhead && d < 70) {

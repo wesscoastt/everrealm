@@ -1,9 +1,13 @@
 import { bigRam, fistPearl, president } from '../world/corrieProps';
 import { saltFlood, saltMan } from '../world/saltworks';
+import { bigWater, lanternLine, lowRiver, nameStone, sackWall, slipDam, type Moving } from '../world/bigWater';
 import * as THREE from 'three';
+import { chapelTower, rollSmoke, smokeTexture, takeOff, townFire } from '../world/filmSets';
+import { B } from '../world/blocks';
 import * as P from '../world/props';
 import { CreatureModel, mountModel } from '../entities/creatures';
 import type { GameApi } from './api';
+import { flyingMother } from './flyingMother';
 import { sleepingMother } from './sleepingMother';
 import type { SetPiece } from '../data/content/types';
 import type { VoxelWorld } from '../world/VoxelWorld';
@@ -14,25 +18,12 @@ import type { VoxelWorld } from '../world/VoxelWorld';
 // see it, and taken away again when its chapter has moved on.
 
 const NEAR = 170;
+/** What's big enough to be missed (or noticed gone) from further off than that. */
+const FAR: Partial<Record<string, number>> = { off: 260, chapeltower: 260, mother: 220 };
 
 /** A piece standing in the world, and what moves on it. */
-interface Live { o: THREE.Object3D; fire?: THREE.Mesh; goose?: CreatureModel; mother?: CreatureModel; pup?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number; /** Moves by itself: given the clock. */ beat?: (t: number) => void }
+interface Live { o: THREE.Object3D; moving?: Moving; level?: (g: GameApi) => number; fire?: THREE.Mesh; goose?: CreatureModel; pup?: CreatureModel; smoke?: THREE.Sprite[]; flick?: THREE.PointLight; flickAt?: number; /** Moves by itself: given the clock. */ beat?: (t: number) => void }
 
-let smokeTex: THREE.CanvasTexture | null = null;
-/** A soft grey puff, dense at the middle and gone at the edge, shared by every fire's smoke. */
-function smokeTexture(): THREE.CanvasTexture {
-  if (smokeTex) return smokeTex;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-  const c = cv.getContext('2d')!;
-  for (let i = 0; i < 5; i++) {
-    const x = 32 + Math.cos(i * 2.4) * 8, y = 32 + Math.sin(i * 2.4) * 8;
-    const g = c.createRadialGradient(x, y, 0, x, y, 22);
-    g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  }
-  smokeTex = new THREE.CanvasTexture(cv);
-  return smokeTex;
-}
 
 /** A painted board on a post, its front along +z: weathered planks, the words in capitals, and (fish) a fish crossed out. */
 function paintedSign(words: string[], o: { fish?: boolean; small?: boolean; tint?: string; ink?: string } = {}): THREE.Group {
@@ -98,28 +89,16 @@ export class SetPieces {
 
   constructor(private scene: THREE.Scene, private voxels: VoxelWorld, private M: P.PropMaterials, private pieces: SetPiece[]) {}
 
-  /** A dragon lying down as a cat does: all four legs folded forward flat under her, her body tipped a little nose-down,
-   *  wings drawn in along her sides and drooping. */
-  private static lie(m: CreatureModel): void {
-    m.legs.forEach((leg, i) => { leg.rotation.set(i < 2 ? -1.5 : -1.35, 0, 0); });
-    for (const w of m.segs) { const sd = w.userData.sd as number; w.rotation.set(0, sd * 1.5, sd * -0.7); }
-    m.body.rotation.x = 0.12;
-  }
+  /** Out of a cinematic's way while it's on (it has its own). */
+  show(on: boolean): void { for (const l of this.live.values()) l.o.visible = on; }
 
   update(dt: number, g: GameApi, at: THREE.Vector3): void {
     this.clock += dt;
     for (const l of this.live.values()) {
       if (l.fire) l.fire.rotation.y += dt * 0.6;
+      l.moving?.tick(dt, l.level?.(g) ?? 0);
       // a loose goose grazes and turns about where she stands
       if (l.goose) { l.goose.update(dt, 0.4); l.o.rotation.y += Math.sin(this.clock * 0.7 + l.o.position.x) * dt * 0.5; }
-      // the Old Mother lying on the dome: wings folded, legs drawn under her, her head down on her forefeet, breathing slow
-      if (l.mother) {
-        const m = l.mother;
-        m.update(dt, 0);
-        SetPieces.lie(m);
-        if (m.head) m.head.rotation.set(0.55 + Math.sin(this.clock * 0.21) * 0.04, Math.sin(this.clock * 0.13) * 0.12, 0);
-        m.root.scale.set(1, 1 + Math.sin(this.clock * 0.55) * 0.018, 1);
-      }
       // a hatchling asleep: down on its belly with its head on the floor, breathing quick, and a leg going now and then
       if (l.pup) {
         const m = l.pup, t = this.clock * 1.7 + l.o.position.x;
@@ -132,37 +111,33 @@ export class SetPieces {
       l.beat?.(this.clock); // (the ship's heart, coming and going)
       // a town fire: the flames pulling at the light, and the smoke rolling up and thinning out
       if (l.flick) l.flick.intensity = l.flickAt! * (0.8 + Math.sin(this.clock * 11 + l.o.position.x) * 0.12 + Math.sin(this.clock * 23.7) * 0.08);
-      if (l.smoke) for (const s of l.smoke) {
-        const u = s.userData as { k: number; top: number; w: number; x?: number; z?: number; faint?: number };
-        u.k = (u.k + dt / 7) % 1;
-        s.position.y = 0.8 + u.k * u.top;
-        s.position.x = (u.x ?? 0) + Math.sin(u.k * 3 + u.w) * 0.6 + u.k * (u.faint ? 0.8 : 2.2); // leaning off with the wind off the sea
-        if (u.z !== undefined) s.position.z = u.z;
-        s.scale.setScalar(1.2 + u.k * u.w * 2.2);
-        (s.material as THREE.SpriteMaterial).opacity = (u.faint ?? 0.55) * Math.sin(u.k * Math.PI);
-      }
+      if (l.smoke) rollSmoke(l.smoke, dt);
     }
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.5;
     for (const p of this.pieces) {
-      const want = Math.hypot(p.x - at.x, p.z - at.z) < NEAR && this.voxels.isLoaded(p.x, p.z) && p.when(g);
+      const want = Math.hypot(p.x - at.x, p.z - at.z) < (FAR[p.kind] ?? NEAR) && this.voxels.isLoaded(p.x, p.z) && p.when(g);
       const have = this.live.get(p.id);
       if (want && !have) {
-        const built = this.build(p);
+        const built = this.build(p, g);
         const y = p.y ?? this.voxels.groundBelow(p.x, at.y + 40, p.z);
-        built.o.position.set(p.x, y, p.z);
+        // (a flood and a line of people know where in the world they are themselves; x and z are only where you have to be near)
+        const own = p.kind === 'bigwater' || p.kind === 'lanterns';
+        built.o.position.set(own ? 0 : p.x, own ? 0 : y, own ? 0 : p.z);
         built.o.rotation.y = p.ry ?? 0;
+        if (p.kind === 'bigwater') built.moving?.tick(14, p.level?.(g) ?? 0); // (well up already, when you get there)
         this.scene.add(built.o);
         this.live.set(p.id, built);
       } else if (!want && have) {
         this.scene.remove(have.o);
+        have.moving?.gone?.();
         this.live.delete(p.id);
       }
     }
   }
 
-  private build(p: SetPiece): Live {
+  private build(p: SetPiece, g: GameApi): Live {
     const M = this.M;
     switch (p.kind) {
       case 'wagon': {
@@ -202,6 +177,20 @@ export class SetPieces {
       case 'bigram': { const o = bigRam(); let k = 0; return { o, beat: () => { k += 0.016; o.scale.y = 1 + Math.sin(k * 1.4) * 0.012; } }; } // (Corrie's, content/corrie.ts)
       case 'president': { const o = president(); let k = 0; return { o, beat: () => { k += 0.016; o.rotation.z = Math.sin(k * 0.9) * 0.015; } }; } // (and his goat)
       case 'fistpearl': return { o: fistPearl() }; // (Tor Ama's, content/torAma.ts)
+      case 'bigwater': { const m = bigWater(this.voxels); return { o: m.o, moving: m, level: p.level }; }
+      case 'lanterns': { const m = lanternLine(this.voxels, p.pts ?? [], p.n ?? 20); return { o: m.o, moving: m }; }
+      case 'lowriver': { const m = lowRiver(this.voxels); return { o: m.o, moving: m }; }
+      case 'slipdam': return { o: slipDam(p.len ?? 12) };
+      // (something of the town's, gone: the thing itself is hidden for as long as this is here)
+      case 'off': { const back = takeOff(p.tint ?? ''); return { o: new THREE.Group(), moving: { o: new THREE.Group(), tick: () => undefined, gone: back } }; }
+      case 'chapeltower': {
+        // (solid while it's up: you walk round it)
+        const V = this.voxels, y0 = Math.floor(p.y ?? 0), cells: [number, number, number][] = [];
+        for (let x = Math.floor(p.x - 2); x <= Math.floor(p.x + 2); x++) for (let z = Math.floor(p.z - 2); z <= Math.floor(p.z + 2); z++) for (let y = y0; y < y0 + 4; y++) if (V.get(x, y, z) === B.Air) { V.set(x, y, z, B.Barrier); cells.push([x, y, z]); }
+        return { o: chapelTower().o, moving: { o: new THREE.Group(), tick: () => undefined, gone: () => { for (const [x, y, z] of cells) if (V.get(x, y, z) === B.Barrier) V.set(x, y, z, B.Air); } } };
+      }
+      case 'sacks': return { o: sackWall(p.len ?? 8) };
+      case 'namestone': return { o: nameStone(p.wordsOf?.(g) ?? p.words ?? []) };
       case 'saltflood': return { o: saltFlood(p.len ?? 80) };
       case 'cairn': {
         // A heap of white stones with a hat on it and a bunch of thyme
@@ -273,24 +262,10 @@ export class SetPieces {
         return { o: g, smoke, beat: s.breathe };
       }
       case 'mother': {
-        // The Old Mother of Serra, lying on the Hill (Act VII, actSevenD.ts): the dragon of the sky passes (game/DragonPass.ts),
-        // come down, the same scale and colours
-        const c = new CreatureModel('dragon', { a: '#3b3030', b: '#8a3a22', c: '#ff8a3a' }, 13);
-        SetPieces.lie(c);
-        // her belly, legs and wings left out, set down on the piece's floor: lying, not standing
-        const skip = new Set<THREE.Object3D>([...c.legs, ...c.segs]), box = new THREE.Box3(), v = new THREE.Vector3();
-        c.root.updateMatrixWorld(true);
-        c.root.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (!m.isMesh) return;
-          for (let a: THREE.Object3D | null = o; a; a = a.parent) if (skip.has(a)) return;
-          m.geometry.computeBoundingBox();
-          const b = m.geometry.boundingBox!;
-          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) box.expandByPoint(m.localToWorld(v.set(x, y, z)));
-        });
-        c.root.position.y = -box.min.y;
-        const g = new THREE.Group(); g.add(c.root);
-        return { o: g, mother: c };
+        // The Old Mother of Serra, asleep on the open crown of the dome (Act VII, actSevenD.ts): her that crosses the sky, come down,
+        // with her wings let down over the ribs. Her middle's a little south of the drum's, for the chains over her shoulders and hips
+        const m = flyingMother(), g = new THREE.Group(); m.lie(0); m.root.position.set(0, 3.1, -3); g.add(m.root);
+        return { o: g, beat: m.lie };
       }
       case 'warmglass': {
         // Plates of the ship's hull, no two broken alike, strapped on in rings with the Corvo's iron: seven rings down the shaft, four along the run
@@ -599,37 +574,8 @@ export class SetPieces {
         return { o: g };
       }
       case 'blaze': {
-        // A fire on the ground, len across: flames standing up off burnt timber, the glow of it, and its smoke
-        const g = new THREE.Group(), w = p.len ?? 3, char = P.flat('#1e1814'), coal = P.flat('#3a2418');
-        // the ground under it scorched black, wider than the fire
-        const scorch = new THREE.Mesh(new THREE.CircleGeometry(w * 0.75, 14), P.flat('#16110e'));
-        scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.03; scorch.scale.set(1, 0.8, 1); g.add(scorch);
-        // a ragged sheet of flame, tallest in the middle where the most has fallen, low and broken at the edges
-        const n = Math.max(4, Math.round(w * 2.4));
-        for (let i = 0; i < n; i++) {
-          const a = i * 2.39996, k = Math.sqrt(((i * 7) % 11) / 11), r = (w / 2) * k;
-          const f = new THREE.Mesh(P.campFlame(), M.fire);
-          f.position.set(Math.cos(a) * r, 0.1 + (1 - k) * 0.3, Math.sin(a) * r * 0.8);
-          const tall = (1 - k * 0.6) * (2.2 + (i % 4) * 0.6) * Math.min(1.6, 0.7 + w * 0.2);
-          f.scale.set(1.3 + (i % 3) * 0.4, tall, 1.3 + (i % 3) * 0.4);
-          f.rotation.y = i * 1.7;
-          g.add(f);
-        }
-        // what's burning: rafters and planks down every way, some still leaning up out of it
-        for (let i = 0; i < Math.round(w * 2.5); i++) {
-          const a = i * 1.9, r = (w / 2) * (((i * 5) % 7) / 7);
-          const beam = new THREE.Mesh(P.box(0.24, 0.2, 1.2 + (i % 4) * 0.55), i % 3 ? char : coal);
-          beam.position.set(Math.cos(a) * r, 0.14 + (i % 4 === 0 ? 0.5 : 0), Math.sin(a) * r * 0.8);
-          beam.rotation.set(i % 4 === 0 ? 0.7 : 0.08 * (i % 3), i * 2.1, i % 5 === 0 ? 0.5 : 0.12);
-          g.add(beam);
-        }
+        const w = p.len ?? 3, { o: g, smoke } = townFire(M, w);
         const light = new THREE.PointLight('#ff8a30', 2.2 + w * 0.4, 8 + w * 3, 1.5); light.position.y = 1.4; g.add(light);
-        const smoke: THREE.Sprite[] = [];
-        for (let i = 0; i < 7; i++) {
-          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: '#4a4440', transparent: true, depthWrite: false, opacity: 0 }));
-          s.userData = { k: i / 7, top: 9 + w * 2, w: 0.8 + (i % 3) * 0.4 };
-          smoke.push(s); g.add(s);
-        }
         return { o: g, smoke, flick: light, flickAt: light.intensity };
       }
       case 'rib': {

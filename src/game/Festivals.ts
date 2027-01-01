@@ -345,7 +345,7 @@ export class Festivals {
       const s = Math.abs(x * 3 + z);
       g.add(model((k) => { k.put(0, 0, cz, 0, (q) => { firTree(q, 7.4, s); parcels(q, 13, 0.5, s, 1.55); }); k.put(-2.9, 0, -0.6, 0.7, (q) => sledge(q, s)); k.put(2.9, 0, -0.4, -0.5, (q) => snowman(q, Math.floor(s) % 9)); }));
     }
-    this.host.scene.add(g);
+    g.userData.figure = true; this.host.scene.add(g);
     // The stallholder behind the counter, in the festival's colours, facing the green
     const look: Appearance = { skin: '#d8a882', hair: '#4a3020', hairStyle: 6, eyes: '#4a5a3a', tunic: f.colors[0], trim: f.colors[1], trousers: '#3a3430', boots: '#2a1e14', apron: true, hat: 'kerchief', hatColor: f.colors[1], frame: 'f', lashes: true, age: 0.4 };
     const keeper = new Humanoid(look);

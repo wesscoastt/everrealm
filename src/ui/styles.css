@@ -1855,3 +1855,31 @@ body.pad #map-panel .footer::before { content: var(--pad-map); font: 500 13px va
 @media (max-height: 760px) { .tl-banner p { display: none; } .tl-trees { min-height: 360px; } .tn-gem, .tn.turn .tn-gem { width: 32px; height: 32px; } .tn-gem img { width: 21px; height: 21px; } .tn.cap .tn-gem { width: 36px; height: 36px; } .tl-bridge .tn-gem { width: 30px; height: 30px; } .tl-at, .tl-bridge { transform: translate(-50%, -17px); } .tl-bridge::before { top: 15px; } }
 @media (max-width: 1100px) { .tl-trees { grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1fr); } .tn { width: 84px; } .tl-bridge .tn { width: 70px; } }
 @media (max-width: 760px) { .tl-trees { grid-template-columns: 1fr; grid-template-rows: none; } .tl-tree, .tl-tree.used { grid-column: 1 !important; grid-row: auto; display: block; } .tl-grid { height: 460px; } .tl-gap { grid-column: 1 !important; grid-row: auto; height: 170px; } .tl-bridge { top: 40px !important; left: 28%; } .tl-bridge + .tl-bridge { left: 72%; } }
+
+/* Cinematics (game/Cinema.ts): the bars, the title on black, a line along the bottom, and a caption with a rule over it */
+.cine { position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: none; }
+.cine .cn-dark, .cine .cn-white { position: absolute; inset: 0; background: #060403; opacity: 1; pointer-events: none; }
+.cine .cn-white { background: #fff; opacity: 0; }
+.cine .cn-bar { position: absolute; left: 0; right: 0; height: max(0px, calc((100vh - 100vw / 2.2) / 2), 7.5vh); background: #060403; transform: translateY(-100%); transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.cine .cn-bar.top { top: 0; } .cine .cn-bar.low { bottom: 0; transform: translateY(100%); }
+.cine.on .cn-bar { transform: none; }
+.cine .cn-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(860px, 90vw); text-align: center; opacity: 0; transition: opacity 1.1s; }
+.cine .cn-card.up { opacity: 1; }
+.cine .cn-card i { display: block; width: 210px; height: 7px; margin: 16px auto; background: linear-gradient(90deg, transparent, #b98a3e 30% 70%, transparent) center / 100% 1px no-repeat, radial-gradient(circle, #e8c878 0 3px, transparent 3.5px) center / 7px 7px no-repeat; }
+.cine .cn-card small { font: 600 14px var(--px); letter-spacing: 5px; text-transform: uppercase; color: #b98a3e; }
+.cine .cn-card h2 { margin: 8px 0 0; font: 600 clamp(32px, 5.4vw, 62px)/1.12 var(--book); color: #f3e4c2; text-shadow: 0 0 34px rgba(232, 160, 70, 0.35); }
+.cine .cn-say, .cine .cn-cap { position: absolute; left: 50%; transform: translateX(-50%); width: min(900px, 88vw); text-align: center; opacity: 0; pointer-events: none; }
+.cine .cn-say { bottom: calc(max(0px, (100vh - 100vw / 2.2) / 2, 7.5vh) + 18px); transition: opacity 0.3s; text-shadow: 0 2px 3px #000, 0 0 12px rgba(0, 0, 0, 0.9); }
+.cine .cn-say.up { opacity: 1; }
+.cine .cn-say b { display: block; margin-bottom: 3px; font: 600 14px var(--px); letter-spacing: 1.5px; color: #e8c878; }
+.cine .cn-say span { font: 500 clamp(17px, 2vw, 25px)/1.4 var(--book); color: #fbf1da; }
+.cine .cn-cap { bottom: calc(max(0px, (100vh - 100vw / 2.2) / 2, 7.5vh) + 26px); text-shadow: 0 2px 4px #000, 0 0 20px rgba(0, 0, 0, 0.9); }
+.cine .cn-cap.up { animation: cnRise 1.5s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.cine .cn-cap small { display: block; margin-bottom: 6px; font: 600 14px var(--px); letter-spacing: 5px; text-transform: uppercase; color: #e8c878; }
+.cine .cn-cap p { margin: 0; font: italic 500 clamp(18px, 2.3vw, 29px)/1.42 var(--book); color: #fbf1da; }
+@keyframes cnRise { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.cine .cn-skip { position: absolute; right: 20px; bottom: 14px; padding: 8px 14px; font: 600 14px var(--px); color: #e8dcc0; background: rgba(20, 13, 8, 0.7); border: 1px solid #8a6a3a; border-radius: 3px; cursor: pointer; opacity: 0; transition: opacity 0.3s; }
+.cine .cn-skip.up { opacity: 1; } .cine:hover { cursor: default; }
+.cine.done { pointer-events: none; animation: cnDone 1.4s ease forwards; } .cine.done .cn-skip, .cine.done .cn-card { display: none; }
+@keyframes cnDone { to { opacity: 0; } }
+.sofar-ch .cn-again { margin: 5px 0 2px; }

@@ -28,7 +28,7 @@ import { EACH_WAY } from './actNineC';
 //           In the morning there's a rider from the north coast: two kings have both remembered that they own the
 //           Debatable Land.
 //
-// The main story stops here for now. Act X is left open.
+// Next: LXXXV, The Packet Home (storyPacketHome, content/actTen.ts), which is the start of the last act.
 
 const AC = 'storyAccord', N9 = 'storyCamp9';
 const ac = (g: GameApi) => at(g, AC), n9 = (g: GameApi) => at(g, N9);
@@ -233,7 +233,7 @@ const QUESTS: Record<string, QuestDef> = {
     walk: { cast: ['a33_delia', 'a33_filip', 'a33_sennet', 'a33_hilda', 'a33_truda'], from: { quests: { ...base, [AC]: 'delia' }, flags: flagsE, each: ENDS } },
   },
   [N9]: {
-    id: N9, name: 'Ninth Camp', story: { chapter: 84, title: 'Ninth Camp', act: ACT_IX },
+    id: N9, name: 'Ninth Camp', story: { chapter: 84, title: 'Ninth Camp', act: ACT_IX }, next: ['storyPacketHome', 'anna'],
     notes: (g, s) => (s === 'road' ? 'There\'s a fire tonight on Cellar Row, by the soup table, and nobody has to be anywhere in the morning.'
       : s === 'camp' ? 'A fire by the soup table, and everyone who\'s come this far.'
         : `The south is quiet. ${by(g, { corvo: 'Ambry\'s warm, and it knows what that cost.', sallow: 'The Old Mother\'s asleep under the green, and Ambry wears more.', bassa: 'The Old Mother\'s asleep on the Burnt Reach, with a lamp to tell her which bit\'s hers.', heart: 'The Old Mother\'s asleep, and she isn\'t by herself.' })} There's a letter in my coat from the north coast, where three flags have gone up on one river. It can wait till I'm ready.`),

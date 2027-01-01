@@ -298,8 +298,10 @@ export class Sky {
   readonly look = new THREE.Vector2(0, 0);
 
   /** Where the weather should go; the sky gets there over half a minute or so. */
-  setWeather(w: WeatherState): void {
+  setWeather(w: WeatherState, now = false): void {
     this.weatherTo = w;
+    // (a film's weather's there when it opens)
+    if (now) Object.assign(this.weather, w);
   }
 
   /** Ease the weather toward its target and move the rain or snow with the camera. */

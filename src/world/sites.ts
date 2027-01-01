@@ -246,6 +246,8 @@ export interface PropDesc {
   plain?: boolean;
   /** A roof with nothing under it: an open shelter or a lean-to (no gable ends, no attic). */
   open?: boolean;
+  /** A roof that can come off (world/filmSets.ts), and what it's called there. */
+  loose?: string;
   mat?: RoofMat;
   /** A roof's shape, cover, pitch and gable ends, where it isn't the plain gable (world/houseRoofs.ts). */
   roof?: RoofLook;
@@ -1995,7 +1997,7 @@ function* planBody(): Generator<string, Plan> {
       const post = (x === MX || x === MX + 15 || x === MX + 5 || x === MX + 10) && (z === MZ || z === MZ + 8);
       if (post) for (let y = LOW; y < LOW + 4; y++) O.set(x, y, z, B.OakLog);
     }
-    s.props.push({ t: 'roof', x: MX + 8, y: LOW + 4, z: MZ + 4.5, len: 17, span: 11, rise: 2.5, ry: 0, mat: 'slate', open: true });
+    s.props.push({ t: 'roof', x: MX + 8, y: LOW + 4, z: MZ + 4.5, len: 17, span: 11, rise: 2.5, ry: 0, mat: 'slate', open: true, loose: 'stairMarket' });
     for (let i = 0; i < 3; i++) s.props.push({ t: 'stall', x: MX + 3 + i * 5, y: LOW, z: MZ + 2.5, ry: Math.PI, color: ['#3a5a7a', '#a8382c', '#d8cdb0'][i] }, { t: 'stall', x: MX + 3 + i * 5, y: LOW, z: MZ + 6.5, ry: 0, color: ['#d8cdb0', '#3a5a7a', '#6a4a2a'][i] });
     for (let i = 0; i < 6; i++) s.props.push({ t: 'barrel', x: MX + 1.5 + i * 2.4, y: LOW, z: MZ - 0.6, ry: i });
     s.props.push({ t: 'sign', x: MX + 0.5, y: LOW, z: MZ - 1.5, ry: 0, text: 'Stair Fish Market\nHerring by the cran\nSold from first light' });

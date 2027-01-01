@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 144, date: '1 January', title: 'The Book of Names',
+    items: [
+      ['The main story’s last act.', 'Act X, chapters 85 to 90. Anna Ruys is on the quay at Stair, and she’ll take you home to Hollin Ford. Dilly’s going to ring the bell when she sees you. It starts once Ninth Camp is done.'],
+      ['It remembers.', 'Who comes when you ring, what’s on the stone, who’s round the last fire and how it all turned out are down to what you did, back to the first chapter.'],
+      ['Cinematics.', 'The biggest moments of the story now play as short films. There are four so far: the dragon coming over Stair, the light that came down after her, the night of the Big Water, and the end. Press twice to skip one.'],
+      ['Watch them again.', 'Open your journal at The story so far, and there’s a button under the chapter.'],
+      ['The dragon.', 'She’s been built again, wings and all: in the sky over Serra, and asleep on the dome at Ambry. You’ll know when she’s over you.'],
+    ],
+  },
+  {
     v: 143, date: '1 January', title: 'Only Getting Ready',
     items: [
       ['The Warm Sand, at the west end of the Burnt Reach.', 'You’re put in up to the neck, and it does your back. Jacoba Pell’s put in five people today. There are six heads.'],

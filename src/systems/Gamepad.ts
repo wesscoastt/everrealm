@@ -147,7 +147,7 @@ export class Gamepad {
     // (what's aimed with the mouse is aimed with the middle of the view)
     if (this.using) { I.mouseX = innerWidth / 2; I.mouseY = innerHeight / 2; }
     // The storybook at the start: A turns the page; B or Start skips it, or the flight over the land
-    if (menuOnly && document.querySelector('.fe-prologue, .fe-intro')) {
+    if (menuOnly && document.querySelector('.fe-prologue, .fe-intro, .cine')) {
       this.menu.clear();
       if (down(A)) press('Space');
       if (down(B) || down(START)) press('Escape');

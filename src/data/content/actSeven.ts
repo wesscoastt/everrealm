@@ -1,7 +1,7 @@
 import type { DialogueTree, DNode, GameApi } from '../../game/api';
 import type { Appearance } from '../../entities/humanoid';
 import type { QuestDef } from '../quests';
-import { compSays, at, hook, killed, type Marks } from './kit';
+import { compSays, at, film, hook, killed, type Marks } from './kit';
 import type { RegionContent } from './types';
 import { CALLIS_PACKET, CALLIS_QUAY_X } from '../../world/morrow';
 import { LONG_QUIET, STAIR, STAIR_FOLD, STAIR_LANDING } from '../../world/serra';
@@ -141,20 +141,6 @@ const gerritTree: DialogueTree = {
     g5: { text: 'Give me an hour with the list. If she\'ll wait an hour, I can be fair about it.', effect: (g) => g.setStage(STAIR_Q, 'mother') },
     g6: { text: 'Get them off the strand! The crows go for whatever moves!' },
     g8: { text: 'Up. Everyone up. Don\'t stop on the stair.' },
-  },
-};
-
-// She comes over (played where you stand, in Gerrit's voice for his lines)
-const fall: DialogueTree = {
-  start: () => 'f1',
-  nodes: {
-    f1: { speaker: 'narrator', text: 'She comes over the chalk at the height of the chapel\'s weathercock, and the light goes brown.', next: 'f1b' },
-    f1b: { speaker: 'narrator', text: 'The wind of her wings comes down the stair like a wave up a slipway.', next: 'f2' },
-    f2: { speaker: 'narrator', text: 'The fish market\'s roof lifts off its posts in one piece and comes down across the strand.', next: 'f2b' },
-    f2b: { speaker: 'narrator', text: 'At the top of the town, the chapel tower leans out over the edge, slowly, and goes.', next: 'f3' },
-    f3: { speaker: 'narrator', text: 'She doesn\'t look down. She goes out over the harbour, and the Fair Return heels over at her moorings as the shadow crosses her.', next: 'f4' },
-    f4: { speaker: 'narrator', text: 'Behind her, lower and faster, come the others. Smaller, each the size of a cart horse, with fire at the mouth.', next: 'f5' },
-    f5: { text: 'Crows. Her crows! Off the strand, all of you, up the stair.', effect: (g) => g.setStage(STAIR_Q, 'fire') },
   },
 };
 
@@ -423,7 +409,6 @@ export const ACT_SEVEN: RegionContent = {
     a7_griet: { start: () => 'x', nodes: { x: { text: 'Take the children. Just the children. I\'ll pay her in herring till I die.' } } },
     a7_jos: { start: () => 'x', nodes: { x: { text: 'The reeve\'s at the foot of the stair, counting heads. Counting. Like it\'s market day.' } } },
     a7_gerrit: gerritTree,
-    a7_fall: fall,
     a7_wend: wendStair,
     a7_piet: pietTree,
     a7_moll: mollTree,
@@ -458,12 +443,12 @@ export const ACT_SEVEN: RegionContent = {
       // She comes over (Gerrit's list in his hand)
       id: 'a7Mother', land: 'serra', at: [FOOT.x, FOOT.z], r: 14, when: (g) => st(g) === 'mother',
       beats: [
-        { who: 'a7_sennet', to: [FOOT.x - 3, FOOT.z - 3], face: [SX, 4700], anim: 'idle', say: 'Gerrit. Gerrit. Look at the gulls.', effect: (g) => g.dragonOver?.() },
+        { who: 'a7_sennet', to: [FOOT.x - 3, FOOT.z - 3], face: [SX, 4700], anim: 'idle', say: 'Gerrit. Gerrit. Look at the gulls.' },
         { who: 'a7_gerrit', face: [SX, 4700], anim: 'idle', say: 'They\'ve all gone down on the water. Every one.', wait: 4 },
         { who: 'a7_sennet', face: [SX, 4950], anim: 'point', say: 'Not that way. Behind us. Over the chalk.', wait: 5 },
         { who: 'a7_gerrit', face: [SX, 4950], anim: 'talk', say: 'Off the street! Under something! Get under something!', wait: 6 },
         { who: 'comp', say: (g) => compSays(g, { wenna: 'Down! Get down, there\'s no fighting that!', ottilie: 'She\'s so low. She\'s so low, she can\'t be that low.', tam: 'Oh, no. No, no, no. Not today.', daejon: 'Mother of all. Get your head down.' }), wait: 5 },
-        { who: 'a7_gerrit', anim: 'idle', wait: 2, effect: (g) => g.playScene('a7_fall', { name: 'Gerrit Daal', title: 'Reeve of Stair', look: GERRIT }) },
+        { who: 'a7_gerrit', anim: 'idle', wait: 2, effect: (g) => film(g, 'overStair', () => g.setStage(STAIR_Q, 'fire')) },
       ],
     },
     {
@@ -483,15 +468,12 @@ export const ACT_SEVEN: RegionContent = {
       // The light going south
       id: 'a7Light', land: 'serra', at: [F.x + 4, F.z - 2], r: 16, when: (g) => lt(g) === 'night' && dark(g),
       beats: [
-        { who: 'a7_sennet_fold', face: [LONG_QUIET.x - 300, LONG_QUIET.z - 200], anim: 'point', say: 'There.', wait: 3, effect: (g) => g.skyLight?.(LONG_QUIET.x, LONG_QUIET.y, LONG_QUIET.z) },
-        { who: 'a7_kit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'Is that her? Is she coming back?', wait: 4 },
-        { who: 'a7_wend_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'No. That isn\'t her. She doesn\'t shine.', wait: 6 },
-        { who: 'a7_gerrit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'It\'s slowing. Nothing falling slows like that.', wait: 7 },
-        { who: 'comp', say: (g) => compSays(g, { wenna: 'It\'s being steered. Look at it. Somebody\'s bringing that in.', ottilie: 'It turned. It turned! Falling things don\'t turn!', tam: 'I\'d give long odds on that not being a comet.', daejon: 'That\'s coming down soft. Like a man setting down a sleeping child.' }), wait: 5 },
-        { who: 'a7_gerrit_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'point', say: 'Down. On the east down, past the dew pond.', wait: 5 },
+        { who: 'a7_sennet_fold', face: [F.x - 300, F.z - 200], anim: 'point', say: 'There. By the two bright ones. No, left.', wait: 3, effect: (g) => film(g, 'lightSouth', () => undefined) },
+        { who: 'a7_sennet_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', wait: 3 },
+        { who: 'comp', say: (g) => compSays(g, { wenna: 'That was steered. Somebody brought that in, and they\'d done it before.', ottilie: 'It turned. It turned! Falling things don\'t turn!', tam: 'I\'d give long odds on that not being a comet.', daejon: 'That came down soft. Like a man setting down a sleeping child.' }), wait: 5 },
         { who: 'a7_wend_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', say: 'The crows are going up to it. All of them.', wait: 4 },
         // (Sennet doesn't say a word)
-        { who: 'a7_sennet_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', wait: 6 },
+        { who: 'a7_sennet_fold', face: [LONG_QUIET.x, LONG_QUIET.z], anim: 'idle', wait: 4 },
         { who: 'a7_wend_fold', face: 'you', anim: 'talk', say: 'First light. You and me, and him if he can walk. He\'ll walk.', effect: (g) => g.setStage(LIGHT, 'sleep') },
       ],
     },
@@ -521,7 +503,9 @@ export const ACT_SEVEN: RegionContent = {
     { id: 'a7LoftDown', kind: 'rubble', x: LOFT.x - 1, z: 4852.5, len: 2.5, tint: '#6a4a3a', when: (g) => burnt(g) && st(g) !== 'carry' },
     { id: 'a7Beam', kind: 'beam', x: OFFICE.x, z: OFFICE.z, ry: Math.PI / 2, when: (g) => burnt(g) },
     { id: 'a7FireOffice', kind: 'blaze', x: OFFICE.x + 1.6, z: OFFICE.z - 2.4, len: 2.2, when: (g) => burning(g) && st(g) !== 'carry' },
-    // The chapel tower, down across the cross street at the top of the town
+    { id: 'a7MarketOff', kind: 'off', tint: 'stairMarket', x: SX + 18, z: 4860.5, when: burnt },
+    // The chapel tower, up; and then down across the cross street at the top of the town
+    { id: 'a7TowerUp', kind: 'chapeltower', x: SX + 14.5, z: 4914.3, y: HIGH, when: (g) => !burnt(g) },
     { id: 'a7Tower', kind: 'rubble', x: SX + 14.5, z: 4911.5, len: 5, when: burnt },
     { id: 'a7TowerFire', kind: 'blaze', x: SX + 16.5, z: 4912.5, len: 2, when: burning },
     // The fold on the down: the fire, the carts they pulled up the road, bedding for two hundred

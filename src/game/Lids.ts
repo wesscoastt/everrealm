@@ -119,6 +119,7 @@ export class Lids {
       }
       root.position.set(lid.x + 0.5, (this.host.voxels.isLoaded(lid.x, lid.z) ? this.floor(lid) : 20) - 2, lid.z + 0.5);
       this.host.scene.add(root);
+      root.userData.figure = true; // (so a cinematic puts it out with everybody else)
       this.beams.set(id, { lid, root, mats });
     }
   }

@@ -44,7 +44,11 @@ import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
-import { realmNow, skyHour, worldHour } from '../world/clock';
+import { easeStoryHour, setStoryHour, realmNow, skyHour, worldHour } from '../world/clock';
+import { floodOver } from '../world/bigWater';
+import { Cinema } from './Cinema';
+import { CINE, CINES } from '../data/cinematics';
+import { COMPANIONS as COMP_DEFS } from '../data/companions';
 import { WORKS as WORKS_TIME } from '../data/worksTime';
 import { swellAt, swellSize } from '../world/swell';
 import { SeaStorms } from './SeaStorms';
@@ -147,7 +151,7 @@ import { SHOP_SAYS } from '../data/shopSays';
 import { STABLES } from '../data/stables';
 import { POSTS, postBoxOf, postFare, postHours, postKnown, seaCourse } from '../data/travel';
 import { type LfgNotice, Online, type HallView, type HomeHeld, AnglBoard } from '../net/Online';
-import { BOARDS, SCENES, SET_PIECES } from '../data/content';
+import { BOARDS, SCENES, SET_PIECES, STORY_SKIES } from '../data/content';
 import { Scenes } from './Scenes';
 
 /** Chapter numbers for the main story's quests, I to XXX. */
@@ -292,6 +296,7 @@ import { shieldStats, type ShieldStats } from '../data/shields';
 import { BOTH_HANDS, CallingDef, CallingId, callingById, CASTERS, crossUtilities, elitesOf, LIGHT_ATTACK, type SkillDef, TUNE, UNLOCK_AT, UNLOCK_NAMES, SECOND_SKILLS, WEAPON_SKILLS, weaponKit } from '../data/classes';
 import { DUMMY_SPOTS, MASTER_OF } from '../data/content/masters';
 import { INTRO } from '../data/intro';
+import type { StorySky } from '../data/content/types';
 import { NEWS_V, newsHtml } from '../data/whatsNew';
 import { inOwnerHome, isHomeOwner, OWNER_HOME } from '../data/content/ownerHome';
 import { HERDS, HomeFarm, type Tile as GardenTile } from './HomeFarm';
@@ -5973,6 +5978,7 @@ export class Game implements GameApi {
   }
 
   private sfx(name: Sfx, vol = 1): void { this.audio.play(name, vol); }
+  hear(name: Sfx): void { this.sfx(name); }
   /** A sound at a place in the world: from its side, and duller the further off it is. */
   private soundAt(name: Sfx, at: { x: number; y: number; z: number }, vol = 1, big = 1): void { this.audio.playFrom(name, at.x, at.y, at.z, vol, big); }
   /** The swing and the blow of the weapon in your hand. */
@@ -6219,6 +6225,7 @@ export class Game implements GameApi {
       character: () => g.characterView(),
       library: () => SHELVES.map((shelf) => ({ shelf, books: LORE_BOOKS.filter((b) => b.shelf === shelf).map((b) => ({ id: b.id, title: b.title, where: b.where, read: !!g.flag('book:' + b.id) })) })),
       storySoFar: () => storySoFar(g),
+      cines: () => g.cinesSeen(), watchCine: (id: string) => g.cinematic(id),
       readBook: (id: string) => { const b = BOOK_BY_ID[id]; if (b && g.flag('book:' + id)) g.books.open(b); },
       factions: () => FACTIONS.map((f) => {
         const r = factionRank(g, f.id);
@@ -6981,6 +6988,88 @@ export class Game implements GameApi {
     this.finishStart(true);
   }
 
+  // =================================================================== Cinematics (game/Cinema.ts)
+  private cinema: Cinema | null = null;
+  private cineHid: THREE.Object3D[] = [];
+  private cineBell = false;
+  /** Play one, then get on with `after`. Seen once, it's in the journal to watch again. */
+  cinematic(id: string, after?: () => void): void {
+    const film = CINE.get(id);
+    if (!film || this.mode !== 'play' || this.cinema?.on) { after?.(); return; }
+    this.cinema ??= new Cinema({
+      scene: this.scene, camera: this.camera, fx: this.particles, api: this, ui: document.body,
+      voxels: () => this.world.voxels, mats: () => this.world.props,
+      look: (who) => (who.startsWith('comp:') ? COMP_DEFS[who.slice(5) as keyof typeof COMP_DEFS]?.look : NPCS.find((n) => n.id === who)?.look) as Appearance ?? null,
+      name: (who) => (who === 'you' ? this.save.name : who === 'comp' ? COMP_DEFS[this.compActive() as keyof typeof COMP_DEFS]?.name ?? '' : NPCS.find((n) => n.id === who)?.name ?? ''),
+      you: () => this.player.model, yourPos: () => this.player.position,
+      ready: (x, z) => this.world.chunks.isReady(x, z, 3),
+      sfx: (n, v) => this.sfx(n, v), theme: (t) => this.storyTheme(t, 9999),
+      hour: (h) => setStoryHour(h),
+      sky: (rain) => { if (rain === null) this.weatherT = 0; else this.world.sky.setWeather({ cloud: rain > 0 ? 0.6 + rain * 0.4 : 0.12, precip: rain, snow: false, mist: rain * 0.3, name: '' }, true); },
+      clear: (on, keep) => this.cineClear(on, keep),
+      ring: () => { this.sfx('bell'); (this.world.structures.bell.userData as { swing?: number }).swing = 1; },
+    });
+    this.dismount(true);
+    this.cancelActions();
+    this.hud.closeAll();
+    this.cinema.play(film, () => { this.storyMusic = null; this.mode = 'play'; this.hud.setHudHidden(false); this.setFlag('cine:' + id, 1); after?.(); setStoryHour(this.skyOfStory()?.hour ?? null); });
+    this.mode = 'intro';
+    this.hud.setHudHidden(true);
+  }
+  /** The ones this character's seen, for the journal's story page. */
+  cinesSeen(): { id: string; title: string; quest: string }[] { return CINES.filter((c) => this.flag('cine:' + c.id) || this.stage(c.quest) === 'done').map((c) => ({ id: c.id, title: c.title, quest: c.quest })); }
+  private cineClear(on: boolean, keep = false): void {
+    if (on) {
+      // (everybody there is, whoever put them there: every figure and every beast says it's one. You're put where the film wants you)
+      const all: THREE.Object3D[] = this.newYearT ? [this.newYearT.quiet()] : [], you = this.player.model.root;
+      this.scene.traverseVisible((o) => { if (o.userData.figure && o !== you && !this.cinema?.owns(o)) all.push(o); });
+      for (const e of this.enemies) all.push(e.telegraph as unknown as THREE.Object3D);
+      if (!this.cineHid.length) { this.cineBell = this.world.structures.bell.visible; this.world.structures.bell.visible = true; }
+      this.cineHid.push(...all.filter((o) => o?.visible));
+      for (const o of this.cineHid) o.visible = false;
+    } else { for (const o of this.cineHid) o.visible = true; this.cineHid = []; this.world.structures.bell.visible = this.cineBell; }
+    this.setPieces.show(!on || keep);
+  }
+  /** The world itself, as well as this computer's asked to draw it: in play, and in a cinematic. */
+  private drawWorld(dt: number): void {
+    const fine = this.save.settings.finePicture !== false;
+    if (this.world) this.deep.update(dt, this.camera, this.world.sky.waterTint, this.world.sky.night, fine, this.renderer.domElement.height);
+    if (this.world) {
+      // The fine picture's share of the world's own drawing: relief on the blocks, and shadows that reach further ahead
+      LIGHT.uFine.value = fine ? 1 : 0;
+      this.world.sky.reachShadows(fine);
+      const e = this.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1;
+      this.world.sky.look.set(-e[8] / l, -e[10] / l);
+    }
+    // Shadows are drawn on every other frame: they're half the work of a town, and the sun's in no hurry
+    { const sm = this.renderer.shadowMap; sm.autoUpdate = false; if ((this.shadowTurn = (this.shadowTurn + 1) % (this.storms.k > 0.5 ? 4 : 2)) === 0) sm.needsUpdate = true; }
+    if (fine && this.world) {
+      const sky = this.world.sky;
+      this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.precip, sky.weather.snow);
+      this.picture.render(dt);
+    } else this.renderer.render(this.scene, this.camera);
+    this.renderer.shadowMap.autoUpdate = true; // (for whatever else is drawn: the hands, a portrait)
+  }
+  /** A frame of one: the film, the land and the sky round it, and nothing else. */
+  private cineFrame(dt: number): void {
+    const C = this.cinema!, focus = C.update(dt), sky = this.world.sky, P = this.player.position, sc = C.on ? C.scape : null;
+    this.world.update(dt, focus, this.elapsed, 0);
+    this.birds.none = C.noBirds;
+    this.birds.update(dt, focus, sky.night);
+    this.particles.update(dt);
+    // (the realm still hears from you, standing where you were)
+    this.social.update(dt);
+    this.online.update(dt, { x: P.x, y: P.y, z: P.z, yaw: this.player.yaw, anim: 'idle', held: 'none', mount: null } as Parameters<typeof this.online.update>[1]);
+    this.swingBell(dt);
+    const c = this.camera.position;
+    this.audio.hear(c.x, c.y, c.z, Math.atan2(this.camera.matrixWorld.elements[8], this.camera.matrixWorld.elements[10]));
+    this.audio.ambience(dt, { night: sky.night, river: sc?.river ?? 0, fire: 0, underground: false, inTown: !!sc?.crowd, crowd: sc?.crowd ?? 0, rain: sc?.rain ?? 0, bed: sc?.bed } as Parameters<typeof this.audio.ambience>[1]);
+    this.audio.musicContext({ theme: this.storyMusic?.theme ?? 'greenwake', combat: false });
+    this.input.endFrame();
+    this.camera.updateMatrixWorld();
+    this.drawWorld(dt);
+  }
+
   /** One frame of the intro: which shot, where the camera is on it, and the fades between shots. */
   private introFrame(dt: number): void {
     const it = this.intro!;
@@ -7006,6 +7095,9 @@ export class Game implements GameApi {
   }
 
   private startPending: { fresh: boolean } | null = null;
+  /** The sky the chapter you're in wants, if it does (data/content/types.ts StorySky). */
+  private storySky: StorySky | null = null;
+  private skyOfStory(): StorySky | null { const P = this.player.position; return STORY_SKIES.find((s) => Math.hypot(s.at[0] - P.x, s.at[1] - P.z) < s.r && s.when(this)) ?? null; }
 
   private startPlay(fresh = false, title = 'Finding your feet…'): void {
     if (!this.world || this.startPending) return;
@@ -11622,6 +11714,7 @@ export class Game implements GameApi {
     if (!this.world || !this.built) { this.renderer.render(this.scene, this.camera); return; }
     const timeScale = 60 / Math.max(1, this.save.settings.dayLength);
 
+    if (this.cinema?.on) { this.cineFrame(dt); return; }
     if (this.mode !== 'play') {
       this.orbit += dt * 0.05;
       if (this.mode === 'intro' && this.intro) {
@@ -11826,6 +11919,7 @@ export class Game implements GameApi {
     PUMPKIN_GLOW.emissiveIntensity = 0.3 + this.world.sky.night * 1.4;
     // Viking City's neon: a coloured tube by day, burning after dark
     { const k = 0.35 + this.world.sky.night * 1.5; for (const m of NEON_SIGNS) m.emissiveIntensity = k; }
+    this.birds.none = !!this.cinema?.noBirds;
     this.birds.update(dt, P, this.underCover ? 1 : this.world.sky.night);
     this.seaBed.update(dt, P);
     this.seaLife.update(dt, P, this.world.sky.night, this.world.sky.underwater);
@@ -11975,23 +12069,7 @@ export class Game implements GameApi {
       this.doll.draw(this.renderer, dt, dc);
     }
     this.placeObjectivePin();
-    const fine = this.save.settings.finePicture !== false;
-    if (this.world) this.deep.update(dt, this.camera, this.world.sky.waterTint, this.world.sky.night, fine, this.renderer.domElement.height);
-    if (this.world) {
-      // The fine picture's share of the world's own drawing: relief on the blocks, and shadows that reach further ahead
-      LIGHT.uFine.value = fine ? 1 : 0;
-      this.world.sky.reachShadows(fine);
-      const e = this.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1;
-      this.world.sky.look.set(-e[8] / l, -e[10] / l);
-    }
-    // Shadows are drawn on every other frame: they're half the work of a town, and the sun's in no hurry
-    { const sm = this.renderer.shadowMap; sm.autoUpdate = false; if ((this.shadowTurn = (this.shadowTurn + 1) % (this.storms.k > 0.5 ? 4 : 2)) === 0) sm.needsUpdate = true; }
-    if (fine && this.world) {
-      const sky = this.world.sky;
-      this.picture.setLight(sky.sunDir, sky.sun.color, sky.night, sky.weather.cloud, sky.underwater, sky.underground, sky.weather.precip, sky.weather.snow);
-      this.picture.render(dt);
-    } else this.renderer.render(this.scene, this.camera);
-    this.renderer.shadowMap.autoUpdate = true; // (for whatever else is drawn: the hands, a portrait)
+    this.drawWorld(dt);
     this.drawHands(dt);
     if (this.debug) {
       this.fpsAcc.t += dt; this.fpsAcc.n++;
@@ -12740,7 +12818,11 @@ export class Game implements GameApi {
     } else this.outline.visible = false;
     (this.outline.material as THREE.LineBasicMaterial).opacity = 0.55 + Math.sin(this.elapsed * 6) * 0.3;
 
-    // Bell swing after ringing
+    this.swingBell(dt);
+  }
+
+  /** The Ford Bell, swinging after it's rung. */
+  private swingBell(dt: number): void {
     const bell = this.world.structures.bell;
     const sw = (bell.userData as { swing?: number }).swing ?? 0;
     if (sw > 0) {
@@ -12775,12 +12857,15 @@ export class Game implements GameApi {
     const fire = Math.max(this.fireNear, 0);
     this.audio.hear(P.x, P.y + 1.6, P.z, this.rig.yaw + Math.PI);
     const underground = this.world.voxels.topSolid(P.x, P.z) > P.y + 3;
+    easeStoryHour(this.storySky?.hour ?? null, dt);
     // Weather follows the region you're in, on a clock every player shares
     const sky = this.world.sky;
     this.weatherT -= dt;
     if (this.weatherT <= 0) {
       this.weatherT = 1;
-      const w = this.storms.weather(weatherAt(regionAt(P.x, P.z).a, sky.hour), P.x, P.z);
+      this.storySky = this.skyOfStory();
+      const own = this.storySky?.rain, w0 = this.storms.weather(weatherAt(regionAt(P.x, P.z).a, sky.hour), P.x, P.z);
+      const w = own === undefined ? w0 : { ...w0, precip: own, cloud: own > 0 ? 0.6 + own * 0.4 : 0.1, mist: own * 0.3, snow: false, name: this.storySky!.name ?? (own > 0.6 ? 'Heavy rain' : own > 0 ? 'Rain' : 'Clear') };
       sky.setWeather(w);
       this.hud.setWeather(w.name);
     }
@@ -12906,7 +12991,7 @@ export class Game implements GameApi {
   /** What the feet are on (yours, or anyone's): grass, stone, boards, gravel, sand, snow, or shallow water. */
   private stepSound(P: THREE.Vector3 = this.player.position): Sfx {
     const V = this.world.voxels;
-    if (V.get(Math.floor(P.x), Math.floor(P.y + 0.1), Math.floor(P.z)) === B.Water) return 'stepWater';
+    if (floodOver(P.x, P.y, P.z) || V.get(Math.floor(P.x), Math.floor(P.y + 0.1), Math.floor(P.z)) === B.Water) return 'stepWater';
     if (snowUnder(P.x, P.y, P.z)) return 'stepSnow';
     const ix = Math.floor(P.x), iz = Math.floor(P.z);
     let under = V.get(ix, Math.floor(P.y - 0.1), iz);

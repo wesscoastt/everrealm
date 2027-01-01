@@ -18,7 +18,7 @@ export interface SkyLightHost {
 }
 
 /** A soft round glow, white at the heart going to a colour at the rim. */
-function glowTexture(rim: string): THREE.CanvasTexture {
+export function glowTexture(rim: string): THREE.CanvasTexture {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const c = cv.getContext('2d')!;
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);

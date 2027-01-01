@@ -80,6 +80,10 @@ export interface GameApi {
   playScene(id: string, who: { name: string; title: string; look: import('../entities/humanoid').Appearance }): void;
   /** Music for a hard moment in the story (systems/music/Score.ts: the lament), for this many seconds. */
   storyTheme(theme: 'lament' | 'wonder' | 'ruins', seconds?: number): void;
+  /** A sound, as the game's own are played (systems/Audio.ts). Optional: the harnesses are deaf. */
+  hear?(name: 'anvil' | 'pickup' | 'splash' | 'treeFall' | 'bell'): void;
+  /** Play a cinematic (data/cinematics/), and then get on with it. Optional: the harnesses go without (kit.ts film() gets on with it). */
+  cinematic?(id: string, after?: () => void): void;
   /** Are you within r blocks of (x, z)? (A companion's story is told where it happened.) */
   compNear(x: number, z: number, r: number): boolean;
   /** How many other players are within r of (x, z) (the company at a gathering: data/content/gammerHome.ts). */

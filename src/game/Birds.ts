@@ -86,7 +86,11 @@ export class Birds {
   }
 
   /** Keep the flocks over the land round the player, and move every bird. `night` 0..1 (they roost after dark). */
+  /** Not a bird in the sky (a cinematic asks for it). */
+  none = false;
   update(dt: number, P: THREE.Vector3, night: number): void {
+    for (const k of this.meshes.values()) k.body.visible = k.wingL.visible = k.wingR.visible = !this.none;
+    if (this.none) return;
     if ((this.checkAt -= dt) <= 0) {
       this.checkAt = 3;
       const cx0 = Math.floor(P.x / CELL), cz0 = Math.floor(P.z / CELL), want = new Set<string>();

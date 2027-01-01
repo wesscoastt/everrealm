@@ -30,5 +30,19 @@ export function setHourShift(h: number): void { hourShift = Number.isFinite(h) ?
 
 /** The hour the world keeps, 0 up to 24: the realm's, plus any shift. Shops, beds and clocks go by it. */
 export function worldHour(): number { return (((realmHour() + hourShift) % 24) + 24) % 24; }
+/** A story's own hour (data/content: RegionContent.skies): the night of the Big Water is a night whenever you come to it. Only
+ *  the sky's: shops and beds keep the realm's. It goes round to it quickly rather than jumping. */
+let storyH: number | null = null;
+export function easeStoryHour(want: number | null, dt: number): void {
+  const real = (() => { const h = worldHour(); return yearHour(realmNow(), h) ?? h; })();
+  if (want === null && storyH === null) return;
+  const to = want ?? real, at = storyH ?? real, ahead = (((to - at) % 24) + 24) % 24, step = dt * 2.2;
+  // (on round the clock, or back if that's only a little way)
+  const d = ahead > 21 ? Math.max(ahead - 24, -step) : Math.min(ahead, step);
+  if (want === null && Math.abs(d) < step * 0.99) { storyH = null; return; }
+  storyH = (at + d + 24) % 24;
+}
+/** ...or at once (a cinematic's: game/Cinema.ts). */
+export function setStoryHour(h: number | null): void { storyH = h; }
 /** The hour the sky shows: the same, but that the year's let in after dark whatever time it is (data/newYear.ts), and nobody shuts up shop for it. */
-export function skyHour(): number { const h = worldHour(); return yearHour(realmNow(), h) ?? h; }
+export function skyHour(): number { if (storyH !== null) return storyH; const h = worldHour(); return yearHour(realmNow(), h) ?? h; }

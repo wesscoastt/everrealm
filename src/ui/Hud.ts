@@ -214,6 +214,9 @@ export interface UiCtx {
   /** The factions: which you've joined, your rank, and what's next (data/factions.ts). */
   /** The main story in plain words: the short version, what we know, and every finished chapter (data/storySoFar.ts). */
   storySoFar(): StorySoFar;
+  /** The cinematics this character's seen, and watching one again. */
+  cines(): { id: string; title: string; quest: string }[];
+  watchCine(id: string): void;
   factions(): { id: string; name: string; where: string; blurb: string; join: string; rank: string | null; rankIdx: number; ranks: string[]; next: string | null; open: boolean }[];
   /** Standing in each region (data/standing.ts). */
   character(): { align: number; band: string; blurb: string; traits: { name: string; word: string }[]; regard: { name: string; kind: string; word: string; value: number }[]; people: { name: string; word: string; value: number }[]; decisions: string[]; history: string[] };
@@ -3248,7 +3251,7 @@ export class Hud {
         else this.renderJournal();
       }));
     } else if (this.selQuest === 'sofar') {
-      const sf = this.ctx.storySoFar();
+      const sf = this.ctx.storySoFar(), films = this.ctx.cines();
       page.innerHTML = '<h4>The story so far</h4>' + (sf.short ? `<div class="sofar-short">${esc(sf.short)}</div>` : '');
       if (sf.known.length) {
         page.append(el('h5', 'feat-group', 'What we know'));
@@ -3262,6 +3265,7 @@ export class Hud {
         for (const c of [...a.chapters].reverse()) {
           const row = el('div', 'sofar-ch');
           row.innerHTML = `<b>${c.n}. ${esc(c.title)}</b><p>${esc(c.text)}</p>`;
+          for (const v of films.filter((x) => x.quest === c.quest)) { const b = el('button', 'cn-again btn ghost', `Watch again: ${esc(v.title)}`); b.addEventListener('click', () => { this.ctx.sfx('click'); this.ctx.watchCine(v.id); }); row.append(b); }
           page.append(row);
         }
       }

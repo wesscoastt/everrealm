@@ -48,6 +48,8 @@ export interface NpcDef {
    * read afresh every frame as she swims, with each slot's y the deck's height there. They keep to their posts.
    */
   aboard?: boolean;
+  /** The same person as this one, standing somewhere else for a while: takes their look, and they're not at home while this one's out. */
+  like?: string;
   /** In the ground up to here (blocks): the Warm Sand's guests, who're put in to the neck. */
   sunk?: number;
 }
@@ -310,7 +312,8 @@ export const NPCS: NpcDef[] = [
     id: 'joan', name: 'Joan Harrowgate', title: 'Engineer, Harrowgate & Daughters',
     look: { skin: '#c89272', hair: '#6a3a22', hairStyle: 0, eyes: '#3a4a3a', tunic: '#6a4a2a', trim: '#e0b860', trousers: '#3a3028', boots: '#2a1e14', hat: 'cap', hatColor: '#c8a040', shoulderPads: '#5a3a24', lashes: true, build: 1.05, age: 0.45 },
     schedule: [{ from: 0, to: 24, at: [TEMPLE.x + 21.5, TEMPLE.z + 1.5], face: [TEMPLE.x + 12, TEMPLE.z + 1], anim: 'idle' }],
-    when: (g) => g.stage('storySitting') !== 'sitting',
+    // (and not once she's dead: The Speaking Tube, Act VIII)
+    when: (g) => g.stage('storySitting') !== 'sitting' && !g.stage('storySpeakingTube'),
   },
   {
     // Sela and Joan at the Charter's sitting in Ansbury
@@ -332,6 +335,17 @@ import { CONTENT } from './content';
 import { floorOf } from './floors';
 import { CULLET_BROWS } from './content/serraFar';
 for (const c of CONTENT) NPCS.push(...(c.npcs ?? []));
+// Somebody you know, somewhere they aren't usually (Act X): `like` gives them their own look, and the one at home's away meanwhile
+{
+  const byId = new Map(NPCS.map((n) => [n.id, n]));
+  for (const n of [...NPCS]) {
+    const o = n.like ? byId.get(n.like) : undefined;
+    if (!o) continue;
+    n.look = o.look;
+    const was = o.when, here = n.when ?? (() => true);
+    o.when = (g) => (was ? was(g) : true) && !here(g);
+  }
+}
 for (const n of NPCS) if (CULLET_BROWS[n.id]) n.looks = CULLET_BROWS[n.id];
 // ...and the floor for anyone with something over their head (data/floors.ts)
 for (const n of NPCS) { const y = floorOf(n.id); if (y !== undefined) for (const s of n.schedule) s.y ??= y; }

@@ -339,7 +339,26 @@ future or only a stranger one.
 
 ### Part four: home
 
-**Act X. The Book of Names** (6, new). It ends the main story with the door left open for the
+**Act X. The Book of Names, as built** (2027-01-01; chapters LXXXV to XC; content/actTen.ts, actTenB.ts, actTenC.ts; the two
+films in data/cinematics). It begins when Ninth Camp is done, on the quay at Stair, and it ends the main story.
+
+- LXXXV The Packet Home (`storyPacketHome`): `packetJob`, `packetFor` (bell, home, blank). Hilda's black book goes with you.
+- LXXXVI Hollin Ford (`storyHollinFord`): the slip at the bend (set pieces `slipdam`, `lowriver`), Delyth's cart, and the bell.
+- LXXXVII The Big Water (`storyBigWater`): the film `bellRang`, then five jobs and five crews. `bwJ:<job>` is the crew sent, `bwGood`
+  how many were right, `bwLost` if under four were. Sacks, the line, and a quick man in a hood.
+- LXXXVIII Pryce's Last Line (`storyPryceLast`): `pryceCol` (nine, back, empty), `stoneLine` (lanterns, came, bell), `pryceStays` (yes, no).
+- LXXXIX The Glass Kirk (`storyGlassKirk`): `gkB:<book>`, `firstName` (joan, tom, gannet, next, blank), `hildaTold` (yes, no), `whatFor`.
+- XC The Count (`storyCount`): the stroke, the evening with every companion you've got, the bench and the film `afterRains`, and the
+  board in the morning, with a mark on it that nobody can read (the door left open).
+
+Cinematics (game/Cinema.ts plays them; data/cinematics holds them): a film is a list of shots with who's in them, what's said and
+what the sky's doing. `film(g, id, after)` from a chapter; `land` on a shot fetches another country behind black. Seen films can be
+watched again from the journal's Story so far page, under the chapter in `quest`. So far: `overStair` (LIII, the dragon over Stair),
+`lightSouth` (LIV, the Long Quiet coming down), `bellRang` (LXXXVII) and `afterRains` (XC). The big built things they move are in
+world/filmSets.ts, world/longQuietAir.ts and game/flyingMother.ts. The Long Quiet's really lying on the down the whole time, in
+everybody's world, so LIV never frames her before she lands: keep it so.
+
+**Act X. The Book of Names** (the first draft: 6, new). It ends the main story with the door left open for the
 expansions (the owner, 2026-12-05: "yes to later expansions"): its last scene points on, as the roadmap's
 December does, at a mark nobody can read on a walking cairn and an island that isn't on any map.
 107. The Packet Home

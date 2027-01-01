@@ -1048,6 +1048,17 @@ Bar and the Mangroves. The Sundowner sails over from Callis. Full plan in docs/V
 - The **Burnt Reach**: black sand on the far south coast. About three hundred glassblowers; **Osk** speaks for them. The Bassa bought it in March.
 - The city's choice stands in the player's own save (`hillWay`, `hillEnd`); nothing shared by everyone may assume one of them.
 
+## The main story, Act X: The Book of Names [in game: chapters LXXXV to XC; the end of the main story]
+
+`src/data/content/actTen.ts`, `actTenB.ts` and `actTenC.ts`; chapter by chapter in docs/STORY_PLAN.md, "Act X. The Book of Names, as built".
+
+- **The Big Water**: Sallow Pit's waste heap slid across the Wend above Hollin Ford, and the lake behind it came down in the night. Its
+  props were Aubrey Pryce's cheap oak, with a P cut in the end. The Ford lost a shed. It didn't lose anybody.
+- **Sixty-three** came down the east road when the bell rang. They were camped past the Waystation for Delyth Morgan's stone.
+- **The old Ford Bell** was never stolen: Bram Tolley sold it to Pryce for thirty-one marks. Pryce brought the bronze home, and it's in
+  the letters on the stone by the bridge.
+- **The Glass Kirk's book of names**: Sela Orme keeps it. Joan Harrowgate put her own name in, years ago, and didn't say what for.
+
 | Name | Role | Wants | Won't admit |
 | --- | --- | --- | --- |
 | **Sennet** | Star-counter, Scarth Watch; one of the star folk | To be there when the light comes down | He goes out first to every fall in case it's somebody looking for him |

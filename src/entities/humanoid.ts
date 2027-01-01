@@ -1297,7 +1297,7 @@ const STRAFES = new Set(['walk', 'run', 'attack', 'cleave', 'cast', 'shoot', 'th
 const MO = moment(), QM = new THREE.Matrix4(), QX = new THREE.Vector3(), QY = new THREE.Vector3(), QZ = new THREE.Vector3();
 
 export class Humanoid {
-  readonly root = new THREE.Group();
+  readonly root = Object.assign(new THREE.Group(), { userData: { figure: true } as Record<string, unknown> });
   readonly body = new THREE.Group();
   private hips = new THREE.Group();
   private torso = new THREE.Group();

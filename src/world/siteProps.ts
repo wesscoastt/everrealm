@@ -1,3 +1,4 @@
+import { looseHere, marketRoof } from './filmSets';
 import { bellTent, bunting, campEdge, coveredWagon, logSeat, weaponRack, type CampEdge } from './campProps';
 import { lightShaft, motes, waterfall } from './underProps';
 import * as THREE from 'three';
@@ -196,6 +197,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
   for (const d of site.props) {
     switch (d.t) {
       case 'roof': {
+        if (d.loose) { const o = marketRoof(M); o.position.set(d.x, d.y, d.z); group.add(o); looseHere(d.loose, o); break; }
         addHouseRoof(batch, M, { x: d.x, y: d.y, z: d.z, len: d.len!, span: d.span!, ry: d.ry ?? 0, mat: d.mat ?? 'red', dormers: d.dormers ?? 0, plain: d.plain, open: d.open, ...d.roof });
         break;
       }

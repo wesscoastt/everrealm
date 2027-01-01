@@ -298,7 +298,7 @@ export class FrostGround {
     FOLK.forEach((look, i) => { const model = new Humanoid(look as Appearance); model.setState('walk'); this.skaters.push({ model, r: 0.5 + (i % 3) * 0.16, speed: 2.1 + (i * 0.7) % 1.6, a: i * 1.3, wob: i * 2 }); });
     this.group = new THREE.Group(); this.group.add(root, ...this.skaters.map((s) => s.model.root));
     for (const t of this.targets) { root.remove(t.obj); this.group.add(t.obj); }
-    this.host.scene.add(this.group);
+    this.group.userData.figure = true; this.host.scene.add(this.group);
   }
 
   // ---------------------------------------------------------------- Snowballs

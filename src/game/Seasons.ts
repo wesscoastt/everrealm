@@ -348,9 +348,9 @@ export class Seasons {
       if (S.id === 'lantern') this.dressWake(t, post, px, pz);
       else if (S.id === 'frostfair') this.dressFrost(t, post, px, pz);
       else for (const d of this.host.doorsNear(px, pz, 40).slice(0, 16)) t.decor.add(decorAt(S.decor, d));
-      this.host.scene.add(t.decor);
+      t.decor.userData.figure = true; this.host.scene.add(t.decor); // (put away for a cinematic: Game.cineClear)
     }
-    for (const s of t.spots) { s.mesh = spotMesh(s); this.host.scene.add(s.mesh); this.dress(s, this.done(s.key)); }
+    for (const s of t.spots) { s.mesh = spotMesh(s); s.mesh.userData.figure = true; this.host.scene.add(s.mesh); this.dress(s, this.done(s.key)); }
     t.built = true;
   }
 

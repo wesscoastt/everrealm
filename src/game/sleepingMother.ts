@@ -16,7 +16,8 @@ const SPINE: [number, number, number, number][] = [
   [4.4, 1.5, -9, 4.0], [6.4, 2.1, -3.5, 4.6], [4.2, 2.9, 2, 4.1], [1.2, 4.2, 6.2, 2.65], [-0.5, 4.3, 9.6, 1.85], [0.2, 3.3, 12.8, 1.5],
 ];
 const HEAD: V3 = [0.3, 2.02, 13];
-const PLATE = ['#3a3032', '#483a39', '#584641', '#685246'], EDGE = '#866350', RIDGE = '#241d20', BELLY = '#7a5a44', HORN = '#b8a68a', CLAW = '#cbbd9c', SKIN = '#6e2e22', BONE = '#3a2c2c';
+export const PLATE = ['#3a3032', '#483a39', '#584641', '#685246'], EDGE = '#866350', RIDGE = '#241d20', BELLY = '#7a5a44', HORN = '#b8a68a', CLAW = '#cbbd9c', SKIN = '#6e2e22', BONE = '#3a2c2c';
+export const HIDE = { EDGE, RIDGE, BELLY, HORN, CLAW, SKIN, BONE };
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -31,8 +32,9 @@ function sampler(): { at: (u: number) => { p: THREE.Vector3; t: THREE.Vector3; r
 
 export interface SleepingMother { root: THREE.Group; /** Where the breath comes out, to hang steam on. */ nose: THREE.Group; breathe: (clock: number) => void }
 
-export function sleepingMother(): SleepingMother {
-  const skin: THREE.BufferGeometry[] = [], coal: THREE.BufferGeometry[] = [], col = new THREE.Color();
+/** Boxes laid on a line, coloured: what she's made of, asleep here and flying (game/flyingMother.ts). */
+export function scaleKit() {
+  const col = new THREE.Color();
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   const add = (list: THREE.BufferGeometry[], w: number, h: number, d: number, m: THREE.Matrix4, color: string, taper = 1) => {
     const g = new THREE.BoxGeometry(w, h, d);
@@ -44,6 +46,36 @@ export function sleepingMother(): SleepingMother {
   /** A frame at p, its z along t, its y as near up as it can be. */
   const frame = (p: THREE.Vector3, t: THREE.Vector3, up = new THREE.Vector3(0, 1, 0)) => { Z.copy(t).normalize(); X.crossVectors(up, Z).normalize(); Y.crossVectors(Z, X).normalize(); return new THREE.Matrix4().makeBasis(X.clone(), Y.clone(), Z.clone()).setPosition(p); };
   const off = (m: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => m.clone().multiply(M.makeRotationFromQuaternion(Q.setFromEuler(new THREE.Euler(rx, ry, rz))).setPosition(x, y, z));
+  return { add, frame, off };
+}
+type Kit = ReturnType<typeof scaleKit>;
+/** Her head, laid at `head`. Awake, her eyes are open, and her jaw's in a list of its own, to be dropped. */
+export function skull(K: Kit, skin: THREE.BufferGeometry[], coal: THREE.BufferGeometry[], head: THREE.Matrix4, jaw?: THREE.BufferGeometry[]): void {
+  const { add, frame, off } = K;
+  const put = (x: number, y: number, z: number, w: number, h: number, d: number, c: string, rx = 0, ry = 0, rz = 0, taper = 1, to = skin) => add(to, w, h, d, off(head, x, y, z, rx, ry, rz), c, taper);
+  put(0, 1.15, -0.5, 2.9, 1.7, 1.3, PLATE[0], -0.12, 0, 0, 0.95); // the back of the skull, over the last of the neck
+  put(0, 0.2, 3.2, 1.9, 0.4, 4.6, BELLY, 0, 0, 0, 0.72, jaw); // the jaw, flat on the cobbles
+  put(0, 1.2, 1.1, 2.7, 1.9, 2.8, PLATE[1], 0, 0, 0, 0.86); put(0, 0.98, 3.7, 2.1, 1.25, 3.2, PLATE[1], 0.05, 0, 0, 0.74); put(0, 0.8, 5.5, 1.5, 0.95, 0.8, PLATE[2], 0, 0, 0, 0.8);
+  for (let k = 0; k < 6; k++) put(0, 2.12 - k * 0.15, 0.4 + k * 0.86, 1.15 - k * 0.1, 0.16, 0.95, k % 2 ? PLATE[3] : PLATE[2], 0.16); // plates down the nose
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 4; k++) put(s * (1.18 - k * 0.1), 1.62 - k * 0.12, 0.5 + k * 1.0, 0.16, 0.62, 0.95, PLATE[(k + 2) % 4], 0, s * 0.1, s * 0.35);
+    put(s * 1.16, 1.78, 2.05, 0.62, 0.3, 1.5, EDGE, 0.12, s * 0.2, -s * 0.25); // the brow
+    if (jaw) { put(s * 1.3, 1.34, 2.2, 0.2, 0.52, 0.9, '#120c0c'); add(coal, 0.2, 0.4, 0.66, off(head, s * 1.34, 1.34, 2.2), '#ffffff'); put(s * 1.44, 1.34, 2.2, 0.06, 0.42, 0.1, '#0c0808'); } // open: a coal, with a slit in it
+    else { put(s * 1.33, 1.36, 2.15, 0.16, 0.42, 0.86, PLATE[0]); put(s * 1.4, 1.27, 2.15, 0.08, 0.1, 0.8, RIDGE, 0.08); } // the lid, shut
+    for (let k = 0; k < 6; k++) put(s * (0.98 - k * 0.055), 0.42, 2.3 + k * 0.56, 0.12, 0.3, 0.16, CLAW); // teeth, along the lip
+    // horns: swept back from over the eyes, and a short one under
+    let p = new THREE.Vector3(s * 0.95, 2.0, 0.3); for (let k = 0; k < 5; k++) { const e = new THREE.Vector3(p.x + s * (0.34 - k * 0.05), p.y + 0.42 - k * 0.02 + (k > 2 ? 0.2 : 0), p.z - 0.82 + k * 0.05), d = e.clone().sub(p), w = 0.62 - k * 0.11; add(skin, w, w, d.length() * 1.15, head.clone().multiply(frame(p.clone().add(e).multiplyScalar(0.5), d)), k > 2 ? CLAW : HORN, 0.82); p = e; }
+    for (const [y, z, l] of [[1.0, -0.2, 1.3], [0.55, 0.3, 1.0]] as const) put(s * 1.55, y, z - 0.3, 0.26, 0.26, l, HORN, 0, -s * 2.6, 0, 0.3);
+    put(s * 0.44, 1.16, 5.62, 0.42, 0.34, 0.62, PLATE[3], 0.2, s * 0.35); // the nostril: a raised rim, and a slit with the fire a long way down it
+    add(coal, 0.07, 0.13, 0.3, off(head, s * 0.6, 1.02, 5.82, 0, s * 0.35, s * 0.5), '#ffffff');
+    for (let k = 0; k < 5; k++) put(s * (1.02 - k * 0.07), 0.72 - k * 0.02, 2.5 + k * 0.7, 0.2, 0.34, 0.74, PLATE[(k + 1) % 3], 0, s * 0.1, -s * 0.15, 0.9); // the lip, in scales
+    for (let k = 0; k < 3; k++) put(s * (0.95 - k * 0.2), 0.34, -0.5 - k * 0.1, 0.9, 0.5, 1.1, PLATE[k], 0, s * 0.2, s * 0.3); // the hinge of the jaw
+    if (jaw) for (let k = 0; k < 5; k++) put(s * (0.84 - k * 0.06), 0.5, 2.4 + k * 0.6, 0.12, 0.34, 0.16, CLAW, 0, 0, 0, 1, jaw); // and the lower teeth
+  }
+}
+
+export function sleepingMother(): SleepingMother {
+  const skin: THREE.BufferGeometry[] = [], coal: THREE.BufferGeometry[] = [], kit = scaleKit(), { add, frame, off } = kit;
   const S = sampler();
 
   // ---- The body: an ember core, and plates laid over it in rows, each lapping the one behind and tilted a little proud
@@ -105,24 +137,8 @@ export function sleepingMother(): SleepingMother {
   for (const pts of [[[1.6, 6.4, 3], [1.4, 7, -1.5], [1.2, 5.6, -7]], [[1.2, 6.2, 2.4], [0.4, 5.6, -2], [-0.4, 4.6, -7.6]]] as V3[][]) { const q = pts.map((v) => clear(new THREE.Vector3(...v), 0.3)); limb(q.map((v) => [v.x, v.y, v.z] as V3), 0.3, 0.14, BONE); }
 
   // ---- The head, on the lane
-  const head = new THREE.Matrix4().makeRotationY(-0.06).setPosition(...HEAD), put = (x: number, y: number, z: number, w: number, h: number, d: number, c: string, rx = 0, ry = 0, rz = 0, taper = 1) => add(skin, w, h, d, off(head, x, y, z, rx, ry, rz), c, taper);
-  put(0, 1.15, -0.5, 2.9, 1.7, 1.3, PLATE[0], -0.12, 0, 0, 0.95); // the back of the skull, over the last of the neck
-  put(0, 0.2, 3.2, 1.9, 0.4, 4.6, BELLY, 0, 0, 0, 0.72); // the jaw, flat on the cobbles
-  put(0, 1.2, 1.1, 2.7, 1.9, 2.8, PLATE[1], 0, 0, 0, 0.86); put(0, 0.98, 3.7, 2.1, 1.25, 3.2, PLATE[1], 0.05, 0, 0, 0.74); put(0, 0.8, 5.5, 1.5, 0.95, 0.8, PLATE[2], 0, 0, 0, 0.8);
-  for (let k = 0; k < 6; k++) put(0, 2.12 - k * 0.15, 0.4 + k * 0.86, 1.15 - k * 0.1, 0.16, 0.95, k % 2 ? PLATE[3] : PLATE[2], 0.16); // plates down the nose
-  for (const s of [-1, 1]) {
-    for (let k = 0; k < 4; k++) put(s * (1.18 - k * 0.1), 1.62 - k * 0.12, 0.5 + k * 1.0, 0.16, 0.62, 0.95, PLATE[(k + 2) % 4], 0, s * 0.1, s * 0.35);
-    put(s * 1.16, 1.78, 2.05, 0.62, 0.3, 1.5, EDGE, 0.12, s * 0.2, -s * 0.25); // the brow
-    put(s * 1.33, 1.36, 2.15, 0.16, 0.42, 0.86, PLATE[0]); put(s * 1.4, 1.27, 2.15, 0.08, 0.1, 0.8, RIDGE, 0.08); // the lid, shut
-    for (let k = 0; k < 6; k++) put(s * (0.98 - k * 0.055), 0.42, 2.3 + k * 0.56, 0.12, 0.3, 0.16, CLAW); // teeth, along the lip
-    // horns: swept back from over the eyes, and a short one under
-    let p = new THREE.Vector3(s * 0.95, 2.0, 0.3); for (let k = 0; k < 5; k++) { const e = new THREE.Vector3(p.x + s * (0.34 - k * 0.05), p.y + 0.42 - k * 0.02 + (k > 2 ? 0.2 : 0), p.z - 0.82 + k * 0.05), d = e.clone().sub(p), w = 0.62 - k * 0.11; add(skin, w, w, d.length() * 1.15, head.clone().multiply(frame(p.clone().add(e).multiplyScalar(0.5), d)), k > 2 ? CLAW : HORN, 0.82); p = e; }
-    for (const [y, z, l] of [[1.0, -0.2, 1.3], [0.55, 0.3, 1.0]] as const) put(s * 1.55, y, z - 0.3, 0.26, 0.26, l, HORN, 0, -s * 2.6, 0, 0.3);
-    put(s * 0.44, 1.16, 5.62, 0.42, 0.34, 0.62, PLATE[3], 0.2, s * 0.35); // the nostril: a raised rim, and a slit with the fire a long way down it
-    add(coal, 0.07, 0.13, 0.3, off(head, s * 0.6, 1.02, 5.82, 0, s * 0.35, s * 0.5), '#ffffff');
-    for (let k = 0; k < 5; k++) put(s * (1.02 - k * 0.07), 0.72 - k * 0.02, 2.5 + k * 0.7, 0.2, 0.34, 0.74, PLATE[(k + 1) % 3], 0, s * 0.1, -s * 0.15, 0.9); // the lip, in scales
-    for (let k = 0; k < 3; k++) put(s * (0.95 - k * 0.2), 0.34, -0.5 - k * 0.1, 0.9, 0.5, 1.1, PLATE[k], 0, s * 0.2, s * 0.3); // the hinge of the jaw
-  }
+  const head = new THREE.Matrix4().makeRotationY(-0.06).setPosition(...HEAD);
+  skull(kit, skin, coal, head);
 
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const hide = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.12, flatShading: true });

@@ -46,7 +46,7 @@ export const STAND = CORNERS.map(([sx, sz]) => diag(sx, sz, 29.5, C));
 /** The Old Mother lying on the dome's crown, on the lantern ring, her head to the north over the nave. */
 export const MOTHER = { x: AX + 0.5, z: DZ + 0.5, y: CROWN + 2 };
 /** How high her back stands over the ring she lies on (SetPieces 'mother' settles her belly on it). */
-const BACK = 10;
+const BACK = 6.4;
 
 // ================================================================ The people
 

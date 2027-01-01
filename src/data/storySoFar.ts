@@ -203,6 +203,17 @@ export const ACTS: ActDef[] = [
       ['storyCamp9', 84, 'Ninth Camp', () => 'One more fire, on Cellar Row, with whoever had come this far. In the morning there was a letter from the moors on the north coast, where the King of the Counties, the Crown of Morrow and now Ambry have each put up a flag on the same river. The people who live there call it the Debatable Land.'],
     ],
   },
+  {
+    title: 'Act X · The Book of Names',
+    chapters: [
+      ['storyPacketHome', 85, 'The Packet Home', (g) => `Anna Ruys took you the whole way home, for once. On the quay at Stair, Hilda gave you her black book, with the name of everybody who ever died of the firm’s work in it, and asked you to take it to the Glass Kirk. The purser wanted to know what you were travelling for. ${f(g, 'packetFor') === 'bell' ? 'You said that you wanted to see if they’d mended the bell.' : f(g, 'packetFor') === 'home' ? 'You said that you were going home.' : 'You left it blank, and so he did too.'}`],
+      ['storyHollinFord', 86, 'Hollin Ford', () => 'Dilly saw you first, and rang the flood bell about it. Nobody in the village knew that you’d been further than Ansbury. Then Pell said the river had gone down, in all that rain. Up at the bend you found out why. The Pit’s waste heap had slid right across it. It had been held up with cheap oak, with Aubrey Pryce’s P cut into the end of every prop. There was a lake behind it. You ran back and rang the bell.'],
+      ['storyBigWater', 87, 'The Big Water', (g) => `You rang, and for a long time nobody came. Then sixty-three lanterns came down the hill. They were people you’d helped, from all over the Counties, and you told each of them where they were wanted. The water came over the square and up to the inn door, and you passed sacks in a line until it got light. ${f(g, 'bwLost') ? 'The Ford lost some sheep and a shed.' : 'The Ford lost a shed.'} It didn’t lose anybody.`],
+      ['storyPryceLast', 88, 'Pryce’s Last Line', (g) => `The quick man next to you in the line was Aubrey Pryce. He’d brought back the bronze of the Ford’s old bell, which Bram had sold him for thirty-one marks, and a list of what everything he did had cost. Bram cast the bronze into letters, and they went on a stone by the bridge. The last line on it’s yours: “${({ lanterns: 'Sixty-three lanterns', came: 'They came', bell: 'The bell rang all night' } as Record<string, string>)[String(f(g, 'stoneLine'))] ?? 'They came'}.” ${f(g, 'pryceStays') === 'no' ? 'The Ford sent Pryce the bill for the Pit’s new props, and sent him home.' : 'Pryce is staying, to knock on every prop in Sallow Pit.'}`],
+      ['storyGlassKirk', 89, 'The Glass Kirk', (g) => `Everybody brought a book. There was Hilda’s, and Holmsey’s register, and the roll of Northgate, and the Crossing Roll from the ship. Sela Orme started a new one to go with them, and asked whose name went first. ${({ joan: 'You said Joan Harrowgate’s.', tom: 'You said Tom Aske’s. He was thirteen.', gannet: 'You said the crew of the Gannet.', next: 'You said whoever came in next.', blank: 'You left the line blank.' } as Record<string, string>)[String(f(g, 'firstName'))] ?? ''} In the old volume Joan had put her own name down, years ago, and hadn’t said what for. ${f(g, 'hildaTold') === 'yes' ? 'You wrote and told Hilda.' : 'You left it where Joan left it.'} Then you put yours.`],
+      ['storyCount', 90, 'The Count', () => 'You cut a stroke on the back of the stone with everybody else. There was a fire in the square that evening, and everyone who’d come this far was round it, and they’d kept the bench for you. In the morning there was a new line on the travellers’ board. That’s the end of this story. There’s a letter in your coat, and it can keep until after breakfast.'],
+    ],
+  },
 ];
 
 /** The world's rules and facts in plain words: [shown once this chapter's quest is done, the line]. */
@@ -249,11 +260,17 @@ const KNOWN: [string, string][] = [
   ['storyUnderHill', 'The Corvo dug under the Hill from the other side, lower than Joan’s valve, and kept an engine there that nobody had been told about.'],
   ['storyLastCut', 'The Hill’s pipe has a yard missing out of the middle. Nobody can turn it on again, and nobody in Ambry owes anything for heat.'],
   ['storyCamp9', 'The Debatable Land is the moor country on Serra’s north coast. Three crowns say that they own it.'],
+  ['storyHollinFord', 'Aubrey Pryce sold cheap oak props to half the pits in the Counties, with a P cut into the end. They don’t last. The ones at Sallow Pit let its waste heap slide into the Wend.'],
+  ['storyPryceLast', 'The Ford’s old bell was never stolen. Bram Tolley sold it to Pryce. Its bronze is in the letters on the stone by the bridge now.'],
+  ['storyGlassKirk', 'The Glass Kirk keeps a book of names. Anybody can put one in it, and say what for, or not.'],
   ['storyLetterCredit', 'The Hill Works lay pipe under the Hill at Ambry, to sell hot water up out of the ground to the forges. Every bank in Ambry called in its loans in the same week to pay for it.'],
 ];
 
 /** The short version: what the story is about so far, in two or three sentences. */
 function shortVersion(g: GameApi): string {
+  if (done(g, 'storyCount')) return 'It’s over, and you’re home. Hollin Ford flooded, and you rang the bell, and sixty-three people came down the road with lanterns. What happened in the Counties, in Morrow and in Serra has all been written down in the Glass Kirk, and your name’s in there with it.';
+  if (done(g, 'storyBigWater')) return 'The Wend came down on Hollin Ford in the night, and sixty-three people came to the bell. Nobody died. Now there’s a stone to put up, and a book of names to take to the Glass Kirk.';
+  if (done(g, 'storyPacketHome')) return 'You’ve come home to Hollin Ford, where you started, with Hilda Harrowgate’s book of the dead in your bag. It hasn’t stopped raining, and the river’s gone down, which it shouldn’t.';
   if (done(g, 'storyCamp9')) return 'The Hill at Ambry is settled. The pipe is cut, the debt that brought you south has been struck out, and what happened to the Old Mother is what the city voted for, after listening to you. It’s all on one sheet of paper on a soup table. There’s a letter in your coat from the north coast, and it can wait until you’re ready.';
   if (done(g, 'storyCityVotes')) return 'The Old Mother of Serra is asleep on a ruined street in the middle of Ambry, using up the last warmth in the ground, and when it’s gone she’ll go looking for more. The city has voted on what to do about her. Now it has to be done.';
   if (done(g, 'storyCamp8')) return 'The pipe that drew the heat out from under the Old Mother is shut. It cost part of the old town, and Joan Harrowgate, who turned the last valve by ear. The dragon has come back to the place where she slept and lain down in it, and she’s cold, and so is the city. Somebody has to decide what happens to the Hill.';
@@ -273,12 +290,12 @@ function shortVersion(g: GameApi): string {
   return '';
 }
 
-export interface StorySoFar { short: string; known: string[]; acts: { title: string; chapters: { n: number; title: string; text: string }[] }[] }
+export interface StorySoFar { short: string; known: string[]; acts: { title: string; chapters: { n: number; title: string; text: string; quest: string }[] }[] }
 
 export function storySoFar(g: GameApi): StorySoFar {
   const acts = ACTS.map((a) => ({
     title: a.title,
-    chapters: a.chapters.filter(([q]) => done(g, q)).map(([, n, title, r]) => ({ n, title, text: r(g) })).filter((c): c is { n: number; title: string; text: string } => !!c.text),
+    chapters: a.chapters.filter(([q]) => done(g, q)).map(([quest, n, title, r]) => ({ n, title, text: r(g), quest })).filter((c): c is { n: number; title: string; text: string; quest: string } => !!c.text),
   })).filter((a) => a.chapters.length);
   return { short: shortVersion(g), known: KNOWN.filter(([q]) => done(g, q)).map(([, t]) => t), acts };
 }

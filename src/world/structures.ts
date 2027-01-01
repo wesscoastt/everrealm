@@ -4,6 +4,7 @@ import { B, isSolid } from './blocks';
 import { EX, Layout, ROADS } from './generate';
 import { distToPolyline, hash2 } from './noise';
 import * as P from './props';
+import { FORD_BOAT } from './bigWater';
 import { addHouseRoof, isThatch, type RoofLook, type RoofMat } from './houseRoofs';
 import { addGableVolume } from './roofVolumes';
 import { HOLLIN_SHRINE, SHRINE_SOLID, waymarkShrine } from './shrines';
@@ -363,7 +364,8 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   for (let z = 195; z <= 197; z++) if (world.get(162, WATER_LEVEL + 2, z) !== B.Air && world.get(163, WATER_LEVEL + 1, z) === B.Air) world.put(163, WATER_LEVEL + 1, z, B.Planks);
   mark(160, 193, 172, 199);
   const boatG = P.boat(M);
-  place(boatG, 172.4, WATER_LEVEL - 0.55, 199.6, 0.3);
+  // (by itself, not in with the rest: the river goes down once, and it goes with it)
+  { const b = new P.Batcher(); b.addGroup(boatG, P.mat4(0, 0, 0, 0.3)); const o = b.build(true); o.position.set(172.4, WATER_LEVEL - 0.55, 199.6); group.add(o); FORD_BOAT.o = o; FORD_BOAT.y = o.position.y; }
   place(P.barrel(M), 164.3, WATER_LEVEL + 1, 196.8);
   place(P.crate(M, 0.6), 165.2, WATER_LEVEL + 1, 195.4, 0.5);
   barrier(164, WATER_LEVEL + 1, 196); barrier(165, WATER_LEVEL + 1, 195);

@@ -28,6 +28,9 @@ export function addOption(D: Record<string, DialogueTree>, id: string, node: str
   opts.splice(Math.max(0, opts.length - 1), 0, o);
 }
 
+/** A cinematic (data/cinematics/), then what comes after it; straight to what comes after, where there's nothing to play it on. */
+export const film = (g: GameApi, id: string, after: () => void): void => { if (g.cinematic) g.cinematic(id, after); else after(); };
+
 /** Stage of a quest, for brevity in conditions. */
 export const at = (g: GameApi, q: string) => g.stage(q);
 /** Kills counted for a quest-creature tag or (with "type:") any creature of a type. */

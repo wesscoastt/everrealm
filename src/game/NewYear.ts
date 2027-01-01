@@ -233,6 +233,9 @@ export class NewYear {
     this.lines.set(t.id, l); return l;
   }
 
+  /** Out of a cinematic's sky. */
+  quiet(): THREE.Object3D { return this.fw.points; }
+
   update(dt: number): void {
     const H = this.host, now = this.now(), s = this.show(), P = H.player(), hush = H.away();
     if (!s && !this.fw.burning) { if (this.folk.length || this.box) this.clear(); return; }
