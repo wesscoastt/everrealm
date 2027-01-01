@@ -11,7 +11,7 @@ import type { Parts } from './Foley';
 
 export type PlaceCall = 'oystercatcher' | 'pebbles' | 'warbler' | 'bough' | 'greenhum' | 'hoopoe' | 'sheepbells' | 'swifts' | 'scops' | 'rockfall' | 'parrots' | 'canerattle'
   | 'tarblorp' | 'vent' | 'lavatick' | 'crows' | 'fardrum' | 'farhorn' | 'choughs' | 'blackbird' | 'thrush';
-export type Mark = 'mill' | 'wheel' | 'pump' | 'loom' | 'crane' | 'clock' | 'hive' | 'forge' | 'rig' | 'vat' | 'press' | 'canvas' | 'flag' | 'cog' | 'chain' | 'bellows' | 'horn' | 'tarps';
+export type Mark = 'mill' | 'wheel' | 'pump' | 'loom' | 'crane' | 'clock' | 'hive' | 'forge' | 'rig' | 'vat' | 'press' | 'canvas' | 'flag' | 'cog' | 'chain' | 'bellows' | 'horn' | 'tarps' | 'hooter';
 
 export interface PlaceParts extends Parts {
   /** A note that swells in and dies away, where tone() is struck. */
@@ -102,6 +102,8 @@ export function placeMark(m: Mark, v: number, p: PlaceParts): void {
     case 'cog': for (let i = 0; i < 6; i++) { p.burst(950, 4, 0.03, 0.12 * v, 'bandpass', i * 0.24); p.burst(240, 1, 0.05, 0.1 * v, 'lowpass', i * 0.24 + 0.02); } break;
     case 'chain': for (let i = 0; i < 6; i++) { const f = 1500 + R() * 1200; p.tone(f, 'triangle', 0.09, 0.022 * v, i * 0.11 + R() * 0.06, f * 0.94); } break;
     case 'bellows': for (let i = 0; i < 2; i++) { p.burst(520, 0.7, 0.8, 0.1 * v, 'bandpass', i * 1.5, 1100); p.burst(900, 0.7, 0.5, 0.05 * v, 'bandpass', i * 1.5 + 0.85, 380); } break;
+    case 'hooter': // (Harrowgate Works': the steam gets there first, and then it finds its note and leans on it)
+      p.burst(2600, 0.7, 0.5, 0.05 * v, 'bandpass', 0, 1500); p.cry(148, 233, 0.6, 0.05 * v, [420, 1100], 0.1, 0.1, 0); p.cry(233, 231, 3.6, 0.06 * v, [480, 1250], 0.55, 0.3, 1); p.cry(349, 346, 3.5, 0.03 * v, [700, 1600], 0.6, 0.3, 1); p.swell(116.5, 'triangle', 3.8, 0.05 * v, 0.5); p.cry(228, 120, 0.9, 0.045 * v, [420, 1000], 4.05, 0.1, 0); break;
     case 'horn': p.cry(98, 97, 2.6, 0.045 * v, [300, 640], 0, 0.25, 0); p.swell(49, 'sine', 2.6, 0.05 * v); break; // (a light in thick weather)
   }
 }

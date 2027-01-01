@@ -20,6 +20,7 @@ import { laundryBasket, washing } from './washProps';
 import { harbourChain, keelRoof, yellowJack, shipDeckY, shipModel, SHIPS } from './ships';
 import { POSTS } from '../data/travel';
 import { realmNow, worldHour } from './clock';
+import { WORKS } from '../data/worksTime';
 
 // Turns a site's prop descriptors into meshes when the player comes near, and builds the
 // cheap far-away stand-ins (impostors) that keep landmarks visible across the continent.
@@ -443,7 +444,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
       case 'shaft': group.add(lightShaft(d.x, d.y, d.z, d.h ?? 10, d.r ?? 2, d.color ?? '#fff2d0', time)); break;
       case 'falls': group.add(waterfall(d.x, d.y, d.z, d.h ?? 8, d.len ?? 3, d.ry ?? 0, time)); break;
       case 'motes': group.add(motes(d.x, d.y, d.z, d.r ?? 3, d.h ?? 4, d.color ?? '#ffe0b0', time)); break;
-      case 'clockHands': group.add(clockHands(d.x, d.y, d.z, d.ry ?? 0, d.r ?? 4)); break;
+      case 'clockHands': group.add(clockHands(d.x, d.y, d.z, d.ry ?? 0, d.r ?? 4, d.works)); break;
       case 'dyePlume': group.add(dyePlume(d.x, d.y, d.z, d.ry ?? 0, d.len ?? 20, d.r ?? 8)); break;
       case 'dyeVat': place(P.dyeVat(M, d.color ?? '#2e4f9a', h3(d.x, d.z, 61)), d.x, d.y, d.z, d.ry); break;
       case 'press': place(P.press(M), d.x, d.y, d.z, d.ry); break;
@@ -514,8 +515,9 @@ export const IMPOSTOR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, 
  * The hands of a clock face on a tower (the face itself is built in blocks): iron, gilded at the tips, turning with
  * the world's hour every frame. Faces +z when ry is 0; r is the face's radius.
  */
-function clockHands(x: number, y: number, z: number, ry: number, r: number): THREE.Group {
-  const g = new THREE.Group();
+function clockHands(x: number, y: number, z: number, ry: number, size: number, works = false): THREE.Group {
+  const g = new THREE.Group(), r = size < 2 ? 4.4 : size; // (a small clock's are the tower's, made small)
+  g.scale.setScalar(size / r);
   g.position.set(x, y, z);
   g.rotation.y = ry;
   const iron = new THREE.MeshStandardMaterial({ color: '#1e1c1a', roughness: 0.55, metalness: 0.6 });
@@ -537,7 +539,7 @@ function clockHands(x: number, y: number, z: number, ry: number, r: number): THR
   g.add(hub);
   // Turned just before each frame is drawn: clockwise as you look at the face, twelve at the top
   const turn = () => {
-    const h = worldHour();
+    const h = worldHour() + (works ? WORKS.fast / 60 : 0); // (the Works' clocks are ten minutes fast: data/worksTime.ts)
     hour.rotation.z = -((h % 12) / 12) * Math.PI * 2;
     minute.rotation.z = -(h % 1) * Math.PI * 2;
     hour.updateMatrixWorld(true); minute.updateMatrixWorld(true);

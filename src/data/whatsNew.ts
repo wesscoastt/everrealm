@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 134, date: '1 January', title: 'Ten to Six',
+    items: [
+      ['Ten to Six, in Harrowgate Works.', 'The coach is on time at every stop in the Counties but one. The Charter’s timekeeper is stood in the gateway with a watch in each hand, and he’s sacked four drivers over it.'],
+      ['Sixteen Up, Fifteen Down, at the lift in Liftwick.', 'They weigh you going up, and they weigh you coming down. There’s a man there who ought to have been gone by Easter.'],
+      ['The Works has a hooter.', 'It goes for the morning shift and for the night one, and you can hear it well out into the Barrens. The Works has clocks too, in the yard, on the canteen and by the sick bay. They all agree with each other.'],
+    ],
+  },
+  {
     v: 133, date: '1 January', title: 'Has Anybody Handed It In?',
     items: [
       ['Lost Property, in Saltpenny.', 'There’s one on the Long Walk now, in a town full of thieves. An old man comes in every morning with his hat off. He’s lost something blue, with nine in it, and he can’t think what it is.'],

@@ -1,4 +1,5 @@
 import { VERANDAH_FURN } from '../data/content/verandahFurn';
+import { YARD } from '../data/worksTime';
 import { CISTERN_LADDER, holmCutLadder } from './ladders';
 import { DOWNS, STRAIGHT as DOWNS_A, BEND as DOWNS_R, TRACK_W as DOWNS_W, POST_AT as DOWNS_POST } from '../data/races';
 import { B, BLOCKS } from './blocks';
@@ -220,6 +221,8 @@ export interface PropDesc {
   len?: number;
   span?: number;
   rise?: number;
+  /** A clock that keeps Harrowgate Works' time and not the world's (data/worksTime.ts). */
+  works?: boolean;
   /** Interior furniture ('furn'): which piece, and a colour variant. */
   item?: string;
   /** A seat someone in the world sits on (a ward's bench under a patient): no collision, as a house's own furniture has none. */
@@ -13387,6 +13390,12 @@ function* planBody(): Generator<string, Plan> {
     // The Works' own set pieces (data/monuments.ts): the company sign over the south gate, Pryce's price
     // board by his trestle, the cracked flywheel leaned on the store's east wall
     placeMonuments(s, 'harrowgate', cx, () => base);
+    // The Works' clocks (data/content/tenToSix.ts): one in the yard with a face each way, one on the canteen, one on the sick bay
+    {
+      const Y = YARD.clock, C = YARD.canteen, W = YARD.ward, clock = (x: number, y: number, z: number, ry: number, r: number) => s.props.push({ t: 'clockHands', x, y, z, ry, r, works: true });
+      s.props.push({ t: 'furn', item: 'sv_clock', x: Y.x, y: base, z: Y.z, ry: 0, tint: 0 }, { t: 'furn', item: 'sv_wallclock', x: C.x, y: C.y, z: C.z, ry: Math.PI, tint: 1 }, { t: 'furn', item: 'sv_wallclock', x: W.x, y: W.y, z: W.z, ry: Math.PI / 2, tint: 1 });
+      clock(Y.x, base + 3.3, Y.z + 0.17, 0, 0.44); clock(Y.x, base + 3.3, Y.z - 0.17, Math.PI, 0.44); clock(C.x, C.y, C.z - 0.18, Math.PI, 0.34); clock(W.x + 0.18, W.y, W.z, Math.PI / 2, 0.34);
+    }
     // The Works' sick bay (data/infirmary.ts) in the yard's south-west corner: a small stone ward, two
     // beds heads to the west wall, a bench at the foot of one, the doctor's desk, the dresser's shelf
     {
@@ -18202,7 +18211,7 @@ export function houseInto(O: BlockWriter, s: HouseSink, x0: number, z0: number, 
  * a ship's great cabin and a wreck stand on their own decks. scripts/sitecheck.ts and .walker/float.ts check it.
  */
 const STANDING = new Set<string>(['crate', 'barrel', 'bench', 'bollard', 'lantern', 'cart', 'fishBox', 'lobsterPots', 'netRack', 'woodpile', 'planter', 'trough', 'firepit', 'well', 'wellhead', 'anvil', 'bellows', 'tent', 'stall', 'butt', 'pump', 'sign', 'notice', 'desk', 'crane', 'barrelRack', 'cheeseRack', 'smokeRack', 'tanVat', 'hideFrame', 'potStill', 'winePress', 'washLine', 'beehive', 'scarecrow', 'hatch', 'postBox', 'statue', 'ringSeat', 'parasol', 'doorstep', 'furn']);
-const NOT_FLOOR_FURN = new Set<string>(['lamp', 'letters', 'candles', 'pinned', 'offering', 'ribbons', 'gull', 'spyglass', 'gh_drawing']);
+const NOT_FLOOR_FURN = new Set<string>(['sv_wallclock', 'lamp', 'letters', 'candles', 'pinned', 'offering', 'ribbons', 'gull', 'spyglass', 'gh_drawing']);
 function settleProps(sites: Site[], O: Overrides): void {
   const index = new ChunkCells(O), cellOf = (x: number, y: number, z: number): number | undefined => index.at(x, y, z);
   const solid = (fx: number, fy: number, fz: number): boolean => {

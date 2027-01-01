@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
+import { worksFurniture } from './worksProps';
 
 // Furniture for Saltpenny Key's later stories (data/content/saltpennyPost.ts; where it stands is data/morrowPeople.ts).
 
@@ -155,6 +156,6 @@ export function saltFurniture(M: PropMaterials, item: string, n: number): THREE.
     case 'sv_pierbench': return pierBench(M);
     case 'sv_pierlamp': return pierLamp(M);
     case 'sv_lost': return lostProperty(M, n);
-    default: return null;
+    default: return worksFurniture(M, item, n);
   }
 }

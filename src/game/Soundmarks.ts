@@ -1,4 +1,5 @@
 import type { AudioSystem } from '../systems/Audio';
+import { WORKS, YARD } from '../data/worksTime';
 import type { Mark } from '../systems/placeVoices';
 import { plan } from '../world/sites';
 
@@ -14,7 +15,7 @@ const HOW: Record<Mark, { every: [number, number]; v: number; big: number; hands
   clock: { every: [4, 4], v: 0.6, big: 0.8 }, hive: { every: [3, 7], v: 0.9, big: 0.35, hands: true, dry: true }, forge: { every: [7, 20], v: 0.75, big: 1.1, hands: true },
   rig: { every: [3, 9], v: 0.9, big: 0.6 }, vat: { every: [5, 13], v: 0.8, big: 0.5, hands: true }, press: { every: [7, 18], v: 0.8, big: 0.6, hands: true },
   canvas: { every: [5, 15], v: 0.8, big: 0.6, wind: true }, tarps: { every: [7, 19], v: 0.6, big: 0.5, wind: true }, flag: { every: [5, 14], v: 0.8, big: 0.5, wind: true },
-  cog: { every: [2, 4], v: 0.6, big: 0.6, hands: true }, chain: { every: [7, 18], v: 0.8, big: 0.7 }, bellows: { every: [4, 9], v: 0.7, big: 0.6, hands: true },
+  hooter: { every: [9999, 9999], v: 1, big: 5 }, cog: { every: [2, 4], v: 0.6, big: 0.6, hands: true }, chain: { every: [7, 18], v: 0.8, big: 0.7 }, bellows: { every: [4, 9], v: 0.7, big: 0.6, hands: true },
   horn: { every: [18, 22], v: 1, big: 4 },
 };
 const OF: Record<string, Mark> = {
@@ -72,6 +73,9 @@ export class Soundmarks {
       s.next = this.t + h.every[0] + Math.random() * (h.every[1] - h.every[0]) + (late ? Math.random() * h.every[0] : 0);
       if (!late) this.audio.mark(s.kind, s.x, s.y, s.z, h.v * (below ? 0.25 : 1), h.big);
     }
+    // The hooter at Harrowgate Works goes for the two shifts, and by its own clocks (data/worksTime.ts)
+    const H = YARD.hooter;
+    if (this.hour >= 0 && !below && Math.hypot(H.x - p.x, H.z - p.z) < 260) for (const at of [6 - WORKS.fast / 60, 18 - WORKS.fast / 60]) if (this.hour < at && hour >= at && hour - this.hour < 1) this.audio.mark('hooter', H.x, H.y + 3, H.z, HOW.hooter.v, HOW.hooter.big);
     // Six, noon and six
     const was = this.hour; this.hour = hour;
     if (was >= 0 && !below) for (const at of [6, 12, 18]) if (was < at && hour >= at && hour - was < 1) for (const b of this.bells.map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).filter((q) => q.d < 210).sort((a, c) => a.d - c.d).slice(0, 2)) this.audio.strike(b.q.f, at === 12 ? 12 : 6, b.q.x, b.q.y, b.q.z);

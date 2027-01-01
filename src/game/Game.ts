@@ -44,6 +44,7 @@ import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
 import { realmNow, skyHour, worldHour } from '../world/clock';
+import { WORKS as WORKS_TIME } from '../data/worksTime';
 import { swellAt, swellSize } from '../world/swell';
 import { SeaStorms } from './SeaStorms';
 import { GammerIsle } from '../world/GammerIsle';
@@ -12785,6 +12786,7 @@ export class Game implements GameApi {
     if (this.listenT <= 0) { this.listenT = 1; this.listen(P, sky.night, sky.sheltered); }
     this.audio.ambience(dt, { night: sky.night, river, fire, underground, inTown: this.currentRegion === 'hollin' || (this.scape.crowd ?? 0) > 0, rain: underground ? 0 : wet * (sky.sheltered ? 0.6 : 1), ...this.scape, seas: P.y < 60 ? Math.min(1, swellSize(P.x, P.z) * 0.7) : 0, gale: Math.max(this.storms.k, sky.whiteout * (sky.sheltered ? 0.2 : 0.45)), spout: this.storms.roar, underwater: this.waterAbove() });
     this.soundmarks ??= new Soundmarks(this.audio, () => { const S = this.world.structures, at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()); return [{ kind: 'mill' as const, ...xyz(at(S.sails)) }, { kind: 'wheel' as const, ...xyz(at(S.wheel)) }]; });
+    WORKS_TIME.fast = this.save.flags.rdTenEnd === 'six' ? 0 : 10;
     this.soundmarks.update(dt, P, sky.hour, wet, Math.max(sky.weather.mist ?? 0, this.storms.k), underground);
     this.audio.musicContext({ theme: this.musicTheme(underground), combat: this.inCombat(), boss: this.bossFight(), land: landAt(this.player.position.x, this.player.position.z) });
   }

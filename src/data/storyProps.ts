@@ -1,5 +1,6 @@
 import { BRA, TOR } from './countyPeople';
 import { LOST, PIER } from './morrowPeople';
+import { SCALE, YARD } from './worksTime';
 import type { GameApi } from '../game/api';
 import type { LandId } from '../world/land';
 import { GUILD_HOUSES, LOW_ROWS, WARM_STEP } from './guildHouses';
@@ -54,6 +55,14 @@ const stoneSolid: StorySet['solids'] = [[TOR.stone.x, TOR.stone.z, 0.9, 0.3, 1.3
 const benchSolid = (b: { x: number; z: number }, k: { x: number; z: number }): StorySet['solids'] => [[b.x, b.z, 2.2, 0.5, 0.5], [k.x, k.z, 0.6, 0.6, 0.9]];
 
 export const STORY_SETS: StorySet[] = [
+  // Harrowgate Works' hooter (and what its yard clock stands on: the clock itself is always there, world/sites.ts), and Feliu's stones at Liftwick (data/content/tenToSix.ts)
+  { id: 'rdHooter', land: 'counties', x: YARD.hooter.x, z: YARD.hooter.z, floor: YARD.hooter.y, when: () => true, solids: [[YARD.hooter.x, YARD.hooter.z, 1.15, 1.15, 2.2], [YARD.hooter.x, YARD.hooter.z, 1.7, 1.5, 0.12]], props: [{ item: 'sv_hooter', ...YARD.hooter, ry: PI }] },
+  { id: 'rdYardClock', land: 'counties', x: YARD.clock.x, z: YARD.clock.z, floor: YARD.clock.y, when: () => true, solids: [[YARD.clock.x, YARD.clock.z, 0.5, 0.5, 4]], props: [] },
+  { id: 'snScale', land: 'morrow', x: SCALE.plate.x, z: SCALE.plate.z, floor: SCALE.plate.y, when: () => true, solids: [[SCALE.plate.x, SCALE.plate.z + 0.82, 0.3, 0.3, 2.2], [SCALE.plate.x - 2.3, SCALE.plate.z - 0.3, 0.86, 0.5, 1.02]], props: [{ item: 'sv_weigh', ...SCALE.plate, ry: PI }] },
+  { id: 'snSeat', land: 'morrow', x: SCALE.seat.x, z: SCALE.seat.z, floor: SCALE.seat.y, when: () => true, solids: [[SCALE.seat.x, SCALE.seat.z + 0.15, 1.5, 0.42, 0.5], [SCALE.cradle.x, SCALE.cradle.z, 0.8, 0.5, 0.6]], props: [{ item: 'sv_wallseat', ...SCALE.seat, z: SCALE.seat.z + 0.1, ry: PI }] },
+  { id: 'snCradle', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') !== 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI }] },
+  { id: 'snCradleOut', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') === 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI, tint: 1 }] },
+  ...[11, 9].map((n): StorySet => ({ id: 'snHeap' + n, land: 'morrow', x: SCALE.stones.x, z: SCALE.stones.z, floor: SCALE.stones.y, when: (g) => (g.flag('snStonesEnd') === 'keep' ? 9 : 11) === n && g.flag('snStonesEnd') !== 'told', solids: [[SCALE.stones.x, SCALE.stones.z, 1.9, 0.4, 0.6]], props: [{ item: 'sv_heap', ...SCALE.stones, ry: PI, tint: n }] })),
   ransom(0), ransom(1), ransom(2), ransom(3), ransom(4), lostOffice(0), lostOffice(1),
   { id: 'spBench', land: 'morrow', x: PIER.bench.x, z: PIER.bench.z, floor: PIER.bench.y, when: (g) => g.flag('spPriceEnd') === 'home', solids: [[PIER.bench.x, PIER.bench.z, 3.2, 0.5, 0.5]], props: [{ item: 'sv_pierbench', ...PIER.bench }] },
   { id: 'spLamp', land: 'morrow', x: LOST.pier.x, z: LOST.pier.z, when: (g) => g.flag('spLostEnd') === 'ship', props: [{ item: 'sv_pierlamp', x: LOST.pier.x - 0.3, y: LOST.pier.y, z: LOST.pier.z + 1.1 }] },
