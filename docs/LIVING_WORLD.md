@@ -32,7 +32,7 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 | 16 | Politics | Votes, the war, offices | Standing for anything yourself | later |
 | 17 | Families | In the writing only, until now | Families that change | data/lives.ts |
 | 18 | Expeditions | None | All of it | later |
-| 19 | Chronicle | None | A realm's book of what players did (server) | server's `endEvent` |
+| 19 | Chronicle | The realm's book (server/chronicle.mjs), rumours, twelve old accounts, the stand on the Charter Green | More old accounts | data/chronicle.ts |
 | 20 | World requests | Orders, needs (server) | Bigger, shared ones | server/projectNeeds |
 | 21 | Mounts | Strong: care, tack, temper | Small things | data/horseCare.ts |
 | 22 | Tiers of people | Informal | Only matters for speed | main people loop |
@@ -66,6 +66,7 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
    - 5b, done: hearsay (data/hearsay.ts). People you talk to mention places near them that you haven't found, or one of the scenes.
    - 5c, done: rain and fish, rain and foraging, mist and being seen.
 6. Politics, families, expeditions, the chronicle (16, 17, 18, 19).
+   - 6a, done: the Chronicle. The realm keeps facts (server/chronicle.mjs; the deeds worth the ink are in chronicleKinds.mjs), the game has the words (data/chronicle.ts). Nobody's name is ever kept with a rumour. Its clerk's story is content/alsoPresent.ts.
 7. Requests, mounts, speed, joining it all up (20, 21, 22).
 
 ## How milestone 1 fits together

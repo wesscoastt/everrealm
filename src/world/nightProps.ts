@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
 import { pennyFurniture } from './pennyProps';
+import { chronicleStand } from './chronicleProp';
 
 // Furniture for Northgate's outwork and Reedwater's school punt (data/content/nightShift.ts; where it stands is data/morrowPeople.ts).
 
@@ -132,6 +133,7 @@ function mooring(M: PropMaterials, n: number): THREE.Group {
 
 export function nightFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
   switch (item) {
+    case 'sv_chronicle': return chronicleStand(M);
     case 'sv_newwall': return newWall(n);
     case 'sv_oldwall': return oldWall();
     case 'sv_hobwall': return hobartsWall(M);

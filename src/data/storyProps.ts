@@ -1,3 +1,4 @@
+import { CHRONICLE_STAND } from './chronicleStand';
 import { CRAKES, GOOSE, PEAT, STACK } from './farSteads';
 import { MOLL, PITCH, SKELL } from './morrowSteads';
 import { ACRES, LEFTS, WARM } from './serraSteads';
@@ -144,6 +145,8 @@ export const STORY_SETS: StorySet[] = [
   { id: 'snCradle', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') !== 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI }] },
   { id: 'snCradleOut', land: 'morrow', x: SCALE.cradle.x, z: SCALE.cradle.z, when: (g) => g.flag('snStonesEnd') === 'stay', props: [{ item: 'sv_cradle', ...SCALE.cradle, ry: PI, tint: 1 }] },
   ...[11, 9].map((n): StorySet => ({ id: 'snHeap' + n, land: 'morrow', x: SCALE.stones.x, z: SCALE.stones.z, floor: SCALE.stones.y, when: (g) => (g.flag('snStonesEnd') === 'keep' ? 9 : 11) === n && g.flag('snStonesEnd') !== 'told', solids: [[SCALE.stones.x, SCALE.stones.z, 1.9, 0.4, 0.6]], props: [{ item: 'sv_heap', ...SCALE.stones, ry: PI, tint: n }] })),
+  // The Chronicle on the Charter Green (data/content/alsoPresent.ts)
+  { id: 'chronicle', land: 'counties', x: CHRONICLE_STAND.x, z: CHRONICLE_STAND.z, floor: CHRONICLE_STAND.y, when: () => true, solids: [[CHRONICLE_STAND.x, CHRONICLE_STAND.z, 1.3, 0.8, 1.3]], props: [{ item: 'sv_chronicle', ...CHRONICLE_STAND }] },
   // Northgate's outwork, and the creek under Reedwater (data/content/nightShift.ts)
   { id: 'owOld', land: 'morrow', x: OUTWORK.old.x, z: OUTWORK.old.z, floor: 40, when: () => true, solids: [[OUTWORK.old.x + 1, OUTWORK.old.z, 4.8, 0.9, 1.5]], props: [{ item: 'sv_oldwall', ...OUTWORK.old }] },
   ...[0, 1].map((n): StorySet => ({ id: 'owWall' + n, land: 'morrow', x: OUTWORK.wall.x, z: OUTWORK.wall.z, floor: 40, when: (g) => (['last', 'both'].includes(String(g.flag('hdShiftEnd') ?? '')) ? 1 : 0) === n, solids: [[OUTWORK.wall.x, OUTWORK.wall.z, 14, 0.9, 2.3]], props: [{ item: 'sv_newwall', ...OUTWORK.wall, tint: n }, ...(n ? [{ item: 'sv_gellgrave', ...OUTWORK.grave }] : [{ item: 'sv_sorted', ...OUTWORK.heap }])] })),

@@ -54,6 +54,8 @@ function box(g: THREE.Object3D, w: number, h: number, d: number, c: string, x: n
 interface Post { hold: Hold; root: THREE.Group; cloths: THREE.Mesh[]; side: Side | null; men: Npc[]; manned: Side | null }
 
 export class War {
+  /** How the campaign before this one came out, for the realm's chronicle. */
+  lastEnding(): { n: number; o: string; s: number[] } | null { const n = this.n - 1; if (n < 1) return null; const sc = warScore(campaignEnd(n) - 1, takings(this.keys, n)), o = standings(sc); return { n, o: o.join(''), s: o.map((k) => Math.round(sc[k])) }; }
   private log: Taking[] = [];
   private keys = new Set<string>();
   private posts = new Map<string, Post>();

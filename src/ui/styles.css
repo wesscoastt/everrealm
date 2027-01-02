@@ -1385,6 +1385,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 /* The journal's bestiary, on the journal's parchment in its ink: a block for each creature by region; the parts not yet earned say how many more */
 .bz-region { margin: 16px 0 6px; padding-bottom: 3px; font: 600 15px var(--px); color: #6a3a10; border-bottom: 2px solid rgba(90, 60, 20, 0.3); letter-spacing: 0.4px; }
 .bz { padding: 7px 10px; margin: 5px 0; background: rgba(120, 80, 30, 0.1); border-left: 3px solid #8a5a2a; }
+.bz.mine { border-left-color: #2f6a5a; background: rgba(47, 106, 90, 0.12); }
 .bz.unmet { border-left-color: rgba(90, 60, 20, 0.3); background: transparent; }
 .bz-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .bz-head b { color: #2a1d10; font: 600 15px var(--body); }

@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 155, date: '2 January', title: 'Also Present',
+    items: [
+      ['The Chronicle of the Realm.', 'One book, the same for everybody, and it remembers. The first three people to do anything worth the ink go in it by name, and so does every wall a town puts up, every guild that takes a hall, and how each campaign in the Debatable Land comes out. It’s on the Charter Green in Ansbury, in your journal under Deeds, and there’s a page of it on every notice board.'],
+      ['What people say.', 'If you’d sooner not be in it, you still will be. But it’s in pencil, and there’s no name on it, and the longer it’s left the bigger it gets.'],
+      ['Old accounts.', 'What the old book says happened, and what somebody said when they were asked. There’s one for a dozen of the realm’s countries. You’ll see each when you’ve been there.'],
+      ['A new story: Also Present.', 'Winifred Askew keeps the book. She’s got a picture of the day they opened the bridge at Hollin Ford, with twelve people in it, and eleven names. And a goat. She’s by the big book on the Charter Green.'],
+    ],
+  },
+  {
     v: 154, date: '2 January', title: 'Weather Permitting',
     items: [
       ['Some things are only there in the right weather.', 'Eight small scenes round the world, each waiting for its own sky: mist, snow, a storm, a dry spell, a clear night. Somebody left them. Go back another day, and they’ve changed.'],

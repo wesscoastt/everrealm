@@ -281,7 +281,7 @@ import { addDeed, BANDS, reached, bandName, CHOICE_DEEDS, choiceDeedId, derive, 
 import { CAPE_DESIGNS, FEAT_CAPE, REGION_CAPE, type CapeDesign } from '../data/capes';
 import { marksScale, regionLevel, rewardScale } from '../data/scaling';
 import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
-import { WORLD_BOSSES } from '../data/activities';
+import { EVENTS, WORLD_BOSSES } from '../data/activities';
 import { THANKS_OFF } from '../data/serraBrood';
 import { Skyward } from './Skyward';
 import { CanopyRun } from './CanopyRun';
@@ -370,6 +370,7 @@ import { Neighbours } from './Neighbours';
 import { Evenings } from './Evenings';
 import { Manners } from './Manners';
 import { SkyScenes } from './SkyScenes';
+import { Chronicle } from './Chronicle';
 import { holds } from '../data/reasons';
 import { MAP_TOWNS } from '../data/mapTowns';
 import { SKY_SCENES } from '../data/skyScenes';
@@ -885,6 +886,10 @@ export class Game implements GameApi {
   private trespass!: Trespass;
   /** What some weather brings out (data/skyScenes.ts). */
   private skyScenes!: SkyScenes;
+  /** What's happened in the realm, and who did it. */
+  private chronicle!: Chronicle;
+  readChronicle(): void { this.hud.openJournalAt('chron'); }
+  chroniclePage(): string { return this.chronicle.page(6); }
   /** Everybody a quest on the go is pointing at just now, looked over again every couple of seconds. */
   private pointed = { at: -1e9, ids: new Set<string>() };
   private pointedAt(): Set<string> {
@@ -1664,7 +1669,7 @@ export class Game implements GameApi {
     this.trespass = new Trespass({
       whose: () => (this.world.roofed > 0.5 || this.rig.indoor ? this.evenings.within(this.player.position) : null), known: (id) => this.knownBy(id), sneaking: () => this.sneaking, hush: () => !!this.dialogue || this.dead || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.mode !== 'play' || (this.homeHere.owned && this.homeHere.inside(this.player.position)),
       errand: () => [...this.pointedAt()].some((id) => { const at = this.markerPos(id); return !!at && Math.hypot(at.x - this.player.position.x, at.z - this.player.position.z) < 16; }),
-      say: (at, text) => { this.neighbours.clear(6); this.floatAt(at, 1.2, text, 'chatter'); }, system: (t) => this.hud.system(t), crime: (at) => { this.justice.crime('trespass', at); }, sfx: () => this.sfx('knock', 0.3),
+      say: (at, text) => { this.neighbours.clear(6); this.floatAt(at, 1.2, text, 'chatter'); }, system: (t) => this.hud.system(t), crime: (at) => { this.justice.crime('trespass', at); this.chronicle.tale('night'); }, sfx: () => this.sfx('knock', 0.3),
     });
     this.evenings = new Evenings({
       people: () => this.npcs, player: () => this.player.position, hour: () => this.world.sky.hour, voxels: this.world.voxels, doors: () => this.world.doors(),
@@ -2003,6 +2008,11 @@ export class Game implements GameApi {
     this.building = new Building({ scene: this.scene, voxels: this.world.voxels, buildProps: (s) => this.world.buildProps(s) });
     this.halls = new GuildHalls({ scene: this.scene, buildProps: (s) => this.world.buildProps(s) });
     this.works = new Building({ scene: this.scene, voxels: this.world.voxels, buildProps: (s) => this.world.buildProps(s) });
+    this.chronicle = new Chronicle({
+      online: () => this.online.online, send: (m) => this.online.pvp(m as never), now: () => Date.now(), me: () => this.save.name, feat: (id) => Number(this.flag('feat:' + id)) || 0, flag: (k) => this.flag(k),
+      been: (r) => this.save.discovered.includes('region:' + r), land: () => regionAt(this.player.position.x, this.player.position.z).a, item: (id) => ITEMS[id]?.name ?? 'something', event: (id) => EVENTS.find((e) => e.id === id)?.name ?? null, war: () => this.war.lastEnding(),
+      redraw: () => { if (this.hud.isOpen('journal')) this.hud.refresh('journal'); },
+    });
     this.projects = new Projects({
       building: this.works, player: () => this.player.position, online: () => this.online.online, name: () => this.save.name, send: (m) => this.online.pvp(m as never),
       flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
@@ -2691,7 +2701,7 @@ export class Game implements GameApi {
       eventDone: (id, ok, total, shares, states) => this.activities.eventDone(id, ok, total, shares, this.save.name, states),
       eventRealm: (outs, states) => this.activities.eventRealm(outs, states),
       war: (m) => this.war.message(m),
-      project: (m) => this.projects.message(m),
+      project: (m) => this.projects.message(m), chronicle: (m) => this.chronicle.message(m),
       pvp: (m) => this.bouts.message(m),
       quarrel: (m) => this.quarrel.message(m),
       eventCool: (id, left) => this.activities.eventCool(id, left),
@@ -2774,6 +2784,7 @@ export class Game implements GameApi {
    */
   gossipAt(pos: THREE.Vector3): string | null {
     // (now and then it's what the shops have run out of: data/trade.ts)
+    const news = Math.random() < 0.15 ? this.chronicle.street() : null; if (news) return news;
     const w = Math.random() < 0.3 ? wantsIn(regionAt(pos.x, pos.z).a, realmNow() / 1000)[0] : null;
     return w ? (Math.random() < 0.5 ? `There’s no ${w.what} to be had. ${w.why}.` : `They’ll pay anything for ${w.what} just now. A third over, anyway.`) : this.gossip(pos);
   }
@@ -3158,7 +3169,7 @@ export class Game implements GameApi {
       watched: () => (({ bad: 1.15, evil: 1.3 } as Record<string, number>)[this.moral().band] ?? 1) * this.murk,
       people: () => this.npcs.filter((n) => n.placed !== false && n.shown).map((n) => ({ id: n.def.id, name: n.def.name, pos: n.pos, yaw: n.model.root.rotation.y })),
       witnesses: (at, r) => this.crowd.near(at, r) + this.npcs.filter((n) => n.placed !== false && n.shown && n.pos.distanceTo(at) < r).length,
-      crime: (at, price, what) => this.justice.crime('theft', at, what, undefined, price),
+      crime: (at, price, what) => { this.chronicle.tale('stole'); return this.justice.crime('theft', at, what, undefined, price); },
       lockpick: () => this.hud.lockpick('a strongbox lock', 3, 0.22, 1.1, () => this.inv.count('lockpick'), () => { this.inv.remove('lockpick', 1); this.sfx('pickSnap' as Sfx); }),
       count: (it) => this.inv.count(it), give: (it, n) => this.give(it, n ?? 1), addMarks: (n) => this.addMarks(n), level: () => this.level('melee'),
       flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v), system: (t) => this.hud.system(t),
@@ -6524,7 +6535,7 @@ export class Game implements GameApi {
       setCalling: (id: CallingId) => g.setCalling(id),
       talents: () => g.talentView(),
       mastery: () => g.masteryView(),
-      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(), hearsay: () => g.hearsayView(),
+      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(), hearsay: () => g.hearsayView(), chronicle: () => g.chronicle.view(),
       bestiary: () => ({
         tiers: BEAST_TIERS,
         entries: bestiaryRoster().map(({ type, regions }) => {
@@ -10088,6 +10099,7 @@ export class Game implements GameApi {
     for (const f of FEATS) {
       if (this.flag('feat:' + f.id) || f.have(api) < f.need) continue;
       this.setFlag('feat:' + f.id, Date.now());
+      this.chronicle.deed(f.id);
       this.addMarks(f.marks);
       this.hud.banner('Achievement', f.name, true);
       this.hud.system(`Achievement: ${f.name}. ${featPoints(f)} points, ${f.marks} marks, and the title "${f.title}" (wear it from the journal's Achievements page).`);
@@ -12206,7 +12218,7 @@ export class Game implements GameApi {
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
     this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
-    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt); this.skyScenes.update(dt);
+    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt); this.skyScenes.update(dt); this.chronicle.update(dt);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);

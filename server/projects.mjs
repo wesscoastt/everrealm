@@ -9,7 +9,7 @@ import { freshProject, giveTo, NEEDS } from './projectNeeds.mjs';
 
 const TOP = 12;
 
-export function projectsInit({ players, send, readJson, writeJson, dataDir, log }) {
+export function projectsInit({ players, send, readJson, writeJson, dataDir, log, built }) {
   const file = path.join(dataDir, 'projects.json');
   const all = Object.fromEntries(Object.keys(NEEDS).map((id) => [id, freshProject()]));
   const last = new Map(); // player id -> when they last gave
@@ -41,9 +41,9 @@ export function projectsInit({ players, send, readJson, writeJson, dataDir, log 
       // (every asking gets its answer, even if it's nought: the game's holding the goods till it hears)
       if (!p || now - (last.get(me.id) ?? 0) < 150) { send(me.ws, { t: 'projTook', id, item, n: 0 }); return true; }
       last.set(me.id, now);
-      const r = giveTo(id, p, item, n, me.name, now);
+      const was = p.stage, r = giveTo(id, p, item, n, me.name, now);
       send(me.ws, { t: 'projTook', id, item, n: r.took });
-      if (r.took) { dirty = true; for (const q of players.values()) send(q.ws, { t: 'projOne', id, p: view(p), who: me.name, item, n: r.took, done: r.done }); if (r.done) save(); }
+      if (r.took) { dirty = true; for (const q of players.values()) send(q.ws, { t: 'projOne', id, p: view(p), who: me.name, item, n: r.took, done: r.done }); if (r.done) { save(); if (p.stage > was) built?.(id, p.stage, p.by); } }
       return true;
     },
   };

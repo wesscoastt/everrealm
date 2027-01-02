@@ -201,6 +201,9 @@ export interface GameApi {
   clearName(): boolean;
   /** Opens a notice board (an id from the content BOARDS). */
   openBoard(id: string): void;
+  /** The Chronicle of the Realm, open on its stand; and the newest of it, as it's pinned up on a notice board. */
+  readChronicle?(): void;
+  chroniclePage?(): string;
   startCasting(): void;
   /** Carry the player somewhere close by (a hoist basket, a rope): they arrive standing at (x, y, z). */
   ride(x: number, y: number, z: number, line?: string): void;

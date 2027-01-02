@@ -207,6 +207,8 @@ export interface OnlineHooks {
   war?(m: Record<string, unknown>): void;
   /** The towns' projects (server/projects.mjs). */
   project?(m: Record<string, unknown>): void;
+  /** The realm's chronicle (game/Chronicle.ts). */
+  chronicle?(m: Record<string, unknown>): void;
   /** Someone in your group killed a creature near you: it counts for you too. */
   groupKill?(type: string, from: string): void;
   /** A groupmate moved a delve's room on (server/social.mjs gRoom). */
@@ -513,6 +515,7 @@ export class Online {
       case 'pvpInvite': case 'pvpNo': case 'pvpStart': case 'pvpHurt': case 'pvpBoard': case 'pvpEnd': this.hooks.pvp?.(m); break;
       case 'qWait': case 'qAsk': case 'qStart': case 'qBoard': case 'qHurt': case 'qUp': case 'qKo': case 'qPost': case 'qSides': case 'qEnd': case 'qIn': case 'qRows': case 'qOut': this.hooks.quarrel?.(m); break;
       case 'projAll': case 'projOne': case 'projTook': this.hooks.project?.(m); break;
+      case 'chAll': case 'chNew': this.hooks.chronicle?.(m); break;
       case 'warSides': case 'warHurt': case 'warHp': case 'warFell': this.hooks.war?.(m); break;
       case 'gKill': if (typeof m.type === 'string') this.hooks.groupKill?.(m.type, String(m.from)); break;
       case 'gRoom': if (typeof m.site === 'string') this.hooks.groupRoom?.(m.site, Number(m.i), Number(m.s)); break;

@@ -59,7 +59,7 @@ export const NAMED = {
 const GAP_MS = 60_000;
 
 export function uniquesInit(ctx) {
-  const { players, send, readJson, writeJson, dataDir, log } = ctx;
+  const { players, send, readJson, writeJson, dataDir, log, found } = ctx;
   const FILE = path.join(dataDir, 'uniques.json');
   /** id -> the copies given out so far: [{ n, name, at }] */
   const book = { ...(readJson(FILE) ?? {}) };
@@ -88,6 +88,7 @@ export function uniquesInit(ctx) {
           const n = list.length + 1;
           list.push({ n, name: p.name, key: p.key, at: now });
           writeJson(FILE, book);
+          found?.(id, n, p.name);
           log(`named: ${p.name} found ${id} No. ${n} of ${row[0]}`);
           send(p.ws, { t: 'uGrant', id, ok: true, n, cap: row[0], first: list[0].name });
           for (const q of players.values()) if (q !== p) send(q.ws, { t: 'sys', text: `${p.name} has found ${row[1]}, No. ${n} of the ${row[0]} in the realm.` });

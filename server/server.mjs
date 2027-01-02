@@ -72,6 +72,7 @@ import { pitchesInit } from './pitches.mjs';
 import { plotsInit } from './plots.mjs';
 import { gardensInit } from './gardens.mjs';
 import { projectsInit } from './projects.mjs';
+import { chronicleInit } from './chronicle.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
 import { quarrelInit } from './quarrel.mjs';
@@ -680,7 +681,7 @@ async function api(req, res) {
       writeJson(RENAMES_FILE, book);
     }
     storeAccount(acc);
-    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling], ['town projects', projects]]) {
+    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling], ['town projects', projects], ['chronicle', chronicle]]) {
       try { mod.rename(oldKey, newKey, to, oldName); } catch (e) { log(`rename ${oldName} -> ${to}: the ${what} couldn't follow:`, e?.message ?? e); }
     }
     travellersCache.at = 0; climbersCache.at = 0;
@@ -781,7 +782,10 @@ function broadcast(msg, except) {
   for (const p of players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s);
 }
 const social = socialInit({ players, send });
-const guilds = guildsInit({ players, send, broadcast, readJson, writeJson, dataDir: DATA, mirrorDelete: (file) => mirror(file, null), log });
+// What's happened in the realm, and who did it (server/chronicle.mjs)
+const chronicle = chronicleInit({ players, send, readJson, writeJson, dataDir: DATA, log });
+chronicle.load();
+const guilds = guildsInit({ tookHall: chronicle.hall, players, send, broadcast, readJson, writeJson, dataDir: DATA, mirrorDelete: (file) => mirror(file, null), log });
 // (the homes book and the Exchange know each other: a stall sells through the Exchange, and a lot given up sends its stall's stock home)
 let exchange = null;
 const homes = homesInit({ players, send, readJson, writeJson, dataDir: DATA, log, onVacate: (key, id) => exchange?.closeStall(key, id) });
@@ -791,9 +795,9 @@ const pitches = pitchesInit({ players, send, readJson, writeJson, dataDir: DATA,
 exchange = exchangeInit({ players, send, readJson, writeJson, dataDir: DATA, log, homeOf: (key) => homes.mineOf(key), holds: (key, shop) => homes.mineAll(key).includes(shop) || pitches.holds(key, shop) });
 const mail = mailInit({ players, send, readJson, writeJson, dataDir: DATA, keyFor, nameOf: (key) => loadChar(key)?.name ?? null, mirrorDelete: (file) => mirror(file, null), log });
 const finder = finderInit({ players, send, log, social });
-const uniques = uniquesInit({ players, send, readJson, writeJson, dataDir: DATA, log });
+const uniques = uniquesInit({ found: chronicle.named, players, send, readJson, writeJson, dataDir: DATA, log });
 const signs = signsInit({ players, send, readJson, writeJson, dataDir: DATA, log });
-const angling = anglingInit({ players, send, readJson, writeJson, dataDir: DATA, log });
+const angling = anglingInit({ caught: chronicle.caught, players, send, readJson, writeJson, dataDir: DATA, log });
 const music = musicInit({ players, send, social });
 // Group plots on the towns' public fields (server/plots.mjs)
 const plots = plotsInit({ players, send, readJson, writeJson, dataDir: DATA, social, log });
@@ -805,7 +809,7 @@ const arena = arenaInit({ players, send, social, log });
 const quarrel = quarrelInit({ players, send, groupOf: (p) => social.groupIds(p)?.members ?? null, log });
 // The war in the Debatable Land: what's been taken, kept, and blows between the sides (server/war.mjs)
 // What the towns are building between them (server/projects.mjs)
-const projects = projectsInit({ players, send, readJson, writeJson, dataDir: DATA, log });
+const projects = projectsInit({ built: chronicle.built, players, send, readJson, writeJson, dataDir: DATA, log });
 const war = warInit({ players, send, readJson, writeJson, dataDir: DATA, log, states: () => worldStates });
 const pub = (p) => ({ land: p.land, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, z: p.z, yaw: p.yaw, anim: p.anim, held: p.held, mount: p.mount, msex: p.msex ?? 0, steed: p.steed ?? 0, guild: p.guildName ?? null, pillion: p.pillion ?? 0, light: p.light ?? 0, off: p.off ?? 0, perf: music.perfOf(p), comp: p.comp ?? null });
 
@@ -906,7 +910,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || quarrel.handle(me, msg) || war.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
+    if (arena.handle(me, msg) || quarrel.handle(me, msg) || war.handle(me, msg) || chronicle.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);
@@ -1204,6 +1208,7 @@ function endEvent(ev, ok) {
   ev.done = true;
   ev.coolUntil = Date.now() + (ok ? ev.cooldown : 60) * 1000;
   evOut.set(ev.id, ok ? 'win' : 'fail');
+  if (ok) chronicle.turnout(ev.id, ev.shares.size);
   const [ws, wc, ls, lc] = ev.ws ?? [];
   if (ok) { if (ws) worldStates.add(ws); if (wc) worldStates.delete(wc); } else { if (ls) worldStates.add(ls); if (lc) worldStates.delete(lc); }
   war.save();

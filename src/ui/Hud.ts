@@ -18,6 +18,7 @@ import './shop.css';
 import './mobile.css';
 import { glyph } from './glyphs';
 import type { EventCard, EventPanel } from '../game/Activities';
+import type { ChronicleView } from '../game/Chronicle';
 import { MAP_TOWNS } from '../data/mapTowns';
 import { regionAt } from '../world/terrain';
 import { bead, mapIcon, mapIconUrl, placeIcon, rimDart, townIcon, youDart } from './mapIcons';
@@ -227,6 +228,7 @@ export interface UiCtx {
   /** Mastery past level 100 (data/mastery.ts): points earned and spent, the three sets; a point into a passive, or (at a temple) all back. */
   mastery(): MasteryView;
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
+  chronicle(): ChronicleView;
   hearsay(): { to: { id: string; name: string; land: string; who: string; away: number }[]; sky: { name: string; seen: number; word: string; land: string; who: string; text: string }[]; scenes: number; found: number };
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
@@ -2981,7 +2983,7 @@ export class Hud {
     { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'markets', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
     { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'hearsay', 'people', 'manners', 'bestiary'] },
-    { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['feats', 'library'] },
+    { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['chron', 'chronTalk', 'chronOld', 'feats', 'library'] },
   ];
   /** The section an entry is in (any quest: Quests), and the entry last open in each. */
   private jSection(sel: string): string { return Hud.JOURNAL.find((x) => x.pages.includes(sel.split(':')[0]))?.id ?? 'quests'; }
@@ -3029,6 +3031,8 @@ export class Hud {
       out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'hearsay', name: 'Hearsay', sub: ((v) => (v.to.length ? `${v.to.length === 1 ? 'One place' : `${v.to.length} places`} to look for` : 'Nobody’s said'))(this.ctx.hearsay()) }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
     } else {
       const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
+      const ch = this.ctx.chronicle(), nd = ch.days.reduce((k, d) => k + d.lines.length, 0);
+      out.push({ head: 'The Chronicle' }, { id: 'chron', name: 'What’s happened', sub: !ch.live && !nd ? 'The realm isn’t answering' : nd ? `${nd} ${nd === 1 ? 'entry' : 'entries'}` : 'Nothing yet' }, { id: 'chronTalk', name: 'What people say', sub: ch.tales.length ? `${ch.tales.length} in pencil` : 'It’s quiet' }, { id: 'chronOld', name: 'Old accounts', sub: `${ch.old.length} of ${ch.old.length + ch.more}` });
       out.push({ head: 'Achievements' });
       for (const g of new Set(a.map((x) => x.group))) { const m = a.filter((x) => x.group === g); out.push({ id: `feats:${g}`, name: g, sub: `${m.filter((x) => x.done).length} of ${m.length} done` }); }
       out.push({ head: 'Books' }, { id: 'library', name: 'Library', sub: `${b.filter((x) => x.read).length} of ${b.length} books found` });
@@ -3292,6 +3296,12 @@ export class Hud {
         page.append(el('h5', 'feat-group', head));
         for (const q of some) { const row = el('button', 'jdone', esc(q.name)); row.addEventListener('click', () => this.jPick(q.id)); page.append(row); }
       }
+    } else if (this.selQuest === 'chron' || this.selQuest === 'chronTalk' || this.selQuest === 'chronOld') {
+      // The realm's own book (data/chronicle.ts): what's known, what's said, and what was written down a long time ago
+      const v = this.ctx.chronicle(), line = (t: string, a?: string, mine = false) => `<div class="bz${mine ? ' mine' : ''}"><div class="bz-how">${esc(t)}</div>${a ? `<div class="bz-note">${esc(a)}</div>` : ''}</div>`;
+      if (this.selQuest === 'chron') page.innerHTML = `<h4>What’s happened</h4><div class="feat-sum">${v.live ? 'The same book for everybody in the realm. The first three to do anything worth the ink are in it, and they stay in it.' : 'The realm isn’t answering, so there’s only what you’ve already read.'}</div>` + (v.days.map((d) => `<h5 class="bz-region">${esc(d.day)}</h5>` + d.lines.map((l) => line(l.text, l.aside, l.mine)).join('')).join('') || '<div class="bz-note">There’s a date at the top of the page, and a blot.</div>');
+      else if (this.selQuest === 'chronTalk') page.innerHTML = `<h4>What people say</h4><div class="feat-sum">It’s in pencil, and there aren’t any names. It gets bigger the longer it’s left.</div>` + (v.tales.map((t) => line(`“${t}”`)).join('') || '<div class="bz-note">Nobody’s said a thing. That’s suspicious in itself.</div>');
+      else page.innerHTML = `<h4>Old accounts</h4><div class="feat-sum">What the old book says, and what somebody said when they were asked.${v.more ? ` There ${v.more === 1 ? 'is one more' : `are ${v.more} more`}, about places you haven’t been.` : ''}</div>` + v.old.map((a) => `<div class="bz"><div class="bz-head"><b>${esc(a.title)}</b><span>${esc(a.when)}</span></div><div class="bz-how">${esc(a.book)}</div><div class="bz-how"><span>${esc(a.who)}:</span> “${esc(a.said)}”</div>${a.aside ? `<div class="bz-note">${esc(a.aside)}</div>` : ''}</div>`).join('');
     } else if (this.selQuest === 'library') {
       const shelves = this.ctx.library();
       const all = shelves.flatMap((x) => x.books), have = all.filter((b) => b.read).length;

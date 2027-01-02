@@ -58,7 +58,7 @@ const MISSION_KINDS = [
 ];
 
 export function guildsInit(ctx) {
-  const { players, send, broadcast, readJson, writeJson, dataDir, mirrorDelete, log } = ctx;
+  const { players, send, broadcast, readJson, writeJson, dataDir, mirrorDelete, log, tookHall } = ctx;
   const DIR = path.join(dataDir, 'guilds');
   fs.mkdirSync(DIR, { recursive: true });
   const gkey = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -239,6 +239,7 @@ export function guildsInit(ctx) {
         v.marks -= HALL_LEASE;
         note(g, `${me.name} paid ${HALL_LEASE} marks for the lease of a hall`);
         g.hall = { id, since: Date.now(), built: [], project: null, got: {}, honour: [] };
+        tookHall?.(g.name, id);
         tell(g, `${me.name} has leased a hall on Hall Row for ${g.name}. It's yours.`);
         log(`guild ${g.name} leased the ${id} hall`);
         hallChanged(g, true);

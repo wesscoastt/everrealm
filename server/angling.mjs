@@ -16,7 +16,7 @@ export const MATCH_EVERY = 3 * 3600_000, MATCH_LENGTH = 30 * 60_000;
 const PRIZES = [300, 150, 75], WEIGHED_IN = 20, CATCH_GAP_MS = 3000, LB_MAX = 800;
 
 export function anglingInit(ctx) {
-  const { players, send, readJson, writeJson, dataDir, log } = ctx;
+  const { players, send, readJson, writeJson, dataDir, log, caught } = ctx;
   const FILE = path.join(dataDir, 'angling.json');
   const saved = readJson(FILE) ?? {};
   /** character key -> [{ marks, why }] owed */
@@ -62,6 +62,7 @@ export function anglingInit(ctx) {
     }
     const over = { t: 'anglOver', best: best.slice(0, 3).map((e) => ({ name: e.name, lb: e.best.lb, fish: e.best.fish })), bag: bag.slice(0, 3).map((e) => ({ name: e.name, lb: +e.bag.toFixed(2) })) };
     for (const p of players.values()) send(p.ws, over);
+    if (best[0]) caught?.(best[0].name, best[0].best.lb, best[0].best.fish);
     log(`angling: match ${match} over, ${entries.size} weighed in; heaviest ${best[0]?.name} ${best[0]?.best.lb} lb`);
     entries = new Map();
   }
