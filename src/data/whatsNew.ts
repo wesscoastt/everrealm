@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 154, date: '2 January', title: 'Weather Permitting',
+    items: [
+      ['Some things are only there in the right weather.', 'Eight small scenes round the world, each waiting for its own sky: mist, snow, a storm, a dry spell, a clear night. Somebody left them. Go back another day, and they’ve changed.'],
+      ['People tell you where to go.', 'Stop and talk to somebody, and they may mention a place near by that you’ve not been to. It goes on your map with a question mark, and in the journal under Atlas, Hearsay. The better they know you, the more they’ll say.'],
+      ['The weather does more.', 'Fish bite sooner in the rain. Wild food’s thicker for a while after it, and mushrooms most of all. In thick mist, hard rain or a blizzard, nothing sees you from as far off. That goes for wolves, and for the watch.'],
+    ],
+  },
+  {
     v: 153, date: '2 January', title: 'Name Side Out',
     items: [
       ['Your best work has your name on it.', 'Every Superior or Masterwork weapon and piece of armour you make says who made it, for good. It keeps its name in the bank, in the post, on the Exchange and on whoever wears it.'],

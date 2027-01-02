@@ -369,6 +369,11 @@ import { CITY_CROWDS } from '../data/cityCrowds';
 import { Neighbours } from './Neighbours';
 import { Evenings } from './Evenings';
 import { Manners } from './Manners';
+import { SkyScenes } from './SkyScenes';
+import { holds } from '../data/reasons';
+import { MAP_TOWNS } from '../data/mapTowns';
+import { SKY_SCENES } from '../data/skyScenes';
+import { EARSHOT, HOLD, readHeard, talkedOf, TELLS, tellOf, TRUE_ENOUGH, writeHeard, type Heard } from '../data/hearsay';
 import { nameUp, sayDue } from '../data/content/partnerSay';
 import { BOUGHT_ARMOUR, BOUGHT_WEAPON, nameWorth, readSigned, TAKEN, writeSigned, type Sold } from '../data/makers';
 import { changesIn, ENOUGH, going, readSold, SPELL, wantsIn, writeSold, type Want } from '../data/trade';
@@ -878,6 +883,8 @@ export class Game implements GameApi {
   private evenings!: Evenings;
   private manners!: Manners;
   private trespass!: Trespass;
+  /** What some weather brings out (data/skyScenes.ts). */
+  private skyScenes!: SkyScenes;
   /** Everybody a quest on the go is pointing at just now, looked over again every couple of seconds. */
   private pointed = { at: -1e9, ids: new Set<string>() };
   private pointedAt(): Set<string> {
@@ -1648,6 +1655,11 @@ export class Game implements GameApi {
       folk: (r) => { const p = this.player.position; return [...this.npcs.filter((n) => n.placed && n.shown && !n.talking && !n.stage && !n.def.aboard && Math.abs(n.pos.y - p.y) < 2.5 && n.pos.distanceTo(p) < r).map((n) => ({ key: n as object, pos: n.pos, free: n.idle && !n.override, do: (anim: EmoteAnim, secs: number, wait: number) => { n.react = { anim, wait, left: secs, to: { x: p.x, z: p.z } }; } })), ...this.crowd.folk(p, r)].sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p)); },
       flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), persist: () => this.persist(), say: (at, text) => this.floatAt(at, 2.3, text, 'chatter'), quiet: (s) => this.neighbours.clear(s),
       system: (t) => this.hud.system(t), standing: (n) => this.gainStanding(regionAt(this.player.position.x, this.player.position.z).a, n), key: () => this.hud.keyLabel('Z'),
+    });
+    this.skyScenes = new SkyScenes({
+      scene: this.scene, voxels: this.world.voxels, player: () => this.player.position, region: (x, z) => regionAt(x, z).a, hour: () => this.world.sky.hour, now: () => realmNow() / 1000, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      mine: () => this.save.look.tunic, show: (t, b) => this.hud.showReadable(t, b), system: (t) => this.hud.system(t), sees: (q) => { const f = this.camera.getWorldDirection(tmpV2); return f.x * (q.x - this.camera.position.x) + f.z * (q.z - this.camera.position.z) > 0; },
+      found: (s, n) => { if (n === 1) { this.bump('skyScenes'); this.addXp('melee', 120 + this.level('melee') * 12); this.hud.banner(s.name, s.word); this.sfx('discover'); } else { this.bump('skyAgain'); this.addMarks(25); } },
     });
     this.trespass = new Trespass({
       whose: () => (this.world.roofed > 0.5 || this.rig.indoor ? this.evenings.within(this.player.position) : null), known: (id) => this.knownBy(id), sneaking: () => this.sneaking, hush: () => !!this.dialogue || this.dead || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.mode !== 'play' || (this.homeHere.owned && this.homeHere.inside(this.player.position)),
@@ -2943,6 +2955,39 @@ export class Game implements GameApi {
       if (this.give(item, 1)) { r.gave = today; this.setFlag('knGave', today); const say = PUT_BY[(today + npc.id.length) % PUT_BY.length]; this.hud.system(say.replace('{who}', who).replace('{what}', ITEMS[item].name.charAt(0).toLowerCase() + ITEMS[item].name.slice(1))); }
     }
     this.setFlag('kn', writeRegulars(m));
+    this.mention(npc);
+  }
+  /** It's raining on you, and you're out in it. */
+  private get wetOut(): boolean { const w = this.world.sky.weather; return !w.snow && w.precip > 0.2 && !this.world.sky.underground; }
+  /** It's raining here or has in the last quarter of an hour (data/reasons.ts). */
+  private get rained(): boolean { const p = this.player.position; return holds({ sky: 'rain' }, '', { region: regionAt(p.x, p.z).a, hour: this.world.sky.hour, now: realmNow() / 1000, flag: () => 0 }); }
+  /** How far anything sees in this: four fifths in thick mist, heavy rain or a blizzard. Nothing changes indoors or underground. */
+  private get murk(): number { const w = this.world.sky.weather; return !this.world.sky.underground && !this.rig.indoor && (w.mist > 0.5 || w.precip > 0.6) ? 0.78 : 1; }
+  // ---- What people have told you about places you've not been to (data/hearsay.ts)
+  private get heardOf(): Heard[] { return readHeard(this.flag('hs')); }
+  /** Somebody you've stopped to talk to mentions somewhere near, or something you'd see in the right weather. */
+  private mention(npc: Npc): void {
+    const l = this.heardOf, been = this.save.discovered, today = this.tradeDay; if (Math.random() > TELLS[this.knownBy(npc.id)]) return;
+    const at = npc.pos, r = regionAt(at.x, at.z).a, first = npc.def.name.split(' ')[0], has = (id: string) => l.some((h) => h.id === id);
+    const sky = SKY_SCENES.find((s) => s.region === r && !this.flag('sky:' + s.id) && !has('sky:' + s.id));
+    if (sky && Math.random() < 0.3) { l.push({ id: 'sky:' + sky.id, who: npc.def.name }); this.hud.system(`${first}: “${sky.hint}”`); this.setFlag('hs', writeHeard(l)); return; }
+    if (l.filter((h) => !h.id.startsWith('sky:') && !been.includes(h.id)).length >= HOLD) return;
+    const can = places().filter((p) => talkedOf(p) && !MAP_TOWNS.has(p.id) && !been.includes(p.id) && !has(p.id) && Math.hypot(p.x - at.x, p.z - at.z) < EARSHOT && Math.hypot(p.x - at.x, p.z - at.z) > p.r + 40 && !inOwnerHome(p.x, p.z)).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z)).slice(0, 6);
+    if (!can.length) return;
+    const p = can[Math.floor(Math.random() * can.length)]; l.push({ id: p.id, who: npc.def.name }); this.setFlag('hs', writeHeard(l));
+    this.hud.system(`${first}: “${tellOf(p, p.x - at.x, p.z - at.z, today + npc.id.length * 3 + p.name.length * 7)}” It’s on your map.`);
+  }
+  /** You've got to somewhere you'd been told about. */
+  private toldAbout(id: string): void {
+    const h = this.heardOf.find((q) => q.id === id); if (!h) return; this.bump('heardFound'); this.addXp('melee', 40 + this.level('melee') * 4);
+    setTimeout(() => this.hud.system(TRUE_ENOUGH[id.length % TRUE_ENOUGH.length].replaceAll('{who}', h.who)), 2200);
+  }
+  /** The Hearsay page (journal, Atlas). */
+  hearsayView() {
+    const l = this.heardOf, all = places(), been = this.save.discovered;
+    const to = l.filter((h) => !h.id.startsWith('sky:') && !been.includes(h.id)).flatMap((h) => { const p = all.find((q) => q.id === h.id); return p ? [{ id: p.id, name: p.name, land: REGION_INFO[regionAt(p.x, p.z).a].name, who: h.who, away: Math.hypot(p.x - this.player.position.x, p.z - this.player.position.z) }] : []; }).reverse();
+    const sky = SKY_SCENES.flatMap((s) => { const n = this.skyScenes.seen(s.id), h = l.find((q) => q.id === 'sky:' + s.id); return n || h ? [{ name: n ? s.name : s.hint, seen: n, word: s.word, land: REGION_INFO[s.region].name, who: h?.who ?? '', text: n ? s.read[n > 1 ? 1 : 0] : '' }] : []; });
+    return { to, sky, scenes: SKY_SCENES.length, found: Number(this.flag('n:heardFound') ?? 0) };
   }
   private get hooping(): boolean { return !!this.hoopsT?.running; }
   peopleView() {
@@ -3110,7 +3155,7 @@ export class Game implements GameApi {
       props: () => [...this.world.sites.flatMap((s) => s.props as { t: string; item?: string; x: number; y: number; z: number }[]), ...this.world.structures.furn],
       player: () => this.player.position, facing: () => this.player.facing, sneaking: () => this.sneaking,
       night: () => { const h = this.world.sky.hour ?? 12; return h >= 21 || h < 5; },
-      watched: () => ({ bad: 1.15, evil: 1.3 } as Record<string, number>)[this.moral().band] ?? 1,
+      watched: () => (({ bad: 1.15, evil: 1.3 } as Record<string, number>)[this.moral().band] ?? 1) * this.murk,
       people: () => this.npcs.filter((n) => n.placed !== false && n.shown).map((n) => ({ id: n.def.id, name: n.def.name, pos: n.pos, yaw: n.model.root.rotation.y })),
       witnesses: (at, r) => this.crowd.near(at, r) + this.npcs.filter((n) => n.placed !== false && n.shown && n.pos.distanceTo(at) < r).length,
       crime: (at, price, what) => this.justice.crime('theft', at, what, undefined, price),
@@ -6479,7 +6524,7 @@ export class Game implements GameApi {
       setCalling: (id: CallingId) => g.setCalling(id),
       talents: () => g.talentView(),
       mastery: () => g.masteryView(),
-      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(),
+      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(), hearsay: () => g.hearsayView(),
       bestiary: () => ({
         tiers: BEAST_TIERS,
         entries: bestiaryRoster().map(({ type, regions }) => {
@@ -9264,6 +9309,7 @@ export class Game implements GameApi {
     for (const a of this.war.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.6);
     for (const a of this.activities.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.dungeons.candidates(p, (id) => this.openFinder(id))) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
+    for (const c of this.skyScenes.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.act }, c.d);
     // A ferry's timetable, on the board at her jetty's landward end
     for (const ship of this.world.ferries) ship.plan.piers.forEach((pl, k) => {
       const d = Math.hypot(pl.from[0] + 0.5 - p.x, pl.from[1] + 0.5 - p.z);
@@ -9315,7 +9361,8 @@ export class Game implements GameApi {
       case 'fish': this.startGather({ kind: 'fish', spot: c.spot, tool: this.fishingRod()! }); break;
       case 'forage': {
         // A handful, and the bush is bare for ten minutes
-        const f = c.forage!, n = 1 + (Math.random() < 0.35 ? 1 : 0);
+        // (and after rain, half as much again: mushrooms twice over)
+        const f = c.forage!, n = (1 + (Math.random() < 0.35 ? 1 : 0)) + (this.rained ? (f.kind === 'chanterelles' ? 2 : Math.random() < 0.5 ? 1 : 0) : 0);
         if (!this.give(f.kind, n)) { this.hud.system('Your pack is full.'); this.sfx('fail'); break; }
         f.bareUntil = this.elapsed + 600;
         this.bump('forage', n);
@@ -9579,7 +9626,7 @@ export class Game implements GameApi {
         a.phase = 'wait';
         a.t = 0;
         const lvl = this.level('fishing');
-        a.waitFor = Math.max(1.8, (3 + Math.random() * 5 - lvl * 0.1) * (1 - (ROD_STATS[a.tool]?.bite ?? 0)));
+        a.waitFor = Math.max(1.8, (3 + Math.random() * 5 - lvl * 0.1) * (1 - (ROD_STATS[a.tool]?.bite ?? 0)) * (this.wetOut ? 0.75 : 1)); // (fish rise in the rain)
         this.sfx('splash', 0.5);
         this.particles.ripple(bobPos);
       }
@@ -12091,7 +12138,7 @@ export class Game implements GameApi {
       playerSwimming: this.player.swimming,
       level: this.level('melee'),
       noise: this.hunting.noise(),
-      eyes: 1 - this.linePassive('pw_saynothing'),
+      eyes: (1 - this.linePassive('pw_saynothing')) * this.murk,
       slowFade: 1 - this.linePassive('pw_itholds'),
       hitPlayer: (d: number, from: Enemy) => this.hitPlayer(d, from),
       sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.soundAt(name, at, 0.8),
@@ -12159,7 +12206,7 @@ export class Game implements GameApi {
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
     this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
-    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt);
+    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt); this.skyScenes.update(dt);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
@@ -14079,6 +14126,7 @@ export class Game implements GameApi {
           this.save.discovered.push(regionId);
           if (regionId !== 'region:greenwake') { this.hud.banner(rp.name, rp.sub); this.sfx('discover'); this.audio.sting('discover'); }
         } else if (!this.save.discovered.includes(r.id)) {
+          this.toldAbout(r.id);
           this.save.discovered.push(r.id);
           this.hud.banner(r.name, r.sub);
           this.sfx('discover');

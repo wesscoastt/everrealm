@@ -227,6 +227,7 @@ export interface UiCtx {
   /** Mastery past level 100 (data/mastery.ts): points earned and spent, the three sets; a point into a passive, or (at a temple) all back. */
   mastery(): MasteryView;
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
+  hearsay(): { to: { id: string; name: string; land: string; who: string; away: number }[]; sky: { name: string; seen: number; word: string; land: string; who: string; text: string }[]; scenes: number; found: number };
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
   people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; has: string; x: number; z: number }[] }[] };
@@ -2979,7 +2980,7 @@ export class Hud {
     { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
     { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'markets', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
-    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'people', 'manners', 'bestiary'] },
+    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'hearsay', 'people', 'manners', 'bestiary'] },
     { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['feats', 'library'] },
   ];
   /** The section an entry is in (any quest: Quests), and the entry last open in each. */
@@ -3025,7 +3026,7 @@ export class Hud {
         { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
     } else if (sec === 'atlas') {
       const all = places().filter((p) => p.kind === 'place'), v = this.ctx.bestiary().entries;
-      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
+      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'hearsay', name: 'Hearsay', sub: ((v) => (v.to.length ? `${v.to.length === 1 ? 'One place' : `${v.to.length} places`} to look for` : 'Nobody’s said'))(this.ctx.hearsay()) }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
     } else {
       const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
       out.push({ head: 'Achievements' });
@@ -3429,6 +3430,12 @@ export class Hud {
       page.innerHTML = `<h4>Manners</h4><div class="feat-sum">${v.rows.length ? 'How they say hello, town by town, and what’s best not done. Say it to eight people, and they’ll stop counting you as a visitor.' : 'Every town says hello in its own way, and every town has something you don’t do. Walk about, and watch what people do as you go by.'}</div>`
         + v.rows.map((r) => `<div class="bz jwho"><div class="bz-head"><b>${esc(r.place)}</b><span>${esc(r.word)}</span></div>${r.how ? `<div class="bz-how">${esc(r.how)}${r.why ? ` ${esc(r.why)}` : ''}</div>` : ''}<div class="bz-note">${r.not ? `Never: ${esc(r.not.charAt(0).toLowerCase() + r.not.slice(1))} ${esc(r.whyNot)}` : 'There’s something you don’t do here. Nobody’s told you what.'}</div></div>`).join('')
         + (v.more ? `<p class="jtalk">${v.more === 1 ? 'One town' : `${v.more} towns`} you haven’t watched yet.</p>` : '');
+    } else if (this.selQuest === 'hearsay') {
+      // What you've been told about, and what only some weather shows you (data/hearsay.ts, data/skyScenes.ts)
+      const v = this.ctx.hearsay();
+      page.innerHTML = `<h4>Hearsay</h4><div class="feat-sum">${v.to.length ? 'Places you’ve been told about, and not been to. They’re marked on your map.' : 'Stop and talk to people. Now and then they’ll tell you about somewhere.'}${v.found ? ` You’ve found ${v.found === 1 ? 'one' : v.found} so far.` : ''}</div>`
+        + v.to.map((t) => `<div class="bz jwho"><div class="bz-head"><b>${esc(t.name)}</b><span>${t.away > 1500 ? (t.away / 1000).toFixed(1) + ' km' : Math.round(t.away) + ' m'}</span></div><div class="bz-where">${esc(t.land)}</div><div class="bz-how">${esc(t.who)} told you.</div></div>`).join('')
+        + (v.sky.length ? `<h5 class="bz-region">When the weather’s right<small>${v.sky.filter((s) => s.seen).length} of ${v.scenes} seen</small></h5>` + v.sky.map((s) => `<div class="bz jwho"><div class="bz-head"><b>${s.seen ? esc(s.name) : esc(s.land)}</b><span>${esc(s.word)}</span></div>${s.seen ? `<div class="bz-where">${esc(s.land)}</div><div class="bz-how">${esc(s.text).replace(/\n+/g, '<br>')}</div>` : `<div class="bz-how">“${esc(s.name)}”</div><div class="bz-note">${esc(s.who)} told you.</div>`}</div>`).join('') : '');
     } else if (this.selQuest === 'places') {
       // By country: the names of what you've found there, and how much is still out there
       const found = new Set(this.ctx.save.discovered), all = places(), spots = all.filter((p) => p.kind === 'place');
@@ -4317,11 +4324,13 @@ export class Hud {
       for (const m of services) if (Math.hypot(m.x - tx, m.z - tz) < 70) got.add(SVC_SHORT[m.svc ?? 'shop']);
       return [...got];
     };
-    // Towns (on every chart) and the landmarks you've found
+    // Towns (on every chart) and the landmarks you've found; faint, the ones you've only been told about
+    const heardOf = new Set(this.ctx.hearsay().to.map((h) => h.id));
     for (const r of I ? [] : places()) {
       if (r.kind === 'region') continue;
       const town = MAP_TOWNS.has(r.id), seen = found.includes(r.id);
-      if (town ? !on('towns') : (!seen || !on('landmarks') || z < 0.42)) continue;
+      const told = !seen && !town && heardOf.has(r.id);
+      if (town ? !on('towns') : ((!seen && !told) || !on('landmarks') || z < 0.42)) continue;
       const X = sx(r.x), Y = sy(r.z), cleared = !!this.ctx.save.flags['cleared:' + r.id];
       const gw = r.x < 320 && r.z < 320;
       const show = town ? z > (gw ? 0.9 : 0.3) : z > (gw ? 1.2 : 0.75);

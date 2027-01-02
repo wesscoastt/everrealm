@@ -1,4 +1,5 @@
 import { onFkIsle } from './arenaIsle';
+import { SKY_SCENES } from '../data/skyScenes';
 import { PLANT_KINDS } from './plantKinds';
 import { mcApply, mcChunk } from './mcland';
 import { B, isLeaves } from './blocks';
@@ -330,7 +331,7 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
   // ------------------------------------------------------------ Surface pass: fish, grass, map, spawns
   const fish: GenFish[] = [];
   const forage: GenForage[] = [];
-  const veg: number[] = [];
+  const veg: number[] = [], sets = SKY_SCENES.filter((q) => q.x > ox - 4 && q.x < ox + CHUNK + 4 && q.z > oz - 4 && q.z < oz + CHUNK + 4);
   // What each region grows to pick, and on what ground (sand: samphire, by the sea)
   const FORAGE: Partial<Record<RegionId, string[]>> = {
     greenwake: ['blackberries', 'wild_garlic', 'wild_garlic'], crownroad: ['blackberries', 'wild_garlic', 'wild_garlic'], brambledeep: ['chanterelles', 'wild_garlic', 'wild_garlic', 'blackberries'],
@@ -372,6 +373,8 @@ export function generateChunk(cx: number, cz: number): ChunkResult {
     const mi = (lz * CHUNK + lx) * 4;
     map[mi] = col[0] * shade; map[mi + 1] = col[1] * shade; map[mi + 2] = col[2] * shade; map[mi + 3] = 255;
 
+    // (where somebody's always setting something out, the grass is trodden down: data/skyScenes.ts)
+    if (sets.length && sets.some((q) => Math.hypot(q.x - x, q.z - z) < 2.7 + hash2(x, z, 77) * 0.9)) continue;
     const above = y + 1 < SY ? data[localIdx(lx, y + 1, lz)] : B.Air;
     // Crops on farmland, inside settlements too (wild grass and flowers stay out of them)
     if (id === B.Farmland && above === B.Air) {

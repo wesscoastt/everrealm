@@ -7,7 +7,7 @@ import type { RegionId } from '../world/terrain';
 
 export interface Reason {
   /** It's raining, or has in the last quarter of an hour; hard, for a storm; or it hasn't for a good while, and it's day. */
-  sky?: 'rain' | 'storm' | 'snow' | 'mist' | 'dry';
+  sky?: 'rain' | 'storm' | 'snow' | 'mist' | 'dry' | 'clear';
   /** Between these hours (round midnight if the first is later). */
   hours?: [number, number];
   /** You've put down so many of these since it last happened. */
@@ -32,6 +32,7 @@ export function holds(r: Reason, id: string, c: ReasonCtx): boolean {
     if (r.sky === 'storm' && !past.some((q) => q.precip > 0.5 && !q.snow)) return false;
     if (r.sky === 'snow' && !past.some((q) => q.precip > 0 && q.snow)) return false;
     if (r.sky === 'mist' && past[0].mist < 0.45) return false;
+    if (r.sky === 'clear' && (past[0].precip > 0 || past[0].cloud > 0.25)) return false;
     if (r.sky === 'dry' && (c.hour < 9 || c.hour > 19 || [0, 1, 2, 3, 4].some((k) => w(k).precip > 0))) return false;
   }
   return true;

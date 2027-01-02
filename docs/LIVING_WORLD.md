@@ -26,9 +26,9 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 | 10 | Economy | Shops, Exchange, freight, orders, wants and gluts (data/trade.ts) | Prices on the Exchange follow nothing but people | data/trade.ts |
 | 11 | Businesses | Market pitches, a stall at your lot, farm orders, stakes in eighteen trades with a partner's say (data/partnerSay.ts) | More to settle | data/stakes.ts |
 | 12 | Artisans | Quality, commissions, makers' names (on the id, last of all: MAKER_TAG) | Names on furniture and food | data/makers.ts |
-| 13 | Journal | Places, bestiary, story so far | The people you've met, until now | Atlas section |
-| 14 | Stories in the land | Strong: story sets, readables, finds | More of them | StorySet |
-| 15 | Weather | `weatherAt`, storms at sea | Nobody minded the rain until now | Crowd, Neighbours |
+| 13 | Journal | Places, people, manners, bestiary, hearsay (data/hearsay.ts) | Books you've read | Atlas section |
+| 14 | Stories in the land | Story sets, readables, finds, scenes the weather brings out (data/skyScenes.ts) | More of them | skyScenes.ts |
+| 15 | Weather | `weatherAt`, storms at sea, crowds sheltering, fishing, foraging, being seen, events | Mud, ice | Game `wetOut`, `rained`, `murk` |
 | 16 | Politics | Votes, the war, offices | Standing for anything yourself | later |
 | 17 | Families | In the writing only, until now | Families that change | data/lives.ts |
 | 18 | Expeditions | None | All of it | later |
@@ -62,6 +62,9 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
    - 4b, done: makers' names (data/makers.ts) on Superior and Masterwork pieces. No save change: the name rides on the id. Traders' buyers are real people, and say so.
    - 4c, done: a partner's say. Owning part of a trade was there already (stakes, pitches, stalls), and asked nothing of you; now each keeper has two things to settle, and your answer comes back a day later.
 5. Journal, stories in the land, weather that matters (13, 14, 15).
+   - 5a, done: eight scenes that only some weather brings out (data/skyScenes.ts, models in world/skySets.ts). To add one: a spot, a `when`, a model, two things to read.
+   - 5b, done: hearsay (data/hearsay.ts). People you talk to mention places near them that you haven't found, or one of the scenes.
+   - 5c, done: rain and fish, rain and foraging, mist and being seen.
 6. Politics, families, expeditions, the chronicle (16, 17, 18, 19).
 7. Requests, mounts, speed, joining it all up (20, 21, 22).
 
