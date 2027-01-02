@@ -216,6 +216,8 @@ import { setBuggyMaker } from '../entities/voxmounts';
 import { drivenBuggy } from '../world/betterProps';
 import { Buggies } from './Buggies';
 import { Golf } from './Golf';
+import { Hoops, type HoopMsg } from './Hoops';
+import { nearCourt } from '../world/courtPlan';
 import { COTTAGE_SHAPE, costOf, HomeShape, housePlace, HouseSpec, Lot, LOT_BY_ID, LOT_D, LOT_PRICE, LOT_W, LOTS, lotFront, plotShape, readPlot, WENDSIDE_LOTS } from '../data/housing';
 import { updateDoors } from '../world/Doors';
 import { nearestFlame } from '../world/flames';
@@ -718,6 +720,25 @@ export class Game implements GameApi {
   }
   /** Much Better's carts, lights, horns and followers (game/MuchBetter.ts). */
   private betterT: MuchBetter | null = null;
+  /** Basket Ball at Much Better (game/Hoops.ts). */
+  private hoopsT: Hoops | null = null;
+  hoops(foe?: string): void { const q = this.hoopsHere; if (this.dialogue) this.endDialogue(); setTimeout(() => q.open(foe), 60); }
+  private get hoopsHere(): Hoops {
+    if (this.hoopsT) return this.hoopsT; const P = () => this.player, v = { x: 0, z: 0 }; let far = 0;
+    const q = this.hoopsT = new Hoops({
+      scene: this.scene, particles: this.particles, ui: this.hud.root, player: () => P().position, speed: () => { v.x = P().velocity.x; v.z = P().velocity.z; return v; }, facing: () => P().yaw, away: () => !!this.inInstance() || this.mode !== 'play' || this.dead, busy: () => !!this.dialogue || !!this.scenes.playing, riding: () => !!this.horse, small: () => document.body.classList.contains('touch'), camera: () => this.camera.position,
+      screen: (x, y, z) => { const q = this.hoopV.set(x, y, z).project(this.camera); return q.z > 1 ? null : { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; }, clear: () => this.buggies.tow((x, z) => nearCourt(x, z, 1)),
+      put: (x, y, z) => { const p = P(); p.position.set(x, y, z); p.velocity.set(0, 0, 0); }, face: (x, z) => P().faceTowards(x, z), hop: (n) => { const p = P(); if (p.onGround) { p.velocity.y = n; p.onGround = false; } }, hang: (n) => { P().velocity.y += n; }, knock: (x, z) => { P().velocity.set(x, 2.2, z); P().onGround = false; }, nudge: (x, z) => { P().position.x += x; P().position.z += z; },
+      view: (yaw, pitch, d) => { far = this.rig.targetDistance; this.rig.yaw = yaw; this.rig.pitch = pitch; this.rig.targetDistance = d; if (far < 1) this.rig.distance = d; }, unview: () => { if (far) this.rig.targetDistance = far; far = 0; },
+      look: () => townsLook(BETTER_DRESS), lookOf: (id) => { const n = this.npcs.find((m) => m.def.id === id); return n ? { ...n.def.look, ...(n.def.looks?.(this) ?? {}) } : null; },
+      flag: (k) => this.flag(k), setFlag: (k, x) => this.setFlag(k, x as never), marks: (n) => this.addMarks(n), xp: (n) => this.addXp('melee', n), persist: () => this.persist(), now: realmNow,
+      system: (t) => this.hud.system(t), sfx: (n, k) => this.sfx(n, k), playFrom: (n, x, y, z, k, big) => this.audio.playFrom(n, x, y, z, k, big), say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'),
+      grouped: () => this.social.inGroup, tell: (to, data) => this.online.table(to, data), ask: (t, yes, no) => this.hud.ask(t, yes, no, 12), remote: (id) => { const r = this.online.remotes.get(id); return r ? { x: r.to.x, y: r.model.root.position.y, z: r.to.z, yaw: r.model.root.rotation.y } : null; }, name: () => this.save.name,
+      taken: () => { for (const r of this.online.remotes.values()) if (nearCourt(r.to.x, r.to.z) && String(r.anim).startsWith('hoop') || (r.anim === 'dribble' && nearCourt(r.to.x, r.to.z))) { this.courtAt = this.elapsed; break; } return this.courtAt > 0 && this.elapsed - this.courtAt < 8; },
+    });
+    q.body = () => this.player.model; q.remoteBody = (id) => this.online.remotes.get(id)?.model ?? null; return q;
+  }
+  private courtAt = 0; private readonly hoopV = new THREE.Vector3();
   /** Golf at Old Money, and the steam buggies you go round it in (game/Golf.ts, game/Buggies.ts). */
   private golfT: Golf | null = null; private buggiesT: Buggies | null = null; private golfSwing: number | null = null;
   get golf(): Golf {
@@ -1473,6 +1494,7 @@ export class Game implements GameApi {
       rotate: (dx, dy) => { this.input.dragX += dx; this.input.dragY += dy; },
       windowOpen: () => this.hud?.anyOpen() || !!this.tavernT?.open || !!this.racesT?.bookOpen || !!this.diveT?.open || this.homePicker.open || !!this.quartersT?.open,
       inDialogue: () => !!this.dialogue,
+      court: () => (this.hoopsT?.playing ? 'play' : this.hoopsT?.running ? 'menu' : null),
       steering: () => (this.cocky?.active ? 'cocky' : this.sailing?.mine && this.sailing.atHelm ? 'helm' : this.boat?.aboard ? 'row' : null),
       building: () => !!this.lotBuild?.active || !!this.home?.active || !!this.cabin?.active,
       swimming: () => !!this.player?.swimming,
@@ -2509,7 +2531,7 @@ export class Game implements GameApi {
       guildWithdrawn: (item, n) => this.bank.guildOut(item, n),
       halls: (list) => { this.halls.book = list; },
       hall: (v) => { this.hallView = v?.guild ? v : null; this.hud.refresh('guild'); },
-      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'golf') this.hud.system(String((data as { say?: unknown }).say ?? '').slice(0, 120)); else if ((data as { k?: string })?.k === 'hunt') this.hunting.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
+      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'hp') this.hoopsHere.net(from, name, data as HoopMsg); else if ((data as { k?: string })?.k === 'golf') this.hud.system(String((data as { say?: unknown }).say ?? '').slice(0, 120)); else if ((data as { k?: string })?.k === 'hunt') this.hunting.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
       aid: (from, heal, ward, secs) => {
         if (this.dead) return;
         // (capped here, by your own health: the realm passes it on, it doesn't keep anyone's)
@@ -8949,7 +8971,7 @@ export class Game implements GameApi {
     if (stall && this.festivals.fest) consider({ kind: 'act', label: `Talk to the stallholder: ${this.festivals.fest.name} goods and outfits`, pos: new THREE.Vector3(stall.x, stall.y + 1, stall.z), act: () => this.openFestivalStall() }, Math.hypot(stall.x - p.x, stall.z - p.z));
     if (stall && this.festivals.fest?.id === 'harvest') consider({ kind: 'act', label: 'Enter the Harvest Home produce show', pos: new THREE.Vector3(stall.x + 1, stall.y + 1, stall.z), act: () => this.enterShow() }, Math.hypot(stall.x - p.x, stall.z - p.z) + 0.1);
     // The festival's round: a spot near you (game/Seasons.ts)
-    for (const c of [...this.seasons.candidates(p), ...this.newYear.candidates(p), ...this.better.candidates(p), ...this.buggies.candidates(p), ...this.golf.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
+    for (const c of [...this.seasons.candidates(p), ...this.newYear.candidates(p), ...this.better.candidates(p), ...this.buggies.candidates(p), ...this.golf.candidates(p), ...this.hoopsHere.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     for (const c of [...this.fair.candidates(p), ...this.frost.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
@@ -11983,7 +12005,7 @@ export class Game implements GameApi {
       // An NPC not yet placed still sits at the origin, so only its home chunk matters until it is.
       if (!this.world.voxels.isLoaded(home[0], home[1]) || (n.placed && !this.world.voxels.isLoaded(n.pos.x, n.pos.z))) { n.shown = false; n.placed = false; continue; }
       if (!n.placed) { n.place(this.world.sky.hour); n.placed = true; this.evenings.settle(n); }
-      if (n.inside) { n.shown = false; continue; }
+      if (n.inside || this.hoopsT?.hides(n.def.id)) { n.shown = false; continue; }
       if (!n.built && !n.def.aboard) { const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z); if (d > 130 || (d > 24 && make-- <= 0)) continue; }
       n.shown = true;
       n.update(dt, this.world.sky.hour, P);
@@ -12035,7 +12057,7 @@ export class Game implements GameApi {
     this.seasons.update(dt, P);
     this.newYear.update(dt);
     if (this.falling) { if (this.player.swimming) this.landIn(); else if (this.player.onGround && (this.falling += dt) > 6) this.falling = 0; }
-    this.better.update(dt); this.buggies.update(dt); this.golf.update(dt);
+    this.better.update(dt); this.buggies.update(dt); this.golf.update(dt); this.hoopsHere.update(dt);
     this.fair.update(dt, this.world.sky.night);
     this.frost.update(dt, this.world.sky.night);
     this.gatherings.update(dt);
@@ -12177,7 +12199,7 @@ export class Game implements GameApi {
     if (this.mirrorAt && Math.hypot(P.x - this.mirrorAt.at.x, P.z - this.mirrorAt.at.z) > 4) this.glass.shut();
     // (at the helm your eyes are a step back from the wheel and over it; from outside, it's her you look at, not your own head)
     const sh = this.sailing.atHelm ? this.sailing.mine : null, fp = this.rig.firstPerson;
-    this.rig.update(dt, sh ? tmpV.copy(P).addScaledVector(sh.fwd, fp ? -0.34 : sh.hull.len * 0.12).setY(P.y + (fp ? 0.16 : 1.4)) : this.golfT?.eye ?? (this.horse ? tmpV.set(P.x, P.y + (this.lent ? 0.45 : 0.9), P.z) : P));
+    this.rig.update(dt, sh ? tmpV.copy(P).addScaledVector(sh.fwd, fp ? -0.34 : sh.hull.len * 0.12).setY(P.y + (fp ? 0.16 : 1.4)) : this.golfT?.eye ?? this.hoopsT?.eye ?? (this.horse ? tmpV.set(P.x, P.y + (this.lent ? 0.45 : 0.9), P.z) : P));
     this.easeFov(dt);
     this.helmHands.update(!!sh && fp, sh?.wheeled ? sh.wheel : null, -(sh?.rudder ?? 0), () => this.wornLook());
     const ind = this.world.shared.uIndoor;
@@ -12314,6 +12336,7 @@ export class Game implements GameApi {
       if (I.wheel) this.rig.zoom(I.wheel);
       return;
     }
+    if (this.hoopsT?.running) { this.hoopsT.keys(I); if (I.dragX || I.dragY) this.rig.rotate(I.dragX * 0.4, I.dragY * 0.4); return; }
     if (this.golfT?.running) { this.golfT.keys(I); if (this.golfT.playing) { if (I.dragX || I.dragY) this.rig.rotate(I.dragX, I.dragY); if (I.wheel) this.rig.zoom(I.wheel); return; } }
     if (I.pressedOnce('F8')) this.devPanel.toggle();
     if (this.planner.lot && I.pressedOnce('Escape')) this.planner.close();
@@ -12598,14 +12621,14 @@ export class Game implements GameApi {
     const moss = this.fx.has('regrowth');
     if (this.elapsed - this.lastCombat > (moss ? 3 : 6) - this.linePassive('pw_banked') && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.035 * (moss ? 1.5 : 1) * dt);
 
-    const mv = this.dialogue || this.atFair ? new THREE.Vector3() : this.moveVector();
+    const mv = this.dialogue || this.atFair || this.hoopsT?.rooted ? new THREE.Vector3() : this.moveVector();
     const sprint = this.input.held('ShiftLeft') || this.input.held('ShiftRight');
     // A wagon rolls a little slower than a horse alone
     const haul = this.horse && this.mountLook?.wagon ? 0.85 : 1;
     this.magicka = Math.min(this.maxMagicka, this.magicka + dt * (this.elapsed - this.lastCombat > 3 ? POOLS.magicka.regenCalm : POOLS.magicka.regenFight) * (1 + this.armour.light * 0.05 + this.buffSum('regen')));
     // The guard: held up while V is down (not mounted, swimming, rolling or swinging); it drops when the stamina's gone
     {
-      const want = this.input.down.has('KeyV') && !this.horse && !this.player.swimming && this.player.rolling <= 0 && !this.dead && this.mode === 'play' && !this.dialogue && this.energy > 1;
+      const want = this.input.down.has('KeyV') && !this.hoopsT?.running && !this.horse && !this.player.swimming && this.player.rolling <= 0 && !this.dead && this.mode === 'play' && !this.dialogue && this.energy > 1;
       if (want && !this.guarding) this.sfx('guardUp', 0.8);
       if (want && !this.guarding) { this.guardAt = this.elapsed; this.attack = null; this.queuedStrike = false; }
       this.guarding = want;
@@ -12629,6 +12652,7 @@ export class Game implements GameApi {
     // (a swing doesn't slow your feet; a spell gathering does, and you can't run with one)
     if (this.attack?.kind === 'cleave') speed *= 0.85;
     if (this.spell) speed = Math.min(speed, 5.4) * 0.62;
+    if (this.hoopsT?.playing) speed = this.hoopsT.pace();
     speed *= 1 - this.harmed('slow');
     this.tickHarms(dt);
     if (this.horse) this.sky.before(dt, this.input.held('Space'), !this.dialogue && !this.atFair); else this.skyT?.before(dt, false, false);
@@ -12637,7 +12661,7 @@ export class Game implements GameApi {
     if (!this.fx.has('mudwalker')) speed *= this.hazards.slow;
     speed *= 1 + this.armour.swift;
     if (this.fx.has('drover') && this.elapsed - this.lastCombat > 3) speed *= 1.12;
-    const jump = this.input.pressedOnce('Space') && !this.dialogue && !this.atFair;
+    const jump = this.input.pressedOnce('Space') && !this.dialogue && !this.atFair && !this.hoopsT?.running;
     // Moving, jumping, fighting or working puts an instrument away, and ends an emote (the short ones end on their own)
     if (this.music.out && (mv.lengthSq() > 0.01 || jump || this.attack || this.action || this.craftAction || P.swimming || this.horse || this.dead)) this.music.away();
     if (this.emote) {
@@ -12646,7 +12670,7 @@ export class Game implements GameApi {
     }
     // Swimming: Space rises, C dives, and underwater you swim where the camera looks
     const wasSwimming = P.swimming;
-    P.rise = !this.dialogue && !this.atFair && this.input.held('Space');
+    P.rise = !this.dialogue && !this.atFair && !this.hoopsT?.running && this.input.held('Space');
     P.sink = !this.dialogue && this.input.held('KeyC');
     // Left Ctrl: sneak, or stand up again (swimming or riding stands you up)
     if (!this.dialogue && this.input.pressedOnce('ControlLeft') && !P.swimming && !this.horse) { this.sneaking = !this.sneaking; this.hud.system(this.sneaking ? 'Sneaking: slower, and seen from half as far. Left Ctrl again to stand.' : 'You stand up.'); }
@@ -12860,7 +12884,9 @@ export class Game implements GameApi {
     // (the outfit's weapon, if it has one of the same kind: data/looks.ts)
     const wid = shownIn('weapon', this.save.equip.weapon, this.save.flags);
     let held: HeldItem | string = wid ? (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none') : 'none';
-    if (this.golfSwing !== null) { M.golf = this.golfSwing; M.setState('golf'); held = 'club'; }
+    const hp = this.hoopsT?.playing ? this.hoopsT.pose : null; if (this.hoopsT?.running) held = 'none';
+    if (hp) { M.setState(hp.st); M.hoopStyle = hp.style; M.hoopK = hp.k; }
+    else if (this.golfSwing !== null) { M.golf = this.golfSwing; M.setState('golf'); held = 'club'; }
     else if (this.lawPose) { M.setState(this.lawPose); held = 'none'; }
     else if (P.rolling > 0) M.setState('roll');
     else if (this.attack) { if (M.state !== 'attack' && M.state !== 'cleave') M.setState(this.attack.kind === 'cleave' ? 'cleave' : 'attack'); }
@@ -12966,7 +12992,7 @@ export class Game implements GameApi {
     this.fish.update(dt, this.player.position);
 
     // Interaction candidate
-    this.candidate = this.dialogue || this.atFair || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.diveT?.open || this.voyage.active || this.justice.busy ? null : this.findCandidate();
+    this.candidate = this.dialogue || this.atFair || this.hoopsT?.running || this.hud.picking || this.quartersT?.open || this.tavernT?.open || this.racesT?.bookOpen || this.diveT?.open || this.voyage.active || this.justice.busy ? null : this.findCandidate();
     if (this.candidate?.kind === 'ore') {
       this.outline.visible = true;
       this.outline.position.set(this.candidate.ore!.x + 0.5, this.candidate.ore!.y + 0.5, this.candidate.ore!.z + 0.5);

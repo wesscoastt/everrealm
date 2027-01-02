@@ -57,7 +57,7 @@ export type Sfx =
   // Feet on what they're on, a horse's hooves, and the body
   | 'stepGrass' | 'stepStone' | 'stepWood' | 'stepGravel' | 'stepSand' | 'stepSnow' | 'stepWater' | 'stepMetal' | 'stepDirt' | 'stepMud' | 'hoof' | 'jump' | 'land' | 'swim'
   // Blows, and things in the hands
-  | 'crit' | 'equip' | 'eat' | 'drink' | 'page' | 'doorOpen' | 'doorShut' | 'knock' | 'chest' | 'unlock' | 'pickSnap' | 'mail'
+  | 'crit' | 'equip' | 'eat' | 'drink' | 'page' | 'doorOpen' | 'doorShut' | 'knock' | 'ballBounce' | 'basketIn' | 'basketRim' | 'chest' | 'unlock' | 'pickSnap' | 'mail'
   // The body and the hands: emotes, a seat, a light struck and put out, cards
   | 'clapHands' | 'cheer' | 'laughEmote' | 'cloth' | 'seat' | 'flint' | 'snuff' | 'card' | 'shuffle'
   // Foes' attacks: jaws, and claws through the air
@@ -1026,6 +1026,10 @@ export class AudioSystem {
       case 'page': this.burst(4200, 0.8, 0.18, 0.07 * v, 'highpass', 0, 1800); this.burst(1300, 1, 0.1, 0.04 * v, 'bandpass', 0.07); break;
       case 'doorOpen': this.cry(240, 190, 0.5, 0.08 * v, [600, 1500], 0, 0.2, 14); this.burst(1600, 4, 0.03, 0.08 * v, 'bandpass'); break;
       // (knuckles on a plank: three, and a pause before you wonder if you should've)
+      // the court at Much Better: leather on boards, leather into willow, and leather not quite into willow
+      case 'ballBounce': this.tone(118, 'sine', 0.11, 0.4 * v, 0, 62); this.burst(520, 1.1, 0.05, 0.22 * v, 'bandpass'); break;
+      case 'basketIn': for (let i = 0; i < 5; i++) this.burst(1500 + Math.random() * 1400, 3, 0.05, 0.16 * v, 'bandpass', i * 0.035); this.tone(190, 'triangle', 0.16, 0.2 * v, 0.06, 120); break;
+      case 'basketRim': this.tone(430, 'triangle', 0.14, 0.2 * v, 0, 300); this.burst(1900, 4, 0.05, 0.2 * v, 'bandpass'); this.burst(1300, 4, 0.06, 0.12 * v, 'bandpass', 0.06); break;
       case 'knock': for (const t of [0, 0.17, 0.33]) { this.tone(150, 'triangle', 0.07, 0.26 * v, t, 105); this.burst(900, 2, 0.04, 0.2 * v, 'bandpass', t); } break;
       case 'doorShut': this.tone(95, 'triangle', 0.16, 0.2 * v, 0, 70); this.burst(500, 1, 0.12, 0.18 * v, 'lowpass'); this.burst(3200, 4, 0.03, 0.08 * v, 'bandpass', 0.05); break;
       case 'chest': this.cry(330, 250, 0.3, 0.05 * v, [700, 1700], 0, 0.2, 18); this.burst(3500, 4, 0.03, 0.12 * v, 'bandpass', 0.3); this.tone(140, 'triangle', 0.1, 0.1 * v, 0.34, 100); break;

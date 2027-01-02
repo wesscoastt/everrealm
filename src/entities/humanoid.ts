@@ -253,7 +253,9 @@ const ROLL_KEYS: RollPose[] = [
   { at: 1, leg: 0, shin: 0, split: 0, curl: 0.1, nod: 0, arm: 0, wide: 0.08, fore: -0.15, lift: 1.0 },
 ];
 
-export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'sweep' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | 'golf' | EmoteAnim;
+export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'sweep' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | 'golf' | HoopAnim | EmoteAnim;
+/** On the court at Much Better (game/Hoops.ts). 'climb': up a ladder. */
+export type HoopAnim = 'dribble' | 'hoopShot' | 'hoopDunk' | 'hoopGuard' | 'hoopReach' | 'hoopPass' | 'hoopUp' | 'hoopFall' | 'climb';
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
@@ -2927,6 +2929,11 @@ export class Humanoid {
   }
   /** How far a golf swing's gone (the 'golf' pose): -1 right back, 0 at the ball, 1 all the way through. */
   golf = 0;
+  /** Where a palm is, in the world: -1 the right, 1 the left. And how high the ball is under it, bouncing: 0 on the floor, 1 in the hand. */
+  palm(side: 1 | -1, out: THREE.Vector3): THREE.Vector3 { return (side === 1 ? this.handL : this.handR).getWorldPosition(out); }
+  /** Which of the fancy jumps it is (0 plain, 1 a turn, 2 head over heels, 3 the long way round), and how far through. */
+  hoopStyle = 0; hoopK = 0;
+  get dribK(): number { return Math.abs(Math.cos(this.stateTime * 5.4)); }
   setHeld(kind: HeldItem | string): void {
     if (kind === this.heldKind) return;
     if (this.held) this.handR.remove(this.held);
@@ -3670,6 +3677,31 @@ export class Humanoid {
         P.legR.rotation.z = -0.16 * k; P.legL.rotation.z = 0.16 * k; P.legR.rotation.x = -0.1 * k; P.legL.rotation.x = -0.1 * k;
         break;
       }
+      case 'dribble': {
+        legs(speed > 0.3 ? 0.35 + stride * 0.6 : 0); const K = Math.min(1, t / 0.15), low = speed > 0.3 ? 0 : 1, k = this.dribK; if (low) { P.legL.rotation.x = -0.34; P.legR.rotation.x = -0.1; P.shinL.rotation.x = 0.5; P.shinR.rotation.x = 0.4; P.body.position.y = -0.07; }
+        P.torso.rotation.x = 0.2 + stride * 0.08; P.torso.rotation.y = 0.16 + sw * 0.05; P.head.rotation.x = -0.16; P.head.rotation.y = -0.1; P.armR.rotation.x = (-0.5 - 0.34 * k) * K; P.armR.rotation.z = -0.24 * K; P.foreR.rotation.x = (-0.62 - 0.3 * k) * K; P.armL.rotation.x = -0.5 * K; P.armL.rotation.z = 0.5 * K; P.foreL.rotation.x = -0.9 * K; break;
+      }
+      case 'hoopShot': {
+        // gathered at the chest, up over the head, and away off the fingers
+        const a = Math.min(1, t / 0.26), b = THREE.MathUtils.clamp((t - 0.26) / 0.3, 0, 1); for (const [arm, fore, s] of [[P.armR, P.foreR, -1], [P.armL, P.foreL, 1]] as const) { arm.rotation.x = -1.0 * a - 1.5 * b; arm.rotation.z = s * -0.16 * a; fore.rotation.x = -1.5 * a + 0.85 * b; }
+        P.torso.rotation.x = 0.18 * a * (1 - b) - 0.06 * b; P.head.rotation.x = -0.3 * b; const c = (1 - b) * a; P.legL.rotation.x = -0.5 * c; P.legR.rotation.x = -0.4 * c; P.shinL.rotation.x = 0.85 * c; P.shinR.rotation.x = 0.75 * c; P.body.position.y = -0.12 * c; break;
+      }
+      case 'hoopFall': {
+        // down on your behind, and up again
+        const k = Math.min(1, t / 0.2) * THREE.MathUtils.clamp((1.15 - t) / 0.25, 0, 1); P.body.position.y = -0.52 * k; P.torso.rotation.x = -0.5 * k; P.head.rotation.x = 0.35 * k; P.legL.rotation.x = -1.35 * k; P.legR.rotation.x = -1.15 * k; P.legL.rotation.z = 0.22 * k; P.legR.rotation.z = -0.22 * k; P.shinL.rotation.x = 0.25 * k; P.shinR.rotation.x = 0.5 * k; P.armL.rotation.x = 0.75 * k; P.armR.rotation.x = 0.75 * k; P.armL.rotation.z = 0.5 * k; P.armR.rotation.z = -0.5 * k; break;
+      }
+      case 'hoopDunk': {
+        const a = Math.min(1, t / 0.24), b = THREE.MathUtils.clamp((t - 0.3) / 0.14, 0, 1); P.armR.rotation.x = -3.3 * a + 1.25 * b; P.foreR.rotation.x = -0.7 * a * (1 - b); P.armL.rotation.x = -0.9 * a; P.armL.rotation.z = 0.7 * a; P.torso.rotation.x = -0.2 * a + 0.5 * b; P.legL.rotation.x = -1.1 * a; P.shinL.rotation.x = 1.5 * a; P.legR.rotation.x = 0.35 * a; P.shinR.rotation.x = 0.7 * a;
+        const u = THREE.MathUtils.smoothstep(this.hoopK, 0.08, 0.82); if (this.hoopStyle === 1) P.body.rotation.y = u * Math.PI * 2; else if (this.hoopStyle === 2) { const r = u * Math.PI * 2; P.body.rotation.x = r; P.body.position.y += 0.9 - 0.9 * Math.cos(r); P.body.position.z -= 0.9 * Math.sin(r); } else if (this.hoopStyle === 3) { P.armR.rotation.x = -3.3 * a - u * Math.PI * 2 + 1.25 * b; P.legL.rotation.z = 0.5 * a * (1 - b); P.legR.rotation.z = -0.5 * a * (1 - b); } break;
+      }
+      case 'hoopGuard': {
+        legs(speed > 0.3 ? 0.3 + stride * 0.5 : 0); const K = Math.min(1, t / 0.15), w = Math.sin(t * 7) * 0.05; if (speed <= 0.3) { P.legL.rotation.x = P.legR.rotation.x = -0.42; P.shinL.rotation.x = P.shinR.rotation.x = 0.72; P.body.position.y = -0.1; } P.legL.rotation.z = 0.2 * K; P.legR.rotation.z = -0.2 * K; P.torso.rotation.x = 0.24 * K; P.head.rotation.x = -0.2 * K;
+        P.armR.rotation.x = (-0.7 + w) * K; P.armR.rotation.z = -0.95 * K; P.foreR.rotation.x = -0.35 * K; P.armL.rotation.x = (-0.95 - w) * K; P.armL.rotation.z = 0.95 * K; P.foreL.rotation.x = -0.35 * K; break;
+      }
+      case 'hoopReach': { legs(speed > 0.3 ? 0.6 : 0); const k = Math.sin(Math.min(1, t / 0.34) * Math.PI); P.torso.rotation.x = 0.2 + 0.24 * k; P.torso.rotation.y = 0.5 * k; P.armR.rotation.x = -0.5 - 0.95 * k; P.foreR.rotation.x = -0.5 * (1 - k); P.armL.rotation.z = 0.5; P.armL.rotation.x = 0.2 * k; break; }
+      case 'hoopPass': { legs(speed > 0.3 ? 0.6 : 0); const k = Math.min(1, t / 0.12); for (const [arm, fore, s] of [[P.armR, P.foreR, -1], [P.armL, P.foreL, 1]] as const) { arm.rotation.x = -0.9 - 0.55 * k; arm.rotation.z = s * -0.12; fore.rotation.x = -1.5 * (1 - k) - 0.1; } P.torso.rotation.x = 0.06 + 0.16 * k; break; }
+      case 'hoopUp': { const k = Math.min(1, t / 0.14); for (const [arm, s] of [[P.armR, -1], [P.armL, 1]] as const) { arm.rotation.x = -3.0 * k; arm.rotation.z = s * -0.1 * k; } P.foreR.rotation.x = P.foreL.rotation.x = -0.15; P.head.rotation.x = -0.34 * k; P.legL.rotation.x = -0.3 * k; P.shinL.rotation.x = 0.6 * k; P.shinR.rotation.x = 0.3 * k; break; }
+      case 'climb': { const k = Math.sin(t * 7); P.torso.rotation.x = 0.12; P.head.rotation.x = -0.3; P.armR.rotation.x = -2.1 - 0.5 * k; P.armL.rotation.x = -2.1 + 0.5 * k; P.foreR.rotation.x = -0.7; P.foreL.rotation.x = -0.7; P.legR.rotation.x = -0.6 + 0.45 * k; P.shinR.rotation.x = 1.0 - 0.45 * k; P.legL.rotation.x = -0.6 - 0.45 * k; P.shinL.rotation.x = 1.0 + 0.45 * k; break; }
       case 'dig': {
         // a spade driven in with the foot, levered back, the spoil thrown aside
         const per = 0.8, q = (t % per) / per, k = Math.min(1, t / 0.2);

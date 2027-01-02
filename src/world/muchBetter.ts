@@ -1,6 +1,7 @@
 import { B } from './blocks';
 import { MB, MB_PAD } from './betterLand';
 import { townKit, type PropIn, type Side } from './betterKit';
+import { buildCourt } from './court';
 import { hash2 } from './noise';
 
 // MUCH BETTER (docs/MUCH_BETTER.md): the only town in the world that's in a hurry. Modern life, done in wood and plaster by people who
@@ -264,6 +265,8 @@ export function buildMuchBetter(ground: (x: number, z: number) => number, set: (
   }
   // the path up to the letters
   for (let v = -51; v >= -78; v--) for (let u = -1; u <= 1; u++) { const g = ground(X + u, Z + v); at(u, g - 1, v, B.Gravel); }
+
+  buildCourt(set, prop);
 
   // ---- Along the streets: lights, lamps, cones, glasses of sand you put money in, and the horns
   for (const q of SIGNALS) furn('mb_signal', q.u, T, q.v, q.ry, q.arm === 'z' ? 1 : 0);

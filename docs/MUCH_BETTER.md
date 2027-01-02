@@ -23,6 +23,7 @@ It was called Worse for three hundred years, after a captain who'd already named
 
 - **The Castle**, on its own rock behind the letters (world/overmuch.ts; owner: "needs to be bigger"). A road goes straight up to it through the gap in the name. Moat, walls with a walk round the top, courtyard, gift shop, maze, a great hall, two wings, and a tower. The King and Queen live in three rooms at the top, because the rest's too dear to heat.
 - **Old Money**, west (world/oldMoney.ts, oldMoneyPlan.ts): a gate with an empty list, a clubhouse, five holes of golf (game/Golf.ts), a private lake with docks, and modern castles round it, five of them for sale (data/oldMoneyHomes.ts).
+- **The court**, north of Onward Street's east end (world/court.ts, courtPlan.ts): Basket Ball, arcade style (owner: "think of nba jam"). The rules are game/HoopSim.ts, which knows nothing about drawing and can be played headless; what you see and press is game/Hoops.ts; who plays is data/hoopTeams.ts. The town plays there all day when nobody else is. All names and shouts are ours.
 - **Steam buggies** (game/Buggies.ts), with members in them all day, and to rent from four places.
 - **The way in from Hollin Ford**: a privy that says OUT OF ORDER. You come out of the sky over the lake (Game.fallIn, data/content/betterMore.ts).
 
@@ -37,6 +38,7 @@ It was called Worse for three hundred years, after a captain who'd already named
 7. **Hot or It's Free**: pies to carry, against the clock, as often as you like.
 
 8. **A Pie Out**. King Gerald's never bought a pie. He goes to queue for one in a mask of himself.
+10. **A Hole in It** (data/content/betterCourt.ts). Everybody at the court has thought of cutting a hole in the basket. Tam Purdy's late wife wove it, and fetching the ball is what he has. Leave it, let him cut it himself, or do it behind his back; the ball drops through afterwards, or doesn't.
 9. **Lowering the Tone**. Dame Ottoline's written to the Crumbs about their washing, and Nell Crumb can't read.
 
 ## What makes it move

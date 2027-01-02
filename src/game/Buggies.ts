@@ -58,6 +58,8 @@ export class Buggies {
     const first = !this.h.flag('buggyTold'); this.h.setFlag('buggyTold', 1); this.h.system(first ? 'It hisses at you, and it’s yours. Drive it anywhere on the island. Not the lake. Not the sea. They were very clear about the sea. Get out the way you’d get off a horse.' : 'It hisses at you, and it’s yours till you lose it.');
   }
   /** You've got out of it. */
+  /** Somebody wants the ground it's stood on. */
+  tow(near: (x: number, z: number) => boolean): void { const q = this.left?.m.root; if (q && near(q.position.x, q.position.z)) { q.removeFromParent(); this.left = null; } }
   leave(m: CreatureModel): void { if (!this.mine) { m.root.removeFromParent(); return; } const q = m.root.position; if (this.h.wet(q.x, q.y + 0.25, q.z)) { this.mine = null; this.gone(m); return; } if (this.left) this.left.m.root.removeFromParent(); m.setAnim('idle'); this.left = { m, look: this.mine.look, key: this.mine.key, t: STANDS_FOR }; this.mine = null; }
   /** It's gone in the water. */
   private gone(m: CreatureModel): void {

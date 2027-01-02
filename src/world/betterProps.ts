@@ -141,10 +141,63 @@ function estateFurniture(M: PropMaterials, item: string, n: number): THREE.Group
   }
 }
 
+/** Stitched leather, laced up one side: the ball at the court (the one that's played with is game/Hoops.ts's). */
+export function leather(): THREE.MeshLambertMaterial {
+  return picture('mb_leather', 512, 256, false, (c) => {
+    c.fillStyle = '#b4662e'; c.fillRect(0, 0, 512, 256); const r = rnd(41); for (let i = 0; i < 900; i++) { c.fillStyle = r() < 0.5 ? 'rgba(70,30,10,0.13)' : 'rgba(255,214,150,0.1)'; c.beginPath(); c.arc(r() * 512, r() * 256, 1 + r() * 7, 0, 7); c.fill(); }
+    // eight pieces, no two the same brown, sewn with waxed thread
+    for (let i = 0; i < 8; i++) { c.fillStyle = ['rgba(60,24,8,0.24)', 'rgba(255,200,120,0.13)', 'rgba(0,0,0,0)', 'rgba(90,40,14,0.16)'][i % 4]; c.fillRect(i * 64, i % 2 ? 0 : 128, 64, 128); }
+    const seam = (x0: number, y0: number, x1: number, y1: number) => { c.strokeStyle = '#3a1c0c'; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = '#f0dcae'; c.lineWidth = 2.6; const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L; for (let d = 5; d < L; d += 11) { c.beginPath(); c.moveTo(x0 + ux * d - uy * 7, y0 + uy * d + ux * 7); c.lineTo(x0 + ux * (d + 4) + uy * 7, y0 + uy * (d + 4) - ux * 7); c.stroke(); } };
+    for (let i = 0; i < 8; i += 2) seam(i * 64 + 32, 0, i * 64 + 32, 256); seam(0, 128, 512, 128);
+    c.fillStyle = '#4a2410'; c.fillRect(150, 92, 20, 72); c.strokeStyle = '#f4e6c4'; c.lineWidth = 4; for (let y = 98; y < 162; y += 11) { c.beginPath(); c.moveTo(144, y); c.lineTo(176, y + 5); c.stroke(); }
+  });
+}
+const DEVICE = [{ a: '#2f5a8a', b: '#f0c040' }, { a: '#a8281e', b: '#f4efe2' }];
+/** A shield on a post with a washing basket hung off it. The middle of the basket's where this stands; the post's behind it. n: whose arms. */
+function hoop(M: PropMaterials, n: number): THREE.Group {
+  const g = new THREE.Group(), D = DEVICE[n % 2], iron = flat('#33363c'), wick = flat('#c89a56'), dark = flat('#8f6430'), Y = 3;
+  // the post, a brace, and the arm out over the line
+  g.add(P(box(0.34, 4.1, 0.34), M.darkWood, 0, 2.05, -2.7), P(box(0.5, 0.3, 0.5), flat('#8a8478'), 0, 0.15, -2.7), P(box(0.24, 0.24, 2.2), M.darkWood, 0, 3.62, -1.6), P(box(0.18, 0.18, 1.7), M.darkWood, 0, 3.05, -2.1, 0, -0.72), P(new THREE.ConeGeometry(0.3, 0.3, 4), flat('#c89a3a'), 0, 4.25, -2.7, PI / 4));
+  // the shield: a proper one, flat on top and down to a point, with a hen on it that's seen something
+  const s = new THREE.Shape(); s.moveTo(-0.92, 0.72); s.lineTo(0.92, 0.72); s.lineTo(0.92, 0); s.quadraticCurveTo(0.86, -0.62, 0, -0.98); s.quadraticCurveTo(-0.86, -0.62, -0.92, 0); s.closePath();
+  const rim = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false }); const back = P(rim, iron, 0, Y + 0.48, -0.56); back.scale.set(1.06, 1.06, 1); g.add(back);
+  const face = new THREE.ShapeGeometry(s, 14), uv = face.attributes.uv, po = face.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (po.getX(i) + 1) / 2, (po.getY(i) + 1) / 2);
+  g.add(P(face, picture('mb_shield' + (n % 2), 400, 400, false, (c) => {
+    c.fillStyle = D.a; c.fillRect(0, 0, 400, 400); c.fillStyle = D.b; if (n % 2) { c.beginPath(); c.moveTo(0, 130); c.lineTo(200, 260); c.lineTo(400, 130); c.lineTo(400, 190); c.lineTo(200, 320); c.lineTo(0, 190); c.fill(); } else c.fillRect(0, 62, 400, 46);
+    // the hen
+    c.save(); c.translate(200, n % 2 ? 110 : 196); c.scale(n % 2 ? 0.72 : 1, n % 2 ? 0.72 : 1); c.fillStyle = D.b; c.strokeStyle = '#2a1c14'; c.lineWidth = 6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-64, -18); c.quadraticCurveTo(-92, -60, -58, -70); c.quadraticCurveTo(-40, -30, 4, -24); c.quadraticCurveTo(20, -74, 48, -66); c.quadraticCurveTo(66, -56, 58, -36); c.quadraticCurveTo(70, 40, 0, 46); c.quadraticCurveTo(-58, 44, -64, -18); c.fill(); c.stroke(); c.fillStyle = '#c8322a'; c.beginPath(); c.arc(44, -72, 9, 0, 7); c.arc(56, -66, 7, 0, 7); c.fill(); c.fillStyle = '#e8862a'; c.beginPath(); c.moveTo(62, -54); c.lineTo(82, -48); c.lineTo(61, -42); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(46, -54, 9, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(48, -54, 4, 0, 7); c.fill(); c.beginPath(); for (const x of [-12, 10]) { c.moveTo(x, 46); c.lineTo(x, 74); c.lineTo(x + 14, 78); c.moveTo(x, 74); c.lineTo(x - 12, 78); } c.stroke(); c.restore();
+    c.strokeStyle = 'rgba(244,239,226,0.9)'; c.lineWidth = 7; c.strokeRect(128, 232, 144, 100); const r = rnd(n + 9); for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(40,24,12,0.16)'; c.beginPath(); c.arc(r() * 400, r() * 400, 2 + r() * 7, 0, 7); c.fill(); }
+  }), 0, Y + 0.48, -0.485));
+  // the basket: withies round uprights, wider at the top, on two iron hooks
+  const R = (t: number) => 0.33 - t * 0.09; for (let i = 0; i < 7; i++) { const t = i / 6, y = Y - t * 0.52; g.add(P(new THREE.TorusGeometry(R(t) + (i % 2 ? 0.012 : -0.004), i ? 0.03 : 0.042, 6, 22), i % 2 ? dark : wick, 0, y, 0, 0, PI / 2)); } for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; g.add(P(cyl(0.014, 0.012, 0.54, 5), i % 2 ? wick : dark, Math.sin(a) * 0.29, Y - 0.26, Math.cos(a) * 0.29, a, 0.17)); }
+  for (const x of [-0.2, 0.2]) g.add(P(box(0.035, 0.035, 0.3), iron, x, Y + 0.02, -0.36)); return g;
+}
+/** What's painted on the boards: twenty-eight by fifteen. */
+function courtLines(): THREE.Group {
+  const g = new THREE.Group(), W = 1792, H = 960, k = 64, m = picture('mb_court', W, H, true, (c) => {
+    c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(236,182,106,0.4)'; c.fillRect(0, 0, W, H); c.strokeStyle = '#f4efe2'; c.fillStyle = '#f4efe2'; c.lineWidth = 6; c.lineCap = 'butt'; c.strokeRect(5, 5, W - 10, H - 10); c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke();
+    c.fillStyle = 'rgba(200,50,42,0.9)'; c.beginPath(); c.arc(W / 2, H / 2, 1.8 * k, 0, 7); c.fill(); c.beginPath(); c.arc(W / 2, H / 2, 1.8 * k, 0, 7); c.stroke(); c.beginPath(); c.arc(W / 2, H / 2, 1.45 * k, 0, 7); c.stroke(); say(c, 'MUCH', W / 2, H / 2 - 26, 50, '#ffe08a'); say(c, 'BETTER', W / 2, H / 2 + 28, 44, '#ffe08a');
+    for (const s of [0, 1]) { c.save(); if (s) { c.translate(W, H); c.rotate(PI); } const rx = 1.6 * k, y = H / 2; c.fillStyle = s ? 'rgba(168,40,30,0.62)' : 'rgba(47,90,138,0.62)'; c.fillRect(6, y - 2.4 * k, 5.8 * k, 4.8 * k); c.strokeRect(6, y - 2.4 * k, 5.8 * k, 4.8 * k); c.beginPath(); c.arc(5.8 * k, y, 1.8 * k, -PI / 2, PI / 2); c.stroke(); c.setLineDash([20, 16]); c.beginPath(); c.arc(5.8 * k, y, 1.8 * k, PI / 2, PI * 1.5); c.stroke(); c.setLineDash([]);
+      const ang = Math.acos(-1.6 / 6.6); c.lineWidth = 9; c.beginPath(); c.arc(rx, y, 6.6 * k, -ang, ang); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(rx, y, 1.25 * k, -PI / 2, PI / 2); c.stroke(); c.save(); c.translate(7.35 * k, y); c.rotate(PI / 2); say(c, 'FROM HERE IT’S THREE', 0, 0, 22, '#f4efe2'); c.restore(); c.restore(); }
+    // (scuffs)
+    c.globalCompositeOperation = 'destination-out'; const r = rnd(77); for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(0,0,0,${0.1 + r() * 0.3})`; c.fillRect(r() * W, r() * H, 6 + r() * 50, 1 + r() * 2.4); } c.globalCompositeOperation = 'source-over';
+  }); m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; const q = P(card(28, 15), m, 0, 0.014, 0, 0, -PI / 2); q.receiveShadow = true; g.add(q); return g;
+}
 export function betterFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
   const g = new THREE.Group(), red = flat('#c8322a'), white = flat('#f4efe2'), iron = flat('#33363c'), brass = flat('#c89a3a');
   switch (item) {
     case 'mb_signal': return signal(M, n);
+    case 'mb_lines': return courtLines();
+    case 'mb_hoop': return hoop(M, n);
+    // (it leans in over the near line: the foot's here, and the top's two and a half out and three up)
+    case 'mb_ladder': { const L = Math.hypot(2.4, 3.15), a = Math.atan2(2.4, 3.15), q = new THREE.Group(); for (const x of [-0.24, 0.24]) q.add(P(box(0.07, L, 0.07), M.wood, x, L / 2, 0)); for (let i = 0; i < 11; i++) q.add(P(box(0.5, 0.05, 0.05), i === 7 ? white : M.wood, 0, 0.3 + i * 0.35, 0)); q.rotation.x = a; g.add(q); return g; }
+    case 'mb_tally': {
+      for (const x of [-2.5, 2.5]) g.add(P(box(0.24, 3.6, 0.24), M.darkWood, x, 1.8, -0.1)); g.add(P(box(5.4, 2.5, 0.14), M.wood, 0, 2.35, 0), P(card(5.1, 2.25), sheet('mb_tallyb', 816, 360, (c) => { c.fillStyle = '#1f3a2c'; c.fillRect(0, 0, 816, 360); c.strokeStyle = '#c9a24a'; c.lineWidth = 8; c.strokeRect(10, 10, 796, 340); say(c, 'US', 190, 52, 44, '#a8cdf0'); say(c, 'THEM', 626, 52, 44, '#f0a89a'); say(c, 'SO FAR', 408, 200, 34, '#ffe08a'); say(c, 'hung up by hand, so give him a minute', 408, 326, 22, '#c8d4b8', 'italic'); }), 0, 2.35, 0.075));
+      for (const x of [-1.38, 1.36]) g.add(P(box(0.06, 0.06, 0.16), iron, x, 3.0, 0.14)); g.add(P(box(5.8, 0.12, 0.6), M.darkWood, 0, 3.68, 0.1)); return g;
+    }
+    case 'mb_balls': { const wick = flat('#b88a4a'), L = leather(); for (let i = 0; i < 6; i++) g.add(P(new THREE.TorusGeometry(0.36 + i * 0.022, 0.05, 6, 20), i % 2 ? wick : flat('#96692f'), 0, 0.06 + i * 0.09, 0, 0, PI / 2)); for (const [x, y, z] of [[-0.18, 0.5, 0.1], [0.2, 0.5, 0.12], [0.02, 0.52, -0.2], [0.02, 0.76, 0.02]]) g.add(P(ball(0.19, 18, 14), L, x, y, z, x * 9, y * 5)); return g; }
+    // Nine thousand marks, and that's without laces
+    case 'mb_boots': { g.add(P(box(0.9, 0.9, 0.7), flat('#1a1a20'), 0, 0.45, 0), P(box(1, 0.06, 0.8), brass, 0, 0.93, 0), P(box(0.7, 0.14, 0.56), flat('#8a1a2a'), 0, 1.03, 0)); for (const x of [-0.15, 0.15]) { g.add(P(box(0.17, 0.1, 0.42), white, x, 1.15, 0.05), P(box(0.16, 0.12, 0.38), red, x, 1.25, 0.04), P(box(0.16, 0.26, 0.18), red, x, 1.42, -0.07), P(box(0.18, 0.05, 0.2), brass, x, 1.56, -0.07)); for (const sx of [-1, 1]) g.add(P(box(0.02, 0.1, 0.16), white, x + sx * 0.1, 1.44, -0.16, 0, 0.5)); } return g; }
     case 'mb_fascia': g.add(P(box(4.2, 1.3, 0.12), M.darkWood, 0, 0, 0), P(card(4.1, 1.2), board('mb_f' + n, FASCIAS[n] ?? FASCIAS[0], 820, 240), 0, 0, 0.064)); return g;
     case 'mb_hoard': {
       for (const x of [-2.5, 2.5]) { g.add(P(box(0.26, 5.9, 0.26), M.darkWood, x, 2.95, -0.24)); g.add(P(box(0.16, 3.1, 0.16), M.darkWood, x, 1.3, -0.98, 0, 0.5)); } g.add(P(box(6.3, 3.3, 0.14), M.wood, 0, 4.3, -0.05), P(card(6.1, 3.05), board('mb_h' + n, HOARDINGS[n] ?? HOARDINGS[0], 900, 450), 0, 4.3, 0.026)); g.add(P(box(6.6, 0.1, 0.5), M.darkWood, 0, 2.56, 0.16));

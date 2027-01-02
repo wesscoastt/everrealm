@@ -37,6 +37,8 @@ export interface GameApi {
   hireBoat(): void;
   /** A round of pies for Grabbit & Go, in Much Better (game/MuchBetter.ts). Optional: the harnesses go without. */
   betterRound?(): void;
+  /** Basket Ball at Much Better: pick a game, or play this person one against one (game/Hoops.ts). Optional: the harnesses go without. */
+  hoops?(foe?: string): void;
   /** Are you up on something (the ride-through wants to know)? And the way down from Hollin Ford's privy. Optional: the harnesses go without. */
   mounted?(): boolean;
   fallIn?(): void;

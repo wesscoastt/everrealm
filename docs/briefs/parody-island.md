@@ -37,3 +37,7 @@ Added 1 January 2027, once the island was live:
 > make the ball look medieval or maybe the goal etc
 
 (So: a stitched leather ball, a wicker basket on a painted shield, and somebody on a ladder to fetch the ball out.)
+
+> think of nba jam
+
+(So: two a side on the whole court, seen from the side; turbo, shoves, no fouls, flying dunks, three in a row and you're on fire, a crier, pairs to beat, and the King and Queen at the end. All of it ours: no names, words or marks from the real thing.)

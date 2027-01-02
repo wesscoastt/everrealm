@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 149, date: '2 January', title: 'Basket Ball',
+    items: [
+      ['There’s a court at Much Better.', 'It’s off Onward Street. There’s a basket, and there’s a ball, and it’s two a side or one against one. First to twenty-one.'],
+      ['You can jump from a silly distance.', 'Run at the basket, hold turbo and throw. You’ll go a good deal further than you ought to.'],
+      ['You can catch fire.', 'Three in a row and you’re alight, until they score. There’s somebody with a bucket.'],
+      ['Six pairs to beat.', 'They start with two from Grabbit & Go, on their break. They finish with the King and Queen. Pick who plays with you: a nun, a very tall man, or a girl who’ll have your purse.'],
+      ['Play it with friends.', 'With you or against you. Ask from the board at the court, and everybody in your group who’s near is asked.'],
+      ['A new story.', 'The ball goes in the basket and stays there, and an old man goes up a ladder for it. A lad from Head Office wonders why nobody’s cut a hole in the bottom.'],
+    ],
+  },
+  {
     v: 148, date: '2 January', title: 'Good Night',
     items: [
       ['People go to bed.', 'When it gets late, people in towns walk home to their own front doors, and they come out again in the morning.'],

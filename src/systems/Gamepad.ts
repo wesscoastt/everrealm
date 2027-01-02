@@ -56,6 +56,8 @@ export interface PadHost {
   /** Something in reach to talk to or use (the E prompt is showing). */
   canInteract(): boolean;
   /** Steering something with the arrow keys rather than walking: Cocky Road, a ship's helm, the oars. */
+  /** At the Basket Ball court: in a game, or at the card that picks one. */
+  court?(): 'play' | 'menu' | null;
   steering?(): 'cocky' | 'helm' | 'row' | null;
   /** Building on your lot or arranging the house. */
   building?(): boolean;
@@ -291,7 +293,8 @@ export class Gamepad {
     else { this.zoomT = 0; if (rx || ry) this.host.rotate(rx * 650 * dt, ry * 420 * dt); }
     if (down(L3) && !btn(LB)) this.sprint = !this.sprint;
     if (Math.hypot(ax(0), ax(1)) < 0.1) this.sprint = false;
-    this.hold(L3 + 100, 'ShiftLeft', this.sprint);
+    const court = this.host.court?.() ?? null; // (Basket Ball: either trigger is turbo)
+    this.hold(L3 + 100, 'ShiftLeft', this.sprint || (court === 'play' && (btn(LT) || btn(RT))));
 
     // Steering: the stick and the D-pad are the arrow keys, and the face buttons are the helm's (or the cockerel's)
     const steer = this.host.steering?.() ?? null;
@@ -325,6 +328,12 @@ export class Gamepad {
       if (down(START)) I.tap('Escape');
       this.remember(pad);
       return;
+    }
+    // On the court (game/Hoops.ts): A throws, or jumps; X passes, or takes it; B steps round them, or doesn't bother going round
+    if (court && !talk) {
+      this.hold(LT, 'KeyV', false); this.hold(A + 200, 'KeyE', false); if (down(A)) I.tap('Space'); this.hold(A + 100, 'Space', court === 'play' && btn(A));
+      if (court === 'play') { if (down(X) || down(RB)) I.tap('KeyE'); if (down(B) || down(Y)) I.tap('KeyQ'); } else { if (down(B)) I.tap('Escape'); if (down(UP)) I.tap('ArrowUp'); if (down(DOWN)) I.tap('ArrowDown'); if (down(LEFT)) I.tap('ArrowLeft'); if (down(RIGHT)) I.tap('ArrowRight'); }
+      if (down(START)) I.tap('Escape'); this.remember(pad); return;
     }
     // In a conversation: up and down the answers (the stick repeats while held), A takes the one picked out
     if (talk) {
