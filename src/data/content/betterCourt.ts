@@ -162,7 +162,7 @@ const npcs: NpcDef[] = [
   who('ct_bee', 'Bee Oddy', 'Eleven', L.bee, X(94.6, -3.3), face(94, 3), ['Is that your hat? It was.', 'Too slow!']),
   who('ct_jukes', 'Merriman Jukes', 'Jukes’ Ups', L.jukes, X(75, -2.4), face(75, 4), ['Nine thousand. You can look for nothing.', 'Don’t breathe on them.']),
   who('ct_jukes2', 'The other Jukes', 'He’s been sent for', L.jukes2, X(76.4, -3), face(75, 4), ['He’s the good one. I’m the other one.'], (g) => !!g.flag('hp:money')),
-  who('ct_edwin', 'Edwin Sharples', 'Head Office', L.edwin, X(88.4, 0.6), face(87, 6), ['Nineteen minutes of ladder!', 'I’ve drawn a diagram.']),
+  who('ct_edwin', 'Edwin Sharples', 'Head Office', L.edwin, X(90.2, -0.4), face(88, 6), ['Nineteen minutes of ladder!', 'I’ve drawn a diagram.']),
 ];
 const quests: Record<string, QuestDef> = {
   [Q]: {
