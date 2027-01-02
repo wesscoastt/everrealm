@@ -40,6 +40,8 @@ import { LoreBooks } from './LoreBooks';
 import { FishSchools } from './FishSchools';
 import type { Palette } from '../entities/creatures';
 import { BOOK_BY_ID, LORE_BOOKS, SHELVES } from '../data/lorebooks';
+import { BINDINGS } from '../data/lorebooks2';
+import { kindOf } from '../data/reading';
 import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
@@ -1525,7 +1527,7 @@ export class Game implements GameApi {
       spin: (by) => { if (this.mode === 'play') this.hud?.spinDoll(by); else this.previewSpin += by; },
       meet: () => this.meetPlayer(innerWidth / 2, innerHeight / 2) || this.meetNear(),
       map: () => (this.hud?.isOpen('map') ? this.hud.mapPad : null),
-      reading: () => !!this.hud?.isOpen('journal'),
+      reading: () => !!this.hud?.isOpen('journal') || !!this.hud?.reading(),
       turnPage: (by) => this.hud?.turnPage(by) ?? false,
       zoom: (step) => { if (this.mode === 'play') this.rig.zoom(step); },
       emotes: () => EMOTES.map((e) => ({ label: `${e.icon} ${e.name}`, text: `/${e.id}` })),
@@ -2174,7 +2176,8 @@ export class Game implements GameApi {
       api: () => this,
       flag: (k) => this.flag(k),
       setFlag: (k, v) => this.setFlag(k, v),
-      read: (title, text) => this.hud.showReadable(title, text),
+      read: (title, text, style) => this.hud.showReadable(title, text, style),
+      learn: (k) => { const n = 90 + this.level(k) * 14; this.addXp(k, n); return `${n} experience in ${k}.`; }, marks: (n) => this.addMarks(n), shelf: (name) => { this.bump('shelves'); this.hud.banner('A whole shelf', `You’ve found every book on “${name}”. 150 marks`, true); },
       system: (t) => this.hud.system(t),
       sound: (n) => this.sfx(n),
       sparkle: (at) => this.particles.note(at, '#fff4d0'),
@@ -6511,7 +6514,7 @@ export class Game implements GameApi {
       respawnNow: () => { if (g.dead) g.respawn(); },
       standing: () => g.standingView(),
       character: () => g.characterView(),
-      library: () => SHELVES.map((shelf) => ({ shelf, books: LORE_BOOKS.filter((b) => b.shelf === shelf).map((b) => ({ id: b.id, title: b.title, where: b.where, read: !!g.flag('book:' + b.id) })) })),
+      library: () => SHELVES.map((shelf) => ({ shelf, books: LORE_BOOKS.filter((b) => b.shelf === shelf).map((b) => ({ id: b.id, title: b.title, where: b.where, read: !!g.flag('book:' + b.id), cover: BINDINGS[b.id]?.cover ?? '#5a2a24', slim: b.shelf === 'Mabel Gout' })) })),
       storySoFar: () => storySoFar(g),
       cines: () => g.cinesSeen(), watchCine: (id: string) => g.cinematic(id),
       readBook: (id: string) => { const b = BOOK_BY_ID[id]; if (b && g.flag('book:' + id)) g.books.open(b); },
@@ -9509,7 +9512,7 @@ export class Game implements GameApi {
           this.setFlag('lanternOpened');
           this.give('wren_whistle');
           this.addMarks(12);
-          this.hud.showReadable('A note in the tin box', 'PRIVATE.\nproperty of W. Tolley age 9.\nif your reading this put it BACK');
+          this.hud.showReadable('A note in the tin box', 'PRIVATE.\nproperty of W. Tolley age 9.\nif your reading this put it BACK', { kind: 'letter' });
         } else this.hud.showReadable('The tin box', 'Empty, apart from a pressed daisy and some crumbs.');
         break;
       default: {
@@ -9525,7 +9528,7 @@ export class Game implements GameApi {
     if (!r) return;
     const body = typeof r.body === 'function' ? r.body(this) : r.body;
     r.effect?.(this);
-    this.hud.showReadable(r.title, body);
+    this.hud.showReadable(r.title, body, { kind: kindOf(key, r.title) });
     this.hud.setTracker(this.questEntries());
     if (r.effect) this.persist();
   }
@@ -12539,7 +12542,7 @@ export class Game implements GameApi {
       if (I.pressedOnce('Escape')) H.stop();
     }
     if (I.pressedOnce('Escape')) {
-      if (!this.devPanel.close() && !this.hud.closeCompanions() && !this.hud.closeAll()) {
+      if (!this.devPanel.close() && !this.hud.closeCompanions() && !this.hud.closeBook() && !this.hud.closeAll()) {
         if (this.target) this.target = null;
         else this.hud.show('settings');
       }

@@ -14,6 +14,9 @@ import { DYE_COST, DYE_SLOTS, type DyeChannel, type DyeSlot } from '../data/gear
 import type { Equip } from '../data/items';
 import './theme.css';
 import './hearth.css';
+import './reader.css';
+import { Reader } from './reader';
+import { kindOf, type ReadStyle } from '../data/reading';
 import './shop.css';
 import './mobile.css';
 import { glyph } from './glyphs';
@@ -210,7 +213,7 @@ export interface UiCtx {
   tradeView(): { current: string | null; trades: { id: string; name: string; where: string; blurb: string; rank: string; rankIdx: number; ranks: string[]; done: number; next: number | null }[]; jobs: { text: string; have: number; need: number; done: boolean }[]; pay: number };
   takeTrade(id: string): void;
   /** The library: every lore book, shelf by shelf, and which you've read (data/lorebooks.ts). */
-  library(): { shelf: string; books: { id: string; title: string; where: string; read: boolean }[] }[];
+  library(): { shelf: string; books: { id: string; title: string; where: string; read: boolean; cover: string; slim: boolean }[] }[];
   readBook(id: string): void;
   /** The factions: which you've joined, your rank, and what's next (data/factions.ts). */
   /** The main story in plain words: the short version, what we know, and every finished chapter (data/storySoFar.ts). */
@@ -2288,7 +2291,7 @@ export class Hud {
 
   close(p: PanelId): void {
     if (!this.open.has(p)) return;
-    this.open.delete(p);
+    this.open.delete(p); if (p === 'read') this.reader?.close();
     this.panelEl(p).classList.remove('show'); this.lightMenu();
     this.hideTooltip();
     this.ctx.sfx('close');
@@ -2304,6 +2307,9 @@ export class Hud {
     const beside = this.open.has('inv') && (['shop', 'craft', 'exchange', 'trade'] as PanelId[]).some((p) => this.open.has(p));
     document.getElementById('ui')?.classList.toggle('pack-beside', beside);
   }
+
+  /** Put down a book that's open over something else (the library), and leave the something else as it was. */
+  closeBook(): boolean { if (!this.reading() || this.open.size < 2) return false; this.close('read'); return true; }
 
   closeAll(): boolean {
     const had = this.open.size > 0;
@@ -3049,6 +3055,7 @@ export class Hud {
   }
   /** Turn the page: 1 on, -1 back. False where there's no more (or the journal's shut). */
   turnPage = (by: number): boolean => {
+    if (this.reading()) return this.reader?.turn(by) ?? false;
     if (!this.isOpen('journal')) return false;
     const to = Math.max(0, Math.min(this.jSpreads - 1, this.jSpread + Math.sign(by)));
     if (to === this.jSpread) return false;
@@ -3057,6 +3064,7 @@ export class Hud {
   };
   /** The keys, while it's open: Tab for the section, the arrows for the entry and the page. */
   private journalKey(e: KeyboardEvent): void {
+    if (this.reading() && this.reader?.turns && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'PageUp' || e.code === 'PageDown')) { this.reader.turn(e.code === 'ArrowLeft' || e.code === 'PageUp' ? -1 : 1); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!this.isOpen('journal') || (e.target as HTMLElement)?.matches?.('input, textarea, select') || this.root.classList.contains('talking')) return;
     const k = e.code, step = (list: string[], cur: string, by: number) => list[(list.indexOf(cur) + by + list.length) % list.length];
     if (k === 'ArrowLeft' || k === 'PageUp') this.turnPage(-1);
@@ -3305,15 +3313,19 @@ export class Hud {
     } else if (this.selQuest === 'library') {
       const shelves = this.ctx.library();
       const all = shelves.flatMap((x) => x.books), have = all.filter((b) => b.read).length;
-      page.innerHTML = `<h4>Library</h4><div class="feat-sum">${have} of ${all.length} books found. People left them where they wrote them: look for a book lying open on a stand by the place it's about. Click one you've found to read it again.</div>`;
+      // A bookcase: the ones you've found stand on it, spine out, and the gaps say where the others were left
+      page.innerHTML = `<h4>Library</h4><div class="feat-sum">${have} of ${all.length} found. People left them by the places they’re about. Take one down to read it again.${have < all.length ? ' Point at a gap to see where the book was left.' : ' That’s every one there is.'}</div><div class="lib-say"></div>`;
+      const say = page.querySelector('.lib-say') as HTMLElement, tell = (t: string) => { say.textContent = t; };
       for (const sh of shelves) {
-        page.append(el('h5', 'feat-group', esc(sh.shelf)));
-        for (const b of sh.books) {
-          const row = el('div', 'feat book' + (b.read ? ' done' : ''));
-          row.innerHTML = b.read ? `<div class="ft"><b>${esc(b.title)}</b><span>Read</span></div>` : `<div class="ft"><b class="miss">Not yet found</b><span></span></div><div class="fd">Somewhere near ${esc(b.where)}.</div>`;
-          if (b.read) { row.style.cursor = 'pointer'; row.addEventListener('click', () => { this.ctx.sfx('click'); this.ctx.readBook(b.id); }); }
-          page.append(row);
-        }
+        const got = sh.books.filter((b) => b.read).length, sec = el('div', 'lib-shelf'), row = el('div', 'lib-row'); sec.append(el('h5', '', `${esc(sh.shelf)}<small>${got} of ${sh.books.length}</small>`), row);
+        sh.books.forEach((b, i) => {
+          const o = el('button', 'lib-book' + (b.read ? '' : ' gap') + (b.slim ? ' slim' : ''), b.read ? `<span>${esc(b.title.replace(/ \((a copy|a broadside|Rejected)\)$/, '').replace(/^Mabel Gout, Highwaywoman\. |^Mabel Gout\. /, ''))}</span>` : '<span>?</span>') as HTMLButtonElement;
+          const r = Math.abs(Math.sin(i * 12.9 + b.id.length * 4.1)); o.style.cssText = `--cover:${b.cover};--tall:${Math.round(118 + r * 16)}px${i && i === sh.books.length - 1 && b.read && r > 0.5 ? ';rotate:-4deg;transform-origin:0 100%' : ''}`; o.setAttribute('aria-label', b.read ? b.title : `Not found yet. Somewhere near ${b.where}`);
+          const word = b.read ? b.title : `Not found yet. It’s somewhere near ${b.where}.`; o.addEventListener('pointerenter', () => tell(word)); o.addEventListener('focus', () => tell(word));
+          o.addEventListener('click', () => { tell(word); if (!b.read) return; this.ctx.readBook(b.id); });
+          row.append(o);
+        });
+        page.append(sec);
       }
     } else if (this.selQuest === 'factions') {
       const rows = this.ctx.factions();
@@ -4800,21 +4812,27 @@ export class Hud {
   /** What's new (data/whatsNew.ts): the read panel, with the updates' lists. */
   showNews(html: string): void {
     const p = this.q('#read-panel');
-    p.querySelector('h3')!.textContent = "What's new";
+    delete p.dataset.read; this.reader?.close(); p.querySelector('h3')!.textContent = "What's new";
     p.querySelector('.body')!.innerHTML = `<div class="paper news-paper">${html}<p class="news-foot">/news shows this again.</p></div>`;
     this.open.add('read');
     p.classList.add('show');
     this.ctx.sfx('open');
   }
 
-  showReadable(title: string, text: string): void {
-    const p = this.q('#read-panel');
-    p.querySelector('h3')!.textContent = title;
-    p.querySelector('.body')!.innerHTML = `<div class="paper">${esc(text)}</div>`;
+  private reader: Reader | null = null;
+  /** Something to read, on whatever it's written on (ui/reader.ts). With no style given, its title says. */
+  showReadable(title: string, text: string, style?: ReadStyle): void {
+    const p = this.q('#read-panel'), s = style ?? { kind: kindOf('', title) };
+    p.querySelector('h3')!.textContent = title; p.style.left = p.style.top = '';
+    const b = (x: string) => esc(this.padButton(x)), key = (k: string, what: string) => `<span class="jk"><kbd>${k}</kbd> ${what}</span>`;
+    this.reader ??= new Reader(p, { sfx: (n) => this.ctx.sfx(n), esc, keys: (turns) => (document.body.classList.contains('touch') ? '' : this.padIn ? (turns ? key(`${b('LT')} ${b('RT')}`, 'turn the page') : '') + key(b('B'), 'close') : (turns ? key('← →', 'turn the page') : '') + key('Esc', 'close')) });
     this.open.add('read');
     p.classList.add('show');
-    this.ctx.sfx('open');
+    this.reader.show(title, text, s);
+    this.ctx.sfx(s.kind === 'look' || s.kind === 'stone' || s.kind === 'wood' ? 'open' : 'page');
   }
+  /** A book or a letter's open, with the journal behind it or not. */
+  reading = (): boolean => this.isOpen('read') && !!this.q('#read-panel').dataset.read;
 
   // ------------------------------------------------------------------ Dialogue
   showDialogue(v: DialogueView | null): void {

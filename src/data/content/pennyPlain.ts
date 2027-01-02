@@ -30,6 +30,25 @@ const finish = (g: GameApi, e: 'plain' | 'ghost' | 'back') => {
 
 // ================================================================ Amos Hollis
 
+/** All six parts of Mabel Gout read (data/lorebooks2.ts), and he hasn't been told. */
+const mabel = (g: GameApi) => !!g.flag('mgAll') && !g.flag('mgTold');
+const told = (how: string) => (g: GameApi) => { g.setFlag('mgTold', how); g.give('mg_bound', 1); g.addMarks(60); };
+const mabelNodes: Record<string, DNode> = {
+  mg1: { speaker: 'narrator', text: 'Amos is setting type. He sees what’s under your arm. There are six of them, and one’s got Serra sand in it.', next: 'mg2' },
+  mg2: { text: 'You’ve been to Stair.', options: [{ text: 'I wanted to know how it ended.', next: 'mg3' }, { text: 'You could have put it somewhere nearer.', next: 'mg4' }] },
+  mg3: { text: 'So did I. It took me nine goes.', next: 'mg5' },
+  mg4: { text: 'I could. Then people would have read it.', next: 'mg5' },
+  mg5: { text: 'I’d set the boots part before I knew what it was. I had to sit down. I got ink all over the stool.', options: [
+    { text: 'Did she ever come back?', next: 'mg6' }, { text: 'It’s a good ending.', next: 'mg8' }, { text: 'What happened to the gannet?', next: 'mg9' }] },
+  mg6: { text: 'No. She wrote, once. It was all about the weather. It rained a lot, she said.', next: 'mg7' },
+  mg7: { text: 'That’s why it doesn’t, in mine.', next: 'mg10', effect: told('asked') },
+  mg8: { text: 'It’s short. I kept putting things in, and then I kept taking them out. In the end it was just the two of them and the boots.', next: 'mg10', effect: told('good') },
+  mg9: { text: 'Everybody asks about the gannet! Forty people have been in. Not one of them’s asked about Sir Barnaby.', next: 'mg9b' },
+  mg9b: { text: 'It’s kept him. He’s very happy. It brings him fish.', next: 'mg10', effect: told('gannet') },
+  mg10: { speaker: 'narrator', text: 'He goes in the back, and he comes out with a book. It’s all six parts, sewn together, in a proper cover. He’s only made the one.', next: 'mg11' },
+  mg11: { text: 'I was going to send it to Callis. Then I thought, no. It’d only get put in somebody’s hat.' },
+};
+
 const amosNodes: Record<string, DNode> = {
   pp1: { speaker: 'narrator', text: 'There’s a stack of little books on the stall. The one on the cover’s got a sword in each hand, and no neck.', next: 'pp2' },
   pp2: { text: 'Penny plain, twopence coloured. It’s the life of the hero of Hollin Ford, by one who was there.', options: [{ text: 'That’s me.', next: 'pp3' }, { text: 'What’s it about?', next: 'pp5' }] },
@@ -231,6 +250,7 @@ const npcs: NpcDef[] = [
 ];
 
 const items: ItemDef[] = [
+  { id: 'mg_bound', name: 'Mabel Gout, Complete', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'book', a: '#2b2624', b: '#c69a44' }, desc: 'All six parts, sewn together. There’s only the one. On the first page it says “For my mother”, and under that, in pencil, “Left a bit.”' },
   { id: 'an_book', name: 'The Hero of Hollin Ford, a penny plain', kind: 'collectible', rarity: 'uncommon', stack: false, value: 0, icon: { shape: 'book', a: '#d8c8a0', b: '#8a2a22' }, desc: 'You’re nine foot tall, and you’ve no neck. They got the pie right.' },
   { id: 'an_page', name: 'Page nineteen', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'letter', a: '#eee4c8', b: '#6a6a72' }, desc: '“It was four blows. I counted them.” It’s in pencil, and it’s been folded very small.' },
   { id: 'an_pencil', name: 'Half a pencil', kind: 'collectible', rarity: 'rare', stack: false, value: 0, icon: { shape: 'key', a: '#d8a84a', b: '#3a3a40' }, desc: 'It’s been bitten through. Ned’s got the other half, and he’s still using it.' },
@@ -241,6 +261,7 @@ export const PENNY_PLAIN: RegionContent = {
   dialogue: { an_mam: mam, an_wilf: wilf, an_edie: edie, an_ivy: ivy, an_hero: hero },
   hooks: (D) => {
     hook(D, 'amos', (g) => (open(g) ? 'pp1' : busy(g) ? undefined : at(g, Q) === 'choose' ? 'pc1' : end(g) && !g.flag('anPennyAmos') ? 'pz' : undefined), amosNodes);
+    hook(D, 'amos', (g) => (mabel(g) && !busy(g) && at(g, Q) !== 'choose' ? 'mg1' : undefined), mabelNodes);
     hook(D, NED, (g) => { const s = at(g, Q); return !joined(g) ? undefined : s === 'ned' ? 'pn_a1' : (s === 'well' || s === 'mam') && !g.flag('anNedW') ? 'pn_w' : s === 'choose' && !g.flag('anNedC') ? 'pn_c' : end(g) && !g.flag('anPennyNed') ? 'pn_z' : undefined; }, nedNodes);
   },
 };

@@ -1,0 +1,98 @@
+/* Reading (ui/reader.ts): what each thing's written on. The panel's own frame goes, and the thing itself is all there is. */
+#read-panel[data-read] { width: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; box-shadow: none; max-width: none; max-height: none; overflow: visible; }
+#read-panel[data-read]::before, #read-panel[data-read]::after { display: none; }
+#read-panel[data-read] > header { position: absolute; right: -14px; top: -14px; z-index: 6; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; display: block; width: auto; height: auto; }
+#read-panel[data-read] > header::before, #read-panel[data-read] > header::after, #read-panel[data-read] > header .sign { display: none; }
+#read-panel[data-read] > header .x { position: static; margin: 0; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #c4543c, #7c2418 70%); color: #fff0da; font: 800 15px/34px var(--px); text-align: center; border: 2px solid #2a120a; box-shadow: 0 3px 6px rgba(0,0,0,0.5); }
+#read-panel[data-read] > .body { padding: 0; margin: 0; overflow: visible; max-height: none; background: none; border: 0; }
+#read-panel[data-read] > .footer { position: static; display: flex; justify-content: center; gap: 16px; margin: 30px 0 0; padding: 0; border: 0; background: none; font: 700 14px/1 var(--px); color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 6px #000; min-height: 20px; }
+.rd { --ink: #2a1c10; --fold: 64px; position: relative; color: #2a1c10; font: 500 19.5px/1.5 var(--book); animation: rd-up 0.26s ease-out; }
+@keyframes rd-up { from { opacity: 0; transform: translateY(26px) scale(0.965); } }
+.rd h4 { margin: 0 0 10px; font-weight: 700; }
+.rd p { margin: 0 0 0.78em; text-wrap: pretty; }
+.rd svg { display: block; width: 100%; height: auto; color: #2a1a10; opacity: 0.9; }
+
+/* ---- Bound: the boards, the block of pages, the fold */
+.rd.book, .rd.ledger { width: min(980px, calc(100vw - 72px)); height: min(590px, calc(100vh - 128px)); box-sizing: border-box; padding: 13px 15px 15px; border-radius: 7px 9px 9px 7px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.34), transparent 3% 46%, rgba(0,0,0,0.5) 49.4% 50.6%, transparent 54% 97%, rgba(0,0,0,0.34)), repeating-linear-gradient(37deg, rgba(255,255,255,0.028) 0 2px, transparent 2px 5px), repeating-linear-gradient(-52deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 4px), var(--cover);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.42), inset 0 0 0 4px rgba(255,220,160,0.1), 0 24px 46px rgba(0,0,0,0.58), 0 5px 10px rgba(0,0,0,0.45); }
+.rd-sheet { position: relative; height: 100%; perspective: 2100px; }
+.rd.book .rd-sheet::before, .rd.ledger .rd-sheet::before { content: ''; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 70px), rgba(92,58,22,0.13) calc(50% - 32px), rgba(56,30,8,0.44) 50%, rgba(92,58,22,0.13) calc(50% + 32px), transparent calc(50% + 70px)), radial-gradient(120% 90% at 24% 40%, rgba(255,250,232,0.5), transparent 60%), radial-gradient(120% 90% at 78% 40%, rgba(255,250,232,0.5), transparent 60%), radial-gradient(60% 50% at 96% 98%, rgba(150,100,40,0.22), transparent), radial-gradient(50% 46% at 3% 3%, rgba(150,100,40,0.2), transparent), var(--tex-parch), #eddfba; background-size: auto, auto, auto, auto, auto, 128px, auto;
+  box-shadow: 1px 1px 0 #cdb98a, 2px 2px 0 #8d744a, 3px 3px 0 #dccb9e, 4px 4px 0 #8d744a, 5px 5px 0 #d2bf90, 6px 6px 0 #6e5734, -1px 1px 0 #cdb98a, -2px 2px 0 #8d744a, -3px 3px 0 #dccb9e, -4px 4px 0 #8d744a, -5px 5px 0 #6e5734; }
+.rd.ledger .rd-sheet::before { background-color: #e6dcc0; }
+.rd-view { position: absolute; inset: 30px 38px 42px; overflow: hidden; }
+.rd.book .rd-flow, .rd.ledger .rd-flow { height: 100%; columns: 2; column-gap: 76px; column-fill: auto; }
+.rd-flow p { orphans: 2; widows: 2; }
+.rd-title { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; break-after: column; break-inside: avoid; }
+.rd-title h4 { font: 400 33px/1.14 'IM Fell English', var(--book); max-width: 12em; margin: 0 0 8px; text-wrap: balance; }
+.rd-by { font: italic 400 18px/1.35 'IM Fell English', var(--book); color: #5a3c20; max-width: 20em; text-wrap: balance; }
+.rd-title .rd-cut { width: min(300px, 84%); margin-top: 22px; padding: 9px; box-shadow: 0 0 0 1.5px #3a2614, 0 0 0 4px transparent, 0 0 0 5px rgba(58,38,20,0.55); }
+.rd-orn { font-size: 46px; margin-top: 20px; color: #6a3a22; }
+.rd-first { text-indent: 0; }
+.rd-cap { float: left; font: 400 66px/0.76 'IM Fell English', var(--book); padding: 6px 9px 0 0; color: #7c2a1c; }
+.rd.book h5, .rd.ledger h5 { margin: 0 0 10px; font: 400 19px/1.25 'IM Fell English SC', 'IM Fell English', var(--book); letter-spacing: 0.02em; color: #7c2a1c; break-after: avoid; }
+.rd.book p b { font-weight: 700; color: #6a2c1a; }
+.rd-verse { break-inside: avoid; font-style: italic; }
+.rd-verse span { display: block; padding-left: 1.2em; text-indent: -1.2em; } .rd-verse span.in { margin-left: 1.6em; }
+.rd-marg { break-inside: avoid; margin: 12px 4px 14px 14px; color: var(--ink2); font: 600 21px/1.18 'Caveat', var(--book); rotate: var(--lean); }
+.rd-marg i { display: block; font: italic 500 13.5px/1.3 var(--book); opacity: 0.75; }
+.rd-end { text-align: center; color: #8a5a34; font-size: 30px; line-height: 1; margin-top: 10px; }
+.rd-foot { position: absolute; left: 44px; right: 44px; bottom: 24px; z-index: 5; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.rd-foot b { font: italic 500 15px/1 var(--book); color: #7a5630; }
+.rd-foot button { pointer-events: auto; width: 46px; height: 28px; border: 0; cursor: pointer; font: 800 13px/1 var(--px); color: #6a3a1a; background: none; } .rd-foot button:hover:not(:disabled) { color: #b0481c; scale: 1.25; } .rd-foot button:disabled { opacity: 0.16; cursor: default; }
+.rd-foot.one { display: none; }
+.rd-corner { position: absolute; width: 27px; height: 27px; z-index: 4; background: linear-gradient(135deg, #f0cf7a, #a8782c 52%, #6a4616); clip-path: polygon(0 0, 100% 0, 0 100%); } .rd-corner.a { left: 0; top: 0; } .rd-corner.b { right: 0; top: 0; rotate: 90deg; } .rd-corner.c { right: 0; bottom: 0; rotate: 180deg; } .rd-corner.d { left: 0; bottom: 0; rotate: 270deg; }
+.rd.ledger .rd-corner { background: linear-gradient(135deg, #8a7a66, #5a4c3c); }
+.rd-ribbon { position: absolute; left: calc(50% + 22px); bottom: -24px; width: 13px; height: 46px; z-index: 0; background: linear-gradient(90deg, #7a1e1a, #b43a2c 40%, #7a1e1a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+
+/* ---- The ledger: ruled, with a red margin, in a clerk's hand */
+.rd.ledger .rd-view { background: repeating-linear-gradient(transparent 0 27px, rgba(70,100,130,0.27) 27px 28px); }
+.rd.ledger .rd-flow { font: 500 18.5px/28px var(--book); } .rd.ledger .rd-flow p { margin: 0 0 28px; padding-left: 16px; box-shadow: inset 2px 0 0 rgba(170,50,40,0.3); } .rd.ledger h4 { font: 400 25px/28px 'IM Fell English', var(--book); margin: 0 0 28px; color: #3a2412; } .rd.ledger p b { color: #8a2c20; }
+.rd.ledger .rd-marg { line-height: 28px; margin: 0 0 28px 16px; } .rd.ledger .rd-marg i { line-height: 28px; display: inline; margin-right: 8px; } .rd.ledger .rd-verse { font-style: normal; }
+
+/* ---- The turning leaf */
+.rd-half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; background: var(--tex-parch), #eddfba; background-size: 128px, auto; } .rd-half.l { left: 0; } .rd-half.r { right: 0; }
+.rd-half .rd-view { width: calc(200% - 76px); right: auto; } .rd-half.r .rd-view { left: calc(-100% + 38px); }
+.rd-half.l::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 72%, rgba(92,58,22,0.14) 90%, rgba(56,30,8,0.42)); } .rd-half.r::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, transparent 72%, rgba(92,58,22,0.14) 90%, rgba(56,30,8,0.42)); }
+.rd-still { z-index: 2; }
+.rd-leaf { position: absolute; inset: 0; z-index: 3; transform-style: preserve-3d; transform-origin: 50% 50%; animation: rd-on 0.56s cubic-bezier(0.45, 0.05, 0.4, 1) forwards; } .rd-leaf.back { animation-name: rd-back; }
+.rd-leaf .rd-half { backface-visibility: hidden; } .rd-leaf .rear { transform: rotateY(180deg); transform-origin: 100% 50%; left: 0; } .rd-leaf .front { transform-origin: 0 50%; }
+@keyframes rd-on { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes rd-back { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+
+/* ---- One sheet: a letter, a bill, a slate, a board, a stone, and a thing you only look at */
+.rd:not(.book):not(.ledger) { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 128px); } .rd:not(.book):not(.ledger) .rd-sheet { height: auto; max-height: inherit; } .rd:not(.book):not(.ledger) .rd-view { position: static; max-height: calc(100vh - 210px); overflow-y: auto; scrollbar-width: thin; }
+.rd-nail { position: absolute; z-index: 4; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d8d4cc, #5a5650 60%, #2a2622); box-shadow: 1px 3px 3px rgba(0,0,0,0.5); } .rd-nail.a { left: 20px; } .rd-nail.b { right: 20px; }
+.rd.letter { padding: 40px 42px 34px; rotate: -0.7deg; font: 500 23px/1.24 'Caveat', var(--book); color: #26303e; background: linear-gradient(transparent 32.9%, rgba(120,84,36,0.26) 33.2%, rgba(255,255,255,0.35) 33.7%, transparent 34.6% 66%, rgba(120,84,36,0.26) 66.3%, rgba(255,255,255,0.35) 66.8%, transparent 67.6%), radial-gradient(70px 66px at 86% 90%, transparent 78%, rgba(130,84,36,0.24) 82% 88%, transparent 92%), var(--tex-parch), #f0e6ca; background-size: auto, auto, 128px, auto; box-shadow: 0 18px 34px rgba(0,0,0,0.5), 0 0 0 1px rgba(90,60,20,0.35); clip-path: polygon(0 0.6%, 12% 0, 31% 0.5%, 54% 0, 78% 0.6%, 100% 0, 99.4% 22%, 100% 48%, 99.5% 77%, 100% 100%, 71% 99.5%, 44% 100%, 18% 99.4%, 0 100%, 0.5% 68%, 0 34%); }
+.rd.letter h4 { font: italic 400 20px/1.25 'IM Fell English', var(--book); color: #6a4a2a; margin-bottom: 14px; }
+.rd.notice { padding: 40px 36px 30px; text-align: center; background: radial-gradient(70% 50% at 100% 100%, rgba(140,94,40,0.28), transparent), var(--tex-parch), #efe3c2; background-size: auto, 128px, auto; box-shadow: 0 18px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(70,44,14,0.5); rotate: 0.5deg; font: 400 19px/1.42 'IM Fell English', var(--book); }
+.rd.notice .rd-view { border: solid #2a1a0e; border-width: 3px 0; outline: 1px solid rgba(42,26,14,0.7); outline-offset: -7px; padding: 20px 22px; } .rd.notice h4 { font: 400 29px/1.12 'IM Fell English SC', 'IM Fell English', var(--book); text-wrap: balance; } .rd.notice h4::after { content: '❧'; display: block; font-size: 20px; margin-top: 5px; } .rd.notice .rd-verse { text-align: left; } .rd.notice .rd-marg { text-align: left; } .rd .rd-cut.small { width: 170px; margin: 0 auto 12px; }
+.rd.slate { padding: 20px; background: linear-gradient(145deg, #8a5a32, #5c381c); box-shadow: inset 0 0 0 2px #3a2210, 0 18px 32px rgba(0,0,0,0.55); } .rd.slate .rd-sheet { padding: 28px 30px; background: radial-gradient(60% 40% at 30% 24%, rgba(255,255,255,0.09), transparent), radial-gradient(50% 40% at 80% 82%, rgba(255,255,255,0.07), transparent), #2c3437; box-shadow: inset 0 0 0 2px #14191b, inset 0 0 26px #0c1012; color: #eceadf; font: 600 24px/1.24 'Caveat', var(--book); } .rd.slate h4 { font: 700 20px/1.2 'Caveat', var(--book); color: #b9c6c0; } .rd.slate .rd-marg { color: #f0cf9a; }
+.rd.wood { padding: 46px 40px 34px; color: #2c1708; text-align: center; font: 600 20px/1.42 var(--book); background: linear-gradient(transparent 32.6%, rgba(30,14,4,0.55) 33% 33.6%, transparent 34% 65.8%, rgba(30,14,4,0.55) 66.2% 66.8%, transparent 67.2%), repeating-linear-gradient(1.4deg, rgba(70,36,10,0.2) 0 1px, transparent 1px 6px, rgba(255,220,160,0.1) 6px 7px, transparent 7px 13px), #b98a54; box-shadow: inset 0 2px 0 rgba(255,230,180,0.5), inset 0 -4px 0 rgba(60,28,6,0.5), 0 18px 32px rgba(0,0,0,0.55); text-shadow: 0 1px 0 rgba(255,226,170,0.55); } .rd.wood h4 { font: 800 21px/1.2 var(--px); color: #4a2408; }
+.rd.stone { padding: 44px 44px 36px; text-align: center; color: #3c4244; font: 600 19.5px/1.5 'Cinzel', var(--book); background: radial-gradient(40% 30% at 20% 90%, rgba(90,120,60,0.34), transparent), radial-gradient(36% 26% at 92% 12%, rgba(90,120,60,0.26), transparent), repeating-radial-gradient(circle at 30% 20%, rgba(255,255,255,0.04) 0 2px, transparent 2px 7px), linear-gradient(160deg, #b9bcb6, #92978f); box-shadow: inset 0 3px 0 rgba(255,255,255,0.4), inset 0 -6px 0 rgba(40,46,44,0.5), 0 18px 32px rgba(0,0,0,0.55); text-shadow: 0 1px 0 rgba(255,255,255,0.55); border-radius: 12px 16px 5px 4px; } .rd.stone h4 { font: 700 17px/1.3 'Cinzel', var(--book); opacity: 0.66; }
+.rd.look { padding: 22px 26px 18px; font: italic 500 19px/1.5 var(--book); color: #f3e8d0; background: linear-gradient(#22362f, #182823); box-shadow: inset 0 0 0 2px #c0894a, inset 0 0 0 4px #1a120c, 0 16px 30px rgba(0,0,0,0.5); } .rd.look p:last-child { margin: 0; }
+
+.rd.long:not(.book):not(.ledger) { width: min(760px, calc(100vw - 48px)); } .rd.long.letter { font-size: 21px; } .rd.long.slate .rd-sheet { font-size: 21.5px; } .rd.long.notice { font-size: 17.5px; } .rd.long.notice .rd-view { padding: 16px 30px; } .rd.long .rd-cut.small { width: 128px; margin-bottom: 8px; } .rd.long p { margin-bottom: 0.6em; }
+.rd.slate svg { color: #dfe4dc; } .rd.wood .rd-marg { color: #5a2408; margin-left: 0; }
+
+@media (max-width: 900px), (max-height: 520px) {
+  .rd.book, .rd.ledger { width: calc(100vw - 44px); height: calc(100vh - 62px); padding: 8px 9px 10px; } .rd-view { inset: 16px 22px 36px; } .rd-foot { bottom: 14px; left: 26px; right: 26px; }
+  #read-panel[data-read] > .footer { display: none; } #read-panel[data-read] > header { right: -6px; top: -8px; }
+  .rd { font-size: 16px; line-height: 1.42; } .rd-title h4 { font-size: 25px; } .rd-title .rd-cut { width: min(200px, 66%); margin-top: 12px; } .rd-cap { font-size: 52px; }
+  .rd:not(.book):not(.ledger) { max-height: calc(100vh - 40px); } .rd:not(.book):not(.ledger) .rd-view { max-height: calc(100vh - 124px); } .rd.letter, .rd.notice, .rd.wood, .rd.stone { padding: 26px 26px 20px; }
+  .rd-half .rd-view { width: calc(200% - 44px); } .rd-half.r .rd-view { left: calc(-100% + 22px); } .rd.book .rd-flow, .rd.ledger .rd-flow { column-gap: 44px; }
+}
+@media (max-width: 680px) { .rd.book .rd-flow, .rd.ledger .rd-flow { columns: 1; } .rd.book .rd-sheet::before, .rd.ledger .rd-sheet::before { background: radial-gradient(90% 70% at 50% 40%, rgba(255,250,232,0.5), transparent), var(--tex-parch), #eddfba; background-size: auto, 128px, auto; } .rd-ribbon { display: none; } }
+
+/* ---- The library: a bookcase on the journal's pages */
+.lib-say { min-height: 42px; margin: 4px 0 6px; font: italic 500 16px/1.3 var(--book); color: #6a3a10; }
+.lib-shelf { break-inside: avoid; margin: 0 0 12px; } .lib-shelf h5 { margin: 0 0 3px; font: 700 15px/1.2 var(--px); color: #6a3a10; display: flex; justify-content: space-between; } .lib-shelf h5 small { font: 600 13px/1.2 var(--body); color: #8a5a24; }
+.lib-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 2px; padding: 9px 10px 0; background: linear-gradient(#2a180c, #4a2c16 30%, #3a2210); border: solid #6e4424; border-width: 5px 7px 0; box-shadow: inset 0 9px 12px rgba(0,0,0,0.6); border-bottom: 9px solid #8a5a30; }
+.lib-book { width: 32px; height: var(--tall); padding: 0; border: 0; cursor: pointer; position: relative; border-radius: 3px 3px 1px 1px; color: #f0d690; background: linear-gradient(transparent 12px, rgba(226,178,90,0.75) 12px 14px, transparent 14px 18px, rgba(226,178,90,0.4) 18px 19px, transparent 19px calc(100% - 19px), rgba(226,178,90,0.4) calc(100% - 19px) calc(100% - 18px), transparent calc(100% - 18px) calc(100% - 14px), rgba(226,178,90,0.75) calc(100% - 14px) calc(100% - 12px), transparent calc(100% - 12px)), linear-gradient(90deg, rgba(0,0,0,0.5), rgba(255,255,255,0.2) 28%, transparent 52%, rgba(0,0,0,0.46)), var(--cover); box-shadow: 1px 0 2px rgba(0,0,0,0.5); transition: transform 0.13s; }
+.lib-book span { position: absolute; inset: 22px 0; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; text-align: center; font: 500 11px/1.02 var(--book); overflow: hidden; } .lib-book.slim { width: 20px; } .lib-book.slim span { font-size: 10.5px; }
+.lib-book:not(.gap):hover, .lib-book:not(.gap):focus-visible, body.pad .lib-book:not(.gap).pad-focus { transform: translateY(-9px); z-index: 2; }
+.lib-book.gap { background: rgba(0,0,0,0.28); box-shadow: inset 0 0 0 1px rgba(255,210,150,0.12); color: rgba(240,214,144,0.4); } .lib-book.gap span { writing-mode: horizontal-tb; font: 700 15px/1 var(--px); }
+
+/* A phone puts every panel edge to edge with !important; what you're reading stays its own size, in the middle */
+body #ui #read-panel[data-read] { top: 50% !important; bottom: auto !important; left: 50% !important; right: auto !important; width: auto !important; transform: translate(-50%, -50%) !important; max-height: none !important; }
+body #ui #read-panel[data-read] > .body { overflow: visible; flex: none; }

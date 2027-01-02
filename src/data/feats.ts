@@ -8,6 +8,7 @@ import { SERRA_DELVE_ROOMS } from './serraDelves';
 import { SERRA_EVENTS, SERRA_TASKS } from './serraEvents';
 import { EVENTS, TASKS, WORLD_BOSSES } from './activities';
 import { ITEMS } from './items';
+import { LORE_BOOKS } from './lorebooks';
 import { EMOTES } from './emotes';
 import { RANKS, REVERED_TITLE } from './standing';
 import { FACTIONS, factionRank } from './factions';
@@ -82,7 +83,9 @@ export const FEATS: FeatDef[] = [
   { id: 'finds', name: 'What’s This, Then?', group: 'The open world', desc: 'Find a hundred things in rock and trees that weren’t ore or wood.', need: 100, have: (g) => Number(g.flag('n:finds') ?? 0), marks: 100, title: 'the Lucky' },
   { id: 'treasure', name: 'X Marks It', group: 'Exploration', desc: 'Dig up the treasure from six different maps.', need: 6, have: (g) => g.countFlags('dug:'), marks: 100, title: 'the Digger' },
   { id: 'wonders', name: 'Stumbled Upon', group: 'Exploration', desc: 'Find the six wonders: the Weeping Stair, the Kelpie Arch, the Stone King, the Drowned Bell-tower, the Kingfisher Steps and the Kettle.', need: 6, have: (g) => g.countFlags('found:sc-'), marks: 100, title: 'the Wide-Eyed' },
-  { id: 'books', name: 'Well Read', group: 'Exploration', desc: 'Find and read twenty of the books people left across the counties. Your library is in the journal.', need: 20, have: (g) => g.countFlags('book:'), marks: 100, title: 'the Well-Read' },
+  { id: 'mabel', name: 'The Last Part', group: 'Exploration', desc: 'Read all six parts of Mabel Gout, and tell the printer.', need: 1, have: (g) => (g.flag('mgTold') ? 1 : 0), marks: 120, title: 'Penny Reader' },
+  { id: 'booksAll', name: 'The Whole Library', group: 'Exploration', desc: 'Find and read every book that people have left about the realm.', need: LORE_BOOKS.length, have: (g) => LORE_BOOKS.filter((b) => g.flag('book:' + b.id)).length, marks: 400, title: 'the Librarian' },
+  { id: 'books', name: 'Well Read', group: 'Exploration', desc: 'Find and read twenty of the books people have left about the realm. Your library’s in the journal.', need: 20, have: (g) => g.countFlags('book:'), marks: 100, title: 'the Well-Read' },
   { id: 'earwig', name: 'None of My Business', group: 'The open world', desc: 'Stand near and hear out twenty conversations between other people.', need: 20, have: (g) => { const h = g.flag('heard'); return Array.isArray(h) ? h.length : 0; }, marks: 80, title: 'Big Ears' },
   { id: 'acquainted', name: 'How’s Your Mother?', group: 'The open world', desc: 'Stop and talk to a hundred and fifty people. They’re in the journal, under Atlas, People.', need: 150, have: (g) => { const m = g.flag('met'); return Array.isArray(m) ? m.length : 0; }, marks: 120, title: 'Everybody’s Friend' },
   { id: 'pets', name: 'Friend to Every Dog', group: 'The open world', desc: 'Pet or stroke fifteen of the dogs and cats about the towns. They\'re about every Charter Post sign.', need: 15, have: (g) => g.countFlags('pet:'), marks: 40, title: 'Dog\'s Best Friend' },

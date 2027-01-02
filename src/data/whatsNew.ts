@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 156, date: '2 January', title: 'Something to Read',
+    items: [
+      ['Books open like books.', 'Two pages at a time, with a picture on the first, and you turn them. Letters are in somebody’s hand. Bills are nailed up, slates are chalked and stones are carved. That goes for everything there is to read in the realm, old and new.'],
+      ['Twenty-six new ones.', 'There’s something to read in Morrow, Serra and the islands now. There’s a mason in Callis on how to hold a house down, a lost-property book at Saltpenny, and the gate book at Northgate, where nothing happens.'],
+      ['Mabel Gout, Highwaywoman.', 'A penny story in six parts. The printer’s left them along the roads, and each one says where the next is. The first is by his stall in the Charter Market, in Ansbury. He’d like to know if anybody gets to the end.'],
+      ['Some of them teach you something.', 'Read a cook on soup, or a smith on the colour of iron, and you’ll know a bit more about it. It works once for each.'],
+      ['The library’s a bookcase.', 'It’s in your journal, under Deeds. What you’ve found stands on it, spine out. Point at a gap and it says where to look. Fill a shelf, and there’s 150 marks in it.'],
+    ],
+  },
+  {
     v: 155, date: '2 January', title: 'Also Present',
     items: [
       ['The Chronicle of the Realm.', 'One book, the same for everybody, and it remembers. The first three people to do anything worth the ink go in it by name, and so does every wall a town puts up, every guild that takes a hall, and how each campaign in the Debatable Land comes out. It’s on the Charter Green in Ansbury, in your journal under Deeds, and there’s a page of it on every notice board.'],

@@ -1,5 +1,6 @@
 import type { GameApi } from '../game/api';
 import { CAMP, COLD, GULL, MOSSGATE, OAK, STARWATCH, TEMPLE, WORKS } from './places_regional';
+import { MORE_BOOKS } from './lorebooks2';
 import { CRAGSBY, HOLME, SCARROW } from './travel';
 
 // Lore books: things people wrote, left where they wrote them, for anyone who stops to read. Each one
@@ -7,8 +8,8 @@ import { CRAGSBY, HOLME, SCARROW } from './travel';
 // with docs/LORE.md, and they are written in the voice of whoever wrote them: a clerk, a camp boss,
 // a printer, a shepherd's grandmother. Each sits by the place it's about (game/LoreBooks.ts).
 
-export type Shelf = 'The Counties' | 'Trades and Rules' | 'Crystal and the Old Builders' | 'Songs and Sayings' | 'Letters and Records';
-export const SHELVES: Shelf[] = ['The Counties', 'Trades and Rules', 'Crystal and the Old Builders', 'Songs and Sayings', 'Letters and Records'];
+export type Shelf = 'Mabel Gout' | 'Over the Water' | 'The Counties' | 'Trades and Rules' | 'Crystal and the Old Builders' | 'Songs and Sayings' | 'Letters and Records';
+export const SHELVES: Shelf[] = ['The Counties', 'Trades and Rules', 'Crystal and the Old Builders', 'Songs and Sayings', 'Letters and Records', 'Over the Water', 'Mabel Gout'];
 
 export interface LoreBook {
   id: string;
@@ -139,6 +140,7 @@ export const LORE_BOOKS: LoreBook[] = [
     id: 'pages', title: 'On the Missing Pages', shelf: 'Letters and Records', x: 692.5, z: 383.5, where: 'the Waits\' House, Ansbury',
     text: 'To Mistress Gant, Master of the Waits.\n\nThe Provost has asked me to reply to your letter of the 3rd, and to your letters of the 3rd of each month for some years.\n\nThe Collegium regrets that the Great Book came back incomplete. The pages appear to have been taken by a student who has since left us. The Collegium does not, as a rule, pursue former students for the return of music.\n\nThe Provost wishes me to add that the Collegium\'s own copy of the tunes in question is kept in the library for scholars, and may be consulted by appointment.\n\n[Across the bottom, in Tabitha Gant\'s hand:] Their own copy. Of our pages.',
   },
+  ...MORE_BOOKS,
 ];
 
 export const BOOK_BY_ID: Record<string, LoreBook> = Object.fromEntries(LORE_BOOKS.map((b) => [b.id, b]));
