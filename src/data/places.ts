@@ -31,8 +31,12 @@ const REGION_SUB: Record<RegionId, string> = {
   debatable: 'Three armies, sixteen holds and the people who live there',
 };
 
+/** Islands that go by their own names, not the nearest country's: what's said under each, and how far it reaches. */
+export const OWN_NAME: Record<string, [sub: string, r: number]> = { better: ['It used to be called Worse', 330], oldmoney: ['Homes from 640,000 marks', 116], overmuch: ['Visitors to the left', 108] };
+
 export function places(): Place[] {
   if (cache) return cache;
+  let isle: Place | null = null;
   const out: Place[] = REGIONS.map((r) => ({ id: r.id, name: r.name, sub: r.sub, x: r.x, z: r.z, r: r.r, y: r.y, kind: 'place' as const }))
     .filter((p) => p.id !== 'hollin' || true);
   for (const s of plan().sites) {
@@ -43,9 +47,12 @@ export function places(): Place[] {
     if (door) { out.push({ id: s.id, name: s.name, sub: 'Group dungeon', x: door[0], z: door[2], r: 8, kind: 'place', what: 'group' }); continue; }
     if (s.id === 'nether-quarrel') { out.push({ id: s.id, name: s.name, sub: 'The Quarrel: five a side, over a cow', x: s.x, z: s.z - 20, r: 44, kind: 'place', what: 'arena' }); continue; }
     // (the Forgotten Kingdom is its own isle: its name over all of it, not the nearest region's)
+    // (Much Better's the same: its own name over the whole island, and the estate's and the castle's over theirs, which is why it goes in last)
+    if (OWN_NAME[s.id]) { const [sub, r] = OWN_NAME[s.id], p: Place = { id: s.id, name: s.name, sub, x: s.x, z: s.z, r, kind: 'place' }; if (s.id === 'better') isle = p; else out.push(p); continue; }
     if (s.id === 'fk-isle') { out.push({ id: s.id, name: s.name, sub: 'The Survival Games', x: s.x, z: s.z, r: 130, kind: 'place' }); continue; }
     out.push({ id: s.id, name: s.name, sub: REGION_INFO[s.region].name, x: s.x, z: s.z, r: s.id === 'aldermere' ? 80 : s.id === 'skyisles' ? 70 : 34, kind: 'place', what: s.act?.kind ?? s.id.split('-')[0] });
   }
+  if (isle) out.push(isle);
   for (const id of Object.keys(REGION_LABELS) as RegionId[]) {
     // (Morrow's labels are where they were drawn: set down east with it)
     const [lx, z] = REGION_LABELS[id], x = lx + ((MORROW_REGIONS as string[]).includes(id) ? MORROW_OX : 0);

@@ -3,4 +3,4 @@ export const MAP_TOWNS = new Set(['hollin', 'aldermere', 'cotters', 'waystation'
   // Verandah's port, and Morrow's towns
   'awschitz', 'callis', 'saltpenny', 'reedwater', 'branchley', 'cala', 'liftwick', 'tenwells', 'fellside', 'conch', 'northgate', 'coldharbour',
   // Serra's
-  'stair', 'ambry', 'ostra', 'verrum', 'ambry-mouth', 'corrie', 'perch', 'long-row', 'cullet', 'murra', 'saltholm', 'torama', 'pitch-landing', 'kleft']);
+  'stair', 'ambry', 'ostra', 'verrum', 'ambry-mouth', 'corrie', 'perch', 'long-row', 'cullet', 'murra', 'better', 'saltholm', 'torama', 'pitch-landing', 'kleft']);

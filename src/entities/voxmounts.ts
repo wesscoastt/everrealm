@@ -19,9 +19,16 @@ export interface VoxMountPal { a?: string; b?: string; c?: string; glow?: boolea
  * other spoke in gold; blades are two long flat chrome blades turning on the end of the poke.
  */
 export type RimStyle = 'r83' | 'r84' | 'r84gold' | 'blades';
-export interface WagonLook { kind: 'cart' | 'covered' | 'cage'; paint?: string; canvas?: string; rims?: RimStyle }
+export interface WagonLook { kind: 'cart' | 'covered' | 'cage' | 'buggy'; /** Which of the steam buggies' colours (kind: 'buggy'). */ n?: number; paint?: string; canvas?: string; rims?: RimStyle }
 
 const S = 1 / 16;
+
+/** A steam buggy's body and its wheels, built by whoever has the props to build it with (world/betterProps.ts; set by game/Game.ts). */
+type BuggyMaker = (n: number) => { body: THREE.Object3D; wheels: THREE.Object3D[] };
+let buggyMaker: BuggyMaker | null = null;
+export const setBuggyMaker = (f: BuggyMaker): void => { buggyMaker = f; };
+/** Put one on a mount's root: the driver's on the right of the bench, where the wheel is, so the rest of it stands a little to the left. */
+export function buildBuggy(root: THREE.Object3D, n: number): THREE.Object3D[] { const b = buggyMaker?.(n); if (!b) return []; const g = new THREE.Group(); g.position.set(-0.27, 0, 0.2); g.add(b.body, ...b.wheels); root.add(g); return b.wheels; }
 const geoms = new Map<string, THREE.BufferGeometry | null>();
 const glowMats = new Map<string, THREE.Material>();
 const glowMat = (hex: string) => {

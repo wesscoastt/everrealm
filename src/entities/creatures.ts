@@ -3,7 +3,7 @@ import { buildVoxCreature } from './voxcreatures';
 import { voxelize } from './voxelize';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildVoxMount, buildVoxWagon, WHEEL_R, type WagonLook } from './voxmounts';
+import { buildBuggy, buildVoxMount, buildVoxWagon, WHEEL_R, type WagonLook } from './voxmounts';
 
 export type CreatureKind = 'wolf' | 'notch' | 'jelly' | 'rustback' | 'deer' | 'rabbit' | 'sheep' | 'chicken' | 'boar' | 'horse' | 'dog' | 'cat' | 'duck' | 'goose' | 'cow' | 'pig'
   | 'shark' | 'eel' | 'ray' | 'medusa'
@@ -40,6 +40,8 @@ export type Breed = 'pied' | 'shire' | 'elk' | 'ram' | 'kelpie' | 'pack' | 'youn
 export interface Palette { a?: string; b?: string; c?: string; glow?: boolean; breed?: Breed; /** A second seat behind the saddle (a two-seat mount). */ pillion?: boolean; /** A mount that's male: a stallion's crested neck. */ male?: boolean; /** A wagon behind, the animal in its shafts. */ wagon?: WagonLook }
 /** What a halter calls (data/items.ts mount): enough to build the model. */
 export interface MountLook { coat: string; mane: string; cloth: string; glow?: boolean; /** A stallion (or stag, ram, bull): heavier in the neck. */ male?: boolean; breed?: Breed; seats?: number; wagon?: WagonLook & { bed: number } }
+/** A steam buggy (game/Buggies.ts), in one of its six colours. */
+export const buggyLook = (n: number): MountLook => ({ coat: '#b8683a', mane: '#26221e', cloth: '#d0a040', breed: 'strider', seats: 2, wagon: { kind: 'buggy', n, bed: 0 } });
 export type CreatureAnim = 'idle' | 'walk' | 'run' | 'windup' | 'attack' | 'hit' | 'dead' | 'graze' | 'sit' | 'swim';
 
 const mats = new Map<string, THREE.Material>();
@@ -711,6 +713,7 @@ export class CreatureModel {
    */
   private buildHorse(): void {
     this.plateHeight = this.pal.wagon?.kind === 'covered' ? 2.9 : 2.6;
+    if (this.pal.wagon?.kind === 'buggy') { this.wheels = buildBuggy(this.root, this.pal.wagon.n ?? 0); return; } // (nothing in the shafts but steam)
     const breed = this.pal.breed ?? 'horse';
     const { head, tail, bit, girth } = buildVoxMount(this, breed, { ...this.pal, harness: !!this.pal.wagon });
     this.head = head; this.tail = tail;

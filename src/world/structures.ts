@@ -244,6 +244,12 @@ export function buildStructures(world: Grid, layout: Layout, M: P.PropMaterials,
   const pellHouse = house({ x0: 158, z0: 199, w: 5, d: 5, floors: 1, roof: 'thatch', door: 'e', chimney: true, mat: 'oldthatch', look: { shape: 'hip', pitch: 1.1 } });
   poi.pellDoor = new THREE.Vector3(pellHouse.doorX + 1.6, BASE, pellHouse.doorZ + 0.5);
 
+  // The privy, behind the long house at the west end. It's been out of order for years (data/content/betterMore.ts)
+  { const g = new THREE.Group(), put = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, rz = 0, rx = 0) => { const q = new THREE.Mesh(P.box(w, h, d), m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; }, hole = new THREE.MeshBasicMaterial({ color: '#9fd4f0' });
+    for (let i = 0; i < 5; i++) { const t = -0.62 + i * 0.31; put(0.29, 2.3, 0.07, i % 2 ? M.wood : M.bark, t, 1.15, -0.72); put(0.07, 2.3, 0.29, i % 2 ? M.bark : M.wood, -0.74, 1.15, t); put(0.07, 2.3, 0.29, i % 2 ? M.wood : M.bark, 0.74, 1.15, t); if (i > 0 && i < 4) put(0.29, 2.0, 0.07, M.darkWood, t, 1.0, 0.72); } for (const s of [-1, 1]) { put(0.2, 2.5, 0.16, M.darkWood, s * 0.68, 1.25, 0.72); put(0.16, 2.3, 0.16, M.darkWood, s * 0.72, 1.15, -0.7); } put(1.5, 0.34, 0.1, M.wood, 0, 2.2, 0.72);
+    put(1.9, 0.09, 2.0, M.wood, 0, 2.56, 0, 0, 0.16); put(0.95, 0.08, 2.06, M.bark, -0.5, 2.63, 0, 0, 0.16); const moon = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 5, 12, 3.7), hole); moon.position.set(0, 1.72, 0.765); moon.rotation.z = 2.8; g.add(moon); for (const y of [0.05]) { const q = new THREE.Mesh(P.box(0.84, 0.05, 0.02), hole); q.position.set(0, y, 0.757); g.add(q); }
+    put(1.5, 0.15, 0.04, M.wood, 0, 1.3, 0.8, 0.34); put(1.5, 0.15, 0.04, M.bark, 0, 1.02, 0.79, -0.3); const gx = 124.5, gz = 197.5, gy = ground(124, 197); place(g, gx, gy, gz, Math.PI / 2); for (const [x, z] of [[124, 197]]) barrier(x, gy, z, 3); mark(122, 195, 127, 200); }
+
   // Banners in front of the reeve's house
   const hollinTex = P.bannerTexture('hollin');
   const hollinMat = P.createBannerMaterial(hollinTex, time);

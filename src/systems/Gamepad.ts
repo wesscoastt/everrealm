@@ -296,10 +296,10 @@ export class Gamepad {
     // Steering: the stick and the D-pad are the arrow keys, and the face buttons are the helm's (or the cockerel's)
     const steer = this.host.steering?.() ?? null;
     const sx = ax(0), sy = ax(1);
-    this.hold(200, 'ArrowUp', !!steer && (sy < -0.5 || btn(UP)));
-    this.hold(201, 'ArrowDown', !!steer && (sy > 0.5 || btn(DOWN)));
-    this.hold(202, 'ArrowLeft', !!steer && (sx < -0.5 || btn(LEFT)));
-    this.hold(203, 'ArrowRight', !!steer && (sx > 0.5 || btn(RIGHT)));
+    this.hold(240, 'ArrowUp', !!steer && (sy < -0.5 || btn(UP)));
+    this.hold(241, 'ArrowDown', !!steer && (sy > 0.5 || btn(DOWN)));
+    this.hold(242, 'ArrowLeft', !!steer && (sx < -0.5 || btn(LEFT)));
+    this.hold(243, 'ArrowRight', !!steer && (sx > 0.5 || btn(RIGHT)));
     if (steer && !talk) {
       I.moveX = I.moveY = 0;
       if (steer === 'helm') { if (down(X)) I.tap('KeyZ'); if (down(B)) I.tap('KeyC'); if (down(RT)) I.tap('KeyF'); if (down(Y)) I.tap('KeyR'); }
@@ -387,7 +387,7 @@ export class Gamepad {
   private hold(id: number, code: string, on: boolean): void {
     const had = this.holding.has(id);
     if (on && !had) { this.input.hold(code, true); this.holding.set(id, code); }
-    else if (!on && had) { this.input.hold(code, false); this.holding.delete(id); }
+    else if (!on && had) { this.input.hold(this.holding.get(id)!, false); this.holding.delete(id); } // (whatever that one put down, not what it's asked about now)
   }
 
   private release(): void {

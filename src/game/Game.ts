@@ -168,7 +168,7 @@ import { distToPolyline } from '../world/noise';
 import { Interactable } from '../world/structures';
 import { DialogueTree, DNode, GameApi } from './api';
 import { GameWorld , ForageSpot } from './GameWorld';
-import { places } from '../data/places';
+import { OWN_NAME, places } from '../data/places';
 import { fireMaterial, flameCard, furniture, NEON_SIGNS, PUMPKIN_GLOW } from '../world/props';
 import { inRoof, roofOver } from '../world/roofVolumes';
 import { coastX, heightAt, regionAt, REGION_INFO, RegionId, riverDist, SEA } from '../world/terrain';
@@ -211,6 +211,11 @@ import { Planner } from './Planner';
 import { Bank } from './Bank';
 import { MIRADOR_WAS, VILLA_BY_ID, VILLA_RESALE, villaDoor, villaGate, villaLocks, villaPlace, villaSeller, villaShape, VILLAS } from '../data/mirador';
 import { VERANDAH_HOMES } from '../data/verandahHomes';
+import { ESTATE_HOMES } from '../data/oldMoneyHomes';
+import { setBuggyMaker } from '../entities/voxmounts';
+import { drivenBuggy } from '../world/betterProps';
+import { Buggies } from './Buggies';
+import { Golf } from './Golf';
 import { COTTAGE_SHAPE, costOf, HomeShape, housePlace, HouseSpec, Lot, LOT_BY_ID, LOT_D, LOT_PRICE, LOT_W, LOTS, lotFront, plotShape, readPlot, WENDSIDE_LOTS } from '../data/housing';
 import { updateDoors } from '../world/Doors';
 import { nearestFlame } from '../world/flames';
@@ -362,6 +367,12 @@ import { CITY_CROWDS } from '../data/cityCrowds';
 import { Neighbours } from './Neighbours';
 import { EXCHANGES, tiesOf } from '../data/lives';
 import { NewYear } from './NewYear';
+import { MuchBetter } from './MuchBetter';
+import { BETTER_DRESS } from '../data/cityCrowds';
+import { MB } from '../world/betterLand';
+import { LAKE } from '../world/oldMoneyPlan';
+/** Where Hollin Ford's privy comes out. */
+const FALL_AT = { x: MB.x + LAKE.u + 10.5, y: 108, z: MB.z + LAKE.v + 0.5 };
 import { ROCKET } from '../data/newYear';
 import { storySoFar } from '../data/storySoFar';
 /** The towns whose chapels have altars, by their outer-town site (for the map's temple pins). */
@@ -529,7 +540,7 @@ export class Game implements GameApi {
   private get sky(): Skyward {
     return (this.skyT ??= new Skyward({
       scene: this.scene, voxels: this.world.voxels, player: this.player,
-      look: () => (this.horse && !this.stolen ? this.mountLook : undefined), steed: () => (this.stolen ? null : this.horse), lookOf: (id) => mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount ?? null,
+      look: () => (this.horse && !this.stolen && !this.lent ? this.mountLook : undefined), steed: () => (this.stolen || this.lent ? null : this.horse), lookOf: (id) => mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount ?? null,
       mountNow: (id) => this.mountNow(id), flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as number), stage: (q) => this.stage(q), setStage: (q, s) => this.setStage(q, s),
       has: (i) => this.inv.count(i), take: (i, n) => this.take(i, n), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s), sound: (n, v) => this.sfx(n, v ?? 0.7),
       addMarks: (n) => this.addMarks(n), addXp: (n) => this.addXp('melee', n), now: () => realmNow() / 1000,
@@ -702,6 +713,43 @@ export class Game implements GameApi {
       give: (id, n) => { this.give(id, n); }, take: (id, n) => { if (this.inv.count(id) < n) return false; this.take(id, n); return true; }, marks: (n) => this.addMarks(n),
       flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), persist: () => this.persist(),
       tell: (k) => this.online.rocket(k), ui: this.hud.root,
+    }));
+  }
+  /** Much Better's carts, lights, horns and followers (game/MuchBetter.ts). */
+  private betterT: MuchBetter | null = null;
+  /** Golf at Old Money, and the steam buggies you go round it in (game/Golf.ts, game/Buggies.ts). */
+  private golfT: Golf | null = null; private buggiesT: Buggies | null = null; private golfSwing: number | null = null;
+  get golf(): Golf {
+    return (this.golfT ??= new Golf({
+      scene: this.scene, voxels: this.world.voxels, particles: this.particles, ui: this.hud.root, player: () => this.player.position, yaw: () => this.rig.yaw + Math.PI, away: () => !!this.inInstance() || this.mode !== 'play' || this.dead, busy: () => !!this.dialogue || !!this.scenes.playing, riding: () => !!this.horse, dismount: () => this.dismount(true),
+      stand: (x, z, yaw) => { const P = this.player; if (Math.hypot(P.position.x - x, P.position.z - z) > 0.05) P.teleport(x, this.world.voxels.groundBelow(x, P.position.y + 3, z), z); P.faceTowards(x + Math.sin(yaw) * 4, z + Math.cos(yaw) * 4); }, look: (yaw, pitch) => { this.rig.yaw = yaw - Math.PI; if (pitch !== undefined) this.rig.pitch = pitch; },
+      stroll: (x, z, yaw) => { const P = this.player; this.dismount(true); P.teleport(x, this.world.voxels.groundBelow(x, 60, z), z); this.rig.yaw = yaw - Math.PI; }, swing: (s) => { this.golfSwing = s; },
+      now: realmNow, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), marks: (n) => this.addMarks(n), xp: (n) => this.addXp('melee', n), persist: () => this.persist(), system: (t) => this.hud.system(t), banner: (t, sub, small) => this.hud.banner(t, sub, small), sfx: (n, v) => this.sfx(n, v), playFrom: (n, x, y, z, v, big) => this.audio.playFrom(n, x, y, z, v, big),
+      say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), tell: (data) => { if (this.social.inGroup) this.online.table(null, data); }, name: () => this.save.name, feat: (id) => { this.setFlag('golf:' + id, 1); },
+    }));
+  }
+  get buggies(): Buggies {
+    if (!this.buggiesT) setBuggyMaker((n) => drivenBuggy(this.world.props, n));
+    return (this.buggiesT ??= new Buggies({
+      scene: this.scene, particles: this.particles, player: () => this.player.position, camera: () => this.camera.position, ground: (x, y, z) => this.world.voxels.groundBelow(x, y, z), wet: (x, y, z) => this.world.voxels.isWater(Math.floor(x), Math.floor(y), Math.floor(z)),
+      away: () => !!this.inInstance() || this.mode !== 'play', busy: () => !!this.dialogue || this.dead || !!this.scenes.playing, small: () => document.body.classList.contains('touch'), look: () => townsLook(BETTER_DRESS), golfing: () => this.golf.playing,
+      ride: (m, look, key) => this.rideLent(m, look, key), riding: () => (this.lent ? this.horse : null), off: () => this.dismount(true), marks: () => this.save.marks, pay: (n) => this.addMarks(-n), flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), system: (t) => this.hud.system(t), sfx: (n, v) => this.sfx(n, v), playFrom: (n, x, y, z, v, big) => this.audio.playFrom(n, x, y, z, v, big),
+    }));
+  }
+  /** What you're driving, if it's hired: how it looks, and what it's called to everybody who sees you in it. */
+  private lent: { look: MountLook; key: string } | null = null;
+  private rideLent(m: CreatureModel, look: MountLook, key: string): void {
+    this.dismount(true); this.cancelActions(); const at = m.root.position, P = this.player; P.teleport(at.x, at.y, at.z); P.faceTowards(at.x + Math.sin(m.root.rotation.y) * 4, at.z + Math.cos(m.root.rotation.y) * 4);
+    this.horse = m; this.lent = { look, key }; P.seat = riderLift(look); this.sfx('sizzle', 0.35);
+  }
+  private get better(): MuchBetter {
+    return (this.betterT ??= new MuchBetter({
+      scene: this.scene, M: () => this.world.props, ui: this.hud.root, now: realmNow, player: () => this.player.position, camera: () => this.camera.position, ground: (x, z) => heightAt(x, z),
+      away: () => !!this.inInstance() || this.mode !== 'play', busy: () => !!this.dialogue || this.dead || !!this.scenes.playing, small: () => document.body.classList.contains('touch'),
+      look: () => townsLook(BETTER_DRESS), say: (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), system: (t) => this.hud.system(t), banner: (t, sub, small) => this.hud.banner(t, sub, small),
+      playFrom: (n, x, y, z, v, big) => this.audio.playFrom(n, x, y, z, v, big), sfx: (n, v) => this.sfx(n, v),
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), marks: (n) => this.addMarks(n), xp: (n) => this.addXp('melee', n), persist: () => this.persist(),
     }));
   }
   /** The storms at sea (world/swell.ts, game/SeaStorms.ts). */
@@ -878,7 +926,7 @@ export class Game implements GameApi {
   private fair!: WakeFair;
   private frost!: FrostGround;
   /** A fair's game has you: the feet stay put and E does nothing else. */
-  private get atFair(): boolean { return this.fair.playing || this.frost.playing; }
+  private get atFair(): boolean { return this.fair.playing || this.frost.playing || !!this.golfT?.playing; }
   /** The towns' fires, lit in turn on the realm clock (data/gatherings.ts). */
   gatherings!: Gatherings;
   /** Serra's Old Mother going over, now and then (game/DragonPass.ts). */
@@ -977,6 +1025,7 @@ export class Game implements GameApi {
   }
   fairOn(): boolean { return !!this.fair?.on; }
   /** Hire a rowing boat from the boatman you're talking to: into the water and you in her. */
+  betterRound(): void { this.better.startRound(); }
   hireBoat(): void {
     const P = this.player.position;
     const bm = BOATMEN.slice().sort((a, b) => Math.hypot(a.at[0] - P.x, a.at[1] - P.z) - Math.hypot(b.at[0] - P.x, b.at[1] - P.z))[0];
@@ -1212,7 +1261,7 @@ export class Game implements GameApi {
   private horseTheft!: HorseTheft;
   private stolen: { look: MountLook; key: string } | null = null;
   /** What's under you: a stolen horse's look, or your own mount's. */
-  private get mountLook(): MountLook | undefined { const id = this.flag('mount') as string; return this.stolen?.look ?? (id ? mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount : undefined); }
+  private get mountLook(): MountLook | undefined { const id = this.flag('mount') as string; return this.stolen?.look ?? this.lent?.look ?? (id ? mountOf(this.mountKeyOf(id)) ?? ITEMS[id]?.mount : undefined); }
   /** Riding with someone in your group, behind their saddle or in their wagon: their id on the realm, or null. */
   private pillion: number | null = null;
   /** How a passenger sits: astride behind a saddle, or on a wagon's bench. */
@@ -2403,7 +2452,7 @@ export class Game implements GameApi {
         // On the Post: the cart, with its spare benches for whoever climbs up
         if (this.post.active) return { ...this.post.where, mount: POST_CART_KEY };
         const id = this.flag('mount') as string;
-        return this.horse && !this.stolen && spareSeats(this.mountLook) > 0 ? { x: this.horse.root.position.x, y: this.horse.root.position.y, z: this.horse.root.position.z, yaw: this.horse.root.rotation.y, mount: id } : null;
+        return this.horse && !this.stolen && spareSeats(this.mountLook) > 0 ? { x: this.horse.root.position.x, y: this.horse.root.position.y, z: this.horse.root.position.z, yaw: this.horse.root.rotation.y, mount: this.lent?.key ?? id } : null;
       },
       system: (t) => this.hud.system(t),
       qStatus: (d, n) => this.dungeons.onQueue(d, n),
@@ -2440,7 +2489,7 @@ export class Game implements GameApi {
       guildWithdrawn: (item, n) => this.bank.guildOut(item, n),
       halls: (list) => { this.halls.book = list; },
       hall: (v) => { this.hallView = v?.guild ? v : null; this.hud.refresh('guild'); },
-      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'hunt') this.hunting.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
+      table: (from, name, data) => { if (String((data as { k?: string })?.k ?? '').startsWith('lr')) this.lootRolls.onNet(from, name, data as LrMsg); else if ((data as { k?: string })?.k === 'golf') this.hud.system(String((data as { say?: unknown }).say ?? '').slice(0, 120)); else if ((data as { k?: string })?.k === 'hunt') this.hunting.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'spt') this.storms.onMate(data as { id?: unknown }, name); else if ((data as { k?: string })?.k === 'dbl') this.doubloons.onMate(data as { week?: number; i?: number }, name); else this.tavern.onNet(from, name, data); },
       aid: (from, heal, ward, secs) => {
         if (this.dead) return;
         // (capped here, by your own health: the realm passes it on, it doesn't keep anyone's)
@@ -3876,6 +3925,20 @@ export class Game implements GameApi {
   }
 
   /** Into a group dungeon or back out of it: the world loads round the point. */
+  /** Down Hollin Ford's privy, and out of the sky over Old Money's lake (data/content/betterMore.ts). */
+  private falling = 0; // (1 from the moment you go in; the three on the jetty do the rest)
+  mounted(): boolean { return !!this.horse; }
+  fallIn(): void {
+    this.endDialogue(); this.setFlag('mbFell', Number(this.flag('mbFell') ?? 0) + 1); this.falling = 1; this.sfx('doorOpen', 0.8);
+    this.travelInto([FALL_AT.x, FALL_AT.y, FALL_AT.z], -Math.PI / 2, 'Down you go', 'There was a board. It said NO, REALLY.', 'Down the privy…');
+  }
+  /** Three people on a jetty have been waiting for you. */
+  private landIn(): void {
+    const first = this.flag('mbFell') === 1, sets = [['“Nine.”', '“Four. The hat.”', '“Nine and a half!”'], ['“Six.”', '“Two.”', '“I had my eyes shut.”'], ['“Ten!”', '“Ten!”', '“Ten! They shouted the whole way!”']], marks = sets[Math.floor(Math.random() * sets.length)];
+    this.falling = 0; const P = this.player; P.teleport(P.position.x, Math.max(P.position.y, 14.4), P.position.z); this.rig.yaw = 2.18; this.rig.pitch = 0.16; this.sfx('splash', 1); // (up you come, looking the right way)
+    ['om_judge', 'om_judge2', 'om_judge3'].forEach((id, i) => window.setTimeout(() => { const n = this.npcs.find((q) => q.def.id === id); if (n) this.floatAt(n.model.root.position, 2.3, marks[i].replace(/[“”]/g, ''), 'chatter'); }, 1500 + i * 1300));
+    this.hud.system(first ? 'You’re in a lake. It’s a private one. There are three people on a jetty, and they’re holding up numbers.' : 'You’re in the lake again. They’ve got better chairs now.'); if (first) this.addXp('melee', 250); this.persist();
+  }
   private travelInto(at: [number, number, number], yaw: number, banner: string, sub: string, loading?: string): void {
     this.dismount(true);
     this.hud.closeAll();
@@ -4776,7 +4839,7 @@ export class Game implements GameApi {
   private homeDoorOutside(id: string, h: HomeHeld): { x: number; y: number; z: number } | null {
     if (id === 'cottage') return { x: COTTAGE.x0 + Math.floor(COTTAGE.w / 2) + 0.5, y: COTTAGE.floor, z: COTTAGE.z0 + COTTAGE.d + 0.5 };
     const v = VILLA_BY_ID.get(id);
-    if (v) { const [dx, dz] = villaDoor(v); return { x: dx + 0.5, y: v.base, z: dz - 0.7 }; }
+    if (v) { const [dx, dz] = villaDoor(v); return v.doorAt ? { x: dx + 0.5, y: v.base, z: dz + 0.5 } : { x: dx + 0.5, y: v.base, z: dz - 0.7 }; }
     const lot = LOT_BY_ID.get(id), spec = lot && readPlot({ lot: id, spec: h.spec })?.spec;
     if (!lot || !spec) return null;
     const at = housePlace(lot, spec), [dx, dz] = doorCell(at);
@@ -4811,7 +4874,7 @@ export class Game implements GameApi {
     const mine = this.myHomeId();
     for (const sg of this.world.saleSigns()) {
       let id = 'cottage';
-      const vh = sg.text.startsWith('FOR SALE\nNo. ') ? VERANDAH_HOMES.find((h) => sg.text.split('\n')[1] === h.name) : undefined;
+      const vh = sg.text.startsWith('FOR SALE\nNo. ') ? VERANDAH_HOMES.find((h) => sg.text.split('\n')[1] === h.name) : ESTATE_HOMES.find((h) => sg.text.startsWith(`FOR SALE\n${h.name}\n`));
       if (vh) id = vh.id;
       else if (!sg.text.startsWith('FOR SALE')) {
         let bd = 6;
@@ -5604,7 +5667,7 @@ export class Game implements GameApi {
     this.save.flags.rideDist = now;
     // (your own horse: the road takes it out of her, and gives a little bond back)
     const mid = this.flag('mount') as string;
-    if (!this.stolen && mid && this.isSteed(mid)) {
+    if (!this.stolen && !this.lent && mid && this.isSteed(mid)) {
       const st = this.horseState(mid);
       st.stamina = Math.max(0, st.stamina - dist * 0.004);
       st.dirt = Math.min(100, st.dirt + dist * 0.005);
@@ -5652,7 +5715,7 @@ export class Game implements GameApi {
   /** A blow you took in the saddle: some of it falls on her. Too much, and she goes down under you. */
   private horseHurt(taken: number): void {
     const mid = this.flag('mount') as string;
-    if (!this.horse || this.stolen || !mid || !this.isSteed(mid) || taken <= 0) return;
+    if (!this.horse || this.stolen || this.lent || !mid || !this.isSteed(mid) || taken <= 0) return;
     const st = this.horseState(mid);
     st.health = Math.max(0, st.health - (taken / Math.max(1, this.maxHp)) * 100 * hurtShare(st, this.traits(mid)));
     if (st.health <= 0) {
@@ -7198,6 +7261,7 @@ export class Game implements GameApi {
     dispatchEvent(new Event('touchbuttons')); // (a phone that's set to show them always, or never)
     this.startPending = null;
     this.mode = 'play';
+    if (this.falling) { this.player.teleport(FALL_AT.x, FALL_AT.y, FALL_AT.z); this.rig.pitch = 0.9; this.sfx('fwRise', 0.5); } // (the lake's ready for you)
     warmIcons(this.inv.slots.flatMap((s) => (s ? [s.id] : []))); // (the pack's pictures, ready for when it's opened)
     this.moralCache = null;
     this.bookFromChoices();
@@ -8863,7 +8927,7 @@ export class Game implements GameApi {
     if (stall && this.festivals.fest) consider({ kind: 'act', label: `Talk to the stallholder: ${this.festivals.fest.name} goods and outfits`, pos: new THREE.Vector3(stall.x, stall.y + 1, stall.z), act: () => this.openFestivalStall() }, Math.hypot(stall.x - p.x, stall.z - p.z));
     if (stall && this.festivals.fest?.id === 'harvest') consider({ kind: 'act', label: 'Enter the Harvest Home produce show', pos: new THREE.Vector3(stall.x + 1, stall.y + 1, stall.z), act: () => this.enterShow() }, Math.hypot(stall.x - p.x, stall.z - p.z) + 0.1);
     // The festival's round: a spot near you (game/Seasons.ts)
-    for (const c of [...this.seasons.candidates(p), ...this.newYear.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
+    for (const c of [...this.seasons.candidates(p), ...this.newYear.candidates(p), ...this.better.candidates(p), ...this.buggies.candidates(p), ...this.golf.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     for (const c of [...this.fair.candidates(p), ...this.frost.candidates(p)]) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.use }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z));
     // Somebody riding by: pull them down and take the horse (game/HorseTheft.ts)
     if (!this.horse && !this.dead && this.pillion === null) for (const c of this.horseTheft.candidates(p)) consider({ kind: 'act', label: c.label, sub: c.sub, pos: c.pos, act: c.use, warn: c.warn }, Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + 0.1);
@@ -9864,7 +9928,7 @@ export class Game implements GameApi {
   /** Draw your horse again if her cart or its rims have changed: under you, or where she stands. */
   private refreshSteed(): void {
     const mid = this.flag('mount') as string;
-    if (!mid || !this.isSteed(mid) || this.stolen) return;
+    if (!mid || !this.isSteed(mid) || this.stolen || this.lent) return;
     const want = this.mountKeyOf(mid);
     if (want === this.steedBuilt) return;
     this.steedBuilt = want;
@@ -9967,6 +10031,12 @@ export class Game implements GameApi {
       // Off in mid-air: she goes home on her own, and you go down on yours
       this.sky.bail(); this.scene.remove(this.horse.root); this.horse = null; this.player.seat = 0;
       if (!quiet) this.sfx('saddle', 0.5);
+      return;
+    }
+    if (this.lent) {
+      // A hired buggy stays where you get out of it, hissing (game/Buggies.ts)
+      const h = this.horse, yaw = h.root.rotation.y, P = this.player.position; this.horse = null; this.lent = null; this.player.seat = 0; this.buggies.leave(h);
+      const x = P.x + Math.cos(yaw) * 1.5, z = P.z - Math.sin(yaw) * 1.5; if (!this.player.swimming) this.player.teleport(x, this.world.voxels.groundBelow(x, P.y + 2.5, z), z); if (!quiet) this.sfx('sizzle', 0.3);
       return;
     }
     if (this.stolen) {
@@ -11941,6 +12011,8 @@ export class Game implements GameApi {
     this.festivals.update(dt, P);
     this.seasons.update(dt, P);
     this.newYear.update(dt);
+    if (this.falling) { if (this.player.swimming) this.landIn(); else if (this.player.onGround && (this.falling += dt) > 6) this.falling = 0; }
+    this.better.update(dt); this.buggies.update(dt); this.golf.update(dt);
     this.fair.update(dt, this.world.sky.night);
     this.frost.update(dt, this.world.sky.night);
     this.gatherings.update(dt);
@@ -12075,14 +12147,14 @@ export class Game implements GameApi {
     this.updateBoarding(dt);
     this.storms.update(dt);
     this.world.sky.gloom = this.storms.k;
-    if (this.horse && !this.dead) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
+    if (this.horse && !this.dead && !this.lent) { if (this.rideLast) this.rodeOn(Math.hypot(P.x - this.rideLast.x, P.z - this.rideLast.z)); (this.rideLast ??= new THREE.Vector3()).copy(P); } else this.rideLast = null;
     this.updateShipPanel(dt);
     this.rig.ceiling = this.player.underwater ? this.player.waterTop - 0.3 : Infinity; // follow a diver down
     // Walking off from the looking glass closes it
     if (this.mirrorAt && Math.hypot(P.x - this.mirrorAt.at.x, P.z - this.mirrorAt.at.z) > 4) this.glass.shut();
     // (at the helm your eyes are a step back from the wheel and over it; from outside, it's her you look at, not your own head)
     const sh = this.sailing.atHelm ? this.sailing.mine : null, fp = this.rig.firstPerson;
-    this.rig.update(dt, sh ? tmpV.copy(P).addScaledVector(sh.fwd, fp ? -0.34 : sh.hull.len * 0.12).setY(P.y + (fp ? 0.16 : 1.4)) : this.horse ? tmpV.set(P.x, P.y + 0.9, P.z) : P);
+    this.rig.update(dt, sh ? tmpV.copy(P).addScaledVector(sh.fwd, fp ? -0.34 : sh.hull.len * 0.12).setY(P.y + (fp ? 0.16 : 1.4)) : this.golfT?.eye ?? (this.horse ? tmpV.set(P.x, P.y + (this.lent ? 0.45 : 0.9), P.z) : P));
     this.easeFov(dt);
     this.helmHands.update(!!sh && fp, sh?.wheeled ? sh.wheel : null, -(sh?.rudder ?? 0), () => this.wornLook());
     const ind = this.world.shared.uIndoor;
@@ -12219,6 +12291,7 @@ export class Game implements GameApi {
       if (I.wheel) this.rig.zoom(I.wheel);
       return;
     }
+    if (this.golfT?.running) { this.golfT.keys(I); if (this.golfT.playing) { if (I.dragX || I.dragY) this.rig.rotate(I.dragX, I.dragY); if (I.wheel) this.rig.zoom(I.wheel); return; } }
     if (I.pressedOnce('F8')) this.devPanel.toggle();
     if (this.planner.lot && I.pressedOnce('Escape')) this.planner.close();
     if (this.emoteWheel.open) {
@@ -12519,7 +12592,7 @@ export class Game implements GameApi {
     else if (this.winded && this.energy >= 50) this.winded = false;
     // (horsemanship: a little more pace each rank, and the gallop tires you less)
     const rank = this.horse ? rideRank(Number(this.flag('rideDist') ?? 0)) : 1;
-    if (this.horse && (this.hfxT -= dt) <= 0) { this.hfxT = 1; const mid = this.flag('mount') as string; this.hfx = !this.stolen && mid && this.isSteed(mid) ? horseFx(this.horseState(mid), this.traits(mid)) : { speed: 1, drain: 1 }; }
+    if (this.horse && (this.hfxT -= dt) <= 0) { this.hfxT = 1; const mid = this.flag('mount') as string; this.hfx = !this.stolen && !this.lent && mid && this.isSteed(mid) ? horseFx(this.horseState(mid), this.traits(mid)) : { speed: 1, drain: 1 }; }
     const hf = this.horse ? this.hfx : { speed: 1, drain: 1 };
     const sure = (1 + (rank - 1) * RIDE_PACE) * hf.speed * (1 + this.linePassive('pw_seat')), wind = (1 - (rank - 1) * RIDE_WIND) * hf.drain;
     // Master of the Wide Water: stand still two seconds and you take root, and mend a little every second you stay
@@ -12744,7 +12817,7 @@ export class Game implements GameApi {
     // Footsteps
     if (P.onGround && P.speed > 1) {
       this.stepTimer -= dt * (P.speed / 5);
-      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; if (this.horse) this.audio.mount(this.mountLook?.breed, 'step', 0.6, gives(this.stepSound())); else this.sfx(this.stepSound(), this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
+      if (this.stepTimer <= 0) { this.stepTimer = this.horse ? 0.62 : 0.36; if (this.lent) { /* (it hisses for itself) */ } else if (this.horse) this.audio.mount(this.mountLook?.breed, 'step', 0.6, gives(this.stepSound())); else this.sfx(this.stepSound(), this.sneaking ? 0.16 : P.speed > 6.5 ? 0.62 : 0.46); if (!this.horse && this.armour.heavy > 1 && !this.sneaking) this.sfx('jingle', 0.25 + this.armour.heavy * 0.06); }
     } else if (P.onLadder && Math.abs(P.velocity.y) > 0.5) {
       if ((this.stepTimer -= dt) <= 0) { this.stepTimer = 0.34; this.sfx('rung', 0.6); }
     }
@@ -12764,7 +12837,8 @@ export class Game implements GameApi {
     // (the outfit's weapon, if it has one of the same kind: data/looks.ts)
     const wid = shownIn('weapon', this.save.equip.weapon, this.save.flags);
     let held: HeldItem | string = wid ? (ITEMS[wid]?.weapon?.model ? wid : ITEMS[wid]?.weapon?.held ?? 'none') : 'none';
-    if (this.lawPose) { M.setState(this.lawPose); held = 'none'; }
+    if (this.golfSwing !== null) { M.golf = this.golfSwing; M.setState('golf'); held = 'club'; }
+    else if (this.lawPose) { M.setState(this.lawPose); held = 'none'; }
     else if (P.rolling > 0) M.setState('roll');
     else if (this.attack) { if (M.state !== 'attack' && M.state !== 'cleave') M.setState(this.attack.kind === 'cleave' ? 'cleave' : 'attack'); }
     else if (this.spell) M.setState('cast');
@@ -12822,7 +12896,7 @@ export class Game implements GameApi {
     this.horse?.holdReins(M.state === 'ride' ? M.handsAt(handL, handR) : null);
     // (on the Post, everyone sees the cart go by with you on its bench)
     if (this.post.active) { const w = this.post.where; this.online.update(dt, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, anim: 'seated', held: 'none', mount: POST_CART_KEY, pillion: null }); }
-    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, off: M.offhandKind, mount: this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
+    else this.online.update(dt, { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw, anim: M.state, held, off: M.offhandKind, mount: this.lent ? this.lent.key : this.horse ? this.mountKeyOf(this.flag('mount') as string) : this.boat.aboard ? 'boat_row' : null, pillion: this.pillion, light: this.lightShown, steed: this.steedShown(), sum: this.kit?.summonsPub() });
     this.sendComp();
     this.music.update();
     this.danceUpdate(dt);
@@ -13273,7 +13347,7 @@ export class Game implements GameApi {
     if (!full) for (const e of this.enemies) if (e.alive && (!e.def.game || e.atBay) && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
     for (const r of this.online.remotes.values()) out.push({ x: r.model.root.position.x, z: r.model.root.position.z, kind: this.social.isAlly(r.id) ? 'ally' : 'other', label: full || this.social.isAlly(r.id) ? r.name : undefined });
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
-    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.newYear.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
+    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.newYear.markers(), ...this.better.markers(), ...this.buggies.markers(), ...this.golf.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
     if (full) out.push(...this.hunting.markers(), ...this.projects.markers());
@@ -13829,9 +13903,9 @@ export class Game implements GameApi {
       if (id !== this.currentRegion) {
         this.currentRegion = id;
         if (atHome) { const mine = isHomeOwner(this.accountName()); this.hud.setZone(mine ? 'Home' : 'A private house', 'Verandah'); if (mine) this.hud.banner('Home', 'Verandah'); else this.hud.system('Private land: somebody lives here. Look all you like, but leave things be.'); }
-        else this.hud.setZone(r.name, r.id === 'fk-isle' ? r.sub : places().find((p) => p.id === regionId)?.name);
+        else this.hud.setZone(r.name, r.id === 'fk-isle' || OWN_NAME[r.id] ? r.sub : places().find((p) => p.id === regionId)?.name);
         // Entering a region for the first time announces it with its level range (the isle is in none)
-        if (r.id !== 'fk-isle' && !this.save.discovered.includes(regionId)) {
+        if (r.id !== 'fk-isle' && !OWN_NAME[r.id] && !this.save.discovered.includes(regionId)) {
           const rp = places().find((g) => g.id === regionId)!;
           this.save.discovered.push(regionId);
           if (regionId !== 'region:greenwake') { this.hud.banner(rp.name, rp.sub); this.sfx('discover'); this.audio.sting('discover'); }

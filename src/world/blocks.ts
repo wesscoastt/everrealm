@@ -86,6 +86,8 @@ export enum T {
   // The far countries' own woods and ores (data/woodsAndOres.ts): bark, leaf and seam
   AshLog, AshLeaves, CypressLog, CypressLeaves, MapleLog, MapleLeaves, LarchLog, LarchLeaves, YewLog, YewLeaves, SallowLog, SallowLeaves,
   CobaltOre, WolframOre, SkyIronOre, BlueIronOre,
+  // Old Money’s golf course (world/oldMoney.ts): grass mown one way, grass mown the other, and grass that’s been ironed
+  Fairway, FairwayDark, PuttingGreen,
   Count,
 }
 
@@ -181,6 +183,8 @@ export enum B {
   // The far countries' own woods and ores (data/woodsAndOres.ts): bark, leaf and seam
   AshLog, AshLeaves, CypressLog, CypressLeaves, MapleLog, MapleLeaves, LarchLog, LarchLeaves, YewLog, YewLeaves, SallowLog, SallowLeaves,
   CobaltOre, WolframOre, SkyIronOre, BlueIronOre,
+  // Old Money’s golf course (world/oldMoney.ts): grass mown one way, grass mown the other, and grass that’s been ironed
+  Fairway, FairwayDark, PuttingGreen,
   Count,
 }
 
@@ -328,6 +332,9 @@ BLOCKS[B.BoneWall] = D('bone wall', T.WhaleBone, T.BoneWall, T.WhaleBone, { jitt
 BLOCKS[B.KingRoot] = D('king’s root', T.KingRoot, T.KingRoot, T.KingRoot, { jitter: 0.04 });
 BLOCKS[B.MotherOfPearl] = D('mother of pearl', T.MotherOfPearl, T.MotherOfPearl, T.MotherOfPearl, { jitter: 0.02 });
 BLOCKS[B.Lavender] = D('lavender', T.Lavender, T.Dirt, T.Dirt, { jitter: 0.04 });
+BLOCKS[B.Fairway] = D('mown grass', T.Fairway, T.Fairway, T.Dirt, { jitter: 0.02 });
+BLOCKS[B.FairwayDark] = D('mown grass', T.FairwayDark, T.FairwayDark, T.Dirt, { jitter: 0.02 });
+BLOCKS[B.PuttingGreen] = D('putting green', T.PuttingGreen, T.Dirt, T.Dirt, { jitter: 0.01 });
 BLOCKS[B.Clover] = D('clover', T.Clover, T.Dirt, T.Dirt, { jitter: 0.04 });
 BLOCKS[B.Borage] = D('borage', T.Borage, T.Dirt, T.Dirt, { jitter: 0.04 });
 BLOCKS[B.Honeycomb] = D('honeycomb', T.Honeycomb, T.Honeycomb, T.Honeycomb, { jitter: 0.02 });

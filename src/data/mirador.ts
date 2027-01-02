@@ -1,6 +1,7 @@
 import { fitOut } from '../world/interiors';
 import type { Door, HomeShape } from './housing';
-import { VERANDAH_HOMES } from './verandahHomes';
+import { OLD_MONEY_HOMES } from './oldMoneyHomes';
+import { VERANDAH_HOMES, type VerandahHome } from './verandahHomes';
 
 // THE MIRADOR. North of Callis the Sunder's plateau ends in a sheer scarp twenty-five blocks high, and
 // along its lip, looking south over the city, the river mouth and the bay, the shipping families built
@@ -51,12 +52,15 @@ export const VILLAS: Villa[] = [
 ];
 
 /** Verandah's houses, sold the same way as the Mirador's (the town clerk, not a family). */
-export const VERANDAH_VILLAS: Villa[] = VERANDAH_HOMES.map((h) => {
+const asVilla = (town: string, seller: string) => (h: VerandahHome): Villa => {
   const w = h.x1 - h.x0 + 1, d = h.z1 - h.z0 + 1;
   const side: Door = h.door[1] < h.z0 ? 'n' : h.door[1] > h.z1 ? 's' : h.door[0] < h.x0 ? 'w' : 'e';
-  return { id: h.id, kind: 'stair', name: h.name, x0: h.x0, z0: h.z0, w, d, floors: 1, base: h.base, edge: 0, price: h.price, was: h.was, blurb: '', town: 'Verandah', seller: 'the town clerk', doorSide: side, doorAt: h.door };
-});
-export const VILLA_BY_ID = new Map([...VILLAS, ...VERANDAH_VILLAS].filter((v) => v.id).map((v) => [v.id!, v]));
+  return { id: h.id, kind: 'stair', name: h.name, x0: h.x0, z0: h.z0, w, d, floors: 1, base: h.base, edge: 0, price: h.price, was: h.was, blurb: '', town, seller, doorSide: side, doorAt: h.door };
+};
+export const VERANDAH_VILLAS: Villa[] = VERANDAH_HOMES.map(asVilla('Verandah', 'the town clerk'));
+/** Old Money's modern castles, at Old Money's prices (data/oldMoneyHomes.ts). */
+export const OLD_MONEY_VILLAS: Villa[] = OLD_MONEY_HOMES.map(asVilla('Old Money', 'Lucius Grander'));
+export const VILLA_BY_ID = new Map([...VILLAS, ...VERANDAH_VILLAS, ...OLD_MONEY_VILLAS].filter((v) => v.id).map((v) => [v.id!, v]));
 /** Where a house sold this way stands, for what's said of it ("on the Mirador", "in Verandah"). */
 export const villaPlace = (v: Villa) => (v.town ? 'in ' + v.town : 'on the Mirador');
 /** Who sells it and buys it back. */

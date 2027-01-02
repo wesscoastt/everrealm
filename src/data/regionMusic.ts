@@ -10,6 +10,7 @@ import { CULLET } from '../world/cullet';
 import { KLEFT } from '../world/kleft';
 import { LAZARET } from '../world/lazaret';
 import { MURRA } from '../world/murra';
+import { MB, OVER } from '../world/betterLand';
 import { BELL_ROCKS } from '../world/bellRocks';
 import { SALT_HOLM } from '../world/saltHolm';
 import { CORRIE } from '../world/corrieLand';
@@ -71,6 +72,9 @@ export const PLACE_MUSIC: { x: number; z: number; r: number; themes: ThemeId[] }
   { x: KLEFT.x, z: KLEFT.z, r: 90, themes: ['kleft'] },
   // The seven isles, each the whole island over
   { x: LAZARET.x, z: LAZARET.z, r: 150, themes: ['lazaret'] },
+  { x: MB.x + OVER.u, z: MB.z + OVER.v, r: 100, themes: ['overmuch'] },
+  { x: MB.x - 232, z: MB.z + 10, r: 118, themes: ['oldmoney'] },
+  { x: MB.x, z: MB.z + 20, r: 150, themes: ['better'] },
   { x: MURRA.x, z: MURRA.z, r: 230, themes: ['murra'] },
   { x: BELL_ROCKS.x, z: BELL_ROCKS.z, r: 130, themes: ['bellrocks'] },
   { x: SALT_HOLM.x, z: SALT_HOLM.z, r: 190, themes: ['saltholm'] },

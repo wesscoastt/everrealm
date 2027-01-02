@@ -10,3 +10,22 @@ What that means for us:
 - The satire is of modern life (Rockstar's way: brands, adverts, media, officials who believe in it), not of any film. Nothing of Shrek's: no names, characters, places or jokes from it. Every shop, slogan and person is our own.
 - It should feel different from every other country the moment you step off the boat, and everybody else in the world should have an opinion about it.
 - Funny quests and funny characters, to the side quest bar in docs/NARRATIVE_STYLE.md: real stories with jokes in them.
+
+## Added by the owner, 1 January 2027, while it was being built (word for word)
+
+- "add a fast food place etc with a dreive thru thats interactable be funny"
+- "with a interior"
+- "add a rich golf course area with nice homes and a prvate pond/lake with docks and nice modern looking subdivision homes with them for sale for expensive as a joke and make golf playable as a minigame"
+- "add the citizens live in modern homes because its a parody"
+- "bvut its still a castle and medieval at the same time"
+- "add rentable steampunk style golf carts npc's ride around that area and you can rent one and drive around the golf course and island but it cant go in water or  it despawns"
+- "add a hidden portal in hollin ford that drops you in the sky and you fall into the lake/pond on that island as a easter egg"
+
+
+Added 1 January 2027, after the first pictures of the estate:
+
+> needs to be bigger
+
+> shrek castle was big
+
+(So: a royal castle, huge, over the whole town, and a bigger island to stand it on.)

@@ -496,7 +496,7 @@ ul.news li { margin: 3px 0; }
 canvas.portrait3d { image-rendering: auto !important; padding: 0 !important; background: radial-gradient(circle at 50% 38%, #7f6b59, #33281f 78%); }
 .dlg .who { margin: 0 0 4px; font: 600 17px var(--px); color: #3a2410; letter-spacing: 0.3px; }
 .dlg .who small { font: italic 500 14px var(--book); color: #7a5a30; margin-left: 8px; letter-spacing: 0; }
-.dlg .line { font: 500 19px var(--book); line-height: 1.45; margin: 0 0 12px; min-height: 52px; color: #241708; }
+.dlg .line { overflow-wrap: anywhere; font: 500 19px var(--book); line-height: 1.45; margin: 0 0 12px; min-height: 52px; color: #241708; }
 .dlg .line.narr { font-style: italic; color: #6a4a24; }
 .dlg .opts { display: flex; flex-direction: column; gap: 3px; }
 .dlg .opt { position: relative; text-align: left; border: none; background: transparent; color: #2a1d10; font: 500 16px var(--body); padding: 5px 10px 5px 34px; cursor: pointer; }
@@ -1887,3 +1887,54 @@ body.pad #map-panel .footer::before { content: var(--pad-map); font: 500 13px va
 .cine.done { pointer-events: none; animation: cnDone 1.4s ease forwards; } .cine.done .cn-skip, .cine.done .cn-card { display: none; }
 @keyframes cnDone { to { opacity: 0; } }
 .sofar-ch .cn-again { margin: 5px 0 2px; }
+
+/* Golf at Old Money (game/Golf.ts): the card in the corner of your eye, the club in your hand, and the swing */
+body.golfing #actionbar, body.golfing #ab-gauge { visibility: hidden; }
+.gf { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 30; width: min(400px, calc(100vw - 24px)); padding: 10px 14px 12px; color: #f4efe2; background: linear-gradient(180deg, rgba(24, 46, 34, 0.94), rgba(13, 26, 20, 0.94)); border: 2px solid #c9a24a; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(8, 16, 12, 0.9), 0 8px 22px rgba(0, 0, 0, 0.4); font: 600 14px var(--px); pointer-events: auto; user-select: none; touch-action: none; }
+.gf-top { display: flex; align-items: center; gap: 10px; }
+.gf-top b { flex: none; width: 32px; height: 32px; display: grid; place-items: center; background: #f4efe2; color: #8a1f2a; border-radius: 50%; font-size: 18px; }
+.gf-top span { flex: 1; min-width: 0; font-size: 16px; }
+.gf i { display: block; font-style: normal; font-size: 12px; color: #c8d4b8; }
+.gf-top em { font-style: normal; color: #ffd870; white-space: nowrap; }
+.gf-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; font-size: 13px; color: #dfe8d2; }
+.gf-d { color: #fff; font-size: 15px; }
+.gf-w { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gf-w svg { width: 15px; height: 15px; fill: #bfe4f4; }
+.gf-club { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; text-align: center; }
+.gf-club span { flex: 1; font-size: 15px; }
+.gf button { font: 600 14px var(--px); color: #f4efe2; background: #2c5a42; border: 1px solid #6a9a78; border-radius: 7px; padding: 8px 12px; cursor: pointer; touch-action: none; }
+.gf button:hover, .gf button:focus-visible { background: #3a7254; outline: 2px solid #ffd870; outline-offset: 1px; }
+.gf-club button { min-width: 40px; font-size: 18px; line-height: 1; }
+.gf-bar { position: relative; height: 18px; margin-top: 10px; background: #0b1510; border: 2px solid #5a7a62; border-radius: 9px; overflow: hidden; }
+.gf-bar u { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #5fae5a, #ffd870 72%, #e8883a); text-decoration: none; }
+.gf-bar u.hot { background: #d8402e; }
+.gf-bar s { position: absolute; top: 0; bottom: 0; width: 2px; background: #d8402e; }
+.gf-bar q { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px #fff; quotes: none; }
+.gf-btns { display: flex; gap: 8px; margin-top: 10px; }
+.gf-btns button { flex: 1; }
+.gf-btns .gf-go { flex: 2; background: #a8342a; border-color: #e0a060; }
+.gf-btns .gf-go:hover { background: #c4443a; }
+.gf.card { bottom: auto; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 24px)); text-align: center; }
+.gf.card h3 { margin: 2px 0 10px; font: 600 20px var(--px); color: #ffd870; }
+.gf.card table { width: 100%; border-collapse: collapse; background: #f4efe2; color: #26322a; border-radius: 5px; overflow: hidden; }
+.gf.card td, .gf.card th { padding: 7px 4px; border: 1px solid #b8b09a; font-weight: 600; text-align: center; }
+.gf.card .you td { font-size: 17px; } .gf.card td.u { color: #a8242a; } .gf.card td.o { color: #2a4a8a; }
+.gf.card p { margin: 12px 4px; font-weight: 400; line-height: 1.45; }
+body.touch .gf { bottom: 14px; width: min(330px, 46vw); padding: 7px 10px 9px; }
+body.touch .gf.card { bottom: auto; width: min(420px, 92vw); }
+body.touch .gf button { min-height: 42px; }
+body.golfing #touch .tbtns { display: none; }
+/* On a phone held sideways it's a low strip, so you can see who's swinging */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch .gf:not(.card) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; align-items: center; width: min(560px, 68vw); bottom: 6px; padding: 6px 10px; }
+  body.touch .gf:not(.card) > * { margin-top: 0; }
+  body.touch .gf:not(.card) .gf-club { grid-column: 2; grid-row: 1 / span 2; }
+  body.touch .gf:not(.card) .gf-top b { width: 26px; height: 26px; font-size: 15px; }
+  body.touch .gf:not(.card) .gf-btns:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  body.golfing.touch #prompt { bottom: 88px; }
+}
+/* Three pies, ninety seconds (game/MuchBetter.ts) */
+.mb-clock { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 20; display: grid; justify-items: center; gap: 1px; padding: 8px 20px 9px; background: linear-gradient(180deg, #c8322a, #98201a); color: #ffe9b0; border: 2px solid #ffd24a; border-radius: 10px; font: 600 14px var(--px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.mb-clock b { font-size: 28px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; } .mb-clock i { font-style: normal; font-size: 12px; color: #ffd24a; }
+.mb-clock.low b { color: #ffd24a; animation: mbLow 0.6s steps(2) infinite; } @keyframes mbLow { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .mb-clock.low b { animation: none; } }

@@ -80,6 +80,11 @@ function flowerBed(p: Px, leaf: string[], head: string[], seed: number, drills: 
   }
 }
 
+/** Grass cut close: short blades in pairs, all leaning the way the roller went. */
+function mown(p: Px, c: [string, string, string] | string[], seed: number): void {
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const n = hash2(x >> 1, y >> 2, seed) * 0.6 + hash2(x, y, seed + 1) * 0.4; set(p, x, y, n < 0.5 ? mix(hex(c[2]), hex(c[0]), n * 2) : mix(hex(c[0]), hex(c[1]), n * 2 - 1)); }
+}
+
 function base(p: Px, dark: string, mid: string, light: string, seed: number, grain = 0.1): void {
   const d = hex(dark), m = hex(mid), l = hex(light);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
@@ -1003,6 +1008,10 @@ const painters: Record<number, (p: Px) => void> = {
   },
   // Lavender in drills: grey-green stalks, and the purple standing up in rows
   [T.Lavender]: (p) => flowerBed(p, ['#5a6a4a', '#74845e'], ['#7a5ea8', '#9a7cc8', '#b89ade'], 1480, true),
+  // Mown grass, up and down; and a green, cut with scissors
+  [T.Fairway]: (p) => mown(p, ['#6fae48', '#78b84e', '#68a642'], 1490),
+  [T.FairwayDark]: (p) => mown(p, ['#5d9a40', '#65a446', '#56913a'], 1491),
+  [T.PuttingGreen]: (p) => mown(p, ['#84c860', '#8acd66', '#80c45c'], 1492),
   // Clover: white heads and a few pink, over three-leaved green
   [T.Clover]: (p) => flowerBed(p, ['#4a7a34', '#619246'], ['#f0ead6', '#e2d6bc', '#dca8b8'], 1481, false),
   // Borage: the bluest thing there is

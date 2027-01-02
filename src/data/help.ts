@@ -298,6 +298,14 @@ export const HELP: [string, [string, string][]][] = [
     ['What if I go down?', 'You are out of that match. You can watch the rest from beside any rival still standing, go again straight away, or row home. Rowing home mid-match counts as going out.'],
     ['Can I play with friends?', 'Not yet. For now the eleven rivals are the Company’s own fighters. Matches between players, team matches, Extraction and Mounted Survival need the realm to run the match, and come in later updates.'],
   ]],
+  ['Much Better', [
+    ['How do I get to Much Better?', 'It’s an island off Serra’s Shingle Coast. Take the Turnstone from Ambry Mouth, the Brother’s Isle or Corrie, or sail there. Once you’ve found its waymark you can come back to it like any other.'],
+    ['How do I play golf?', 'Go to the first tee, behind the clubhouse at Old Money, and press E. Walk to your ball and press E to stand over it. Look where you want it to go, pick a club with the left and right arrows (or the buttons), then hold the swing button for power and let go. Watch the wind. Sand and long grass take the force out of it, and a ball in the water costs you a shot. Your best round is kept, and the first round each day pays.'],
+    ['Can we play golf together?', 'Yes. Everybody in your group plays their own ball, and the scores go up in the chat as you finish each hole.'],
+    ['How do I rent a steam buggy?', 'From the sheds by the clubhouse, the west roundabout, Arrivals or the Castle’s courtyard, for 15 marks. Drive it like a horse, and get down the same way. It waits ten minutes where you leave it. Someone in your group can ride beside you. If it goes in the water, it’s gone.'],
+    ['Can I really buy the houses at Old Money?', 'Yes, if you’ve got the marks. They’re bought outright from the board by the door, and you can sell one back for half. You can only have one home at a time.'],
+    ['How does the ride-through work?', 'Shout into the tube on the west side of Grabbit & Go, then go round to the hatch. It works on foot. If they send you to bay three, wait by the cone.'],
+  ]],
   ['Quarters (the tile game)', [
     ['How do I play Quarters?', 'Ask a tavern regular “A game of Quarters?”. On a three-by-three board, lay a tile, and every touching enemy tile whose facing side is lower than yours turns to your colour. Most tiles at the end wins.'],
     ['How do I get more tiles?', 'You get five the first time. Win a game and you take one of theirs; losing costs nothing. Old Notch always drops a great tile, and world bosses sometimes do.'],

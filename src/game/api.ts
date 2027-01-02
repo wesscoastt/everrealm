@@ -35,6 +35,11 @@ export interface GameApi {
   myHouseId(): string | null;
   /** Hire a rowing boat from the nearest boatman (data/content/boats.ts) and put the player in her. */
   hireBoat(): void;
+  /** A round of pies for Grabbit & Go, in Much Better (game/MuchBetter.ts). Optional: the harnesses go without. */
+  betterRound?(): void;
+  /** Are you up on something (the ride-through wants to know)? And the way down from Hollin Ford's privy. Optional: the harnesses go without. */
+  mounted?(): boolean;
+  fallIn?(): void;
   /** At a shipwright (data/naval.ts, game/Sailing.ts): hire, build, call round, raise, paint or name a ship. */
   /** Sit down to a game of Quarters with someone who plays (data/cards.ts OPPONENTS). */
   playQuarters(npc: string): void;

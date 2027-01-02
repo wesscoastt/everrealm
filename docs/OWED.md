@@ -400,4 +400,4 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 18. **Stripe**: the owner adds charge.refunded, charge.dispute.created and charge.dispute.closed to the
     webhook.
 
-106. NEXT (owner 2027-01-01, sent while the Living World's first piece was being tested: straight after that piece ships). **The parody island**, docs/briefs/parody-island.md: an island off Serra where modern life is done in medieval kit, traffic lights and all, "almost like a game rockstar would make within a gta game". Its own city, people, quests, things to do and a boat to it.
+106. Built as v147 (owner 2027-01-01). **Much Better**, the parody island (docs/briefs/parody-island.md, docs/MUCH_BETTER.md): the town and its traffic, the huge royal Castle ("needs to be bigger"), Grabbit & Go inside and out, Old Money with golf, houses for sale and steam buggies, and the way in from Hollin Ford. Eight stories.

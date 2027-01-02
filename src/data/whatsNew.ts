@@ -6,6 +6,20 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 147, date: '2 January', title: 'Much Better',
+    items: [
+      ['A new island.', 'Much Better lies off Serra’s Shingle Coast, and it’s the only place in the world that’s in a hurry. There are traffic lights, with a person for each colour. The Turnstone calls there, from Ambry Mouth and Corrie.'],
+      ['The Castle.', 'You can see it from every street, and you can go all over it: the walls, the great hall, the gallery, the maze and the gift shop. The King’s in. He’d like a pie.'],
+      ['Grabbit & Go.', 'Shout into the tube and go round to the hatch. You don’t need a cart. You may be asked to be one. You can also sit in.'],
+      ['Old Money.', 'A private lake, and five modern castles for sale round it, from 640,000 marks. Lucius Grander will take your money.'],
+      ['Golf.', 'Five holes, four clubs and a good deal of water. It starts behind the clubhouse, and it’s for one or for a group.'],
+      ['Steam buggies.', 'Fifteen marks, from the sheds by the clubhouse. Drive one anywhere on the island with a friend beside you. They can’t swim.'],
+      ['Eight stories.', 'Start with Dot Pell, on the floor at Arrivals. She’s the only person who’s ever read the Terms and Conditions.'],
+      ['OUT OF ORDER.', 'There’s something the matter with the privy at Hollin Ford.'],
+      ['On a controller.', 'After one press of A, the game thought you were still holding it. Fishing reeled itself in. It’s let go now.'],
+    ],
+  },
+  {
     v: 146, date: '1 January', title: 'Good Morning',
     items: [
       ['People talk.', 'Everybody in the world has things to say as you go by, and neighbours talk to each other. Stand still in Ansbury market and listen.'],

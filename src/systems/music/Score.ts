@@ -36,7 +36,7 @@ export type ThemeId = 'title' | 'greenwake' | 'hollin' | 'crownroad' | 'brambled
   | 'shingle' | 'stair' | 'sallow' | 'hill' | 'ambry' | 'ostra' | 'shelves' | 'cane' | 'pitch' | 'burnt' | 'debatable' | 'serranight'
   /** Serra's towns, its seven isles, the air above it, and everything under it. */
   | 'verrum' | 'perch' | 'landing' | 'longrow' | 'cullet' | 'kleft'
-  | 'lazaret' | 'murra' | 'bellrocks' | 'saltholm' | 'corrie' | 'brother' | 'torama' | 'skyward'
+  | 'lazaret' | 'murra' | 'better' | 'oldmoney' | 'overmuch' | 'bellrocks' | 'saltholm' | 'corrie' | 'brother' | 'torama' | 'skyward'
   | 'underhill' | 'countinghouse' | 'abbey' | 'pitchbottom' | 'bonegallery' | 'sallowking'
   | 'ninefathom' | 'herring' | 'wethollow' | 'sawyers' | 'longcellar' | 'verrumtombs' | 'steps' | 'painted' | 'boiling' | 'teahole' | 'boring' | 'cellarglass';
 export type Lead = 'flute' | 'horn' | 'choir' | 'celesta' | 'strings' | 'oboe' | 'clarinet' | 'fiddle' | 'piano' | 'lute' | 'accordion' | 'glock'
@@ -1129,6 +1129,43 @@ const THEMES: Record<ThemeId, Theme> = {
     ],
     lead: ['lute', 'accordion', 'glock'], pad: ['strings'], vowel: 'ah', arp: 'harp', brightness: 0.68, rest: [8, 14], level: 0.9,
     textures: ['lute', 'swell', 'bells', 'dance'],
+  },
+  // "Can't Stop": Much Better. D ionian and always a little too quick: pizzicato feet on the pavement, a glockenspiel
+  // that's pleased with itself, and a tune that gets to the end and is told to go round again.
+  better: {
+    id: 'better', root: 50, mode: MODES.ionian, bpm: 122,
+    prog: [{ deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 4 }, { deg: 0 }, { deg: 2 }, { deg: 3 }, { deg: 4 }],
+    motifs: [
+      '4:0.5 4:0.5 5:0.5 4:0.5 2:1 r:1 4:0.5 4:0.5 5:0.5 7:0.5 6:1 r:1 5:0.5 5:0.5 4:0.5 2:0.5 3:1 1:1 4:3 r:1',
+      '7:1 6:0.5 5:0.5 4:1 2:1 5:1 4:0.5 3:0.5 2:1 0:1 1:0.5 2:0.5 3:0.5 4:0.5 5:1 6:1 4:3 r:1',
+      '0:0.5 2:0.5 4:1 0:0.5 2:0.5 5:1 4:1 2:1 1:2 1:0.5 3:0.5 5:1 4:1 2:1 0:3 r:1',
+    ],
+    lead: ['glock', 'recorder', 'lute'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.74, rest: [6, 10], level: 0.85,
+    textures: ['pizz', 'dance', 'pulse', 'pizz'],
+  },
+  // "Private Lake": Old Money. F lydian, very slow, and nobody in it has ever been late: a harp, and a horn a long way over the water.
+  oldmoney: {
+    id: 'oldmoney', root: 53, mode: MODES.lydian, bpm: 64,
+    prog: [{ deg: 0 }, { deg: 1, q: 'maj' }, { deg: 0 }, { deg: 5 }, { deg: 3 }, { deg: 4 }, { deg: 1, q: 'maj' }, { deg: 0 }],
+    motifs: [
+      '4:3 5:1 7:2 6:2 4:4 r:4',
+      '2:2 4:2 5:3 4:1 3:2 1:2 2:4 r:4',
+      '7:2 6:1 5:1 4:4 5:2 3:2 0:4 r:4',
+    ],
+    lead: ['horn', 'lowflute', 'celesta'], pad: ['strings'], vowel: 'oo', arp: 'harp', brightness: 0.5, rest: [14, 24], level: 0.85,
+    textures: ['harp', 'piano', 'sparse'],
+  },
+  // "Open Ten Till Four": the Castle. B-flat ionian. A fanfare for a king, who's upstairs doing the fire.
+  overmuch: {
+    id: 'overmuch', root: 46, mode: MODES.ionian, bpm: 84,
+    prog: [{ deg: 0 }, { deg: 3 }, { deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }, { deg: 4 }, { deg: 0 }],
+    motifs: [
+      '0:1 0:0.5 0:0.5 4:2 2:1 4:1 7:3 r:1 6:1 5:1 4:2 3:1 1:1 0:4',
+      '4:1.5 5:0.5 4:1 3:1 2:2 0:2 3:1.5 4:0.5 5:1 6:1 7:4',
+      '7:2 4:2 5:1 4:1 3:1 2:1 1:2 4:2 0:4 r:4',
+    ],
+    lead: ['horn', 'recorder', 'glock'], pad: ['strings'], vowel: 'ah', arp: null, brightness: 0.6, rest: [10, 18], level: 0.88,
+    textures: ['march', 'pad', 'pizz', 'harp'],
   },
   // "Twelve Keepers": the Bell Rocks. D aeolian. A bell every few bars, always the same one, whatever the tune's doing;
   // the strings are the sea coming over the reef and a horn answers a ship that may not be there.

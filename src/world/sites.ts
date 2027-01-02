@@ -61,6 +61,10 @@ import { buildSaltHolm, SALT_HOLM } from './saltHolm';
 import { buildCorrie } from './corrie';
 import { CORRIE } from './corrieLand';
 import { buildBrotherIsle } from './brotherIsle';
+import { MB } from './betterLand';
+import { buildMuchBetter } from './muchBetter';
+import { buildOldMoney } from './oldMoney';
+import { buildOvermuch } from './overmuch';
 import { BROTHER } from './brotherLand';
 import { buildTorAma } from './torAma';
 import { TOR_AMA } from './torAmaLand';
@@ -1772,6 +1776,9 @@ function* planBody(): Generator<string, Plan> {
       { id: 'saltholm', name: 'Salt Holm', x: SALT_HOLM.x, z: SALT_HOLM.z, r0: 94, r1: 112, h: SALT_HOLM.y, build: (st) => buildSaltHolmSite(st), flats: [{ x: SALT_HOLM.x, z: SALT_HOLM.z + 152, r0: 46, r1: 54, h: 7 }] },
       { id: 'corrie', name: 'Corrie', x: CORRIE.x, z: CORRIE.z, r0: 0, r1: 0, build: (st) => buildCorrieSite(st) },
       { id: 'brothers', name: 'The Brother’s Isle', x: BROTHER.x, z: BROTHER.z, r0: 0, r1: 0, build: (st) => buildBrotherSite(st) },
+      { id: 'better', name: 'Much Better', x: MB.x, z: MB.z, r0: 0, r1: 0, build: (st) => buildBetterSite(st) },
+      { id: 'oldmoney', name: 'Old Money', x: 3404, z: 5480, r0: 0, r1: 0, build: (st) => buildOldMoneySite(st) },
+      { id: 'overmuch', name: 'The Castle', x: 3631, z: 5266, r0: 0, r1: 0, build: (st) => buildOvermuchSite(st) },
       { id: 'torama', name: 'Tor Ama', x: TOR_AMA.x, z: TOR_AMA.z, r0: 0, r1: 0, build: (st) => buildTorAmaSite(st) },
       { id: 'cullet', name: 'Cullet', x: CULLET.x, z: CULLET.z, r0: 34, r1: 56, h: CULLET.y, build: (st) => buildCulletSite(st) },
       { id: 'kleft', name: 'Kleft', x: KLEFT.x, z: KLEFT.z, r0: 0, r1: 0, build: (st) => buildKleftSite(st) },
@@ -1896,6 +1903,25 @@ function* planBody(): Generator<string, Plan> {
     rect(s, BROTHER.x - 118, BROTHER.z - 118, BROTHER.x + 118, BROTHER.z + 112);
     s.animals = [{ kind: 'chicken', x: BROTHER.x - 40, z: BROTHER.z + 14, r: 3 }];
     buildBrotherIsle((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+
+  /** Much Better (world/muchBetter.ts, betterLand.ts): the town that's in a hurry. */
+  function buildBetterSite(s: Site) {
+    s.r = 230;
+    rect(s, MB.x - 124, MB.z - 124, MB.x + 124, MB.z + 132);
+    buildMuchBetter((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
+  }
+  /** The Castle, on its rock behind the town (world/overmuch.ts). */
+  function buildOvermuchSite(s: Site) {
+    s.r = 240;
+    rect(s, MB.x - 84, MB.z - 300, MB.x + 66, MB.z - 128);
+    buildOvermuch((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc), (q) => s.impostor.push(q));
+  }
+  /** Old Money, the estate on its west end (world/oldMoney.ts). */
+  function buildOldMoneySite(s: Site) {
+    s.r = 210;
+    rect(s, MB.x - 340, MB.z - 126, MB.x - 125, MB.z + 124);
+    buildOldMoney((x, z) => Math.round(heightAt(x, z)), (x, y, z, b) => O.set(x, y, z, b), (p) => s.props.push(p as PropDesc));
   }
 
   /** Tor Ama (world/torAma.ts, torAmaLand.ts): the pearl divers' reef, with a line down the middle. */
@@ -18371,7 +18397,7 @@ function settleProps(sites: Site[], O: Overrides): void {
   for (const site of sites) {
     if (site.id === 'cabins' || site.id.startsWith('wreck') || site.id.startsWith('mc')) continue;
     site.props = site.props.filter((d) => {
-      if (!STANDING.has(d.t) || (d.t === 'furn' && (NOT_FLOOR_FURN.has(String(d.item)) || String(d.item).startsWith('head:')))) return true;
+      if (!STANDING.has(d.t) || (d.t === 'furn' && (NOT_FLOOR_FURN.has(String(d.item)) || String(d.item).startsWith('head:') || String(d.item).startsWith('mb_')))) return true; // (Much Better's hang where they're hung: fascias, a pie)
       if (inMc(d.x, d.z)) return true;
       const fx = Math.floor(d.x), fz = Math.floor(d.z), base = Math.floor(d.y + 0.02), frac = d.y - base;
       // (a piece set a little above a whole block sits on another piece: what counts is the block under that)

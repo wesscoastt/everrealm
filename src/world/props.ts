@@ -10,6 +10,7 @@ import { dressLamp, frostFurniture, frostOn, model } from './frostProps';
 import { guildArms } from '../data/guildhalls';
 import { furnishing } from './furnishings';
 import { guildFurniture } from './guildProps';
+import { betterFurniture } from './betterProps';
 import { verandahFurniture } from './verandahProps';
 import { serraFurniture } from './serraProps';
 import { farFurniture } from './farProps';
@@ -291,7 +292,8 @@ export class Batcher {
     });
   }
 
-  build(shadows = true): THREE.Group {
+  /** `keep`: hold on to the shapes once they're drawn, for a model that'll be cloned and measured again. */
+  build(shadows = true, keep = false): THREE.Group {
     const out = new THREE.Group();
     out.add(this.loose);
     if (this.texts.length) this.buildTextAtlas(out, shadows);
@@ -300,7 +302,7 @@ export class Batcher {
       if (!merged) continue;
       merged.computeBoundingSphere();
       for (const p of list) p.dispose();
-      const mesh = new THREE.Mesh(slim(merged), mat);
+      const mesh = new THREE.Mesh(keep ? merged : slim(merged), mat);
       mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       out.add(mesh);
@@ -3235,6 +3237,7 @@ export function furniture(M: PropMaterials, item: string, tint = 0): THREE.Group
   if (item.startsWith('f_')) return furnishing(M, item, tint);
   if (item.startsWith('x_')) return frostFurniture(item);
   if (item.startsWith('gh_')) return guildFurniture(M, item, tint);
+  if (item.startsWith('mb_')) return betterFurniture(M, item, tint);
   if (item.startsWith('vx_')) return verandahFurniture(M, item, tint);
   if (item.startsWith('sv_')) return serraFurniture(M, item, tint);
   if (item.startsWith('fs_')) return farFurniture(M, item, tint);

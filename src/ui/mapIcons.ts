@@ -165,7 +165,7 @@ export function mapIconUrl(id: string, size = 64): string {
   return u;
 }
 
-const CITIES = new Set(['aldermere', 'callis', 'awschitz', 'gullmouth', 'harrowgate', 'verrum', 'ambry']);
+const CITIES = new Set(['aldermere', 'callis', 'awschitz', 'gullmouth', 'harrowgate', 'verrum', 'ambry', 'better']);
 const VILLAGES = new Set(['hollin', 'cotters', 'waystation', 'woodcamp', 'fellside', 'conch', 'coldhearth', 'liftwick', 'perch', 'long-row', 'kleft', 'saltholm', 'murra']);
 export const townIcon = (id: string): string => (CITIES.has(id) ? 'city' : VILLAGES.has(id) ? 'village' : 'town');
 

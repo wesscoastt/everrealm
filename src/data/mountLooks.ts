@@ -1,4 +1,4 @@
-import type { Breed, MountLook } from '../entities/creatures';
+import { buggyLook, type Breed, type MountLook } from '../entities/creatures';
 import type { RimStyle } from '../entities/voxmounts';
 import { ITEMS } from './items';
 import { POST_CART, POST_CART_KEY } from './postStations';
@@ -115,6 +115,7 @@ export function mountLook(id: string, coat = 0, cloth = 0, male = maleByDefault(
 export function mountOf(key: string | null | undefined): MountLook | null {
   if (!key) return null;
   if (key === POST_CART_KEY) return POST_CART;
+  if (key.startsWith('mount_buggy')) return buggyLook(Number(key.split('.')[1]?.[0]) || 0);
   // A cart hitched behind ("halter_bay.25+cart_candy~r84"): the mount in the shafts, the cart's seats and bed, its rims
   const [mk, hitch] = key.split('+');
   const { id, coat, cloth, male } = parseMountKey(mk);

@@ -109,6 +109,7 @@ export const FERRY_ROUTES: FerryRoute[] = [
       { post: 'ambrymouth', name: 'Ambry Mouth', from: [3187, 7396], dir: [1, 0], deck: 18 },
       { post: 'brothers', name: 'the Brother’s Isle', from: [3608, 7103], dir: [0, 1], deck: 18 },
       { post: 'corrie', name: 'Corrie', from: [3628, 6466], dir: [0, 1], deck: 18 },
+      { post: 'better', name: 'Much Better', from: [3640, 5611], dir: [0, 1], deck: 18 },
     ],
   },
   {

@@ -233,7 +233,7 @@ export type TrophyShoulder = 'shell' | 'crystal' | 'coil' | 'regal' | 'stair' | 
 export type TrophyHelm = 'carapace' | 'shardcrown' | 'clockwork' | 'kingly' | 'stepped' | 'wolfpelt' | 'vaultdoor' | 'bellhelm' | 'reevehat' | 'dragonface' | 'rootcrown';
 const TROPHY_SHOULDERS = new Set<string>(['shell', 'crystal', 'coil', 'regal', 'stair', 'pelt', 'strongbox', 'crabclaw', 'streetlamp', 'ribwing', 'rootknot']);
 
-export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby' | 'pole' | 'span' | 'book';
+export type HeldItem = 'none' | 'sword' | 'bronzeSword' | 'pickaxe' | 'hatchet' | 'rod' | 'forbiddenRod' | 'hammer' | 'tongs' | 'cards' | 'broom' | 'hat' | 'quill' | 'baby' | 'pole' | 'span' | 'book' | 'club';
 /** Either fishing rod: the plain one, or the Forbidden Rod (data/content/hargrove.ts). */
 export const isRod = (k: string | null | undefined) => k === 'rod' || k === 'forbiddenRod';
 
@@ -253,7 +253,7 @@ const ROLL_KEYS: RollPose[] = [
   { at: 1, leg: 0, shin: 0, split: 0, curl: 0.1, nod: 0, arm: 0, wide: 0.08, fore: -0.15, lift: 1.0 },
 ];
 
-export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'sweep' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | EmoteAnim;
+export type AnimState = 'sneak' | 'guard' | 'idle' | 'ride' | 'walk' | 'run' | 'swim' | 'tread' | 'attack' | 'shoot' | 'cleave' | 'mine' | 'chop' | 'fishCast' | 'fishWait' | 'hit' | 'dead' | 'roll' | 'talk' | 'hammer' | 'bellows' | 'jump' | 'heal' | 'cook' | 'perform' | 'seated' | 'cast' | 'stomp' | 'dash' | 'throw' | 'yank' | 'whistle' | 'crouch' | 'gather' | 'dig' | 'sweep' | 'open' | 'water' | 'read' | 'cards' | 'petting' | 'helm' | 'tiller' | 'golf' | EmoteAnim;
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
 function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
@@ -269,7 +269,7 @@ function rbox(w: number, h: number, d: number, r = 0.04): THREE.BufferGeometry {
 /** Hair: one vertex-coloured mesh per head (buildHair). */
 /** The hands, a little larger than life as the heads are; what closes both of them, what brings the free one to the weapon, and what's done with the palms. */
 const HAND_SIZE = 1.12;
-const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'sweep', 'shoot', ...EMOTE_FISTS]);
+const FISTS = new Set<AnimState>(['ride', 'helm', 'tiller', 'mine', 'chop', 'hammer', 'fishCast', 'bellows', 'cheer', 'stomp', 'dig', 'sweep', 'shoot', 'golf', ...EMOTE_FISTS]);
 const TWO_HANDS = new Set<AnimState>(['attack', 'cleave', 'fishWait', 'guard']);
 const PALMS_OUT = new Set<AnimState>(['cast', 'heal']);
 const HAIR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -1173,7 +1173,7 @@ function instrumentMesh(v: InstrumentVoice): { body: THREE.Group; hand: THREE.Gr
   return { body, hand: null };
 }
 
-const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby', 'pole', 'span', 'book']);
+const TOOLS = new Set<string>(['sword', 'bronzeSword', 'pickaxe', 'hatchet', 'rod', 'forbiddenRod', 'hammer', 'tongs', 'cards', 'broom', 'hat', 'quill', 'baby', 'pole', 'span', 'book', 'club']);
 
 function heldMesh(kind: HeldItem): THREE.Group {
   // The plain swords the watch and the townsfolk carry: the same make as anyone's, steel or bronze
@@ -1212,6 +1212,13 @@ function heldMesh(kind: HeldItem): THREE.Group {
       add(rbox(0.07, 0.07, 0.03, 0.01), '#d8b04a', 0, 0.0, 0.13);
       add(new THREE.TorusGeometry(0.022, 0.007, 4, 8, Math.PI), '#c8c4bc', 0, 0.045, 0.13);
       add(rbox(0.07, 0.04, 0.004, 0.002), '#efe6d0', 0.05, 0.28, 0.03, 0, 0.3);
+      break;
+    }
+    case 'club': {
+      // a golf club, lent (game/Golf.ts): the shaft carries on down the line of the arms, and out a bit
+      const b = new THREE.Group(), put = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(0, y, z); m.castShadow = true; b.add(m); return m; };
+      put(new THREE.CylinderGeometry(0.02, 0.022, 0.3, 7), '#3a2416', 0, 0.02).rotation.x = Math.PI / 2; put(new THREE.CylinderGeometry(0.012, 0.014, 0.9, 7), '#c8ccd2', 0, 0.5).rotation.x = Math.PI / 2; put(rbox(0.13, 0.09, 0.07, 0.02), '#5a3418', 0, 0.97).position.x = 0.05; put(rbox(0.13, 0.07, 0.016, 0.005), '#d0a040', 0.012, 1.008).position.x = 0.05;
+      b.rotation.x = -0.42; g.add(b);
       break;
     }
     case 'broom': {
@@ -2918,6 +2925,8 @@ export class Humanoid {
     this.slung = g;
     this.torso.add(g);
   }
+  /** How far a golf swing's gone (the 'golf' pose): -1 right back, 0 at the ball, 1 all the way through. */
+  golf = 0;
   setHeld(kind: HeldItem | string): void {
     if (kind === this.heldKind) return;
     if (this.held) this.handR.remove(this.held);
@@ -3651,6 +3660,14 @@ export class Humanoid {
         P.armR.rotation.x = -0.62 * k; P.foreR.rotation.x = -0.3 * k; P.armR.rotation.z = (0.05 + 0.16 * m) * k;
         P.armL.rotation.x = -0.7 * k; P.foreL.rotation.x = -0.8 * k; P.armL.rotation.z = (-0.86 + 0.14 * m) * k;
         P.legR.rotation.x = -0.12 * k; P.legL.rotation.x = 0.1 * k;
+        break;
+      }
+      case 'golf': {
+        // feet apart, bent over it, both hands on the club: back past the right shoulder, and through past the left
+        const k = Math.min(1, t / 0.25), s = this.golf, a = Math.abs(s);
+        P.torso.rotation.x = (0.4 - 0.16 * a) * k; P.torso.rotation.y = s * 1.05 * k; P.torso.rotation.z = -s * 0.1 * k; P.head.rotation.x = 0.28 * k; P.head.rotation.y = (s > 0 ? -s * 0.35 : -s * 0.9) * k;
+        for (const [arm, fore, side] of [[P.armR, P.foreR, 1], [P.armL, P.foreL, -1]] as const) { arm.rotation.x = (-0.62 - 1.5 * a) * k; arm.rotation.z = (side * 0.3 + s * 0.75) * k; fore.rotation.x = -0.16 * k - a * 0.3 * k; }
+        P.legR.rotation.z = -0.16 * k; P.legL.rotation.z = 0.16 * k; P.legR.rotation.x = -0.1 * k; P.legL.rotation.x = -0.1 * k;
         break;
       }
       case 'dig': {

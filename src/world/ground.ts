@@ -9,7 +9,7 @@ import type { Sfx } from '../systems/Audio';
 export type Ground = 'grass' | 'leaves' | 'dirt' | 'mud' | 'sand' | 'gravel' | 'snow' | 'stone' | 'tile' | 'wood' | 'metal' | 'glass' | 'soft';
 
 const LISTS: Record<Ground, (keyof typeof B)[]> = {
-  grass: ['Grass', 'FlowerGrass', 'Lavender', 'Clover', 'Borage', 'Heather', 'SugarCane'],
+  grass: ['Grass', 'FlowerGrass', 'Lavender', 'Clover', 'Borage', 'Heather', 'SugarCane', 'Fairway', 'FairwayDark', 'PuttingGreen'],
   leaves: ['OakLeaves', 'BirchLeaves', 'PineLeaves', 'WillowLeaves', 'AshLeaves', 'CypressLeaves', 'MapleLeaves', 'LarchLeaves', 'YewLeaves', 'SallowLeaves'],
   dirt: ['Dirt', 'Farmland', 'Loam', 'Ash', 'Mycelium', 'Clay'],
   mud: ['Peat', 'TarWet', 'RoseBrine', 'Tar'],

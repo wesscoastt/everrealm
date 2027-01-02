@@ -5,6 +5,7 @@ import { AMBRY, STAIR } from '../world/serra';
 import { OSTRA } from '../world/ostra';
 import { VERRUM } from '../world/verrum';
 import { B } from '../world/blocks';
+import { MB } from '../world/betterLand';
 
 // The streets of Morrow and Serra (docs/LIVING_WORLD.md, milestone 1): their cities were built with everybody in them
 // standing at a stall, and nobody walking past. Each has its own people, in its own colours, with its own things to say:
@@ -18,6 +19,8 @@ const STAIR_DRESS = { tunic: ['#5a7a88', '#8a9a98', '#3c5864', '#b8a888', '#7a56
 const OSTRA_DRESS = { tunic: ['#e8e0cc', '#4a86a0', '#d0b070', '#c0684a', '#f4efe2'], trim: ['#4a86a0', '#b8503a', '#e8c860'], legs: ['#e0d6bc', '#a89878'], hats: 0.35 };
 const VERRUM_DRESS = { tunic: ['#efe6d2', '#b0482e', '#d8c49a', '#8a3a34', '#e6d4b4'], trim: ['#8a2a2a', '#c8a050'], legs: ['#d8c8a8', '#b09a74'], hats: 0.15 };
 const AMBRY_DRESS = { tunic: ['#3a2c44', '#2c3040', '#5a2c3c', '#40403a', '#6a5a3a', '#2f443c'], trim: ['#b8984a', '#c8c0b0', '#7a3a4a'], legs: ['#26242c', '#3a3630'], hats: 0.7 };
+
+export const BETTER_DRESS = { tunic: ['#f4efe2', '#3a86b8', '#e0702a', '#c8322a', '#ffd23a', '#2c3038', '#3a9a54'], trim: ['#1c1c20', '#f4efe2', '#e8c24a'], legs: ['#2c3038', '#4a5a7a', '#8a8478'], hats: 0.3 };
 
 export const CITY_CROWDS: CrowdZone[] = [
   { id: 'callis', x: CALLIS.x, z: CALLIS.z, r: 110, n: 30, own: true, dress: CALLIS_DRESS, lines: [
@@ -95,5 +98,22 @@ export const CITY_CROWDS: CrowdZone[] = [
     'Don’t cut through there after the second bell.',
     'I’d a stall on the bridge once. Then there was more river.',
     'She’s marrying money. He’s marrying it as well. Neither of them’s got any.',
+  ] },
+  // Much Better (docs/MUCH_BETTER.md): everybody on the pavement's late for the thing after the thing they're late for
+  { id: 'better', x: MB.x, z: MB.z + 20, r: 84, n: 26, own: true, dress: BETTER_DRESS, lines: [
+    'Can’t stop. Can’t stop. What is it? Can’t stop.',
+    'I’ll have to shout you back.',
+    'I’m five minutes away. I’m behind you. No, I’m five minutes away.',
+    'I don’t eat bread now. I don’t know why. Everybody stopped.',
+    'I had a day off once. I got such a lot done.',
+    'We should have lunch! We won’t, but we should.',
+    'It’s the same pie. It’s a smaller box. It’s the SAME PIE.',
+    'I’m on my ninth cup. Can you hear a hum?',
+    'He’s moved to Meadow View. He can’t find which.',
+    'I joined Toil in the spring. I’ve not been. I think about it, and my legs ache.',
+    'You’ve got to have a five-year plan. Mine’s to get through the lights.',
+    'I’ve got eleven hundred friends. I’m having my tea on my own.',
+    'Somebody ought to write a letter. Somebody ought to write a STRONG letter.',
+    'Did you hear the Pipe this morning? I think soup’s a food.',
   ] },
 ];
