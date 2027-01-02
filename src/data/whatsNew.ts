@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 148, date: '2 January', title: 'Good Night',
+    items: [
+      ['People go to bed.', 'When it gets late, people in towns walk home to their own front doors, and they come out again in the morning.'],
+      ['You can knock.', 'Go up to a door after bedtime and knock for whoever’s in there. They’ll come down and talk. They won’t be pleased.'],
+      ['Some stay up.', 'Shopkeepers, the watch and a few night owls keep to their posts. So does anybody one of your quests needs.'],
+    ],
+  },
+  {
     v: 147, date: '2 January', title: 'Much Better',
     items: [
       ['A new island.', 'Much Better lies off Serra’s Shingle Coast, and it’s the only place in the world that’s in a hurry. There are traffic lights, with a person for each colour. The Turnstone calls there, from Ambry Mouth and Corrie.'],

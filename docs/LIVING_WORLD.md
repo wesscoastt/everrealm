@@ -48,7 +48,7 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 1. **Lives and memory.**
    - 1a, done: ties between people (data/lives.ts), the People page.
    - 1b, done: word of your deeds goes along the roads, and by letter to family.
-   - 1c, half done: rain empties the streets, and nine more cities have people in them. Still to do: named people going home at night.
+   - 1c, done: rain empties the streets, nine more cities have people in them, and named people go home at night (game/Evenings.ts). Most have a bedtime; they walk to the nearest front door they can reach. Anyone a quest wants stays out, and so does anyone who trades or keeps watch; the rest can be knocked for.
    - 1d, done: neighbours talk to each other, and everybody's own lines are heard (game/Neighbours.ts).
 2. Conversations, culture, regional events (3, 7, 8).
 3. Legacy, relationships, crime, everyday immersion (4, 5, 6, 9).

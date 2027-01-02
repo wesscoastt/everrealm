@@ -365,6 +365,7 @@ const HARBOURS: Record<LandId, Harbour> = {
 import { VERANDAH_CROWDS } from '../data/content/verandahWork';
 import { CITY_CROWDS } from '../data/cityCrowds';
 import { Neighbours } from './Neighbours';
+import { Evenings } from './Evenings';
 import { EXCHANGES, tiesOf } from '../data/lives';
 import { NewYear } from './NewYear';
 import { MuchBetter } from './MuchBetter';
@@ -847,6 +848,18 @@ export class Game implements GameApi {
   private fish!: FishSchools;
   private crowd!: Crowd;
   private neighbours!: Neighbours;
+  private evenings!: Evenings;
+  /** Everybody a quest on the go is pointing at just now, looked over again every couple of seconds. */
+  private pointed = { at: -1e9, ids: new Set<string>() };
+  private pointedAt(): Set<string> {
+    const t = performance.now();
+    if (t - this.pointed.at > 2000) {
+      const ids = new Set<string>();
+      for (const [id, stage] of Object.entries(this.save.quests)) { if (!stage || stage === 'done') continue; for (const o of QUESTS[id]?.objectives(this, stage) ?? []) if (o.marker) ids.add(o.marker); }
+      this.pointed = { at: t, ids };
+    }
+    return this.pointed.ids;
+  }
   private roadfolk!: Roadfolk;
   private roadHalts!: RoadHalts;
   private hunting!: Hunting;
@@ -1597,6 +1610,13 @@ export class Game implements GameApi {
       news: (id) => this.heardBy(id),
       line: (text) => this.hud.said(text), place: (el, at, lift) => this.placeSaid(el, at, lift),
       overheard: (id) => { const h = this.flag('heard'), had = Array.isArray(h) ? h as string[] : []; if (!had.includes(id)) this.setFlag('heard', [...had, id]); },
+    });
+    // (who keeps something open: shops by their owner, and the gaming houses)
+    const trading = new Set([...Object.keys(SHOPS), ...Object.values(SHOPS).flatMap((s) => (s.owner ? [s.owner] : [])), ...GAMING_BY_NPC.keys()]);
+    this.evenings = new Evenings({
+      people: () => this.npcs, player: () => this.player.position, hour: () => this.world.sky.hour, voxels: this.world.voxels, doors: () => this.world.doors(),
+      wanted: (n) => !!this.npcMark(n) || this.pointedAt().has(n.id), trades: (id) => trading.has(id),
+      hush: () => !!this.scenes.playing || this.newYear.out || this.mode !== 'play', say: (at, text) => this.floatAt(at, 2.3, text, 'chatter'), knocked: () => { this.sfx('knock', 0.7); this.neighbours.clear(8); },
     });
     // The watch keeps every town's peace: the Counties' busy towns, and Morrow's (data/justice.ts)
     // (the Counties' busy towns, and Morrow's: data/justice.ts)
@@ -8818,6 +8838,8 @@ export class Game implements GameApi {
       if (d < 3.6 && n.shown) consider({ kind: 'npc', label: `Talk to ${n.def.name}`, pos: n.pos, npc: n }, d);
       if (d < 10) this.audio.warmVoice(n.def.name, n.def.id); // (their voice fetched as you come up, ready when you talk)
     }
+    const abed = this.evenings.knock(p);
+    if (abed) consider({ kind: 'act', label: `Knock for ${abed.who.def.name}`, pos: abed.pos, act: abed.use }, 1.6);
     const near = this.world.nodesNear(p.x, p.z);
     for (const o of near.flatMap((b) => b.ores)) {
       if (o.depletedUntil > this.elapsed) continue;
@@ -11960,7 +11982,8 @@ export class Game implements GameApi {
       if (n.def.sways && n.built) { const t = this.elapsed, k = n.def.sways(this) ? 1 : 0, R = n.model.root.rotation; R.z = k * (Math.sin(t * 1.15) * 0.06 + Math.sin(t * 2.7) * 0.018); R.x = k * (Math.cos(t * 0.95) * 0.045 + Math.max(0, Math.sin(t * 0.41) - 0.85) * 0.5); }
       // An NPC not yet placed still sits at the origin, so only its home chunk matters until it is.
       if (!this.world.voxels.isLoaded(home[0], home[1]) || (n.placed && !this.world.voxels.isLoaded(n.pos.x, n.pos.z))) { n.shown = false; n.placed = false; continue; }
-      if (!n.placed) { n.place(this.world.sky.hour); n.placed = true; }
+      if (!n.placed) { n.place(this.world.sky.hour); n.placed = true; this.evenings.settle(n); }
+      if (n.inside) { n.shown = false; continue; }
       if (!n.built && !n.def.aboard) { const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z); if (d > 130 || (d > 24 && make-- <= 0)) continue; }
       n.shown = true;
       n.update(dt, this.world.sky.hour, P);
@@ -11996,7 +12019,7 @@ export class Game implements GameApi {
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
     this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
-    this.neighbours.update(dt);
+    this.neighbours.update(dt); this.evenings.update(dt);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
@@ -12139,7 +12162,7 @@ export class Game implements GameApi {
       }
     }
     // Doors open for anyone walking up to them: you, other players, the villagers
-    const movers = [P, ...[...this.online.remotes.values()].map((r) => r.model.root.position), ...this.npcs.filter((n) => n.placed !== false).map((n) => n.pos), ...this.crowd.movers()];
+    const movers = [P, ...[...this.online.remotes.values()].map((r) => r.model.root.position), ...this.npcs.filter((n) => n.placed !== false && !n.inside).map((n) => n.pos), ...this.crowd.movers()];
     updateDoors(this.world.doors(), dt, movers, P, (open, at) => this.soundAt(open ? 'doorOpen' : 'doorShut', at, 0.6));
     this.othersHeard();
     this.voyage.update(dt);

@@ -401,3 +401,5 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
     webhook.
 
 106. Built as v147 (owner 2027-01-01). **Much Better**, the parody island (docs/briefs/parody-island.md, docs/MUCH_BETTER.md): the town and its traffic, the huge royal Castle ("needs to be bigger"), Grabbit & Go inside and out, Old Money with golf, houses for sale and steam buggies, and the way in from Hollin Ford. Eight stories.
+
+107. **Basketball** (owner 2027-01-01: "add a basketball court with working games with npcs or 1v1"): a court on Much Better, a real game you play on it, pick-up games with and against townsfolk, and one-on-one against a townsperson or another player. Keyboard, controller and phone.

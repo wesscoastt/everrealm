@@ -29,3 +29,11 @@ Added 1 January 2027, after the first pictures of the estate:
 > shrek castle was big
 
 (So: a royal castle, huge, over the whole town, and a bigger island to stand it on.)
+
+Added 1 January 2027, once the island was live:
+
+> add a basketball court with working games with npcs or 1v1
+
+> make the ball look medieval or maybe the goal etc
+
+(So: a stitched leather ball, a wicker basket on a painted shield, and somebody on a ladder to fetch the ball out.)

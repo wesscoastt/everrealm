@@ -52,7 +52,7 @@ export class Neighbours {
   constructor(private readonly host: NeighboursHost) {}
 
   /** Nobody's talking: after a teleport, a film, a load. */
-  clear(): void { this.up?.el.remove(); this.up = null; this.talk = null; this.quiet = 2; }
+  clear(quiet = 2): void { this.up?.el.remove(); this.up = null; this.talk = null; this.quiet = quiet; }
 
   update(dt: number): void {
     this.now += dt;

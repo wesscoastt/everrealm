@@ -35,6 +35,11 @@ export class Npc {
   set shown(on: boolean) { if (on || this.figure) this.model.root.visible = on; }
   readonly pos = new THREE.Vector3();
   private slot: ScheduleSlot | null = null;
+  /** Gone in for the night, behind somebody's front door (game/Evenings.ts). */
+  inside = false;
+  /** Off to bed, out on the step because somebody knocked, or on the way back to where they stand in the morning. */
+  bed: { route: [number, number][]; then: 'in' | 'step' | 'post'; face?: [number, number] } | null = null;
+  private bedded: Npc['bed'] = null;
   private route: [number, number][] = [];
   private yaw = 0;
   talking = false;
@@ -143,6 +148,8 @@ export class Npc {
       this.route = [...(s.path ?? []), s.at];
       if (far) { this.route = []; this.pos.set(s.at[0], s.y ?? this.groundAt(s.at[0], s.at[1]), s.at[1]); }
     }
+    if (this.bed !== this.bedded) { this.bedded = this.bed; if (this.bed && !st) this.route = [...this.bed.route]; }
+    if (this.bed && !st && !this.route.length && this.bed.then !== 'step') { this.inside = this.bed.then === 'in'; this.bed = this.bedded = null; if (this.inside) return; }
     let speed = 0;
     if (this.route.length && !this.talking) {
       const [tx, tz] = this.route[0];
@@ -161,7 +168,7 @@ export class Npc {
         this.yaw = a;
         speed = 2.1;
       }
-    } else if (this.def.wander && !this.talking && !st && !this.react) {
+    } else if (this.def.wander && !this.talking && !st && !this.react && !this.bed) {
       this.wanderT -= dt;
       if (this.wanderT <= 0) {
         this.wanderT = 3 + Math.random() * 5;
@@ -186,7 +193,7 @@ export class Npc {
     const g = s.deck ?? this.world.groundBelow(this.pos.x, this.pos.y + 1.2, this.pos.z);
     this.pos.y += (g - this.pos.y) * Math.min(1, dt * 10);
 
-    const atPost = this.route.length === 0 && (!this.def.wander || !!st);
+    const atPost = this.route.length === 0 && (!this.def.wander || !!st || !!this.bed);
     if (this.talking) {
       this.yaw = Math.atan2(player.x - this.pos.x, player.z - this.pos.z);
       this.model.setState('talk');
@@ -203,8 +210,9 @@ export class Npc {
       this.model.setState('walk');
       this.model.setHeld('none');
     } else if (atPost) {
-      const face = st ? st.face : s.face;
-      let anim = st ? st.anim ?? 'idle' : this.override?.anim ?? s.anim;
+      const up = st ? null : this.bed;
+      const face = st ? st.face : up ? up.face : s.face;
+      let anim = st ? st.anim ?? 'idle' : up ? 'idle' : this.override?.anim ?? s.anim;
       if (face) this.yaw = this.notAtWall(Math.atan2(face[0] - this.pos.x, face[1] - this.pos.z), anim);
       // Seated: on the nearest real seat within reach (a bench, a chair, a stool), facing its way and at its
       // height; with none there, down on the ground, never sitting on air (owner 2026-11-04: NPCs floated over
@@ -218,7 +226,7 @@ export class Npc {
         else anim = 'sit';
       }
       this.model.setState(anim);
-      this.model.setHeld(st ? 'none' : this.override?.held ?? s.held ?? (anim === 'read' ? 'book' : 'none'));
+      this.model.setHeld(st || up ? 'none' : this.override?.held ?? s.held ?? (anim === 'read' ? 'book' : 'none'));
     } else this.model.setState('idle');
 
     this.model.update(dt, speed);

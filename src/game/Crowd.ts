@@ -86,9 +86,9 @@ export function townsLook(dress?: CrowdZone['dress']): Appearance {
 }
 
 /** A swinging house door as the townsfolk use it: the middle of the doorway, and which way is out. */
-interface Doorway { door: Door; x: number; z: number; nx: number; nz: number; y: number; role: string }
+export interface Doorway { door: Door; x: number; z: number; nx: number; nz: number; y: number; role: string }
 
-function doorwayOf(d: Door): Doorway {
+export function doorwayOf(d: Door): Doorway {
   const nx = Math.sin(d.open), nz = Math.cos(d.open);
   // The hinge is on the jamb, 0.42 along the wall from the doorway's middle (see interiors.openDoorPlace)
   return { door: d, x: d.hinge.x + nz * 0.42 + nx * 0.05, z: d.hinge.z - nx * 0.42 + nz * 0.05, nx, nz, y: d.hinge.y, role: d.role ?? 'home' };
