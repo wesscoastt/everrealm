@@ -128,6 +128,7 @@ import { COCKY, COCKY_BACK } from '../data/cockyRoad';
 import { Sailing, type Ship, type ShipState } from './Sailing';
 import { Boarding, type BoardState } from './Boarding';
 import { Freight } from './Freight';
+import { Calls } from './Calls';
 import { Soundmarks } from './Soundmarks';
 import { SceneCam } from './SceneCam';
 import { goodOf, portOf } from '../data/freight';
@@ -146,7 +147,7 @@ import { FEATS, FeatApi, featPoints } from '../data/feats';
 import { elsewhere } from '../data/content/opening';
 import { TRADE_ASK, TRADE_MASTERS } from '../data/content/tradeMasters';
 import { PITCHES, PITCH_BY_ID, PITCH_RENT, PITCH_WEEKS } from '../data/pitches';
-import { TRADES, TRADE_BY_ID, jobDay, jobNeed, jobPay, tradeRank, type JobBoard, type TradeId } from '../data/jobs';
+import { TRADE_BY_ID, jobDay, KEEPSAKE, TRADE_SKILL, type TradeId } from '../data/jobs';
 import { Hud, MapMarker, PlateInfo, QuestEntry, ShopView , EventPanel } from '../ui/Hud';
 import { SHOPS, shopBuyPrice, shopPrice } from '../data/shops';
 import { SHOP_SAYS } from '../data/shopSays';
@@ -1694,7 +1695,7 @@ export class Game implements GameApi {
       player: () => this.player.position, enemies: () => this.enemies,
       addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); },
       removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((x) => x !== e); if (this.target === e) this.target = null; },
-      level: () => this.level('hunting'), sneaking: () => this.sneaking, speed: () => Math.hypot(this.player.velocity.x, this.player.velocity.z), riding: () => !!this.horse, wearing: (s) => this.gearSet === s,
+      knack: () => this.calls.perk('bounty'), level: () => this.level('hunting'), sneaking: () => this.sneaking, speed: () => Math.hypot(this.player.velocity.x, this.player.velocity.z), riding: () => !!this.horse, wearing: (s) => this.gearSet === s,
       flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
       give: (item, n) => { this.give(item, n); return true; }, canTake: (item) => this.inv.canAdd(item),
       xp: (n) => { this.addXp('hunting', n); this.persist(); }, bump: (s) => this.bump(s),
@@ -1760,10 +1761,22 @@ export class Game implements GameApi {
       boarding: () => this.boarding?.state() ?? null,
       boardingBy: (name, s, b) => this.boardingBy(name, s, b),
     });
+    this.calls = new Calls({
+      scene: this.scene, voxels: this.world.voxels, player: () => this.player.position,
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
+      npc: (id) => this.npcs.find((n) => n.id === id),
+      known: (n) => (!n.def.when || n.def.when(this)) && this.save.discovered.includes('region:' + regionAt(n.def.schedule[0].at[0], n.def.schedule[0].at[1]).a),
+      busy: (id) => this.isStoryScene(id) || ((n) => !!n && !!this.markFor(n))(this.npcs.find((q) => q.id === id)),
+      level: () => this.level('melee'), who: () => this.save.name,
+      marks: (n) => { this.addMarks(n); this.hud.refresh(); }, give: (id, n) => { this.give(id, n); }, itemName: (id) => (ITEMS[id]?.name ?? id).toLowerCase(), present: (n, k) => presentFrom(regionAt(n.def.schedule[0].at[0], n.def.schedule[0].at[1]).a, k),
+      xp: (t, n) => { const k = TRADE_SKILL[t]; if (k) this.addXp(k, n * (30 + this.level(k) * 12)); else this.addMarks(n * 10); },
+      addEnemy: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); }, removeEnemy: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((q) => q !== e); if (this.target === e) this.target = null; },
+      say: (t) => this.hud.system(t), banner: (t, q) => this.hud.banner(t, q, true), sfx: (n) => this.sfx(n as Sfx), save: () => this.persist(), changed: () => { this.hud.setTracker(this.questEntries()); this.marksSeen.clear(); },
+    });
     this.freight = new Freight({
       ship: () => this.sailing.mine, flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never),
       day: () => new Date().toISOString().slice(0, 10), gale: () => this.storms.k, far: () => this.save.discovered.includes('callis') || !!this.flag('metPau'),
-      pay: (m) => { this.addMarks(m); this.hud.refresh(); },
+      pay: (m) => { this.addMarks(Math.round(m * (1 + this.calls.perk('factor')))); this.hud.refresh(); },
       seek: () => { if (this.sailing.seekYou('revenue')) { this.hud.banner('A revenue cutter', 'She’s heard about the vinegar', true); this.sfx('bell'); } },
       system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s, true), sfx: (n, v) => this.sfx(n as Sfx, v), save: () => this.persist(),
     });
@@ -1922,6 +1935,7 @@ export class Game implements GameApi {
       raining: () => { const w = this.world.sky.weather; return !w.snow && w.precip > 0.25; },
       fields: () => fields,
       groupNearby: () => this.social.groupNearby(),
+      knack: () => this.calls.perk('grower'),
       scarecrow: () => this.home.pieces().some(([item]) => ITEMS[item]?.furn?.model === 'scarecrow'),
       groupPlot: () => (this.online.online ? this.groupPlotTiles : null),
       handGarden: () => (this.online.online && this.handGardenAt ? this.handGardenAt : null),
@@ -5478,6 +5492,7 @@ export class Game implements GameApi {
     this.boarding.update(dt, sh);
     if (this.sailing.volleys) { this.sailing.volleys = 0; this.freight.fired(); }
     this.freight.update(dt);
+    this.calls.update(dt);
     if ((this.handTick -= dt) > 0) return;
     this.handTick = 0.3;
     // What the hands aboard do for her
@@ -8210,7 +8225,7 @@ export class Game implements GameApi {
     this.hud.refresh('inv');
   }
   /** What a thing heals you now: its own amount, or (the isle's supplies) a share of your health. */
-  private healOf(id: string): number { const d = ITEMS[id]; return d?.heal ?? Math.round((d?.healShare ?? 0) * this.maxHp); }
+  private healOf(id: string): number { const d = ITEMS[id]; return Math.round((d?.heal ?? (d?.healShare ?? 0) * this.maxHp) * (1 + (this.calls?.perk('physician') ?? 0))); }
 
   // =================================================================== Crafting
   /** Is this recipe known? Most are from the start; a card teaches the rest (data/content/recipes.ts). */
@@ -8316,7 +8331,9 @@ export class Game implements GameApi {
     this.hud.setCast(`${ITEMS[c.out]?.name ?? ITEMS[r.output].name} (${c.left} left)`, c.t / c.time);
     if (c.t < c.time) return;
     c.t = 0;
-    for (const [k, n] of Object.entries(c.cost)) this.inv.remove(k, n);
+    // (a craftsman's knack: now and then there's nothing used up. Not for what's being taken apart.)
+    if (!r.id.startsWith('unglyph_') && Math.random() < this.calls.perk('craftsman')) this.floatAt(this.player.position, 2.5, 'Nothing used up', 'heal');
+    else for (const [k, n] of Object.entries(c.cost)) this.inv.remove(k, n);
     let out = c.out;
     if (r.failAtReq !== undefined) {
       const fail = Math.max(0, r.failAtReq - (this.level(r.skill) - r.level) * 0.05) * [1, 2 / 3, 1 / 3][this.passive('ck_steady')];
@@ -8552,11 +8569,13 @@ export class Game implements GameApi {
     if (this.dialogue && opts[opts.length - 1].leave) { const more = elsewhere(this.dialogue.tree, this, this.dialogue.said ?? new Set()); if (more) opts.splice(opts.length - 1, 0, { text: 'There\'s something else.', next: more, effect: undefined, leave: false }); }
     // A master of a trade takes on hands (data/content/tradeMasters.ts): asked when they first turn to you, unless they're mid-speech
     const d = this.dialogue, trade = d ? TRADE_MASTERS[d.npc.id] : undefined;
-    if (d && trade && d.node === d.first && d.tree.nodes[TRADE_ASK] && !(node.options?.length === 0 && node.next) && !(!node.options && node.next) && !this.isStoryScene(d.npc.id)) {
+    if (d && trade && opts[opts.length - 1].leave && !/^(jb|tr)_/.test(d.node) && d.tree.nodes[TRADE_ASK] && !this.isStoryScene(d.npc.id)) {
       const t = TRADE_BY_ID[trade as TradeId];
-      const text = this.trade() === trade ? `About my work as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}.` : `I'm looking for work. Would you take me on as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}?`;
+      const text = this.trade() === trade ? (this.calls.due(trade as TradeId) ? 'You wanted to see me?' : `About my work as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}.`) : `I'm looking for work. Would you take me on as ${/^[AEIOU]/.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()}?`;
       opts.splice(Math.max(0, opts.length - 1), 0, { text, next: TRADE_ASK, effect: undefined, leave: false });
     }
+    // And somebody who's sent for you about a job (data/calls.ts)
+    if (d && opts[opts.length - 1].leave && !/^(jb|tr)_/.test(d.node) && !this.isStoryScene(d.npc.id)) { const c = this.calls.talk(d.npc.id); if (c && d.tree.nodes[c.next]) opts.splice(Math.max(0, opts.length - 1), 0, { text: c.text, next: c.next, effect: undefined, leave: false }); }
     return opts;
   }
 
@@ -8648,6 +8667,8 @@ export class Game implements GameApi {
     };
     if (!this.stage('fordBell')) lead('lead:hollin', 'Hollin Ford', 'The reeve runs the village from the square. If anyone needs a hand, she\'ll know.', 'Talk to Maud Ashby, the reeve, in the square', 'maud');
     else if (this.stage('fordBell') === 'done' && !this.stage('storyNotice')) lead('lead:story', 'The Charter\'s Debt', 'Everyone on the road is talking about a notice the Charter has posted by Ansbury\'s south gate.', 'Read the Charter notice by Ansbury\'s south gate', 'charterNotice', true);
+    // Jobs under way (data/calls.ts)
+    for (const { j, c } of this.calls.active()) { const w = this.calls.where(j); if (w) out.unshift({ id: 'lead:job:' + c.id, name: c.name, notes: c.card, objectives: [{ text: w.text, dist: Math.hypot(w.p.x - this.player.position.x, w.p.z - this.player.position.z) }], done: false }); }
     // The focused quest leads the list (and so the tracker), ahead of the breadcrumbs
     out.sort((a, b) => Number(!!b.focus) - Number(!!a.focus));
     return out;
@@ -8874,6 +8895,8 @@ export class Game implements GameApi {
     const hidden = this.questHidden(), focus = this.questFocus();
     // (what's in your hold, and where it's wanted)
     for (const l of this.freight?.loads ?? []) { const q = portOf(l.to); if (q && this.sailing.mine) out.push({ p: new THREE.Vector3(q.x, SEA + 1, q.z), label: `${goodOf(l.good)?.name.replace(/^./, (c) => c.toUpperCase())} for ${q.name}`, sub: 'Bring her in near the quay and furl your sails' }); }
+    // (and any job you've said you'll do)
+    for (const { j } of this.calls.active()) { const w = this.calls.where(j); if (w) out.push({ p: w.p, label: w.name, sub: w.text }); }
     for (const [id, stage] of Object.entries(this.save.quests)) {
       const def = QUESTS[id];
       if (!def || hidden.includes(id)) continue;
@@ -8897,7 +8920,7 @@ export class Game implements GameApi {
   private npcMark(n: Npc): string | undefined {
     const seen = this.marksSeen.get(n.id), now = performance.now();
     if (seen && now - seen.at < 500) return seen.mark;
-    const mark = this.markFor(n);
+    const mark = this.markFor(n) ?? this.calls.mark(n.id);
     // (not all in the same frame)
     this.marksSeen.set(n.id, { at: now - Math.random() * 200, mark });
     return mark;
@@ -9317,6 +9340,7 @@ export class Game implements GameApi {
     }
     for (const a of this.books.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.chests.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
+    for (const a of this.calls.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.justice.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.prisonCart.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z) * 0.5);
     for (const a of this.bouts.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, 3);
@@ -9721,6 +9745,7 @@ export class Game implements GameApi {
     const item = fish.id === 'seaturtle_find' ? 'seaturtle_scale' : fish.id;
     if (!this.inv.canAdd(item)) { this.hud.system('Your pack is full. You let it go.'); return; }
     this.give(item);
+    if (Math.random() < this.calls.perk('fisher') && this.inv.canAdd(item)) { this.give(item); this.floatAt(this.player.position, 2.4, 'And another on the line', 'heal'); }
     this.companionTally('fish');
     this.addXp('fishing', fish.xp);
     if (fish.tier !== 'common') this.hud.banner(fish.name, TIER_NAME[fish.tier] + ' · ' + lb + ' lb', true);
@@ -10024,31 +10049,26 @@ export class Game implements GameApi {
 
   // ---------------------------------------------------------------- Trades (data/jobs.ts)
 
-  /** The trade you follow, if any. */
-  trade(): TradeId | null { const t = this.flag('trade'); return typeof t === 'string' && t in TRADE_BY_ID ? (t as TradeId) : null; }
-  private tradeJobs(id: TradeId): number { return Number(this.flag('tradeDone:' + id) ?? 0); }
-  /** Today's board for your trade, put up fresh the first time it's asked for each day. */
-  private jobBoard(): JobBoard | null {
-    const t = this.trade();
-    if (!t) return null;
-    const b = this.flag('jobBoard') as JobBoard | undefined, day = jobDay();
-    if (b && b.day === day && b.trade === t) return b;
-    const rank = tradeRank(this.tradeJobs(t));
-    const fresh: JobBoard = { day, trade: t, jobs: TRADE_BY_ID[t].jobs.map((j) => ({ counter: j.counter, text: j.text, need: jobNeed(j, rank), base: Number(this.flag('n:' + j.counter) ?? 0), done: false })) };
-    this.setFlag('jobBoard', fresh);
-    return fresh;
-  }
-  /** Take up a trade (your ranks in the others are kept). */
+  calls!: Calls;
+  /** The trade you follow, if any; taking one up; and being made up a rank in it. Your ranks in the others are kept. */
+  trade(): TradeId | null { return this.calls.trade(); }
   takeTrade(id: TradeId): void {
-    if (!TRADE_BY_ID[id] || this.trade() === id) return;
-    this.setFlag('trade', id);
-    this.setFlag('jobBoard', undefined);
-    // (today's board goes up now, so what you do from here counts)
-    this.jobBoard();
+    if (!this.calls.take(id)) return;
     const t = TRADE_BY_ID[id];
-    this.hud.system(`You take up the trade of ${t.name.toLowerCase()}: ${t.ranks[tradeRank(this.tradeJobs(id))]}. Your jobs for today are in the journal, under Trade.`);
+    this.hud.system(`Your trade: ${t.name.toLowerCase()} (${t.ranks[this.calls.rank(id)]}). Today’s board is in your journal, under Trade.`);
     this.sfx('quest');
-    this.persist();
+  }
+  promote(id: TradeId): void { this.calls.promote(id); const k = this.calls.rank(id) >= 4 ? KEEPSAKE[id] : null; if (k && !this.flag('keep:' + id)) { this.setFlag('keep:' + id, 1); this.give(k, 1); } this.checkFeats(9); }
+  tradeGift(id: TradeId) { return this.calls.gift(id); }
+  takeTradeGift(id: TradeId): void { this.calls.takeGift(id); }
+  callState(id: string) { return this.calls.job(id); }
+  callStep(id: string, n: number): void { this.calls.step(id, n); }
+  callDone(id: string, how: string): void { this.calls.settle(id, how); }
+  /** A tune gets a coin or two in the hat, if you're a bard and there's anybody to hear it, eight times a day. */
+  private hat(): void {
+    const n = Math.round(this.calls.perk('bard') * 100), P = this.player.position; if (!n || !this.npcs.some((q) => q.shown && q.pos.distanceTo(P) < 12)) return;
+    const h = this.flag('hat') as { d: number; n: number } | undefined, d = jobDay(), k = h?.d === d ? h.n : 0; if (k >= 8) return;
+    this.setFlag('hat', { d, n: k + 1 }); this.addMarks(n); this.floatAt(P, 2.2, `+${n} marks`, 'heal');
   }
   /** What the journal's Garden page shows. */
   gardenView() {
@@ -10062,34 +10082,7 @@ export class Game implements GameApi {
     return { grown, colours, animals, show, totals };
   }
   /** What the journal's Trade page shows. */
-  tradeView() {
-    const cur = this.trade(), board = this.jobBoard();
-    return {
-      current: cur,
-      trades: TRADES.map((t) => { const done = this.tradeJobs(t.id), r = tradeRank(done); return { id: t.id, name: t.name, where: t.where, blurb: t.blurb, rank: t.ranks[r], rankIdx: r, ranks: t.ranks, done, next: r < 4 ? [0, 6, 18, 40, 80][r + 1] : null }; }),
-      jobs: board ? board.jobs.map((j) => ({ text: j.text.replace('{n}', String(j.need)), have: Math.min(j.need, Number(this.flag('n:' + j.counter) ?? 0) - j.base), need: j.need, done: j.done })) : [],
-      pay: cur ? jobPay(tradeRank(this.tradeJobs(cur))) : 0,
-    };
-  }
-  /** Any of today's jobs now done: paid, counted, and a rank if it's earned one. */
-  private jobsTick(): void {
-    const b = this.jobBoard();
-    if (!b) return;
-    const t = TRADE_BY_ID[b.trade];
-    let changed = false;
-    for (const j of b.jobs) {
-      if (j.done || Number(this.flag('n:' + j.counter) ?? 0) - j.base < j.need) continue;
-      j.done = true; changed = true;
-      const before = tradeRank(this.tradeJobs(t.id));
-      this.addMarks(jobPay(before));
-      this.setFlag('tradeDone:' + t.id, this.tradeJobs(t.id) + 1);
-      const after = tradeRank(this.tradeJobs(t.id));
-      this.hud.system(`Job done (${t.name}): ${j.text.replace('{n}', String(j.need)).replace(/ (.*)$/, '')}. ${jobPay(before)} marks.`);
-      if (after > before) { this.hud.banner(t.ranks[after], `You rise as a ${t.name.toLowerCase()}`, true); this.sfx('levelUp'); } else this.sfx('coin');
-      if (b.jobs.every((x) => x.done)) this.hud.system(`That's the day's work done as a ${t.name.toLowerCase()}. New jobs tomorrow.`);
-    }
-    if (changed) { this.setFlag('jobBoard', { ...b }); this.persist(); }
-  }
+  tradeView() { return this.calls.view(); }
 
   private featT = 2;
   /** Every couple of seconds: anything newly earned pays out and says so. */
@@ -10097,7 +10090,7 @@ export class Game implements GameApi {
     this.featT -= dt;
     if (this.featT > 0) return;
     this.featT = 2;
-    this.jobsTick();
+    this.calls.tally();
     const api = this.featApi();
     for (const f of FEATS) {
       if (this.flag('feat:' + f.id) || f.have(api) < f.need) continue;
@@ -13815,7 +13808,7 @@ export class Game implements GameApi {
   /** A tune played through to the end: noted for the quests (data/content/waits.ts reads these flags). */
   private tunePlayed(tune: string, spot: string | null, band: number): void {
     this.setFlag('played:' + tune, true);
-    this.bump('tunes');
+    this.bump('tunes'); this.calls.heard(); this.hat();
     if (spot) this.setFlag(`played:${tune}@${spot}`, true);
     const hour = this.world.sky.hour;
     if (spot && hour >= 4.5 && hour < 8) this.setFlag(`played:${tune}@${spot}:dawn`, true);

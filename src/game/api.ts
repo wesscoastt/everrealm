@@ -16,8 +16,16 @@ export interface GameApi {
   questsDone(): number;
   /** The trade you follow (data/jobs.ts), today's jobs on its board, and taking one up. Optional: test harnesses go without. */
   trade?(): string | null;
-  tradeView?(): { current: string | null; trades: { id: string; name: string; rank: string; rankIdx: number; done: number; next: number | null }[]; jobs: { text: string; have: number; need: number; done: boolean }[]; pay: number };
+  tradeView?(): { current: string | null; trades: { id: string; name: string; rank: string; rankIdx: number; done: number; next: number | null }[]; cards: { call: boolean; name: string; who: string; done: boolean; under: boolean }[]; today: number; due: boolean; gift: boolean };
   takeTrade?(id: string): void;
+  /** Made up a rank by the trade's master; what somebody's left with them for you; and taking it. */
+  promote?(id: string): void;
+  tradeGift?(id: string): { from: string; item: string } | null;
+  takeTradeGift?(id: string): void;
+  /** One of today's calls (data/calls.ts): how it stands, getting on with it, and having it over. */
+  callState?(id: string): { s?: number; again?: boolean } | undefined;
+  callStep?(id: string, s: number): void;
+  callDone?(id: string, how: string): void;
   count(item: string): number;
   has(item: string, n?: number): boolean;
   give(item: string, n?: number): boolean;

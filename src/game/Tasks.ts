@@ -35,7 +35,7 @@ const box = (g: THREE.Group, w: number, h: number, d: number, c: string, x: numb
 const MARK_GEO = new THREE.OctahedronGeometry(0.22, 0);
 
 /** The thing to work on, about a block across, with a small gold mark floating over it. */
-function choreMesh(prop: ChoreProp, seed: number): THREE.Group {
+export function choreMesh(prop: ChoreProp, seed: number): THREE.Group {
   const g = new THREE.Group();
   const r = (i: number) => ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1 + 1) % 1;
   switch (prop) {

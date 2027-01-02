@@ -42,13 +42,13 @@ const feed = (id: string, name: string, a: string, b: string, value: number, des
   ({ id, name, kind: 'material', rarity: 'common', stack: true, value, icon: { shape: 'ore', a, b }, desc, stats });
 
 export const FARM_TWO_ITEMS: ItemDef[] = [
-  tool('sprinkler_bronze', 'Bronze sprinkler', '#b8803a', '#6a4a24', 'uncommon', 140,
+  tool('sprinkler_bronze', 'Bronze sprinkler', '#b8803a', '#6a4a24', 'uncommon', 120,
     'A squat bronze head on a spike, with four holes drilled at an angle. Bertram swears by them and then swears at them when they clog.',
     'Set it in your own yard (Farming): the tilled tiles next to it, all eight, stay wet. Take it up again whenever you like.'),
-  tool('sprinkler_iron', 'Iron sprinkler', '#8a8a92', '#3a3a42', 'rare', 420,
+  tool('sprinkler_iron', 'Iron sprinkler', '#8a8a92', '#3a3a42', 'rare', 290,
     'A turning head on a cast-iron stand. It ticks round all day and throws the water two tiles out.',
     'Set it in your own yard (Farming): every tilled tile within two of it stays wet.'),
-  tool('sprinkler_silver', 'Silver sprinkler', '#d8dce4', '#6a6a72', 'epic', 1400,
+  tool('sprinkler_silver', 'Silver sprinkler', '#d8dce4', '#6a6a72', 'epic', 460,
     'Silver-plated, with a fine rose that turns the water to mist. Show gardeners keep one, mostly to be seen keeping one.',
     'Set it in your own yard (Farming): every tilled tile within three of it stays wet.'),
   tool('compost_heap', 'Compost heap', '#6a4a2a', '#3a2a1a', 'uncommon', 120,

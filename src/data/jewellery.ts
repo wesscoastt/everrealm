@@ -34,7 +34,7 @@ export const JEWEL_ITEMS: ItemDef[] = [
     desc: 'A single earring, a bead of star crystal on a silver wire. It hangs very slightly up.' }),
   J({ id: 'j_rime_ring', name: 'Rime ring', rarity: 'rare', value: 300, icon: { shape: 'ring', a: '#dfe6ee', b: '#bfe4ff' }, jewel: { slot: 'ring', level: 40, vigor: 20, crit: 0.02 },
     desc: 'Silver set with a sliver of rime off the Sickle. It\'s cold to put on, every time, however long it\'s been in your pocket.' }),
-  J({ id: 'j_black_pendant', name: 'Black-stone pendant', rarity: 'epic', value: 520, icon: { shape: 'pendant', a: '#dfe6ee', b: '#26262c' }, jewel: { slot: 'neck', level: 60, vigor: 35, wind: 0.05 },
+  J({ id: 'j_black_pendant', name: 'Black-stone pendant', rarity: 'epic', value: 370, icon: { shape: 'pendant', a: '#dfe6ee', b: '#26262c' }, jewel: { slot: 'neck', level: 60, vigor: 35, wind: 0.05 },
     desc: 'A drop of the black that holds, set in silver. In Callis they\'d say it was stolen. In Northgate they\'d say put it back.' }),
 ];
 

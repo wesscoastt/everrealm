@@ -20,6 +20,8 @@ export interface HuntingHost {
   scene: THREE.Scene; voxels: VoxelWorld;
   player(): THREE.Vector3; enemies(): Enemy[];
   addEnemy(e: Enemy): void; removeEnemy(e: Enemy): void;
+  /** A bounty hunter's knack (data/jobs.ts): the chance of a second hide. */
+  knack?(): number;
   level(): number; sneaking(): boolean; speed(): number; riding(): boolean; wearing(set: string): boolean;
   flag(k: string): unknown; setFlag(k: string, v: unknown): void;
   give(item: string, n: number): boolean; canTake(item: string): boolean;
@@ -243,7 +245,7 @@ export class Hunting {
     setTimeout(() => {
       if (q.meat) H.give(q.meat, (q.meats ?? 1) + (t ? 2 : 0));
       if (!able) { H.xp(Math.round(q.xp * 0.15)); H.say(`You make a mess of the hide, but there’s dinner in it. (It wants Hunting ${this.wants(e.def.type)}.)`); H.bump('skinned'); return; }
-      H.give(q.hide, q.hides + (clean ? CLEAN.hides : 0) + (t ? 3 : 0));
+      H.give(q.hide, q.hides + (clean ? CLEAN.hides : 0) + (t ? 3 : 0) + (Math.random() < (H.knack?.() ?? 0) ? 1 : 0));
       if (q.antler && (t || Math.random() < 0.55)) H.give('antler', t ? 4 : 2);
       const perfect = Math.random() < (t ? 0.5 : clean ? CLEAN.perfect : CLEAN.ragged);
       if (perfect && H.canTake('perfect_hide')) { H.give('perfect_hide', 1); H.banner(ITEMS.perfect_hide.name, 'Not a mark on it'); H.sfx('discover'); }

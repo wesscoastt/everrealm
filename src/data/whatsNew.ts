@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 157, date: '2 January', title: 'Situations Vacant',
+    items: [
+      ['People ask for you now.', 'A trade used to be the same three jobs every day. Now there are five cards on your board, and two of them are from somebody with a problem. Joss Wether can’t stand up. Something’s in Hannah Rush’s eel traps. There are seventy of them, and you’ll not get the same one twice in a week.'],
+      ['You’ll have to go and see them.', 'Take them something, carry something, hunt something, play them a tune, do the weeding, or work out what’s wrong. Then there’s the money. You can take half, and they’ll remember it.'],
+      ['Any three’s a day’s work.', 'The other two are extra. Every fifth day’s work, there’s a wage packet.'],
+      ['Your master tells you when you’ve gone up.', 'In person, and not before you’ve earned it. Each rank makes you a bit better at the trade: a second fish on the line, a hide over, a thing made with nothing used up. At the top, they’ve something they want you to have.'],
+      ['If you’d a rank already, you’ve still got it.', 'It’s all in your journal, under You, then Trade. It’s a proper board.'],
+      ['And some prices.', 'You could make a silver sprinkler out of shop-bought silver, and sell it for three times what it cost. Somebody’s noticed. The same goes for presses, kegs and the drover’s pack.'],
+    ],
+  },
+  {
     v: 156, date: '2 January', title: 'Something to Read',
     items: [
       ['Books open like books.', 'Two pages at a time, with a picture on the first, and you turn them. Letters are in somebody’s hand. Bills are nailed up, slates are chalked and stones are carved. That goes for everything there is to read in the realm, old and new.'],

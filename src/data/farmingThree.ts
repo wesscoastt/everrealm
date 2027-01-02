@@ -45,12 +45,12 @@ const drink = (id: string, name: string, a: string, value: number, heal: number,
   ({ id, name, kind: 'food', rarity: 'uncommon', stack: true, value, icon: { shape: 'gel', a, b: '#e8dcc0' }, heal, buff: { slot: 'drink', power: 0.04, hp: 0.04, mins: 15 }, desc, stats: `Restores ${heal} health; a little harder and a little hardier for a quarter of an hour.` });
 
 export const FARM_THREE_ITEMS: ItemDef[] = [
-  maker('maker_churn', 'Butter churn', '#8a6a3a', '#c8b898', 90, 'A tall oak barrel with a dasher through the lid. Twenty minutes of up and down and your arms know about it.', 'Two milk in, two butter out half an hour later.'),
-  maker('maker_cheese', 'Cheese press', '#6a4a2a', '#e8c860', 220, 'A screw press over a mould, with a drip tray. The weight does the work; you only have to wait.', 'Four milk in, two farmhouse cheeses out two hours later.'),
+  maker('maker_churn', 'Butter churn', '#8a6a3a', '#c8b898', 65, 'A tall oak barrel with a dasher through the lid. Twenty minutes of up and down and your arms know about it.', 'Two milk in, two butter out half an hour later.'),
+  maker('maker_cheese', 'Cheese press', '#6a4a2a', '#e8c860', 160, 'A screw press over a mould, with a drip tray. The weight does the work; you only have to wait.', 'Four milk in, two farmhouse cheeses out two hours later.'),
   maker('maker_loom', 'Floor loom', '#7a5434', '#ece6d6', 300, 'A frame loom with two treadles and a bench, the shuttle worn smooth by somebody\'s grandmother.', 'Four spun wool (or three fleeces) in, a bolt of homespun out.'),
-  maker('maker_jars', 'Preserves shelf', '#8a6a3a', '#c8302a', 140, 'A plank shelf, a copper pan and a crate of stoneware jars with waxed paper lids.', 'Three of a fruit in, two jars of preserve out an hour later.'),
-  maker('maker_cider', 'Cider press', '#5a3a24', '#c8a040', 360, 'A slatted basket under an oak beam and a screw. The apples go in whole; the wasps come anyway.', 'Five apples (or pears) in, three bottles of cider (or perry) out.'),
-  maker('maker_keg', 'Brewing keg', '#6a4a2a', '#a8c870', 420, 'An iron-hooped oak keg on a stand, with a tap and a bung that sighs while it works.', 'Hops and barley in, home-brewed ale out; or grapes, for wine.'),
+  maker('maker_jars', 'Preserves shelf', '#8a6a3a', '#c8302a', 110, 'A plank shelf, a copper pan and a crate of stoneware jars with waxed paper lids.', 'Three of a fruit in, two jars of preserve out an hour later.'),
+  maker('maker_cider', 'Cider press', '#5a3a24', '#c8a040', 260, 'A slatted basket under an oak beam and a screw. The apples go in whole; the wasps come anyway.', 'Five apples (or pears) in, three bottles of cider (or perry) out.'),
+  maker('maker_keg', 'Brewing keg', '#6a4a2a', '#a8c870', 230, 'An iron-hooped oak keg on a stand, with a tap and a bung that sighs while it works.', 'Hops and barley in, home-brewed ale out; or grapes, for wine.'),
   { id: 'homespun', name: 'Bolt of homespun', kind: 'material', rarity: 'uncommon', stack: true, value: 110, icon: { shape: 'bag', a: '#d8ccb0', b: '#8a6a4a' }, desc: 'Plain twill off your own loom, from your own ewes. Tailors pay well for cloth with a story in it.', stats: 'Sells to tailors and drapers.' },
   drink('home_cider', 'Farmhouse cider', '#d8a040', 28, 70, 'Cloudy and dry, from your own trees. It tastes of the year the apples had.'),
   drink('home_perry', 'Perry', '#e0d080', 32, 70, 'Pear cider, pale and quick. It goes to the head faster than anyone expects.'),

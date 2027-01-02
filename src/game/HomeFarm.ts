@@ -29,6 +29,8 @@ export interface GardenHost {
   groupPlotSet(k: string, t: Tile | null): void;
   /** A scarecrow set out at home: the birds keep off the garden, and every harvest is one more. */
   scarecrow(): boolean;
+  /** A grower's knack (data/jobs.ts): the chance of one more off a plant. */
+  knack?(): number;
   scene: THREE.Scene;
   voxels: VoxelWorld;
   flag(k: string): unknown;
@@ -838,7 +840,7 @@ export class HomeFarm {
     const lv = this.host.level('farming'), tended = t.all > 0 && t.wet / t.all >= 0.75, group = this.host.groupNearby();
     // a tile's share of a patch's crop, more for good keeping and for good company
     const soil = soilOf(t);
-    const n = Math.max(1, Math.round((c.yield[0] + Math.random() * (c.yield[1] - c.yield[0])) / 3) + Math.floor((lv - c.level) / 20) + (t.k ? 1 : 0) + (tended ? 1 : 0) + (group ? 1 : 0) + (this.host.scarecrow() ? 1 : 0) + Math.round((soil - 0.4) * 2.5) + (this.beesAt(x, z) && ['berry', 'squash', 'bine', 'flower'].includes(c.shape) ? 1 : 0) + (c.shape === 'bine' && this.trellisBy(x, z) ? 1 : 0));
+    const n = Math.max(1, Math.round((c.yield[0] + Math.random() * (c.yield[1] - c.yield[0])) / 3) + Math.floor((lv - c.level) / 20) + (t.k ? 1 : 0) + (tended ? 1 : 0) + (group ? 1 : 0) + (this.host.scarecrow() ? 1 : 0) + Math.round((soil - 0.4) * 2.5) + (this.beesAt(x, z) && ['berry', 'squash', 'bine', 'flower'].includes(c.shape) ? 1 : 0) + (c.shape === 'bine' && this.trellisBy(x, z) ? 1 : 0) + (Math.random() < (this.host.knack?.() ?? 0) ? 1 : 0));
     // how well it was kept decides how much of it comes up fine or prize (data/quality.ts)
     const keep = Math.min(1, keeping({ wetShare: t.all > 0 ? t.wet / t.all : 0, compost: !!t.k, inSeason: this.seasonAt(c, x + ',' + z) > 1, levelsOver: lv - c.level, group, scarecrow: this.host.scarecrow() }) + (soil - 0.4) * 0.25 + (t.fz === 'bone' ? 0.25 : 0) + (this.underGlass(x + ',' + z) ? 0.1 : 0));
     const [plain, fine, prize] = gradeHarvest(n, keep);

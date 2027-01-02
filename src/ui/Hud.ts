@@ -91,6 +91,8 @@ import { CALLINGS, CallingDef, CallingId, callingById, LIGHT_ATTACK, type SkillD
 import { INTERRUPT_OF, INTERRUPTS } from '../data/combat';
 import { callingCard } from './callingCard';
 import { applySkin, drawFace } from './skin';
+import type { Calls } from '../game/Calls';
+import './trade.css';
 import { ShopWindow } from './shopWindow';
 import type { StorySoFar } from '../data/storySoFar';
 
@@ -210,7 +212,7 @@ export interface UiCtx {
   /** How a piece binds, or that it's bound to you (game/LootRolls.ts). */
   bindOf?(id: string): 'bound' | 'pickup' | 'equip' | null;
   /** Your trade and today's jobs (data/jobs.ts). */
-  tradeView(): { current: string | null; trades: { id: string; name: string; where: string; blurb: string; rank: string; rankIdx: number; ranks: string[]; done: number; next: number | null }[]; jobs: { text: string; have: number; need: number; done: boolean }[]; pay: number };
+  tradeView(): ReturnType<Calls['view']>;
   takeTrade(id: string): void;
   /** The library: every lore book, shelf by shelf, and which you've read (data/lorebooks.ts). */
   library(): { shelf: string; books: { id: string; title: string; where: string; read: boolean; cover: string; slim: boolean }[] }[];
@@ -3029,7 +3031,7 @@ export class Hud {
         { id: 'festival', name: fv.on ? fv.on.name : 'Festivals', sub: fv.on ? `On until ${fv.on.closes}` : 'None on just now', dot: !!fv.on && !fv.on.writ.done });
     } else if (sec === 'you') {
       const c = this.ctx.character(), t = this.ctx.tradeView(), cur = t.trades.find((x) => x.id === t.current), st = this.ctx.standing(), fs = this.ctx.factions();
-      const best = [...st].sort((a, b) => b.points - a.points)[0], jobs = t.jobs.filter((j) => !j.done).length;
+      const best = [...st].sort((a, b) => b.points - a.points)[0], jobs = Math.max(0, 3 - t.today) + (t.due || t.gift ? 1 : 0);
       out.push({ id: 'calling', name: callingById(this.ctx.calling())?.name ?? 'Calling', sub: 'Your calling and your bar' }, { id: 'character', name: 'Character', sub: c.band }, { id: 'trade', name: 'Trade', sub: cur ? `${cur.name}, ${cur.rank.toLowerCase()}` : 'None taken up yet', dot: !!cur && jobs > 0 },
         { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
     } else if (sec === 'atlas') {
@@ -3044,6 +3046,46 @@ export class Hud {
       out.push({ head: 'Books' }, { id: 'library', name: 'Library', sub: `${b.filter((x) => x.read).length} of ${b.length} books found` });
     }
     return out;
+  }
+
+  /** Your trade (game/Calls.ts view): the board with today's cards pinned to it, your wage book, how you're rising, and the other trades' signs. */
+  private tradePage(page: HTMLElement): void {
+    const v = this.ctx.tradeView(), cur = v.trades.find((t) => t.id === v.current), a = (w: string) => (/^[AEIOU]/.test(w) ? 'an' : 'a');
+    const away = (d: number) => (d > 1500 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`);
+    page.innerHTML = `<h4>${cur ? esc(cur.name) : 'Trade'}</h4><div class="feat-sum">${cur ? `${esc(cur.blurb)}` : 'Take up a trade, and every day there’ll be five cards on your board. Some are piecework. Some are people who’ve asked for you. You can change trades when you like, and you’ll keep what you’ve earned in each.'}</div>`;
+    if (cur) {
+      if (v.due || v.gift) page.append(el('div', 'tb-word', v.due ? `“A word, when you’ve a minute.” ${cur.master}` : `“There’s something here for you.” ${cur.master}`));
+      const calls = el('div', 'tb-board'), pieces = el('div', 'tb-board');
+      v.cards.forEach((c, i) => {
+        const card = el('div', `tb-card ${c.call ? 'call' : 'piece'}${c.done ? ' done' : ''}${c.under ? ' under' : ''} t${i}`);
+        card.innerHTML = `<i class="pin"></i>${c.call ? `<div class="tb-who"><canvas width="44" height="44"></canvas><div><span>${esc(c.who)}${c.title ? `, ${esc(c.title.charAt(0).toLowerCase() + c.title.slice(1))}` : ''}</span><h5>${esc(c.name)}</h5></div></div>` : `<h5>${esc(c.name)}</h5>`}<p>${esc(c.text)}</p>`
+          + (c.call ? '' : `<div class="tb-count"><span>${Math.max(0, c.have)} of ${c.need}</span><i><b style="width:${Math.min(100, (c.have / c.need) * 100)}%"></b></i></div>`)
+          + `<div class="tb-foot">${c.done || !c.at ? '<span></span>' : `<button class="btn sm" data-map>${c.under ? 'Show on map' : 'Where?'}</button><span class="tb-to">${esc(c.todo)}, ${away(c.away)}</span>`}<em>${c.pay}</em></div>${c.done ? `<div class="tb-stamp">${c.how === 'kind' ? 'Half pay' : c.how === 'sharp' ? 'Paid up' : 'Paid'}</div>` : ''}`;
+        const cv = card.querySelector('canvas'); if (cv && c.look) drawFace(cv, c.look); else cv?.remove();
+        card.querySelector('[data-map]')?.addEventListener('click', () => this.showOnMap(c.x, c.z));
+        (c.call ? calls : pieces).append(card);
+      });
+      const d = v.days % 5, today = Math.min(3, v.today), book = el('div', 'tb-book');
+      book.innerHTML = `<div><h5>Today</h5><div class="tb-ticks">${[0, 1, 2].map((k) => `<i class="${k < today ? 'on' : ''}"></i>`).join('')}</div><p>${v.today >= 3 ? 'That’s a day’s work. Anything more’s extra.' : ['Any three make a day’s work.', 'Two more make a day’s work.', 'One more makes a day’s work.'][v.today]}</p></div>
+        <div><h5>Wage packet</h5><div class="tb-stamps">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < (d === 0 && v.days && v.today >= 3 ? 5 : d) ? 'on' : ''}"></i>`).join('')}</div><p>Five days’ work: ${v.packet + (cur.id === 'factor' ? 80 : 0)} marks${cur.id === 'factor' ? '' : ' and supplies'}.</p></div>
+        <div><h5>Good name</h5><div class="tb-name">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < v.name % 5 ? 'on' : ''}"></i>`).join('')}</div><p>${v.name ? 'People you let off remember it.' : 'Take half pay, now and then. They’ll remember it.'}</p></div>`;
+      page.append(book);
+      if (calls.childElementCount) page.append(calls);
+      page.append(pieces);
+      const ladder = el('div', 'tb-ladder');
+      ladder.innerHTML = cur.ranks.map((r, k) => `<div class="${k === cur.rankIdx ? 'here' : k < cur.rankIdx ? 'past' : ''}"><b>${esc(r)}</b><span>${k ? esc(cur.perks[k]) : 'Everybody starts here'}</span><em>${k === cur.rankIdx ? 'You' : k < cur.rankIdx ? '' : `${cur.at[k]} jobs`}</em></div>`).join('');
+      page.append(el('h5', 'feat-group', cur.next ? `${Math.min(cur.done, cur.next)} of ${cur.next} jobs, to be ${a(cur.ranks[cur.rankIdx + 1])} ${esc(cur.ranks[cur.rankIdx + 1])}` : `${cur.done} jobs done`), ladder);
+    }
+    page.append(el('h5', 'feat-group', cur ? 'Other trades' : 'The trades'));
+    const row = el('div', 'tb-signs');
+    for (const t of v.trades) {
+      if (t.id === v.current) continue;
+      const s = el('div', 'tb-sign');
+      s.innerHTML = `<div><b>${esc(t.name)}</b><span>${t.started ? `${esc(t.rank)}, ${t.done} ${t.done === 1 ? 'job' : 'jobs'}` : esc(t.master)}</span></div><button class="btn sm">${cur ? 'Change' : 'Take it up'}</button><p>${esc(t.blurb)}</p>`;
+      s.querySelector('button')!.addEventListener('click', () => { this.ctx.takeTrade(t.id); this.renderJournal(); });
+      row.append(s);
+    }
+    page.append(row);
   }
 
   /** Pick an entry (its page from the start), or a section (the entry last open there). */
@@ -3379,24 +3421,7 @@ export class Hud {
       if (!v.grown.length) page.append(el('div', 'feat', '<div class="fd">Nothing yet. A hoe, a seed and some water: Bertram Sowerby at Hollin Ford sells all three.</div>'));
       for (const c of v.grown) { const row = el('div', 'feat'); row.innerHTML = `<div class="ft"><b>${esc(c.name)}</b><span>${c.n.toLocaleString()} · best ${grade[c.best]}</span></div>`; page.append(row); }
     } else if (this.selQuest === 'trade') {
-      // A trade to follow, and today's three jobs from it (data/jobs.ts; owner 2026-11-14, "work on the jobs next")
-      const v = this.ctx.tradeView(), cur = v.trades.find((t) => t.id === v.current);
-      page.innerHTML = `<h4>Trade</h4><div class="feat-sum">${cur ? `You follow the trade of <b>${esc(cur.name.toLowerCase())}</b>: ${esc(cur.rank)}. Each day it puts three jobs on your board; each pays ${v.pay} marks and counts toward your next rank.` : 'Take up a trade, and each day it puts three jobs on your board: work the realm wants done, paid and counted toward its ranks. Follow one at a time; your rank in each is kept when you change.'}</div>`;
-      if (cur) {
-        page.append(el('h5', 'feat-group', 'Jobs for today'));
-        for (const j of v.jobs) {
-          const row = el('div', 'feat' + (j.done ? ' done' : ''));
-          row.innerHTML = `<div class="ft"><b>${esc(j.text)}</b><span>${j.done ? 'Done' : `${Math.max(0, j.have)} / ${j.need}`}</span></div>${j.done ? '' : `<div class="bar feat-bar"><i style="width:${Math.min(100, (Math.max(0, j.have) / j.need) * 100)}%"></i></div>`}`;
-          page.append(row);
-        }
-      }
-      page.append(el('h5', 'feat-group', 'The trades'));
-      for (const t of v.trades) {
-        const row = el('div', 'feat' + (t.id === v.current ? ' done' : ''));
-        row.innerHTML = `<div class="ft"><b>${esc(t.name)}</b><span>${esc(t.rank)}${t.next ? ` · ${t.done} / ${t.next} jobs` : ' · top rank'}</span></div><div class="fd">${esc(t.blurb)}</div><div class="fd"><i>${esc(t.where)}</i></div><div class="fr">${esc(t.ranks.join(' · '))} ${t.id === v.current ? '<button class="btn sm on" disabled>Following</button>' : `<button class="btn sm" data-tr="${t.id}">Take it up</button>`}</div>`;
-        row.querySelector('[data-tr]')?.addEventListener('click', () => { this.ctx.takeTrade(t.id); this.renderJournal(); });
-        page.append(row);
-      }
+      this.tradePage(page);
     } else if (this.selQuest.startsWith('feats:')) {
       const one = this.selQuest.slice(6);
       const fs = this.ctx.feats();

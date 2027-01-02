@@ -12,7 +12,7 @@ import { LORE_BOOKS } from './lorebooks';
 import { EMOTES } from './emotes';
 import { RANKS, REVERED_TITLE } from './standing';
 import { FACTIONS, factionRank } from './factions';
-import { TRADES, TRADE_RANK_AT } from './jobs';
+import { rankBefore, TRADES, TRADE_RANK_AT } from './jobs';
 import { REGION_INFO, type RegionId } from '../world/terrain';
 import { bestiaryRoster } from './bestiary';
 import { TILES } from './cards';
@@ -241,7 +241,7 @@ export const FEATS: FeatDef[] = [
   { id: 'hBassa', name: 'Across the Square', group: 'Hidden', desc: 'Sell the Corvo chart to the Bassa.', need: 1, have: (g) => (g.flag('cj:end') === 'bassa' ? 1 : 0), marks: 50, title: 'Bassa-Bought', hidden: true },
   { id: 'hStone', name: 'Still Warm', group: 'Hidden', desc: 'Keep the Corvo chart, and the green stone.', need: 1, have: (g) => (g.flag('cj:end') === 'kept' ? 1 : 0), marks: 50, title: 'Keeper of the Stone', hidden: true },
   // Trades (data/jobs.ts): the last rank gives its title and dye
-  ...TRADES.map((t): FeatDef => ({ id: 'trade_' + t.id, name: t.ranks[4], group: 'Craft and trade', desc: `Rise to ${t.ranks[4]} as a ${t.name.toLowerCase()}: ${TRADE_RANK_AT[4]} of the trade\'s daily jobs done.`, need: TRADE_RANK_AT[4], have: (g) => Number(g.flag('tradeDone:' + t.id) ?? 0), marks: 300, title: t.title, dye: t.dye })),
+  ...TRADES.map((t): FeatDef => ({ id: 'trade_' + t.id, name: t.ranks[4], group: 'Craft and trade', desc: `Be made up to ${t.ranks[4]} as a ${t.name.toLowerCase()}. It takes ${TRADE_RANK_AT[4]} jobs, and then somebody has to say so.`, need: TRADE_RANK_AT[4], have: (g) => { const d = Number(g.flag('tradeDone:' + t.id) ?? 0), up = g.flag('tradeUp:' + t.id); return (typeof up === 'number' ? up : rankBefore(d)) >= 4 ? TRADE_RANK_AT[4] : Math.min(TRADE_RANK_AT[4] - 1, d); }, marks: 300, title: t.title, dye: t.dye })),
   // Standing (data/standing.ts): the last rank in a region gives its title
   // Factions (data/factions.ts): the last rank gives its title
   ...FACTIONS.filter((f) => f.open).map((f): FeatDef => ({ id: 'fac_' + f.id, name: f.ranks[(f.titleAt ?? f.ranks.length) - 1], group: 'Factions', desc: `Rise to ${f.ranks[(f.titleAt ?? f.ranks.length) - 1]} in ${f.name}, through its ${f.titleAt ? 'first ' + f.titleAt + ' chapters' : 'whole storyline'}.`, need: f.titleAt ?? f.ranks.length, have: (g) => factionRank(g, f.id) + 1, marks: 150, title: f.title })),

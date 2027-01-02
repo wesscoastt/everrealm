@@ -14,6 +14,7 @@ import { SURVEY_SCENES } from './surveyScenes';
 import { SITTING_SCENES } from './sittingScenes';
 import { CAMP_SCENES } from './campScenes';
 import { TRADE_MASTERS_CONTENT } from './tradeMasters';
+import { TRADE_CALLS_CONTENT } from './tradeCalls';
 import { RIDERS_SCENES } from './ridersScenes';
 import { ACT_TWO } from './actTwo';
 import { ACT_THREE } from './actThree';
@@ -354,7 +355,7 @@ export const CONTENT: RegionContent[] = [SERRA_PEOPLE_CONTENT, SERRA_OUTER, SERR
   SALTPENNY_MAST,
   SALTPENNY_FENCE,
   // (the masters of the trades last of all: they add their talk to conversations every other region has written)
-  TRADE_MASTERS_CONTENT];
+  TRADE_MASTERS_CONTENT, TRADE_CALLS_CONTENT];
 
 export const BOARDS: Board[] = CONTENT.flatMap((c) => c.boards ?? []);
 
