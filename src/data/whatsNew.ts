@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 159, date: '3 January', title: 'Next Load',
+    items: [
+      ['There’s a wedding.', 'Jem Mallow’s marrying Rosie Penhallow, and her grandfather won’t say if he’s coming. He keeps the Ansbury scale. He’s shut it once in his life. See Garth Mallow at Cotter’s End, once you’ve done The Honest Weight and The Morning Post.'],
+      ['You can go.', 'They’ll marry where you think best. Or you can mind the scale for the day, so that he can go, and miss it. Somebody’ll try to tell you that a goose is a cheese.'],
+      ['And then life goes on.', 'It takes days, and it goes on whether you’re there or not. There’s a daughter, and she needs a name. After that, there’s a biscuit tin, and the question of who has the scale. What you say changes prices, or fares, for good.'],
+      ['Families, in your journal.', 'Under Atlas, there’s a page of family trees: nine families, with a face for everybody you’ve met, and what’s become of them since. Talk to people, and the gaps fill in.'],
+      ['Also.', 'There were two Rosies in Gullmouth, and two Jems. There’s one of each now.'],
+    ],
+  },
+  {
     v: 158, date: '3 January', title: 'Hands Up',
     items: [
       ['The towns are voting.', 'Three of them, every week. Should carts pay to go over Hollin Ford’s bridge? Should the Strand’s halls shut at midnight? Somebody in each town wants it, and somebody doesn’t, and they’d both like a word with you.'],

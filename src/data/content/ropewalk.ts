@@ -1,4 +1,4 @@
-import type { DialogueTree } from '../../game/api';
+import type { DialogueTree, GameApi } from '../../game/api';
 import type { ItemDef } from '../items';
 import type { NpcDef } from '../npcs';
 import { ROPEWALK } from '../ropewalk';
@@ -14,8 +14,9 @@ function at(u: number, v: number): [number, number] {
   const { x0, z0, alongX } = ROPEWALK;
   return alongX ? [x0 + u + 0.5, z0 + v + 0.5] : [x0 + v + 0.5, z0 + u + 0.5];
 }
-const went = (g: { flag(k: string): unknown }) => !!g.flag('rosieChoice');
-const withHim = (g: { flag(k: string): unknown }) => g.flag('rosieChoice') === 'letter' || g.flag('rosieChoice') === 'gone';
+// (neither of them's here while they're getting married: content/nextLoad.ts)
+const went = (g: GameApi) => !!g.flag('rosieChoice') && !g.flag('fmHere');
+const withHim = (g: GameApi) => !g.flag('fmHere') && (g.flag('rosieChoice') === 'letter' || g.flag('rosieChoice') === 'gone' || g.stage('fmWed') === 'done');
 
 const items: ItemDef[] = [
   { id: 'furn_coil', name: 'Coil of rope', kind: 'collectible', rarity: 'common', stack: true, value: 9, icon: { shape: 'log', a: '#b8a070', b: '#6a5a3a' }, desc: 'Forty fathom of three-strand hemp, tarred. Good for a ship, a well or a corner that looks empty.', stats: 'Furniture: set it down in a house of your own', furn: { model: 'coil' } } as ItemDef,
@@ -73,7 +74,7 @@ const rosie: DialogueTree = {
       ],
     },
     miss: {
-      text: 'I miss being right about the weights. Here I\'m right about the rope, and nobody checks.',
+      text: 'I miss being right about the weights. Here I\'m right about the rope, and nobody checks. Bett\'s scales were three ounces out. She\'s furious with me.',
       options: [{ text: 'Goodbye, Rosie.' }],
     },
   },

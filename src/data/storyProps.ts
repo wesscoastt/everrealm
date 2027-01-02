@@ -16,6 +16,8 @@ import { AMBRY_SEAT, BAG, CHALK, CUL, LAN, LIST_BOARD, MIJNTJE, PER, ROPES, ROW_
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
 
 export interface StoryProp { item: string; x: number; y: number; z: number; ry?: number; tint?: number }
+/** The wedding (content/nextLoad.ts, which brings its people with it, so what it's asked is asked again here), and Jem's cot. */
+const wedOut = (g: GameApi) => g.stage('fmWed') === 'day' || !!g.flag('fmParty');
 export interface StorySet { id: string; land?: LandId; /** Where it is, to know when you're near. */ x: number; z: number; when: (g: GameApi) => boolean; props: StoryProp[]; /** What can't be walked through: middle x and z, width, depth, and height off its floor. */ solids?: [number, number, number, number, number][]; /** The floor the solids stand on. */ floor?: number }
 
 const AF = GUILD_HOUSES.ansFighters, AM = GUILD_HOUSES.ansMages, UP = AF.y + 4, S = WARM_STEP;
@@ -133,6 +135,9 @@ export const STORY_SETS: StorySet[] = [
   ...[0, 1].map((n): StorySet => ({ id: 'mpBuns' + n, land: 'morrow', x: MOLL.bet.x, z: MOLL.bet.z, floor: MOLL.y, when: (g) => (g.stage('mpLegs') === 'done' && g.flag('mpHow') === 'her') === !!n, solids: [[MOLL.bet.x, MOLL.bet.z - 1.1, 2.3, 0.9, 0.9]], props: [{ item: 'mw_buns', x: MOLL.bet.x, y: MOLL.y, z: MOLL.bet.z - 1.1, tint: n }] })),
   ...[0, 1].map((n): StorySet => ({ id: 'mpSign' + n, land: 'morrow', x: 6341.2, z: 2724, when: (g) => g.stage('mpLegs') === 'done' && g.flag('mpHow') === (n ? 'book' : 'her'), props: [{ item: 'mw_notice', x: 6341.2, y: MOLL.y, z: 2724, ry: PI - 0.3, tint: n }] })),
   // Branchley's notices, after the forty-one hands (data/content/handsUp.ts): by the long seat, or on the finding post
+  { id: 'fmScale', x: 822, z: 326.7, floor: 24, when: (g) => wedOut(g) && g.flag('fmHow') !== 'hob', solids: [[822, 326.8, 3.4, 0.9, 1.4]], props: [{ item: 'sv_scale', x: 822, y: 24, z: 326.7, tint: 2 }, { item: 'sv_wedscale', x: 822, y: 24, z: 326.7 }] },
+  { id: 'fmPlank', x: 486.5, z: 258, floor: 20, when: (g) => wedOut(g) && g.flag('fmHow') === 'hob', solids: [[486.5, 258, 4.1, 1.3, 1]], props: [{ item: 'sv_wedplank', x: 486.5, y: 20, z: 258 }, { item: 'sv_feast', x: 486.3, y: 20, z: 262.9, tint: 1 }] },
+  { id: 'fmCot', x: 1708.6, z: 494, when: (g) => !!g.flag('fmBorn'), props: [{ item: 'sv_ropecot', x: 1708.6, y: 23, z: 494, ry: 0 }] },
   ...(['again', 'read', 'round'] as const).map((e, i): StorySet => { const p = e === 'read' ? { x: 7126.9, z: 1636.2 } : { x: 7103.4, z: 1624.6 }; return { id: 'bwHands' + i, land: 'morrow', ...p, when: (g) => g.stage('bwHands') === 'done' && g.flag('bwHandsEnd') === e, props: [{ item: 'mw_notice', x: p.x, y: 22, z: p.z, ry: e === 'read' ? 0.2 : 0.25, tint: 4 + i }] }; }),
   // Amos Hollis's stall in Ansbury, and page nineteen (data/content/pennyPlain.ts)
   ...[0, 1, 2, 3, 4].map((n): StorySet => ({ id: 'anStall' + n, x: PRINT.stall.x, z: PRINT.stall.z, floor: PRINT.stall.y, when: (g) => onStall(g) === n, solids: [[PRINT.stall.x, PRINT.stall.z, 2.3, 0.74, 1]], props: [{ item: 'sv_amosstall', ...PRINT.stall, ry: PI, tint: n }] })),

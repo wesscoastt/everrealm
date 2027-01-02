@@ -95,6 +95,8 @@ import { applySkin, drawFace } from './skin';
 import type { Calls } from '../game/Calls';
 import './trade.css';
 import './votes.css';
+import { familyTree, familyWords } from './familyTree';
+import type { Families } from '../game/Families';
 import { ShopWindow } from './shopWindow';
 import type { StorySoFar } from '../data/storySoFar';
 
@@ -238,7 +240,7 @@ export interface UiCtx {
   chronicle(): ChronicleView;
   hearsay(): { to: { id: string; name: string; land: string; who: string; away: number }[]; sky: { name: string; seen: number; word: string; land: string; who: string; text: string }[]; scenes: number; found: number };
   /** What the towns are voting on (game/Councils.ts). */
-  votes(): CouncilsView;
+  votes(): CouncilsView; families(): ReturnType<Families['view']>;
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
   people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; has: string; x: number; z: number }[] }[] };
@@ -2994,7 +2996,7 @@ export class Hud {
     { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
     { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'votes', 'markets', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
-    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'hearsay', 'people', 'manners', 'bestiary'] },
+    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'hearsay', 'people', 'families', 'manners', 'bestiary'] },
     { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['chron', 'chronTalk', 'chronOld', 'feats', 'library'] },
   ];
   /** The section an entry is in (any quest: Quests), and the entry last open in each. */
@@ -3041,7 +3043,7 @@ export class Hud {
         { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
     } else if (sec === 'atlas') {
       const all = places().filter((p) => p.kind === 'place'), v = this.ctx.bestiary().entries;
-      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'hearsay', name: 'Hearsay', sub: ((v) => (v.to.length ? `${v.to.length === 1 ? 'One place' : `${v.to.length} places`} to look for` : 'Nobody’s said'))(this.ctx.hearsay()) }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
+      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'hearsay', name: 'Hearsay', sub: ((v) => (v.to.length ? `${v.to.length === 1 ? 'One place' : `${v.to.length} places`} to look for` : 'Nobody’s said'))(this.ctx.hearsay()) }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'families', name: 'Families', sub: ((v) => (v.families.length ? `${v.met} of ${v.of} people met` : 'None yet'))(this.ctx.families()) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
     } else {
       const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
       const ch = this.ctx.chronicle(), nd = ch.days.reduce((k, d) => k + d.lines.length, 0);
@@ -3091,6 +3093,25 @@ export class Hud {
       row.append(s);
     }
     page.append(row);
+  }
+
+  /** The families the stories are about, as trees: a face for everybody you've talked to, and what's happened to them since (data/families.ts). */
+  private familiesPage(page: HTMLElement): void {
+    const v = this.ctx.families();
+    page.innerHTML = `<h4>Families</h4><div class="feat-sum">${v.families.length ? `You’ve talked to ${v.met} of the ${v.of} people on these trees. They get on with it while you’re away. They marry, and have children, and can’t agree who’s to have the house.${v.more ? ` There ${v.more === 1 ? 'is one more family' : `are ${v.more} more families`}, and you haven’t met any of them.` : ''}` : 'You don’t know any families yet. Stop and talk to people, and you’ll find that half of them are somebody’s cousin.'}</div>`;
+    const late = v.families.flatMap((f) => f.news.map((n) => ({ ...n, f: f.name })));
+    if (v.families.length) page.append(el('div', 'fam-late', late.length ? `<h5 class="feat-group">The latest</h5>${late.slice(0, 1).map((n) => `<div class="fam-news"><b>${esc(n.when)}. ${esc(n.f)}</b>${esc(n.text)}</div>`).join('')}` : '<p class="jtalk">Nothing’s happened to any of them lately, that you know about.</p>'));
+    if (v.families.length) page.append(el('div', 'fam-list', v.families.map((f) => `<button data-fam="${f.id}"><b>${esc(f.name)}</b><span>${esc(f.news[0]?.when ?? f.seat)}</span></button>`).join('')));
+    for (const f of v.families) { const t = familyTree(f); t.dataset.fam = f.id; page.append(t, familyWords(f)); }
+    page.querySelectorAll<HTMLElement>('button[data-fam]').forEach((b) => b.addEventListener('click', () => this.showFamily(page, b.dataset.fam!)));
+  }
+
+  /** To one of them: the pages that it's on, or down to it on a phone. */
+  private showFamily(page: HTMLElement, id: string): void {
+    const t = page.querySelector<HTMLElement>(`.fam-tree[data-fam="${id}"]`), book = this.q('#journal-panel .jbody') as HTMLElement | null, flow = this.q('#journal-panel .jflow') as HTMLElement | null; if (!t || !book || !flow) return;
+    const cs = getComputedStyle(flow); if (cs.columnCount === 'auto') { t.scrollIntoView({ block: 'start' }); return; }
+    const at = t.getBoundingClientRect().left - flow.getBoundingClientRect().left, step = (book.clientWidth + (parseFloat(cs.columnGap) || 0)) * (flow.getBoundingClientRect().height / (flow.offsetHeight || 1));
+    this.jSpread = Math.max(0, Math.min(this.jSpreads - 1, Math.floor(at / step + 0.05))); this.ctx.sfx('page'); this.layJournal();
   }
 
   /** What the towns are voting on this week, and what they settled last week (game/Councils.ts). */
@@ -3491,6 +3512,8 @@ export class Hud {
         + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.has ? `<div class="bz-how">${esc(p.has)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
     } else if (this.selQuest === 'votes') {
       this.votesPage(page);
+    } else if (this.selQuest === 'families') {
+      this.familiesPage(page);
     } else if (this.selQuest === 'markets') {
       // Who's short of what (data/trade.ts)
       const v = this.ctx.markets();

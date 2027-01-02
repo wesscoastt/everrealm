@@ -59,7 +59,7 @@ export const CR_PEOPLE: NpcDef[] = [
     id: 'rosieHome', name: 'Rosie Penhallow', title: 'The Weighhouse',
     look: rosieLook,
     schedule: [{ from: 0, to: 24, at: [834.2, 323.4], face: [834.2, 318], anim: 'idle' }],
-    when: (g) => g.flag('rosieChoice') === 'home',
+    when: (g) => g.flag('rosieChoice') === 'home' && g.stage('fmWed') !== 'done' && !g.flag('fmHere'),
   },
   {
     // Caleb Hollis after 'strake': sweeping the gatehouse and sleeping by its stove.
@@ -83,6 +83,7 @@ export const CR_PEOPLE: NpcDef[] = [
     look: { skin: '#c88a62', hair: '#4a3a2a', hairStyle: 0, beard: true, eyes: '#4a3a2a', tunic: '#6a4a2a', trim: '#8a6a3a', trousers: '#3a3430', boots: '#2a1e14', apron: true, build: 1.1, age: 0.55 },
     schedule: [{ from: 0, to: 24, at: [497.5, 256.4], face: [495, 258.5], anim: 'idle' }],
     barks: ['Straight grain or nothing.'],
+    when: (g) => !g.flag('fmHere'), // (at his son's wedding: content/nextLoad.ts)
   },
   {
     // Linus (Davy until 2026-12-10) home after 'cart' or 'walk'.
@@ -144,17 +145,5 @@ export const CR_PEOPLE: NpcDef[] = [
     barks: ['A third of the barley.'],
   },
 
-  // ================================================================ Gullmouth
-  {
-    id: 'rosieGull', name: 'Rosie Penhallow', title: 'Bett Rook\'s books',
-    look: rosieLook,
-    schedule: [{ from: 0, to: 24, at: [1761.4, 608.6], face: [1764.4, 605.5], anim: 'idle' }],
-    when: (g) => g.flag('rosieChoice') === 'letter' || g.flag('rosieChoice') === 'gone',
-  },
-  {
-    id: 'jemGull', name: 'Jem Mallow', title: 'Rope hand',
-    look: jemLook,
-    schedule: [{ from: 0, to: 24, at: [1759.2, 608.6], face: [1764.4, 605.5], anim: 'idle' }],
-    when: (g) => !!g.flag('rosieChoice'),
-  },
+  // (Rosie and Jem in Gullmouth are at Bett's ropewalk: content/ropewalk.ts)
 ];

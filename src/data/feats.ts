@@ -106,6 +106,8 @@ export const FEATS: FeatDef[] = [
   { id: 'votes1', name: 'Hands Up', group: 'The open world', desc: 'Speak for one side of a town’s vote.', need: 1, have: (g) => n(g, 'votes'), marks: 60, title: 'the Opinionated' },
   { id: 'votesWon6', name: 'Carried', group: 'The open world', desc: 'Have six towns’ votes go the way you spoke.', need: 6, have: (g) => n(g, 'votesWon'), marks: 300, title: 'the Persuasive' },
   { id: 'votesAll', name: 'A Word in Every Town', group: 'The open world', desc: 'Speak at the votes of all twelve towns that hold one.', need: 12, have: (g) => QUESTIONS.filter((q) => g.flag('cnDid:' + q)).length, marks: 400, title: 'the Voice of the People' },
+  { id: 'fmWed', name: 'One, Walking, Armed', group: 'The open world', desc: 'Go to a wedding in the Counties.', need: 1, have: (g) => (g.flag('fmWedAt') ? 1 : 0), marks: 120, title: 'the Wedding Guest' },
+  { id: 'fmHeir', name: 'No Toll', group: 'The open world', desc: 'See the Ansbury scale handed on.', need: 1, have: (g) => (g.flag('fmHeirEnd') ? 1 : 0), marks: 250, title: 'Friend of the Family' },
   { id: 'heard10', name: 'Worth the Walk', group: 'The open world', desc: 'Get to ten places that somebody told you about.', need: 10, have: (g) => n(g, 'heardFound'), marks: 200, title: 'the Well Informed' },
   { id: 'signed1', name: 'Name Side Out', group: 'The open world', desc: 'Have somebody tell you about a thing they bought with your name on it.', need: 1, have: (g) => n(g, 'signedMet'), marks: 100, title: 'the Maker' },
   { id: 'signed20', name: 'Ask for It by Name', group: 'The open world', desc: 'Sell twenty weapons and pieces of armour with your name cut into them.', need: 20, have: (g) => n(g, 'signedSold'), marks: 400, title: 'the Master Smith' },

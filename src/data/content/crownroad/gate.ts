@@ -122,30 +122,9 @@ const rosieHome: DialogueTree = {
   start: () => 'main',
   nodes: { main: { text: 'Grandfather does the weighing. I do the arithmetic. Between us we\'re one honest man.' } },
 };
-const rosieGull: DialogueTree = {
-  start: () => 'main',
-  nodes: {
-    main: {
-      text: (g) => (g.flag('rosieChoice') === 'letter'
-        ? 'He writes every week. Mostly about weights. Bett\'s scales were three ounces out, and she\'s furious with me.'
-        : 'He hasn\'t written. I haven\'t either. One of us will.'),
-    },
-  },
-};
-const jemGull: DialogueTree = {
-  start: () => 'main',
-  nodes: {
-    main: {
-      text: (g) => (g.flag('rosieChoice') === 'home'
-        ? 'Bett\'s teaching me splices. Rosie writes. Spells everything right, and corrects mine.'
-        : 'Rope all day. Rosie keeps Bett\'s books. Bett\'s frightened of her, which is new for Bett.'),
-    },
-  },
-};
-
 export const CR_GATE: RegionContent = {
   id: 'crownroad-gate',
-  dialogue: { ferris, tansy, rosie, jem, rosieHome, rosieGull, jemGull },
+  dialogue: { ferris, tansy, rosie, jem, rosieHome },
   items: [
     { id: 'tip_collar', name: 'Tip\'s collar', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bag', a: '#6a4a2a', b: '#c8a050' }, desc: 'Plain leather, chewed through, with a brass tag stamped TIP. Scratched on the back with a nail: H. TANNET, COTTER\'S END.' },
     { id: 'osric_letter', name: 'Osric\'s letter', kind: 'quest', rarity: 'common', stack: false, value: 0, icon: { shape: 'bread', a: '#efe6cf' }, desc: 'For R. Penhallow, sealed with the Weighhouse seal. Written weeks ago, by the look of the folds.' },

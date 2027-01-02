@@ -3,6 +3,7 @@ import { GRAVE_ROWS, graveX, YARD_WALL } from '../data/serraPeople';
 import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
 import { saltFurniture } from './saltProps';
+import { ropeCot, wedPlank, wedScale, wedWheel } from './weddingProps';
 
 // What Stair's list and the Landing's second of May turn on (data/content/serraPeople.ts): the graves by the chapel, the
 // list on its board, eleven pairs of shoes, two lines of chalk, seven ropes, and a young man in his best coat. And, for
@@ -224,12 +225,13 @@ function scale(M: PropMaterials, n: number): THREE.Group {
   for (const s of [-1, 1]) g.add(P(box(0.12, 0.9, 0.12), M.darkWood, s * 0.34, 0.5, 0, 0, 0, s * 0.72));
   g.add(P(box(2.9, 0.13, 0.1), wood(1), 0, 2.3, 0.16), P(cyl(0.09, 0.09, 0.3, 10), brass, 0, 2.3, 0.1, 0, Math.PI / 2), P(box(0.03, 0.36, 0.02), brass, 0, 2.5, 0.22), P(box(0.34, 0.03, 0.02), iron, 0, 2.66, 0.2));
   // (where the thumb goes: a patch of the beam worn pale and shiny)
-  g.add(P(box(0.2, 0.135, 0.105), flat('#e0bd86'), 0.62, 2.3, 0.16));
+  if (n !== 2) g.add(P(box(0.2, 0.135, 0.105), flat('#e0bd86'), 0.62, 2.3, 0.16));
   for (const s of [-1, 1]) {
     const x = s * 1.32, low = 0.42;
     for (const [dx, dz] of [[-0.3, -0.24], [0.3, -0.24], [-0.3, 0.24], [0.3, 0.24]]) { const L = Math.hypot(1.8, dx, dz); const c = P(box(0.02, L, 0.02), iron, x + dx / 2, low + 0.92, 0.16 + dz / 2); c.rotation.set(-dz / 1.8, 0, dx / 1.8); g.add(c); }
     g.add(P(box(0.78, 0.06, 0.66), wood(s), x, low, 0.16));
   }
+  if (n === 2) return g; // (the Ansbury scale, with nothing in it yet: content/nextLoad.ts)
   if (n === 0) {
     g.add(P(box(0.4, 0.36, 0.34), iron, -1.32, 0.64, 0.16), P(box(0.3, 0.06, 0.26), iron, -1.32, 0.84, 0.16), P(box(0.05, 0.14, 0.05), iron, -1.42, 0.93, 0.16), P(box(0.05, 0.14, 0.05), iron, -1.22, 0.93, 0.16), P(box(0.25, 0.05, 0.05), iron, -1.32, 1, 0.16));
   } else {
@@ -462,6 +464,10 @@ export function serraFurniture(M: PropMaterials, item: string, n: number): THREE
     case 'sv_supper': return supper(M);
     case 'sv_scale': return scale(M, n);
     case 'sv_sack': return sack();
+    case 'sv_wedwheel': return wedWheel(M);
+    case 'sv_wedplank': return wedPlank(M);
+    case 'sv_wedscale': return wedScale();
+    case 'sv_ropecot': return ropeCot(M);
     case 'sv_barrow': return barrow(M);
     case 'sv_kbench': return keptBench(M, n);
     case 'sv_kettle': return kettle(n);
