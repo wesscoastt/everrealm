@@ -8,6 +8,7 @@
 //   catch  { name, lb, fish }     an angling match's heaviest fish, if it beat the one before it in the book
 //   turn   { ev, n }              an event a good crowd turned out for
 //   war    { n, o, s }            a campaign in the Debatable Land: the sides in order, and their scores
+//   vote   { q, won, a, b }      a town's vote, once it's counted (server/councils.mjs)
 //   tale   { w, land }            what people are saying. Nobody's name is kept with it, here or anywhere.
 //
 // From a game:  chGet {}   chDeed { f, old? }   chTale { w, land }   chWar { n, o, s }
@@ -44,6 +45,7 @@ export function chronicleInit({ players, send, readJson, writeJson, dataDir, log
     named(id, n, name) { add('named', { id, n, name }); },
     hall(guild, hall) { add('hall', { guild, hall }); },
     caught(name, lb, fish) { const best = book.list.filter((e) => e.k === 'catch').reduce((m, e) => Math.max(m, e.lb), 0); if (lb > best) add('catch', { name, lb, fish }); },
+    voted(q, won, a, b) { add('vote', { q, won, a, b }); },
     turnout(ev, n) { if (n < CROWD || book.list.some((e) => e.k === 'turn' && e.ev === ev && now() - e.at < 7 * 24 * HOUR)) return; add('turn', { ev, n }); },
     // ---- what a game says
     handle(me, msg) {

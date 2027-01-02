@@ -199,7 +199,7 @@ function bunTable(M: PropMaterials, n: number): THREE.Group {
 /** A notice on a post, looking along +z. */
 function notice(M: PropMaterials, n: number): THREE.Group {
   const g = new THREE.Group(); g.add(P(box(0.11, 1.7, 0.11), M.darkWood, 0, 0.85, -0.07), P(box(1.5, 0.9, 0.05), M.wood, 0, 1.4, 0));
-  const say: [[string, number][], string][] = [[[['She comes up', 62], ['when she LIKES', 62], ['(mind the edge)', 32]], '#f0e8d4'], [[['NO NETS', 110], ['By order of the Assembly of Callis', 30]], '#b82a1e'], [[['SKELL SCHOOL', 66], ['Wipe Your Feet', 42]], '#f0e8d4'], [[['THIS IS AN EDGE', 60], ['M. Tous', 32]], '#f0e8d4']]; const [l, ink] = say[n] ?? say[0]; g.add(P(card(1.44, 0.84), words('mw_note' + n, 480, 280, l, ink), 0, 1.4, 0.03)); return g;
+  const say: [[string, number][], string][] = [[[['She comes up', 62], ['when she LIKES', 62], ['(mind the edge)', 32]], '#f0e8d4'], [[['NO NETS', 110], ['By order of the Assembly of Callis', 30]], '#b82a1e'], [[['SKELL SCHOOL', 66], ['Wipe Your Feet', 42]], '#f0e8d4'], [[['THIS IS AN EDGE', 60], ['M. Tous', 32]], '#f0e8d4'], [[['ONE HAND EACH', 64], ['M. Hobb', 36]], '#f0e8d4'], [[['WHO PUT UP TWO', 44], ['and who it was for', 32], ['Mags: Gran.  Will: Tess.  Tess: Will.', 23], ['Linnet: her dad.  Both Hobbs: each other.', 21], ['and Ivo, for the lamps', 25]], '#f0e8d4'], [[['THE HORSES GO ROUND', 46], ['She’s not moving', 40]], '#f0e8d4']]; const [l, ink] = say[n] ?? say[0]; g.add(P(card(1.44, 0.84), words('mw_note' + n, 480, 280, l, ink), 0, 1.4, 0.03)); return g;
 }
 /** An easel with a half-done beast on it, a stool, and a good deal of brown. It looks along -z. */
 function easel(M: PropMaterials): THREE.Group {

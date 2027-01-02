@@ -1,0 +1,19 @@
+/* The Town votes page of the journal (Hud.votesPage): each town's question on a card, and the hands up on either side of it. */
+.vt { break-inside: avoid; margin: 0 0 10px; color: #2f2416; background: #f5ecd4; border: 1px solid #b3935f; border-radius: 4px; box-shadow: 0 3px 8px rgba(60, 35, 10, 0.24); overflow: hidden; }
+.vt header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 11px 5px; color: #f3e6c6; background: linear-gradient(#35584c, #27443b); border-bottom: 2px solid #c6963f; }
+.vt header b { font: 700 16px/1.2 'Alegreya Sans SC', sans-serif; letter-spacing: 0.5px; } .vt header span { font: 500 13px/1.2 'Alegreya Sans', sans-serif; color: #d9cfae; text-align: right; }
+.vt.said header { background: linear-gradient(#7a5a1e, #5e4414); } .vt.said header span { color: #f6e3ac; }
+#ui .vt h5 { margin: 0; padding: 7px 11px 6px; border: 0; font: italic 600 17px/1.15 'Alegreya', serif; letter-spacing: 0; text-transform: none; text-align: center; color: #3a2410; text-shadow: none; }
+.vt-two { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px dashed #c2a778; } .vt-two section { display: flex; flex-direction: column; min-width: 0; padding: 7px 9px 8px; } .vt-two section + section { border-left: 1px dashed #c2a778; }
+.vt-two section.mine { background: rgba(220, 174, 72, 0.18); box-shadow: inset 0 0 0 2px rgba(190, 140, 40, 0.5); }
+.vt-who { display: flex; align-items: center; gap: 7px; min-height: 42px; } .vt-who canvas { flex: none; width: 36px; height: 36px; border: 2px solid #6a4526; border-radius: 3px; background: #d8c49a; image-rendering: pixelated; }
+.vt-who > div { flex: 1; min-width: 0; } .vt-who b { display: block; font: 700 15px/1.08 'Alegreya', serif; color: #2e1d0e; } .vt-who span { font: 500 13px/1.15 'Alegreya Sans', sans-serif; color: #6f5638; }
+.vt-who em { flex: none; font: 700 23px/1 'Alegreya', serif; font-style: normal; color: #8a7352; } .vt-two .up .vt-who em { color: #2f5a47; }
+.vt-hands { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 1px 1px; min-height: 26px; margin: 5px 0 4px; } .vt-hands i { width: 11px; height: 14px; } .vt-hands svg { display: block; width: 100%; height: 100%; fill: #b08a5a; } .vt-hands i:nth-child(3n) svg { fill: #94693e; } .vt-hands i:nth-child(4n+1) svg { fill: #cda273; } .vt-hands i:nth-child(7n) svg { fill: #6d4a2c; }
+.vt-hands i.me svg { fill: #2f7a58; }
+.vt p { margin: 0 0 6px; font: 500 14px/1.2 'Alegreya', serif; color: #55402a; } .vt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-top: auto; } .vt-foot .btn.sm { flex: none; padding: 2px 10px; font-size: 12px; min-height: 0; } .vt-foot span { flex: 1 0 100%; font: 500 13px/1.15 'Alegreya Sans', sans-serif; color: #6a4f30; } .vt-foot em { font: 500 13px 'Alegreya Sans', sans-serif; font-style: normal; color: #6a4f30; }
+.vt .vt-more { margin: 0; padding: 5px 11px 6px; text-align: center; border-top: 1px dashed #c2a778; font-style: italic; }
+.vt-now { break-inside: avoid; margin: 0 0 6px; padding: 6px 11px 7px; color: #33261a; background: rgba(255, 250, 235, 0.55); border-left: 4px solid #a98a5a; border-radius: 2px; } .vt-now.won { border-color: #2f7a58; } .vt-now.lost { border-color: #a3482a; }
+.vt-now b { display: block; font: 700 15px/1.2 'Alegreya', serif; } .vt-now span { font: 500 13.5px/1.25 'Alegreya Sans', sans-serif; color: #5c452b; }
+body.touch .vt-foot .btn.sm { min-height: 34px; padding: 4px 13px; }
+@media (max-width: 560px) { .vt-two { grid-template-columns: 1fr; } .vt-two section + section { border-left: 0; border-top: 1px dashed #c2a778; } }

@@ -73,6 +73,7 @@ import { plotsInit } from './plots.mjs';
 import { gardensInit } from './gardens.mjs';
 import { projectsInit } from './projects.mjs';
 import { chronicleInit } from './chronicle.mjs';
+import { councilsInit } from './councils.mjs';
 import { navalInit } from './naval.mjs';
 import { arenaInit } from './arena.mjs';
 import { quarrelInit } from './quarrel.mjs';
@@ -681,7 +682,7 @@ async function api(req, res) {
       writeJson(RENAMES_FILE, book);
     }
     storeAccount(acc);
-    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling], ['town projects', projects], ['chronicle', chronicle]]) {
+    for (const [what, mod] of [['guild', guilds], ['mail', mail], ['exchange', exchange], ['house', homes], ['pitch', pitches], ['plot', plots], ['garden', gardens], ['named finds', uniques], ['angling prizes', angling], ['town projects', projects], ['chronicle', chronicle], ['town votes', councils]]) {
       try { mod.rename(oldKey, newKey, to, oldName); } catch (e) { log(`rename ${oldName} -> ${to}: the ${what} couldn't follow:`, e?.message ?? e); }
     }
     travellersCache.at = 0; climbersCache.at = 0;
@@ -785,6 +786,9 @@ const social = socialInit({ players, send });
 // What's happened in the realm, and who did it (server/chronicle.mjs)
 const chronicle = chronicleInit({ players, send, readJson, writeJson, dataDir: DATA, log });
 chronicle.load();
+// What the towns are voting on (server/councils.mjs), and the Chronicle hears how it came out
+const councils = councilsInit({ players, send, readJson, writeJson, dataDir: DATA, log, decided: chronicle.voted });
+councils.load();
 const guilds = guildsInit({ tookHall: chronicle.hall, players, send, broadcast, readJson, writeJson, dataDir: DATA, mirrorDelete: (file) => mirror(file, null), log });
 // (the homes book and the Exchange know each other: a stall sells through the Exchange, and a lot given up sends its stall's stock home)
 let exchange = null;
@@ -910,7 +914,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (arena.handle(me, msg) || quarrel.handle(me, msg) || war.handle(me, msg) || chronicle.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
+    if (arena.handle(me, msg) || quarrel.handle(me, msg) || war.handle(me, msg) || chronicle.handle(me, msg) || councils.handle(me, msg) || social.handle(me, msg) || guilds.handle(me, msg) || exchange.handle(me, msg) || mail.handle(me, msg) || finder.handle(me, msg) || uniques.handle(me, msg) || signs.handle(me, msg) || angling.handle(me, msg) || music.handle(me, msg) || homes.handle(me, msg) || pitches.handle(me, msg) || naval.handle(me, msg) || plots.handle(me, msg) || gardens.handle(me, msg) || projects.handle(me, msg)) return;
     switch (msg.t) {
       case 'state': {
         const x = num(msg.x, WORLD_X[0], WORLD_X[1]), y = num(msg.y, -10, 200), z = num(msg.z, WORLD_Z[0], WORLD_Z[1]), yaw = num(msg.yaw, -100, 100);

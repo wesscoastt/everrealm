@@ -63,6 +63,7 @@ const LEGEND: Record<string, string> = { quests: 'quest', towns: 'town', waymark
 /** What each sort of thing under way is drawn as, and its dart on the rim of the small map: light side, dark side. */
 const RIM: Record<string, [string, string]> = { quest: ['#fff0a0', '#e09a18'], event: ['#ffc070', '#d0600c'], boss: ['#ff9a80', '#b8261a'], shard: ['#d8faff', '#2c90c8'], hunt: ['#e8c490', '#8c5c2c'], project: ['#e8b080', '#8a5028'], pin: ['#b8ecff', '#1f7ac0'] };
 import type { Appearance } from '../entities/humanoid';
+import type { CouncilsView } from '../game/Councils';
 import type { ColourVision, Inventory, SaveData } from '../game/state';
 import { COLOUR_VISION_NAMES } from './colourVision';
 import { FESTIVALS } from '../data/festivals';
@@ -93,6 +94,7 @@ import { callingCard } from './callingCard';
 import { applySkin, drawFace } from './skin';
 import type { Calls } from '../game/Calls';
 import './trade.css';
+import './votes.css';
 import { ShopWindow } from './shopWindow';
 import type { StorySoFar } from '../data/storySoFar';
 
@@ -235,6 +237,8 @@ export interface UiCtx {
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
   chronicle(): ChronicleView;
   hearsay(): { to: { id: string; name: string; land: string; who: string; away: number }[]; sky: { name: string; seen: number; word: string; land: string; who: string; text: string }[]; scenes: number; found: number };
+  /** What the towns are voting on (game/Councils.ts). */
+  votes(): CouncilsView;
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
   people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; has: string; x: number; z: number }[] }[] };
@@ -2988,7 +2992,7 @@ export class Hud {
   // arrows. On the mouse: the wheel or the page's corners.
   private static JOURNAL: { id: string; name: string; gly: string; pages: string[] }[] = [
     { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
-    { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'markets', 'festival'] },
+    { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'votes', 'markets', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
     { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'hearsay', 'people', 'manners', 'bestiary'] },
     { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['chron', 'chronTalk', 'chronOld', 'feats', 'library'] },
@@ -3027,6 +3031,7 @@ export class Hud {
       const d = this.ctx.daily(), fv = this.ctx.festival(), w = d.writs.filter((x) => x.done).length, k = d.weekly.writs.filter((x) => x.done).length;
       out.push({ id: 'writs', name: 'Charter writs', sub: `${w} of ${d.writs.length} done today`, dot: w < d.writs.length }, { id: 'weekly', name: 'This week', sub: `${k} of ${d.weekly.writs.length} commissions done`, dot: k < d.weekly.writs.length },
         { id: 'login', name: 'Charter Calendar', sub: d.login.claimedToday ? `Day ${d.login.count} taken` : `Day ${d.login.count + 1} is waiting`, dot: !d.login.claimedToday },
+        { id: 'votes', name: 'Town votes', sub: ((v) => (v.open.some((q) => q.said) ? `You’ve spoken at ${v.open.filter((q) => q.said).length} of ${v.open.length}` : `${v.left} to go`))(this.ctx.votes()), dot: this.ctx.votes().open.some((q) => q.been && !q.said) },
         { id: 'markets', name: 'Markets', sub: ((m) => (m.length ? `${m.length === 1 ? 'One land' : `${m.length} lands`} short of something` : 'Nobody’s short of anything'))(this.ctx.markets()) },
         { id: 'festival', name: fv.on ? fv.on.name : 'Festivals', sub: fv.on ? `On until ${fv.on.closes}` : 'None on just now', dot: !!fv.on && !fv.on.writ.done });
     } else if (sec === 'you') {
@@ -3086,6 +3091,23 @@ export class Hud {
       row.append(s);
     }
     page.append(row);
+  }
+
+  /** What the towns are voting on this week, and what they settled last week (game/Councils.ts). */
+  private votesPage(page: HTMLElement): void {
+    const v = this.ctx.votes(), away = (d: number) => (d > 1500 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`), hand = '<svg viewBox="0 0 14 18"><path d="M4 18v-4.600L.6 9.200c-.8-1.100.7-2.200 1.600-1.200L3.700 9.600V2.900c0-1.200 1.500-1.200 1.600 0l.2 4.300.3-5.900c.1-1.300 1.700-1.300 1.700 0l.1 5.900.6-5.300c.2-1.200 1.700-1 1.600.2l-.3 5.600.9-3.700c.3-1.100 1.700-.8 1.500.4L11 10.300c-.1 1.500-.6 2.500-1.300 3.300V18z"/></svg>';
+    page.innerHTML = `<h4>Town votes</h4><div class="feat-sum">Three towns are voting this week. Talk to one of the people who wants something, and you can speak for them at the meeting. The better you’re known in a place, the more hands go up with yours. They’re counted at the end of Sunday, with ${esc(v.left)} to go.</div>`;
+    const decided = v.now.length ? [el('h5', 'feat-group', 'Decided last week'), ...v.now.map((d) => el('div', `vt-now${d.yours ? ` ${d.yours}` : ''}`, `<b>${esc(d.text)}.</b><span>${esc(d.does)}.${d.yours === 'won' ? ' You spoke for that.' : d.yours === 'lost' ? ' You spoke against it.' : ''}</span>`))] : [];
+    const touch = document.body.classList.contains('touch'); if (!touch) page.append(...decided);
+    for (const q of v.open) {
+      const c = el('div', `vt${q.said ? ' said' : ''}`), ahead = q.a.n >= q.b.n ? 'a' : 'b';
+      c.innerHTML = `<header><b>${esc(q.town)}</b><span>${q.said ? `You’ve spoken${q.fed ? ', and brought supper' : ''}` : q.been ? `Your word’s worth ${q.worth === 1 ? 'one hand' : `${q.worth} hands`}` : 'You’ve not been there'}</span></header><h5>${esc(q.ask)}</h5><div class="vt-two">${(['a', 'b'] as const).map((s) => { const d = q[s]; return `<section class="${s}${ahead === s ? ' up' : ''}${q.said === s ? ' mine' : ''}"><div class="vt-who"><canvas width="44" height="44"></canvas><div><b>${esc(d.card)}</b><span>${esc(d.who)}</span></div><em>${d.n}</em></div><div class="vt-hands" aria-hidden="true">${Array.from({ length: Math.min(60, d.n) }, (_, i) => `<i class="${i < d.mine ? 'me' : ''}">${hand}</i>`).join('')}</div><p>${esc(d.does)}.</p><div class="vt-foot"><span>${esc(d.at.charAt(0).toUpperCase() + d.at.slice(1))}</span><button class="btn sm" data-map="${s}">Where?</button><em>${away(d.away)}</em></div></section>`; }).join('')}</div>${q.said && !q.fed ? `<p class="vt-more">Bring ${esc(q.supper)} back to ${esc(q[q.said].who.split(' ')[0])} for the meeting, and three more will come.</p>` : ''}`;
+      c.querySelectorAll('canvas').forEach((cv, i) => { const l = q[i ? 'b' : 'a'].look; if (l) drawFace(cv, l as Appearance); else cv.remove(); });
+      c.querySelectorAll<HTMLElement>('[data-map]').forEach((b) => b.addEventListener('click', () => { const d = q[b.dataset.map as 'a' | 'b']; this.showOnMap(d.x, d.z); }));
+      page.append(c);
+    }
+    if (touch) page.append(...decided);
+    page.append(el('p', 'jtalk', v.spoken ? `You’ve had your say in ${v.spoken} of the ${v.of} towns that vote.` : 'Each town that votes comes round about once a month.'));
   }
 
   /** Pick an entry (its page from the start), or a section (the entry last open there). */
@@ -3184,6 +3206,8 @@ export class Hud {
     const sec = this.jSection(this.selQuest), rows = this.journalRows(sec, qs);
     this.jEntries = rows.filter((r) => r.id).map((r) => r.id!);
     this.jLast[sec] = this.selQuest;
+    // (the same page drawn again stays where you'd read to)
+    const readTo = this.jShown === this.selQuest ? this.q('#journal-panel .jbody')?.scrollTop ?? 0 : 0;
     if (this.jShown !== this.selQuest) { this.jShown = this.selQuest; this.jSpread = 0; }
     const keep = (this.q('#journal-panel .jlist') as HTMLElement | null)?.scrollTop ?? 0;
     const daily = this.ctx.daily(), waiting = !daily.login.claimedToday || daily.writs.some((w) => !w.done);
@@ -3465,6 +3489,8 @@ export class Hud {
       const v = this.ctx.people();
       page.innerHTML = `<h4>People</h4><div class="feat-sum">${v.total ? `${v.total === 1 ? 'One person' : `${v.total} people`} you’ve stopped and talked to.${v.heard ? ` You’ve listened to ${v.heard} of ${v.talks} conversations that weren’t with you.` : ''}` : 'Stop and talk to somebody, and they’ll be written down here: who they are, who they belong to, and what they’ve heard about you.'}</div>`
         + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.has ? `<div class="bz-how">${esc(p.has)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
+    } else if (this.selQuest === 'votes') {
+      this.votesPage(page);
     } else if (this.selQuest === 'markets') {
       // Who's short of what (data/trade.ts)
       const v = this.ctx.markets();
@@ -3523,7 +3549,7 @@ export class Hud {
     wrap.append(tabs, list, book);
     body.innerHTML = '';
     body.append(wrap);
-    list.scrollTop = keep;
+    list.scrollTop = keep; if (readTo) leaf.scrollTop = readTo;
     const at = list.querySelector<HTMLElement>('.ji.sel');
     if (at && list.scrollHeight > list.clientHeight && (at.offsetTop < list.scrollTop || at.offsetTop + at.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = at.offsetTop - list.clientHeight / 2;
     // (on a phone the list is a strip: keep the open entry in view)

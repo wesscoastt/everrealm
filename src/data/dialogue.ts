@@ -1804,10 +1804,12 @@ for (const b of BOARDS) {
       text: (g) => [b.header?.(g), open(g).length ? 'Jobs, pinned on top:' : 'Nothing new pinned up.'].filter(Boolean).join('\n\n'),
       options: [
         ...b.postings.map((p) => ({ text: p.title, next: 'p:' + p.quest, cond: (g: GameApi) => open(g).includes(p) })),
+        { text: 'See what’s being voted on.', next: 'votes', cond: (g: GameApi) => !!g.votesPage },
         { text: 'Read the page from the Chronicle.', next: 'chron', cond: (g: GameApi) => !!g.chroniclePage },
         { text: 'Leave the board.' },
       ],
     },
+    votes: { text: (g) => g.votesPage?.() ?? '', options: [{ text: 'Read the rest of the board.', next: 'list' }, { text: 'Leave the board.' }] },
     chron: { text: (g) => g.chroniclePage?.() ?? '', options: [{ text: 'Read the rest of the board.', next: 'list' }, { text: 'Leave the board.' }] },
   };
   for (const p of b.postings) {

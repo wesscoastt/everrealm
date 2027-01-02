@@ -1,3 +1,4 @@
+import { QUESTIONS } from '../../server/councilVotes.mjs';
 import { SKY_ROUNDS } from './skyRounds';
 import { FINDS } from './pitchDive';
 import { ribbons } from './isleDays';
@@ -102,6 +103,9 @@ export const FEATS: FeatDef[] = [
   { id: 'hpFire', name: 'There’s a Bucket', group: 'The open world', desc: 'Catch fire at Basket Ball. Three in a row will do it.', need: 1, have: (g) => (g.flag('hpFire') ? 1 : 0), marks: 60, title: 'Alight' },
   { id: 'sky1', name: 'Nobody Told Me It Did That', group: 'The open world', desc: 'Find something that’s only there in the right weather.', need: 1, have: (g) => n(g, 'skyScenes'), marks: 80, title: 'the Rained On' },
   { id: 'skyAll', name: 'Weather Permitting', group: 'The open world', desc: 'See all eight things the weather brings out.', need: 8, have: (g) => n(g, 'skyScenes'), marks: 500, title: 'the Weathered' },
+  { id: 'votes1', name: 'Hands Up', group: 'The open world', desc: 'Speak for one side of a town’s vote.', need: 1, have: (g) => n(g, 'votes'), marks: 60, title: 'the Opinionated' },
+  { id: 'votesWon6', name: 'Carried', group: 'The open world', desc: 'Have six towns’ votes go the way you spoke.', need: 6, have: (g) => n(g, 'votesWon'), marks: 300, title: 'the Persuasive' },
+  { id: 'votesAll', name: 'A Word in Every Town', group: 'The open world', desc: 'Speak at the votes of all twelve towns that hold one.', need: 12, have: (g) => QUESTIONS.filter((q) => g.flag('cnDid:' + q)).length, marks: 400, title: 'the Voice of the People' },
   { id: 'heard10', name: 'Worth the Walk', group: 'The open world', desc: 'Get to ten places that somebody told you about.', need: 10, have: (g) => n(g, 'heardFound'), marks: 200, title: 'the Well Informed' },
   { id: 'signed1', name: 'Name Side Out', group: 'The open world', desc: 'Have somebody tell you about a thing they bought with your name on it.', need: 1, have: (g) => n(g, 'signedMet'), marks: 100, title: 'the Maker' },
   { id: 'signed20', name: 'Ask for It by Name', group: 'The open world', desc: 'Sell twenty weapons and pieces of armour with your name cut into them.', need: 20, have: (g) => n(g, 'signedSold'), marks: 400, title: 'the Master Smith' },

@@ -1,0 +1,11 @@
+export type Pick = 'a' | 'b';
+export const WEEK: number;
+export const EPOCH: number;
+export const QUESTIONS: string[];
+export const SAY_MOST: number;
+export const SUPPER: number;
+export function weekOf(t: number): number;
+export function openIn(w: number): string[];
+export function closes(w: number): number;
+export function hands(q: string, w: number): { a: number; b: number };
+export function count(q: string, w: number, said?: { a: number; b: number } | null): { a: number; b: number; won: Pick };

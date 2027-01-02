@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 158, date: '3 January', title: 'Hands Up',
+    items: [
+      ['The towns are voting.', 'Three of them, every week. Should carts pay to go over Hollin Ford’s bridge? Should the Strand’s halls shut at midnight? Somebody in each town wants it, and somebody doesn’t, and they’d both like a word with you.'],
+      ['You can speak for one of them.', 'It’s worth more where you’re known: for your standing, for your friends there, and for what you’ve given to the town. Bring some supper to the meeting, and more people will come.'],
+      ['It counts, and it does something.', 'Everybody in the realm’s counted together, with the town’s own people. What’s decided stands for a week: cheaper fares, cheaper shops, better prices for your fish or your logs, or a trade you’ll learn faster there. It goes in the Chronicle as well.'],
+      ['Forty-One Hands.', 'Branchley had a vote, and forty-one people were for it. There are twenty-two people in Branchley. See Martha Hobb, once you’ve sorted out her tree.'],
+      ['It’s in your journal.', 'Under Today, then Town votes. It’s on the towns’ notice boards, too.'],
+    ],
+  },
+  {
     v: 157, date: '2 January', title: 'Situations Vacant',
     items: [
       ['People ask for you now.', 'A trade used to be the same three jobs every day. Now there are five cards on your board, and two of them are from somebody with a problem. Joss Wether can’t stand up. Something’s in Hannah Rush’s eel traps. There are seventy of them, and you’ll not get the same one twice in a week.'],

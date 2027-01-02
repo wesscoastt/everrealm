@@ -4,11 +4,12 @@ import { DEEDS } from '../../server/chronicleKinds.mjs';
 import { FEATS } from './feats';
 import { PROJECT_BY_ID } from './projects';
 import { SIDE, type Side } from './war';
+import { COUNCILS, outcome } from './councils';
 
 // The Chronicle of the Realm (docs/LIVING_WORLD.md, milestone 6; the facts are kept by server/chronicle.mjs). What's in it comes three ways, and the book keeps
 // them apart: what's known, and who did it; what people are saying, which grows; and old accounts, where two people who were asked said two different things.
 
-export interface Entry { k: string; at: number; name?: string; f?: string; n?: number; old?: boolean; p?: string; stage?: number; by?: string[]; id?: string; guild?: string; lb?: number; fish?: string; ev?: string; o?: string; s?: number[]; w?: string; land?: string }
+export interface Entry { k: string; at: number; q?: string; won?: string; a?: number; b?: number; name?: string; f?: string; n?: number; old?: boolean; p?: string; stage?: number; by?: string[]; id?: string; guild?: string; lb?: number; fish?: string; ev?: string; o?: string; s?: number[]; w?: string; land?: string }
 export const CLERK = 'Winifred Askew';
 
 // ---- What's known
@@ -44,6 +45,7 @@ export function told(e: Entry, n: Names): { text: string; aside?: string } | nul
     case 'catch': return { text: `${e.name} weighed in a ${e.fish} of ${e.lb} lb, the heaviest this book’s seen.`, aside: 'It was weighed twice. I asked.' };
     case 'turn': { const v = n.event(e.ev ?? ''); return v ? { text: `${e.n} people turned out for “${v}”, and saw it through.` } : null; }
     case 'war': { const o = [...(e.o ?? '')] as Side[], s = e.s ?? []; if (o.length !== 3) return null; return { text: `The ${nth(e.n ?? 1)} campaign in the Debatable Land ended. ${SIDE[o[0]].name.replace(/^t/, 'T')} had the best of it: ${s[0].toLocaleString()}, to ${s[1].toLocaleString()} for ${SIDE[o[1]].name} and ${s[2].toLocaleString()} for ${SIDE[o[2]].name}.`, aside: 'I wrote to the people who live there, and asked what they’d like put down. They said to put that it rained.' }; }
+    case 'vote': { const q = COUNCILS[String(e.q)], w = e.won === 'b' ? 'b' : 'a'; return q ? { text: `${outcome(q, w)}, by ${Math.max(e.a ?? 0, e.b ?? 0)} hands to ${Math.min(e.a ?? 0, e.b ?? 0)}.` } : null; }
     default: return null;
   }
 }

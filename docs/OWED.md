@@ -407,3 +407,5 @@ writing. Not ready yet. What stands between it and ready, checked 2026-10-31:
 108. **DONE (v156). Books** (owner 2027-01-02: "overhaul the books you find"): every readable opens as what it is; twenty-six new books; Mabel Gout's penny story; the library as a bookcase.
 
 109. **DONE (v157). Jobs** (owner 2027-01-02: "overhaul the jobs"): data/calls.ts holds seventy calls in six kinds (bring, carry, wits, chore, hunt, play), data/jobs.ts the board, ranks and perks, game/Calls.ts runs them, data/content/tradeCalls.ts and tradeMasters.ts are the talk, and the journal's Trade page is a board. To add a call: one entry in data/calls.ts.
+
+110. **DONE (v158). Town votes** (Living World brief, system 16): twelve towns take turns, three a week. server/councilVotes.mjs says when and how they're counted, server/councils.mjs keeps what's been said, data/councils.ts has the questions, the people and what each side does, game/Councils.ts is the player's end, the journal's page is under Today. "Forty-One Hands" (content/handsUp.ts) is Branchley's story about it. To add a question: one id in QUESTIONS and one entry in COUNCILS.
