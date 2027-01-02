@@ -72,6 +72,16 @@ export class Evenings {
     return best;
   }
 
+  /** Somebody asleep in the house you're standing in: just in from their own front door, or up above it. */
+  within(at: THREE.Vector3): { id: string; name: string; at: THREE.Vector3 } | null {
+    for (const n of this.host.people()) {
+      const w = n.inside ? this.way.get(n.id) : null; if (!w) continue;
+      const dx = at.x - w.door.x, dz = at.z - w.door.z, inn = -(dx * w.door.nx + dz * w.door.nz), side = Math.abs(dx * w.door.nz - dz * w.door.nx);
+      if (inn > 0.9 && inn < 9 && side < 6 && at.y > w.door.y - 1.5 && at.y < w.door.y + 8) return { id: n.id, name: n.def.name, at: new THREE.Vector3(w.door.x - w.door.nx * 4, w.door.y + 2.2, w.door.z - w.door.nz * 4) };
+    }
+    return null;
+  }
+
   /** Out on the step, or off back to where they stand. */
   private comeOut(n: Npc, w: Way, step: boolean): void {
     const out = w.path[w.path.length - 1];

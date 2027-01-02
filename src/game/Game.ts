@@ -44,7 +44,7 @@ import { FACTIONS, factionRank } from '../data/factions';
 import { HEARING } from './Bard';
 import type { PartId } from '../data/tunes';
 import { BASH_POSE, FIGURE } from '../entities/humanoid';
-import { easeStoryHour, setStoryHour, realmNow, skyHour, worldHour } from '../world/clock';
+import { DAY_MINUTES, easeStoryHour, setStoryHour, realmNow, skyHour, worldHour } from '../world/clock';
 import { floodOver } from '../world/bigWater';
 import { Cinema } from './Cinema';
 import { CINE, CINES } from '../data/cinematics';
@@ -272,7 +272,7 @@ import { GAMING_BY_NPC, type TavernGame } from '../data/tavernGames';
 import { OPPONENT_BY_NPC, TILE_BY_ID, TILE_DROPS } from '../data/cards';
 import { Hazards } from './Hazards';
 import { Stables } from './Stables';
-import { LODGINGS, MAX_WEEKS, readTenancy, roomsOf, roomShape, WEEK } from '../data/lodgings';
+import { LODGINGS, type LodgingDef, MAX_WEEKS, NIGHT, nightRate, readTenancy, roomsOf, roomShape, WEEK } from '../data/lodgings';
 import { DUNGEON_BY_ID, henchmenFor, Role } from '../data/dungeons';
 import { GAINS, rankFor } from '../data/standing';
 import { aptitudeOf, APTITUDE_WORD, jobHaul, jobOutcome, JOB_BY_ID, JOBS, type Trade } from '../data/companionWork';
@@ -368,6 +368,10 @@ import { VERANDAH_CROWDS } from '../data/content/verandahWork';
 import { CITY_CROWDS } from '../data/cityCrowds';
 import { Neighbours } from './Neighbours';
 import { Evenings } from './Evenings';
+import { Manners } from './Manners';
+import { changesIn, ENOUGH, going, readSold, SPELL, wantsIn, writeSold, type Want } from '../data/trade';
+import { Trespass } from './Trespass';
+import { called, FRIEND_OFF, HAIL, KNOWN_WORD, knownAt, presentFrom, PRESENT_EVERY, PUT_BY, readRegulars, TITLED, writeRegulars, type Known, type Regular } from '../data/regulars';
 import { EXCHANGES, tiesOf } from '../data/lives';
 import { NewYear } from './NewYear';
 import { MuchBetter } from './MuchBetter';
@@ -870,6 +874,8 @@ export class Game implements GameApi {
   private crowd!: Crowd;
   private neighbours!: Neighbours;
   private evenings!: Evenings;
+  private manners!: Manners;
+  private trespass!: Trespass;
   /** Everybody a quest on the go is pointing at just now, looked over again every couple of seconds. */
   private pointed = { at: -1e9, ids: new Set<string>() };
   private pointedAt(): Set<string> {
@@ -1531,7 +1537,7 @@ export class Game implements GameApi {
       look: () => this.wornLook(),
       page: () => (typeof this.flag('wheel') === 'string' ? (this.flag('wheel') as string).split(',') as EmoteAnim[] : WHEEL_START),
       setPage: (p) => { this.setFlag('wheel', p.join(',')); this.persist(); },
-      play: (id) => this.doEmote(id),
+      play: (id) => this.doEmote(id), hello: () => this.manners.hello,
       sfx: (w) => this.sfx(w === 'over' ? 'card' : w === 'page' ? 'page' : w === 'put' ? 'pickup' : 'cloth', w === 'over' ? 0.22 : 0.5),
       pad: () => (this.hud.padIn ? (b) => this.hud.padButton(b) : null),
       key: () => this.hud.keyLabel('Z'),
@@ -1629,12 +1635,23 @@ export class Game implements GameApi {
       hush: () => !!this.dialogue || this.dead || (!!this.horse && this.player.speed > 7) || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.newYear.out,
       sky: () => { const w = this.world.sky.weather, P = this.player.position; return { rain: w.precip, snow: w.snow, storm: w.precip > 0.75, fog: w.mist, indoors: this.rig.indoor || this.world.roofed > 0.6 || P.y < -2 || this.world.sky.underground }; },
       feel: (id) => this.moral().feel[id] ?? 0,
-      news: (id) => this.heardBy(id),
+      news: (id) => this.heardBy(id), hail: (id) => this.hailFrom(id),
       line: (text) => this.hud.said(text), place: (el, at, lift) => this.placeSaid(el, at, lift),
       overheard: (id) => { const h = this.flag('heard'), had = Array.isArray(h) ? h as string[] : []; if (!had.includes(id)) this.setFlag('heard', [...had, id]); },
     });
     // (who keeps something open: shops by their owner, and the gaming houses)
     const trading = new Set([...Object.keys(SHOPS), ...Object.values(SHOPS).flatMap((s) => (s.owner ? [s.owner] : [])), ...GAMING_BY_NPC.keys()]);
+    this.manners = new Manners({
+      player: () => this.player.position, hush: () => !!this.dialogue || this.dead || !!this.horse || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.newYear.out || this.hooping || this.rig.indoor || this.mode !== 'play',
+      folk: (r) => { const p = this.player.position; return [...this.npcs.filter((n) => n.placed && n.shown && !n.talking && !n.stage && !n.def.aboard && Math.abs(n.pos.y - p.y) < 2.5 && n.pos.distanceTo(p) < r).map((n) => ({ key: n as object, pos: n.pos, free: n.idle && !n.override, do: (anim: EmoteAnim, secs: number, wait: number) => { n.react = { anim, wait, left: secs, to: { x: p.x, z: p.z } }; } })), ...this.crowd.folk(p, r)].sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p)); },
+      flag: (k) => this.flag(k), setFlag: (k, v) => this.setFlag(k, v as never), persist: () => this.persist(), say: (at, text) => this.floatAt(at, 2.3, text, 'chatter'), quiet: (s) => this.neighbours.clear(s),
+      system: (t) => this.hud.system(t), standing: (n) => this.gainStanding(regionAt(this.player.position.x, this.player.position.z).a, n), key: () => this.hud.keyLabel('Z'),
+    });
+    this.trespass = new Trespass({
+      whose: () => (this.world.roofed > 0.5 || this.rig.indoor ? this.evenings.within(this.player.position) : null), known: (id) => this.knownBy(id), sneaking: () => this.sneaking, hush: () => !!this.dialogue || this.dead || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.mode !== 'play' || (this.homeHere.owned && this.homeHere.inside(this.player.position)),
+      errand: () => [...this.pointedAt()].some((id) => { const at = this.markerPos(id); return !!at && Math.hypot(at.x - this.player.position.x, at.z - this.player.position.z) < 16; }),
+      say: (at, text) => { this.neighbours.clear(6); this.floatAt(at, 1.2, text, 'chatter'); }, system: (t) => this.hud.system(t), crime: (at) => { this.justice.crime('trespass', at); }, sfx: () => this.sfx('knock', 0.3),
+    });
     this.evenings = new Evenings({
       people: () => this.npcs, player: () => this.player.position, hour: () => this.world.sky.hour, voxels: this.world.voxels, doors: () => this.world.doors(),
       wanted: (n) => !!this.npcMark(n) || this.pointedAt().has(n.id), trades: (id) => trading.has(id),
@@ -2139,6 +2156,7 @@ export class Game implements GameApi {
       sparkle: (at) => this.particles.note(at, '#fff4d0'),
     });
     this.activities = new Activities({
+      hour: () => this.world.sky.hour,
       shake: (n) => { if (this.save.settings.shake !== false) this.rig.addShake(n); },
       standing: (r, n) => this.gainStanding(r as RegionId, n),
       daily: (k) => { this.dailies.bump(k); this.gainStanding(regionAt(this.player.position.x, this.player.position.z).a, k === 'event' ? GAINS.event : GAINS.task); },
@@ -2740,7 +2758,11 @@ export class Game implements GameApi {
    * What a passer-by says about you: something they've heard you did, if word of it has reached this district (a
    * deed's `fame`, through knows()), or, for a name that's gone round, how they take you. Null when they've heard nothing.
    */
-  gossipAt(pos: THREE.Vector3): string | null { return this.gossip(pos); }
+  gossipAt(pos: THREE.Vector3): string | null {
+    // (now and then it's what the shops have run out of: data/trade.ts)
+    const w = Math.random() < 0.3 ? wantsIn(regionAt(pos.x, pos.z).a, realmNow() / 1000)[0] : null;
+    return w ? (Math.random() < 0.5 ? `There’s no ${w.what} to be had. ${w.why}.` : `They’ll pay anything for ${w.what} just now. A third over, anyway.`) : this.gossip(pos);
+  }
   private countryAt: Map<string, { x: number; z: number }> | null = null;
   /** How far off a country is from somewhere, along the road word would come by. */
   private farFrom(x: number, z: number): (r: RegionId) => number {
@@ -2896,6 +2918,29 @@ export class Game implements GameApi {
    * The People page (journal): everybody you've stopped and talked to, by where they live: how they take you, who they
    * belong to, and what they've heard about you. Somebody who stands in several places over the story is one person.
    */
+  mannersView() { return this.manners.view(); }
+  /** People who've got to know you, by being talked to on different days (data/regulars.ts). */
+  private regulars(): Map<string, Regular> { return (this.regularsCache ??= readRegulars(this.flag('kn'))); }
+  private regularsCache: Map<string, Regular> | null = null;
+  knownBy(id: string): Known { return knownAt(this.regulars().get(id)?.days ?? 0); }
+  private hailFrom(id: string): string | null {
+    const k = this.knownBy(id), w = this.flag('title'), title = w ? FEATS.find((f) => f.id === w)?.title : null, one = (a: readonly string[]) => a[Math.floor(Math.random() * a.length)];
+    if (title && Math.random() < (k ? 0.25 : 0.4)) return one(TITLED).replace('{called}', called(this.save.name, title));
+    return k ? one(HAIL[k]).replaceAll('{name}', this.save.name) : null;
+  }
+  private spokeTo(npc: Npc): void {
+    if (npc.def.aboard || npc.stage || this.isStoryScene(npc.id)) return;
+    const m = this.regulars(), today = Math.floor(realmNow() / 60000 / DAY_MINUTES), r = m.get(npc.id) ?? { days: 0, last: 0, gave: 0 }; if (r.last === today) return;
+    const was = knownAt(r.days); r.days++; r.last = today; m.set(npc.id, r); const now = knownAt(r.days), who = npc.def.name;
+    if (now > was && now === 2) this.hud.system(`${who} knows your name now.`);
+    if (now > was && now === 3) { this.bump('friends'); this.hud.system(`${who} counts you as a friend.${Object.values(SHOPS).some((s) => s.owner === npc.id) ? ' You’ll pay a bit less at their counter.' : ''}`); }
+    if (now === 3 && today - r.gave >= PRESENT_EVERY && Number(this.flag('knGave') ?? 0) !== today && (this.moral().feel[npc.id] ?? 0) > -10) {
+      const [x, z] = npc.def.schedule[0].at, item = presentFrom(regionAt(x, z).a, today + npc.id.length);
+      if (this.give(item, 1)) { r.gave = today; this.setFlag('knGave', today); const say = PUT_BY[(today + npc.id.length) % PUT_BY.length]; this.hud.system(say.replace('{who}', who).replace('{what}', ITEMS[item].name.charAt(0).toLowerCase() + ITEMS[item].name.slice(1))); }
+    }
+    this.setFlag('kn', writeRegulars(m));
+  }
+  private get hooping(): boolean { return !!this.hoopsT?.running; }
   peopleView() {
     const met = this.flag('met'), ids = Array.isArray(met) ? met as string[] : [], m = this.moral(), by = new Map<string, Npc>();
     for (const id of ids) { const n = this.npcs.find((o) => o.def.id === id); if (!n || n.def.aboard) continue; const had = by.get(n.def.name); if (!had || n.def.id === (had.def.like ?? '')) by.set(n.def.name, n); }
@@ -2906,7 +2951,7 @@ export class Game implements GameApi {
       const t = towns.filter((p) => Math.hypot(p.x - x, p.z - z) < p.r + 12).sort((a, b) => b.r - a.r)[0], where = t?.name ?? REGION_INFO[regionAt(x, z).a].name;
       const from = got?.from ? tiesOf(n.def.id).find((k) => k.id === got.from) : null;
       (out.get(where) ?? out.set(where, []).get(where)!).push({
-        name: n.def.name, title: n.def.title, x, z, mood: v >= 60 ? 'Devoted to you' : v >= 25 ? 'Fond of you' : v >= 10 ? 'Warm' : v <= -60 ? 'Hates you' : v <= -25 ? 'Bitter' : v <= -10 ? 'Cool' : '',
+        name: n.def.name, title: n.def.title, x, z, mood: v >= 60 ? 'Devoted to you' : v >= 25 ? 'Fond of you' : v >= 10 ? 'Warm' : v <= -60 ? 'Hates you' : v <= -25 ? 'Bitter' : v <= -10 ? 'Cool' : KNOWN_WORD[this.knownBy(n.def.id)],
         ties: tiesOf(n.def.id).map((k) => `${name(k.id) ?? ''}, ${k.word}`).filter((k) => !k.startsWith(',')).join('; '),
         heard: got && from ? `${name(from.id)} wrote that you ${got.deed.fame}.` : '', news: got?.deed.fame ?? '',
       });
@@ -4223,8 +4268,18 @@ export class Game implements GameApi {
   /** Whether the room you rent is paid up (watched, so its furniture goes when the rent runs out). */
   private letPaid = false;
 
+  /** A bed at an inn for the one night: what your own bed does for you, and whatever there is for breakfast (data/lodgings.ts). */
+  private nightAt(L: LodgingDef, cost: number): void {
+    if (this.save.marks < cost) { this.hud.system(`A night is ${cost} marks and you have ${this.save.marks}.`); this.sfx('fail'); return; }
+    this.addMarks(-cost); this.sleep(); this.bump('innNights');
+    const k = Number(this.flag('n:innNights') ?? 0), says = NIGHT[L.id] ?? NIGHT.any, food = presentFrom(regionAt(L.x, L.z).a, k);
+    this.hud.system(says[k % says.length]);
+    if (this.give(food, 1)) this.hud.system(`There’s breakfast with it: ${ITEMS[food].name.charAt(0).toLowerCase() + ITEMS[food].name.slice(1)}.`);
+    this.persist();
+  }
+
   /** A lodging room's door: rent it, pay another week, or move into it from another. */
-  private roomDoor(house: string, room: number): void {
+  private roomDoor(house: string, room: number, week = false): void {
     const L = LODGINGS.find((l) => l.id === house)!;
     const name = roomsOf(L)[room].name;
     const t = readTenancy(this.flag('flat'));
@@ -4256,6 +4311,12 @@ export class Game implements GameApi {
         this.setFlag('held', this.held().map((h) => (h === heldRoom ? { ...h, tenancy: { house, room, until: Math.max(Date.now(), ht.until) + WEEK } } : h)));
         this.sfx('open'); this.persist();
       }, () => {}, 30);
+      return;
+    }
+    // (tired: a bed for the night first, and the week if you'd rather)
+    if (!week && Date.now() - Number(this.flag('slept') ?? 0) >= 8 * 3600_000) {
+      const cost = nightRate(L), asked = Date.now();
+      this.hud.ask(`${name}, ${L.name}: free tonight. A bed and breakfast for ${cost} marks? Decline, and you can have it by the week.`, () => this.nightAt(L, cost), () => { if (Date.now() - asked < 29_000) this.roomDoor(house, room, true); }, 30);
       return;
     }
     // (with a house of your own, a let room is kept beside it: owner 2026-11-13, "for people that own or rent multiple")
@@ -6413,7 +6474,7 @@ export class Game implements GameApi {
       setCalling: (id: CallingId) => g.setCalling(id),
       talents: () => g.talentView(),
       mastery: () => g.masteryView(),
-      people: () => g.peopleView(),
+      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(),
       bestiary: () => ({
         tiers: BEAST_TIERS,
         entries: bestiaryRoster().map(({ type, regions }) => {
@@ -7305,7 +7366,7 @@ export class Game implements GameApi {
     this.mode = 'play';
     if (this.falling) { this.player.teleport(FALL_AT.x, FALL_AT.y, FALL_AT.z); this.rig.pitch = 0.9; this.sfx('fwRise', 0.5); } // (the lake's ready for you)
     warmIcons(this.inv.slots.flatMap((s) => (s ? [s.id] : []))); // (the pack's pictures, ready for when it's opened)
-    this.moralCache = null;
+    this.moralCache = null; this.regularsCache = null;
     this.bookFromChoices();
     this.hud.hideTitle();
     this.fitPack();
@@ -7679,18 +7740,45 @@ export class Game implements GameApi {
     this.hud.refresh();
   }
 
+  /** Whose prices these are: the land the trader's in, or the one you're in if they've come to you (data/trade.ts). */
+  private tradeLand(): RegionId {
+    const s = SHOPS[this.currentShop], o = s && NPCS.find((n) => n.id === s.owner), at = o?.schedule[0].at;
+    return at ? regionAt(at[0], at[1]).a : regionAt(this.player.position.x, this.player.position.z).a;
+  }
+  private get tradeDay(): number { return Math.floor(realmNow() / 60000 / DAY_MINUTES); }
+  private goingFor(id: string): { mult: number; want: Want | null } { return going(this.tradeLand(), id, realmNow() / 1000, readSold(this.flag('mk'), this.tradeDay)); }
+  /** Sold: they've that much more of it, and that much less need. */
+  private soldHere(list: [string, number][]): void {
+    const r = this.tradeLand(), now = realmNow() / 1000, m = readSold(this.flag('mk'), this.tradeDay), slot = Math.floor(now / SPELL);
+    for (const [id, n] of list) {
+      if (!ITEMS[id]?.stack || ITEMS[id].value < 3) continue;
+      const was = going(r, id, now, m), k = `${r}|${id}`, s = m.get(k) ?? { n: 0, day: this.tradeDay, w: 0, slot };
+      if (was.want) { if (s.slot !== slot) { s.w = 0; s.slot = slot; } s.w += n; this.bump('shortGoods', n); if (s.w >= ENOUGH) this.hud.system(`That’s all the ${ITEMS[id].name.toLowerCase()} they need for now. It’s back to the usual price.`); } else s.n += n;
+      m.set(k, s);
+    }
+    this.setFlag('mk', writeSold(m));
+  }
+  /** Who's short of what, in the lands you've been to (the journal, Today). */
+  marketsView(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[] {
+    const now = realmNow() / 1000, been = new Map<RegionId, string>(); for (const p of places()) if (p.kind === 'place' && p.r > 0 && this.save.discovered.includes(p.id)) { const r = regionAt(p.x, p.z).a; if (!been.has(r)) been.set(r, p.name); }
+    const out: { land: string; towns: string; what: string; why: string; left: string; got: boolean }[] = [];
+    for (const [r, town] of been) for (const w of wantsIn(r, now)) { const h = changesIn(r, now) / 3600; out.push({ land: REGION_INFO[r].name, towns: town, what: w.what, why: w.why, left: w.sky ? 'While the weather lasts' : h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes left` : `${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'} left`, got: w.items.some((i) => this.inv.count(i) > 0) }); }
+    return out.sort((a, b) => Number(b.got) - Number(a.got));
+  }
   private shopView(): ShopView {
     const shop = SHOPS[this.currentShop];
     const owner = NPCS.find((n) => n.id === shop.owner);
     // Standing in the trader's region takes a share off (not off festival tokens)
     const where = owner ? regionAt(owner.schedule[0].at[0], owner.schedule[0].at[1]).a : null;
-    const off = where && !shop.currency ? this.standingOff(where) - this.moralMarkup(where) : 0;
+    const off = where && !shop.currency ? this.standingOff(where) - this.moralMarkup(where) + (owner && this.knownBy(owner.id) === 3 ? FRIEND_OFF : 0) : 0;
     return {
       name: shop.name,
       keeper: this.shopKeeper(shop.id, owner),
       who: shop.who ?? (owner ? owner.name.split(' ')[0] : shop.name),
       stock: shop.stock.filter((x) => !x.when || x.when(this)).map((x) => ({ item: x.item, price: Math.max(1, Math.round(shopPrice(this, shop, x.price) * (1 - off))) })),
-      sellPrice: (id: string) => shopBuyPrice(this, shop, id),
+      sellPrice: (id: string) => { const base = shopBuyPrice(this, shop, id); return base <= 0 || shop.currency ? base : Math.max(1, Math.round(base * this.goingFor(id).mult)); },
+      going: (id: string) => { const m = shop.currency ? 1 : this.goingFor(id).mult; return m > 1 ? 'up' : m < 1 ? 'down' : null; },
+      short: shop.currency ? [] : wantsIn(this.tradeLand(), realmNow() / 1000).filter((w) => w.items.some((i) => shopBuyPrice(this, shop, i) > 0)).map((w) => `They’re short of ${w.what}, and paying a third over. ${w.why}.`),
       buyback: this.soldLately().map(({ id, n, price }) => ({ id, n, price })),
       footer: shop.footer(this) + (off > 0 ? ` · ${rankFor(Number(this.flag('rep:' + where) ?? 0)).rank.name} in ${REGION_INFO[where!].name}: ${Math.round(off * 100)}% off` : off < 0 ? ` · They know your name here: ${Math.round(-off * 100)}% on` : ''),
       currency: shop.currency ? { id: shop.currency, name: FESTIVALS.find((f) => f.token === shop.currency)?.tokenPlural ?? ITEMS[shop.currency].name, have: this.inv.count(shop.currency) } : undefined,
@@ -7769,6 +7857,7 @@ export class Game implements GameApi {
     if (def.stolen && price <= 0) { this.hud.system(`${view.who} looks at it, and then at you. "I don't buy stolen goods. Try a fence."`); return; }
     if (def.kind === 'quest' || price <= 0) { this.hud.system(`${view.who} won't take that.`); return; }
     this.inv.removeAt(slot, 1);
+    this.soldHere([[st.id, 1]]);
     this.save.marks += price;
     // On the buy-back list, with the last of the same sold at the same price if it's on top
     const list = this.soldLately(), top = list[0];
@@ -7833,6 +7922,7 @@ export class Game implements GameApi {
       left -= take;
     }
     const sold = k - left;
+    this.soldHere([[id, sold]]);
     this.save.marks += price * sold;
     const list = this.soldLately(), top = list[0];
     if (top && top.id === id && top.price === price) { top.n += sold; top.at = Date.now(); } else list.unshift({ id, n: sold, price, at: Date.now() });
@@ -7859,7 +7949,7 @@ export class Game implements GameApi {
     if (!this.hud.isOpen('shop')) return;
     const view = this.shopView(), plan = this.sellAllPlan(only);
     if (!plan.slots.length) { this.hud.system(only === 'junk' ? 'You have no junk on you.' : 'Nothing to sell: everything left is kept, or wanted for a quest.'); return; }
-    const list = this.soldLately();
+    const list = this.soldLately(), went: [string, number][] = [];
     let got = 0, n = 0;
     for (const i of plan.slots) {
       const st = this.save.inv[i];
@@ -7868,10 +7958,11 @@ export class Game implements GameApi {
       if (price <= 0) continue;
       const k = st.n;
       this.inv.removeAt(i, k);
-      got += price * k; n += k;
+      got += price * k; n += k; went.push([st.id, k]);
       const same = list.find((e) => e.id === st.id && e.price === price);
       if (same) { same.n += k; same.at = Date.now(); } else list.unshift({ id: st.id, n: k, price, at: Date.now() });
     }
+    this.soldHere(went);
     this.save.marks += got;
     this.setFlag('buyback', list.sort((a, b) => b.at - a.at).slice(0, Game.BUYBACK_MAX));
     this.hud.system(`Sold ${n} ${only === 'junk' ? (n === 1 ? 'bit of junk' : 'bits of junk') : `thing${n === 1 ? '' : 's'}`} to ${view.who} for ${got} marks. You can buy any of it back today.`);
@@ -8267,6 +8358,7 @@ export class Game implements GameApi {
     this.hud.closeAll();
     const met = this.flag('met'), known = Array.isArray(met) ? met as string[] : [];
     if (!known.includes(npc.id)) this.setFlag('met', [...known, npc.id]);
+    this.spokeTo(npc);
     npc.talking = true;
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
@@ -12041,7 +12133,7 @@ export class Game implements GameApi {
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
     this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
-    this.neighbours.update(dt); this.evenings.update(dt);
+    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
@@ -12343,7 +12435,7 @@ export class Game implements GameApi {
     if (this.emoteWheel.open) {
       if (I.pressedOnce('Escape')) this.emoteWheel.back();
       if (this.emoteWheel.held && !this.hud.padIn && !I.held('KeyZ')) this.emoteWheel.letGo();
-      else if (!this.emoteWheel.held && I.pressedOnce('KeyZ')) this.emoteWheel.close();
+      else if (!this.emoteWheel.held && I.pressedOnce('KeyZ')) this.emoteWheel.again();
       if (this.dead || this.hud.anyOpen()) this.emoteWheel.close();
     } else if (!(this.sailing.atHelm && this.sailing.mine) && I.pressedOnce('KeyZ')) this.openWheel(true);
     if (this.bank.open && I.pressedOnce('Escape')) this.bank.close();
@@ -13653,9 +13745,9 @@ export class Game implements GameApi {
     this.emote = { id: e.id, left: e.secs };
     this.player.model.setState(e.id);
     this.sfx(({ clap: 'clapHands', cheer: 'cheer', laugh: 'laughEmote', sit: 'seat', dance: 'clapHands' } as Record<string, Sfx>)[e.id] ?? 'cloth', e.id === 'dance' ? 0.5 : 1);
-    this.sendEmoteLine(e.text);
+    // (when somebody's answering you, it's their words that float, and not "so-and-so waves" over your own head)
+    if (!this.townJoins(e.id)) this.sendEmoteLine(e.text);
     this.setFlag('emo:' + e.id, true);
-    this.townJoins(e.id);
   }
 
   /** The emote wheel: up while its key's held, or left open to click at. */
@@ -13667,12 +13759,14 @@ export class Game implements GameApi {
   }
 
   /** Townsfolk with nothing to do answer you: a wave for a wave, and they'll clap along to a dance. */
-  private townJoins(id: EmoteAnim): void {
+  private townJoins(id: EmoteAnim): boolean {
+    if (this.manners.saw(id)) return !this.online.remotes.size;
     const dance = emoteById(id)?.group === 'dance', P = this.player.position;
     const back = dance ? 'clap' : ({ wave: 'wave', bow: 'bow', salute: 'salute', cheer: 'cheer', laugh: 'laugh', flex: 'clap', clap: 'clap' } as Partial<Record<EmoteAnim, EmoteAnim>>)[id];
-    if (!back) return;
+    if (!back) return false;
     this.npcs.filter((n) => (n.idle || n.react) && n.pos.distanceTo(P) < (dance ? 11 : 8)).sort((a, b) => a.pos.distanceToSquared(P) - b.pos.distanceToSquared(P)).slice(0, dance ? 5 : 3)
       .forEach((n, i) => { n.react = { anim: back, wait: n.react ? 0 : 0.45 + i * 0.35, left: dance ? 6 : emoteById(back)!.secs, to: { x: P.x, z: P.z } }; });
+    return false;
   }
 
   /** Everybody dancing near you: the band they make between them, and the town clapping along. */

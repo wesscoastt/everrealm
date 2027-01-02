@@ -11,6 +11,8 @@
 .ct-name b { display: block; font: 800 17px/1.15 var(--px); color: var(--cream); } .ct-name small { font: italic 500 13px var(--serif, Georgia, serif); color: var(--cream-d); }
 .ct-says { margin: 0; font: italic 500 13.5px/1.35 var(--serif, Georgia, serif); color: #e9d9b8; }
 .ct-pays { margin: 0; font: 500 12.5px/1.35 var(--body); color: var(--muted); }
+.ct-short { margin: 0; padding: 7px 9px; font: 600 12.5px/1.35 var(--body); color: #ffe2b0; background: rgba(168, 86, 36, 0.32); border-left: 3px solid #ffb765; text-align: left; }
+@media (max-height: 820px) { .ct-who:has(.ct-short) .ct-says { display: none; } .ct-who:has(.ct-short) .ct-pays { border-top: 0; padding-top: 0; } }
 .ct-says + .ct-pays { padding-top: 8px; border-top: 2px solid var(--gild-faint); }
 #shop-panel.counter > .footer { display: none; }
 .ct-tabs { width: 100%; display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
@@ -58,7 +60,7 @@
 /* ---- less room: the keeper lies along the top */
 @media (max-width: 940px) {
   #shop-panel.counter > .body { grid-template-columns: minmax(0, 1fr) 262px; grid-template-rows: auto minmax(0, 1fr); gap: 8px 10px; }
-  .ct-who { grid-column: 1 / -1; flex-direction: row; padding: 6px 10px; text-align: left; gap: 10px; } .ct-face { width: 40px; height: 40px; padding: 3px; } .ct-says, .ct-pays { display: none; }
+  .ct-who { grid-column: 1 / -1; flex-direction: row; padding: 6px 10px; text-align: left; gap: 10px; } .ct-face { width: 40px; height: 40px; padding: 3px; } .ct-says, .ct-short, .ct-pays { display: none; }
   .ct-name { min-width: 0; } .ct-name b { font-size: 15px; } .ct-name small { font-size: 12px; } .ct-tabs { flex-direction: row; width: auto; margin: 0 0 0 auto; } .ct-tabs button { text-align: center; padding: 8px 14px; box-shadow: none; } .ct-tabs button.sel { box-shadow: 0 2px 0 var(--ink); } .ct-tabs i { position: static; margin-left: 6px; display: inline-block; } .ct-purse { width: auto; padding: 4px 10px; flex-wrap: nowrap; } .ct-purse small { display: none; }
 }
 /* a phone upright: the goods, and the one you've picked up in a short card below them */

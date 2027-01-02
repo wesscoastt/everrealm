@@ -147,7 +147,19 @@ export function shopBuyPrice(g: GameApi, shop: ShopDef, item: string): number {
 
 // Side content traders (src/data/content).
 import { CONTENT } from './content';
+import { OVER, WANTS } from './trade';
 for (const c of CONTENT) Object.assign(SHOPS, c.shops ?? {});
+
+// Nobody sells a thing for less than the next trader gives for it: with the most anybody takes off, and the most a land pays over (data/trade.ts), it still
+// costs more than it fetches. (A fishmonger had snapper at 24 and gave 90 for it.)
+const NOBODY = new Proxy({}, { get: () => () => 0 }) as unknown as GameApi;
+const WANTED = new Set(WANTS.flatMap((w) => w.items));
+const gives = (s: ShopDef, item: string): number => { try { return s.currency ? 0 : shopBuyPrice(NOBODY, s, item); } catch { return 0; } };
+for (const s of Object.values(SHOPS)) if (!s.currency) for (const q of s.stock) {
+  if (!ITEMS[q.item]) continue;
+  const top = Math.max(...Object.values(SHOPS).map((o) => gives(o, q.item))) * (WANTED.has(q.item) ? OVER : 1);
+  if (q.price * 0.7 < top) q.price = Math.ceil(top / 0.7);
+}
 
 // A jeweller's loupe in every town (owner 2026-12-26: "jeweler loupes are hard to find"; nine shops had them, and none
 // of them in Ansbury): the general traders, the pedlars, the Counting Houses, and Agnes Thew, who couldn't cut without one.

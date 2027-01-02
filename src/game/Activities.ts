@@ -1,4 +1,5 @@
 import { MADE_SETS } from '../data/armour';
+import { holds, tally } from '../data/reasons';
 import { festivalAt } from '../data/festivals';
 import { dungeonArmour } from '../data/armour';
 import { DUNGEON_WEAPONS } from '../data/weapons';
@@ -67,6 +68,8 @@ export interface ActivityHost {
   standing?(region: string, n: number): void;
   flag(key: string): unknown;
   setFlag(key: string, value: unknown): void;
+  /** The hour where you are. */
+  hour?(): number;
   discovered(id: string): boolean;
   cinematic(view: [number, number, number, number, number, number], then: () => void): void;
   setEvent(panel: EventPanel | null): void;
@@ -285,8 +288,11 @@ export class Activities {
     if (def.stone) { const t = lidTurn(def.region, this.now()); return t.lid.id === def.stone && t.left > 20 && this.host.flag('lid:' + def.stone) !== t.turn; }
     if (def.gate) return !!this.host.flag(def.gate);
     if (def.after) return this.outcomes.get(def.after.id) === def.after.result;
+    if (def.only && !this.reason(def)) return false;
     return !this.pendingIn(def.id, 0);
   }
+  /** Whether what this one starts because of is so (data/reasons.ts). */
+  reason(def: EventDef): boolean { return !!def.when && holds(def.when, def.id, { region: def.region, hour: this.host.hour?.() ?? 12, now: realmNow() / 1000, flag: (k) => this.host.flag(k) }); }
   private pendingIn(id: string, depth: number): boolean {
     if (depth > 6) return false;
     const o = this.outcomes.get(id);
@@ -315,7 +321,7 @@ export class Activities {
       // A follow-up comes at once and reaches further (it's the story going on); the rest flare up when they will
       if (d > (def.after || def.gate ? 120 : 70) || !this.host.voxels.isLoaded(def.x, def.z)) continue;
       if (def.war) { if (d > this.war!.reach(def) || (def.war.kind === 'hold' && Math.random() < 0.985)) continue; this.war!.arm(def); }
-      else if (!def.after && !def.gate && !def.stone && Math.random() < 0.6) continue;
+      else if (!def.after && !def.gate && !def.stone && !def.only && Math.random() < (def.when ? (this.reason(def) ? 0 : 0.92) : 0.6)) continue;
       const others = this.crowd(def), sizes = this.sizesFor(def, others), extra = this.extraFor(def, others);
       if (this.host.shared?.on()) {
         // Online the server runs it: ask, and it starts the run (or says one is on, or resting)
@@ -339,6 +345,7 @@ export class Activities {
       this.host.say?.(def.call.who, def.call.text);
       this.card({ icon: 'event', state: 'start', title: def.name, sub: `${def.call.who} calls for help · ${this.whereabouts(def)}` });
     } else this.card({ icon: 'event', state: 'start', title: def.name, sub: this.whereabouts(def) });
+    if (def.why && this.reason(def)) this.host.system(def.why);
     this.host.sound('bell');
     return ev;
   }
@@ -384,7 +391,7 @@ export class Activities {
       ev.picks = spots(ev.extra, 6, 22, seed + 5).map((p, i): Pick => {
         const look = def.gather!.look;
         const g = look === 'sheep' ? sheepMesh(i % 4 === 3) : look === 'goat' ? goatMesh(i % 3 === 2) : look === 'egg' ? eggMesh() : look === 'crate' ? crateMesh(i) : look === 'tool' ? toolMesh(i) : look === 'sheaf' ? sheafMesh() : look === 'basket' ? basketMesh(i) : cuttingMesh();
-        g.position.copy(p); g.rotation.y = hash2(i, seed, 40) * 6;
+        g.position.copy(p); g.position.y -= def.gather!.sunk ?? 0; g.rotation.y = hash2(i, seed, 40) * 6;
         const glint = glintMesh(); g.add(glint);
         if (i >= ev.work) this.host.scene.add(g);
         return { at: p, got: i < ev.work, mesh: g, glint };
@@ -725,6 +732,7 @@ export class Activities {
     if (parts.length) setTimeout(() => { for (const m of parts) this.host.scene.remove(m); }, 90000);
     this.live.delete(ev.def.id);
     this.cool.set(ev.def.id, this.clock + cooldown);
+    if (ev.def.when?.culled || ev.def.when?.since) this.host.setFlag('evb:' + ev.def.id, tally(ev.def.when, (k) => this.host.flag(k)));
   }
 
   /** The server's word on a shared event: join it if we're near, and keep up with its waves and its work. */

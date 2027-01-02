@@ -227,6 +227,8 @@ export interface UiCtx {
   /** Mastery past level 100 (data/mastery.ts): points earned and spent, the three sets; a point into a passive, or (at a temple) all back. */
   mastery(): MasteryView;
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
+  markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
+  manners(): ReturnType<import('../game/Manners').Manners['view']>;
   people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; x: number; z: number }[] }[] };
   bestiary(): { tiers: readonly number[]; entries: BestiaryEntry[] };
   masterySpend(id: string): string | null;
@@ -424,6 +426,9 @@ export interface ShopView {
   who: string;
   stock: { item: string; price: number }[];
   sellPrice(id: string): number;
+  /** Whether they're paying over for it, or have had too much of it (data/trade.ts); and what they're short of. */
+  going(id: string): 'up' | 'down' | null;
+  short: string[];
   /** What you've sold lately, newest first, to buy back at what you got for it. */
   buyback: { id: string; n: number; price: number }[];
   footer: string;
@@ -2972,9 +2977,9 @@ export class Hud {
   // arrows. On the mouse: the wheel or the page's corners.
   private static JOURNAL: { id: string; name: string; gly: string; pages: string[] }[] = [
     { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
-    { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'festival'] },
+    { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'markets', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
-    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'people', 'bestiary'] },
+    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'people', 'manners', 'bestiary'] },
     { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['feats', 'library'] },
   ];
   /** The section an entry is in (any quest: Quests), and the entry last open in each. */
@@ -3011,6 +3016,7 @@ export class Hud {
       const d = this.ctx.daily(), fv = this.ctx.festival(), w = d.writs.filter((x) => x.done).length, k = d.weekly.writs.filter((x) => x.done).length;
       out.push({ id: 'writs', name: 'Charter writs', sub: `${w} of ${d.writs.length} done today`, dot: w < d.writs.length }, { id: 'weekly', name: 'This week', sub: `${k} of ${d.weekly.writs.length} commissions done`, dot: k < d.weekly.writs.length },
         { id: 'login', name: 'Charter Calendar', sub: d.login.claimedToday ? `Day ${d.login.count} taken` : `Day ${d.login.count + 1} is waiting`, dot: !d.login.claimedToday },
+        { id: 'markets', name: 'Markets', sub: ((m) => (m.length ? `${m.length === 1 ? 'One land' : `${m.length} lands`} short of something` : 'Nobody’s short of anything'))(this.ctx.markets()) },
         { id: 'festival', name: fv.on ? fv.on.name : 'Festivals', sub: fv.on ? `On until ${fv.on.closes}` : 'None on just now', dot: !!fv.on && !fv.on.writ.done });
     } else if (sec === 'you') {
       const c = this.ctx.character(), t = this.ctx.tradeView(), cur = t.trades.find((x) => x.id === t.current), st = this.ctx.standing(), fs = this.ctx.factions();
@@ -3019,7 +3025,7 @@ export class Hud {
         { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
     } else if (sec === 'atlas') {
       const all = places().filter((p) => p.kind === 'place'), v = this.ctx.bestiary().entries;
-      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
+      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'manners', name: 'Manners', sub: ((m) => `${m.known} of ${m.of} towns`)(this.ctx.manners()) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
     } else {
       const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
       out.push({ head: 'Achievements' });
@@ -3411,6 +3417,18 @@ export class Hud {
       const v = this.ctx.people();
       page.innerHTML = `<h4>People</h4><div class="feat-sum">${v.total ? `${v.total === 1 ? 'One person' : `${v.total} people`} you’ve stopped and talked to.${v.heard ? ` You’ve listened to ${v.heard} of ${v.talks} conversations that weren’t with you.` : ''}` : 'Stop and talk to somebody, and they’ll be written down here: who they are, who they belong to, and what they’ve heard about you.'}</div>`
         + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
+    } else if (this.selQuest === 'markets') {
+      // Who's short of what (data/trade.ts)
+      const v = this.ctx.markets();
+      page.innerHTML = `<h4>Markets</h4><div class="feat-sum">What they’re short of, in the lands you’ve been to. Any trader there pays a third over for it, till you’ve brought thirty. Bring a land too much of anything else, and it pays less for a day or two.</div>`
+        + v.map((m) => `<div class="bz jwho"><div class="bz-head"><b>${esc(m.land)}</b><span>${esc(m.left)}</span></div><div class="bz-how">Short of ${esc(m.what)}. ${esc(m.why)}.</div><div class="bz-note">${m.got ? 'You’ve some of that in your pack.' : `Try ${esc(m.towns)}.`}</div></div>`).join('')
+        + (v.length ? '' : '<p class="jtalk">Nobody’s short of anything just now. Give it an hour or two.</p>');
+    } else if (this.selQuest === 'manners') {
+      // How they say hello, and what you don't do (game/Manners.ts)
+      const v = this.ctx.manners();
+      page.innerHTML = `<h4>Manners</h4><div class="feat-sum">${v.rows.length ? 'How they say hello, town by town, and what’s best not done. Say it to eight people, and they’ll stop counting you as a visitor.' : 'Every town says hello in its own way, and every town has something you don’t do. Walk about, and watch what people do as you go by.'}</div>`
+        + v.rows.map((r) => `<div class="bz jwho"><div class="bz-head"><b>${esc(r.place)}</b><span>${esc(r.word)}</span></div>${r.how ? `<div class="bz-how">${esc(r.how)}${r.why ? ` ${esc(r.why)}` : ''}</div>` : ''}<div class="bz-note">${r.not ? `Never: ${esc(r.not.charAt(0).toLowerCase() + r.not.slice(1))} ${esc(r.whyNot)}` : 'There’s something you don’t do here. Nobody’s told you what.'}</div></div>`).join('')
+        + (v.more ? `<p class="jtalk">${v.more === 1 ? 'One town' : `${v.more} towns`} you haven’t watched yet.</p>` : '');
     } else if (this.selQuest === 'places') {
       // By country: the names of what you've found there, and how much is still out there
       const found = new Set(this.ctx.save.discovered), all = places(), spots = all.filter((p) => p.kind === 'place');

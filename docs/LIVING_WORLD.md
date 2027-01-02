@@ -16,14 +16,14 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 |---|---|---|---|---|
 | 1 | Lives of townsfolk | `NpcDef.schedule`, `Npc.slotFor`, companions' routines, street crowds with homes to go to | Most named people stand at one post day and night; `indoors` is never read | data/npcs.ts, entities/Npc.ts |
 | 2 | World memory | The book of deeds (data/morality.ts), who saw what, groups' regard | Word never left the district until now | `reached()` |
-| 3 | Culture | Regions, groups, festivals | No record of a country's customs, dress, greetings | data/cityCrowds.ts is the start of it |
-| 4 | Legacy | Feats, titles, character page | Nobody notices your title | Neighbours greetings |
-| 5 | Relationships | `Moral.feel`, `Need`, companions' trust | No slow growth for ordinary people | `feel`, `met` |
-| 6 | Everyday immersion | Sitting, food, lodgings, sleep, instruments, tavern games | A room for one night | inns |
+| 3 | Culture | Regions, groups, festivals | Greetings are done (data/manners.ts). Customs to do with food, mourning and weddings aren't | data/manners.ts |
+| 4 | Legacy | Feats, titles, character page; people remark on your title | Something of yours left behind | data/regulars.ts |
+| 5 | Relationships | `Moral.feel`, `Need`, companions' trust, regulars (data/regulars.ts) | Falling out with somebody | `kn` |
+| 6 | Everyday immersion | Sitting, food, lodgings, sleep, instruments, tavern games, a bed for the night | Meals with somebody | inns |
 | 7 | Conversations | House talk, road halts, tavern rumours | Named people never spoke to each other until now | data/lives.ts |
-| 8 | Living events | Events, festivals, outlaws' camps | Events that start because of something | EventDef |
-| 9 | Crime | Justice, thieving, jail, witnesses | Trespass, bribes, investigation | game/Justice.ts |
-| 10 | Economy | Shops, Exchange, freight, orders | Prices never move with supply | data/shops.ts |
+| 8 | Living events | Events, festivals, outlaws' camps, events with reasons (data/reasons.ts) | More of them, in every land | EventDef.when |
+| 9 | Crime | Justice, thieving, jail, witnesses, trespass | Bribes, investigation | game/Trespass.ts |
+| 10 | Economy | Shops, Exchange, freight, orders, wants and gluts (data/trade.ts) | Prices on the Exchange follow nothing but people | data/trade.ts |
 | 11 | Businesses | Market pitches, stall, farm orders | A business you own | housing, pitches |
 | 12 | Artisans | Quality, commissions | A maker's name on a thing (`Stack` is only an id and a count) | needs a save change |
 | 13 | Journal | Places, bestiary, story so far | The people you've met, until now | Atlas section |
@@ -51,8 +51,14 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
    - 1c, done: rain empties the streets, nine more cities have people in them, and named people go home at night (game/Evenings.ts). Most have a bedtime; they walk to the nearest front door they can reach. Anyone a quest wants stays out, and so does anyone who trades or keeps watch; the rest can be knocked for.
    - 1d, done: neighbours talk to each other, and everybody's own lines are heard (game/Neighbours.ts).
 2. Conversations, culture, regional events (3, 7, 8).
+   - 2a, done: fifteen towns with their own way of saying hello and their own way of giving offence (data/manners.ts, game/Manners.ts). Done with the emote wheel; the journal keeps what you've learnt.
+   - 2b, done: events that start because of something (data/reasons.ts): the weather of the last quarter hour, the hour, or what you've done (wolves culled, camps cleared). Seven new ones and five old ones given reasons. To add one: `when`, `why` and `only` on an EventDef.
 3. Legacy, relationships, crime, everyday immersion (4, 5, 6, 9).
+   - 3a, done: regulars (data/regulars.ts). Two, five and ten different days of talking: face, name, friend. Presents, five per cent off, and they call out to you. They remark on a worn title.
+   - 3b, done: a night at an inn or lodging house (Game.nightAt), and trespass (game/Trespass.ts): a house with somebody asleep in it wakes, and then calls the watch. A friend doesn't mind.
+   - Left: bribes, and somebody looking into a theft nobody saw.
 4. Supply and demand, businesses, makers' names (10, 11, 12).
+   - 4a, done: wants and gluts (data/trade.ts). What a land's short of comes off the realm's clock, so it's the same for everybody; what you've sold is yours (`mk`). shops.ts won't let anything be sold for less than it can be sold on for.
 5. Journal, stories in the land, weather that matters (13, 14, 15).
 6. Politics, families, expeditions, the chronicle (16, 17, 18, 19).
 7. Requests, mounts, speed, joining it all up (20, 21, 22).

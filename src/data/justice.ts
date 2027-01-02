@@ -85,6 +85,8 @@ export const REFUGE = { foot: [0.5, -4.5] as [number, number], fixer: [-4.5, 2.5
 export const CRIME = {
   /** Striking a beast in town: a hen or a duck; sheep and pigs; a cow; somebody's dog or cat. */
   beast: { chicken: 25, duck: 25, sheep: 50, pig: 50, cow: 70, dog: 90, cat: 90 } as Record<string, number>,
+  /** In somebody's house at night, and not going when you're told. */
+  trespass: 30,
   /** Striking a townsperson. */
   assault: 150,
   /** Striking one of the watch: and they hit back. */

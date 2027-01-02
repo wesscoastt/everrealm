@@ -11,7 +11,7 @@ import { glyph } from './glyphs';
 export type ShopTab = 'buy' | 'sell' | 'back';
 export interface ShopHost {
   panel: HTMLElement;
-  shop(): { name: string; who: string; stock: { item: string; price: number }[]; sellPrice(id: string): number; buyback: { id: string; n: number; price: number }[]; footer: string;
+  shop(): { name: string; who: string; stock: { item: string; price: number }[]; sellPrice(id: string): number; going(id: string): 'up' | 'down' | null; short: string[]; buyback: { id: string; n: number; price: number }[]; footer: string;
     currency?: { id: string; name: string; have: number }; keeper?: { name: string; title: string; look: Appearance; says?: string } };
   marks(): number;
   level(): number;
@@ -119,7 +119,7 @@ export class ShopWindow {
 
   private keeper(): HTMLElement {
     const e = document.createElement('aside'), shop = this.h.shop(), k = shop.keeper; e.className = 'ct-who';
-    e.innerHTML = `<div class="ct-face"><canvas width="32" height="32"></canvas></div><div class="ct-name"><b>${esc(k?.name ?? shop.who)}</b>${k?.title ? `<small>${esc(k.title)}</small>` : ''}</div>${k?.says ? `<p class="ct-says">“${esc(k.says)}”</p>` : ''}<p class="ct-pays">${esc(shop.footer)}</p>
+    e.innerHTML = `<div class="ct-face"><canvas width="32" height="32"></canvas></div><div class="ct-name"><b>${esc(k?.name ?? shop.who)}</b>${k?.title ? `<small>${esc(k.title)}</small>` : ''}</div>${k?.says ? `<p class="ct-says">“${esc(k.says)}”</p>` : ''}${shop.short.map((s) => `<p class="ct-short">${esc(s)}</p>`).join('')}<p class="ct-pays">${esc(shop.footer)}</p>
       <nav class="ct-tabs" role="tablist">${([['buy', 'Buy', shop.stock.length], ['sell', 'Sell', 0], ['back', 'Buy back', shop.buyback.length]] as const).filter(([t]) => (t === 'buy' ? shop.stock.length > 0 : !shop.currency)).map(([t, say, n]) => `<button role="tab" data-t="${t}" aria-selected="${this.tab === t}" class="${this.tab === t ? 'sel' : ''}">${say}${t === 'back' && n ? `<i>${n}</i>` : ''}</button>`).join('')}</nav>
       <div class="ct-purse"><small>You have</small>${shop.currency ? `<span class="coin token"><img src="${itemIcon(shop.currency.id)}" alt="">${num(shop.currency.have)}</span><small>${esc(shop.currency.name)}</small>` : ''}<span class="coin">${num(this.h.marks())}</span></div>`;
     const c = e.querySelector('canvas')!;
@@ -169,7 +169,7 @@ export class ShopWindow {
     b.className = `ct-card r-${d.rarity}${this.pick === w.key ? ' sel' : ''}${dear ? ' dear' : ''}${no ? ' no' : ''}`;
     b.dataset.k = w.key;
     b.innerHTML = `<span class="slot r-${d.rarity}"><img src="${itemIcon(w.id)}" alt="">${w.n > 1 ? `<span class="n">${w.n}</span>` : ''}</span><span class="ct-what"><b style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</b><small>${no ? (d.kind === 'quest' ? 'Wanted for a quest' : 'Not wanted here') : tooGreen ? `<i class="bad">Needs level ${d.ilvl ?? 1}</i>` : esc(this.short(d))}</small></span>
-      <span class="ct-side">${no ? '' : this.coin(w.price)}${vs === 'up' ? '<i class="up" title="Better than what you have on">▲</i>' : vs === 'down' ? '<i class="down" title="Not as good as what you have on">▼</i>' : ''}${this.tab === 'sell' && this.h.kept(w.id) ? '<i class="lock" title="Locked">Locked</i>' : this.tab === 'sell' && this.h.junk(w.id) ? '<i class="junk" title="Goes with Sell junk">Junk</i>' : ''}</span>`;
+      <span class="ct-side">${no ? '' : this.coin(w.price)}${this.tab === 'sell' && !no ? ((q) => (q === 'up' ? '<i class="up" title="They’re short of this">Short</i>' : q === 'down' ? '<i class="down" title="They’ve had a lot of this lately">Plenty</i>' : ''))(this.h.shop().going(w.id)) : ''}${vs === 'up' ? '<i class="up" title="Better than what you have on">▲</i>' : vs === 'down' ? '<i class="down" title="Not as good as what you have on">▼</i>' : ''}${this.tab === 'sell' && this.h.kept(w.id) ? '<i class="lock" title="Locked">Locked</i>' : this.tab === 'sell' && this.h.junk(w.id) ? '<i class="junk" title="Goes with Sell junk">Junk</i>' : ''}</span>`;
     b.addEventListener('click', () => this.choose(w.key));
     // twice, for somebody who knows what they want
     b.addEventListener('dblclick', () => { if (no || dear) return; if (w.back !== undefined) this.h.buyBack(w.back); else if (this.tab === 'sell') { if (!this.h.kept(w.id)) this.h.sellSome(w.id, 1); } else this.h.buy(w.id); });

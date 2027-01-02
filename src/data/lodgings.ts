@@ -56,6 +56,18 @@ export const LODGINGS: LodgingDef[] = [
   { land: 'morrow', id: 'inn-blackpin', name: 'The Black Pin', town: 'Callis', x: MORROW_OX + 2196, z: 1210, face: 'w', rent: 220, inn: true, white: true },
 ];
 
+/** One night, without the week: a good deal dearer by the day, as it always is. */
+export const nightRate = (L: LodgingDef): number => Math.max(12, Math.round(L.rent / 8));
+/** What you wake up to. */
+export const NIGHT: Record<string, readonly string[]> = {
+  any: ['You sleep well. Somebody next door doesn’t, and tells everybody why at breakfast.', 'You sleep like a stone, and wake with somebody else’s boots outside the door. They fit.', 'There’s a dip in the bed the shape of a bigger person. You sleep in the dip.'],
+  'inn-packhorse': ['The Packhorse has the one blanket, and it’s been on the horse. You sleep very well.', 'You wake to hooves on the stairs. Nobody at the Packhorse will talk about it.'],
+  'inn-halfway': ['You ask what it’s half way to. They’ve argued it since supper, and they’re still at it when you come down.', 'You sleep well, half way to somewhere.'],
+  'inn-dykeend': ['All night there’s water under the floor. In the morning your boots are at the other end of the room.', 'The Dyke End gives you a bed, a candle and a paddle. You don’t need the paddle. Most nights, they say, you don’t.'],
+  'inn-bield': ['The wind tries every window in turn, all night, like a man who’s lost his key. You’re warm, and it isn’t.', 'They bank the fire for you at the Bield, and a dog you’ve never met sleeps on your feet.'],
+  'inn-blackpin': ['You sleep with the window open, over the square. By six they’re selling fish under it.', 'At the Black Pin they turn the sheet down and leave you an olive. You eat the olive.'],
+};
+
 /** A week, in milliseconds; rent can be paid up to four weeks ahead. */
 export const WEEK = 7 * 24 * 3600 * 1000;
 export const MAX_WEEKS = 4;

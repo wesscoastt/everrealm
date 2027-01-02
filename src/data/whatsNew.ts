@@ -6,6 +6,35 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 152, date: '2 January', title: 'Short of Everything',
+    items: [
+      ['Every land’s short of something.', 'The trader tells you what, and why, and pays a third over for it. It changes every few hours, and it isn’t the same from one land to the next.'],
+      ['Your journal keeps a list.', 'Look under Today, Markets. It covers the lands you’ve been to, and says if you’ve got any of it on you.'],
+      ['They can have too much of a thing.', 'Sell the same goods in the same land by the cartload, and the price drops. Give them a day or two, or take it somewhere else.'],
+      ['The fishmongers on Verandah can count now.', 'They were selling snapper for 24 marks, and giving 90 for it. A few pies were as bad. It’s been put right.'],
+    ],
+  },
+  {
+    v: 151, date: '2 January', title: 'The Usual?',
+    items: [
+      ['People get to know you.', 'Talk to somebody on a few different days, and they’ll know your face. Then your name. Then you’re a friend, and they put things by for you.'],
+      ['They notice your title.', 'Wear one, and somebody will say something about it in the street. They won’t all be impressed.'],
+      ['A bed for the night.', 'Any free room at an inn or a lodging house can be had for one night, with breakfast. You wake up well rested.'],
+      ['Houses have people asleep in them.', 'Let yourself in after dark, and they’ll wake. They’ll ask who’s there, and then they’ll shout for the watch. A friend will just ask if you’ve eaten.'],
+    ],
+  },
+  {
+    v: 150, date: '2 January', title: 'Manners, and Reasons',
+    items: [
+      ['Every town says hello in its own way.', 'In Ansbury it’s a small bow. In Gullmouth they point to where the wind is. Watch what people do as you go by.'],
+      ['Say it back.', 'Once you’ve seen it done, press Z twice, and you’ll do it the way they do. On a phone or a controller, it’s the middle of the emote wheel.'],
+      ['Every town has something you don’t do.', 'Nobody will tell you what it is until you’ve done it.'],
+      ['They’ll remember.', 'Say hello to eight people in a town, and they stop counting you as a visitor. It’s worth something in the shops. What you’ve learnt is in your journal, under Atlas.'],
+      ['Things happen because of something.', 'After rain, the ford takes a carrier’s load. After a storm, there’s cargo on the shore. In the mist, somebody’s lost their sheep. The chat tells you why.'],
+      ['Some of them are your doing.', 'Put down a lot of wolves, and see what the boars do. Turn out enough outlaws, and they’ll want a word.'],
+    ],
+  },
+  {
     v: 149, date: '2 January', title: 'Basket Ball',
     items: [
       ['There’s a court at Much Better.', 'It’s off Onward Street. There’s a basket, and there’s a ball, and it’s two a side or one against one. First to twenty-one.'],

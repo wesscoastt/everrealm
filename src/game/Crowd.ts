@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Appearance, Humanoid } from '../entities/humanoid';
+import { Appearance, Humanoid, type AnimState } from '../entities/humanoid';
 import { STREET_JOIN, characterDetail } from '../entities/lod';
 import { VoxelWorld } from '../world/VoxelWorld';
 import { B, isSolid } from '../world/blocks';
@@ -137,6 +137,8 @@ class Walker {
   through: { x: number; z: number }[] | null = null;
   goingIn = false;
   bound: Bound | null = null;
+  /** Answering somebody: what with, and for how long (after a moment). */
+  doing: { s: AnimState; left: number; wait: number } | null = null;
   constructor(readonly model: Humanoid, public zone: CrowdZone) {}
 }
 
@@ -603,7 +605,8 @@ export class Crowd {
       }
       const g = this.voxels.groundBelow(w.pos.x, w.pos.y + 1.2, w.pos.z);
       w.pos.y += (g - w.pos.y) * Math.min(1, dt * 10);
-      w.model.setState(speed > 0 ? 'walk' : joy?.s ?? 'idle');
+      if (w.doing) { const q = w.doing; if (q.wait > 0) q.wait -= dt; else if ((q.left -= dt) <= 0) w.doing = null; }
+      w.model.setState(speed > 0 ? 'walk' : w.doing && w.doing.wait <= 0 ? w.doing.s : joy?.s ?? 'idle');
       w.model.update(dt, speed);
       w.model.root.position.copy(w.pos);
       let dy = w.yaw - w.model.root.rotation.y;
@@ -626,6 +629,11 @@ export class Crowd {
 
   /** Where each of them is that's about, for the doors to open as they come. */
   movers(): THREE.Vector3[] { return this.walkers.filter((w) => w.model.root.visible).map((w) => w.pos); }
+
+  /** Who's near enough to say hello to, and how to have them do it. */
+  folk(p: THREE.Vector3, r: number): { key: object; pos: THREE.Vector3; free: boolean; do(s: AnimState, secs: number, wait: number): void }[] {
+    return this.walkers.filter((w) => w.model.root.visible && !w.through && Math.abs(w.pos.y - p.y) < 2.5 && w.pos.distanceTo(p) < r).map((w) => ({ key: w, pos: w.pos, free: !w.doing, do: (s, secs, wait) => { w.doing = { s, left: secs, wait }; w.wait = Math.max(w.wait, secs + wait + 0.4); w.yaw = Math.atan2(p.x - w.pos.x, p.z - w.pos.z); } }));
+  }
 
   /** How many townsfolk are out within r of a point (witnesses, for the law). */
   near(p: THREE.Vector3, r: number): number { return this.walkers.filter((w) => w.model.root.parent && w.pos.distanceTo(p) < r).length; }

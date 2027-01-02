@@ -33,12 +33,14 @@ export interface EventDef {
   // ends decides what comes next and what's left in the world.
   /** Something to hold. The creatures go for it until you hit them, and if it breaks the event is lost. hp counts blows. */
   ward?: { label: string; hp: number; look: 'colours' | 'well' | 'fold' | 'nests' | 'stack' | 'hay' | 'catch' | 'parcels' };
+  /** It starts because of something (data/reasons.ts), and as soon as you're near; `why` says what. Without `only` it can start for no reason too, but seldom. */
+  when?: import('./reasons').Reason; only?: boolean; why?: string;
   /** Only while this festival's on (data/festivals.ts). */
   fest?: import('./festivals').FestivalId;
   /** Fires that break out one after another and spread. Put each out with E before it burns down; `lose` burnt down loses it. */
   fires?: { count: number; lose: number };
   /** Things scattered about to pick up with E. */
-  gather?: { count: number; look: 'cutting' | 'sheep' | 'egg' | 'goat' | 'crate' | 'tool' | 'sheaf' | 'basket'; /** what you press E to do */ act: string; /** what the tracker counts */ noun: string };
+  gather?: { count: number; look: 'cutting' | 'sheep' | 'egg' | 'goat' | 'crate' | 'tool' | 'sheaf' | 'basket'; /** what you press E to do */ act: string; /** what the tracker counts */ noun: string; /** How far down it's buried. */ sunk?: number };
   /** Ground to take and hold (GW2's capture points): stand in the ring for so many seconds in all; it only fills while none
    *  of the event's creatures stand in it with you. */
   capture?: { secs: number; label: string };
@@ -82,19 +84,55 @@ export const WORLD_STATES: Record<string, { x: number; z: number; r: number; loo
 };
 
 export const EVENTS: EventDef[] = [
-  { id: 'ev-lantern', name: 'The Lantern Wolves', region: 'greenwake', x: 86, z: 262, goal: 'Drive the wolves off the Lantern ridge', waves: [{ type: 'wolf', count: 3 }, { type: 'wolf', count: 3 }], leader: 'wolf', time: 240, cooldown: 360, xp: 160, marks: [6, 12], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.08 }] },
+  // Things that happen because of something (data/reasons.ts): the weather, the hour, or you
+  { id: 'ev-fordup', name: 'What the Ford Took', region: 'greenwake', x: 150, z: 300, when: { sky: 'rain' }, only: true, why: 'It’s rained, and the ford’s up. It’s had a carrier’s load.', goal: 'Gather up Amos Tibbald’s load from where the ford left it',
+    call: { who: 'Amos Tibbald', text: 'It was up to the axle! It’s never up to the axle! It’s had the lot, and left it all over the low meadow. Mind the jellies, they came down with it!', secs: 10 },
+    won: { say: 'That’s all of it, and only some of it’s wet. I asked at the ford, and they said it’d be all right. I asked a duck.' },
+    lost: { say: 'Well, it’s in the sea by now. I’ll tell them it was robbers. You get more sympathy with robbers.' },
+    waves: [{ type: 'jelly', count: 3 }], gather: { count: 7, look: 'crate', act: 'Pick up a crate', noun: 'crates' }, time: 240, cooldown: 900, xp: 160, marks: [6, 12], loot: [{ item: 'bread', chance: 1 }] },
+  { id: 'ev-boarsloose', name: 'Nobody to Eat the Boars', region: 'crownroad', x: 620, z: 445, when: { culled: { types: ['wolf', 'roadwolf'], n: 20 } }, only: true, why: 'You’ve put down a lot of wolves lately. Something used to eat these boars, and it was the wolves.', goal: 'Keep the boars off Bet Marrack’s turnip clamp', ward: { label: 'The turnip clamp', hp: 50, look: 'hay' },
+    call: { who: 'Bet Marrack', text: 'Boars! Dozens of them! Do you know what used to eat those? Wolves! Somebody’s been round and done all the wolves!', secs: 12 },
+    won: { say: 'There. Now, I’m not saying who did for the wolves. I’m saying leave a few, next time.' },
+    lost: { say: 'A winter’s turnips. I never liked the wolves, but I’ll tell you this: not one of them ever wanted a turnip.' },
+    waves: [{ type: 'boar', count: 3 }, { type: 'boar', count: 4 }], leader: 'boar', time: 270, cooldown: 900, xp: 340, marks: [12, 20], loot: [{ item: 'boar_hide', chance: 1 }] },
+  { id: 'ev-aword', name: 'A Word with You', region: 'crownroad', x: 740, z: 470, when: { since: { count: 'outlaws', n: 3 } }, only: true, why: 'You’ve turned three camps of outlaws out of their beds. They’ve been asking after you.', goal: 'Have it out with the outlaws waiting on the road',
+    call: { who: 'A man in the road', text: 'That’s the one. That’s three camps you’ve turned out, and my brother’s had to go back to roofing. We’d like a word. It’s a short one.', secs: 10 },
+    won: { say: 'All right! All right. I’ll tell them you said no.' },
+    lost: { say: 'And let that be the end of it. It won’t be, but I’m told I’ve to say it.' },
+    waves: [{ type: 'footpad', count: 3 }, { type: 'footpad', count: 4 }], leader: 'roadbully', time: 300, cooldown: 1200, xp: 420, marks: [18, 30], loot: [{ item: 'toll_sabre', chance: 0.08 }] },
+  { id: 'ev-mistsheep', name: 'Sheep in the Mist', region: 'wrath', x: -865, z: 1070, when: { sky: 'mist' }, only: true, why: 'The mist’s down, and there’s a flock out in it.', goal: 'Find Hester Skirrow’s sheep in the mist before the bog does',
+    call: { who: 'Hester Skirrow', text: 'Is somebody there? I’ve lost six sheep, and the dog. No, the dog’s here. He’s lost six sheep as well.', secs: 10 },
+    won: { say: 'Six. That’s the lot. I could hear them the whole time. So could everybody. They wouldn’t say where they were.' },
+    lost: { say: 'The bog’s had them, or they’ve gone home. I’ll look at home first. It’s drier.' },
+    waves: [{ type: 'fenjelly', count: 3 }], gather: { count: 6, look: 'sheep', act: 'Bring the sheep in', noun: 'sheep' }, time: 260, cooldown: 900, xp: 760, marks: [20, 34], loot: [{ item: 'jelly_residue', chance: 1 }] },
+  { id: 'ev-sentback', name: 'What the Sea Sent Back', region: 'saltwind', x: 1682, z: 172, when: { sky: 'storm' }, only: true, why: 'There’s been a storm, and there’s always something on the shore after.', goal: 'Get the cargo off the shore before the wreckers do',
+    call: { who: 'Enoch Brisco', text: 'There’s a whole deck’s cargo come ashore! It’s ours if we’re quick, and theirs if we’re not. I mean it’s the owner’s. If we’re quick.', secs: 12 },
+    won: { say: 'Every crate. I’ll write to the owner. I’ll write slowly.' },
+    lost: { say: 'They’ve had it up the cliff. You’ll see it in the market by Thursday, and it’ll be dear.' },
+    waves: [{ type: 'lampwrecker', count: 3 }, { type: 'lampwrecker', count: 3 }], gather: { count: 7, look: 'crate', act: 'Haul it up the shingle', noun: 'crates' }, time: 300, cooldown: 900, xp: 720, marks: [22, 36], loot: [{ item: 'raw_mackerel', chance: 1 }, { item: 'brine_cutlass', chance: 0.05 }] },
+  { id: 'ev-onespark', name: 'One Spark', region: 'bright', x: 8298, z: 1231, when: { sky: 'dry' }, only: true, why: 'It hasn’t rained here for a good while, and the grass is like paper.', goal: 'Put the grass fires out before they reach the farms', fires: { count: 7, lose: 3 },
+    call: { who: 'Tia Calba', text: 'The grass is going! Somebody’s knocked a pipe out, and it was my uncle, and he’s gone home! Stamp on it! Stamp on all of it!', secs: 8 },
+    won: { say: 'It’s out. I’ll tell my uncle it was lightning. He’ll say he saw it.' },
+    lost: { say: 'Let it go. It’s at the stones, and it’ll stop there. The grass will come back. My uncle won’t, if he’s any sense.' },
+    waves: [], time: 240, cooldown: 900, xp: 1240, marks: [24, 42], loot: [{ item: 'bread', chance: 1 }] },
+  { id: 'ev-snowedin', name: 'Under the Snow', region: 'held', x: 6848, z: -1654, when: { sky: 'snow' }, only: true, why: 'It’s been snowing, and there are sheep under it.', goal: 'Dig Gorm Redfern’s sheep out of the drifts before the bears find them',
+    call: { who: 'Gorm Redfern', text: 'Look for the holes! They breathe, and it melts a little hole! And be quick about it. The bears look for the holes as well!', secs: 10 },
+    won: { say: 'All six, and every one of them’s cross. A sheep’s quite warm down there. She’ll stop till spring, if you let her, and eat her own coat.' },
+    lost: { say: 'That’s enough. You can’t feel your hands, and nor can I. We’ll find the rest when it melts.' },
+    waves: [{ type: 'cavebear', count: 2 }], gather: { count: 6, look: 'sheep', act: 'Dig the sheep out', noun: 'sheep', sunk: 0.55 }, time: 270, cooldown: 900, xp: 1800, marks: [28, 48], loot: [{ item: 'wolf_pelt', chance: 0.6 }] },
+  { id: 'ev-lantern', when: { hours: [18, 6] }, why: 'It’s dark, and the wolves come down to look at the lamps.', name: 'The Lantern Wolves', region: 'greenwake', x: 86, z: 262, goal: 'Drive the wolves off the Lantern ridge', waves: [{ type: 'wolf', count: 3 }, { type: 'wolf', count: 3 }], leader: 'wolf', time: 240, cooldown: 360, xp: 160, marks: [6, 12], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'wolfskin_hood', chance: 0.08 }] },
   { id: 'ev-toys', fest: 'frostfair', name: 'One Turn Too Many', region: 'greenwake', x: 270, z: 213, goal: 'Keep Trundle\'s wound-up toys off the children\'s sledge of presents', ward: { label: 'The presents', hp: 45, look: 'parcels' },
     call: { who: 'Lubin Trundle', text: 'Who wound the soldiers? Who wound ALL the soldiers? They\'re making for the sledge!', secs: 12 },
     won: { say: 'That\'s the last of them run down. Nineteen turns, I tell everybody. That big one had twenty, and you saw what it did to his temper.' },
     lost: { say: 'Well, there go the parcels. I\'ve string and I\'ve paper. Give me a few minutes and I\'ll have that sledge loaded again.' },
     waves: [{ type: 'toysoldier', count: 4 }, { type: 'toygoose', count: 5 }, { type: 'toysoldier', count: 5 }], leader: 'toycaptain', time: 260, cooldown: 420, xp: 180, marks: [6, 12], loot: [{ item: 'frost_penny', chance: 1 }, { item: 'frost_penny', chance: 1 }, { item: 'gingerbread', chance: 0.5 }] },
-  { id: 'ev-wetlings', name: 'Mire Bloom in the Wetlings', region: 'greenwake', x: 204, z: 246, goal: 'Clear the jellies out of the low fields', waves: [{ type: 'jelly', count: 4 }, { type: 'jelly', count: 4 }], time: 240, cooldown: 360, xp: 120, marks: [4, 9], loot: [{ item: 'jelly_residue', chance: 1 }] },
+  { id: 'ev-wetlings', when: { sky: 'rain' }, why: 'It’s been raining. That always brings the jellies up.', name: 'Mire Bloom in the Wetlings', region: 'greenwake', x: 204, z: 246, goal: 'Clear the jellies out of the low fields', waves: [{ type: 'jelly', count: 4 }, { type: 'jelly', count: 4 }], time: 240, cooldown: 360, xp: 120, marks: [4, 9], loot: [{ item: 'jelly_residue', chance: 1 }] },
   { id: 'ev-meadow', name: 'Boars in the Hay Meadows', region: 'crownroad', x: 545, z: 370, goal: 'Keep the boars off Nathaniel Crouch\'s haycocks before they root them flat', ward: { label: 'The haycocks', hp: 50, look: 'hay' },
     call: { who: 'Nathaniel Crouch', text: 'Boars in the hay! A whole sounder of them, rooting under the cocks! A week\'s cutting, and they\'ll have it flat in an hour!', secs: 12 },
     won: { say: 'They\'ve gone back to the wallow down by the brook. Every year they come up from there. Clear it and they\'ll go somewhere else to be a nuisance.' },
     lost: { say: 'Flat. All of it, rooted and scattered over the field. If we get it stooked again before the rain, there\'s still feed in it. Will you lend a hand?' },
     waves: [{ type: 'boar', count: 3 }, { type: 'boar', count: 3 }], leader: 'boar', time: 270, cooldown: 420, xp: 320, marks: [10, 18], loot: [{ item: 'boar_hide', chance: 1 }, { item: 'toll_sabre', chance: 0.06 }] },
-  { id: 'ev-drove', name: 'Wolves on the Drove Road', region: 'crownroad', x: 836, z: 884, goal: 'Keep the road wolves out of Saul Fairclough’s fold in the lay-by', ward: { label: 'The fold', hp: 55, look: 'fold' },
+  { id: 'ev-drove', when: { hours: [17, 6] }, why: 'It’s getting dark, and there are sheep in the lay-by. The wolves can count.', name: 'Wolves on the Drove Road', region: 'crownroad', x: 836, z: 884, goal: 'Keep the road wolves out of Saul Fairclough’s fold in the lay-by', ward: { label: 'The fold', hp: 55, look: 'fold' },
     call: { who: 'Saul Fairclough', text: 'Wolves on the drove road! I\'ve my ewes penned in the lay-by for the night, and the pack\'s found them. Get between them and the hurdles!', secs: 12 },
     won: { clear: 'drovefold', say: 'They\'ve gone back up to the old quarry above the road. They lie up in there by day and come down at dusk. Dig them out and I can drive this road in peace.' },
     lost: { set: 'drovefold', say: 'They\'re through the hurdles, and the ewes have run every way off the road. I\'m paid by the head that reaches Harrowgate. Help me get them back.' },
@@ -104,7 +142,7 @@ export const EVENTS: EventDef[] = [
     won: { say: 'Jabez says they came from a lair in the brambles south of the clearing. If somebody cleared it, my fellers could work without a man on watch.' },
     lost: { say: 'They\'ve dragged the tools off into the brambles, the axes and the saws with them. No tools, no work, no pay. Help me find them.' },
     waves: [{ type: 'thornwolf', count: 2 }, { type: 'thornwolf', count: 3 }], leader: 'thornwolf', time: 300, cooldown: 480, xp: 560, marks: [16, 28], loot: [{ item: 'wolf_pelt', chance: 1 }, { item: 'thorn_blade', chance: 0.08 }, { item: 'moss_hood', chance: 0.08 }] },
-  { id: 'ev-spores', name: 'Spore Bloom at Peg\'s Water', region: 'brambledeep', x: 476, z: 968, goal: 'Burst the spore jellies before they spread', waves: [{ type: 'sporejelly', count: 3 }, { type: 'sporejelly', count: 4 }], time: 300, cooldown: 480, xp: 520, marks: [14, 26], loot: [{ item: 'jelly_residue', chance: 1 }, { item: 'moss_hood', chance: 0.08 }] },
+  { id: 'ev-spores', when: { sky: 'rain' }, why: 'The rain’s set the spores off again.', name: 'Spore Bloom at Peg\'s Water', region: 'brambledeep', x: 476, z: 968, goal: 'Burst the spore jellies before they spread', waves: [{ type: 'sporejelly', count: 3 }, { type: 'sporejelly', count: 4 }], time: 300, cooldown: 480, xp: 520, marks: [14, 26], loot: [{ item: 'jelly_residue', chance: 1 }, { item: 'moss_hood', chance: 0.08 }] },
   { id: 'ev-strand', name: 'Crabs on the Strand', region: 'saltwind', x: 1712, z: 420, goal: 'Keep the crabs off the morning\'s catch until it\'s up the shingle', ward: { label: 'The catch', hp: 50, look: 'catch' },
     call: { who: 'Peggy Storr', text: 'Crabs all up the strand, and the cobles have only just come in! They\'ll have the fish out of the baskets before we get them up the shingle. Keep them off it!', secs: 12 },
     won: { say: 'Every basket up the hard. Those crabs come out of the weed bank at low water. On a big ebb you can walk right out to it, and somebody ought to.' },
@@ -171,7 +209,7 @@ export const EVENTS: EventDef[] = [
     call: { who: 'Wat Aske', text: 'Hounds! They\'re at the fold! Those are the last sheep in Cold Harbour. Don\'t let them through the hurdles!', secs: 12 },
     won: { clear: 'foldbroken', say: 'They\'ve run back to their den in the rocks above the cove. Go and finish it, and I might sleep tonight.' },
     lost: { set: 'foldbroken', say: 'They broke the hurdles. The sheep are all over the cliff. Help me find them before the hounds come back for them.' } },
-  { id: 'ev-mrisen', name: 'The Risen on the Moor', region: 'greywaste', x: 6970, z: -1150, goal: 'Lay the risen down before they walk as far as Northgate’s fields', waves: [{ type: 'risen', count: 3 }, { type: 'risen', count: 3 }], leader: 'risen', time: 300, cooldown: 420, xp: 1700, marks: [26, 46], loot: [{ item: 'grave_iron', chance: 1 }] },
+  { id: 'ev-mrisen', when: { hours: [20, 5] }, why: 'It’s night on the moor. They don’t lie still at night.', name: 'The Risen on the Moor', region: 'greywaste', x: 6970, z: -1150, goal: 'Lay the risen down before they walk as far as Northgate’s fields', waves: [{ type: 'risen', count: 3 }, { type: 'risen', count: 3 }], leader: 'risen', time: 300, cooldown: 420, xp: 1700, marks: [26, 46], loot: [{ item: 'grave_iron', chance: 1 }] },
   { id: 'ev-mwights', name: 'Wights at the Dig', region: 'held', x: 7364, z: -1884, goal: 'Hold the diggers’ camp against the barrow-wights coming up out of the dark', waves: [{ type: 'risen', count: 3 }, { type: 'barrowwight', count: 2 }], leader: 'barrowwight', time: 300, cooldown: 420, xp: 1900, marks: [30, 52], loot: [{ item: 'grave_iron', chance: 1 }] },
   { id: 'ev-mtroll', name: 'A Troll at the Folds', region: 'held', x: 6970, z: -1500, goal: 'Keep the fell troll and what follows it out of Lew Garth’s fold', waves: [{ type: 'cavebear', count: 2 }, { type: 'felltroll', count: 1 }], leader: 'felltroll', time: 360, cooldown: 480, xp: 2000, marks: [32, 56], loot: [{ item: 'troll_hide', chance: 1 }],
     ward: { label: 'The fold', hp: 70, look: 'fold' },

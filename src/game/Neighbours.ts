@@ -20,6 +20,8 @@ export interface NeighboursHost {
   feel: (id: string) => number;
   /** The latest deed of yours they've heard of that people tell, and which of their family told them, if one did. */
   news: (id: string) => { deed: Deed; from: string | null } | null;
+  /** What they'd call out to you by, if they know you, or have seen the title you wear (data/regulars.ts). */
+  hail: (id: string) => string | null;
   /** A line over somebody's head, followed as they or you move; taken off by the caller. */
   line: (text: string) => HTMLElement;
   place: (el: HTMLElement, at: THREE.Vector3, lift: number) => void;
@@ -138,6 +140,8 @@ export class Neighbours {
         return { text: pick(bad ? GREET.bad : kin ? GREET.kin : GREET.news).replace('{kin}', kin ? mine(kin.word) : '').replace('{fame}', news.deed.fame).replace(/(^|\. )my /g, '$1My '), toYou: true };
       }
       if (Math.abs(feel) >= 20 && Math.random() < 0.7) { this.told.add(n.id); return { text: pick(feel > 0 ? GREET.fond : GREET.cold), toYou: true }; }
+      const hail = feel > -10 && Math.random() < 0.6 ? this.host.hail(n.id) : null;
+      if (hail) { this.told.add(n.id); return { text: hail, toYou: true }; }
     }
     const sky = this.sky();
     const own = n.def.barks ?? [];

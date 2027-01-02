@@ -169,16 +169,16 @@ export class Justice {
    * A blow struck at `at`: a town beast (its kind), a townsperson, or one of the watch. Seen by
    * anyone, it goes in that town's book.
    */
-  crime(kind: 'beast' | 'assault' | 'guard' | 'theft', at: THREE.Vector3, what?: string, guardId?: string, worth = 0, town?: string): boolean {
+  crime(kind: 'beast' | 'assault' | 'guard' | 'theft' | 'trespass', at: THREE.Vector3, what?: string, guardId?: string, worth = 0, town?: string): boolean {
     const j = (town ? JURISDICTIONS.find((x) => x.id === town) : null) ?? jurisdictionAt(at.x, at.z);
     if (!j || this.ride || this.jailed) return false;
     // Your companion sees it, whoever else does (game/Companions.ts)
     this.host.noticed?.();
-    const price = kind === 'theft' ? Math.round(worth) : kind === 'beast' ? CRIME.beast[what ?? ''] ?? 40 : kind === 'assault' ? CRIME.assault : CRIME.guard;
+    const price = kind === 'trespass' ? CRIME.trespass : kind === 'theft' ? Math.round(worth) : kind === 'beast' ? CRIME.beast[what ?? ''] ?? 40 : kind === 'assault' ? CRIME.assault : CRIME.guard;
     // (a theft is only reported here once the thief's own check found a witness: game/Thievery.ts)
-    const seen = kind === 'guard' || kind === 'theft' || this.host.guards(at, 26).some((g) => g.town === j.id) || this.host.witnesses(at, 18) > 0;
+    const seen = kind === 'guard' || kind === 'theft' || kind === 'trespass' || this.host.guards(at, 26).some((g) => g.town === j.id) || this.host.witnesses(at, 18) > 0;
     if (!seen) { this.host.system('Nobody saw that.'); return false; }
-    this.host.committed?.(kind, j.id);
+    if (kind !== 'trespass') this.host.committed?.(kind, j.id);
     // (how you looked, and what you rode, go in the book with it)
     this.host.setFlag('face:' + j.id, this.host.lookKey());
     this.host.setFlag('steed:' + j.id, this.host.stolenKey());
