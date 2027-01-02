@@ -353,7 +353,10 @@ films in data/cinematics). It begins when Ninth Camp is done, on the quay at Sta
 
 Cinematics (game/Cinema.ts plays them; data/cinematics holds them): a film is a list of shots with who's in them, what's said and
 what the sky's doing. `film(g, id, after)` from a chapter; `land` on a shot fetches another country behind black. Seen films can be
-watched again from the journal's Story so far page, under the chapter in `quest`. So far: `overStair` (LIII, the dragon over Stair),
+watched again from the journal's Story so far page, under the chapter in `quest`. A line of
+talk can have one before it (`film` on a DNode), which is how the Old Tower's choice sits between two. So far: `liftFloor` (VII, the
+Kirk's floor), `oldTower` and `towerHome` (XLIX; the tower always holds, and only loses its cap), `thirtyNine` (LXXII, Joan's last
+turn; she isn't in it, and nobody speaks), `overStair` (LIII, the dragon over Stair),
 `lightSouth` (LIV, the Long Quiet coming down), `bellRang` (LXXXVII) and `afterRains` (XC). The big built things they move are in
 world/filmSets.ts, world/longQuietAir.ts and game/flyingMother.ts. The Long Quiet's really lying on the down the whole time, in
 everybody's world, so LIV never frames her before she lands: keep it so.

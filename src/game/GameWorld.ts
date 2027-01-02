@@ -84,6 +84,8 @@ export class GameWorld {
   readonly buckets = new Map<number, NodeBucket>();
   private nodeId = 10000;
   private voxelMat!: THREE.MeshLambertMaterial;
+  /** The blocks' own material for blocks that aren't in the ground (Gammer's; and a film's, world/looseBlocks.ts): never clipped. */
+  looseMat!: THREE.MeshLambertMaterial;
   private waterMat!: THREE.ShaderMaterial;
   private farWater: THREE.ShaderMaterial | null = null;
   private seaSheet: THREE.Mesh | null = null;
@@ -173,7 +175,7 @@ export class GameWorld {
     this.voxelMat = createVoxelMaterial(atlas, this.shared);
     this.waterMat = createWaterMaterial(this.shared);
     // Gammer: her own material, the world's but never clipped to the loaded chunks' ring, so she's seen far out at sea
-    this.gammer = new GammerIsle(this.props, createVoxelMaterial(atlas, { ...this.shared, uClip: { value: new THREE.Vector3(0, 0, 1e9) } }));
+    this.gammer = new GammerIsle(this.props, (this.looseMat = createVoxelMaterial(atlas, { ...this.shared, uClip: { value: new THREE.Vector3(0, 0, 1e9) } })));
     this.scene.add(this.gammer.root);
 
     yield 'Drawing the map';

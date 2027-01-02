@@ -6,6 +6,15 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 145, date: '1 January', title: 'Two Feet in Four Seconds',
+    items: [
+      ['The Glass Kirk.', 'Chapter 7. Harrowgate’s crew were told to put their picks down. The floor goes up in a film of its own now.'],
+      ['The Old Tower of Callis.', 'Chapter 49. It gets up off its keys and leans out over the city, and it stays there while you choose. What you see next depends on what you said.'],
+      ['The speaking tube.', 'Chapter 72. Nobody says a word in it. Have a quiet minute to yourself before you go down.'],
+      ['If you’ve done these already.', 'They’re in your journal, under The story so far. There’s a button under each chapter.'],
+    ],
+  },
+  {
     v: 144, date: '1 January', title: 'The Book of Names',
     items: [
       ['The main story’s last act.', 'Act X, chapters 85 to 90. Anna Ruys is on the quay at Stair, and she’ll take you home to Hollin Ford. Dilly’s going to ring the bell when she sees you. It starts once Ninth Camp is done.'],

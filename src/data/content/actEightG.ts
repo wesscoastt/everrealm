@@ -180,7 +180,7 @@ const ottTube: DialogueTree = {
     u7: { text: 'Thirty-eight.', next: 'u8' },
     u8: { as: 'a22_joan', text: 'Thirty-nine. Oh, listen to that. Can you hear that? It\'s going to seat.', next: 'u9' },
     u9: { text: 'Thirty-nine. I can hear it. Joan, I can hear it.', next: 'u10' },
-    u10: { speaker: 'narrator', text: 'You feel it through your boots before you hear it: one deep note, like a door closing in a house where you used to live. The dial goes to nothing. All over the cavern the pipe stops ticking.', next: 'u11', effect: (g) => { if (tu(g) === 'tube') { g.quake(0.8); g.storyTheme('lament', 90); g.setStage(TU, 'after'); } } },
+    u10: { film: 'thirtyNine', speaker: 'narrator', text: 'You felt it through your boots before you heard it: one deep note, like a door closing in a house where you used to live. The dial\'s at nothing. All over the cavern the pipe has stopped ticking.', next: 'u11', effect: (g) => { if (tu(g) === 'tube') { g.quake(0.8); g.storyTheme('lament', 90); g.setStage(TU, 'after'); } } },
     u11: { text: 'Forty.', next: 'u12' },
     u12: { speaker: 'narrator', text: 'She waits, with her pencil on the paper. Nobody has said forty.' },
 
@@ -293,6 +293,6 @@ export const ACT_EIGHT_G: RegionContent = {
   ],
   pieces: [
     ...COLLARS.map((c) => { const p = beside(c.t, c.side + Math.sign(c.side) * 0.5); return { id: 'a22P' + c.id, kind: 'collar' as const, x: p.x, z: p.z, y: p.y, ry: 0, when: (g: GameApi) => !!gs(g) }; }),
-    { id: 'a22Bob', kind: 'plumb', x: driftAt(DRIFT.len - 0.7, 0.9).x, z: driftAt(DRIFT.len - 0.7, 0.9).z, y: SEAM.y, when: (g) => (tu(g) === 'tube' || tu(g) === 'after' || tu(g) === 'done') && !g.flag('a23Bob') },
+    { id: 'a22Bob', kind: 'plumb', x: driftAt(DRIFT.len - 1.6, 0.3).x, z: driftAt(DRIFT.len - 1.6, 0.3).z, y: SEAM.y, ry: -DRIFT.a + Math.PI / 2, when: (g) => (tu(g) === 'tube' || tu(g) === 'after' || tu(g) === 'done') && !g.flag('a23Bob') },
   ],
 };

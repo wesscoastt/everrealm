@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as P from './props';
-import { addHouseRoof } from './houseRoofs';
+import { addHouseRoof, roofSkin } from './houseRoofs';
 
 // What a cinematic breaks (data/cinematics). Each stands in the world as well, as itself, until the story brings it down.
 
@@ -21,6 +21,15 @@ export function marketRoof(M: P.PropMaterials): THREE.Group {
   const b = new P.Batcher();
   addHouseRoof(b, M, { x: 0, y: 0, z: 0, len: 17, span: 11, ry: 0, mat: 'slate', dormers: 0, open: true });
   return b.build(true);
+}
+
+/** The Old Tower's blue cap, at Callis: its own thing, as it comes off in a storm. */
+export function towerCap(r = 7.5, h = 9): THREE.Group {
+  const o = new THREE.Group(), m = new THREE.Mesh(P.cyl(0.15, r, h, 8), roofSkin('blue')); m.position.y = h / 2; m.castShadow = true; o.add(m);
+  // (its underside: boards, and the eight rafters, for when it's seen from there)
+  const wood = P.flat('#6a4a32', { emissive: '#1c120a' }), dark = P.flat('#46301f'), disc = new THREE.Mesh(P.cyl(r * 0.97, r * 0.97, 0.12, 8), wood); disc.position.y = -0.04; o.add(disc);
+  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(P.box(r * 1.86, 0.3, 0.34), dark); b.position.y = -0.14; b.rotation.y = (i / 4) * Math.PI; o.add(b); }
+  return o;
 }
 
 /** Stair's chapel tower: white stone, a belfry, a slate cap and a weathercock. `top` is all of it that falls, hung from the edge it

@@ -99,7 +99,7 @@ export interface Cine {
 }
 /** What a cue can do. */
 export interface Stage {
-  V: VoxelWorld; g: GameApi; scene: THREE.Scene; fx: Particles; M: PropMaterials;
+  V: VoxelWorld; g: GameApi; scene: THREE.Scene; fx: Particles; M: PropMaterials; blocks: THREE.Material;
   shake(n: number): void;
   flash(colour?: string): void;
   at(id: string): THREE.Vector3;
@@ -111,7 +111,7 @@ export interface Stage {
 
 export interface CineHost {
   scene: THREE.Scene; camera: THREE.PerspectiveCamera; fx: Particles;
-  voxels(): VoxelWorld; mats(): PropMaterials; api: GameApi;
+  voxels(): VoxelWorld; mats(): PropMaterials; blocks(): THREE.Material; api: GameApi;
   look(id: string): Appearance | null;
   name(id: string): string;
   you(): Humanoid; yourPos(): THREE.Vector3;
@@ -203,7 +203,7 @@ export class Cinema {
   private q(s: string): HTMLElement { return this.el!.querySelector<HTMLElement>(s)!; }
 
   private stage: Stage = (() => { const c = this; return {
-    get V() { return c.H.voxels(); }, get g() { return c.H.api; }, get scene() { return c.H.scene; }, get fx() { return c.H.fx; }, get M() { return c.H.mats(); },
+    get V() { return c.H.voxels(); }, get g() { return c.H.api; }, get scene() { return c.H.scene; }, get fx() { return c.H.fx; }, get M() { return c.H.mats(); }, get blocks() { return c.H.blocks(); },
     shake(n: number) { c.shakeNow = Math.max(c.shakeNow, n); }, flash(col = '#ffffff') { c.white = 1; if (c.el) c.q('.cn-white').style.background = col; },
     at(id: string) { return c.people.get(id)?.pos ?? c.focus; }, ground(x: number, z: number, from?: number) { return c.ground(x, z, from); },
     prop(id: string) { return c.props.get(id)?.o; }, sfx(n: Sfx, v?: number) { c.H.sfx(n, v); }, ring() { c.H.ring(); },
@@ -246,12 +246,12 @@ export class Cinema {
       if (r.off) { p.on = false; p.m.root.visible = false; continue; }
       if (r.at) p.pos.copy(this.put(r.at));
       p.on = true; p.role = r; p.wait = r.wait ?? 0; p.a.copy(p.pos); p.b = r.to ? this.put(r.to) : null; p.secs = Math.max(0.2, s.s - p.wait);
-      p.m.setHeld(r.held && r.held !== 'torch' ? r.held : 'none'); p.m.setTorch(r.held === 'torch');
+      p.m.setHeld(r.held && r.held !== 'torch' ? r.held : 'none'); p.m.setTorch(r.held === 'torch'); p.m.setOffhand(null);
     }
     for (const [id, r] of roles) { const p = this.people.get(id); if (p?.on) this.turn(p, r, 1); }
     for (const d of f.props ?? []) {
       const [a, b] = d.in ?? [0, 1e9], want = n >= a && n <= b, live = this.props.get(d.id);
-      if (want && !live) { const made = d.make(this.stage); if (d.at) made.o.position.set(d.at[0], d.at[1], d.at[2]); if (d.ry) made.o.rotation.y = d.ry; H.scene.add(made.o); if (d.ahead) made.tick?.(d.ahead, d.want?.(0, n) ?? 0); this.props.set(d.id, { def: d, ...made, t: 0 }); }
+      if (want && !live) { let made: ReturnType<CineProp['make']>; try { made = d.make(this.stage); } catch (e) { console.warn('[film]', f.id, d.id, e); continue; } /* (the film goes on without it) */ if (d.at) made.o.position.set(d.at[0], d.at[1], d.at[2]); if (d.ry) made.o.rotation.y = d.ry; H.scene.add(made.o); if (d.ahead) made.tick?.(d.ahead, d.want?.(0, n) ?? 0); this.props.set(d.id, { def: d, ...made, t: 0 }); }
       else if (!want && live) { live.o.removeFromParent(); live.gone?.(); this.props.delete(d.id); }
     }
     this.caption(s, n);

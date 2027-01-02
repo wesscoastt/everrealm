@@ -366,7 +366,7 @@ export class SetPieces {
       }
       case 'plumb': {
         // A brass weight on a waxed line, hung on a bolt; it hangs straight
-        const g = new THREE.Group(), bolt = new THREE.Mesh(P.box(0.1, 0.1, 0.24), P.flat('#4a4a50')); bolt.position.y = 1.7; g.add(bolt);
+        const g = new THREE.Group(), bolt = new THREE.Mesh(P.box(0.09, 0.09, 1.1), P.flat('#4a4a50')); bolt.position.set(0, 1.7, 0.48); g.add(bolt);
         const line = new THREE.Mesh(P.box(0.015, 0.75, 0.015), P.flat('#d8c8a0')); line.position.y = 1.32; g.add(line);
         const brass = new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.7, roughness: 0.35 });
         const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), brass); bob.position.y = 0.92; g.add(bob);

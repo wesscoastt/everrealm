@@ -1,4 +1,4 @@
-import { looseHere, marketRoof } from './filmSets';
+import { looseHere, marketRoof, towerCap } from './filmSets';
 import { bellTent, bunting, campEdge, coveredWagon, logSeat, weaponRack, type CampEdge } from './campProps';
 import { lightShaft, motes, waterfall } from './underProps';
 import * as THREE from 'three';
@@ -429,6 +429,7 @@ export function buildSiteProps(site: Site, M: P.PropMaterials, time: { value: nu
         break;
       }
       case 'cone': {
+        if (d.loose) { const o = towerCap(d.r, d.h); o.position.set(d.x, d.y, d.z); group.add(o); looseHere(d.loose, o); addConeVolume(d.x, d.y, d.z, d.r ?? 4, d.h ?? 6); break; }
         batch.add(P.cyl(0.15, d.r ?? 4, d.h ?? 6, 8), roofMat(d.mat), P.mat4(d.x, d.y + (d.h ?? 6) / 2, d.z));
         addConeVolume(d.x, d.y, d.z, d.r ?? 4, d.h ?? 6);
         break;

@@ -95,7 +95,7 @@ const ramon: DialogueTree = {
     r0: n('Mind the chalk.'),
     r1: narr('An old man, still broad in the shoulders, lays a folding rule across a black pin, reads it, and chalks a number beside it.', { next: 'r2' }),
     r2: n((g) => (towerFell(g)
-      ? 'If the Warden’s office sent you, tell them I’ll stop when the tower does. The Old Tower’s gone. This one won’t go the same way while I can hold a rule.'
+      ? 'If the Warden’s office sent you, tell them I’ll stop when the tower does. The Old Tower got up and walked. This one won’t while I can hold a rule.'
       : 'If the Warden sent you, tell her I’ll stop when the tower does.'), {
       options: [
         { text: 'Your daughter sent me. Imma’s worried.', next: 'r3' },

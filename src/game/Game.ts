@@ -1351,7 +1351,7 @@ export class Game implements GameApi {
   /** Ground height under each regional world thing, found once its chunk has loaded. */
   private thingY = new Map<string, number>();
   private readonly plateHid = new Map<string, { t: number; hid: boolean }>();
-  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string; /** The node it opened on. */ first?: string; /** Everything said so far. */ said?: Set<string> } | null = null;
+  private dialogue: { npc: Npc; tree: DialogueTree; node: string; text?: string; /** The node it opened on. */ first?: string; /** Everything said so far. */ said?: Set<string>; /** The lines whose films have been watched. */ seen?: Set<string> } | null = null;
   private casting: { t: number; dur: number } | null = null;
   private candidate: Candidate | null = null;
   private outline: THREE.LineSegments;
@@ -6998,7 +6998,7 @@ export class Game implements GameApi {
     if (!film || this.mode !== 'play' || this.cinema?.on) { after?.(); return; }
     this.cinema ??= new Cinema({
       scene: this.scene, camera: this.camera, fx: this.particles, api: this, ui: document.body,
-      voxels: () => this.world.voxels, mats: () => this.world.props,
+      voxels: () => this.world.voxels, mats: () => this.world.props, blocks: () => this.world.looseMat,
       look: (who) => (who.startsWith('comp:') ? COMP_DEFS[who.slice(5) as keyof typeof COMP_DEFS]?.look : NPCS.find((n) => n.id === who)?.look) as Appearance ?? null,
       name: (who) => (who === 'you' ? this.save.name : who === 'comp' ? COMP_DEFS[this.compActive() as keyof typeof COMP_DEFS]?.name ?? '' : NPCS.find((n) => n.id === who)?.name ?? ''),
       you: () => this.player.model, yourPos: () => this.player.position,
@@ -8163,6 +8163,14 @@ export class Game implements GameApi {
     (this.dialogue.said ??= new Set()).add(id);
     const node = this.dialogue.tree.nodes[id];
     if (!node) { this.endDialogue(); return; }
+    // A film that comes before this line (DNode.film): it's watched, and then they go on
+    const d = this.dialogue;
+    if (node.film && CINE.has(node.film) && !(d.seen ??= new Set()).has(id)) {
+      d.seen.add(id);
+      this.dialogue = null; this.hud.showDialogue(null); this.hud.setCinema(false, true);
+      this.cinematic(node.film, () => { this.dialogue = d; d.npc.talking = true; if (this.isStoryScene(d.npc.id)) this.hud.setCinema(true, true); this.enterNode(id); });
+      return;
+    }
     // A companion's line in a scene, and they aren't with you: they don't say it (owner: companions speak only when with you)
     if (node.ifWith && node.as && this.save.flags['comp:active'] !== node.as) {
       node.effect?.(this);
@@ -8572,7 +8580,7 @@ export class Game implements GameApi {
       if (nxt) this.setStage(id, nxt);
     }
     this.updateQuestSpawns();
-    this.updateLift(dt);
+    this.updateLift();
     // Any finished chapter whose successor never started (a save made in between) queues it now.
     for (const def of Object.values(QUESTS)) {
       if (def.next && this.stage(def.id) === 'done' && !this.stage(def.next[0]) && !this.chapterQueue.some((c) => c.q === def.next![0])) this.chapterQueue.push({ q: def.next[0], s: def.next[1], t: 2.6 });
@@ -9051,33 +9059,22 @@ export class Game implements GameApi {
   }
 
   private chapterQueue: { q: string; s: string; t: number }[] = [];
-  private lift: { t: number; steps: number } | null = null;
   /** Chapter V: walking up to the cut while Harrowgate's crew is stripping it sets the ground moving. */
-  private updateLift(dt: number): void {
+  private updateLift(): void {
     const P = this.player.position;
     // (once the crew at the cut have had their scene: content/liftScenes.ts)
-    if (!this.lift && this.stage('storyLift') === 'cut' && !this.flag('templeLifted') && !!this.flag('scene:n7Cut') && Math.hypot(P.x - LIFT.x, P.z - LIFT.z) < 16) {
-      this.lift = { t: 0, steps: 0 };
-      this.hud.system('The paving under your feet cracks along the line of the cut.');
-      this.audio.play('hitHeavy', 1);
-      this.rig.addShake(0.4);
-    }
-    if (!this.lift) return;
-    this.lift.t += dt;
-    if (Math.random() < dt * 8) this.rig.addShake(0.12);
-    if (this.lift.steps < 2 && this.lift.t > 1.2 + this.lift.steps * 1.4) {
-      this.raiseTemple(1);
-      this.lift.steps++;
-      this.audio.play('hitHeavy', 1);
-      this.rig.addShake(0.5);
-      this.particles.burst(tmpV.set(LIFT.x, P.y + 1, LIFT.z), '#bfeeff', 60);
-    }
-    if (this.lift.steps >= 2 && this.lift.t > 4.4) {
-      this.lift = null;
+    if (this.stage('storyLift') !== 'cut' || this.flag('templeLifted') || !this.flag('scene:n7Cut') || this.cinema?.on || this.mode !== 'play' || Math.hypot(P.x - LIFT.x, P.z - LIFT.z) >= 16) return;
+    // (the floor going up is a film, data/cinematics/liftFloor.ts; what it leaves behind is done here, whether it's watched or not)
+    this.cinematic('liftFloor', () => {
+      if (this.flag('templeLifted')) return;
+      this.raiseTemple(2);
+      // (and anybody standing on it goes up with it)
+      if ((P.x - LIFT.x) ** 2 / (LIFT.r * LIFT.r) + (P.z - LIFT.z) ** 2 / ((LIFT.r - 1) * (LIFT.r - 1)) <= 1.1) P.y += 2.05;
       this.setFlag('templeLifted', true);
+      this.rig.addShake(0.5);
       this.hud.banner('The ground lifts', 'Two feet, in four seconds', false);
       this.setStage('storyLift', 'fight');
-    }
+    });
   }
 
   /** Raise the temple floor east of the crystal by n blocks, exposing crystal underneath. */

@@ -12108,7 +12108,7 @@ function* planBody(): Generator<string, Plan> {
         // A parapet round the top
         if (edge && (dx + dz) % 2 === 0) O.set(X, base + height, Z, B.Whitestone);
       }
-      w.props.push({ t: 'cone', x: x + 0.5, y: base + height + 0.5, z: z + 0.5, r: h0 + 1.5, h: h0 + 3, mat: 'blue' });
+      w.props.push({ t: 'cone', x: x + 0.5, y: base + height + 0.5, z: z + 0.5, r: h0 + 1.5, h: h0 + 3, mat: 'blue', ...(size === 13 ? { loose: 'oldTowerCap' } : {}) });
       w.impostor.push({ x: x + 0.5, y: base + height / 2, z: z + 0.5, w: size, h: height, d: size, color: '#e6e4de' });
     };
     const TW = CALLIS_TOWERS;

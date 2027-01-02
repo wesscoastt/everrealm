@@ -64,14 +64,14 @@ const fallNodes: Record<string, DNode> = {
       return 'You\'re alone? Then you take the stair. I\'ll hold the brake. It\'s my tower.';
     },
     options: [
-      { text: 'Wenna, the brake. Tam, the stair. I\'ll go between.', cond: (g) => alive(g, 'wenna') && alive(g, 'tam'), next: 'tf_b1' },
-      { text: (g) => (alive(g, 'wenna') ? 'Wenna, hold the brake. I\'ll take the stair.' : 'Tam, hold the brake. I\'ll take the stair.'), cond: (g) => alive(g, 'wenna') !== alive(g, 'tam'), next: 'tf_o1' },
-      { text: 'Go, Marta. I\'ll get them down.', cond: (g) => !alive(g, 'wenna') && !alive(g, 'tam'), next: 'tf_m1' },
+      { text: 'Wenna, the brake. Tam, the stair. I\'ll go between.', cond: (g) => alive(g, 'wenna') && alive(g, 'tam'), effect: (g) => g.setFlag('towerOne', 'wenna'), next: 'tf_b1' },
+      { text: (g) => (alive(g, 'wenna') ? 'Wenna, hold the brake. I\'ll take the stair.' : 'Tam, hold the brake. I\'ll take the stair.'), cond: (g) => alive(g, 'wenna') !== alive(g, 'tam'), effect: (g) => g.setFlag('towerOne', theOne(g)), next: 'tf_o1' },
+      { text: 'Go, Marta. I\'ll get them down.', cond: (g) => !alive(g, 'wenna') && !alive(g, 'tam'), effect: (g) => g.setFlag('towerOne', 'marta'), next: 'tf_m1' },
     ],
   },
   // Both of them
   tf_b1: { speaker: 'narrator', text: 'Wenna throws her weight on the lever. Tam is up the stair three at a time. The drum stops shrieking and starts to groan. Somewhere above, the first clerks come down past you with their arms full.', next: 'tf_b2' },
-  tf_b2: { speaker: 'narrator', text: 'Then two things at once. The lever jumps in Wenna\'s hands and lifts her off her feet, and she hangs on to it. And up on the eighth landing the stair cracks across, with Tam and the last eleven clerks above it.', next: 'tf_b3' },
+  tf_b2: { film: 'oldTower', speaker: 'narrator', text: 'Then two things at once. The lever jumps in Wenna\'s hands and lifts her off her feet, and she hangs on to it. And up on the eighth landing the stair cracks across, with Tam and the last eleven clerks above it.', next: 'tf_b3' },
   tf_b3: {
     as: 'wenna', text: 'I\'ve got it. I\'ve got it. Go to them.',
     options: [
@@ -80,25 +80,29 @@ const fallNodes: Record<string, DNode> = {
       { text: '(Wedge the brake drum with Pryce\'s book) Both of you, let go!', cond: thirdWay, next: 'tf_b_book' },
     ],
   },
-  tf_b_wenna: { speaker: 'narrator', text: 'You put your weight beside hers, and the lever comes down, and holds. Above you, the eighth landing goes. You hear Tam shout something, the way he always does, as if it were a joke. Then the stair comes down through the core in a long roar of stone and timber, with the clerks on it.', next: 'tf_b_wenna2' },
-  tf_b_wenna2: { speaker: 'narrator', text: 'They dig all night. The clerks come out one at a time, under sheets. Tam comes out at dawn, alive, with both legs broken and a card in his hand, the queen of cups. Nobody knows where he was keeping it. He tells the surgeon he can feel his toes, and asks her to count them for him anyway.', effect: (g) => { hurt(g, 'tam'); g.setFlag('towerFall', 'tam'); g.setStage(FALL, 'done'); } },
-  tf_b_tam: { speaker: 'narrator', text: 'You are on the eighth landing as it goes. Tam hands the clerks across the gap to you one at a time, the last of them on his back, and jumps after, and you all land on stone that holds. Below you the drum gives a shriek like a living thing, and the lever goes up with Wenna hanging on to it. Marta Vidal comes running into the core and throws herself on the lever beside her.', next: 'tf_b_tam2' },
-  tf_b_tam2: { speaker: 'narrator', text: 'The counterweight comes down the core and the tower settles back onto its keys with a sound the whole city hears. When you get down, the brake is holding. Marta is under the lever\'s arm, and doesn\'t get up. Wenna is beside her with her ribs stove in, still holding on, and won\'t let go until you open her hands for her.', effect: (g) => { hurt(g, 'wenna'); g.setFlag('martaDead', 1); g.setFlag('towerFall', 'wenna'); g.setStage(FALL, 'done'); } },
-  tf_b_book: { speaker: 'narrator', text: 'Pryce\'s last volume has brass at its corners. You jam it edge-on into the brake drum between two teeth, and the drum bites it, and stops. Wenna falls off the lever. Tam comes down the last flight with the clerk on his back as the eighth landing goes behind him.', next: 'tf_b_book2' },
-  tf_b_book2: { speaker: 'narrator', text: 'In the morning they pull the book out of the drum in pieces. Every line Pryce ever signed for Harrowgate, chewed to pulp. Whatever you were going to hold over Hilda, you held a tower up with instead.', effect: (g) => { g.take('pryce_book'); g.setFlag('bookLost', 1); g.setFlag('towerFall', 'book'); g.compRapport('wenna', 10); g.compRapport('tam', 10); g.setStage(FALL, 'done'); } },
+  tf_b_wenna: { speaker: 'narrator', text: 'You put your weight beside hers, and the lever comes down, and holds. Above you, the eighth landing goes. You hear Tam shout something, the way he always does, as if it were a joke. Then the stair comes down through the core in a long roar of stone and timber, with the clerks on it.', effect: (g) => g.setFlag('towerFall', 'tam'), next: 'tf_b_wenna2' },
+  tf_b_wenna2: { film: 'towerHome', speaker: 'narrator', text: 'The clerks came out one at a time, under sheets, all eleven. Tam came out last, with both legs broken and a card in his hand, the queen of cups. Nobody knows where he was keeping it.', effect: (g) => { hurt(g, 'tam'); g.setFlag('towerFall', 'tam'); g.setStage(FALL, 'done'); } },
+  tf_b_tam: { speaker: 'narrator', text: 'You are on the eighth landing as it goes. Tam hands the clerks across the gap to you one at a time, the last of them on his back, and jumps after, and you all land on stone that holds. Below you the drum gives a shriek like a living thing, and the lever goes up with Wenna hanging on to it. Marta Vidal comes running into the core and throws herself on the lever beside her.', effect: (g) => g.setFlag('towerFall', 'wenna'), next: 'tf_b_tam2' },
+  tf_b_tam2: { film: 'towerHome', speaker: 'narrator', text: 'Marta Vidal died under the lever\'s arm. Wenna was beside her when you got down, with her ribs stove in, still holding on. She wouldn\'t let go until you opened her hands for her.', effect: (g) => { hurt(g, 'wenna'); g.setFlag('martaDead', 1); g.setFlag('towerFall', 'wenna'); g.setStage(FALL, 'done'); } },
+  tf_b_book: { speaker: 'narrator', text: 'Pryce\'s last volume has brass at its corners. You jam it edge-on into the brake drum between two teeth, and the drum bites it, and stops. Wenna falls off the lever. Tam comes down the last flight with the clerk on his back as the eighth landing goes behind him.', effect: (g) => g.setFlag('towerFall', 'book'), next: 'tf_b_book2' },
+  tf_b_book2: { film: 'towerHome', speaker: 'narrator', text: 'In the morning they pull the book out of the drum in pieces. Every line Pryce ever signed for Harrowgate, chewed to pulp. Whatever you were going to hold over Hilda, you held a tower up with instead.', effect: (g) => { g.take('pryce_book'); g.setFlag('bookLost', 1); g.setFlag('towerFall', 'book'); g.compRapport('wenna', 10); g.compRapport('tam', 10); g.setStage(FALL, 'done'); } },
   // One of them
   tf_o1: { speaker: 'narrator', text: 'Your companion throws their weight on the lever, and you run for the stair. Halfway up, the stair cracks across the eighth landing with eleven clerks above it. Below you the drum shrieks, and the lever lifts the one holding it off their feet.', next: 'tf_o2' },
   tf_o2: {
+    film: 'oldTower',
     text: 'Choose!',
     options: [
       { text: '(Run back down to the lever)', next: 'tf_o_comp' },
       { text: '(Get the eleven clerks across the crack)', next: 'tf_o_clerks' },
     ],
   },
-  tf_o_comp: { speaker: 'narrator', text: 'You reach the lever together and bring it down. Above you the eighth landing goes with the eleven clerks on it, and their ledgers come down the core after them like snow.', effect: (g) => { g.setFlag('towerFall', 'clerks'); g.setStage(FALL, 'done'); } },
-  tf_o_clerks: { speaker: 'narrator', text: 'You get them across one at a time, the last of them on your back. When you come down, the brake is holding. Marta Vidal went to the lever when she saw who was holding it alone; she is under its arm, and doesn\'t get up. The one who held it with her is alive, and badly hurt.', effect: (g) => { hurt(g, theOne(g)); g.setFlag('martaDead', 1); g.setFlag('towerFall', 'companion'); g.setStage(FALL, 'done'); } },
+  tf_o_comp: { speaker: 'narrator', text: 'You reach the lever together and bring it down. Above you the eighth landing goes with the eleven clerks on it, and their ledgers come down the core after them like snow.', effect: (g) => g.setFlag('towerFall', 'clerks'), next: 'tf_o_comp2' },
+  tf_o_comp2: { film: 'towerHome', speaker: 'narrator', text: 'For a week afterwards people find the ledgers, on roofs, in gutters, in the harbour. Every one of them gets brought back. Nobody asks them to.', effect: (g) => g.setStage(FALL, 'done') },
+  tf_o_clerks: { speaker: 'narrator', text: 'You get them across one at a time, the last of them on your back. Below you, Marta Vidal has seen who\'s holding the lever alone, and she\'s running to it.', effect: (g) => g.setFlag('towerFall', 'companion'), next: 'tf_o_clerks2' },
+  tf_o_clerks2: { film: 'towerHome', speaker: 'narrator', text: 'Marta Vidal died under the lever\'s arm. The one who held it with her is alive, and badly hurt. All eleven clerks walked out of the door, and then sat down in the road.', effect: (g) => { hurt(g, theOne(g)); g.setFlag('martaDead', 1); g.setStage(FALL, 'done'); } },
   // Neither
-  tf_m1: { speaker: 'narrator', text: 'You get the clerks down, all forty, the last of them carrying Pascall\'s first ledger in both arms like a child. When you come back into the core, the brake is holding, and the Warden of the Towers is holding it, and doesn\'t let go.', effect: (g) => { g.setFlag('towerFall', 'marta'); g.setFlag('martaDead', 1); g.setStage(FALL, 'done'); } },
+  tf_m1: { film: 'oldTower', speaker: 'narrator', text: 'You get the clerks down, all forty, the last of them carrying Pascall\'s first ledger in both arms like a child.', effect: (g) => g.setFlag('towerFall', 'marta'), next: 'tf_m2' },
+  tf_m2: { film: 'towerHome', speaker: 'narrator', text: 'When you went back into the core the brake was holding, and the Warden of the Towers was holding it. She didn\'t let go. They had to take the lever off its pin to bring her out.', effect: (g) => { g.setFlag('martaDead', 1); g.setStage(FALL, 'done'); } },
 };
 
 // ================================================================ L. WHAT THE CHARTER OWES CALLIS

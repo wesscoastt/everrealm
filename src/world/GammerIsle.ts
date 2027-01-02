@@ -13,7 +13,7 @@ import { buildGammer, buildParts, type DeckProp } from './gammerBuild';
 const TURF: [number, number, number] = [0.56, 0.74, 0.4];
 
 /** Meshes a block grid (sx by sy by sz, x fastest then z then y) into a group, a 32-square tile at a time. */
-function meshGrid(data: Uint8Array, sx: number, sy: number, sz: number, mat: THREE.Material, shp?: Uint8Array): THREE.Group {
+export function meshGrid(data: Uint8Array, sx: number, sy: number, sz: number, mat: THREE.Material, shp?: Uint8Array): THREE.Group {
   const g = new THREE.Group();
   const at = (x: number, y: number, z: number) => (x < 0 || z < 0 || x >= sx || z >= sz ? 0 : data[x + sx * (z + sz * y)]);
   const tint = new Float32Array(32 * 32 * 6);
