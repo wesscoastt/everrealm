@@ -3,7 +3,7 @@ import type { JewelStats } from './jewellery';
 import type { Appearance } from '../entities/humanoid';
 import type { Breed } from '../entities/creatures';
 import type { OffhandModel, WeaponModel } from '../entities/humanoid';
-import { gearVariant, LEVEL_TAG, levelled, NAMED_ITEMS, type NamedInfo } from './gear';
+import { gearVariant, LEVEL_TAG, MAKER_TAG, makerOf, unsigned, levelled, NAMED_ITEMS, type NamedInfo } from './gear';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export type ItemKind = 'material' | 'tool' | 'weapon' | 'armor' | 'food' | 'quest' | 'collectible' | 'trophy';
@@ -24,6 +24,8 @@ export interface IconSpec {
 }
 
 export interface ItemDef {
+  /** Whose name is cut into it (data/makers.ts). */
+  maker?: string;
   id: string;
   name: string;
   kind: ItemKind;
@@ -346,7 +348,9 @@ const variant = (id: string): ItemDef | undefined => {
   let v = VARIANTS.get(id);
   if (v === undefined) {
     // a levelled piece is the piece, made at its level (data/gear.ts)
+    const by = makerOf(id), plain = by ? unsigned(id) : id;
     const lv = LEVEL_TAG.exec(id);
+    if (by) { const d = plain in BASE_ITEMS ? BASE_ITEMS[plain] : variant(plain); v = d && !d.stack && (d.weapon || d.armor) && !d.unid ? { ...d, id, maker: by } : null; } else
     if (lv) { const inner = id.slice(0, -lv[0].length), d = BASE_ITEMS[inner] ?? (inner.includes('__') ? gearVariant(inner, (b) => BASE_ITEMS[b]) : null); v = d ? levelled(d, Number(lv[1]), id) : null; }
     else v = gearVariant(id, (b) => BASE_ITEMS[b]);
     VARIANTS.set(id, v);
@@ -354,8 +358,8 @@ const variant = (id: string): ItemDef | undefined => {
   return v ?? undefined;
 };
 export const ITEMS: Record<string, ItemDef> = new Proxy(BASE_ITEMS, {
-  get: (t, k) => (typeof k !== 'string' || k in t || !(k.includes('__') || LEVEL_TAG.test(k)) ? (t as Record<string | symbol, unknown>)[k] : variant(k)),
-  has: (t, k) => k in t || (typeof k === 'string' && (k.includes('__') || LEVEL_TAG.test(k)) && !!variant(k)),
+  get: (t, k) => (typeof k !== 'string' || k in t || !(k.includes('__') || LEVEL_TAG.test(k) || MAKER_TAG.test(k)) ? (t as Record<string | symbol, unknown>)[k] : variant(k)),
+  has: (t, k) => k in t || (typeof k === 'string' && (k.includes('__') || LEVEL_TAG.test(k) || MAKER_TAG.test(k)) && !!variant(k)),
 });
 
 export const RARITY_COLOR: Record<Rarity, string> = {

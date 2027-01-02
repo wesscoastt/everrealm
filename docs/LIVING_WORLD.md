@@ -24,8 +24,8 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 | 8 | Living events | Events, festivals, outlaws' camps, events with reasons (data/reasons.ts) | More of them, in every land | EventDef.when |
 | 9 | Crime | Justice, thieving, jail, witnesses, trespass | Bribes, investigation | game/Trespass.ts |
 | 10 | Economy | Shops, Exchange, freight, orders, wants and gluts (data/trade.ts) | Prices on the Exchange follow nothing but people | data/trade.ts |
-| 11 | Businesses | Market pitches, stall, farm orders | A business you own | housing, pitches |
-| 12 | Artisans | Quality, commissions | A maker's name on a thing (`Stack` is only an id and a count) | needs a save change |
+| 11 | Businesses | Market pitches, a stall at your lot, farm orders, stakes in eighteen trades with a partner's say (data/partnerSay.ts) | More to settle | data/stakes.ts |
+| 12 | Artisans | Quality, commissions, makers' names (on the id, last of all: MAKER_TAG) | Names on furniture and food | data/makers.ts |
 | 13 | Journal | Places, bestiary, story so far | The people you've met, until now | Atlas section |
 | 14 | Stories in the land | Strong: story sets, readables, finds | More of them | StorySet |
 | 15 | Weather | `weatherAt`, storms at sea | Nobody minded the rain until now | Crowd, Neighbours |
@@ -59,6 +59,8 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
    - Left: bribes, and somebody looking into a theft nobody saw.
 4. Supply and demand, businesses, makers' names (10, 11, 12).
    - 4a, done: wants and gluts (data/trade.ts). What a land's short of comes off the realm's clock, so it's the same for everybody; what you've sold is yours (`mk`). shops.ts won't let anything be sold for less than it can be sold on for.
+   - 4b, done: makers' names (data/makers.ts) on Superior and Masterwork pieces. No save change: the name rides on the id. Traders' buyers are real people, and say so.
+   - 4c, done: a partner's say. Owning part of a trade was there already (stakes, pitches, stalls), and asked nothing of you; now each keeper has two things to settle, and your answer comes back a day later.
 5. Journal, stories in the land, weather that matters (13, 14, 15).
 6. Politics, families, expeditions, the chronicle (16, 17, 18, 19).
 7. Requests, mounts, speed, joining it all up (20, 21, 22).

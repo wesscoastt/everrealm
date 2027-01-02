@@ -6,6 +6,14 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 153, date: '2 January', title: 'Name Side Out',
+    items: [
+      ['Your best work has your name on it.', 'Every Superior or Masterwork weapon and piece of armour you make says who made it, for good. It keeps its name in the bank, in the post, on the Exchange and on whoever wears it.'],
+      ['People buy it, and tell you.', 'Sell one to a trader, and somebody in that land has it by the next day. They’ll say so when they see you. The more you sell, the more traders pay for your name.'],
+      ['Partners get a say.', 'If you’ve put money into a trade, its keeper has something they can’t settle by themselves. You pick, and a day later you hear how it went. Two of those, and your name goes up with theirs.'],
+    ],
+  },
+  {
     v: 152, date: '2 January', title: 'Short of Everything',
     items: [
       ['Every land’s short of something.', 'The trader tells you what, and why, and pays a third over for it. It changes every few hours, and it isn’t the same from one land to the next.'],

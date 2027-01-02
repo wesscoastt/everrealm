@@ -78,13 +78,15 @@ const RARITY_UP: Record<string, ItemDef['rarity']> = { common: 'uncommon', uncom
 /** Does an enchantment go on this piece? Weapon enchantments on weapons, armour ones on armour. */
 export const enchantFits = (d: ItemDef, ench: string) => !!ENCHANTS[ench] && (ENCHANTS[ench].kind === 'weapon' ? !!d.weapon : !!d.armor);
 /** The id of a piece with this enchantment worked in, keeping its quality and leaning. */
-export function enchantedId(id: string, ench: string, tier: number): string {
+export function enchantedId(whole: string, ench: string, tier: number): string {
+  const id = unsigned(whole), by = whole.slice(id.length);
   // (its level kept: taken off to read the rest, put back after)
   const lv = LEVEL_TAG.exec(id), bare = lv ? id.slice(0, -lv[0].length) : id;
   const m = /^([a-z0-9_]+?)(?:__([a-z]*)([0-3]))?(?:_[a-z]+[1-3])?$/.exec(bare);
-  if (!m) return id;
+  if (!m) return whole;
   const out = `${m[1]}__${m[2] ?? ''}${m[3] ?? '1'}_${ench}${tier}`;
-  return lv ? `${out}${lv[0]}` : out;
+  const all = lv ? `${out}${lv[0]}` : out;
+  return all.length + by.length > 64 ? all : all + by; // (no room for both: the enchantment's what was paid for)
 }
 
 /** Can this piece drop rolled? Weapons and armour, not the starter sword, not a named piece. */
@@ -216,6 +218,21 @@ function rolled(base: ItemDef, q: number, affix: string, ench = '', tier = 0): I
 // worth plenty, against the player's own strength.
 
 export const LEVEL_TAG = /_lv(\d{1,3})$/;
+/** Whoever made it, last of all on the id: "iron_sword__keen3_lv40_mkaldous0thorn" (data/makers.ts). A space is 0, an apostrophe 1, a hyphen 2, and 3 a capital inside a word. */
+export const MAKER_TAG = /_mk([a-z][a-z0-3]{1,31})$/;
+/** An id with no maker's name on it. */
+export const unsigned = (id: string): string => (id.includes('_mk') ? id.replace(MAKER_TAG, '') : id);
+export const makerCode = (name: string): string => name.trim().replace(/[^A-Za-z '’-]/g, '').replace(/(^|[ '’-])([A-Za-z])/g, (_m, a: string, b: string) => a + b.toLowerCase()).replace(/[A-Z]/g, (c) => '3' + c.toLowerCase()).replace(/ /g, '0').replace(/['’]/g, '1').replace(/-/g, '2');
+/** The name on a thing, or null. */
+export function makerOf(id: string): string | null {
+  const m = id.includes('_mk') ? MAKER_TAG.exec(id) : null;
+  return m ? m[1].replace(/3([a-z])/g, (_m, c: string) => c.toUpperCase()).replace(/(^|[012])([a-z])/g, (_m, a: string, c: string) => a + c.toUpperCase()).replace(/0/g, ' ').replace(/1/g, '’').replace(/2/g, '-') : null;
+}
+/** Signed: only if there's room on the id for it (the realm's books take 64 letters), and never over somebody else's name. */
+export function signed(id: string, name: string): string {
+  const c = makerCode(name), out = `${id}_mk${c}`;
+  return makerOf(id) || out.length > 64 || !MAKER_TAG.test(out) ? id : out;
+}
 export const MAX_ILVL = 100;
 /** A weapon's damage points, worth more at a higher level: the share of a swing the weapon gives keeps up. */
 export const weaponAt = (L: number) => Math.max(1, (7 + 1.45 * L) / 32);
@@ -227,10 +244,11 @@ export const vigourAt = (L: number) => Math.max(1, (100 + (L - 1) * 6) / 196);
 /** An id with its level set (any level it had taken off first). */
 export function withLevel(id: string, L: number): string {
   const lv = Math.max(1, Math.min(MAX_ILVL, Math.round(L)));
-  return `${id.replace(LEVEL_TAG, '')}_lv${lv}`;
+  const by = unsigned(id);
+  return `${by.replace(LEVEL_TAG, '')}_lv${lv}${id.slice(by.length)}`;
 }
 /** An id's level: 1 if it doesn't carry one. */
-export const levelOf = (id: string) => Number(LEVEL_TAG.exec(id)?.[1] ?? 1);
+export const levelOf = (id: string) => Number(LEVEL_TAG.exec(unsigned(id))?.[1] ?? 1);
 
 /** A piece made at a level. */
 export function levelled(d: ItemDef, L: number, id: string): ItemDef | null {
@@ -253,7 +271,7 @@ export function levelled(d: ItemDef, L: number, id: string): ItemDef | null {
 
 /** The piece an id was rolled or numbered from ("bronze_sword__keen2" is a bronze_sword). */
 export function baseOf(id: string): string {
-  const plain = id.replace(LEVEL_TAG, '');
+  const plain = unsigned(id).replace(LEVEL_TAG, '');
   const i = plain.indexOf('__');
   return i < 0 ? plain : plain.slice(0, i);
 }

@@ -229,7 +229,7 @@ export interface UiCtx {
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
-  people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; x: number; z: number }[] }[] };
+  people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; has: string; x: number; z: number }[] }[] };
   bestiary(): { tiers: readonly number[]; entries: BestiaryEntry[] };
   masterySpend(id: string): string | null;
   /** Skills (ESO's): unlocked with points, ranked by use, morphed at rank IV (game/Game.ts skillsView). */
@@ -2565,7 +2565,7 @@ export class Hud {
     const wearable = !d.stack && !!(d.weapon || (d.armor && !d.jewel));
     const mine = levelForXp(this.ctx.save.xp.melee ?? 0, 'melee'), need = d.ilvl ?? 1;
     const lvl = wearable ? ` · <span class="${need > mine ? 'lv-no' : 'lv-ok'}">Level ${need}</span>` : '';
-    return `<h5 style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</h5><div class="kind">${kindName[d.kind]}${grade ? ' · ' + grade : ''}${lvl}</div>${wearable && need > mine ? `<div class="lv-need">Requires level ${need}</div>` : ''}${(() => { const b = this.ctx.bindOf?.(id); return b ? `<div class="bind">${b === 'bound' ? 'Bound to you' : b === 'pickup' ? 'Binds when picked up' : 'Binds when worn'}</div>` : ''; })()}<div class="desc">${esc(d.desc)}</div>${d.stats ? `<div class="stats">${esc(d.stats.replace(/^Level d+. /, ''))}</div>` : ''}${named}<div class="val">Worth about ${d.value} marks</div>${extra ? `<div class="hint">${extra}</div>` : ''}`;
+    return `<h5 style="color:${RARITY_COLOR[d.rarity]}">${esc(d.name)}</h5><div class="kind">${kindName[d.kind]}${grade ? ' · ' + grade : ''}${lvl}</div>${wearable && need > mine ? `<div class="lv-need">Requires level ${need}</div>` : ''}${(() => { const b = this.ctx.bindOf?.(id); return b ? `<div class="bind">${b === 'bound' ? 'Bound to you' : b === 'pickup' ? 'Binds when picked up' : 'Binds when worn'}</div>` : ''; })()}<div class="desc">${esc(d.desc)}</div>${d.stats ? `<div class="stats">${esc(d.stats.replace(/^Level \d+\. /, ''))}</div>` : ''}${d.maker ? `<div class="made">${esc(d.maker)} made this</div>` : ''}${named}<div class="val">Worth about ${d.value} marks</div>${extra ? `<div class="hint">${extra}</div>` : ''}`;
   }
 
   showTooltip(html: string, x: number, y: number): void {
@@ -3416,7 +3416,7 @@ export class Hud {
       // Everybody you've stopped to talk to, by where they live (Game.peopleView)
       const v = this.ctx.people();
       page.innerHTML = `<h4>People</h4><div class="feat-sum">${v.total ? `${v.total === 1 ? 'One person' : `${v.total} people`} you’ve stopped and talked to.${v.heard ? ` You’ve listened to ${v.heard} of ${v.talks} conversations that weren’t with you.` : ''}` : 'Stop and talk to somebody, and they’ll be written down here: who they are, who they belong to, and what they’ve heard about you.'}</div>`
-        + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
+        + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.has ? `<div class="bz-how">${esc(p.has)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
     } else if (this.selQuest === 'markets') {
       // Who's short of what (data/trade.ts)
       const v = this.ctx.markets();

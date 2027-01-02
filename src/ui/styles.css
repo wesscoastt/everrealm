@@ -331,6 +331,7 @@
 #tooltip .kind { color: var(--faint); font: 500 11px var(--px); margin-bottom: 5px; letter-spacing: 0.4px; text-transform: uppercase; }
 #tooltip .desc { color: var(--cream-d); font: italic 400 14px var(--book); }
 #tooltip .stats { color: var(--moss); margin-top: 5px; }
+#tooltip .made, .ct-about .made { color: #e8c98a; font-style: italic; margin-top: 5px; }
 #tooltip .named { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255, 154, 42, 0.35); display: flex; flex-direction: column; gap: 2px; }
 #tooltip .named b { color: #ffb45a; font-weight: 600; }
 #tooltip .named span { color: var(--muted); font-size: 12px; }

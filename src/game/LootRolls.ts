@@ -10,7 +10,8 @@ import { ITEMS, type ItemDef } from '../data/items';
 
 export type BindRule = 'pickup' | 'equip' | null;
 /** How a piece binds, if it does. */
-export const bindRule = (d: ItemDef | undefined): BindRule => (!d || d.stack || !(d.weapon || d.armor) ? null : d.named || d.rarity === 'epic' || d.rarity === 'legendary' ? 'pickup' : d.rarity === 'rare' ? 'equip' : null);
+// (something somebody made and signed is theirs to sell until it's worn)
+export const bindRule = (d: ItemDef | undefined): BindRule => (!d || d.stack || !(d.weapon || d.armor) ? null : d.maker ? 'equip' : d.named || d.rarity === 'epic' || d.rarity === 'legendary' ? 'pickup' : d.rarity === 'rare' ? 'equip' : null);
 /** Gear good enough for a roll and a beam of light. */
 export const goodDrop = (d: ItemDef | undefined) => !!d && !d.stack && !!(d.weapon || d.armor) && (d.rarity === 'rare' || d.rarity === 'epic' || d.rarity === 'legendary');
 

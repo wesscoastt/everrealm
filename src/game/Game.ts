@@ -71,7 +71,7 @@ import { activeSet, gearPoints, ITEMS, SkillId } from '../data/items';
 import { TROPHY_SETS, trophiesWorn, type TrophyId } from '../data/trophies';
 import { contractSteps, contractTitle, type Contract } from '../data/company';
 import { INFIRMARY_BY_ID, POOR, TREAT_COST } from '../data/infirmary';
-import { affixFits, AFFIXES, baseOf, ENCHANTS, enchantedId, NAMED_BY_SOURCE, rollGear, unidentified, withLevel, type DropSource, type NamedFx } from '../data/gear';
+import { affixFits, AFFIXES, baseOf, MAKER_TAG, makerCode, makerOf, signed, ENCHANTS, enchantedId, NAMED_BY_SOURCE, rollGear, unidentified, withLevel, type DropSource, type NamedFx } from '../data/gear';
 import { ARMOUR_LEANINGS, COLOUR_WORD, craftColour, craftPoints, PASSIVE, PASSIVES, QUALITY_STEPS, researchMinutes, WEAPON_LEANINGS } from '../data/crafting';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
@@ -369,6 +369,8 @@ import { CITY_CROWDS } from '../data/cityCrowds';
 import { Neighbours } from './Neighbours';
 import { Evenings } from './Evenings';
 import { Manners } from './Manners';
+import { nameUp, sayDue } from '../data/content/partnerSay';
+import { BOUGHT_ARMOUR, BOUGHT_WEAPON, nameWorth, readSigned, TAKEN, writeSigned, type Sold } from '../data/makers';
 import { changesIn, ENOUGH, going, readSold, SPELL, wantsIn, writeSold, type Want } from '../data/trade';
 import { Trespass } from './Trespass';
 import { called, FRIEND_OFF, HAIL, KNOWN_WORD, knownAt, presentFrom, PRESENT_EVERY, PUT_BY, readRegulars, TITLED, writeRegulars, type Known, type Regular } from '../data/regulars';
@@ -2924,6 +2926,8 @@ export class Game implements GameApi {
   private regularsCache: Map<string, Regular> | null = null;
   knownBy(id: string): Known { return knownAt(this.regulars().get(id)?.days ?? 0); }
   private hailFrom(id: string): string | null {
+    const mine = this.boughtSay(id); if (mine) return mine;
+    const due = sayDue(this, id); if (due) return due === 'ask' ? 'There’s my partner! Have you a minute? It’s not bad. It’s not good.' : 'Partner! Come here. You’ll want to hear how that went.';
     const k = this.knownBy(id), w = this.flag('title'), title = w ? FEATS.find((f) => f.id === w)?.title : null, one = (a: readonly string[]) => a[Math.floor(Math.random() * a.length)];
     if (title && Math.random() < (k ? 0.25 : 0.4)) return one(TITLED).replace('{called}', called(this.save.name, title));
     return k ? one(HAIL[k]).replaceAll('{name}', this.save.name) : null;
@@ -2944,8 +2948,8 @@ export class Game implements GameApi {
   peopleView() {
     const met = this.flag('met'), ids = Array.isArray(met) ? met as string[] : [], m = this.moral(), by = new Map<string, Npc>();
     for (const id of ids) { const n = this.npcs.find((o) => o.def.id === id); if (!n || n.def.aboard) continue; const had = by.get(n.def.name); if (!had || n.def.id === (had.def.like ?? '')) by.set(n.def.name, n); }
-    const towns = places().filter((p) => p.kind === 'place' && p.r > 0), name = (id: string) => this.npcs.find((o) => o.def.id === id)?.def.name;
-    const out = new Map<string, { name: string; title: string; mood: string; ties: string; heard: string; news: string; x: number; z: number }[]>();
+    const signedOut = this.signedOut, towns = places().filter((p) => p.kind === 'place' && p.r > 0), name = (id: string) => this.npcs.find((o) => o.def.id === id)?.def.name;
+    const out = new Map<string, { name: string; title: string; mood: string; ties: string; heard: string; has: string; news: string; x: number; z: number }[]>();
     for (const n of by.values()) {
       const [x, z] = n.def.schedule[0].at, v = m.feel[n.def.id] ?? 0, got = this.heardBy(n.def.id);
       const t = towns.filter((p) => Math.hypot(p.x - x, p.z - z) < p.r + 12).sort((a, b) => b.r - a.r)[0], where = t?.name ?? REGION_INFO[regionAt(x, z).a].name;
@@ -2953,6 +2957,7 @@ export class Game implements GameApi {
       (out.get(where) ?? out.set(where, []).get(where)!).push({
         name: n.def.name, title: n.def.title, x, z, mood: v >= 60 ? 'Devoted to you' : v >= 25 ? 'Fond of you' : v >= 10 ? 'Warm' : v <= -60 ? 'Hates you' : v <= -25 ? 'Bitter' : v <= -10 ? 'Cool' : KNOWN_WORD[this.knownBy(n.def.id)],
         ties: tiesOf(n.def.id).map((k) => `${name(k.id) ?? ''}, ${k.word}`).filter((k) => !k.startsWith(',')).join('; '),
+        has: ((s) => (s ? `Has one of yours: ${/^[aeiou]/i.test(ITEMS[s.item]?.name ?? '') ? 'an' : 'a'} ${(ITEMS[s.item]?.name ?? 'thing').toLowerCase()}.` : ''))(signedOut.find((s) => s.who === n.def.id && s.told)),
         heard: got && from ? `${name(from.id)} wrote that you ${got.deed.fame}.` : '', news: got?.deed.fame ?? '',
       });
     }
@@ -7751,12 +7756,30 @@ export class Game implements GameApi {
   private soldHere(list: [string, number][]): void {
     const r = this.tradeLand(), now = realmNow() / 1000, m = readSold(this.flag('mk'), this.tradeDay), slot = Math.floor(now / SPELL);
     for (const [id, n] of list) {
+      if (this.mine(id)) { for (let i = 0; i < n; i++) this.boughtByName(id, r); continue; }
       if (!ITEMS[id]?.stack || ITEMS[id].value < 3) continue;
       const was = going(r, id, now, m), k = `${r}|${id}`, s = m.get(k) ?? { n: 0, day: this.tradeDay, w: 0, slot };
       if (was.want) { if (s.slot !== slot) { s.w = 0; s.slot = slot; } s.w += n; this.bump('shortGoods', n); if (s.w >= ENOUGH) this.hud.system(`That’s all the ${ITEMS[id].name.toLowerCase()} they need for now. It’s back to the usual price.`); } else s.n += n;
       m.set(k, s);
     }
     this.setFlag('mk', writeSold(m));
+  }
+  /** Whether it's one of yours: made by you, with your name on it (data/makers.ts). */
+  private mine(id: string): boolean { return !!id.includes('_mk') && MAKER_TAG.exec(id)?.[1] === makerCode(this.save.name); }
+  private get signedOut(): Sold[] { return readSigned(this.flag('mks')); }
+  /** One of yours has gone over the counter: somebody in this land has it by tomorrow, and will say so when they see you. */
+  private boughtByName(id: string, r: RegionId): void {
+    const l = this.signedOut, has = new Set(l.map((s) => s.who)), keep = new Set(Object.values(SHOPS).map((s) => s.owner));
+    const can = this.npcs.filter((n) => n.shown && !n.def.aboard && !n.stage && !keep.has(n.id) && !has.has(n.id) && !this.isStoryScene(n.id) && regionAt(n.def.schedule[0].at[0], n.def.schedule[0].at[1]).a === r);
+    this.bump('signedSold');
+    if (can.length) { l.push({ who: can[Math.floor(Math.random() * can.length)].id, item: baseOf(id), day: this.tradeDay, told: false }); this.setFlag('mks', writeSigned(l)); }
+    if (Math.random() < 0.4) this.hud.system(`${NPCS.find((n) => n.id === SHOPS[this.currentShop]?.owner)?.name ?? 'The trader'}: “${TAKEN[Math.floor(Math.random() * TAKEN.length)]}”`);
+  }
+  /** What somebody who bought one of yours says about it, the first time they see you after. */
+  private boughtSay(id: string): string | null {
+    const l = this.signedOut, s = l.find((x) => x.who === id && !x.told); if (!s || s.day >= this.tradeDay) return null;
+    s.told = true; this.setFlag('mks', writeSigned(l)); this.bump('signedMet');
+    const d = ITEMS[s.item], a = d?.armor ? BOUGHT_ARMOUR : BOUGHT_WEAPON; return a[(s.day + id.length) % a.length].replaceAll('{name}', this.save.name).replaceAll('{item}', (d?.name ?? 'thing').toLowerCase());
   }
   /** Who's short of what, in the lands you've been to (the journal, Today). */
   marketsView(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[] {
@@ -7772,11 +7795,11 @@ export class Game implements GameApi {
     const where = owner ? regionAt(owner.schedule[0].at[0], owner.schedule[0].at[1]).a : null;
     const off = where && !shop.currency ? this.standingOff(where) - this.moralMarkup(where) + (owner && this.knownBy(owner.id) === 3 ? FRIEND_OFF : 0) : 0;
     return {
-      name: shop.name,
+      name: nameUp(this, shop.owner) ? `${shop.name}, with ${this.save.name}` : shop.name,
       keeper: this.shopKeeper(shop.id, owner),
       who: shop.who ?? (owner ? owner.name.split(' ')[0] : shop.name),
       stock: shop.stock.filter((x) => !x.when || x.when(this)).map((x) => ({ item: x.item, price: Math.max(1, Math.round(shopPrice(this, shop, x.price) * (1 - off))) })),
-      sellPrice: (id: string) => { const base = shopBuyPrice(this, shop, id); return base <= 0 || shop.currency ? base : Math.max(1, Math.round(base * this.goingFor(id).mult)); },
+      sellPrice: (id: string) => { const base = shopBuyPrice(this, shop, id); return base <= 0 || shop.currency ? base : Math.max(1, Math.round(base * this.goingFor(id).mult * (this.mine(id) ? nameWorth(Number(this.flag('n:signedSold') ?? 0)) : 1))); },
       going: (id: string) => { const m = shop.currency ? 1 : this.goingFor(id).mult; return m > 1 ? 'up' : m < 1 ? 'down' : null; },
       short: shop.currency ? [] : wantsIn(this.tradeLand(), realmNow() / 1000).filter((w) => w.items.some((i) => shopBuyPrice(this, shop, i) > 0)).map((w) => `They’re short of ${w.what}, and paying a third over. ${w.why}.`),
       buyback: this.soldLately().map(({ id, n, price }) => ({ id, n, price })),
@@ -8090,6 +8113,8 @@ export class Game implements GameApi {
       this.give(e.id, 1);
     }
     if (!got) return;
+    // (one of yours bought back was never sold: data/makers.ts)
+    if (this.mine(e.id)) { const l = this.signedOut; for (let k = 0; k < got; k++) { const j = l.map((s) => !s.told && s.item === baseOf(e.id)).lastIndexOf(true); if (j >= 0) l.splice(j, 1); } this.setFlag('mks', writeSigned(l)); this.setFlag('n:signedSold', Math.max(0, Number(this.flag('n:signedSold') ?? 0) - got)); }
     if ((e.n -= got) <= 0) list.splice(i, 1);
     this.setFlag('buyback', list);
     this.sfx('coin');
@@ -8202,7 +8227,7 @@ export class Game implements GameApi {
     if (can < 1) return;
     const q = o.q ?? 1, step = QUALITY_STEPS.find((x) => x.q === q)!;
     // (made at your level, as anything worn is: data/gear.ts)
-    const out = this.atMyLevel(o.affix || q !== 1 ? `${r.output}__${o.affix ?? ''}${q}` : r.output);
+    const made = this.atMyLevel(o.affix || q !== 1 ? `${r.output}__${o.affix ?? ''}${q}` : r.output), out = q >= 2 ? signed(made, this.save.name) : made; // (your name on your best work: data/makers.ts)
     // Experience: the recipe's colour for you (WoW's), more for a better piece or a leaning worked in
     const xp = Math.max(1, Math.round(r.xp * craftColour(this.level(r.skill), r.level).xp * step.xp * (o.affix ? 1.1 : 1)));
     const time = r.time / (r.station === 'bench' ? [1, 1.2, 1.33][this.passive('wc_quick')] : 1) / (1 + this.mastery('quick') + this.linePassive('pw_gearing'));
@@ -8244,6 +8269,7 @@ export class Game implements GameApi {
       this.give(out, r.count + extra);
       if (extra) this.floatAt(this.player.position, 2.2, `+1 ${ITEMS[out].name}`, 'heal');
       if (c.station === 'bench' && Math.random() < [0, 1 / 6, 1 / 3][this.passive('wc_saw')]) { const log = Object.keys(c.cost).find((k) => k.endsWith('_logs')); if (log) this.give(log, 1); }
+      if (makerOf(out)) { this.bump('signed'); if (!this.flag('ft:signed')) { this.first('signed'); this.hud.system(`You cut your name into it. ${this.save.name} made this, and now everybody’ll know who to blame.`); } }
       this.addXp(r.skill, c.xp);
       // A glyph taken apart: the blank back, and half the time the rubbing (data/enchanting.ts)
       if (r.id.startsWith('unglyph_') && Math.random() < 0.5) { const rub = 'rubbing_' + r.id.slice(8).replace(/_\d$/, ''); if (ITEMS[rub]) this.give(rub, 1); }
