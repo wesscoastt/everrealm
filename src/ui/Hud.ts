@@ -96,6 +96,10 @@ import type { Calls } from '../game/Calls';
 import './trade.css';
 import './votes.css';
 import { familyTree, familyWords } from './familyTree';
+import { renderExpedition } from './expedition';
+import './expedition.css';
+import type { Expeditions } from '../game/Expeditions';
+import type { CrewId, SupplyId } from '../data/expeditions';
 import type { Families } from '../game/Families';
 import { ShopWindow } from './shopWindow';
 import type { StorySoFar } from '../data/storySoFar';
@@ -240,7 +244,7 @@ export interface UiCtx {
   chronicle(): ChronicleView;
   hearsay(): { to: { id: string; name: string; land: string; who: string; away: number }[]; sky: { name: string; seen: number; word: string; land: string; who: string; text: string }[]; scenes: number; found: number };
   /** What the towns are voting on (game/Councils.ts). */
-  votes(): CouncilsView; families(): ReturnType<Families['view']>;
+  votes(): CouncilsView; families(): ReturnType<Families['view']>; expedition(): ReturnType<Expeditions['view']>; expeditionGo(id: string, crew: CrewId[], sup: Record<SupplyId, number>): void; faceOf(id: string): Appearance | null;
   markets(): { land: string; towns: string; what: string; why: string; left: string; got: boolean }[];
   manners(): ReturnType<import('../game/Manners').Manners['view']>;
   people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; has: string; x: number; z: number }[] }[] };
@@ -495,7 +499,7 @@ export interface MasteryView {
 
 export interface BestiaryEntry { type: string; name: string; level: number; where: string[]; kills: number; how: string; loot: string[]; note?: string }
 
-export type PanelId = 'inv' | 'skills' | 'talents' | 'journal' | 'craft' | 'shop' | 'map' | 'settings' | 'read' | 'travel' | 'trade' | 'guild' | 'exchange' | 'finder' | 'music' | 'mail' | 'project';
+export type PanelId = 'inv' | 'skills' | 'talents' | 'journal' | 'craft' | 'shop' | 'map' | 'settings' | 'read' | 'travel' | 'trade' | 'guild' | 'exchange' | 'finder' | 'music' | 'mail' | 'project' | 'expedition';
 
 /** The keys you can move in the options: the key each starts on, and what it does. */
 const KEY_ACTIONS: [string, string][] = [
@@ -712,6 +716,7 @@ export class Hud {
     panel('mail-panel', 'The Charter Post', 'mail');
     panel('finder-panel', 'Group Finder', 'finder');
     panel('project-panel', 'Town project', 'project');
+    panel('expedition-panel', 'Oake & Tripp', 'expedition');
     panel('music-panel', 'Songbook', 'music');
     const grp = el('div', 'hud-only'); grp.id = 'group'; r.append(grp);
     // A message post: reading one (what it says, who left it, how many it's helped) and writing your own
@@ -2283,7 +2288,7 @@ export class Hud {
   }
 
   show(p: PanelId): void {
-    if (p === 'craft' || p === 'shop' || p === 'travel' || p === 'exchange' || p === 'finder' || p === 'project') { this.close('journal'); this.close('map'); this.close('settings'); }
+    if (p === 'craft' || p === 'shop' || p === 'travel' || p === 'exchange' || p === 'finder' || p === 'project' || p === 'expedition') { this.close('journal'); this.close('map'); this.close('settings'); }
     if (p === 'map' || p === 'journal' || p === 'settings' || p === 'talents') for (const o of ['craft', 'shop', 'travel', 'exchange', 'finder', 'map', 'journal', 'settings', 'talents', 'inv', 'skills'] as PanelId[]) if (o !== p) this.close(o);
     if (p === 'shop') this.counter?.open();
     this.open.add(p);
@@ -2348,6 +2353,7 @@ export class Hud {
         case 'mail': this.renderMail(); break;
         case 'finder': this.renderFinder(); break;
         case 'project': this.renderProject(); break;
+        case 'expedition': renderExpedition(this.q('#expedition-panel .body'), this.q('#expedition-panel .footer'), this.ctx.expedition(), (id) => this.ctx.faceOf(id), (n) => this.ctx.sfx(n === 'error' ? 'close' : n), (id, crew, sup) => this.ctx.expeditionGo(id, crew, sup)); break;
         case 'music': this.renderMusic(); break;
         case 'map': this.renderMap(); break;
         case 'settings': this.renderSettings(); break;

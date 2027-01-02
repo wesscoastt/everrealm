@@ -6,6 +6,16 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 160, date: '3 January', title: 'Went On',
+    items: [
+      ['There’s a door behind the Waystation.', 'It’s in its frame, standing on the grass, and there’s nothing round it. It’s the front door of Oake & Tripp, Expeditions. Mrs Tripp’s been locked out for a year, and she won’t go round. See her from level 10.'],
+      ['You can go on an expedition.', 'Choose somewhere, and three people out of eight to take, and what to put in the bags. They’ll each be good at something, and bad at something else. Then you walk it, and they walk with you.'],
+      ['Things happen on the way.', 'There’s a bridge that’s gone, and a bird that won’t move, and a man selling maps who’d like to know where he is. Who you brought decides what you can do about it. There are two nights out, with a tent and a fire, and people say things round a fire.'],
+      ['There are five of them.', 'They’re for levels 10, 25, 52, 78 and 98. There’s something at the end of each, and you can have a small one for your house. Mr Oake’s been there first. He’s left a note.'],
+      ['Bring your friends.', 'If you’re in a group, whoever pays for it leads, and everybody near gets the walk, the fights, the camps and a share of the money.'],
+    ],
+  },
+  {
     v: 159, date: '3 January', title: 'Next Load',
     items: [
       ['There’s a wedding.', 'Jem Mallow’s marrying Rosie Penhallow, and her grandfather won’t say if he’s coming. He keeps the Ansbury scale. He’s shut it once in his life. See Garth Mallow at Cotter’s End, once you’ve done The Honest Weight and The Morning Post.'],

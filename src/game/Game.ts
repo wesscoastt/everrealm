@@ -375,6 +375,9 @@ import { Manners } from './Manners';
 import { SkyScenes } from './SkyScenes';
 import { Chronicle } from './Chronicle';
 import { Families } from './Families';
+import { Expeditions } from './Expeditions';
+import type { CrewId, SupplyId } from '../data/expeditions';
+import { curtain } from '../ui/expedition';
 import { Councils } from './Councils';
 import { PROJECTS } from '../data/projects';
 import { holds } from '../data/reasons';
@@ -897,6 +900,8 @@ export class Game implements GameApi {
   /** What the towns are voting on (game/Councils.ts). */
   private councils!: Councils;
   private families!: Families;
+  /** Oake & Tripp's expeditions, and the three who come with you (data/expeditions.ts). */
+  private expeditions!: Expeditions; private exDusk = false;
   votesPage(): string { return this.councils.board(); }
   readChronicle(): void { this.hud.openJournalAt('chron'); }
   chroniclePage(): string { return this.chronicle.page(6); }
@@ -2044,6 +2049,20 @@ export class Game implements GameApi {
       who: (id) => { const d = NPCS.find((n) => n.id === id); if (!d) return null; const [x, z] = d.schedule[0].at; return { name: d.name, title: d.title, look: d.look, x, z }; }, away: (x, z) => Math.hypot(x - this.player.position.x, z - this.player.position.z),
       free: () => !this.dialogue && this.level('melee') >= 3, redraw: () => { if (this.hud.isOpen('journal')) this.hud.refresh('journal'); },
     });
+    this.expeditions = new Expeditions({
+      api: this, scene: this.scene, voxels: this.world.voxels, props: this.world.props, player: () => this.player.position, yaw: () => this.player.yaw, speed: () => this.player.speed, dead: () => this.dead, level: () => this.level('melee'), marks: () => this.save.marks,
+      free: () => !this.dialogue && this.mode === 'play' && !this.scenes.playing && !this.inInstance(),
+      talk: (id, name, title, tree, at, look) => {
+        if (tree) DIALOGUE[id] = tree; const l = look ? this.npcs.find((n) => n.def.id === look) : null;
+        this.startDialogue({ id, talking: false, look: l?.look, def: { id, name, title, look: l?.def.look, schedule: [{ from: 0, to: 24, at: [at.x, at.z], face: [at.x, at.z], anim: 'idle' }] }, pos: at.clone() } as unknown as Npc);
+      },
+      plan: () => this.hud.show('expedition'), curtain, say: (at, t) => this.floatAt(at, 2.5, t, 'chatter'), system: (t) => this.hud.system(t), banner: (t, s) => this.hud.banner(t, s, true), sfx: (n) => this.sfx(n), track: () => this.hud.setTracker(this.questEntries()),
+      add: (e) => { this.enemies.push(e); this.scene.add(e.model.root, e.telegraph); }, remove: (e) => { this.scene.remove(e.model.root, e.telegraph); this.enemies = this.enemies.filter((q) => q !== e); if (this.target === e) this.target = null; },
+      hit: (e, n) => this.dealDamage(e, n * (0.9 + Math.random() * 0.2), false, true), mend: () => { if (!this.dead) this.hp = this.maxHp; }, give: (id, n) => this.give(id, n), bump: (k) => this.bump(k),
+      reward: (xp0, m0, items, why) => { const w = regionLevel(regionAt(this.player.position.x, this.player.position.z).a), xp = Math.round(xp0 * rewardScale(this.level('melee'), w)), m = Math.round(m0 * marksScale(this.level('melee'), w)); if (xp) this.addXp('melee', xp); if (m) this.addMarks(m); for (const it of items) this.give(it, 1); this.hud.system(`${why}.${xp ? ` (+${xp} XP)` : ''}`); },
+      hush: (at, r) => { for (const e of this.enemies) if (e.alive && !e.questTag && e.pos.distanceTo(at) < r && e.state !== 'idle' && e.state !== 'wander') e.state = 'return'; },
+      tell: (site, i) => { if (this.social.inGroup) this.online.groupRoom(site, i, 1); }, me: () => this.online?.myId ?? 0, where: (id) => this.online?.remotes.get(id)?.model.root.position ?? null,
+    });
     this.families = new Families({
       api: this, now: () => realmNow(), at: () => this.player.position, met: () => (Array.isArray(this.flag('met')) ? this.flag('met') as string[] : []), look: (id) => NPCS.find((n) => n.id === id)?.look ?? null,
       system: (t) => this.hud.system(t), bump: (k) => this.bump(k), redraw: () => { if (this.hud.isOpen('journal')) this.hud.refresh('journal'); }, free: () => !this.dialogue,
@@ -2260,7 +2279,7 @@ export class Game implements GameApi {
       setFlag: (k, v) => this.setFlag(k, v),
       discovered: (id) => this.save.discovered.includes(id),
       cinematic: (view, then) => { this.cine = { view, t: 0, then }; this.player.locked = true; this.hud.setHudHidden(true); },
-      setEvent: (panel) => { this.actPanel = panel; this.hud.setEvent(this.boardPanel ?? panel ?? this.anglPanel); },
+      setEvent: (panel) => { this.actPanel = panel; this.hud.setEvent(this.boardPanel ?? panel ?? this.expeditions?.panel() ?? this.anglPanel); },
       fx: { smoke: (at) => this.particles.smoke(at, this.world.sky.night), splash: (at, n) => this.particles.splash(at, n), fire: (at) => this.particles.fire(at), dust: (at) => this.particles.dust(at, 5) },
       nearbyPlayers: (x, z, r) => { let n = 0; for (const p of this.online?.remotes.values() ?? []) if (Math.hypot(p.model.root.position.x - x, p.model.root.position.z - z) < r) n++; return n; },
       say: (who, text, bubble) => {
@@ -2625,7 +2644,7 @@ export class Game implements GameApi {
         // Your blow was in it: the kill is yours too
         if (this.shared.wasMine(e)) this.onEnemyKilled(e, true);
       },
-      groupRoom: (site: string, i: number, s: number) => this.activities.groupRoom(site, i, s),
+      groupRoom: (site: string, i: number, s: number) => { if (!this.expeditions.remote(site, i)) this.activities.groupRoom(site, i, s); },
       fishRoll: (n: number, pick: string | null) => { this.mythicFor.set(n, pick); },
       friendAt: (name: string, x: number, y: number, z: number) => this.arriveByFriend(name, x, y, z),
       posts: (list: Post[]) => this.posts.setAll(list),
@@ -6575,7 +6594,7 @@ export class Game implements GameApi {
       setCalling: (id: CallingId) => g.setCalling(id),
       talents: () => g.talentView(),
       mastery: () => g.masteryView(),
-      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(), hearsay: () => g.hearsayView(), chronicle: () => g.chronicle.view(), votes: () => g.councils.view(), families: () => g.families.view(),
+      people: () => g.peopleView(), manners: () => g.mannersView(), markets: () => g.marketsView(), hearsay: () => g.hearsayView(), chronicle: () => g.chronicle.view(), votes: () => g.councils.view(), families: () => g.families.view(), expedition: () => g.expeditions.view(), expeditionGo: (id: string, crew: CrewId[], sup: Record<SupplyId, number>) => { if (g.expeditions.start(id, crew, sup)) { g.hud.close('expedition'); g.hud.setTracker(g.questEntries()); } }, faceOf: (id: string) => g.npcs.find((n) => n.def.id === id)?.look ?? null,
       bestiary: () => ({
         tiers: BEAST_TIERS,
         entries: bestiaryRoster().map(({ type, regions }) => {
@@ -9373,6 +9392,7 @@ export class Game implements GameApi {
     for (const a of this.activities.candidates(p)) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const a of this.dungeons.candidates(p, (id) => this.openFinder(id))) consider({ kind: 'act', label: a.label, pos: a.pos, act: a.use }, Math.hypot(a.pos.x - p.x, a.pos.z - p.z));
     for (const c of this.skyScenes.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.act }, c.d);
+    for (const c of this.expeditions.candidates(p)) consider({ kind: 'act', label: c.label, pos: c.pos, act: c.act }, c.d);
     // A ferry's timetable, on the board at her jetty's landward end
     for (const ship of this.world.ferries) ship.plan.piers.forEach((pl, k) => {
       const d = Math.hypot(pl.from[0] + 0.5 - p.x, pl.from[1] + 0.5 - p.z);
@@ -12171,7 +12191,7 @@ export class Game implements GameApi {
       playerSwimming: this.player.swimming,
       level: this.level('melee'),
       noise: this.hunting.noise(),
-      eyes: (1 - this.linePassive('pw_saynothing')) * this.murk,
+      eyes: this.expeditions.quiet ? 0 : (1 - this.linePassive('pw_saynothing')) * this.murk,
       slowFade: 1 - this.linePassive('pw_itholds'),
       hitPlayer: (d: number, from: Enemy) => this.hitPlayer(d, from),
       sound: (name: 'growl' | 'squelch' | 'skitter' | 'swing', at: THREE.Vector3) => this.soundAt(name, at, 0.8),
@@ -12239,7 +12259,7 @@ export class Game implements GameApi {
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
     this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
-    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt); this.skyScenes.update(dt); this.chronicle.update(dt); this.councils.update(dt); this.families.update(dt);
+    this.neighbours.update(dt); this.evenings.update(dt); this.manners.update(dt); this.trespass.update(dt); this.skyScenes.update(dt); this.chronicle.update(dt); this.councils.update(dt); this.families.update(dt); this.expeditions.update(dt); if (this.expeditions.dusk !== null) { setStoryHour(this.expeditions.dusk); this.exDusk = true; } else if (this.exDusk) { this.exDusk = false; setStoryHour(null); }
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);
@@ -13594,7 +13614,7 @@ export class Game implements GameApi {
     if (!full) for (const e of this.enemies) if (e.alive && (!e.def.game || e.atBay) && e.pos.distanceTo(this.player.position) < 55) out.push({ x: e.pos.x, z: e.pos.z, kind: e.def.elite ? 'elite' : 'enemy' });
     for (const r of this.online.remotes.values()) out.push({ x: r.model.root.position.x, z: r.model.root.position.z, kind: this.social.isAlly(r.id) ? 'ally' : 'other', label: full || this.social.isAlly(r.id) ? r.name : undefined });
     if (full) for (const p of POSTS) if (this.save.discovered.includes(p.place)) out.push({ x: p.x, z: p.z, kind: 'post', label: p.name });
-    out.push(...this.activities.markers(), ...this.seasons.markers(), ...this.newYear.markers(), ...this.better.markers(), ...this.buggies.markers(), ...this.golf.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
+    out.push(...this.expeditions.markers(), ...this.activities.markers(), ...this.seasons.markers(), ...this.newYear.markers(), ...this.better.markers(), ...this.buggies.markers(), ...this.golf.markers(), ...this.fair.markers(), ...this.frost.markers(), ...this.gatherings.markers(), ...this.farming.markers());
     out.push(...this.waymarkStones.markers());
     out.push(...this.war.markers());
     if (full) out.push(...this.hunting.markers(), ...this.projects.markers());

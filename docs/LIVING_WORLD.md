@@ -30,8 +30,8 @@ The brief is docs/briefs/living-world.md (22 systems). It asks for an assessment
 | 14 | Stories in the land | Story sets, readables, finds, scenes the weather brings out (data/skyScenes.ts) | More of them | skyScenes.ts |
 | 15 | Weather | `weatherAt`, storms at sea, crowds sheltering, fishing, foraging, being seen, events | Mud, ice | Game `wetOut`, `rained`, `murk` |
 | 16 | Politics | Votes, the war, offices | Standing for anything yourself | later |
-| 17 | Families | In the writing only, until now | Families that change | data/lives.ts |
-| 18 | Expeditions | None | All of it | later |
+| 17 | Families | In the writing only, until now | Done (v159) | data/families.ts, game/Families.ts |
+| 18 | Expeditions | None, until now | Done (v160) | data/expeditions.ts, game/Expeditions.ts |
 | 19 | Chronicle | The realm's book (server/chronicle.mjs), rumours, twelve old accounts, the stand on the Charter Green | More old accounts | data/chronicle.ts |
 | 20 | World requests | Orders, needs (server) | Bigger, shared ones | server/projectNeeds |
 | 21 | Mounts | Strong: care, tack, temper | Small things | data/horseCare.ts |

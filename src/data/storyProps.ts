@@ -11,6 +11,7 @@ import { ARENA } from '../world/verrum';
 import { FIGHT_SCHOOL, GUILD_HOUSES, LOW_ROWS, READING_ROOM, TERN, WARM_STEP } from './guildHouses';
 import { BARN, PORCH, RAIL } from './mizuholm';
 import { AMBRY_SEAT, BAG, CHALK, CUL, LAN, LIST_BOARD, MIJNTJE, PER, ROPES, ROW_SCALE, SACK, SHOES, SLAB, YARD_WALL } from './serraPeople';
+import { OFFICE } from './expeditions';
 
 // What a story has changed about a place: furniture and props that are there only while something holds (game/StoryProps.ts
 // draws them as you come near). What's always there belongs in the builder (world/sites.ts).
@@ -138,6 +139,9 @@ export const STORY_SETS: StorySet[] = [
   { id: 'fmScale', x: 822, z: 326.7, floor: 24, when: (g) => wedOut(g) && g.flag('fmHow') !== 'hob', solids: [[822, 326.8, 3.4, 0.9, 1.4]], props: [{ item: 'sv_scale', x: 822, y: 24, z: 326.7, tint: 2 }, { item: 'sv_wedscale', x: 822, y: 24, z: 326.7 }] },
   { id: 'fmPlank', x: 486.5, z: 258, floor: 20, when: (g) => wedOut(g) && g.flag('fmHow') === 'hob', solids: [[486.5, 258, 4.1, 1.3, 1]], props: [{ item: 'sv_wedplank', x: 486.5, y: 20, z: 258 }, { item: 'sv_feast', x: 486.3, y: 20, z: 262.9, tint: 1 }] },
   { id: 'fmCot', x: 1708.6, z: 494, when: (g) => !!g.flag('fmBorn'), props: [{ item: 'sv_ropecot', x: 1708.6, y: 23, z: 494, ry: 0 }] },
+  // Oake & Tripp's front door (content/oakeAndTripp.ts), and the office that isn't round it
+  ...([0, 1] as const).map((n): StorySet => ({ id: 'exOffice' + n, x: OFFICE.x, z: OFFICE.z, floor: OFFICE.y, when: (g) => (g.stage('exOake') === 'done') === (n === 1), solids: [n ? [OFFICE.x + 0.66, OFFICE.z, 0.2, 0.3, 2.5] : [OFFICE.x, OFFICE.z, 1.6, 0.3, 2.5], [OFFICE.x - 0.9, OFFICE.z + 2.2, 1.9, 0.8, 0.9], ...(n ? [] : [[OFFICE.x - 1.9, OFFICE.z - 3.5, 1.1, 0.7, 0.8] as [number, number, number, number, number]])], props: [{ item: 'sv_ex_office', x: OFFICE.x, y: OFFICE.y, z: OFFICE.z, ry: PI, tint: n }] })),
+  { id: 'exLogs', x: OFFICE.x, z: OFFICE.z - 8, floor: OFFICE.y, when: () => true, props: [[741.4, 626.35], [741.4, 622.25], [750.6, 626.35], [750.6, 622.25]].map(([x, z], i) => ({ item: 'sv_ex_log', x, y: OFFICE.y, z, ry: x < OFFICE.x ? PI / 2 : -PI / 2, tint: i })) },
   ...(['again', 'read', 'round'] as const).map((e, i): StorySet => { const p = e === 'read' ? { x: 7126.9, z: 1636.2 } : { x: 7103.4, z: 1624.6 }; return { id: 'bwHands' + i, land: 'morrow', ...p, when: (g) => g.stage('bwHands') === 'done' && g.flag('bwHandsEnd') === e, props: [{ item: 'mw_notice', x: p.x, y: 22, z: p.z, ry: e === 'read' ? 0.2 : 0.25, tint: 4 + i }] }; }),
   // Amos Hollis's stall in Ansbury, and page nineteen (data/content/pennyPlain.ts)
   ...[0, 1, 2, 3, 4].map((n): StorySet => ({ id: 'anStall' + n, x: PRINT.stall.x, z: PRINT.stall.z, floor: PRINT.stall.y, when: (g) => onStall(g) === n, solids: [[PRINT.stall.x, PRINT.stall.z, 2.3, 0.74, 1]], props: [{ item: 'sv_amosstall', ...PRINT.stall, ry: PI, tint: n }] })),

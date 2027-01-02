@@ -47,7 +47,7 @@ export function coveredWagon(M: P.PropMaterials, color: string, seed = 0): THREE
 
 /** Half a log on two chocks, bark down. */
 export function logSeat(M: P.PropMaterials, len = 2.2, seed = 0): THREE.Group {
-  const g = new THREE.Group(), k = maker(g), o = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, len, 9, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), M.bark); o.position.y = 0.42; g.add(o);
+  const g = new THREE.Group(), k = maker(g), o = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, len, 9, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI), M.bark); o.position.y = 0.42; g.add(o);
   k.box(len, 0.05, 0.54, '#b8925a', 0, 0.44, 0); for (const s of [-1, 1]) k.cyl(0.13, 0.15, 0.5, M.bark, s * len * 0.32, 0.13, 0, 7, 0, Math.PI / 2); if (seeded(seed, 1) > 0.5) { k.cyl(0.08, 0.07, 0.16, '#8a8a90', len * 0.2, 0.55, 0.05); } else k.box(0.5, 0.05, 0.46, '#7a3a2e', -len * 0.2, 0.49, 0, 0.1);
   return g;
 }

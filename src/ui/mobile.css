@@ -111,6 +111,8 @@ body.touch #ui .panel > header .x { width: 38px; height: 38px; font-size: 16px; 
   /* what you're after, and the last thing said, under your own bars */
   body.touch #tracker { left: var(--sl); top: 94px; right: auto; width: 220px; max-height: 62px; overflow: hidden; padding: 4px 8px; }
   body.touch #tracker .q.side { display: none; }
+  /* (whoever you're fighting has that corner first) */
+  body.touch #ui:has(#target-frame.show) :is(#tracker, #chatbox) { visibility: hidden; }
   body.touch #chatbox { left: var(--sl); top: 162px; width: 220px; } body.touch #chatbox.idle .cb-tabs { display: none; } body.touch #chatbox.idle .cb-log { max-height: 44px; }
   /* the pack: you on the left, your things on the right, each scrolled by itself */
   body.touch #ui #inv-panel > .body { overflow: hidden; }

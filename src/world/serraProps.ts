@@ -4,6 +4,7 @@ import { P, card, picture, rnd } from './guildProps';
 import { box, cyl, flat, type PropMaterials } from './props';
 import { saltFurniture } from './saltProps';
 import { ropeCot, wedPlank, wedScale, wedWheel } from './weddingProps';
+import { exProp } from './expeditionProps';
 
 // What Stair's list and the Landing's second of May turn on (data/content/serraPeople.ts): the graves by the chapel, the
 // list on its board, eleven pairs of shoes, two lines of chalk, seven ropes, and a young man in his best coat. And, for
@@ -451,6 +452,7 @@ function teaTable(M: PropMaterials): THREE.Group {
 }
 
 export function serraFurniture(M: PropMaterials, item: string, n: number): THREE.Group | null {
+  if (item.startsWith('sv_ex_')) return exProp(M, item, n);
   switch (item) {
     case 'sv_board': return board(M, n);
     case 'sv_graves': return graves(M);
