@@ -250,6 +250,25 @@ export function knows(h: Hearer, d: Deed, now = Date.now()): boolean {
   if (spread === 'witness') return !!d.where && d.where === h.region && age >= GOSSIP_MS * 3; // what's seen gets told, in time, round the district
   return false;
 }
+/** How far word goes by road in a minute of real time, and how long a letter between family takes once it's known at the other end. */
+export const ROAD_PACE = 70, LETTER_MS = 30 * 60_000;
+/** What's told a long way off is only what's worth telling: past this many blocks, it has to have been something. */
+const TALK_REACH = 2400;
+/**
+ * Whether word of a deed has got to somebody by now, near or far: they know it (knows()); or one of their family does and
+ * has written; or the carts and packets have brought it, as far as people bother to carry it. `far` is how many blocks
+ * off the deed's country is, by where the hearer lives. Gives who told them, when it was family.
+ */
+export function reached(h: Hearer & { kin?: Hearer[] }, d: Deed, far: (from: RegionId) => number, now = Date.now()): { from: string | null } | null {
+  if (!d.fame || d.spread === 'self') return null;
+  if (knows(h, d, now)) return { from: null };
+  const k = h.kin?.find((x) => knows(x, d, now - LETTER_MS));
+  if (k) return { from: k.id };
+  if (!d.where) return null;
+  const m = far(d.where);
+  if (m > TALK_REACH && !d.major && Math.abs(d.a ?? 0) < 8) return null;
+  return now - d.t >= GOSSIP_MS + (m / ROAD_PACE) * 60_000 ? { from: null } : null;
+}
 /** The deeds someone has heard of, latest first. */
 export const heardOf = (book: MoralBook, h: Hearer, now = Date.now()) => book.deeds.filter((d) => knows(h, d, now)).reverse();
 

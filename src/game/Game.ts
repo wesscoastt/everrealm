@@ -270,7 +270,7 @@ import { DUNGEON_BY_ID, henchmenFor, Role } from '../data/dungeons';
 import { GAINS, rankFor } from '../data/standing';
 import { aptitudeOf, APTITUDE_WORD, jobHaul, jobOutcome, JOB_BY_ID, JOBS, type Trade } from '../data/companionWork';
 import { COMP_MAX_RANK, COMP_XP, passiveAt, rankOf as compRankOf, skillsFor, slotsAt } from '../data/companionRanks';
-import { addDeed, BANDS, heardOf, bandName, CHOICE_DEEDS, choiceDeedId, derive, GROUPS, meets, needTag, readBook, regardWord, tone, TRAIT_NAMES, TRAITS, traitWord, type DeedInput, type Moral } from '../data/morality';
+import { addDeed, BANDS, reached, bandName, CHOICE_DEEDS, choiceDeedId, derive, GROUPS, meets, needTag, readBook, regardWord, tone, TRAIT_NAMES, TRAITS, traitWord, type Deed, type DeedInput, type Moral } from '../data/morality';
 import { CAPE_DESIGNS, FEAT_CAPE, REGION_CAPE, type CapeDesign } from '../data/capes';
 import { marksScale, regionLevel, rewardScale } from '../data/scaling';
 import { HIT_XP, killXp, QUEST_KILLS } from '../data/pacing';
@@ -358,6 +358,9 @@ const HARBOURS: Record<LandId, Harbour> = {
 };
 
 import { VERANDAH_CROWDS } from '../data/content/verandahWork';
+import { CITY_CROWDS } from '../data/cityCrowds';
+import { Neighbours } from './Neighbours';
+import { EXCHANGES, tiesOf } from '../data/lives';
 import { NewYear } from './NewYear';
 import { ROCKET } from '../data/newYear';
 import { storySoFar } from '../data/storySoFar';
@@ -795,6 +798,7 @@ export class Game implements GameApi {
   /** Schools of fish in the water near you (game/FishSchools.ts). */
   private fish!: FishSchools;
   private crowd!: Crowd;
+  private neighbours!: Neighbours;
   private roadfolk!: Roadfolk;
   private roadHalts!: RoadHalts;
   private hunting!: Hunting;
@@ -1534,8 +1538,17 @@ export class Game implements GameApi {
     });
     mark('player and camera');
     await breathe();
-    this.crowd = new Crowd(this.scene, this.world.voxels, crowdZones(), (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), () => this.world.doors(), (pos) => this.gossipAt(pos));
+    this.crowd = new Crowd(this.scene, this.world.voxels, [...crowdZones(), ...CITY_CROWDS], (pos, h, text) => this.floatAt(pos, h, text, 'chatter'), () => this.world.doors(), (pos) => this.gossipAt(pos));
     this.crowd.watch = () => this.newYear.watching();
+    this.neighbours = new Neighbours({
+      people: () => this.npcs, player: () => this.player.position, hour: () => this.world.sky.hour,
+      hush: () => !!this.dialogue || this.dead || (!!this.horse && this.player.speed > 7) || this.inCombat() || !!this.inInstance() || !!this.scenes.playing || this.newYear.out,
+      sky: () => { const w = this.world.sky.weather, P = this.player.position; return { rain: w.precip, snow: w.snow, storm: w.precip > 0.75, fog: w.mist, indoors: this.rig.indoor || this.world.roofed > 0.6 || P.y < -2 || this.world.sky.underground }; },
+      feel: (id) => this.moral().feel[id] ?? 0,
+      news: (id) => this.heardBy(id),
+      line: (text) => this.hud.said(text), place: (el, at, lift) => this.placeSaid(el, at, lift),
+      overheard: (id) => { const h = this.flag('heard'), had = Array.isArray(h) ? h as string[] : []; if (!had.includes(id)) this.setFlag('heard', [...had, id]); },
+    });
     // The watch keeps every town's peace: the Counties' busy towns, and Morrow's (data/justice.ts)
     // (the Counties' busy towns, and Morrow's: data/justice.ts)
     this.prisonCart = new PrisonCart({
@@ -2636,11 +2649,38 @@ export class Game implements GameApi {
    * What a passer-by says about you: something they've heard you did, if word of it has reached this district (a
    * deed's `fame`, through knows()), or, for a name that's gone round, how they take you. Null when they've heard nothing.
    */
-  gossipAt(pos: THREE.Vector3): string | null {
+  gossipAt(pos: THREE.Vector3): string | null { return this.gossip(pos); }
+  private countryAt: Map<string, { x: number; z: number }> | null = null;
+  /** How far off a country is from somewhere, along the road word would come by. */
+  private farFrom(x: number, z: number): (r: RegionId) => number {
+    const here = regionAt(x, z).a;
+    const at = (this.countryAt ??= new Map(places().filter((q) => q.kind === 'region').map((q) => [q.id, q])));
+    return (r) => { if (r === here) return 0; const p = at.get('region:' + r); return p ? Math.max(0, Math.hypot(p.x - x, p.z - z) - 300) : 99_999; };
+  }
+  /** The latest thing people tell of you that's reached this person by now, and which of their family told them (data/lives.ts). */
+  private heardBy(id: string): { deed: Deed; from: string | null } | null {
+    const book = readBook(this.save.flags.moral), n = this.npcs.find((o) => o.def.id === id);
+    if (!n || !book.deeds.some((d) => d.fame)) return null;
+    const home = n.def.schedule[0].at, region = (i: string) => { const o = this.npcs.find((q) => q.def.id === i)?.def.schedule[0].at; return o ? (regionAt(o[0], o[1]).a as RegionId) : undefined; };
+    const me = { id, region: regionAt(home[0], home[1]).a as RegionId, kin: tiesOf(id).filter((t) => t.kind === 'kin').map((t) => ({ id: t.id, region: region(t.id) })) }, far = this.farFrom(home[0], home[1]), now = Date.now();
+    for (let i = book.deeds.length - 1; i >= 0; i--) { const d = book.deeds[i], got = d.fame ? reached(me, d, far, now) : null; if (got) return { deed: d, from: got.from }; }
+    return null;
+  }
+  /** Words kept over somebody's head, whichever way you turn. */
+  private placeSaid(el: HTMLElement, at: THREE.Vector3, lift: number): void {
+    const fwd = this.camera.getWorldDirection(tmpV2);
+    tmpV.set(at.x, at.y + lift, at.z);
+    const behind = (tmpV.x - this.camera.position.x) * fwd.x + (tmpV.y - this.camera.position.y) * fwd.y + (tmpV.z - this.camera.position.z) * fwd.z < 0.5;
+    const v = tmpV.project(this.camera);
+    el.style.display = behind || v.z > 1 ? 'none' : '';
+    el.style.left = (v.x * 0.5 + 0.5) * window.innerWidth + 'px';
+    el.style.top = (-v.y * 0.5 + 0.5) * window.innerHeight + 'px';
+  }
+  private gossip(pos: THREE.Vector3): string | null {
     const book = readBook(this.save.flags.moral);
     if (!book.deeds.length) return null;
     const region = regionAt(pos.x, pos.z).a as DeedInput['where'];
-    const heard = heardOf(book, { id: 'townsfolk', region }).filter((d) => d.fame);
+    const far = this.farFrom(pos.x, pos.z), heard = book.deeds.filter((d) => reached({ id: 'townsfolk', region }, d, far)).reverse();
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     if (heard.length) {
       const d = pick(heard.slice(0, 4));
@@ -2760,6 +2800,27 @@ export class Game implements GameApi {
       decisions: book.deeds.filter((d) => d.major && d.note).map((d) => d.note!).reverse(),
       history: book.deeds.filter((d) => d.note && !d.major).map((d) => d.note!).reverse().slice(0, 12),
     };
+  }
+  /**
+   * The People page (journal): everybody you've stopped and talked to, by where they live: how they take you, who they
+   * belong to, and what they've heard about you. Somebody who stands in several places over the story is one person.
+   */
+  peopleView() {
+    const met = this.flag('met'), ids = Array.isArray(met) ? met as string[] : [], m = this.moral(), by = new Map<string, Npc>();
+    for (const id of ids) { const n = this.npcs.find((o) => o.def.id === id); if (!n || n.def.aboard) continue; const had = by.get(n.def.name); if (!had || n.def.id === (had.def.like ?? '')) by.set(n.def.name, n); }
+    const towns = places().filter((p) => p.kind === 'place' && p.r > 0), name = (id: string) => this.npcs.find((o) => o.def.id === id)?.def.name;
+    const out = new Map<string, { name: string; title: string; mood: string; ties: string; heard: string; news: string; x: number; z: number }[]>();
+    for (const n of by.values()) {
+      const [x, z] = n.def.schedule[0].at, v = m.feel[n.def.id] ?? 0, got = this.heardBy(n.def.id);
+      const t = towns.filter((p) => Math.hypot(p.x - x, p.z - z) < p.r + 12).sort((a, b) => b.r - a.r)[0], where = t?.name ?? REGION_INFO[regionAt(x, z).a].name;
+      const from = got?.from ? tiesOf(n.def.id).find((k) => k.id === got.from) : null;
+      (out.get(where) ?? out.set(where, []).get(where)!).push({
+        name: n.def.name, title: n.def.title, x, z, mood: v >= 60 ? 'Devoted to you' : v >= 25 ? 'Fond of you' : v >= 10 ? 'Warm' : v <= -60 ? 'Hates you' : v <= -25 ? 'Bitter' : v <= -10 ? 'Cool' : '',
+        ties: tiesOf(n.def.id).map((k) => `${name(k.id) ?? ''}, ${k.word}`).filter((k) => !k.startsWith(',')).join('; '),
+        heard: got && from ? `${name(from.id)} wrote that you ${got.deed.fame}.` : '', news: got?.deed.fame ?? '',
+      });
+    }
+    return { total: by.size, heard: Array.isArray(this.flag('heard')) ? (this.flag('heard') as string[]).length : 0, talks: EXCHANGES.length, towns: [...out.entries()].map(([town, people]) => ({ town, news: people.find((p) => p.news && !p.heard)?.news ?? '', people: people.sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => b.people.length - a.people.length) };
   }
   standingView() {
     return (Object.keys(REGION_INFO) as RegionId[]).map((r) => {
@@ -6247,6 +6308,7 @@ export class Game implements GameApi {
       setCalling: (id: CallingId) => g.setCalling(id),
       talents: () => g.talentView(),
       mastery: () => g.masteryView(),
+      people: () => g.peopleView(),
       bestiary: () => ({
         tiers: BEAST_TIERS,
         entries: bestiaryRoster().map(({ type, regions }) => {
@@ -8097,6 +8159,8 @@ export class Game implements GameApi {
     if (!tree) return;
     this.cancelActions();
     this.hud.closeAll();
+    const met = this.flag('met'), known = Array.isArray(met) ? met as string[] : [];
+    if (!known.includes(npc.id)) this.setFlag('met', [...known, npc.id]);
     npc.talking = true;
     this.dialogue = { npc, tree, node: '' };
     if (this.isStoryScene(npc.id)) this.hud.setCinema(true, true);
@@ -11818,6 +11882,8 @@ export class Game implements GameApi {
     let make = 2; // (new bodies this frame: a town's worth at once would be felt)
     for (const n of this.npcs) {
       const home = n.def.schedule[0].at;
+      // (their own ground first: most of the world's people are nowhere near, and that's the cheaper thing to ask)
+      if (!n.def.aboard && !this.world.voxels.isLoaded(home[0], home[1])) { if (n.placed || n.shown) { n.shown = false; n.placed = false; } continue; }
       if (n.def.when && !n.def.when(this)) { n.shown = false; n.placed = false; continue; }
       if (n.def.looks) n.wear(n.def.looks(this));
       // (somebody who's had a few: round and round, never quite over, with a catch now and then)
@@ -11859,7 +11925,8 @@ export class Game implements GameApi {
     this.postStations.update(dt, P);
     this.wallWatch.update(dt, P);
     // (nobody goes in to bed with the year still to come in)
-    this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead);
+    this.crowd.update(dt, P, this.camera.position, this.newYear.out ? 17 : this.world.sky.hour, !!this.dialogue || this.dead, this.newYear.out || this.world.sky.weather.snow ? 0 : this.world.sky.weather.precip);
+    this.neighbours.update(dt);
     this.races.update(dt);
     if ((this.anglT -= dt) <= 0) { this.anglT = 1; this.anglTick(); }
     if (this.mode === 'play') this.doubloons.update(dt);

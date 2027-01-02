@@ -30,6 +30,12 @@ export interface CrowdZone {
   n: number;
   /** Lines only heard here, on top of the common ones. */
   lines?: string[];
+  /** A long way from the Counties: they say only what's in `lines`, never the common ones. */
+  own?: boolean;
+  /** What else the streets are paved with here, where it's something that's a floor or a roof in other towns. */
+  paving?: number[];
+  /** What they wear here, where it isn't what the Counties wear: the colours of the cloth, and the share who cover their heads. */
+  dress?: { tunic: string[]; trim: string[]; legs: string[]; hats: number };
 }
 
 const COMMON = [
@@ -62,16 +68,17 @@ const POOLS = {
 };
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
-export function townsLook(): Appearance {
-  const r = Math.random();
+export function townsLook(dress?: CrowdZone['dress']): Appearance {
+  const r = dress ? (Math.random() < dress.hats ? Math.random() * 0.36 : 1) : Math.random();
+  const cloth = dress?.tunic ?? POOLS.tunic, edge = dress?.trim ?? POOLS.trim;
   const fem = Math.random() < 0.5;
   return {
     frame: fem ? 'f' : 'm', facial: !fem && Math.random() < 0.4 ? 1 + Math.floor(Math.random() * 8) : 0,
-    top: pick([0, 0, 1, 2, 3, 4, 6, 7, ...(fem ? [5, 5] : [])]), shirt: pick(POOLS.trim), legs: pick([0, 0, 1, 3]), hose: pick(POOLS.trim),
+    top: pick([0, 0, 1, 2, 3, 4, 6, 7, ...(fem ? [5, 5] : [])]), shirt: pick(edge), legs: pick([0, 0, 1, 3]), hose: pick(edge),
     shoes: pick([0, 0, 1, 2]), brows: Math.floor(Math.random() * 4), freckles: Math.random() < 0.15,
     skin: pick(POOLS.skin), hair: pick(POOLS.hair), hairStyle: Math.floor(Math.random() * 13), eyes: pick(['#3a5a7a', '#4a3a2a', '#3a5a3a', '#5a4a3a']),
-    tunic: pick(POOLS.tunic), trim: pick(POOLS.trim), trousers: pick(POOLS.trousers), boots: pick(POOLS.boots),
-    cape: Math.random() < 0.12 ? pick(POOLS.tunic) : null,
+    tunic: pick(cloth), trim: pick(edge), trousers: pick(dress?.legs ?? POOLS.trousers), boots: pick(POOLS.boots),
+    cape: Math.random() < 0.12 ? pick(cloth) : null,
     lashes: fem, apron: Math.random() < 0.18,
     hat: r < 0.18 ? 'cap' : r < 0.3 ? 'kerchief' : r < 0.36 ? 'hood' : 'none', hatColor: pick(POOLS.hatColor),
     build: 0.9 + Math.random() * 0.24, height: 0.9 + Math.random() * 0.16, age: Math.random() < 0.15 ? 0.85 : Math.random() * 0.6,
@@ -95,6 +102,7 @@ const BOUND = {
   work: ['Late again. He\'ll stop it out of my wages.', 'Bread first, then the shop.', 'If the cart\'s not loaded by nine, I\'m not loading it.'],
   home: ['That\'s me done for the day.', 'Supper, bed, then all of it again tomorrow.', 'My feet finished an hour before I did.'],
   inn: ['Just the one. I mean it this time.', 'If he\'s singing again, I\'m not stopping.', 'It was my round last night. I remember that much.'],
+  wet: ['Run for it!', 'Under here, quick!', 'I said bring a hat. Did I not say bring a hat?', 'It\'s only a shower. It\'s been only a shower since noon.', 'My good shoes. My good shoes!'],
   late: ['Quiet. She\'ll hear us.', 'Who moved the street?', 'Good night. No, I said good night already.'],
 };
 type Bound = keyof typeof BOUND;
@@ -145,7 +153,13 @@ export class Crowd {
   private surveys = new Map<CrowdZone, Survey>();
   private ways = new Map<CrowdZone, { list: Doorway[]; at: number }>();
   private wayOf = new WeakMap<Door, Doorway>();
-  private pool: Humanoid[] = [];
+  /** Bodies put by to be used again, by what they're dressed for. */
+  private pool = new Map<CrowdZone['dress'] | undefined, Humanoid[]>();
+  /** What counts as street in the town you're nearest (STREET, and its own paving). */
+  private street = STREET;
+  private streets = new Map<CrowdZone, Set<number>>();
+  /** How hard it's raining on them, 0 to 1 (snow they're used to). */
+  private wet = 0;
   private spawnT = 0;
   private clock = 0;
   private chatT = 0;
@@ -177,7 +191,7 @@ export class Crowd {
     const ix = Math.floor(x), iz = Math.floor(z);
     if (!this.voxels.isLoaded(ix, iz)) return null;
     const g = this.voxels.groundBelow(ix + 0.5, fromY, iz + 0.5);
-    if (!STREET.has(this.voxels.get(ix, g - 1, iz))) return null;
+    if (!this.street.has(this.voxels.get(ix, g - 1, iz))) return null;
     if (this.voxels.get(ix, g, iz) !== B.Air || this.voxels.get(ix, g + 1, iz) !== B.Air) return null;
     return g;
   }
@@ -203,7 +217,7 @@ export class Crowd {
       const x = a.x + (dx * s) / n, z = a.z + (dz * s) / n;
       const g = this.footing(x, z, y);
       if (g === null || this.footing(x + sx, z + sz, y) === null || this.footing(x - sx, z - sz, y) === null) return false;
-      if (paved && !STREET.has(this.voxels.get(Math.floor(x), g - 1, Math.floor(z)))) return false;
+      if (paved && !this.street.has(this.voxels.get(Math.floor(x), g - 1, Math.floor(z)))) return false;
       y = g;
     }
     return true;
@@ -260,7 +274,7 @@ export class Crowd {
         if (g === null) continue;
         // No cutting a corner: both cells beside a diagonal step must be clear
         if (dx && dz && (ground(x + dx, z, y) === null || ground(x, z + dz, y) === null)) continue;
-        const paved = STREET.has(this.voxels.get(nx, g - 1, nz));
+        const paved = this.street.has(this.voxels.get(nx, g - 1, nz));
         const nk = K(nx, nz), nc = c + (dx && dz ? 1.41 : 1) * (paved ? 1 : 2.2) + (g !== y ? 0.4 : 0);
         if (nc >= (best.get(nk) ?? Infinity)) continue;
         best.set(nk, nc); from.set(nk, k); high.set(nk, g);
@@ -271,7 +285,7 @@ export class Crowd {
     const cells: (Pt & { paved: boolean })[] = [];
     for (let k: number | undefined = goal; k !== undefined && k !== start; k = from.get(k)) {
       const x = KX(k), z = KZ(k), y = high.get(k)!;
-      cells.push({ x: x + 0.5, z: z + 0.5, y, paved: STREET.has(this.voxels.get(x, y - 1, z)) });
+      cells.push({ x: x + 0.5, z: z + 0.5, y, paved: this.street.has(this.voxels.get(x, y - 1, z)) });
     }
     cells.reverse();
     // Straighten it: from each point straight on to the furthest one in clear line (and keep to the paving where it did)
@@ -393,7 +407,7 @@ export class Crowd {
   }
 
   private add(zone: CrowdZone, x: number, y: number, z: number): Walker {
-    const model = this.pool.pop() ?? new Humanoid(townsLook());
+    const model = this.pool.get(zone.dress)?.pop() ?? new Humanoid(townsLook(zone.dress));
     const w = new Walker(model, zone);
     w.pos.set(x, y, z);
     model.root.position.copy(w.pos);
@@ -453,7 +467,8 @@ export class Crowd {
   private drop(i: number): void {
     const w = this.walkers[i];
     this.scene.remove(w.model.root);
-    if (this.pool.length < 16) this.pool.push(w.model);
+    const by = this.pool.get(w.zone.dress) ?? this.pool.set(w.zone.dress, []).get(w.zone.dress)!;
+    if (by.length < 12) by.push(w.model);
     this.walkers.splice(i, 1);
   }
 
@@ -462,9 +477,13 @@ export class Crowd {
     return this.walkers.some((o) => o !== w && !o.through && Math.hypot(o.pos.x - nx, o.pos.z - nz) < 0.9 && Math.hypot(o.pos.x - w.pos.x, o.pos.z - w.pos.z) > Math.hypot(o.pos.x - nx, o.pos.z - nz));
   }
 
-  update(dt: number, player: THREE.Vector3, camera: THREE.Vector3, hour: number, paused = false): void {
-    // Who should be out, town by town
-    const share = Crowd.share(hour);
+  update(dt: number, player: THREE.Vector3, camera: THREE.Vector3, hour: number, paused = false, rain = 0): void {
+    // Who should be out, town by town: and when it comes on to rain, most of them find they were going in anyway
+    this.wet = rain;
+    let town: CrowdZone | null = null, td = Infinity;
+    for (const z of this.zones) { const d = Math.hypot(player.x - z.x, player.z - z.z) - z.r; if (d < td) { td = d; town = z; } }
+    this.street = town?.paving ? this.streets.get(town) ?? this.streets.set(town, new Set([...STREET, ...town.paving])).get(town)! : STREET;
+    const share = Crowd.share(hour) * (1 - 0.65 * Math.min(1, rain * 1.5));
     this.spawnT -= dt;
     this.clock += dt;
     for (const zone of this.zones) {
@@ -553,13 +572,13 @@ export class Crowd {
             const dx = p.x - w.pos.x, dz = p.z - w.pos.z, dist = Math.hypot(dx, dz);
             if (dist < 0.25) w.path.shift();
             else {
-              const step = Math.min(dist, w.speed * dt);
+              const pace = w.speed * (1 + this.wet * 0.55), step = Math.min(dist, pace * dt);
               const nx = w.pos.x + (dx / dist) * step, nz = w.pos.z + (dz / dist) * step;
               const g = this.footing(nx, nz, w.pos.y);
               // Someone in the way: wait a moment; if they don't shift, squeeze past
               if (this.inTheWay(w, nx, nz) && w.stuck++ < 6) w.wait = 0.3 + Math.random() * 0.5;
               else if (g === null) { if (++w.stuck > 12) { w.stuck = 0; w.path = null; } }
-              else { w.pos.x = nx; w.pos.z = nz; speed = w.speed; w.yaw = Math.atan2(dx, dz); w.stuck = 0; }
+              else { w.pos.x = nx; w.pos.z = nz; speed = pace; w.yaw = Math.atan2(dx, dz); w.stuck = 0; }
             }
           }
         }
@@ -570,15 +589,15 @@ export class Crowd {
           if (dist < 0.3) {
             w.target = null;
             if (hour >= 8 && hour < 18 && Math.random() < 0.07) this.errand(w);
-            else if (Math.random() < 0.35) w.wait = 1.5 + Math.random() * 5; // a look at the shop fronts
+            else if (Math.random() < 0.35 * (1 - this.wet)) w.wait = 1.5 + Math.random() * 5; // a look at the shop fronts
           } else {
-            const step = Math.min(dist, w.speed * dt);
+            const pace = w.speed * (1 + this.wet * 0.55), step = Math.min(dist, pace * dt);
             const nx = w.pos.x + (dx / dist) * step, nz = w.pos.z + (dz / dist) * step;
             const g = this.standable(nx, nz, w.pos.y + 1.6);
             // Someone in the way: wait a moment, then find another way round
             if (this.inTheWay(w, nx, nz)) { w.wait = 0.4 + Math.random() * 0.8; if (Math.random() < 0.5) { w.target = null; w.heading += Math.PI * (0.5 + Math.random()); } }
             else if (g === null || Math.abs(g - w.pos.y) > 1.1) { w.target = null; if (++w.stuck > 6) { w.heading += Math.PI; w.stuck = 0; } }
-            else { w.pos.x = nx; w.pos.z = nz; speed = w.speed; w.yaw = Math.atan2(dx, dz); w.stuck = 0; }
+            else { w.pos.x = nx; w.pos.z = nz; speed = pace; w.yaw = Math.atan2(dx, dz); w.stuck = 0; }
           }
         }
       }
@@ -596,7 +615,7 @@ export class Crowd {
       // Overheard in passing (and where they're off to, if they're off somewhere)
       w.chat -= dt;
       if (!paused && dp < 5 && w.chat <= 0 && this.chatT <= 0) {
-        const lines = w.bound && Math.random() < 0.6 ? BOUND[w.bound] : w.zone.lines ? [...COMMON, ...w.zone.lines, ...w.zone.lines] : COMMON;
+        const lines = this.wet > 0.2 && Math.random() < 0.5 ? BOUND.wet : w.bound && Math.random() < 0.6 ? BOUND[w.bound] : w.zone.own ? w.zone.lines ?? COMMON : w.zone.lines ? [...COMMON, ...w.zone.lines, ...w.zone.lines] : COMMON;
         const said = Math.random() < 0.35 ? this.gossip(w.pos) : null;
         this.say(w.pos, 2.3, said ?? pick(lines));
         w.chat = 60 + Math.random() * 60;

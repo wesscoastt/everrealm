@@ -6,6 +6,17 @@ export interface Update { v: number; date: string; title: string; items: [string
 
 export const UPDATES: Update[] = [
   {
+    v: 146, date: '1 January', title: 'Good Morning',
+    items: [
+      ['People talk.', 'Everybody in the world has things to say as you go by, and neighbours talk to each other. Stand still in Ansbury market and listen.'],
+      ['Word gets about.', 'What you do travels by road, so the next town hears before the far one does. Family write to each other, and letters are quicker.'],
+      ['Who you’ve met.', 'Your journal has a People page, under Atlas: everybody you’ve stopped and talked to, who they belong to and how they take you.'],
+      ['Fuller streets.', 'Callis, Northgate, Reedwater, Cala Roja, Tenwells, Stair, Ostra, Verrum and Ambry have people walking about in them, in their own clothes and with their own opinions.'],
+      ['It’s raining.', 'They’ve noticed. Most of them go in.'],
+      ['Two feats.', 'None of My Business, for listening to other people. How’s Your Mother?, for talking to them.'],
+    ],
+  },
+  {
     v: 145, date: '1 January', title: 'Two Feet in Four Seconds',
     items: [
       ['The Glass Kirk.', 'Chapter 7. Harrowgate’s crew were told to put their picks down. The floor goes up in a film of its own now.'],

@@ -642,6 +642,9 @@ body.touch #prompt { pointer-events: auto; cursor: pointer; }
 .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top-color: #f6efdc; border-bottom: 0; }
 .bubble.emote { font-style: italic; background: #e6e0f6; } .bubble.emote::after { border-top-color: #e6e0f6; }
 .bubble.fading { opacity: 0; }
+/* what people say as you go by (game/Neighbours.ts): the words, over their heads, and no box */
+.bubble.said { transform: translate(-50%, calc(-100% - 20px)); max-width: 250px; padding: 0 6px; text-align: center; font: italic 500 15px/1.28 var(--book); color: #f6ecd4; background: none; border: 0; box-shadow: none; text-shadow: 0 1px 1px #000, 0 0 4px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.65); text-wrap: balance; }
+.bubble.said::after { display: none; }
 body.touch #chatbox { top: 232px; bottom: auto; left: 8px; width: min(250px, 62vw); }
 body.touch #chatbox .cb-log { height: 86px; font-size: 12.5px; }
 body.touch #loot { bottom: auto; top: 360px; }
@@ -1384,6 +1387,7 @@ img.ric { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px 0 1px; 
 .bz.unmet { border-left-color: rgba(90, 60, 20, 0.3); background: transparent; }
 .bz-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .bz-head b { color: #2a1d10; font: 600 15px var(--body); }
+.jtalk { margin: 2px 0 8px; font: italic 400 15px/1.45 var(--book); color: #5a3a1c; break-inside: avoid; break-after: avoid; }
 .bz.unmet .bz-head b { font-style: italic; font-weight: 400; color: rgba(42, 29, 16, 0.6); }
 .bz-head span { font: 500 12px var(--body); color: rgba(42, 29, 16, 0.65); white-space: nowrap; }
 .bz-where { font: 500 12px var(--body); color: rgba(42, 29, 16, 0.65); margin-top: 1px; }

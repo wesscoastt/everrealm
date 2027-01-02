@@ -227,6 +227,7 @@ export interface UiCtx {
   /** Mastery past level 100 (data/mastery.ts): points earned and spent, the three sets; a point into a passive, or (at a temple) all back. */
   mastery(): MasteryView;
   /** The journal's bestiary: every creature of the wilds, with how many you've killed (data/bestiary.ts). */
+  people(): { total: number; heard: number; talks: number; towns: { town: string; news: string; people: { name: string; title: string; mood: string; ties: string; heard: string; x: number; z: number }[] }[] };
   bestiary(): { tiers: readonly number[]; entries: BestiaryEntry[] };
   masterySpend(id: string): string | null;
   /** Skills (ESO's): unlocked with points, ranked by use, morphed at rank IV (game/Game.ts skillsView). */
@@ -1746,6 +1747,13 @@ export class Hud {
     return b;
   }
 
+  /** What somebody says as you go by (game/Neighbours.ts): the words alone, kept over their head. */
+  said(text: string): HTMLElement {
+    const b = el('div', 'bubble said', esc(text));
+    this.floaters.append(b);
+    return b;
+  }
+
   private pushLoot(line: HTMLElement): void {
     const box = this.q('#loot');
     this.fitChat();
@@ -2966,7 +2974,7 @@ export class Hud {
     { id: 'quests', name: 'Quests', gly: 'journal', pages: ['sofar', 'finished'] },
     { id: 'today', name: 'Today', gly: 'today', pages: ['writs', 'weekly', 'login', 'festival'] },
     { id: 'you', name: 'You', gly: 'you', pages: ['calling', 'character', 'trade', 'garden', 'standing', 'factions'] },
-    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'bestiary'] },
+    { id: 'atlas', name: 'Atlas', gly: 'map', pages: ['places', 'people', 'bestiary'] },
     { id: 'deeds', name: 'Deeds', gly: 'deeds', pages: ['feats', 'library'] },
   ];
   /** The section an entry is in (any quest: Quests), and the entry last open in each. */
@@ -3011,7 +3019,7 @@ export class Hud {
         { id: 'garden', name: 'Garden', sub: 'What you’ve grown' }, { id: 'standing', name: 'Standing', sub: best && best.points ? `${best.rank} in ${best.name}` : 'Nobody knows you yet' }, { id: 'factions', name: 'Factions', sub: `${fs.filter((f) => f.rankIdx >= 0).length} joined` });
     } else if (sec === 'atlas') {
       const all = places().filter((p) => p.kind === 'place'), v = this.ctx.bestiary().entries;
-      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
+      out.push({ id: 'places', name: 'Places found', sub: `${all.filter((p) => this.ctx.save.discovered.includes(p.id)).length} of ${all.length}` }, { id: 'people', name: 'People', sub: ((n) => (n ? `${n} you’ve talked to` : 'Nobody yet'))(this.ctx.people().total) }, { id: 'bestiary', name: 'Bestiary', sub: `${v.filter((e) => e.kills > 0).length} of ${v.length} met` });
     } else {
       const a = this.ctx.feats(), b = this.ctx.library().flatMap((x) => x.books);
       out.push({ head: 'Achievements' });
@@ -3398,6 +3406,11 @@ export class Hud {
             + part(e.kills >= v.tiers[2], v.tiers[2], e.note ? `<div class="bz-note">${esc(e.note)}</div>` : '<div class="bz-note">Nobody\'s told you anything about these worth repeating.</div>')
             + '</div>';
         }).join('')}`).join('');
+    } else if (this.selQuest === 'people') {
+      // Everybody you've stopped to talk to, by where they live (Game.peopleView)
+      const v = this.ctx.people();
+      page.innerHTML = `<h4>People</h4><div class="feat-sum">${v.total ? `${v.total === 1 ? 'One person' : `${v.total} people`} you’ve stopped and talked to.${v.heard ? ` You’ve listened to ${v.heard} of ${v.talks} conversations that weren’t with you.` : ''}` : 'Stop and talk to somebody, and they’ll be written down here: who they are, who they belong to, and what they’ve heard about you.'}</div>`
+        + v.towns.map((t) => `<h5 class="bz-region">${esc(t.town)}</h5>${t.news ? `<p class="jtalk">What they’re saying here: you ${esc(t.news)}.</p>` : ''}${t.people.map((p) => `<div class="bz jwho"><div class="bz-head"><b>${esc(p.name)}</b><span>${esc(p.mood)}</span></div>${p.title ? `<div class="bz-where">${esc(p.title)}</div>` : ''}${p.ties ? `<div class="bz-how">${esc(p.ties)}.</div>` : ''}${p.heard ? `<div class="bz-note">${esc(p.heard)}</div>` : ''}</div>`).join('')}`).join('');
     } else if (this.selQuest === 'places') {
       // By country: the names of what you've found there, and how much is still out there
       const found = new Set(this.ctx.save.discovered), all = places(), spots = all.filter((p) => p.kind === 'place');
