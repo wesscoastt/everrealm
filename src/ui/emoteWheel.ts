@@ -11,6 +11,8 @@ export interface WheelHost {
   page(): EmoteAnim[];
   setPage(p: EmoteAnim[]): void;
   play(id: EmoteAnim): void;
+  /** How they say hello round here, once you know (data/manners.ts). */
+  hello?(): { id: EmoteAnim; place: string } | null;
   sfx(what: 'over' | 'page' | 'open' | 'put'): void;
   /** A controller button's name, while one's in use. */
   pad(): ((b: string) => string) | null;
@@ -61,7 +63,7 @@ export class EmoteWheel {
       const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-p]');
       if (tab) { this.go(Number(tab.dataset.p)); return; }
       if (!this.holding) this.aimAt(e.clientX, e.clientY);
-      if (this.pick >= 0) this.choose(); else if (this.outside(e.clientX, e.clientY)) this.close();
+      if (this.pick >= 0) this.choose(); else if (this.outside(e.clientX, e.clientY)) this.close(); else this.hello();
     });
     r.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!this.holding) this.aimAt(e.clientX, e.clientY); this.put(); });
     r.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); this.turn(Math.sign(e.deltaY)); }, { passive: false });
@@ -103,6 +105,10 @@ export class EmoteWheel {
   go(p: number): void { const n = (p + PAGES.length) % PAGES.length; if (n === this.at || this.placing) return; this.at = n; this.host.sfx('page'); this.shown.fill(0); this.fill(); }
   turn(by: number): void { this.go(this.at + by); }
 
+  /** The middle of it: hello, the way it's done here. */
+  private hello(): boolean { const q = !this.placing && this.host.hello?.(); if (!q) return false; this.close(); this.host.play(q.id); return true; }
+  /** The key again, with the wheel left open. */
+  again(): void { if (this.pick >= 0 || !this.hello()) this.close(); }
   /** Do the one you're on, or put the one you're placing there. */
   choose(): void {
     const e = this.slots()[this.pick];
@@ -115,7 +121,7 @@ export class EmoteWheel {
       this.placing = null; this.host.sfx('put'); this.shown.fill(0); this.fill();
       return;
     }
-    if (!e) return;
+    if (!e) { if (this.pick < 0) this.hello(); return; }
     this.close();
     this.host.play(e.id);
   }
@@ -166,7 +172,7 @@ export class EmoteWheel {
     this.root.querySelectorAll('.ew-w, .ew-n').forEach((w) => w.classList.toggle('on', Number((w as HTMLElement).dataset.i) === this.pick));
     const b = this.root.querySelector('.ew-hub b')!, i = this.root.querySelector('.ew-hub i')!;
     if (this.placing) { b.textContent = emoteById(this.placing)!.name; i.textContent = e ? `instead of ${e.name}` : 'goes where?'; }
-    else { b.textContent = e?.name ?? PAGES[this.at].name; i.textContent = e ? '/' + e.id : this.at ? 'pick one' : 'your eight'; }
+    else { const q = e ? null : this.host.hello?.(), k = this.host.pad(); b.textContent = e?.name ?? (q ? 'Say hello' : PAGES[this.at].name); i.textContent = e ? '/' + e.id : q ? (k ? `press ${k('A')}` : this.host.touch() ? 'tap here' : `${this.host.key()} again`) : this.at ? 'pick one' : 'your eight'; }
   }
 
   // ------------------------------------------------------------- The figures
